@@ -18,6 +18,7 @@ this package exports.
 
 from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import CheckLimits
+from dmw.data.curation_kinds import DATA_CURATABLE_ITEM_KINDS, KNOWLEDGE_DATA_CURATION_KIND
 from dmw.data.knowledge.graphs.identifiers import (
     AgentIri,
     CollectionVersionIri,
@@ -71,6 +72,8 @@ from dmw.data.module import DataModule, build_check_engine, open_data_module
 from dmw.data.native_threads import NativeComponentUnavailableError, NativeThreadsState
 
 __all__ = [
+    "DATA_CURATABLE_ITEM_KINDS",
+    "KNOWLEDGE_DATA_CURATION_KIND",
     "AgentGeneration",
     "AgentIri",
     "CheckLimits",

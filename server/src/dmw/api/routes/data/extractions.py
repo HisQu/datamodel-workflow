@@ -15,6 +15,8 @@ from dmw.api.routes.data.bodies import (
     ExtractionBody,
     ExtractionListBody,
     ExtractionSummaryBody,
+    LineageBody,
+    PendingProposalBody,
     SolutionTableBody,
     SparqlRequestBody,
 )
@@ -24,7 +26,7 @@ from dmw.api.routes.data.dependencies import (
     Caller,
     DataCaller,
 )
-from dmw.data import CurationState, ExtractionRecord
+from dmw.data import CurationState, ExtractionRecord, HumanGeneration
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.refs import ThreadEntryRef
@@ -65,7 +67,7 @@ async def read_extraction(thread_id: str, entry: int, caller: Caller) -> Extract
     summary="Accept the result into the knowledge data, or reject it with a reason",
     responses={
         **DATA_WRITE_RESPONSES,
-        403: {"description": "`permission_denied`: the caller curates not the label list."},
+        403: {"description": "`permission_denied`: the caller does not curate this scope."},
     },
 )
 async def decide_on_extraction(
@@ -76,13 +78,15 @@ async def decide_on_extraction(
     if not await caller.curates(record):
         raise DmwError(
             ErrorCode.PERMISSION_DENIED,
-            "Only a curator of the result's label list accepts or rejects it.",
+            "Only a curator of the result's curation scope accepts or rejects it.",
             details={"action": Action.REVIEW_CHANGE.value, "resource_kind": "item"},
         )
     decided = await caller.knowledge.extractions.decide(
         source, kind=body.kind, comment=body.comment, curator=caller.principal.user_id
     )
-    return await _body(decided, caller)
+    return (await _body(decided.record, caller)).model_copy(
+        update={"superseded": list(decided.superseded), "skipped": list(decided.skipped)}
+    )
 
 
 @extractions_router.post(
@@ -122,4 +126,35 @@ def _source(thread_id: str, entry: int) -> ThreadEntryRef:
 
 
 async def _body(record: ExtractionRecord, caller: DataCaller) -> ExtractionBody:
-    return ExtractionBody.of(record, caller.knowledge.iris, can_decide=await caller.curates(record))
+    records = await caller.knowledge.extractions.lineage(record.facts.source)
+    head = await caller.knowledge.extractions.lineage_head(record.facts.source)
+    body = ExtractionBody.of(record, caller.knowledge.iris, can_decide=await caller.curates(record))
+    return body.model_copy(
+        update={
+            "superseded": [
+                str(other.facts.source)
+                for other in records
+                if other.state is CurationState.SUPERSEDED
+                and other.decisions
+                and other.decisions[-1].superseded_by == str(record.facts.source)
+            ],
+            "lineage": LineageBody(
+                accepted_head=str(head.facts.source) if head else None,
+                pending=[
+                    PendingProposalBody(
+                        source=str(other.facts.source),
+                        by=(
+                            other.facts.generation.reviewer
+                            if isinstance(other.facts.generation, HumanGeneration)
+                            else other.facts.generation.host
+                        ),
+                        recorded_at=other.facts.recorded_at,
+                        newer=other.facts.recorded_at > record.facts.recorded_at,
+                    )
+                    for other in records
+                    if other.state is CurationState.PROPOSED
+                    and other.facts.source != record.facts.source
+                ],
+            ),
+        }
+    )

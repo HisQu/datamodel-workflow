@@ -3,7 +3,7 @@
 
 Module D checks no permissions; these routes ask module A first. A result or dataset in a
 project the caller may not read is reported as not found. Accepting or rejecting a result
-needs `review_change` on its label list item: its curator decides (FR-ACCESS-3, Q-75).
+needs `review_change` on its label list or the project knowledge-data scope (K-9a).
 
 No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
 """
@@ -28,14 +28,19 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
-from dmw.data import DatasetId, DatasetRecord, ExtractionRecord, KnowledgeData
+from dmw.data import (
+    KNOWLEDGE_DATA_CURATION_KIND,
+    DatasetId,
+    DatasetRecord,
+    ExtractionRecord,
+    KnowledgeData,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId
+from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads import ThreadsModule
 
 LABEL_LIST_ITEM_KIND: Final = ItemKindName("label_list")
-STEP_ITEM_KIND: Final = ItemKindName("step")
 
 DATA_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
@@ -47,7 +52,7 @@ DATA_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 DATA_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **DATA_READ_RESPONSES,
     409: problem_response_documentation(
-        "`illegal_state_transition`, `dataset_version_conflict` (with "
+        "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with "
         "`details.latest_version`) or `idempotency_key_conflict`."
     ),
     413: problem_response_documentation("`content_limit_exceeded`."),
@@ -95,23 +100,23 @@ class DataCaller:
         return record
 
     async def curates(self, record: ExtractionRecord) -> bool:
-        """Whether the caller curates what decides on the result: its label list, or for
-        instance data, which has none, the step that produced it. Built provisionally,
-        awaiting acceptance."""
-        version: str | None
-        if record.facts.label_list is not None:
-            kind, version = LABEL_LIST_ITEM_KIND, record.facts.label_list
+        """Instance data belongs to project knowledge data; annotations to their label list."""
+        project = ProjectId.parse(record.facts.project_id)
+        if record.facts.instance_data is not None:
+            kind = ItemKindName(KNOWLEDGE_DATA_CURATION_KIND)
+            item_id = ItemId.parse(record.facts.project_id)
+        elif record.facts.label_list is not None:
+            kind = LABEL_LIST_ITEM_KIND
+            item_id = VersionRef.parse(record.facts.label_list).item_id
         else:
-            kind, version = STEP_ITEM_KIND, record.facts.generation.step
-        if version is None:
             return False
         return await self.accounts.access.can(
             self.principal,
             Action.REVIEW_CHANGE,
             ItemResource(
-                project_id=ProjectId.parse(record.facts.project_id),
+                project_id=project,
                 item_kind=kind,
-                item_id=VersionRef.parse(version).item_id,
+                item_id=item_id,
             ),
         )
 

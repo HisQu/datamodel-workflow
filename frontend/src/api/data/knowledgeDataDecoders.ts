@@ -24,10 +24,10 @@ export type ExportState = ApiSchema<"ExportState">;
 export type PackageFormat = ApiSchema<"PackageFormat">;
 export type GenerationKind = ExtractionSummary["generation"];
 
-export const CURATION_STATES = enumMembers<CurationState>({ proposed: true, accepted: true, rejected: true });
+export const CURATION_STATES = enumMembers<CurationState>({ proposed: true, accepted: true, rejected: true, superseded: true });
 export const EXPORT_STATES = enumMembers<ExportState>({ requested: true, running: true, succeeded: true, failed: true });
 export const PACKAGE_FORMATS = enumMembers<PackageFormat>({ nquads: true, trig: true });
-const DECISION_KINDS = enumMembers<CurationDecisionKind>({ accept: true, reject: true });
+const DECISION_KINDS = enumMembers<CurationDecisionKind>({ accept: true, reject: true, supersede: true });
 const GENERATION_KINDS: readonly GenerationKind[] = ["agent_turn", "human_review"];
 const TARGET_KINDS: readonly ExportTarget["kind"][] = ["graph_store", "directory"];
 const RESULT_KINDS: readonly ExtractionSummary["kind"][] = ["annotations", "instance_data"];
@@ -119,6 +119,7 @@ export interface HumanGeneration {
 }
 
 export interface CurationDecision {
+  readonly supersededBy: string | null;
   readonly decisionId: string;
   readonly kind: CurationDecisionKind;
   readonly curator: string;
@@ -126,7 +127,18 @@ export interface CurationDecision {
   readonly at: string;
 }
 
+export interface PendingProposal {
+  readonly source: string;
+  readonly by: string;
+  readonly recordedAt: string;
+  readonly newer: boolean;
+}
+
 export interface Extraction {
+  readonly lineage: { readonly acceptedHead: string | null; readonly pending: readonly PendingProposal[] };
+  readonly workingStateOf: string | null;
+  readonly superseded: readonly string[];
+  readonly skipped: readonly string[];
   readonly source: string;
   readonly iri: string;
   readonly provenanceGraph: string;
@@ -227,9 +239,20 @@ export function readExtractionSummary(value: unknown): ExtractionSummary {
 export function readExtraction(value: unknown): Extraction {
   const body = readObject(value, "extraction");
   const facts = readObject(body["facts"], "facts");
+  const lineage = readObject(body["lineage"], "lineage");
   return {
     source: readString(body, "source"),
     iri: readString(body, "iri"),
+    lineage: {
+      acceptedHead: readNullableString(lineage, "accepted_head"),
+      pending: readArray(lineage["pending"], "pending", (value) => {
+        const proposal = readObject(value, "proposal");
+        return { source: readString(proposal, "source"), by: readString(proposal, "by"), recordedAt: readString(proposal, "recorded_at"), newer: readBoolean(proposal, "newer") };
+      }),
+    },
+    workingStateOf: readNullableString(body, "working_state_of"),
+    superseded: readStringList(body, "superseded"),
+    skipped: readStringList(body, "skipped"),
     provenanceGraph: readString(body, "provenance_graph"),
     state: readOneOf(body, "state", CURATION_STATES),
     recordedAt: readString(body, "recorded_at"),
@@ -335,6 +358,7 @@ function readGeneration(body: JsonObject): AgentGeneration | HumanGeneration {
 function readDecision(value: unknown): CurationDecision {
   const body = readObject(value, "curation decision");
   return {
+    supersededBy: body["superseded_by"] === undefined ? null : readNullableString(body, "superseded_by"),
     decisionId: readString(body, "decision_id"),
     kind: readOneOf(body, "kind", DECISION_KINDS),
     curator: readString(body, "curator"),

@@ -12,6 +12,7 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import ResearchSpaceLink from "../ResearchSpaceLink";
 import ProvenancePanel from "../provenance/ProvenancePanel";
+import LineageNotice from "./LineageNotice";
 import CurationActions from "./CurationActions";
 import CurationStateBadge from "./CurationStateBadge";
 import ABoxView from "../abox/ABoxView";
@@ -42,6 +43,7 @@ export default function ExtractionPage() {
     return (
       <div className="mx-auto max-w-6xl space-y-4 py-4">
         <ExtractionHeader extraction={extraction} />
+        <LineageNotice extraction={extraction} />
         <ABoxView key={extraction.source} extraction={extraction} />
         <CurationActions extraction={extraction} onDecided={setDecided} />
       </div>
@@ -50,6 +52,7 @@ export default function ExtractionPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-4 py-4">
       <ExtractionHeader extraction={extraction} />
+      <LineageNotice extraction={extraction} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <section className="app-card space-y-2 p-3" aria-labelledby="statements">
           <h3 id="statements" className="app-title text-base font-semibold">

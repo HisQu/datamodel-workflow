@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { CurationState } from "../../../api/data/knowledgeDataDecoders";
 
 const STATE_CLASS: Readonly<Record<CurationState, string>> = {
+  superseded: "app-chip-info",
   proposed: "app-chip-info",
   accepted: "app-chip-success",
   rejected: "app-chip-danger",

@@ -15,10 +15,12 @@ from tests.api.test_instance_data_routes import (
     MODEL,
     PREFIX_LINES,
     _ok,
+    _ok_list,
     _problems,
     _statement,
     api_world,
 )
+from tests.api.test_knowledge_data_routes import _member
 from tests.api.test_threads_routes import _rpc, _started_turn, _tool
 from tests.api.threads_setup import SERVER_ORIGIN, SUBPROTOCOL, message, receive_until
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
@@ -347,6 +349,7 @@ def test_library_extraction_records_a_review_with_stable_individuals(api_world: 
             for result in results
             if at(result, "facts", "generation", "kind") == "human_review"
         ]
+        _assert_knowledge_inbox(world, revision)
         assert at(revision, "facts", "instance_data", "entity_root") == first["source"]
         assert at(revision, "facts", "generation", "reviewed_output") == first["source"]
         for original, reviewed in zip(
@@ -364,3 +367,50 @@ def test_library_extraction_records_a_review_with_stable_individuals(api_world: 
         assert at(finished, "workflow_progress", "review_extraction") == "done"
         assert at(finished, "workflow_progress", "assistant") == "due"
         assert finished["open_turn"] is None
+
+
+def _assert_knowledge_inbox(world: ApiWorld, revision: dict[str, JsonValue]) -> None:
+    reviewer = str(at(revision, "facts", "generation", "reviewer"))
+    assert revision["working_state_of"] == reviewer
+    inbox = _ok(
+        world.client.get(f"/api/projects/{world.project_id}/reviews/inbox", headers=world.headers)
+    )
+    assert at(inbox, "knowledge_data", "my_proposals", 0, "source") == revision["source"]
+    inbox = _ok(
+        world.client.get(f"/api/projects/{world.project_id}/reviews/inbox", headers=world.headers)
+    )
+    assert len(each(inbox, "knowledge_data", "waiting_for_me")) == 2
+    for assignment in _ok_list(
+        world.client.get(f"/api/projects/{world.project_id}/curators", headers=world.headers)
+    ):
+        if at(assignment, "item_kind") == "knowledge_data":
+            removed = world.client.delete(
+                f"/api/projects/{world.project_id}/curators/{at(assignment, 'id')}",
+                headers=world.headers,
+            )
+            assert removed.status_code == 204
+    own = _ok(
+        world.client.get(f"/api/projects/{world.project_id}/reviews/inbox", headers=world.headers)
+    )
+    assert at(own, "knowledge_data", "waiting_for_me") == []
+    assert at(own, "knowledge_data", "my_proposals", 0, "source") == revision["source"]
+    curator_headers, curator = _member(
+        world,
+        "bo.knowledge-curator@example.invalid",
+        {"project_id": world.project_id, "role": "contributor"},
+    )
+    _ok(
+        world.client.post(
+            f"/api/projects/{world.project_id}/curators",
+            headers=world.headers,
+            json={"user_id": curator, "item_kind": "knowledge_data", "item_id": None},
+        ),
+        201,
+    )
+    waiting = _ok(
+        world.client.get(f"/api/projects/{world.project_id}/reviews/inbox", headers=curator_headers)
+    )
+    assert at(waiting, "knowledge_data", "my_proposals") == []
+    assert revision["source"] in [
+        at(item, "source") for item in each(waiting, "knowledge_data", "waiting_for_me")
+    ]

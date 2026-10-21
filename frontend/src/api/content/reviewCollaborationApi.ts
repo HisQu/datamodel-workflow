@@ -39,7 +39,18 @@ export interface InboxEntry {
 
 export const INBOX_SECTIONS = ["waitingForMe", "sentBackToMe", "myOpenProposals", "recentlyMerged"] as const;
 export type InboxSection = (typeof INBOX_SECTIONS)[number];
-export type Inbox = Readonly<Record<InboxSection, readonly InboxEntry[]>>;
+export interface KnowledgeInboxEntry {
+  readonly source: string;
+  readonly iri: string;
+  readonly document: string;
+  readonly statements: number;
+  readonly by: string;
+  readonly recordedAt: string;
+  readonly newerPendingCount: number;
+}
+export type Inbox = Readonly<Record<InboxSection, readonly InboxEntry[]>> & {
+  readonly knowledgeData: { readonly waitingForMe: readonly KnowledgeInboxEntry[]; readonly myProposals: readonly KnowledgeInboxEntry[] };
+};
 
 export interface PresentPerson {
   readonly userId: string;
@@ -92,8 +103,14 @@ function readInboxEntry(value: unknown): InboxEntry {
 
 export function readInbox(value: unknown): Inbox {
   const body = readObject(value, "inbox");
+  const knowledge = readObject(body["knowledge_data"], "knowledge inbox");
+  const knowledgeSection = (key: string) => readArray(knowledge[key], key, (value) => {
+    const entry = readObject(value, "knowledge proposal");
+    return { source: readString(entry, "source"), iri: readString(entry, "iri"), document: readString(entry, "document"), statements: readInteger(entry, "statements"), by: readString(entry, "by"), recordedAt: readString(entry, "recorded_at"), newerPendingCount: readInteger(entry, "newer_pending_count") };
+  });
   const section = (key: string) => readArray(body[key], key, readInboxEntry);
   return {
+    knowledgeData: { waitingForMe: knowledgeSection("waiting_for_me"), myProposals: knowledgeSection("my_proposals") },
     waitingForMe: section("waiting_for_me"),
     sentBackToMe: section("sent_back_to_me"),
     myOpenProposals: section("my_open_proposals"),

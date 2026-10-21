@@ -1,0 +1,19 @@
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import type { KnowledgeInboxEntry } from "../../../api/content/reviewCollaborationApi";
+import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
+import { proposalPath } from "../../data/extractions/proposalPath";
+import { useMemberNames } from "../../threads/data/useMemberNames";
+
+export default function KnowledgeDataSection({ projectId, entries }: { projectId: string; entries: readonly KnowledgeInboxEntry[] }) {
+  const { t, i18n } = useTranslation();
+  const people = useMemberNames(projectId);
+  if (entries.length === 0) return null;
+  return <div className="px-3 py-2">
+    <h4 className="app-title text-sm font-semibold">{t("data.lineage.inbox")}</h4>
+    <ul>{entries.map((entry) => <li key={entry.source}>
+      <Link className="app-link text-sm" to={proposalPath(entry.source)}>{entry.document}</Link>
+      <p className="app-text-muted text-xs">{t("data.lineage.inboxEntry", { name: people.nameOf(entry.by), time: formatTimeAgo(entry.recordedAt, i18n.resolvedLanguage), statements: entry.statements, newer: entry.newerPendingCount })}</p>
+    </li>)}</ul>
+  </div>;
+}

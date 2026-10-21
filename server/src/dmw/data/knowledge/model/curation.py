@@ -7,7 +7,7 @@ from datetime import datetime
 from enum import StrEnum, unique
 from typing import Annotated, Final, Self
 
-from pydantic import StringConstraints, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from dmw.data.knowledge.model.facts import ExtractionFacts
 from dmw.data.knowledge.model.values import CurationDecisionIdText, Digest, KnowledgeModel
@@ -22,12 +22,14 @@ class CurationState(StrEnum):
     PROPOSED = "proposed"
     ACCEPTED = "accepted"
     REJECTED = "rejected"
+    SUPERSEDED = "superseded"
 
 
 @unique
 class CurationDecisionKind(StrEnum):
     ACCEPT = "accept"
     REJECT = "reject"
+    SUPERSEDE = "supersede"
 
 
 CURATION_STATE_MACHINE: Final = StateMachine(
@@ -35,6 +37,9 @@ CURATION_STATE_MACHINE: Final = StateMachine(
     transitions=[
         Transition(CurationState.PROPOSED, CurationDecisionKind.ACCEPT, CurationState.ACCEPTED),
         Transition(CurationState.PROPOSED, CurationDecisionKind.REJECT, CurationState.REJECTED),
+        Transition(
+            CurationState.PROPOSED, CurationDecisionKind.SUPERSEDE, CurationState.SUPERSEDED
+        ),
     ],
 )
 
@@ -47,11 +52,19 @@ class CurationDecision(KnowledgeModel):
     comment: Annotated[str, StringConstraints(max_length=MAXIMUM_CURATION_COMMENT)]
     """Markdown; required to reject, so a rejection always says why."""
     at: datetime
+    superseded_by: ThreadEntryRefText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
-    def _rejection_says_why(self) -> Self:
+    def _decision_is_complete(self) -> Self:
         if self.kind is CurationDecisionKind.REJECT and not self.comment.strip():
             message = "a rejection needs a comment"
+            raise ValueError(message)
+        if self.kind is CurationDecisionKind.SUPERSEDE and (
+            self.superseded_by is None or not self.comment.strip()
+        ):
+            message = "superseding needs a reason and the result merged instead"
             raise ValueError(message)
         return self
 

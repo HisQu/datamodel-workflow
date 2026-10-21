@@ -560,3 +560,21 @@ read-back equal to the digest of what was sent. Departure: the HTTP export route
 None. v1's symbolic PROV-O (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/provenance/`)
 is evidence for K-3 (deterministic identities, Web Annotation targets with position
 selectors, no approval inferred from generation); no code is carried.
+
+
+### As built: K-9a, K-9b
+
+Module D registers the `knowledge_data` curation scope in `data/curation_kinds.py`.
+`model/lineages.py` follows proposed bases and selects the newer and included proposals
+closed by a merge. `model/curation.py` records explicit supersede decisions without adding
+null fields to older decisions. `services/extractions.py` writes each decision conditionally
+and reports results already decided by someone else.
+
+The data routes expose lineage, working-state ownership and closed sources. The Reviews
+inbox composes module D proposals in `api/routes/data/knowledge_inbox.py`. The frontend
+uses `LineageNotice`, `MergeActions` and `KnowledgeDataSection`, with English and German
+texts and the shared member-name display.
+
+Tests: `test_lineages.py`, `test_superseding.py`, `test_instance_data_routes.py`,
+`test_extraction_workflow.py`, and `LineageNotice.test.ts` cover the merge rules,
+serialization, permissions, inbox, newer-proposal notice and merge confirmation.

@@ -18,7 +18,12 @@ from dmw.data.knowledge.model.curation import (
     CurationState,
     ExtractionRecord,
 )
-from dmw.data.knowledge.model.lineages import accepted_head, lineage_of, stale_correction
+from dmw.data.knowledge.model.lineages import (
+    accepted_head,
+    lineage_of,
+    proposals_to_supersede,
+    stale_correction,
+)
 from dmw.data.knowledge.model.values import CurationDecisionId
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -39,6 +44,13 @@ class RecordedExtraction:
     record: ExtractionRecord
     created: bool
     """False when the output had been recorded before."""
+
+
+@dataclass(frozen=True, slots=True)
+class DecidedExtraction:
+    record: ExtractionRecord
+    superseded: tuple[str, ...] = ()
+    skipped: tuple[str, ...] = ()
 
 
 @final
@@ -78,17 +90,16 @@ class Extractions:
         kind: CurationDecisionKind,
         comment: str,
         curator: UserId,
-    ) -> ExtractionRecord:
-        """Accept or reject a proposal. The caller has checked that `curator` curates the
-        result's label list (FR-ACCESS-3). Accepting a result of an instance-data lineage
-        needs its base to be the lineage's accepted head and no newer proposal of it
-        (`correction_base_stale`, companion-proposals.md CP-6)."""
+    ) -> DecidedExtraction:
+        """Decide after the caller checked the result's curation scope (K-9a).
+        A merge follows proposed bases to the accepted head, then closes newer
+        proposals and included bases with conditional decisions (K-9b).
+        """
         record = await self.view(source)
+        lineage_records = await self.lineage(source)
         lineage = lineage_of(record.facts)
         if kind is CurationDecisionKind.ACCEPT and lineage is not None:
-            stale = stale_correction(
-                record, await self._context.records.extractions.list_of_lineage(lineage)
-            )
+            stale = stale_correction(record, lineage_records)
             if stale is not None:
                 raise DmwError(
                     ErrorCode.CORRECTION_BASE_STALE,
@@ -116,7 +127,34 @@ class Extractions:
                 "A rejection needs a comment that says why.",
                 details={"field": "comment"},
             ) from error
-        return await self._context.records.extractions.decide(record, decision)
+        decided = await self._context.records.extractions.decide(record, decision)
+        superseded: list[str] = []
+        skipped: list[str] = []
+        if kind is CurationDecisionKind.ACCEPT and lineage is not None:
+            for proposal in proposals_to_supersede(record, lineage_records):
+                target = str(proposal.record.facts.source)
+                closing = CurationDecision(
+                    decision_id=str(CurationDecisionId.generate()),
+                    extraction=target,
+                    kind=CurationDecisionKind.SUPERSEDE,
+                    curator=str(curator),
+                    comment=proposal.reason,
+                    at=decision.at,
+                    superseded_by=str(source),
+                )
+                try:
+                    await self._context.records.extractions.decide(proposal.record, closing)
+                except DmwError as error:
+                    if error.code is not ErrorCode.ILLEGAL_STATE_TRANSITION:
+                        raise
+                    skipped.append(target)
+                else:
+                    superseded.append(target)
+        return DecidedExtraction(decided, tuple(superseded), tuple(skipped))
+
+    async def lineage(self, source: ThreadEntryRef) -> list[ExtractionRecord]:
+        key = lineage_of((await self.view(source)).facts)
+        return [] if key is None else await self._context.records.extractions.list_of_lineage(key)
 
     async def view(self, source: ThreadEntryRef) -> ExtractionRecord:
         record = await self._context.records.extractions.find(source)
@@ -138,10 +176,17 @@ class Extractions:
         return accepted_head(await self._context.records.extractions.list_of_lineage(lineage))
 
     async def list_of_project(
-        self, project_id: ProjectId, *, state: CurationState | None
+        self,
+        project_id: ProjectId,
+        *,
+        state: CurationState | None,
+        instance_data_only: bool = False,
     ) -> list[ExtractionRecord]:
         return await self._context.records.extractions.list_of_project(
-            project_id, state=state, limit=self._context.policy.maximum_listed_extractions
+            project_id,
+            state=state,
+            limit=self._context.policy.maximum_listed_extractions,
+            instance_data_only=instance_data_only,
         )
 
     def graphs(self, record: ExtractionRecord) -> ExtractionGraphs:

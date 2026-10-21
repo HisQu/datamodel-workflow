@@ -15,7 +15,8 @@
     "comment": "Comment (needed to reject)",
     "kinds": {
       "accept": "Accepted",
-      "reject": "Rejected"
+      "reject": "Rejected",
+      "supersede": "Superseded"
     },
     "none": "No decision yet: this result is a proposal.",
     "notCurator": "A curator of this result's label list decides on it.",
@@ -115,6 +116,18 @@
     "versionsWithLicence_one": "{{count}} version, {{licence}}",
     "versionsWithLicence_other": "{{count}} versions, {{licence}}"
   },
+  "lineage": {
+    "closed": "Closed proposals:",
+    "confirm": "Merging this proposal will close {{count}} newer proposals. Continue?",
+    "inbox": "Knowledge data",
+    "inboxEntry": "{{statements}} statements · by {{name}}, {{time}} · {{newer}} newer proposals",
+    "merge": "Merge into the project's knowledge data",
+    "newer": "There is a newer proposal (by {{name}}, {{time}})",
+    "notCurator": "A curator of the project's knowledge data decides on it.",
+    "pending": "Pending proposal (by {{name}}, {{time}})",
+    "skipped": "Already decided; skipped: {{sources}}",
+    "workingState": "Working state of {{name}}"
+  },
   "openResearchSpace": "Open in ResearchSpace",
   "provenance": {
     "recordedOnly": "Every value here was recorded by DMW when it happened; none comes from what the model wrote.",
@@ -151,6 +164,7 @@
   "states": {
     "accepted": "Accepted",
     "proposed": "Proposed",
-    "rejected": "Rejected"
+    "rejected": "Rejected",
+    "superseded": "Superseded"
   }
 }

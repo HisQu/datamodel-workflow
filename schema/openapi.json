@@ -19881,7 +19881,7 @@
             }
           },
           "403": {
-            "description": "`permission_denied`: the caller curates not the label list."
+            "description": "`permission_denied`: the caller does not curate this scope."
           },
           "400": {
             "description": "`invalid_identifier` or `invalid_version_reference`.",
@@ -19906,7 +19906,7 @@
             }
           },
           "409": {
-            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -20035,7 +20035,7 @@
             }
           },
           "409": {
-            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -20165,7 +20165,7 @@
             }
           },
           "409": {
-            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -20390,7 +20390,7 @@
             }
           },
           "409": {
-            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -20615,7 +20615,7 @@
             }
           },
           "409": {
-            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -20745,7 +20745,7 @@
             }
           },
           "409": {
-            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -21156,7 +21156,7 @@
             }
           },
           "409": {
-            "description": "`illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`.",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -27552,6 +27552,17 @@
             "type": "string",
             "format": "date-time",
             "title": "At"
+          },
+          "superseded_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superseded By"
           }
         },
         "additionalProperties": false,
@@ -27570,14 +27581,20 @@
         "type": "string",
         "enum": [
           "accept",
-          "reject"
+          "reject",
+          "supersede"
         ],
         "title": "CurationDecisionKind"
       },
       "CurationRequestBody": {
         "properties": {
           "kind": {
-            "$ref": "#/components/schemas/CurationDecisionKind"
+            "type": "string",
+            "enum": [
+              "accept",
+              "reject"
+            ],
+            "title": "Kind"
           },
           "comment": {
             "type": "string",
@@ -27599,7 +27616,8 @@
         "enum": [
           "proposed",
           "accepted",
-          "rejected"
+          "rejected",
+          "superseded"
         ],
         "title": "CurationState"
       },
@@ -29360,6 +29378,34 @@
       },
       "ExtractionBody": {
         "properties": {
+          "lineage": {
+            "$ref": "#/components/schemas/LineageBody"
+          },
+          "working_state_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working State Of"
+          },
+          "superseded": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Superseded"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
           "source": {
             "type": "string",
             "title": "Source"
@@ -29421,7 +29467,7 @@
           "can_decide": {
             "type": "boolean",
             "title": "Can Decide",
-            "description": "The caller curates the label list (FR-ACCESS-3)."
+            "description": "The caller curates the result's label list or project knowledge data."
           }
         },
         "additionalProperties": false,
@@ -31590,6 +31636,9 @@
       },
       "InboxBody": {
         "properties": {
+          "knowledge_data": {
+            "$ref": "#/components/schemas/KnowledgeInboxBody"
+          },
           "waiting_for_me": {
             "items": {
               "$ref": "#/components/schemas/InboxEntryBody"
@@ -33295,6 +33344,70 @@
         ],
         "title": "KeyState"
       },
+      "KnowledgeInboxBody": {
+        "properties": {
+          "waiting_for_me": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeInboxEntryBody"
+            },
+            "type": "array",
+            "title": "Waiting For Me"
+          },
+          "my_proposals": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeInboxEntryBody"
+            },
+            "type": "array",
+            "title": "My Proposals"
+          }
+        },
+        "type": "object",
+        "title": "KnowledgeInboxBody"
+      },
+      "KnowledgeInboxEntryBody": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "iri": {
+            "type": "string",
+            "title": "Iri"
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "statements": {
+            "type": "integer",
+            "title": "Statements"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "newer_pending_count": {
+            "type": "integer",
+            "title": "Newer Pending Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "iri",
+          "document",
+          "statements",
+          "by",
+          "recorded_at",
+          "newer_pending_count"
+        ],
+        "title": "KnowledgeInboxEntryBody"
+      },
       "Label": {
         "properties": {
           "key": {
@@ -33481,6 +33594,31 @@
           "withdrawn"
         ],
         "title": "LifecycleState"
+      },
+      "LineageBody": {
+        "properties": {
+          "accepted_head": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Head"
+          },
+          "pending": {
+            "items": {
+              "$ref": "#/components/schemas/PendingProposalBody"
+            },
+            "type": "array",
+            "title": "Pending"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LineageBody"
       },
       "ListedOpenTurn": {
         "properties": {
@@ -35053,6 +35191,36 @@
         ],
         "title": "PayerKind",
         "description": "Whose key-use grant paid for a turn on a server key (ADR-0023)."
+      },
+      "PendingProposalBody": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "newer": {
+            "type": "boolean",
+            "title": "Newer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "by",
+          "recorded_at",
+          "newer"
+        ],
+        "title": "PendingProposalBody"
       },
       "PerItemChangeSets": {
         "properties": {

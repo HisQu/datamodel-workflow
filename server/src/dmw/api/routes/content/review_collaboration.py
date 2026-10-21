@@ -33,6 +33,8 @@ from dmw.api.routes.content.review_collaboration_bodies import (
     ReviewRequestBody,
 )
 from dmw.api.routes.content.reviews import DEFAULT_PAGE_SIZE, REVIEW_WRITE_RESPONSES
+from dmw.api.routes.data.dependencies import Caller as DataCallerDependency
+from dmw.api.routes.data.knowledge_inbox import knowledge_inbox
 from dmw.content import CandidateId, ReviewRequestId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
@@ -52,6 +54,7 @@ review_collaboration_router = APIRouter(tags=["reviews"])
 async def read_inbox(
     project_id: str,
     caller: Caller,
+    data_caller: DataCallerDependency,
     limit: Annotated[int, Query(ge=1, le=200)] = DEFAULT_PAGE_SIZE,
 ) -> InboxBody:
     project = ProjectId.parse(project_id)
@@ -63,7 +66,9 @@ async def read_inbox(
         limit=limit,
         project_is_shared=await caller.project_is_shared(project),
     )
-    return InboxBody.of(inbox, project)
+    return InboxBody.of(inbox, project).model_copy(
+        update={"knowledge_data": await knowledge_inbox(data_caller, project)}
+    )
 
 
 @review_collaboration_router.put(

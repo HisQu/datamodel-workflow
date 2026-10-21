@@ -1,16 +1,8 @@
 """Lineages of instance-data results (K-9, Q-118 (b)) and the precondition for accepting a
 correction (companion-proposals.md CP-6). Pure.
 
-A lineage is the chain of results that revise one first result and keep its individuals'
-IRIs: its key is the first result's `ThreadEntryRef` (`InstanceDataFacts.entity_root`, or
-the result's own source when it is the first). Its **accepted head** is the result whose
-acceptance came last. Accepting a candidate needs:
-
-1. while the lineage has an accepted head, the candidate revises exactly that head
-   (`HumanGeneration.reviewed_output`); otherwise its base is stale, because another
-   correction was accepted since the editor saw the data;
-2. no proposed result of the lineage has a later output entry time than the candidate:
-   the curator decides on the newest proposal, which names the base it was made against.
+A lineage groups revisions of one result. An accepted head requires candidates to
+follow their proposed base chain back to that head. A curator may merge any proposal.
 
 Annotation results have no lineage; nothing here applies to them.
 """
@@ -63,30 +55,69 @@ def stale_correction(
 ) -> StaleCorrection | None:
     """`None` if `candidate` may be accepted; `lineage` holds every result of its lineage."""
     others = [r for r in lineage if r.facts.source != candidate.facts.source]
-    generation = candidate.facts.generation
-    base = generation.reviewed_output if isinstance(generation, HumanGeneration) else None
     head = accepted_head(others)
-    if head is not None and base != str(head.facts.source):
-        return StaleCorrection(
-            reason="The result this correction was made against is no longer the accepted "
-            "head of its lineage: another correction was accepted since.",
-            base=base,
-            accepted_head=str(head.facts.source),
-            newest_proposal=None,
+    if head is None:
+        return None
+    chain = proposed_bases(candidate, lineage)
+    base = _base(chain[-1] if chain else candidate)
+    if base == str(head.facts.source):
+        return None
+    return StaleCorrection(
+        reason="The result this correction was made against is no longer the accepted "
+        "head of its lineage: another correction was accepted since.",
+        base=base,
+        accepted_head=str(head.facts.source),
+        newest_proposal=None,
+    )
+
+
+def _base(record: ExtractionRecord) -> str | None:
+    generation = record.facts.generation
+    return generation.reviewed_output if isinstance(generation, HumanGeneration) else None
+
+
+def proposed_bases(
+    candidate: ExtractionRecord, lineage: Sequence[ExtractionRecord]
+) -> list[ExtractionRecord]:
+    """Follow proposed bases only, stopping at a missing, decided or repeated source."""
+    by_source = {str(record.facts.source): record for record in lineage}
+    seen = {str(candidate.facts.source)}
+    chain: list[ExtractionRecord] = []
+    base = _base(candidate)
+    while base is not None and base not in seen:
+        seen.add(base)
+        record = by_source.get(base)
+        if record is None or record.state is not CurationState.PROPOSED:
+            break
+        chain.append(record)
+        base = _base(record)
+    return chain
+
+
+@dataclass(frozen=True, slots=True)
+class SupersededProposal:
+    record: ExtractionRecord
+    reason: str
+
+
+def proposals_to_supersede(
+    candidate: ExtractionRecord, lineage: Sequence[ExtractionRecord]
+) -> list[SupersededProposal]:
+    """Proposals closed by merging X; base-chain reasons take precedence."""
+    source = str(candidate.facts.source)
+    bases = {str(record.facts.source) for record in proposed_bases(candidate, lineage)}
+    return [
+        SupersededProposal(
+            record,
+            f"Included in {source}, which was merged"
+            if str(record.facts.source) in bases
+            else f"An earlier proposal, {source}, was merged instead",
         )
-    newer = [
-        r
-        for r in others
-        if r.state is CurationState.PROPOSED
-        and (r.facts.recorded_at, str(r.facts.source))
-        > (candidate.facts.recorded_at, str(candidate.facts.source))
+        for record in lineage
+        if record.state is CurationState.PROPOSED
+        and record.facts.source != candidate.facts.source
+        and (
+            str(record.facts.source) in bases
+            or record.facts.recorded_at > candidate.facts.recorded_at
+        )
     ]
-    if newer:
-        newest = max(newer, key=lambda r: (r.facts.recorded_at, str(r.facts.source)))
-        return StaleCorrection(
-            reason="A newer proposal of this lineage exists; decide on it instead.",
-            base=base,
-            accepted_head=str(head.facts.source) if head is not None else None,
-            newest_proposal=str(newest.facts.source),
-        )
-    return None

@@ -100,11 +100,18 @@ class MongoExtractionRecords:
         return [_record(document) for document in documents]
 
     async def list_of_project(
-        self, project_id: ProjectId, *, state: CurationState | None, limit: int | None
+        self,
+        project_id: ProjectId,
+        *,
+        state: CurationState | None,
+        limit: int | None,
+        instance_data_only: bool = False,
     ) -> list[ExtractionRecord]:
         query: Document = {"project_id": project_id.value}
         if state is not None:
             query["state"] = state.value
+        if instance_data_only:
+            query["facts.instance_data"] = {"$ne": None}
         documents = await self._collection.find_many(
             query,
             sort=[("recorded_at", SortDirection.DESCENDING), ("_id", SortDirection.ASCENDING)],

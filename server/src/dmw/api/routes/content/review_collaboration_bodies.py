@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.review_bodies import ReviewListEntryBody
+from dmw.api.routes.data.knowledge_inbox import KnowledgeInboxBody
 from dmw.content import ReviewRequestState
 
 if TYPE_CHECKING:
@@ -112,6 +113,7 @@ class InboxEntryBody(_Body):
 
 
 class InboxBody(_Body):
+    knowledge_data: KnowledgeInboxBody = Field(default_factory=KnowledgeInboxBody)
     waiting_for_me: list[InboxEntryBody]
     sent_back_to_me: list[InboxEntryBody]
     my_open_proposals: list[InboxEntryBody]

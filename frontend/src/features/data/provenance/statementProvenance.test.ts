@@ -9,6 +9,8 @@ const CURATOR = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9d";
 
 /** A fictional result as the server sends it: one annotation of an invented register. */
 const body = {
+  lineage: { accepted_head: null, pending: [] },
+  working_state_of: null, superseded: [], skipped: [],
   source: `${THREAD}#7`,
   iri: `http://dmw.example.invalid/id/extractions/${THREAD}/7`,
   provenance_graph: `http://dmw.example.invalid/id/extractions/${THREAD}/7/provenance`,

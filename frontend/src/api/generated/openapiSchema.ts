@@ -5022,15 +5022,21 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /** Superseded By */
+            superseded_by?: string | null;
         };
         /**
          * CurationDecisionKind
          * @enum {string}
          */
-        CurationDecisionKind: "accept" | "reject";
+        CurationDecisionKind: "accept" | "reject" | "supersede";
         /** CurationRequestBody */
         CurationRequestBody: {
-            kind: components["schemas"]["CurationDecisionKind"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "accept" | "reject";
             /**
              * Comment
              * @description Required to reject.
@@ -5042,7 +5048,7 @@ export interface components {
          * CurationState
          * @enum {string}
          */
-        CurationState: "proposed" | "accepted" | "rejected";
+        CurationState: "proposed" | "accepted" | "rejected" | "superseded";
         /** CuratorAssignmentBody */
         "CuratorAssignmentBody-Input": {
             /** User Id */
@@ -5716,6 +5722,13 @@ export interface components {
         };
         /** ExtractionBody */
         ExtractionBody: {
+            lineage?: components["schemas"]["LineageBody"];
+            /** Working State Of */
+            working_state_of?: string | null;
+            /** Superseded */
+            superseded?: string[];
+            /** Skipped */
+            skipped?: string[];
             /** Source */
             source: string;
             /** Iri */
@@ -5747,7 +5760,7 @@ export interface components {
             provenance_digest: string;
             /**
              * Can Decide
-             * @description The caller curates the label list (FR-ACCESS-3).
+             * @description The caller curates the result's label list or project knowledge data.
              */
             can_decide: boolean;
         };
@@ -6588,6 +6601,7 @@ export interface components {
         };
         /** InboxBody */
         InboxBody: {
+            knowledge_data?: components["schemas"]["KnowledgeInboxBody"];
             /** Waiting For Me */
             waiting_for_me: components["schemas"]["InboxEntryBody"][];
             /** Sent Back To Me */
@@ -7219,6 +7233,33 @@ export interface components {
          * @enum {string}
          */
         KeyState: "active" | "revoked";
+        /** KnowledgeInboxBody */
+        KnowledgeInboxBody: {
+            /** Waiting For Me */
+            waiting_for_me?: components["schemas"]["KnowledgeInboxEntryBody"][];
+            /** My Proposals */
+            my_proposals?: components["schemas"]["KnowledgeInboxEntryBody"][];
+        };
+        /** KnowledgeInboxEntryBody */
+        KnowledgeInboxEntryBody: {
+            /** Source */
+            source: string;
+            /** Iri */
+            iri: string;
+            /** Document */
+            document: string;
+            /** Statements */
+            statements: number;
+            /** By */
+            by: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** Newer Pending Count */
+            newer_pending_count: number;
+        };
         /** Label */
         Label: {
             /** Key */
@@ -7289,6 +7330,13 @@ export interface components {
          * @enum {string}
          */
         LifecycleState: "draft" | "active" | "deprecated" | "retired" | "withdrawn";
+        /** LineageBody */
+        LineageBody: {
+            /** Accepted Head */
+            accepted_head?: string | null;
+            /** Pending */
+            pending?: components["schemas"]["PendingProposalBody"][];
+        };
         /** ListedOpenTurn */
         ListedOpenTurn: {
             /** Turn Id */
@@ -7889,6 +7937,20 @@ export interface components {
          * @enum {string}
          */
         PayerKind: "own" | "host" | "pool";
+        /** PendingProposalBody */
+        PendingProposalBody: {
+            /** Source */
+            source: string;
+            /** By */
+            by: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** Newer */
+            newer: boolean;
+        };
         /** PerItemChangeSets */
         PerItemChangeSets: {
             /**
@@ -27481,7 +27543,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `permission_denied`: the caller curates not the label list. */
+            /** @description `permission_denied`: the caller does not curate this scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -27498,7 +27560,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -27601,7 +27663,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -27707,7 +27769,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -27894,7 +27956,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -28081,7 +28143,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -28187,7 +28249,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -28593,7 +28655,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description `illegal_state_transition`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;

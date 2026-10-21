@@ -1,6 +1,5 @@
-"""Accepting a correction of instance data (knowledge-data.md K-9, companion-proposals.md
-CP-6): the base must be the lineage's accepted head and the candidate its newest proposal,
-else `correction_base_stale`; the accepted head is readable. MongoDB; fictional facts."""
+"""K-9b: merge any proposal against the accepted head and close included/newer proposals.
+MongoDB; fictional facts only."""
 
 from __future__ import annotations
 
@@ -116,9 +115,7 @@ async def _accept(knowledge: KnowledgeData, facts: ExtractionFacts) -> None:
     )
 
 
-async def test_a_correction_is_accepted_only_against_the_head_and_as_the_newest_proposal(
-    knowledge: KnowledgeData,
-) -> None:
+async def test_accepting_older_supersedes_newer_in_the_same_call(knowledge: KnowledgeData) -> None:
     first = _first()
     await knowledge.extractions.record(first)
     await _accept(knowledge, first)
@@ -126,27 +123,55 @@ async def test_a_correction_is_accepted_only_against_the_head_and_as_the_newest_
     newer = _correction(15, first, "Adelheid", minutes=2)
     await knowledge.extractions.record(older)
     await knowledge.extractions.record(newer)
-
-    with pytest.raises(DmwError) as not_newest:
-        await _accept(knowledge, older)
-    assert not_newest.value.code is ErrorCode.CORRECTION_BASE_STALE
-    assert not_newest.value.details["newest_proposal"] == str(newer.source)
-
-    await _accept(knowledge, newer)
-    head = await knowledge.extractions.lineage_head(first.source)
-    assert head is not None
-    assert head.facts.source == newer.source
-
-    with pytest.raises(DmwError) as stale:
-        await _accept(knowledge, older)
-    assert stale.value.code is ErrorCode.CORRECTION_BASE_STALE
-    assert stale.value.details["accepted_head"] == str(newer.source)
-    assert stale.value.details["base"] == str(first.source)
-    # Rejecting a stale correction stays possible.
-    rejected = await knowledge.extractions.decide(
-        older.source, kind=CurationDecisionKind.REJECT, comment="Stale.", curator=CURATOR
+    result = await knowledge.extractions.decide(
+        older.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=CURATOR
     )
-    assert rejected.state is CurationState.REJECTED
+    assert result.record.state is CurationState.ACCEPTED
+    assert result.superseded == (str(newer.source),)
+    closed = await knowledge.extractions.view(newer.source)
+    assert closed.state is CurationState.SUPERSEDED
+    assert closed.decisions[-1].superseded_by == str(older.source)
+    assert (
+        closed.decisions[-1].comment == f"An earlier proposal, {older.source}, was merged instead"
+    )
+    stale = _correction(19, first, "Stale", minutes=3)
+    await knowledge.extractions.record(stale)
+    with pytest.raises(DmwError) as error:
+        await _accept(knowledge, stale)
+    assert error.value.code is ErrorCode.CORRECTION_BASE_STALE
+    rejected = await knowledge.extractions.decide(
+        stale.source, kind=CurationDecisionKind.REJECT, comment="Stale.", curator=CURATOR
+    )
+    assert rejected.record.state is CurationState.REJECTED
+
+
+async def test_proposed_base_chain_is_included(knowledge: KnowledgeData) -> None:
+    first = _first()
+    await knowledge.extractions.record(first)
+    await _accept(knowledge, first)
+    sibling = _correction(9, first, "Sibling", minutes=0)
+    await knowledge.extractions.record(sibling)
+    base = _correction(11, first, "Base", minutes=1)
+    candidate = _correction(15, base, "Candidate", minutes=2)
+    await knowledge.extractions.record(base)
+    await knowledge.extractions.record(candidate)
+    await _accept(knowledge, candidate)
+    closed = await knowledge.extractions.view(base.source)
+    assert closed.state is CurationState.SUPERSEDED
+    assert closed.decisions[-1].comment == f"Included in {candidate.source}, which was merged"
+    assert (await knowledge.extractions.view(sibling.source)).state is CurationState.PROPOSED
+    with pytest.raises(DmwError) as stale:
+        await _accept(knowledge, sibling)
+    assert stale.value.code is ErrorCode.CORRECTION_BASE_STALE
+
+
+async def test_no_head_means_never_stale(knowledge: KnowledgeData) -> None:
+    first = _first()
+    await knowledge.extractions.record(first)
+    candidate = _correction(11, first, "Candidate", minutes=1)
+    await knowledge.extractions.record(candidate)
+    await _accept(knowledge, candidate)
+    assert (await knowledge.extractions.view(first.source)).state is CurationState.SUPERSEDED
 
 
 async def test_a_correction_of_the_head_is_accepted_and_annotations_have_no_lineage(

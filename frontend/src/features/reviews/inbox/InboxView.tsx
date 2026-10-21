@@ -1,3 +1,4 @@
+import KnowledgeDataSection from "./KnowledgeDataSection";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -28,11 +29,11 @@ export default function InboxView({ projectId, inbox }: { projectId: string; inb
             <h3 id={`inbox-${section}`} className="app-title text-sm font-semibold">
               {t(`reviews.collaboration.inbox.sections.${section}.title`)}
               {" "}
-              <span className="app-text-muted ml-1 font-normal">{inbox[section].length}</span>
+              <span className="app-text-muted ml-1 font-normal">{inbox[section].length + (section === "waitingForMe" ? inbox.knowledgeData.waitingForMe.length : section === "myOpenProposals" ? inbox.knowledgeData.myProposals.length : 0)}</span>
             </h3>
             <p className="app-text-muted text-xs">{t(`reviews.collaboration.inbox.sections.${section}.why`)}</p>
           </header>
-          {inbox[section].length === 0 ? (
+          {inbox[section].length === 0 && (section !== "waitingForMe" || inbox.knowledgeData.waitingForMe.length === 0) && (section !== "myOpenProposals" || inbox.knowledgeData.myProposals.length === 0) ? (
             <p className="app-text-muted px-3 py-3 text-sm">{t(`reviews.collaboration.inbox.sections.${section}.empty`)}</p>
           ) : (
             <ul className="app-divide-y">
@@ -41,6 +42,7 @@ export default function InboxView({ projectId, inbox }: { projectId: string; inb
               ))}
             </ul>
           )}
+          {section === "waitingForMe" || section === "myOpenProposals" ? <KnowledgeDataSection projectId={projectId} entries={section === "waitingForMe" ? inbox.knowledgeData.waitingForMe : inbox.knowledgeData.myProposals} /> : null}
         </section>
       ))}
     </div>

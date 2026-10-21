@@ -47,7 +47,7 @@ from dmw.api.threads_ports import (
 )
 from dmw.api.workspace_notifier import WorkspaceNotifier, run_workspace_sweeps
 from dmw.content import CURATABLE_ITEM_KINDS, build_content_module
-from dmw.data import open_data_module
+from dmw.data import DATA_CURATABLE_ITEM_KINDS, open_data_module
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -141,7 +141,10 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 connector_hub=settings.threads.connector_hub,
                 clock=clock,
                 events=events,
-                curatable_item_kinds=frozenset(ItemKindName(kind) for kind in CURATABLE_ITEM_KINDS),
+                curatable_item_kinds=frozenset(
+                    ItemKindName(kind)
+                    for kind in (*CURATABLE_ITEM_KINDS, *DATA_CURATABLE_ITEM_KINDS)
+                ),
             )
             # Module D's check engine reaches B through the kernel's check contract (§4.3).
             content = build_content_module(

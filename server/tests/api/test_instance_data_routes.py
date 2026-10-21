@@ -186,8 +186,42 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
     assert any(str(line).startswith(ortwin) for line in each(first, "triples"))
     assert str(at(first, "evidence", 0, "quote")) == "Ortwin Fabelmann"
     assert str(at(second, "evidence", 0, "segment")).endswith("#subentry.1")
-    # The default curators of the step decide (provisional, awaiting acceptance).
+    assignments = _ok_list(
+        client.get(f"/api/projects/{world.project_id}/curators", headers=world.headers)
+    )
+    for assignment in assignments:
+        if at(assignment, "item_kind") == "knowledge_data":
+            response = client.delete(
+                f"/api/projects/{world.project_id}/curators/{at(assignment, 'id')}",
+                headers=world.headers,
+            )
+            assert response.status_code == 204
+    # Producing-step curators do not decide on project knowledge data.
+    assert at(_ok(client.get(path, headers=world.headers)), "can_decide") is False
+    assert (
+        client.post(f"{path}/decisions", headers=world.headers, json={"kind": "accept"}).status_code
+        == 403
+    )
+    administrator = str(
+        at(_ok(client.get("/api/accounts/sessions/current", headers=world.headers)), "user", "id")
+    )
+    _ok(
+        client.post(
+            f"/api/projects/{world.project_id}/curators",
+            headers=world.headers,
+            json={
+                "user_id": administrator,
+                "item_kind": "knowledge_data",
+                "item_id": world.project_id,
+            },
+        ),
+        201,
+    )
     assert at(_ok(client.get(path, headers=world.headers)), "can_decide") is True
+    inbox = _ok(
+        client.get(f"/api/projects/{world.project_id}/reviews/inbox", headers=world.headers)
+    )
+    assert at(inbox, "knowledge_data", "waiting_for_me", 0, "source") == at(summary, "source")
     # The individual's IRI resolves like every IRI DMW issues (K-4).
     entity_path = f"/id/extractions/{thread_id}/{entry}/entities/ortwin"
     assert client.get(entity_path, headers=world.headers).status_code == 200
@@ -198,3 +232,10 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
         )
     )
     assert at(accepted, "state") == "accepted"
+
+
+def _ok_list(response: Response) -> list[JsonValue]:
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert isinstance(body, list)
+    return body

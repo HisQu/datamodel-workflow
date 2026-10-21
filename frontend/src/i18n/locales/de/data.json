@@ -15,7 +15,8 @@
     "comment": "Kommentar (zum Ablehnen nötig)",
     "kinds": {
       "accept": "Angenommen",
-      "reject": "Abgelehnt"
+      "reject": "Abgelehnt",
+      "supersede": "Abgelöst"
     },
     "none": "Noch keine Entscheidung: Dieses Ergebnis ist ein Vorschlag.",
     "notCurator": "Über dieses Ergebnis entscheidet eine Kuratorin oder ein Kurator seiner Labelliste.",
@@ -115,6 +116,18 @@
     "versionsWithLicence_one": "{{count}} version, {{licence}}",
     "versionsWithLicence_other": "{{count}} versions, {{licence}}"
   },
+  "lineage": {
+    "closed": "Geschlossene Vorschläge:",
+    "confirm": "Diese Übernahme schließt {{count}} neuere Vorschläge. Fortfahren?",
+    "inbox": "Wissensdaten",
+    "inboxEntry": "{{statements}} Aussagen · von {{name}}, {{time}} · {{newer}} neuere Vorschläge",
+    "merge": "In die Wissensdaten des Projekts übernehmen",
+    "newer": "Es gibt einen neueren Vorschlag (von {{name}}, {{time}})",
+    "notCurator": "Ein Kurator der Wissensdaten des Projekts entscheidet darüber.",
+    "pending": "Offener Vorschlag (von {{name}}, {{time}})",
+    "skipped": "Bereits entschieden; übersprungen: {{sources}}",
+    "workingState": "Arbeitsstand von {{name}}"
+  },
   "openResearchSpace": "Open in ResearchSpace",
   "provenance": {
     "recordedOnly": "Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des Modells.",
@@ -151,6 +164,7 @@
   "states": {
     "accepted": "Angenommen",
     "proposed": "Vorgeschlagen",
-    "rejected": "Abgelehnt"
+    "rejected": "Abgelehnt",
+    "superseded": "Abgelöst"
   }
 }

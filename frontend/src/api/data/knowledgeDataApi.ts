@@ -56,7 +56,7 @@ export function getExtraction(source: string, signal?: AbortSignal): Promise<Ext
   return requestJson({ method: "GET", path: extraction(source), signal, decodeResponse: readExtraction });
 }
 
-export function decideOnExtraction(source: string, kind: CurationDecisionKind, comment: string): Promise<Extraction> {
+export function decideOnExtraction(source: string, kind: Exclude<CurationDecisionKind, "supersede">, comment: string): Promise<Extraction> {
   return requestJson({
     method: "POST",
     path: `${extraction(source)}/decisions`,

@@ -8,6 +8,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { useMemberNames } from "../../threads/data/useMemberNames";
+import MergeActions from "./MergeActions";
 
 /**
  * Curation of a proposed result (K-1): a curator of its label list accepts it into the
@@ -52,16 +53,18 @@ export default function CurationActions({ extraction, onDecided }: { extraction:
             }}
           />
           <div className="flex gap-2">
+            {extraction.labelList === null ? <MergeActions newerCount={extraction.lineage.pending.filter((p) => p.newer).length} disabled={busy} onMerge={() => { decide("accept"); }} /> : (
             <AppButton size="sm" variant="primary" disabled={busy} onClick={() => { decide("accept"); }}>
               {t("data.curation.accept")}
             </AppButton>
+            )}
             <AppButton size="sm" variant="danger" disabled={busy || comment.trim() === ""} onClick={() => { decide("reject"); }}>
               {t("data.curation.reject")}
             </AppButton>
           </div>
         </div>
       ) : extraction.state === "proposed" ? (
-        <p className="app-text-muted text-sm">{t("data.curation.notCurator")}</p>
+        <p className="app-text-muted text-sm">{t(extraction.labelList === null ? "data.lineage.notCurator" : "data.curation.notCurator")}</p>
       ) : null}
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
     </section>

@@ -22,6 +22,7 @@ from dmw.data import (
     ExportRecord,
     ExtractionFacts,
     ExtractionRecord,
+    HumanGeneration,
     KnowledgeIris,
     SolutionTable,
     named_triples,
@@ -103,7 +104,23 @@ class ExtractionListBody(_Body):
     items: list[ExtractionSummaryBody]
 
 
+class PendingProposalBody(_Body):
+    source: str
+    by: str
+    recorded_at: datetime
+    newer: bool
+
+
+class LineageBody(_Body):
+    accepted_head: str | None = None
+    pending: list[PendingProposalBody] = Field(default_factory=list)
+
+
 class ExtractionBody(_Body):
+    lineage: LineageBody = Field(default_factory=LineageBody)
+    working_state_of: str | None = None
+    superseded: list[str] = Field(default_factory=list)
+    skipped: list[str] = Field(default_factory=list)
     source: str
     iri: str
     provenance_graph: str
@@ -118,7 +135,9 @@ class ExtractionBody(_Body):
     mapping_version: str
     assertion_digest: str
     provenance_digest: str
-    can_decide: bool = Field(description="The caller curates the label list (FR-ACCESS-3).")
+    can_decide: bool = Field(
+        description="The caller curates the result's label list or project knowledge data."
+    )
 
     @classmethod
     def of(cls, record: ExtractionRecord, iris: KnowledgeIris, *, can_decide: bool) -> Self:
@@ -133,6 +152,9 @@ class ExtractionBody(_Body):
             state=record.state,
             recorded_at=record.recorded_at,
             facts=facts,
+            working_state_of=(
+                facts.generation.reviewer if isinstance(facts.generation, HumanGeneration) else None
+            ),
             statements=[
                 StatementBody(
                     number=number,
@@ -193,7 +215,7 @@ def _instance_statements(
 
 
 class CurationRequestBody(_Body):
-    kind: CurationDecisionKind
+    kind: Literal[CurationDecisionKind.ACCEPT, CurationDecisionKind.REJECT]
     comment: str = Field(default="", max_length=10_000, description="Required to reject.")
 
 
