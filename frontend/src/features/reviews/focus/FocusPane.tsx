@@ -6,6 +6,7 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import TermAlignmentsPanel from "../alignment/TermAlignmentsPanel";
+import BulkDecisions from "../bulk/BulkDecisions";
 import CheckResultList from "../checks/CheckResultList";
 import ConflictsPanel from "../conflicts/ConflictsPanel";
 import { conflictRows } from "../conflicts/conflictRows";
@@ -26,11 +27,14 @@ import TurtleEditor from "./TurtleEditor";
  */
 export default function FocusPane({
   row,
+  rows,
   review,
   candidates,
   discussion,
+  othersHere,
   canEdit,
   canMark,
+  canMarkInBulk,
   technical,
   editing,
   noteInput,
@@ -43,11 +47,16 @@ export default function FocusPane({
   onChanged,
 }: {
   row: OutlineRow;
+  rows: readonly OutlineRow[];
   review: Review;
   candidates: CandidateListing | null;
   discussion: Discussion | null;
+  /** The others who look at this unit now (CU-10 presence). */
+  othersHere: readonly string[];
   canEdit: boolean;
   canMark: boolean;
+  /** The viewer curates units of this open change set (CU-9). */
+  canMarkInBulk: boolean;
   technical: boolean;
   /** The item whose Turtle is being edited, if any. */
   editing: string | null;
@@ -84,11 +93,13 @@ export default function FocusPane({
         <h3 id="focus-title" className="app-title text-lg font-semibold">
           {unit.kind === "conversation" ? t("reviews.curation.outline.conversation") : row.name}
         </h3>
+        {othersHere.length > 0 ? <p className="app-status-text-warning text-xs">{t("reviews.collaboration.presence.isHere", { names: othersHere.join(", ") })}</p> : null}
       </header>
       {editedItem !== undefined ? <TurtleEditor key={editedItem.itemId} review={review} item={editedItem} onClose={onEditDone} onChanged={onChanged} /> : null}
       {unit.kind === "conversation" ? (
         <div className="space-y-4">
           <DecisionHistory review={review} />
+          <BulkDecisions review={review} rows={rows} candidates={candidates} canMark={canMarkInBulk} canEdit={canEdit} onChanged={onChanged} />
           <TermDiscussionsPanel review={review} discussion={discussion} onChanged={onChanged} />
           <TermAlignmentsPanel key={review.head} changeSetId={review.changeSet.changeSetId} />
           <ConflictsPanel review={review} onFocusItem={onFocusItem} onChanged={onChanged} />
@@ -101,7 +112,7 @@ export default function FocusPane({
       {unit.kind === "item"
         ? (() => {
             const item = review.items.find((entry) => entry.itemId === id);
-            return item === undefined ? null : <ItemUnit item={item} review={review} />;
+            return item === undefined ? null : <ItemUnit item={item} review={review} canEdit={canEdit} onChanged={onChanged} />;
           })()
         : null}
       {unit.kind === "affected" ? (

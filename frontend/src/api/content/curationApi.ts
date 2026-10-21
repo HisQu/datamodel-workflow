@@ -115,6 +115,8 @@ export interface CandidateListing {
   readonly head: string;
   readonly candidates: readonly CandidateView[];
   readonly modules: readonly { readonly itemId: string; readonly name: string }[];
+  /** Open proposals scored below it may be kept in bulk (CU-9). */
+  readonly bulkKeepThreshold: number;
 }
 
 export interface ReviewUnit {
@@ -289,6 +291,7 @@ export function readCandidateListing(value: unknown): CandidateListing {
       const module = readObject(item, "module");
       return { itemId: readString(module, "item_id"), name: readString(module, "name") };
     }),
+    bulkKeepThreshold: readNumber(body, "bulk_keep_threshold"),
   };
 }
 

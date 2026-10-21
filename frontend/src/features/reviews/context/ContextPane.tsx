@@ -1,18 +1,21 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
+import type { ReviewRequest } from "../../../api/content/reviewCollaborationApi";
 import type { Discussion } from "../../../api/content/discussionsApi";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../app/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
 import { useMemberNames } from "../../threads/data/useMemberNames";
+import ReviewRequests from "./ReviewRequests";
 import { UNIT_DISCUSSION_ID, unitSubject } from "./unitSubject";
 
 /**
  * The context of the unit in focus (curation-ui.md CU-10): who decides it and who
  * approved it on this head, the others' marks, its items (a curator may edit an RDF item's
- * Turtle here, on someone else's change set too), and its discussion.
+ * Turtle here, on someone else's change set too), who was asked to look at it, and its
+ * discussion.
  */
 export default function ContextPane({
   unit,
@@ -20,16 +23,22 @@ export default function ContextPane({
   marks,
   discussion,
   canEdit,
+  requests,
+  canAsk,
   onEdit,
   onDiscussionChanged,
+  onRequestsChanged,
 }: {
   unit: ReviewUnit;
   review: Review;
   marks: readonly ReviewMark[];
   discussion: Discussion | null;
   canEdit: boolean;
+  requests: readonly ReviewRequest[];
+  canAsk: boolean;
   onEdit: (itemId: string) => void;
   onDiscussionChanged: () => void;
+  onRequestsChanged: () => void;
 }) {
   const { t } = useTranslation();
   const people = useMemberNames(review.changeSet.projectId);
@@ -92,6 +101,16 @@ export default function ContextPane({
           ))}
         </ul>
       </section>
+      <ReviewRequests
+        changeSetId={review.changeSet.changeSetId}
+        projectId={review.changeSet.projectId}
+        unit={unit}
+        requests={requests}
+        people={people}
+        itemName={(itemId) => review.items.find((item) => item.itemId === itemId)?.name ?? itemId}
+        canAsk={canAsk}
+        onChanged={onRequestsChanged}
+      />
       <section id={UNIT_DISCUSSION_ID} className="space-y-1" aria-labelledby="context-discussion" tabIndex={-1}>
         <h4 id="context-discussion" className="app-subsection-title text-sm">{t("reviews.curation.context.discussion")}</h4>
         <DiscussionPanel

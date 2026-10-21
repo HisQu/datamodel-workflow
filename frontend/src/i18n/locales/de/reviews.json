@@ -36,6 +36,122 @@
     },
     "title": "Prüfungen dieser Version"
   },
+  "collaboration": {
+    "bulk": {
+      "keepConfirm_one": "{{count}} neuen Begriff behalten",
+      "keepConfirm_other": "{{count}} neue Begriffe behalten",
+      "keepOffer_one": "{{count}} neuen Begriff mit Wert unter {{threshold}} behalten",
+      "keepOffer_other": "{{count}} neue Begriffe mit Wert unter {{threshold}} behalten",
+      "keepRow": "{{term}} könnte {{target}} doppeln (Wert {{score}})",
+      "markConfirm_one": "{{count}} Einheit jetzt als OK markieren",
+      "markConfirm_other": "{{count}} Einheiten jetzt als OK markieren",
+      "markOffer_one": "{{count}} Einheit als OK markieren",
+      "markOffer_other": "{{count}} Einheiten als OK markieren",
+      "nothing": "Hier ist nichts sicher gesammelt zu entscheiden. Einheiten mit Befunden, möglichen Dubletten oder fehlschlagenden Prüfungen werden einzeln entschieden.",
+      "reason": "Warum das keine Dubletten sind",
+      "title": "Gesammelt entscheiden"
+    },
+    "inbox": {
+      "approved": "Jedes Element freigegeben",
+      "askedBy": "Gebeten von {{names}}",
+      "askedYou": "{{name}} bat dich:",
+      "badge_one": "{{count}} Änderungssatz wartet auf deine Entscheidung",
+      "badge_other": "{{count}} Änderungssätze warten auf deine Entscheidung",
+      "checks": {
+        "cannot_run": "Prüfungen konnten nicht laufen",
+        "fail": "Prüfungen schlagen fehl"
+      },
+      "duplicates_one": "{{count}} mögliche Dublette zu klären",
+      "duplicates_other": "{{count}} mögliche Dubletten zu klären",
+      "mergedAgo": "übernommen {{ago}}",
+      "sections": {
+        "myOpenProposals": {
+          "empty": "Du hast keine offenen Vorschläge. Schlage eine Änderung aus einem Thread oder der Ontologie vor.",
+          "title": "Meine offenen Vorschläge",
+          "why": "Worauf jeder noch wartet."
+        },
+        "recentlyMerged": {
+          "empty": "Noch nichts wurde übernommen.",
+          "title": "Zuletzt übernommen",
+          "why": "Die letzten zehn übernommenen Änderungssätze."
+        },
+        "sentBackToMe": {
+          "empty": "Nichts wurde an dich zurückgegeben.",
+          "title": "An mich zurückgegeben",
+          "why": "Deine Vorschläge, die eine Kuratorin oder ein Kurator mit Kommentaren zurückgegeben hat."
+        },
+        "waitingForMe": {
+          "empty": "Nichts wartet auf deine Entscheidung.",
+          "title": "Wartet auf mich",
+          "why": "Du kuratierst ein geändertes Element, oder jemand hat dich um Durchsicht gebeten."
+        }
+      },
+      "seeAll": "Alle Prüfungen ansehen",
+      "sentBackBy": "Zurückgegeben von {{name}}:",
+      "toApprove": "Deine Freigabe",
+      "waitingApprovals_one": "Wartet auf {{count}} Freigabe",
+      "waitingApprovals_other": "Wartet auf {{count}} Freigaben",
+      "youAsked": "Du batest {{name}}:"
+    },
+    "labels": {
+      "added": "Hinzugefügt: {{name}}",
+      "byHand": "Von Hand geschrieben: Es gelten keine Erzeugungsregeln, also gibt es nichts abzugleichen.",
+      "changed": "Geändert: {{name}}",
+      "decide": "Braucht eine Entscheidung",
+      "dropLink": "Verweis entfernen",
+      "fields": {
+        "description": "Beschreibung",
+        "examples": "Beispiele",
+        "guidelines": "Richtlinien",
+        "name": "Name",
+        "ontology_terms": "Ontologie-Begriffe"
+      },
+      "labels": "Labels",
+      "linkRemoved": "{{label}} verweist auf {{term}}, den dieser Änderungssatz entfernt.",
+      "linkRenamed": "{{label}} verweist auf {{term}}, den dieser Änderungssatz in {{renamedTo}} umbenennt.",
+      "noLabelChange": "Kein Label hat sich geändert.",
+      "nothingToDecide": "Jedes Label verweist auf Begriffe, die bleiben.",
+      "removed": "Entfernt: {{name}}",
+      "retarget": "Stattdessen auf {{term}} verweisen",
+      "rules": "Regeln",
+      "unchanged_one": "{{count}} Label unverändert",
+      "unchanged_other": "{{count}} Labels unverändert"
+    },
+    "presence": {
+      "at": "{{name}}, bei {{unit}}",
+      "here": "Gerade hier:",
+      "isHere": "Auch hier: {{names}}",
+      "label": "Wer diese Prüfung offen hat",
+      "newHead": "Dieser Änderungssatz hat einen neuen Stand, seit du ihn geöffnet hast. Markierungen an unveränderten Einheiten gelten weiter.",
+      "reload": "Neu laden"
+    },
+    "requests": {
+      "ask": "Jemanden um Durchsicht bitten",
+      "asked": "{{from}} bat {{to}}",
+      "choose": "Mitglied wählen",
+      "curates": "{{name}}, kuratiert {{items}}",
+      "decline": "Ablehnen",
+      "declineReason": "Warum du ablehnst",
+      "nobody": "Kein anderes Mitglied ist in diesem Projekt.",
+      "none": "Niemand wurde gebeten, sich das anzusehen.",
+      "note": "Worauf soll die Person achten?",
+      "scope": "Was ansehen",
+      "send": "Bitten",
+      "states": {
+        "declined": "Abgelehnt",
+        "done": "Erledigt",
+        "open": "Offen",
+        "withdrawn": "Zurückgezogen"
+      },
+      "thisUnit": "Diese Einheit",
+      "title": "Um Durchsicht gebeten",
+      "units_one": "{{count}} Einheit",
+      "units_other": "{{count}} Einheiten",
+      "whole": "Ganzer Änderungssatz",
+      "whom": "Wen bitten",
+      "withdraw": "Zurückziehen"
+    }
+  },
   "conflicts": {
     "none": "Diese Änderung berührt nichts, worauf sich andere Elemente stützen.",
     "notRun": "Die Konfliktprüfung ist für diese Version noch nicht gelaufen.",
@@ -333,17 +449,15 @@
     "conflicts_other": "{{count}} Konflikte",
     "empty": {
       "merged": "Noch nichts wurde übernommen.",
-      "open": "Kein Änderungssatz ist offen.",
-      "to_review": "Nichts wartet auf deine Entscheidung."
+      "open": "Kein Änderungssatz ist offen."
     },
     "intro": "Jede Änderung an versionierten Inhalten wird als Änderungssatz vorgeschlagen. Die Kuratorinnen und Kuratoren der geänderten Elemente entscheiden; DMW zeigt, mit welchen früheren Entscheidungen eine Änderung kollidiert.",
     "items_one": "{{count}} Element",
     "items_other": "{{count}} Elemente",
-    "seeOpen": "See open change sets",
     "views": {
+      "for_me": "Für mich",
       "merged": "Zuletzt übernommen",
-      "open": "Offen",
-      "to_review": "Wartet auf dich"
+      "open": "Offen"
     },
     "yourTurn": "deine Entscheidung"
   },

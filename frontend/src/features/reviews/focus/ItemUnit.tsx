@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { ItemChange, Review } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../app/appPaths";
 import { FIELD_DIFF_KINDS } from "../diff/definitionKinds";
+import LabelListUnit from "../labels/LabelListUnit";
 import { changedTextFields } from "../diff/textFields";
 import DefinitionDiff from "../page/DefinitionDiff";
 import TextFieldDiffs from "../page/TextFieldDiffs";
@@ -11,9 +12,10 @@ import TripleList from "../page/TripleList";
 /**
  * A changed item that is not split into terms (CU-3): its triples in plain language for
  * shapes, a module's statements about no named term, and examples; the kind's own diff of
- * fields for questions, prompts, steps, Workflows, tools and skills.
+ * fields for questions, prompts, steps, Workflows, tools and skills; a label list as its
+ * labels and the decisions it needs (CU-4).
  */
-export default function ItemUnit({ item, review }: { item: ItemChange; review: Review }) {
+export default function ItemUnit({ item, review, canEdit, onChanged }: { item: ItemChange; review: Review; canEdit: boolean; onChanged: () => void }) {
   const { t } = useTranslation();
   const labels = review.conflictCheck?.termLabels ?? {};
   const textFields = changedTextFields(item);
@@ -32,7 +34,8 @@ export default function ItemUnit({ item, review }: { item: ItemChange; review: R
         <>
           <p className="text-sm">{t("reviews.item.changedFields", { fields: (item.changedFields ?? []).join(", ") || "—" })}</p>
           {textFields.length > 0 ? <TextFieldDiffs item={item} fields={textFields} /> : null}
-          {FIELD_DIFF_KINDS.has(item.kind) ? <DefinitionDiff item={item} /> : null}
+          {item.kind === "label_list" ? <LabelListUnit item={item} review={review} canEdit={canEdit} onChanged={onChanged} /> : null}
+          {FIELD_DIFF_KINDS.has(item.kind) && item.kind !== "label_list" ? <DefinitionDiff item={item} /> : null}
         </>
       )}
       <p className="flex flex-wrap items-center gap-3 text-xs">

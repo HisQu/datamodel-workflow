@@ -1,0 +1,40 @@
+import { useCallback, useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { getInbox } from "../../../api/content/reviewCollaborationApi";
+import { useProjects } from "../../../projects/projectContext";
+import { useLoad } from "../../../shared/loading/useLoad";
+
+/** How often the badge asks again; the inbox is a few reads per open change set. */
+const REFRESH_MILLISECONDS = 120_000;
+
+/**
+ * The number of change sets waiting for the user's decision, on the Reviews tab
+ * (curation-ui.md CU-10): those to approve and those someone asked them to look at.
+ */
+export default function ReviewInboxBadge() {
+  const { t } = useTranslation();
+  const projectId = useProjects().selectedProjectId;
+  const load = useCallback((signal: AbortSignal) => (projectId === null ? Promise.resolve(0) : getInbox(projectId, signal).then((inbox) => inbox.waitingForMe.length)), [projectId]);
+  const { state, refresh } = useLoad(load);
+  useEffect(() => {
+    // A hidden tab skips the refresh.
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        refresh();
+      }
+    }, REFRESH_MILLISECONDS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [refresh]);
+  const count = state.status === "loaded" ? state.value : 0;
+  if (count === 0) {
+    return null;
+  }
+  return (
+    <span className="app-chip app-chip-info ml-1.5 px-1.5 py-0 text-[10px] font-semibold" title={t("reviews.collaboration.inbox.badge", { count })}>
+      {count}
+      <span className="sr-only">{t("reviews.collaboration.inbox.badge", { count })}</span>
+    </span>
+  );
+}

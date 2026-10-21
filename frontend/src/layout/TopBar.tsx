@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 import { appPaths } from "../app/appPaths";
 import ConnectionIndicator from "../connection/ConnectionIndicator";
+import ReviewInboxBadge from "../features/reviews/inbox/ReviewInboxBadge";
 import HostOfferBadge from "../features/threads/hosting/HostOfferBadge";
 import ProjectPicker from "../projects/ProjectPicker";
 import TopbarControl from "../ui/buttons/TopbarControl";
@@ -72,6 +73,7 @@ export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: T
             >
               {t(section.labelKey)}
               {section.id === "threads" ? <HostOfferBadge /> : null}
+              {section.id === "reviews" && main ? <ReviewInboxBadge /> : null}
             </NavLink>
           ))}
         </div>

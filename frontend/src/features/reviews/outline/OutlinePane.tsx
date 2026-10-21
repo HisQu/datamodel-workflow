@@ -22,6 +22,7 @@ export default function OutlinePane({
   onText,
   onSelect,
   approverNames,
+  presentAt,
 }: {
   groups: readonly OutlineGroup[];
   current: string;
@@ -32,6 +33,8 @@ export default function OutlinePane({
   onText: (text: string) => void;
   onSelect: (key: string) => void;
   approverNames: (row: OutlineRow) => readonly string[];
+  /** The others who look at the unit now (CU-10 presence). */
+  presentAt: (key: string) => readonly string[];
 }) {
   const { t } = useTranslation();
   return (
@@ -90,6 +93,11 @@ export default function OutlinePane({
                     {row.myMark !== null ? (
                       <span className={classNames("text-xs font-semibold", row.myMark === "ok" ? "app-status-text-success" : "app-status-text-warning")}>
                         {t(`reviews.curation.marks.short.${row.myMark}`)}
+                      </span>
+                    ) : null}
+                    {presentAt(row.key).length > 0 ? (
+                      <span className="app-chip app-chip-info px-1 text-xs" title={t("reviews.collaboration.presence.isHere", { names: presentAt(row.key).join(", ") })}>
+                        {t("reviews.collaboration.presence.isHere", { names: presentAt(row.key).join(", ") })}
                       </span>
                     ) : null}
                     {row.needsMe ? <span className="app-status-text-warning text-xs" title={t("reviews.curation.outline.needsMe")} aria-label={t("reviews.curation.outline.needsMe")}>●</span> : null}

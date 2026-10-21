@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import { getCandidates, getUnits, markUnit, type MarkVerdict } from "../../../api/content/curationApi";
 import { getReviewDiscussion } from "../../../api/content/discussionsApi";
+import { listReviewRequests } from "../../../api/content/reviewCollaborationApi";
 import { getReview } from "../../../api/content/reviewsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
@@ -11,8 +12,11 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import CollapsibleColumn from "../../../ui/layout/CollapsibleColumn";
 import { useStoredOpen } from "../../../ui/layout/useStoredOpen";
+import AppButton from "../../../ui/buttons/AppButton";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ContextPane from "../context/ContextPane";
+import PresenceBar from "../context/PresenceBar";
+import { othersAt } from "../context/presenceNames";
 import { UNIT_DISCUSSION_ID } from "../context/unitSubject";
 import DownloadMenu from "../decide/DownloadMenu";
 import FocusPane from "../focus/FocusPane";
@@ -21,6 +25,7 @@ import { adjacentUnit, nextUnresolved, openDecisionCount, outlineRows, reviewOut
 import type { DecisionAction } from "../state/decisionRules";
 import { KEY_HELP, reviewKeyAction } from "../state/keyboard";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
+import { useReviewPresence } from "../state/useReviewPresence";
 import DecisionBar from "./DecisionBar";
 import ReviewHeader from "./ReviewHeader";
 
@@ -43,10 +48,12 @@ export default function ReviewPage() {
   const loadDiscussion = useCallback((signal: AbortSignal) => getReviewDiscussion(changeSetId, signal), [changeSetId]);
   const loadUnits = useCallback((signal: AbortSignal) => getUnits(changeSetId, signal), [changeSetId]);
   const loadCandidates = useCallback((signal: AbortSignal) => getCandidates(changeSetId, signal), [changeSetId]);
+  const loadRequests = useCallback((signal: AbortSignal) => listReviewRequests(changeSetId, signal), [changeSetId]);
   const review = useLoad(loadReview);
   const discussion = useLoad(loadDiscussion);
   const units = useLoad(loadUnits);
   const candidates = useLoad(loadCandidates);
+  const requests = useLoad(loadRequests);
   const [page, dispatch] = useReducer(reviewPageReducer, INITIAL_REVIEW_PAGE_STATE);
   const [filter, setFilter] = useState<OutlineFilter>("all");
   const [text, setText] = useState("");
@@ -74,7 +81,8 @@ export default function ReviewPage() {
     discussion.refresh();
     units.refresh();
     candidates.refresh();
-  }, [review, discussion, units, candidates]);
+    requests.refresh();
+  }, [review, discussion, units, candidates, requests]);
 
   const unitsValue = units.state.status === "loaded" ? units.state.value : null;
   const listing = candidates.state.status === "loaded" ? candidates.state.value : null;
@@ -91,6 +99,8 @@ export default function ReviewPage() {
   const rows = useMemo(() => (inputs === null ? [] : outlineRows(inputs)), [inputs]);
   const current = search.get("unit") ?? "conversation";
   const row = rows.find((entry) => entry.key === current) ?? rows[0];
+  const presence = useReviewPresence(changeSetId, row?.key ?? null, head, reloadAll);
+  const presentAt = useCallback((key: string) => othersAt(presence.present, key, people.currentUserId, people.nameOf), [presence.present, people]);
   const covered = new Set(loaded?.summary.callerCovered.map((item) => item.itemId) ?? []);
   const canMark = row !== undefined && changeSetOpen && (row.unit.items.length === 0 || row.unit.items.some((item) => covered.has(item.itemId)));
   const mine = rows.filter((entry) => entry.unit.items.some((item) => covered.has(item.itemId)));
@@ -229,6 +239,11 @@ export default function ReviewPage() {
         <div className="min-w-0 flex-1">
           <ReviewHeader review={value} />
         </div>
+        <PresenceBar
+          present={presence.present}
+          people={people}
+          unitName={(key) => (key === null ? "" : key === "conversation" ? t("reviews.curation.outline.conversation") : (rows.find((entry) => entry.key === key)?.name ?? key))}
+        />
         <DownloadMenu review={value} units={unitsValue?.units ?? []} candidates={listing} />
         <button
           type="button"
@@ -267,6 +282,14 @@ export default function ReviewPage() {
           select(nextUnresolved(rows, row?.key ?? null, 1));
         }}
       />
+      {presence.newHead ? (
+        <p className="app-card app-chip-info flex flex-wrap items-center gap-2 px-3 py-2 text-sm" role="status">
+          {t("reviews.collaboration.presence.newHead")}
+          <AppButton size="xs" onClick={reloadAll}>
+            {t("reviews.collaboration.presence.reload")}
+          </AppButton>
+        </p>
+      ) : null}
       {marking.state.status === "failed" ? <ErrorNotice error={marking.state.error} compact={true} /> : null}
       {units.state.status === "failed" ? <ErrorNotice error={units.state.error} onRetry={units.reload} compact={true} /> : null}
       {candidates.state.status === "failed" ? <ErrorNotice error={candidates.state.error} onRetry={candidates.reload} compact={true} /> : null}
@@ -297,17 +320,21 @@ export default function ReviewPage() {
               onText={setText}
               onSelect={select}
               approverNames={approverNames}
+              presentAt={presentAt}
             />
           </CollapsibleColumn>
           <div className="app-card min-w-0 p-3" role="region" aria-label={t("reviews.curation.focusLabel")}>
             <FocusPane
               key={`${row.key}:${value.head}`}
               row={row}
+              rows={rows}
               review={value}
               candidates={listing}
               discussion={preloaded}
+              othersHere={presentAt(row.key)}
               canEdit={canEdit}
               canMark={canMark}
+              canMarkInBulk={changeSetOpen && mine.length > 0}
               technical={page.technical}
               editing={editing}
               noteInput={noteInput}
@@ -345,8 +372,11 @@ export default function ReviewPage() {
               marks={unitsValue?.marks ?? []}
               discussion={preloaded}
               canEdit={canEdit}
+              requests={requests.state.status === "loaded" ? requests.state.value : []}
+              canAsk={changeSetOpen && chosenProjectPermits(projects, "comment")}
               onEdit={setEditing}
               onDiscussionChanged={discussion.refresh}
+              onRequestsChanged={requests.refresh}
             />
           </CollapsibleColumn>
         </div>

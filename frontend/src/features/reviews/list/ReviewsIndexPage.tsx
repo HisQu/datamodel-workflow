@@ -1,6 +1,7 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { getInbox } from "../../../api/content/reviewCollaborationApi";
 import type { ReviewListEntry } from "../../../api/content/reviewDecoders";
 import { listReviews, type ReviewListView } from "../../../api/content/reviewsApi";
 import { appPaths } from "../../../app/appPaths";
@@ -13,15 +14,21 @@ import { classNames } from "../../../ui/styles/classNames";
 import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ImportProposalList from "../../importProposals/ImportProposalList";
+import InboxView from "../inbox/InboxView";
 import ReviewStateBadge from "./ReviewStateBadge";
 
-const VIEWS: readonly ReviewListView[] = ["open", "to_review", "merged"];
+type IndexView = "for_me" | "open" | "merged";
 
-/** `/reviews`: open change sets, those waiting for the user's decision, recently merged. */
+const VIEWS: readonly IndexView[] = ["for_me", "open", "merged"];
+
+/**
+ * `/reviews`: the user's inbox by default (curation-ui.md CU-10: waiting for me, sent back
+ * to me, my open proposals, recently merged), every open change set, and the merged ones.
+ */
 export default function ReviewsIndexPage() {
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId;
-  const [view, setView] = useState<ReviewListView>("open");
+  const [view, setView] = useState<IndexView>("for_me");
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <h2 className="app-title text-xl font-bold">{t("sections.reviews")}</h2>
@@ -46,23 +53,7 @@ export default function ReviewsIndexPage() {
         <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
       ) : (
         <>
-          <ReviewList
-            projectId={projectId}
-            view={view}
-            emptyAction={
-              view === "to_review" ? (
-                <button
-                  type="button"
-                  className="app-link underline"
-                  onClick={() => {
-                    setView("open");
-                  }}
-                >
-                  {t("reviews.index.seeOpen")}
-                </button>
-              ) : null
-            }
-          />
+          {view === "for_me" ? <Inbox projectId={projectId} /> : <ReviewList projectId={projectId} view={view} />}
           <ImportProposalList projectId={projectId} state={view === "merged" ? "merged" : "open"} />
         </>
       )}
@@ -70,18 +61,20 @@ export default function ReviewsIndexPage() {
   );
 }
 
-export function ReviewList({
-  projectId,
-  view,
-  compact = false,
-  emptyAction = null,
-}: {
-  projectId: string;
-  view: ReviewListView;
-  compact?: boolean;
-  /** What to offer when the list is empty, after the empty text. */
-  emptyAction?: ReactNode;
-}) {
+function Inbox({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
+  const load = useCallback((signal: AbortSignal) => getInbox(projectId, signal), [projectId]);
+  const { state, reload } = useLoad(load);
+  if (state.status === "loading") {
+    return <LoadingIndicator label={t("common.loading")} />;
+  }
+  if (state.status === "failed") {
+    return <ErrorNotice error={state.error} onRetry={reload} />;
+  }
+  return <InboxView projectId={projectId} inbox={state.value} />;
+}
+
+function ReviewList({ projectId, view }: { projectId: string; view: ReviewListView }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listReviews(projectId, view, signal), [projectId, view]);
   const { state, reload } = useLoad(load);
@@ -89,38 +82,34 @@ export function ReviewList({
     return <LoadingIndicator label={t("common.loading")} />;
   }
   if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={compact} />;
+    return <ErrorNotice error={state.error} onRetry={reload} />;
   }
   if (state.value.length === 0) {
-    return (
-      <p className={classNames("app-text-muted text-sm", compact ? "px-4 py-3" : "")}>
-        {t(`reviews.index.empty.${view}`)} {emptyAction}
-      </p>
-    );
+    return <p className="app-text-muted text-sm">{t(`reviews.index.empty.${view}`)}</p>;
   }
   return (
-    <ul className={compact ? "space-y-1 px-2 py-2" : "space-y-2"}>
+    <ul className="space-y-2">
       {state.value.map((entry) => (
-        <ReviewRow key={entry.changeSet.changeSetId} entry={entry} compact={compact} />
+        <ReviewRow key={entry.changeSet.changeSetId} entry={entry} />
       ))}
     </ul>
   );
 }
 
-function ReviewRow({ entry, compact }: { entry: ReviewListEntry; compact: boolean }) {
+function ReviewRow({ entry }: { entry: ReviewListEntry }) {
   const { t, i18n } = useTranslation();
   const people = useMemberNames(entry.changeSet.projectId);
   const counts = entry.conflictCounts;
   const proposer = entry.changeSet.openedBy === people.currentUserId ? t("reviews.you") : people.nameOf(entry.changeSet.openedBy);
   const meta = [
-    ...(compact ? [] : [proposer]),
+    proposer,
     formatTimeAgo(entry.changeSet.openedAt, i18n.resolvedLanguage),
     t("reviews.index.items", { count: entry.touchedCount }),
-    ...(!compact && entry.uncoveredCount > 0 ? [t("reviews.summary.approvalsMissing", { count: entry.uncoveredCount })] : []),
+    ...(entry.uncoveredCount > 0 ? [t("reviews.summary.approvalsMissing", { count: entry.uncoveredCount })] : []),
   ];
   return (
     <li>
-      <Link to={appPaths.review(entry.changeSet.changeSetId)} className={classNames("app-card block space-y-1 hover:shadow", compact ? "p-2" : "p-3")}>
+      <Link to={appPaths.review(entry.changeSet.changeSetId)} className="app-card block space-y-1 p-3 hover:shadow">
         <span className="flex items-start gap-2">
           <span className="app-title min-w-0 flex-1 text-sm font-semibold">{readableChangeSetTitle(entry.changeSet.title)}</span>
           <ReviewStateBadge state={entry.changeSet.state} />

@@ -37,7 +37,7 @@ const OLD = view("c3", "Convent", 0.99, "resolved", []);
 
 describe("candidateModel", () => {
   it("lists a term's proposals open first, best first", () => {
-    const listing: CandidateListing = { head: "h", candidates: [PRIORY, OLD, MONASTERY], modules: [] };
+    const listing: CandidateListing = { head: "h", candidates: [PRIORY, OLD, MONASTERY], modules: [], bulkKeepThreshold: 0.5 };
     expect(candidatesForTerm(listing, `${EX}Abbey`).map((entry) => entry.candidate.candidateId)).toEqual(["c1", "c2", "c3"]);
     expect(candidatesForTerm(null, `${EX}Abbey`)).toEqual([]);
   });

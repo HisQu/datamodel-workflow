@@ -36,6 +36,122 @@
     },
     "title": "Checks of this version"
   },
+  "collaboration": {
+    "bulk": {
+      "keepConfirm_one": "Keep {{count}} new term",
+      "keepConfirm_other": "Keep {{count}} new terms",
+      "keepOffer_one": "Keep {{count}} new term scored below {{threshold}}",
+      "keepOffer_other": "Keep {{count}} new terms scored below {{threshold}}",
+      "keepRow": "{{term}} may duplicate {{target}} (score {{score}})",
+      "markConfirm_one": "Mark {{count}} unit OK now",
+      "markConfirm_other": "Mark {{count}} units OK now",
+      "markOffer_one": "Mark {{count}} unit OK",
+      "markOffer_other": "Mark {{count}} units OK",
+      "nothing": "Nothing here is safe to decide in bulk. Units with findings, possible duplicates or failing checks are decided one by one.",
+      "reason": "Why these are no duplicates",
+      "title": "Decide in bulk"
+    },
+    "inbox": {
+      "approved": "Every item approved",
+      "askedBy": "Asked by {{names}}",
+      "askedYou": "{{name}} asked you:",
+      "badge_one": "{{count}} change set waits for your decision",
+      "badge_other": "{{count}} change sets wait for your decision",
+      "checks": {
+        "cannot_run": "Checks could not run",
+        "fail": "Checks fail"
+      },
+      "duplicates_one": "{{count}} possible duplicate to resolve",
+      "duplicates_other": "{{count}} possible duplicates to resolve",
+      "mergedAgo": "merged {{ago}}",
+      "sections": {
+        "myOpenProposals": {
+          "empty": "You have no open proposals. Propose a change from a Thread or the Ontology.",
+          "title": "My open proposals",
+          "why": "What each one still waits for."
+        },
+        "recentlyMerged": {
+          "empty": "Nothing was merged yet.",
+          "title": "Recently merged",
+          "why": "The last ten merged change sets."
+        },
+        "sentBackToMe": {
+          "empty": "Nothing was sent back to you.",
+          "title": "Sent back to me",
+          "why": "Your proposals a curator returned with comments."
+        },
+        "waitingForMe": {
+          "empty": "Nothing waits for your decision.",
+          "title": "Waiting for me",
+          "why": "You curate a changed item, or someone asked you to look."
+        }
+      },
+      "seeAll": "See all reviews",
+      "sentBackBy": "Sent back by {{name}}:",
+      "toApprove": "Your approval",
+      "waitingApprovals_one": "Waits for {{count}} approval",
+      "waitingApprovals_other": "Waits for {{count}} approvals",
+      "youAsked": "You asked {{name}}:"
+    },
+    "labels": {
+      "added": "Added: {{name}}",
+      "byHand": "Written by hand: no generation rules apply, so there is nothing to keep in step.",
+      "changed": "Changed: {{name}}",
+      "decide": "Needs a decision",
+      "dropLink": "Drop the link",
+      "fields": {
+        "description": "Description",
+        "examples": "Examples",
+        "guidelines": "Guidelines",
+        "name": "Name",
+        "ontology_terms": "Ontology terms"
+      },
+      "labels": "Labels",
+      "linkRemoved": "{{label}} links {{term}}, which this change set removes.",
+      "linkRenamed": "{{label}} links {{term}}, which this change set renames to {{renamedTo}}.",
+      "noLabelChange": "No label changed.",
+      "nothingToDecide": "Every label links terms that stay.",
+      "removed": "Removed: {{name}}",
+      "retarget": "Link {{term}} instead",
+      "rules": "Rules",
+      "unchanged_one": "{{count}} label unchanged",
+      "unchanged_other": "{{count}} labels unchanged"
+    },
+    "presence": {
+      "at": "{{name}}, at {{unit}}",
+      "here": "Here now:",
+      "isHere": "Also here: {{names}}",
+      "label": "Who has this review open",
+      "newHead": "This change set has a new head since you opened it. Marks on units that did not change still count.",
+      "reload": "Reload"
+    },
+    "requests": {
+      "ask": "Ask someone to look",
+      "asked": "{{from}} asked {{to}}",
+      "choose": "Choose a member",
+      "curates": "{{name}}, curates {{items}}",
+      "decline": "Decline",
+      "declineReason": "Why you decline",
+      "nobody": "No other member is in this project.",
+      "none": "Nobody was asked to look at this.",
+      "note": "What should they look at?",
+      "scope": "What to look at",
+      "send": "Ask",
+      "states": {
+        "declined": "Declined",
+        "done": "Done",
+        "open": "Open",
+        "withdrawn": "Withdrawn"
+      },
+      "thisUnit": "This unit",
+      "title": "Asked to look",
+      "units_one": "{{count}} unit",
+      "units_other": "{{count}} units",
+      "whole": "Whole change set",
+      "whom": "Whom to ask",
+      "withdraw": "Withdraw"
+    }
+  },
   "conflicts": {
     "none": "This change touches nothing that other items rely on.",
     "notRun": "Not checked for conflicts yet.",
@@ -333,17 +449,15 @@
     "conflicts_other": "{{count}} conflicts",
     "empty": {
       "merged": "Nothing was merged yet.",
-      "open": "No change set is open. Propose one from a term in the Ontology.",
-      "to_review": "Nothing needs your decision."
+      "open": "No change set is open. Propose one from a term in the Ontology."
     },
     "intro": "Change sets waiting for a decision.",
     "items_one": "{{count}} item",
     "items_other": "{{count}} items",
-    "seeOpen": "See open change sets",
     "views": {
+      "for_me": "For me",
       "merged": "Recently merged",
-      "open": "Open",
-      "to_review": "Waiting for you"
+      "open": "Open"
     },
     "yourTurn": "Your decision"
   },
