@@ -2346,6 +2346,15 @@ export const serverToBrowserSchema: object = {
           "maxItems": 200,
           "title": "Selection",
           "type": "array"
+        },
+        "context_outputs": {
+          "default": [],
+          "description": "Frozen final outputs of earlier plan units; reference context only (W-15 E-4).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Context Outputs",
+          "type": "array"
         }
       },
       "required": [

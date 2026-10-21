@@ -24,6 +24,7 @@ export type ValueKind = ApiSchema<"ValueKind">;
 export type InputSlot = ApiSchema<"InputSlot">;
 
 export const SELECTOR_KINDS = enumMembers<SelectorKind>({
+  earlier_results: true,
   subject_text: true,
   label_list: true,
   ontology_terms: true,
@@ -80,6 +81,9 @@ export function decodeSelector(value: unknown): Selector {
   const kind = readOneOf(selector, "kind", SELECTOR_KINDS);
   const version = readInteger(selector, "version");
   switch (kind) {
+    case "earlier_results":
+      if (version !== 1) throw new JsonContractError("Unknown earlier_results version.");
+      return { kind, version };
     case "source_scope":
       if (version !== 1) throw new JsonContractError("Unknown source_scope version.");
       return { kind, version, scope: decodeSourceScope(selector["scope"]) };
@@ -136,8 +140,8 @@ function decodeExampleSource(value: unknown): ExampleSource {
 }
 
 function decodeScope(value: unknown): ApiSchema<"SubjectTextSelector">["scope"] {
-  if (value === "document") {
-    return "document";
+  if (value === "document" || value === "selection") {
+    return value;
   }
   return { segment_type: readString(readObject(value, "scope"), "segment_type") };
 }

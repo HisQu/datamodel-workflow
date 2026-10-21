@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dmw.content import BatchUnit
 from dmw.kernel.ids import BatchId, ThreadId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
@@ -97,6 +98,9 @@ class StoredItem(StoredDocument):
     index: int
     unit: str
     """The document `VersionRef` or `SegmentRef` the child Thread binds as its subject."""
+    plan_unit: BatchUnit | None = None
+    plan_digest: str | None = None
+    heads: tuple[str, ...] = ()
     document_key: str
     segment_path: str | None
     state: BatchItemState
@@ -140,6 +144,10 @@ class BatchItemRecord:
     revision: int
     updated_at: datetime
 
+    plan_unit: BatchUnit | None = None
+    plan_digest: str | None = None
+    heads: tuple[str, ...] = ()
+
     @property
     def attempt_key(self) -> BatchAttemptKey:
         return self.key.attempt(self.attempt)
@@ -153,6 +161,9 @@ class BatchItemRecord:
         return cls(
             key=BatchItemKey(batch_id=BatchId(stored.batch_id), index=stored.index),
             unit=stored.unit,
+            plan_unit=stored.plan_unit,
+            plan_digest=stored.plan_digest,
+            heads=stored.heads,
             document_key=stored.document_key,
             segment_path=stored.segment_path,
             state=stored.state,

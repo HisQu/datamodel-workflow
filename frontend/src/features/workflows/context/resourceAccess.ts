@@ -79,6 +79,8 @@ function selectorAccess(via: string, selector: Selector, sources: ReadSources): 
     from: null,
   });
   switch (selector.kind) {
+    case "earlier_results":
+      return [access("earlier_step", "earlier_results", "step_input", [], NO_SIZE)];
     case "subject_text":
       return [
         access("corpus", "subject", "whole", [

@@ -24,6 +24,7 @@ from dmw.threads.batches.domain.scheduling import (
     plan_round,
 )
 from dmw.threads.batches.domain.states import BatchEvent, BatchItemState, BatchState
+from dmw.threads.batches.service.plan_execution import PlanExecution
 from dmw.threads.capabilities.route_status import blocking_state
 from dmw.threads.connector_hub.protocol.capabilities import ProviderRouteState
 
@@ -135,7 +136,17 @@ class BatchScheduler:
                 if batch.state is BatchState.RUNNING:
                     await self._items.ensure_running(batch, item)
         batch = await self._storage.batches.find(batch_id) or batch
+        execution = PlanExecution(self._context, self._storage)
+        ready = await execution.ready(batch)
+        # Observe finality before assembling. The returned revision is the one whose
+        # manifests were written; a concurrent control or item completion must not be
+        # adopted by a later reload before the conditional finish.
         counts = ItemCounts(by_state=await self._storage.items.counts(batch_id))
+        assembled = await execution.assemble(batch)
+        if assembled is None:
+            self._again.add(batch_id)
+            return
+        batch = assembled
         decision = plan_round(
             SchedulingFacts(
                 state=batch.state,
@@ -163,10 +174,10 @@ class BatchScheduler:
             return
         if decision.items_to_start == 0:
             return
-        for item in await self._storage.items.list_in_states(
-            batch_id, (BatchItemState.PENDING,), limit=decision.items_to_start
-        ):
+        for item in ready[: decision.items_to_start]:
             await self._items.start(batch, item)
+        if ready or (batch.plan is not None and counts.of(BatchItemState.PENDING)):
+            self._again.add(batch_id)
 
     async def _record(
         self, batch: BatchRecord, event: BatchEvent, pause_reason: PauseReason | None

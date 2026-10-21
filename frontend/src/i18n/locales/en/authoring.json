@@ -304,6 +304,7 @@
     "jsonInvalid": "Not a valid selector yet; the last valid one is kept.",
     "kinds": {
       "competency_questions": "Competency questions",
+      "earlier_results": "Earlier parts (reference context)",
       "few_shot_examples": "Few-shot examples",
       "item": "Item",
       "label_list": "Label list",

@@ -84,6 +84,7 @@ async def plan_batch(project_id: str, body: PlanBatchBody, caller: Caller) -> Ba
             content_version=CollectionVersionRef.parse(body.content_version),
             corpus_version=CollectionVersionRef.parse(body.corpus_version),
             scope=body.scope,
+            source=body.source,
             settings=body.settings,
             thread_settings=body.thread_settings,
             connector_id=ConnectorId.parse(body.connector_id),

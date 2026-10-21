@@ -14,12 +14,13 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field, JsonValue, TypeAdapter
 
-from dmw.content import SourceScope
+from dmw.content import AboxBatchContent, BatchPlanContent, SourceScope
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId, ConnectorId, ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.batches.domain.settings import BatchSettings
+from dmw.threads.batches.domain.source import PlanBatchSource
 from dmw.threads.batches.domain.states import (
     BATCH_STATE_MACHINE,
     BatchEvent,
@@ -48,7 +49,10 @@ class StoredBatch(StoredDocument):
     workflow: str
     content_version: str
     corpus_version: str
-    scope: dict[str, JsonValue]
+    scope: dict[str, JsonValue] | None
+    plan_source: PlanBatchSource | None = None
+    plan: BatchPlanContent | None = None
+    assemblies: tuple[AboxBatchContent, ...] = ()
     scope_digest: str
     unit_count: int
     settings: dict[str, JsonValue]
@@ -75,7 +79,7 @@ class BatchRecord:
     workflow: str
     content_version: str
     corpus_version: str
-    scope: SourceScope
+    scope: SourceScope | None
     scope_digest: str
     unit_count: int
     settings: BatchSettings
@@ -88,6 +92,14 @@ class BatchRecord:
     started_at: datetime | None
     finished_at: datetime | None
     updated_at: datetime
+
+    plan_source: PlanBatchSource | None = None
+    plan: BatchPlanContent | None = None
+    assemblies: tuple[AboxBatchContent, ...] = ()
+
+    @property
+    def plan_digest(self) -> str | None:
+        return self.plan.plan_digest if self.plan else None
 
     @classmethod
     def of(cls, stored: StoredBatch) -> BatchRecord:
@@ -102,7 +114,10 @@ class BatchRecord:
             workflow=stored.workflow,
             content_version=stored.content_version,
             corpus_version=stored.corpus_version,
-            scope=SCOPE_ADAPTER.validate_python(stored.scope),
+            scope=SCOPE_ADAPTER.validate_python(stored.scope) if stored.scope is not None else None,
+            plan_source=stored.plan_source,
+            plan=stored.plan,
+            assemblies=stored.assemblies,
             scope_digest=stored.scope_digest,
             unit_count=stored.unit_count,
             settings=BatchSettings.model_validate(stored.settings),

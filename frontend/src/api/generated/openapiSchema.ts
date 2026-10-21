@@ -3130,6 +3130,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AboxBatchContent */
+        AboxBatchContent: {
+            /**
+             * Format
+             * @constant
+             */
+            format: "dmw-abox-batch/1";
+            /** Vita */
+            vita: string;
+            /** Plan Digest */
+            plan_digest: string;
+            /** Required Units */
+            required_units: string[];
+            /** Part Outputs */
+            part_outputs: string[];
+            /** Complete */
+            complete: boolean;
+            /** Missing Units */
+            missing_units: string[];
+            /** Membership */
+            membership: string[][];
+            /** Digest */
+            digest: string;
+            /**
+             * Assembly Tool
+             * @constant
+             */
+            assembly_tool: "assemble_vita_abox@1";
+        };
         /** AcceptForkOfferBody */
         AcceptForkOfferBody: {
             /** Title */
@@ -3682,7 +3711,19 @@ export interface components {
             /** Scope */
             scope: {
                 [key: string]: components["schemas"]["JsonValue"];
-            };
+            } | null;
+            /** Plan Reference */
+            plan_reference: string | null;
+            /** Plan Digest */
+            plan_digest: string | null;
+            /** Units */
+            units: components["schemas"]["BatchUnit"][];
+            /** Unplannable */
+            unplannable: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+            /** Assemblies */
+            assemblies: components["schemas"]["AboxBatchContent"][];
             /** Scope Digest */
             scope_digest: string;
             /** Unit Count */
@@ -3723,6 +3764,11 @@ export interface components {
         };
         /** BatchItemBody */
         BatchItemBody: {
+            plan_unit: components["schemas"]["BatchUnit"] | null;
+            /** Plan Digest */
+            plan_digest: string | null;
+            /** Heads */
+            heads: string[];
             /** Index */
             index: number;
             /** Unit */
@@ -3794,11 +3840,44 @@ export interface components {
             concurrency: number | null;
             human_steps: components["schemas"]["HumanStepHandling"];
         };
+        BatchSource: components["schemas"]["ScopeBatchSource"] | components["schemas"]["PlanBatchSource"];
         /**
          * BatchState
          * @enum {string}
          */
         BatchState: "planned" | "running" | "paused" | "completed" | "failed" | "cancelled";
+        /** BatchUnit */
+        BatchUnit: {
+            /** Unit */
+            unit: string;
+            /** Vitae */
+            vitae: components["schemas"]["BatchUnitVita"][];
+            /** Depends On */
+            depends_on: string[];
+            /** Estimated Tokens */
+            estimated_tokens: number;
+            /** Reason */
+            reason: string;
+        };
+        /** BatchUnitVita */
+        BatchUnitVita: {
+            /** Vita */
+            vita: string;
+            /** Head */
+            head: string;
+            /** Regests */
+            regests: string[];
+            /**
+             * Head Role
+             * @default context
+             * @constant
+             */
+            head_role: "context";
+            /** Part */
+            part: number;
+            /** Parts */
+            parts: number;
+        };
         /** BooleanExpectedResult */
         BooleanExpectedResult: {
             /**
@@ -5534,6 +5613,22 @@ export interface components {
             thread_id: string | null;
             state: components["schemas"]["BatchItemState"];
             problem: components["schemas"]["ProblemBody"] | null;
+        };
+        /**
+         * EarlierResultsSelector
+         * @description Frozen results of predecessor units, for reference only (W-15 E-4).
+         */
+        EarlierResultsSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "earlier_results";
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
         };
         /** EmailLinkConfirmationBody */
         EmailLinkConfirmationBody: {
@@ -8131,13 +8226,24 @@ export interface components {
             content_version: string;
             /** Corpus Version */
             corpus_version: string;
-            scope: components["schemas"]["SourceScope"];
+            scope?: components["schemas"]["SourceScope"] | null;
+            source?: components["schemas"]["BatchSource"] | null;
             settings: components["schemas"]["BatchSettings"];
             thread_settings: components["schemas"]["ThreadSettings"];
             /** Connector Id */
             connector_id: string;
             /** Client Request Id */
             client_request_id: string;
+        };
+        /** PlanBatchSource */
+        PlanBatchSource: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "plan";
+            /** Reference */
+            reference: string;
         };
         /**
          * Platform
@@ -9385,6 +9491,15 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["SavedStepBody"][];
         };
+        /** ScopeBatchSource */
+        ScopeBatchSource: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "scope";
+            scope: components["schemas"]["SourceScope"];
+        };
         /** ScopeItemFilter */
         ScopeItemFilter: {
             /**
@@ -9559,12 +9674,12 @@ export interface components {
              */
             segments: components["schemas"]["SegmentsOf"];
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"];
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["EarlierResultsSelector"];
         /**
          * SelectorKind
          * @enum {string}
          */
-        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope";
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "earlier_results";
         /** SelectorKindBody */
         SelectorKindBody: {
             kind: components["schemas"]["SelectorKind"];
@@ -10441,6 +10556,12 @@ export interface components {
              * @default []
              */
             selection: string[];
+            /**
+             * Context Outputs
+             * @description Frozen final outputs of earlier plan units; reference context only (W-15 E-4).
+             * @default []
+             */
+            context_outputs: string[];
         };
         /** ThreadBody */
         ThreadBody: {

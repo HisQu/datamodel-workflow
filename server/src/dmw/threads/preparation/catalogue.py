@@ -143,6 +143,7 @@ SELECTOR_VERSIONS: Final[Mapping[SelectorKind, frozenset[int]]] = MappingProxyTy
         SelectorKind.ITEM: frozenset({1}),
         SelectorKind.FEW_SHOT_EXAMPLES: frozenset({1}),
         SelectorKind.SOURCE_SCOPE: frozenset({1}),
+        SelectorKind.EARLIER_RESULTS: frozenset({1}),
     }
 )
 """The versions `rendering.py` and `few_shot_examples.py` render as text."""

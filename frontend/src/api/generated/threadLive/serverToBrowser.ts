@@ -60,6 +60,10 @@ export type Subject = string | null;
  * @maxItems 200
  */
 export type Selection = string[];
+/**
+ * Frozen final outputs of earlier plan units; reference context only (W-15 E-4).
+ */
+export type ContextOutputs = string[];
 export type Workflow = string | null;
 /**
  * When the agent answers (T-6).
@@ -843,6 +847,7 @@ export interface ThreadBindings {
   corpus_version: CorpusVersion;
   subject: Subject;
   selection?: Selection;
+  context_outputs?: ContextOutputs;
 }
 /**
  * The host's settings of one Thread.

@@ -1,3 +1,4 @@
+import { PlanResults } from "./PlanResults";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -141,6 +142,7 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
           </ul>
         </section>
       )}
+      <PlanResults batch={batch} />
       <BatchItems batch={batch} isStarter={isStarter} onChanged={onChanged} />
     </>
   );

@@ -1,3 +1,4 @@
+import { readStrings } from "../content/authoring/selectorDecoders";
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import {
@@ -28,7 +29,7 @@ export type HumanStepHandling = ApiSchema<"HumanStepHandling">;
 export type RouteCondition = ApiSchema<"RouteCondition">;
 export type ChunkState = ApiSchema<"ChunkState">;
 /** A source scope (V-1, `source_scope@1`), as the server's grammar has it. */
-export type SourceScope = ApiSchema<"PlanBatchBody">["scope"];
+export type SourceScope = ApiSchema<"ScopePreviewRequestBody">["scope"];
 export type BatchSettings = ApiSchema<"BatchSettings">;
 
 export const BATCH_ITEM_STATES = enumMembers<BatchItemState>({
@@ -74,7 +75,23 @@ export interface BatchChunk {
   readonly problem: BatchProblem | null;
 }
 
+export interface PlanUnit {
+  readonly unit: string;
+  readonly dependsOn: readonly string[];
+}
+export interface VitaAssembly {
+  readonly vita: string;
+  readonly complete: boolean;
+  readonly missingUnits: readonly string[];
+  readonly partOutputs: readonly string[];
+  readonly digest: string;
+}
+
 export interface Batch {
+  readonly planDigest: string | null;
+  readonly units: readonly PlanUnit[];
+  readonly unplannable: readonly { readonly vita: string; readonly reason: string }[];
+  readonly assemblies: readonly VitaAssembly[];
   readonly batchId: string;
   readonly projectId: string;
   readonly title: string;
@@ -190,6 +207,19 @@ function decodeBatch(body: unknown): Batch {
   const settings = readObject(batch["settings"], "settings");
   const grouping = readObject(settings["change_sets"], "change_sets");
   return {
+    planDigest: batch["plan_digest"] == null ? null : readString(batch, "plan_digest"),
+    units: readArray(batch["units"] ?? [], "units", (value) => {
+      const unit = readObject(value, "unit");
+      return { unit: readString(unit, "unit"), dependsOn: readStrings(unit["depends_on"], "dependencies") };
+    }),
+    unplannable: readArray(batch["unplannable"] ?? [], "unplannable", (value) => {
+      const vita = readObject(value, "vita");
+      return { vita: readString(vita, "vita"), reason: readString(vita, "reason") };
+    }),
+    assemblies: readArray(batch["assemblies"] ?? [], "assemblies", (value) => {
+      const assembly = readObject(value, "assembly");
+      return { vita: readString(assembly, "vita"), complete: readBoolean(assembly, "complete"), missingUnits: readStrings(assembly["missing_units"], "missing units"), partOutputs: readStrings(assembly["part_outputs"], "part outputs"), digest: readString(assembly, "digest") };
+    }),
     batchId: readString(batch, "batch_id"),
     projectId: readString(batch, "project_id"),
     title: readString(batch, "title"),

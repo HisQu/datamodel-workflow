@@ -43,10 +43,10 @@ from dmw.threads.batches.persistence.items import (
     StoredUsage,
     stored_turns,
 )
+from dmw.threads.batches.service.plan_execution import PlanExecution
 from dmw.threads.connector_hub.protocol.turns import AgentSetupKind
 from dmw.threads.domain.entries import WorkflowEventKind
 from dmw.threads.domain.lifecycles import ThreadState
-from dmw.threads.domain.settings import ThreadBindings
 
 if TYPE_CHECKING:
     from collections.abc import Coroutine
@@ -282,15 +282,14 @@ class BatchItems:
         existing = await self._context.storage.threads.find_by_creation_key(batch.created_by, key)
         if existing is not None:
             return existing.thread_id
+        bindings = await PlanExecution(self._context, self._storage).bindings(batch, item)
+        if bindings is None:
+            raise DmwError(ErrorCode.INVALID_VALUE, "The plan unit cannot start.")
         loaded = await self._starts.start(
             project_id=batch.project_id,
             title=child_title(batch, item),
             workflow=VersionRef.parse(batch.workflow),
-            bindings=ThreadBindings(
-                content_version=batch.content_version,
-                corpus_version=batch.corpus_version,
-                subject=item.unit,
-            ),
+            bindings=bindings,
             # Batch runs must compare and cache across people and PCs, so every item runs
             # with DMW only, never the host's own agent setup (agent-profiles.md AP-6).
             settings=batch.thread_settings.model_copy(

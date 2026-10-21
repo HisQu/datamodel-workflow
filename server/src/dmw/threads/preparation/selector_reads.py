@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content import (
     CompetencyQuestionsSelector,
     CompetencyQuestionVersion,
+    EarlierResultsSelector,
     FewShotExamplesSelector,
     ItemValueSelector,
     LabelListSelector,
@@ -26,6 +27,7 @@ from dmw.content import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
+from dmw.threads.preparation.earlier_results import read_context
 from dmw.threads.preparation.few_shot_examples import FewShotExampleReader, example_levels
 from dmw.threads.preparation.rendering import (
     competency_question_levels,
@@ -47,6 +49,7 @@ if TYPE_CHECKING:
     )
     from dmw.kernel.refs import SegmentStep
     from dmw.threads.domain.settings import ThreadBindings
+    from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.preparation.few_shot_examples import Ranking
 
 LISTING_PAGE_SIZE: Final = 200
@@ -78,9 +81,10 @@ class RenderedSelector:
 
 @final
 class SelectorReader:
-    __slots__ = ("_content", "_examples")
+    __slots__ = ("_content", "_examples", "_storage")
 
-    def __init__(self, content: ContentModule) -> None:
+    def __init__(self, content: ContentModule, storage: ThreadsStorage | None = None) -> None:
+        self._storage = storage
         self._content = content
         self._examples = FewShotExampleReader(content)
 
@@ -132,6 +136,13 @@ class SelectorReader:
         content_version = CollectionVersionRef.parse(bindings.content_version)
         subject_text_or_none = subject.text if subject is not None else None
         match selector:
+            case EarlierResultsSelector():
+                if self._storage is None:
+                    raise DmwError(
+                        ErrorCode.DEFINITION_INVALID, "Earlier-result reads are unavailable."
+                    )
+                text = await read_context(self._storage, bindings.context_outputs)
+                return RenderedSelector((text,), bindings.context_outputs, None)
             case SourceScopeSelector():
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,

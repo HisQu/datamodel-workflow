@@ -176,7 +176,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         load_installation_rules(settings.capability_overrides_file, content.capability_vocabulary),
     )
     outlines = OutlineReader(content)
-    selectors = SelectorReader(content)
+    selectors = SelectorReader(content, storage)
     source_inputs = SourceInputs(
         content,
         storage,

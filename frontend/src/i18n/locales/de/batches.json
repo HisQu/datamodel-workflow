@@ -15,6 +15,7 @@
     "unit": "Dokument oder Segment",
     "usage": "Verbraucht"
   },
+  "complete": "Vollständig",
   "concurrencyInForce_one": "{{count}} gleichzeitig",
   "concurrencyInForce_other": "{{count}} gleichzeitig",
   "connectorOffline": "Connector offline",
@@ -27,6 +28,7 @@
   },
   "corpusVersion": "Korpusversion",
   "costSoFar": "Bisher verbraucht",
+  "dependsOn": "Abhängig von",
   "eta": "Restzeit",
   "filter": "Einträge zeigen",
   "held": "wartet: der Anbieter bittet um Pause, oder das Budget der Route ist aufgebraucht",
@@ -49,10 +51,12 @@
     "progress_other": "{{done}} fertig, {{failed}} fehlgeschlagen, von {{count}}",
     "title": "Läufe"
   },
+  "missingUnits": "Fehlende Einheiten",
   "nextPage": "Weiter",
   "ofTotal_one": "von {{count}} Eintrag",
   "ofTotal_other": "von {{count}} Einträgen",
   "openThread": "Thread",
+  "partial": "Unvollständig",
   "pauseReason": {
     "connector_offline": "der Connector ist offline",
     "item_withdrawn": "ein Element, das der Workflow ausführt, wurde zurückgezogen; kein weiterer Eintrag kann laufen",
@@ -60,6 +64,7 @@
     "requested": "von dir pausiert",
     "route_blocked": "Schlüssel oder Guthaben der Route wurde abgelehnt"
   },
+  "planUnits": "Planeinheiten",
   "previousPage": "Zurück",
   "retry": "Erneut versuchen",
   "review": "Prüfen",
@@ -112,5 +117,7 @@
     "running": "Läuft"
   },
   "unknown": "noch nicht bekannt",
+  "unplannable": "Nicht planbar",
+  "vitaAssemblies": "Zusammengeführte Vitae",
   "workflow": "Workflow"
 }

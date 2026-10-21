@@ -17,9 +17,11 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.batches.domain.identity import BatchItemKey
+from dmw.threads.batches.domain.source import BatchSource, PlanBatchSource, ScopeBatchSource
 from dmw.threads.batches.domain.states import BatchItemState, BatchState
 from dmw.threads.batches.persistence.batches import StoredBatch, scope_document
 from dmw.threads.batches.persistence.items import NO_USAGE, StoredItem
+from dmw.threads.batches.service.plan_sources import reviewed_plan
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.preparation.preamble import check_preamble_method
 
@@ -42,7 +44,7 @@ class BatchRequest:
     workflow: VersionRef
     content_version: CollectionVersionRef
     corpus_version: CollectionVersionRef
-    scope: SourceScope
+    scope: SourceScope | None
     settings: BatchSettings
     thread_settings: ThreadSettings
     """The settings every child Thread starts with: route, profile, tools."""
@@ -50,6 +52,7 @@ class BatchRequest:
     """One of the starter's paired connectors; every model call of the batch runs there."""
     actor: UserId
     client_key: str | None
+    source: BatchSource | None = None
 
 
 @final
@@ -85,8 +88,23 @@ class BatchPlanning:
         """A planned batch with one pending item per unit; idempotent by client key."""
         await self._storage.ensure_ready()
         await self._check(request)
-        resolved = await self._resolve(request.corpus_version, request.scope)
-        if not resolved.units:
+        source = request.source
+        scope = source.scope if isinstance(source, ScopeBatchSource) else request.scope
+        plan = (
+            await reviewed_plan(self._context, self._starts, request, source)
+            if isinstance(source, PlanBatchSource)
+            else None
+        )
+        if plan is not None and len(plan.units) > self._policy.maximum_items_per_batch:
+            raise DmwError(ErrorCode.INVALID_VALUE, "The plan has too many units.")
+        if plan is None and scope is None:
+            raise DmwError(ErrorCode.INVALID_VALUE, "Choose a scope or plan source.")
+        resolved = (
+            await self._resolve(request.corpus_version, scope)
+            if scope is not None and plan is None
+            else None
+        )
+        if resolved is not None and not resolved.units:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "The scope names no document or segment.",
@@ -105,9 +123,11 @@ class BatchPlanning:
                 workflow=str(request.workflow),
                 content_version=str(request.content_version),
                 corpus_version=str(request.corpus_version),
-                scope=scope_document(request.scope),
-                scope_digest=resolved.digest,
-                unit_count=len(resolved.units),
+                scope=scope_document(scope) if scope is not None and plan is None else None,
+                plan_source=source if isinstance(source, PlanBatchSource) else None,
+                plan=plan,
+                scope_digest=plan.scope_digest if plan else resolved.digest if resolved else "",
+                unit_count=len(plan.units) if plan else len(resolved.units) if resolved else 0,
                 settings=request.settings.model_dump(mode="json"),
                 thread_settings=request.thread_settings.model_dump(mode="json"),
                 state=BatchState.PLANNED,
@@ -126,7 +146,12 @@ class BatchPlanning:
         """Write the items a crash left unwritten; the scope must still resolve the same."""
         if await self._storage.items.count(batch.batch_id) >= batch.unit_count:
             return
+        if batch.plan is not None:
+            await self._plan_items(batch)
+            return
         if resolved is None:
+            if batch.scope is None:
+                raise DmwError(ErrorCode.INTERNAL_ERROR, "A scope batch has no scope.")
             resolved = await self._resolve(
                 CollectionVersionRef.parse(batch.corpus_version), batch.scope
             )
@@ -146,6 +171,41 @@ class BatchPlanning:
                     unit=unit.reference,
                     document_key=unit.document_key,
                     segment_path=unit.segment_path,
+                    state=BatchItemState.PENDING,
+                    attempt=1,
+                    thread_id=None,
+                    earlier_attempts=[],
+                    problem=None,
+                    turns=[],
+                    usage=NO_USAGE,
+                    earlier_usage=NO_USAGE,
+                    automatic_requeues=0,
+                    chunk=None,
+                    started_at=None,
+                    finished_at=None,
+                    revision=1,
+                    updated_at=now,
+                )
+            )
+
+    async def _plan_items(self, batch: BatchRecord) -> None:
+        plan = batch.plan
+        if plan is None:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A plan unit has no plan.")
+        now = self._context.now()
+        for index, unit in enumerate(plan.units):
+            heads = tuple(vita.head for vita in unit.vitae)
+            await self._storage.items.insert(
+                StoredItem(
+                    record_id=BatchItemKey(batch_id=batch.batch_id, index=index).record_id,
+                    batch_id=batch.batch_id.value,
+                    index=index,
+                    unit=heads[0],
+                    plan_unit=unit,
+                    plan_digest=plan.plan_digest,
+                    heads=heads,
+                    document_key=unit.unit,
+                    segment_path=None,
                     state=BatchItemState.PENDING,
                     attempt=1,
                     thread_id=None,

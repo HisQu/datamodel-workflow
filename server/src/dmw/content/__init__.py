@@ -191,6 +191,7 @@ from dmw.content.process.batch_artifacts import (
     BatchParameters,
     BatchPlanContent,
     BatchSource,
+    BatchUnit,
 )
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind, ProjectBindings
 from dmw.content.process.capability_overrides import (
@@ -241,6 +242,7 @@ from dmw.content.process.requirements import (
 from dmw.content.process.selectors import (
     SELECTOR_MODELS,
     CompetencyQuestionsSelector,
+    EarlierResultsSelector,
     ExampleInclusion,
     FewShotExamplesSelector,
     ItemValueSelector,
@@ -514,6 +516,7 @@ __all__ = [
     "BatchParameters",
     "BatchPlanContent",
     "BatchSource",
+    "BatchUnit",
     "BlankNode",
     "BooleanExpectedResult",
     "BoundVocabularies",
@@ -603,6 +606,7 @@ __all__ = [
     "DocumentListingEntry",
     "DocumentVersion",
     "DocumentsScope",
+    "EarlierResultsSelector",
     "EqualsRequirement",
     "Evidence",
     "EvidenceKind",

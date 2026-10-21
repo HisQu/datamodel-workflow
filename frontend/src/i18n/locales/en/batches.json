@@ -15,6 +15,7 @@
     "unit": "Document or segment",
     "usage": "Used"
   },
+  "complete": "Complete",
   "concurrencyInForce_one": "{{count}} at once",
   "concurrencyInForce_other": "{{count}} at once",
   "connectorOffline": "connector offline",
@@ -27,6 +28,7 @@
   },
   "corpusVersion": "Corpus version",
   "costSoFar": "Used so far",
+  "dependsOn": "Depends on",
   "eta": "Time left",
   "filter": "Show items",
   "held": "waiting: the provider asked to slow down, or the route's budget is spent",
@@ -49,10 +51,12 @@
     "progress_other": "{{done}} done, {{failed}} failed, of {{count}}",
     "title": "Batch runs"
   },
+  "missingUnits": "Missing units",
   "nextPage": "Next",
   "ofTotal_one": "of {{count}} item",
   "ofTotal_other": "of {{count}} items",
   "openThread": "Thread",
+  "partial": "Partial",
   "pauseReason": {
     "connector_offline": "the connector is offline",
     "item_withdrawn": "an item the Workflow runs was withdrawn; no further item can run",
@@ -60,6 +64,7 @@
     "requested": "paused by you",
     "route_blocked": "the route's key or credit was refused"
   },
+  "planUnits": "Plan units",
   "previousPage": "Previous",
   "retry": "Retry",
   "review": "Review",
@@ -112,5 +117,7 @@
     "running": "Running"
   },
   "unknown": "not known yet",
+  "unplannable": "Unplannable",
+  "vitaAssemblies": "Vita assemblies",
   "workflow": "Workflow"
 }

@@ -45,6 +45,8 @@ class SelectorKind(StrEnum):
     """One project item: an artifact, a label list or any other kind (processes.md P-6)."""
     FEW_SHOT_EXAMPLES = "few_shot_examples"
     SOURCE_SCOPE = "source_scope"
+    EARLIER_RESULTS = "earlier_results"
+    """The Thread's bound source version, for a tool input (processes.md P-6)."""
     """Few-shot example items: ranked by an earlier step, tagged, or pinned (V-7, Q-69)."""
 
 
@@ -210,6 +212,13 @@ class SourceScopeSelector(DefinitionModel):
     scope: SourceScope
 
 
+class EarlierResultsSelector(DefinitionModel):
+    """Frozen results of predecessor units, for reference only (W-15 E-4)."""
+
+    kind: Literal["earlier_results"]
+    version: Literal[1]
+
+
 type Selector = Annotated[
     SubjectTextSelector
     | LabelListSelector
@@ -217,7 +226,8 @@ type Selector = Annotated[
     | CompetencyQuestionsSelector
     | ItemValueSelector
     | FewShotExamplesSelector
-    | SourceScopeSelector,
+    | SourceScopeSelector
+    | EarlierResultsSelector,
     Field(discriminator="kind"),
 ]
 
@@ -231,6 +241,7 @@ SELECTOR_MODELS: Final[Mapping[SelectorKind, type[DefinitionModel]]] = MappingPr
         SelectorKind.ITEM: ItemValueSelector,
         SelectorKind.FEW_SHOT_EXAMPLES: FewShotExamplesSelector,
         SelectorKind.SOURCE_SCOPE: SourceScopeSelector,
+        SelectorKind.EARLIER_RESULTS: EarlierResultsSelector,
     }
 )
 """The model of each selector kind: its fields are what a form asks for (authoring-ui

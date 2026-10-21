@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.model.collections import CollectionKind, CollectionRecord
 from dmw.content.model.project_items import ProjectItemEntry, ProjectItemListing
 from dmw.content.project.item_files import display_name
-from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, item_location_of_path
+from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, item_location_of_path, item_paths
 from dmw.content.project.project_repository import (
     create_project_content_repository,
     list_item_files,
@@ -150,6 +150,32 @@ class ProjectContentService:
 
         while (reference := await in_worker_thread(read_next)) is not None:
             yield reference
+
+    async def item_version_is_merged(self, reference: VersionRef) -> bool:
+        """Whether this exact item blob occurs on main's first-parent history.
+
+        A retained plan remains runnable after another version replaces it. Draft blobs
+        that merely exist in the repository are not published plans.
+        """
+        record = await self.collection_of_item(reference.item_id)
+        item = await self.open_item(reference)
+
+        def read() -> bool:
+            store = self._context.open_store(record.collection_id)
+            commit = store.read_reference(self._context.main_branch)
+            paths = item_paths(item.kind, reference.item_id)
+            while commit is not None:
+                for summary in store.first_parent_history(commit, 256):
+                    for path in paths:
+                        file = store.read_file(summary.commit, path)
+                        if file is not None and file.blob == reference.version:
+                            return True
+                    commit = summary.parents[0] if summary.parents else None
+                if commit is None:
+                    break
+            return False
+
+        return await in_worker_thread(read)
 
     async def open_item(self, reference: VersionRef) -> ProjectItemVersion:
         """The exact item version a reference names (NFR-16)."""

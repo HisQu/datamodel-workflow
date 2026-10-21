@@ -90,14 +90,14 @@ export function startThread(request: StartThreadRequest): Promise<ThreadOverview
   const body = {
     title: request.title,
     workflow: request.workflow,
-    bindings: { ...request.bindings, selection: request.bindings.selection ?? [] },
+    bindings: { ...request.bindings, selection: request.bindings.selection ?? [], context_outputs: request.bindings.context_outputs ?? [] },
     settings: null,
     client_request_id: request.clientRequestId,
   } satisfies ApiSchema<"StartThreadBody">;
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(request.projectId)}/threads`,
-    body: jsonBody({ ...body, bindings: { ...body.bindings, selection: request.bindings.selection?.length ? request.bindings.selection : undefined } }),
+    body: jsonBody({ ...body, bindings: { ...body.bindings, selection: request.bindings.selection?.length ? request.bindings.selection : undefined, context_outputs: request.bindings.context_outputs?.length ? request.bindings.context_outputs : undefined } }),
     decodeResponse: decodeThreadOverview,
   });
 }
@@ -116,7 +116,7 @@ export function forkThread(threadId: string, request: ForkRequest): Promise<Thre
     at_entry: request.atEntry,
     title: request.title,
     client_request_id: request.clientRequestId,
-    ...(request.onto === undefined ? {} : { bindings: { ...request.onto.bindings, selection: request.onto.bindings.selection ?? [] }, workflow: request.onto.workflow }),
+    ...(request.onto === undefined ? {} : { bindings: { ...request.onto.bindings, selection: request.onto.bindings.selection ?? [], context_outputs: request.onto.bindings.context_outputs ?? [] }, workflow: request.onto.workflow }),
   } satisfies ApiSchema<"ForkBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/fork"), body: jsonBody(body), decodeResponse: decodeThreadOverview });
 }
@@ -212,7 +212,7 @@ export function changeSettings(
   const body = {
     expected_last_entry_number: expectedLastEntryNumber,
     settings: completeSettings(settings),
-    bindings: { ...bindings, selection: bindings.selection ?? [] },
+    bindings: { ...bindings, selection: bindings.selection ?? [], context_outputs: bindings.context_outputs ?? [] },
   } satisfies ApiSchema<"ChangeSettingsBody">;
   return requestJson({ method: "PATCH", path: threadPath(threadId, "/settings"), body: jsonBody(body), decodeResponse: readThreadEntry });
 }

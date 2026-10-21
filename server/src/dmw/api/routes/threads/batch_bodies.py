@@ -9,10 +9,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Final, Self
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, model_validator
 
 from dmw.api.routes.threads.bodies import ClientKey, Title, VersionRefText
-from dmw.content import ResolvedScope, SourceScope
+from dmw.content import AboxBatchContent, BatchUnit, ResolvedScope, SourceScope
 from dmw.threads import (
     BatchItemRecord,
     BatchItemState,
@@ -29,6 +29,7 @@ from dmw.threads import (
     TurnOutcome,
     UsageSum,
 )
+from dmw.threads.batches.domain.source import BatchSource
 
 PREVIEWED_UNITS: Final = 50
 _SCOPES: Final[TypeAdapter[SourceScope]] = TypeAdapter(SourceScope)
@@ -51,13 +52,21 @@ class PlanBatchBody(_Body):
     workflow: VersionRefText
     content_version: VersionRefText
     corpus_version: VersionRefText
-    scope: SourceScope
+    scope: SourceScope | None = None
+    source: BatchSource | None = None
     settings: BatchSettings
     thread_settings: ThreadSettings
     """Every child Thread starts with these: route, permission profile, tools."""
     connector_id: str
     """One of your paired connectors: every model call of the batch runs there."""
     client_request_id: ClientKey
+
+    @model_validator(mode="after")
+    def one_source(self) -> Self:
+        if (self.scope is None) == (self.source is None):
+            message = "Choose exactly one scope or source."
+            raise ValueError(message)
+        return self
 
 
 class BatchSettingsChangeBody(_Body):
@@ -142,7 +151,12 @@ class BatchBody(_Body):
     workflow: str
     content_version: str
     corpus_version: str
-    scope: dict[str, JsonValue]
+    scope: dict[str, JsonValue] | None
+    plan_reference: str | None
+    plan_digest: str | None
+    units: tuple[BatchUnit, ...]
+    unplannable: list[dict[str, JsonValue]]
+    assemblies: tuple[AboxBatchContent, ...]
     scope_digest: str
     unit_count: int
     settings: BatchSettings
@@ -171,7 +185,11 @@ class BatchBody(_Body):
     def of(cls, view: BatchView) -> Self:
         batch = view.batch
         progress = view.progress
-        scope = _SCOPES.dump_python(batch.scope, mode="json", by_alias=True)
+        scope = (
+            _SCOPES.dump_python(batch.scope, mode="json", by_alias=True)
+            if batch.scope is not None
+            else None
+        )
         return cls(
             batch_id=str(batch.batch_id),
             project_id=str(batch.project_id),
@@ -181,7 +199,14 @@ class BatchBody(_Body):
             workflow=batch.workflow,
             content_version=batch.content_version,
             corpus_version=batch.corpus_version,
-            scope=scope if isinstance(scope, dict) else {},
+            scope=scope if isinstance(scope, dict) else None,
+            plan_reference=batch.plan_source.reference if batch.plan_source else None,
+            plan_digest=batch.plan_digest,
+            units=batch.plan.units if batch.plan else (),
+            unplannable=[vita.model_dump(mode="json") for vita in batch.plan.unplannable]
+            if batch.plan
+            else [],
+            assemblies=batch.assemblies,
             scope_digest=batch.scope_digest,
             unit_count=batch.unit_count,
             settings=batch.settings,
@@ -265,6 +290,9 @@ class EarlierAttemptBody(_Body):
 
 
 class BatchItemBody(_Body):
+    plan_unit: BatchUnit | None
+    plan_digest: str | None
+    heads: tuple[str, ...]
     index: int
     unit: str
     document_key: str
@@ -286,6 +314,9 @@ class BatchItemBody(_Body):
         attempt_key = item.attempt_key
         return cls(
             index=item.key.index,
+            plan_unit=item.plan_unit,
+            plan_digest=item.plan_digest,
+            heads=item.heads,
             unit=item.unit,
             document_key=item.document_key,
             segment_path=item.segment_path,
@@ -298,7 +329,8 @@ class BatchItemBody(_Body):
                     step_key=turn.step_key,
                     turn_id=turn.turn_id,
                     outcome=turn.outcome,
-                    key=attempt_key.turn_key(turn.step_key),
+                    key=attempt_key.turn_key(turn.step_key)
+                    + (f":{item.plan_digest}" if item.plan_digest else ""),
                 )
                 for turn in item.turns
             ],

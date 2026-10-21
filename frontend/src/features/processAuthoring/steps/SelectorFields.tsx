@@ -16,6 +16,7 @@ const EXAMPLE_INCLUSIONS: readonly ApiSchema<"ExampleInclusion">[] = ["none", "m
 export default function SelectorFields({ selector, options, onChange, label }: { selector: Selector; options: AuthoringOptions; onChange: (next: Selector) => void; label: string }) {
   const { t } = useTranslation();
   switch (selector.kind) {
+    case "earlier_results": return null;
     case "item":
       return <ItemChoice label={t("authoring.selector.item", { name: label })} selector={selector.item} items={options.items} options={options} onChange={(item) => { onChange({ ...selector, item }); }} />;
     case "label_list":

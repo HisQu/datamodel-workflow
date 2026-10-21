@@ -115,6 +115,7 @@ BATCH_ITEM_STATE_MACHINE: Final = StateMachine[BatchItemState, BatchItemEvent](
     name="batch_item",
     transitions=[
         Transition(BatchItemState.PENDING, BatchItemEvent.START, BatchItemState.RUNNING),
+        Transition(BatchItemState.PENDING, BatchItemEvent.FAIL, BatchItemState.FAILED),
         Transition(
             BatchItemState.RUNNING,
             BatchItemEvent.HUMAN_STEP_OPENED,

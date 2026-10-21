@@ -25,6 +25,7 @@ export function selectorChoices(catalogue: StepCatalogue | null, accepts: readon
 export function newSelector(choice: Pick<SelectorVersion, "kind" | "version">, firstItem: string | null, firstLabelList: string | null): Selector {
   const { kind, version } = choice;
   switch (kind) {
+    case "earlier_results": return { kind, version: 1 };
     case "source_scope": return { kind, version: 1, scope: { corpus: "bound" } };
     case "item":
       return { kind, version, item: { item: firstItem ?? "" } };

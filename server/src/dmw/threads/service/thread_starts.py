@@ -247,6 +247,20 @@ class ThreadStarts:
             if "#" in reference:
                 await content.corpora.open_segment(SegmentRef.parse(reference))
 
+        for reference in bindings.context_outputs:
+            ref = ThreadEntryRef.parse(reference)
+            thread = await self._context.storage.threads.find(ref.thread_id)
+            if thread is None or thread.project_id != project_id:
+                raise _invalid_binding(field="context_outputs", rule="is not of this project")
+            loaded = await self._context.runner.load(ref.thread_id)
+            if not any(
+                output.entry == ref.entry_number and output.kind.value == "instance_data"
+                for output in loaded.view.outputs.values()
+            ):
+                raise _invalid_binding(
+                    field="context_outputs", rule="is not a final checked output"
+                )
+
     async def _owner_of(self, thread: ThreadRecord, number: int) -> ThreadId:
         for segment in reversed(await self._context.log.path_segments(thread)):
             if number >= segment.first_own_number:

@@ -1041,3 +1041,41 @@ still open.
   `assemble_vita` over the parts' final outputs. It stores a `dmw-abox-batch/1` manifest per
   vita on the batch, with its digest, and lists partial vitae as partial. The ABox view
   reads these manifests and the result per unit.
+
+
+**As built: E-1..E-6 (2026-10-21).** The existing batch runner now accepts a scope
+or a plan source: a merged artifact version (including retained older merged versions),
+or a confirmed `review_output` entry of the same project. It stores the validated plan,
+reference and digest. Items retain ordered unit definitions, vita parts, dependencies
+and context heads. Child Threads bind the plan model and ordered head/regest selection.
+The scheduler waits for completed predecessors and fails blocked dependents with
+`predecessor_failed` after independent work finishes. Earlier outputs resolve from the
+child's folded path, including a human review's result. `context_outputs` omits empty
+values from old logs; `earlier_results@1` renders triples, local names, stable IRIs and
+evidence references as reference context. Context over budget fails before a Thread or
+turn starts. Thread creation identity and completed-turn resume remain unchanged.
+
+Vita manifests use the existing pure `assemble_vita`, filtering grouped statements by
+their recorded source evidence. Conditional batch writes retain partial and complete
+`dmw-abox-batch/1` manifests. A conflicting final manifest write retries before completion.
+Batch reads expose units, heads, dependencies, unplannable
+vitae, manifest completeness, missing units, part-output references and digests. The batch
+page lists plan dependencies and assemblies in English and German. No library was edited.
+
+Files: `threads/batches/domain/source.py`, `batches/service/plan_sources.py` and
+`plan_execution.py`, batch planning/persistence/scheduler, `preparation/earlier_results.py`,
+Thread bindings and selector catalogue, batch routes and bodies, and frontend batch views
+and selector compatibility. `content/services/project_content.py` checks exact merged
+item versions. Fictional integration tests in `tests/threads/test_plan_executor.py`
+cover a three-vita split/grouped plan, dependency ordering, frozen/rendered context,
+human-reviewed context, predecessor failure, budget refusal before a turn, partial and
+complete assemblies, conditional manifest-write conflicts, confirmed plan-review sources,
+and completed-call identity after module restart.
+
+**As built: open.** `BatchPlanContent` currently records the model and document versions,
+but has no corpus collection-version field (`content/process/batch_artifacts.py`). The
+executor therefore uses the creation request's exact corpus version and checks every
+selected segment against it before creating items. A future artifact-schema change can
+pin that collection version in the artifact itself; no schema representation was changed
+here. Dedicated unit/vita manifest publication and ABox-view navigation remain outside
+this executor: manifests are exposed by the existing batch read route.

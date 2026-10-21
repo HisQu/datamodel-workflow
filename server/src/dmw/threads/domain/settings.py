@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
+from dmw.kernel.reference_texts import ThreadEntryRefText
 from dmw.kernel.refs import SegmentRef, VersionRef
 from dmw.threads.connector_hub.protocol.turns import AgentSetupKind, TurnRoute, TurnTools
 from dmw.threads.domain.values import (
@@ -52,6 +53,10 @@ class ThreadBindings(ThreadsModel):
         default=(), max_length=200, exclude_if=lambda value: not value
     )
     """Ordered, non-overlapping entries of the bound corpus (W-15)."""
+    context_outputs: tuple[ThreadEntryRefText, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
+    """Frozen final outputs of earlier plan units; reference context only (W-15 E-4)."""
 
     @model_validator(mode="after")
     def _subject_is_a_document_or_segment(self) -> Self:

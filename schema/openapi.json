@@ -22347,6 +22347,84 @@
   },
   "components": {
     "schemas": {
+      "AboxBatchContent": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "dmw-abox-batch/1",
+            "title": "Format"
+          },
+          "vita": {
+            "type": "string",
+            "title": "Vita"
+          },
+          "plan_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Plan Digest"
+          },
+          "required_units": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Units"
+          },
+          "part_outputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Part Outputs"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "missing_units": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Units"
+          },
+          "membership": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Membership"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Digest"
+          },
+          "assembly_tool": {
+            "type": "string",
+            "const": "assemble_vita_abox@1",
+            "title": "Assembly Tool"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "format",
+          "vita",
+          "plan_digest",
+          "required_units",
+          "part_outputs",
+          "complete",
+          "missing_units",
+          "membership",
+          "digest",
+          "assembly_tool"
+        ],
+        "title": "AboxBatchContent"
+      },
       "AcceptForkOfferBody": {
         "properties": {
           "title": {
@@ -23870,11 +23948,64 @@
             "title": "Corpus Version"
           },
           "scope": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/JsonValue"
-            },
-            "type": "object",
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Scope"
+          },
+          "plan_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Reference"
+          },
+          "plan_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Digest"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/BatchUnit"
+            },
+            "type": "array",
+            "title": "Units"
+          },
+          "unplannable": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Unplannable"
+          },
+          "assemblies": {
+            "items": {
+              "$ref": "#/components/schemas/AboxBatchContent"
+            },
+            "type": "array",
+            "title": "Assemblies"
           },
           "scope_digest": {
             "type": "string",
@@ -24014,6 +24145,11 @@
           "content_version",
           "corpus_version",
           "scope",
+          "plan_reference",
+          "plan_digest",
+          "units",
+          "unplannable",
+          "assemblies",
           "scope_digest",
           "unit_count",
           "settings",
@@ -24038,6 +24174,34 @@
       },
       "BatchItemBody": {
         "properties": {
+          "plan_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Digest"
+          },
+          "heads": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Heads"
+          },
           "index": {
             "type": "integer",
             "title": "Index"
@@ -24145,6 +24309,9 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "plan_unit",
+          "plan_digest",
+          "heads",
           "index",
           "unit",
           "document_key",
@@ -24292,6 +24459,23 @@
         ],
         "title": "BatchSettingsChangeBody"
       },
+      "BatchSource": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ScopeBatchSource"
+          },
+          {
+            "$ref": "#/components/schemas/PlanBatchSource"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "plan": "#/components/schemas/PlanBatchSource",
+            "scope": "#/components/schemas/ScopeBatchSource"
+          }
+        }
+      },
       "BatchState": {
         "type": "string",
         "enum": [
@@ -24303,6 +24487,93 @@
           "cancelled"
         ],
         "title": "BatchState"
+      },
+      "BatchUnit": {
+        "properties": {
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "vitae": {
+            "items": {
+              "$ref": "#/components/schemas/BatchUnitVita"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Vitae"
+          },
+          "depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Depends On"
+          },
+          "estimated_tokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Estimated Tokens"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit",
+          "vitae",
+          "depends_on",
+          "estimated_tokens",
+          "reason"
+        ],
+        "title": "BatchUnit"
+      },
+      "BatchUnitVita": {
+        "properties": {
+          "vita": {
+            "type": "string",
+            "title": "Vita"
+          },
+          "head": {
+            "type": "string",
+            "title": "Head"
+          },
+          "regests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Regests"
+          },
+          "head_role": {
+            "type": "string",
+            "const": "context",
+            "title": "Head Role",
+            "default": "context"
+          },
+          "part": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Part"
+          },
+          "parts": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Parts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "vita",
+          "head",
+          "regests",
+          "part",
+          "parts"
+        ],
+        "title": "BatchUnitVita"
       },
       "BooleanExpectedResult": {
         "properties": {
@@ -28757,6 +29028,28 @@
           "problem"
         ],
         "title": "EarlierAttemptBody"
+      },
+      "EarlierResultsSelector": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "earlier_results",
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "version"
+        ],
+        "title": "EarlierResultsSelector",
+        "description": "Frozen results of predecessor units, for reference only (W-15 E-4)."
       },
       "EmailLinkConfirmationBody": {
         "properties": {
@@ -35700,7 +35993,24 @@
             "title": "Corpus Version"
           },
           "scope": {
-            "$ref": "#/components/schemas/SourceScope"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceScope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "settings": {
             "$ref": "#/components/schemas/BatchSettings"
@@ -35725,13 +36035,32 @@
           "workflow",
           "content_version",
           "corpus_version",
-          "scope",
           "settings",
           "thread_settings",
           "connector_id",
           "client_request_id"
         ],
         "title": "PlanBatchBody"
+      },
+      "PlanBatchSource": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "plan",
+            "title": "Kind"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "reference"
+        ],
+        "title": "PlanBatchSource"
       },
       "Platform": {
         "properties": {
@@ -38951,6 +39280,25 @@
         ],
         "title": "SavedWorkflowBody"
       },
+      "ScopeBatchSource": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "scope",
+            "title": "Kind"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/SourceScope"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "scope"
+        ],
+        "title": "ScopeBatchSource"
+      },
       "ScopeItemFilter": {
         "properties": {
           "tags": {
@@ -39459,12 +39807,16 @@
           },
           {
             "$ref": "#/components/schemas/SourceScopeSelector"
+          },
+          {
+            "$ref": "#/components/schemas/EarlierResultsSelector"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
             "competency_questions": "#/components/schemas/CompetencyQuestionsSelector",
+            "earlier_results": "#/components/schemas/EarlierResultsSelector",
             "few_shot_examples": "#/components/schemas/FewShotExamplesSelector",
             "item": "#/components/schemas/ItemValueSelector",
             "label_list": "#/components/schemas/LabelListSelector",
@@ -39483,7 +39835,8 @@
           "competency_questions",
           "item",
           "few_shot_examples",
-          "source_scope"
+          "source_scope",
+          "earlier_results"
         ],
         "title": "SelectorKind"
       },
@@ -41801,6 +42154,15 @@
             "maxItems": 200,
             "title": "Selection",
             "description": "Ordered, non-overlapping entries of the bound corpus (W-15).",
+            "default": []
+          },
+          "context_outputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Context Outputs",
+            "description": "Frozen final outputs of earlier plan units; reference context only (W-15 E-4).",
             "default": []
           }
         },
