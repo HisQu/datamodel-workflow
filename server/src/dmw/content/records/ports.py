@@ -64,6 +64,10 @@ class ItemLocations(Protocol):
 
 
 class ChangeSetRecords(Protocol):
+    async def find_by_client_key(
+        self, collection_id: CollectionId, actor: UserId, client_key: str
+    ) -> ChangeSetRecord | None: ...
+
     async def insert(self, record: ChangeSetRecord) -> None:
         """Store a new record; `RESOURCE_ALREADY_EXISTS` if its ID is taken."""
         ...

@@ -247,3 +247,44 @@ async def test_only_a_change_set_this_thread_opened_is_resubmitted(world: World)
             context, ResubmitInput(change_set_id=change_set_id, reason="Not mine to resubmit.")
         )
     assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
+
+
+async def test_proposal_tool_passes_the_client_key_to_content(world: World) -> None:
+    context = await _context(world)
+    tool = ProposeChangeSet()
+    arguments = ProposeInput.model_validate(
+        {
+            "title": "Retry the fictional proposal",
+            "client_key": "fictional-capture-1",
+            "edits": [
+                {
+                    "operation": "create",
+                    "content": {
+                        "kind": "ontology_module",
+                        "name": "Places",
+                        "turtle": PLACES,
+                    },
+                }
+            ],
+        }
+    )
+    first = await tool.run(context, arguments)
+    again = await tool.run(context, arguments)
+    assert again.output == first.output
+    assert again.recorded_arguments["client_key"] == "fictional-capture-1"
+    stored = await world.content.project_change_sets.change_set_view(
+        ChangeSetId.parse(str(first.result_summary["change_set_id"]))
+    )
+    assert stored.record.client_key == "fictional-capture-1"
+    assert stored.record.proposal_ready
+    with pytest.raises(DmwError) as refused:
+        await tool.run(
+            context,
+            arguments.model_copy(
+                update={
+                    "change_set_id": str(stored.record.change_set_id),
+                    "expected_head": str(stored.diff.head),
+                }
+            ),
+        )
+    assert refused.value.code is ErrorCode.INVALID_VALUE

@@ -33,6 +33,12 @@ class _Body(BaseModel):
 
 
 class ChangeSetProposalBody(_Body):
+    client_key: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+        description="Retry key within this project and caller; reuse with the same payload.",
+    )
     title: str = Field(min_length=1, max_length=200)
     description: str = Field(
         default="", max_length=20_000, description="What the change set is for; Markdown."

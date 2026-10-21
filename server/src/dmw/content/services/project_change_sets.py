@@ -27,6 +27,11 @@ from dmw.content.services.project_libraries import (
     module_after,
     read_bindings,
 )
+from dmw.content.services.proposal_retries import (
+    complete_proposal,
+    ensure_proposal_branch,
+    reserve_proposal,
+)
 from dmw.content.services.question_imports import propose_question_import
 from dmw.content.versioning.ports import CommitDescription
 from dmw.content.versioning.repository_layout import (
@@ -121,6 +126,7 @@ class ProjectChangeSetService:
         actor: UserId,
         description: str = "",
         origin: ChangeSetOrigin | None = None,
+        client_key: str | None = None,
     ) -> ChangeSetView:
         """Open a change set on the latest model version with `edits`, and check it.
 
@@ -128,8 +134,29 @@ class ProjectChangeSetService:
         leave nothing behind. If `main` moved in between, they are planned again on the
         change set's base."""
         collection = await self._project_content.open_project_content(project_id, actor)
+        if client_key is not None:
+            if not 1 <= len(client_key) <= 200:
+                raise DmwError(ErrorCode.INVALID_VALUE, "A client key needs 1 to 200 characters.")
+            existing = await self._context.records.change_sets.find_by_client_key(
+                collection.collection_id, actor, client_key
+            )
+            if existing is not None:
+                await ensure_proposal_branch(self._context, existing)
+                return await self._resume_proposal(existing, edits, actor)
         main_head = await self._project_content.latest_version(project_id)
         plan = await self._planned(collection.collection_id, main_head.commit, edits)
+        if client_key is not None:
+            record = await reserve_proposal(
+                self._context,
+                collection_id=collection.collection_id,
+                base=main_head.commit,
+                actor=actor,
+                client_key=client_key,
+                title=title,
+                description=description,
+                origin=origin,
+            )
+            return await self._resume_proposal(record, edits, actor)
         record = await self._change_sets.open_change_set(
             collection_id=collection.collection_id,
             title=title,
@@ -141,6 +168,30 @@ class ProjectChangeSetService:
             plan = await self._planned(collection.collection_id, record.base_commit, edits)
         if await self._commit_plan(record, record.base_commit, plan, actor) is not None:
             await self.run_checks(record.change_set_id)
+        return await self.change_set_view(record.change_set_id)
+
+    async def _resume_proposal(
+        self, record: ChangeSetRecord, edits: Sequence[ItemEdit], actor: UserId
+    ) -> ChangeSetView:
+        view = await self.change_set_view(record.change_set_id)
+        if view.record.proposal_ready:
+            return view
+        if record.state is ChangeSetState.OPEN and view.diff.head == record.base_commit:
+            plan = await self._planned(record.collection_id, record.base_commit, edits)
+            try:
+                await self._commit_plan(record, record.base_commit, plan, actor)
+            except DmwError as error:
+                if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT:
+                    raise
+                # A concurrent retry may have committed the same proposal first.
+                head = await self._change_sets.change_set_head(record.change_set_id)
+                if head is None or head == record.base_commit:
+                    raise
+            view = await self.change_set_view(record.change_set_id)
+        if view.diff.head != record.base_commit and view.check_run is None:
+            await self.run_checks(record.change_set_id)
+            view = await self.change_set_view(record.change_set_id)
+        await complete_proposal(self._context, view.record)
         return await self.change_set_view(record.change_set_id)
 
     async def commit_item_edits(

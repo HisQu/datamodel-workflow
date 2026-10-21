@@ -4353,6 +4353,11 @@ export interface components {
         };
         /** ChangeSetProposalBody */
         ChangeSetProposalBody: {
+            /**
+             * Client Key
+             * @description Retry key within this project and caller; reuse with the same payload.
+             */
+            client_key?: string | null;
             /** Title */
             title: string;
             /**

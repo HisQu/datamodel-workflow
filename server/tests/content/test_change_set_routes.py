@@ -336,3 +336,20 @@ def test_change_set_without_changes_cannot_be_merged_but_can_be_scrapped(
 
     assert view["checks"] is None
     assert scrapped.json()["review"]["change_set"]["state"] == "scrapped"
+
+
+def test_proposal_client_key_returns_the_same_persisted_change_set(client: TestClient) -> None:
+    project, administrator, _, reader = _project_with_reader(client)
+    path = f"/api/projects/{project}/content/change-sets"
+    payload = {**_proposal(), "client_key": "fictional-capture-1"}
+    first = client.post(path, headers=administrator, json=payload)
+    assert first.status_code == 201, first.text
+    again = client.post(path, headers=administrator, json=payload)
+    assert again.status_code == 201, again.text
+    assert again.json() == first.json(), "the persisted head, generated IDs and checks are reused"
+    listed = client.get(path, headers=administrator)
+    assert len(listed.json()) == 1
+    refused = client.post(path, headers=reader, json=payload)
+    assert refused.status_code == 403, "retry keys do not bypass permission checks"
+    invalid = client.post(path, headers=administrator, json={**payload, "client_key": ""})
+    assert invalid.status_code == 422

@@ -144,7 +144,7 @@ input.
 | `read_process_graph` | `about?` (item ID) | `content_version`, `n_triples` in the DMW process vocabulary | `read_project` |
 | `read_process_item` | `item` (`VersionRef`) | `reference`, `kind`, `content`; an item over the result limit is refused (413) | `read_project` |
 | `validate_definition` | `content`, `item_id?` | `valid`, `problems` (format and cross-item rules); nothing is committed | `read_project` |
-| `propose_change_set` | `title`, `description?`, `change_set_id?` with `expected_head?` (to add a commit to a change set this Thread opened), `edits` | `change_set_id`, `head`, per item: kind, ID, new `VersionRef`, added and removed triple counts, touched terms; the check run summary | `propose_change` |
+| `propose_change_set` | `title`, `description?`, `client_key?` (new proposals only), `change_set_id?` with `expected_head?` (to add a commit to a change set this Thread opened), `edits` | `change_set_id`, `head`, per item: kind, ID, new `VersionRef`, added and removed triple counts, touched terms; the check run summary | `propose_change` |
 | `run_checks` | `change_set_id` | the check run: overall status; per check its ID, kind, status, summary, finding count and the first findings | `propose_change` |
 | `read_change_set` | `change_set_id`, `offset?`, `limit?` (1–100, default 20), `triples_per_unit?` (0–20, default 3), `token_budget?` (200–8000, default 2000) | the header, review state and one page of review units ([Change sets](#change-sets)) | `read_project` |
 | `resubmit_change_set` | `change_set_id`, `reason` | `change_set_id`, `state`, `head`, the new check run | `propose_change`; only a change set this Thread opened |
@@ -158,6 +158,13 @@ Details that matter:
   direct parents and children and the properties with them as domain or range; 2 adds
   one more step. This is how the agent reads "this part of the ontology" without the
   whole model in context (FR-THREAD-9, intent ¶1).
+- **Proposal retries.** A new proposal may name `client_key` (1 to 200 characters), unique
+  per project and caller. Persist the key before calling and retry with the same payload
+  and actor. Retries return the original change set, including after a lost response or
+  interrupted opening; completed retries add no edits or check run. The key remains
+  reserved when the change set is merged or scrapped. Omitting it opens a new change set.
+  Supplying both `client_key` and `change_set_id` is `invalid_value`: commits to an existing
+  change set still use `expected_head`. HTTP accepts the same key in the proposal body.
 - **Edits** in `propose_change_set` are `create_item {kind, content}`, `replace_item
   {item_id, based_on, content}`, `patch_rdf_item {item_id, based_on, add_turtle,
   remove_turtle}` and `remove_item {kind, item_id, based_on}`. `based_on` is the version

@@ -97,6 +97,10 @@ class ChangeSetRecord:
     description: str = ""
     """What the proposal is for, as its author wrote it; may be empty (RGC-18)."""
     origin: ChangeSetOrigin | None = None
+    client_key: str | None = None
+    """Proposal retry key, unique within the collection and author."""
+    proposal_ready: bool = True
+    """False only while a keyed proposal's initial edits and checks are being recovered."""
     corpus_import: CorpusImportProvenance | None = None
     """Set on a corpus change set a tool step proposed: what its documents rest on."""
 

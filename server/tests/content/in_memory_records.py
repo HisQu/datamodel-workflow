@@ -93,12 +93,32 @@ class InMemoryChangeSetRecords:
         self.records: dict[ChangeSetId, ChangeSetRecord] = {}
 
     async def insert(self, record: ChangeSetRecord) -> None:
-        if record.change_set_id in self.records:
+        if record.change_set_id in self.records or (
+            record.client_key is not None
+            and await self.find_by_client_key(
+                record.collection_id, record.opened_by, record.client_key
+            )
+            is not None
+        ):
             raise DmwError(ErrorCode.RESOURCE_ALREADY_EXISTS, "Taken.")
         self.records[record.change_set_id] = record
 
     async def find(self, change_set_id: ChangeSetId) -> ChangeSetRecord | None:
         return self.records.get(change_set_id)
+
+    async def find_by_client_key(
+        self, collection_id: CollectionId, actor: UserId, client_key: str
+    ) -> ChangeSetRecord | None:
+        return next(
+            (
+                record
+                for record in self.records.values()
+                if record.collection_id == collection_id
+                and record.opened_by == actor
+                and record.client_key == client_key
+            ),
+            None,
+        )
 
     async def list_for_collection(
         self, collection_id: CollectionId, state: ChangeSetState | None, limit: int

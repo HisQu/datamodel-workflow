@@ -139,6 +139,8 @@ class _ChangeSetDocument(StoredDocument):
     history: tuple[_HistoryEntryDocument, ...]
     description: str = ""
     """Records written before RGC-18 have none."""
+    client_key: str | None = None
+    proposal_ready: bool = True
     origin_thread_entries: tuple[str, ...] | None = None
     """Records written before M5 have no origin."""
     corpus_import: _CorpusImportDocument | None = None
@@ -213,6 +215,16 @@ class MongoChangeSetRecords:
 
     INDEXES: Final = (
         IndexDefinition(
+            name="one_proposal_per_caller_key",
+            keys=(
+                ("collection_id", SortDirection.ASCENDING),
+                ("opened_by", SortDirection.ASCENDING),
+                ("client_key", SortDirection.ASCENDING),
+            ),
+            unique=True,
+            partial_filter={"client_key": {"$type": "string"}},
+        ),
+        IndexDefinition(
             name="collection_opened_at",
             keys=(
                 ("collection_id", SortDirection.ASCENDING),
@@ -230,6 +242,18 @@ class MongoChangeSetRecords:
 
     async def find(self, change_set_id: ChangeSetId) -> ChangeSetRecord | None:
         document = await self._collection.find_one({"_id": change_set_id.value})
+        return None if document is None else _change_set_record(document)
+
+    async def find_by_client_key(
+        self, collection_id: CollectionId, actor: UserId, client_key: str
+    ) -> ChangeSetRecord | None:
+        document = await self._collection.find_one(
+            {
+                "collection_id": collection_id.value,
+                "opened_by": actor.value,
+                "client_key": client_key,
+            }
+        )
         return None if document is None else _change_set_record(document)
 
     async def list_for_collection(
@@ -354,6 +378,8 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
         collection_id=record.collection_id.value,
         title=record.title,
         description=record.description,
+        client_key=record.client_key,
+        proposal_ready=record.proposal_ready,
         target_branch_name=record.target_branch_name,
         base_commit=str(record.base_commit),
         state=record.state,
@@ -450,6 +476,8 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
         collection_id=CollectionId(stored.collection_id),
         title=stored.title,
         description=stored.description,
+        client_key=stored.client_key,
+        proposal_ready=stored.proposal_ready,
         target_branch_name=stored.target_branch_name,
         base_commit=GitObjectId(stored.base_commit),
         state=stored.state,

@@ -26109,6 +26109,20 @@
       },
       "ChangeSetProposalBody": {
         "properties": {
+          "client_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Key",
+            "description": "Retry key within this project and caller; reuse with the same payload."
+          },
           "title": {
             "type": "string",
             "maxLength": 200,

@@ -66,6 +66,7 @@ async def propose_change_set(
         project_id=project,
         title=body.title,
         description=body.description,
+        client_key=body.client_key,
         edits=edits,
         actor=caller.principal.user_id,
     )

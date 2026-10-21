@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -152,3 +153,40 @@ async def test_corpus_import_and_lookup_over_mongodb(tmp_path: Path) -> None:
         assert [entry.key for entry in listing.documents] == ["1/1", "1/2", "1/3"]
         assert segment.text == "1. Asks for a benefice in Sonstwo; granted."
         assert (await content.corpora.corpus_of_item(first.reference.item_id)) == corpus.record
+
+
+async def test_proposal_key_uniqueness_and_round_trip_over_mongodb(tmp_path: Path) -> None:
+    async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
+        records = MongoContentRecords(connection)
+        await records.ensure_ready()
+        first = replace(
+            _change_set(CollectionId.generate()), client_key="capture", proposal_ready=False
+        )
+        second = replace(first, change_set_id=ChangeSetId.generate())
+        outcomes = await asyncio.gather(
+            records.change_sets.insert(first),
+            records.change_sets.insert(second),
+            return_exceptions=True,
+        )
+        failures = [result for result in outcomes if isinstance(result, DmwError)]
+        assert len(failures) == 1
+        assert failures[0].code is ErrorCode.RESOURCE_ALREADY_EXISTS
+        stored = await records.change_sets.find_by_client_key(first.collection_id, ACTOR, "capture")
+        assert stored in (first, second)
+        assert stored is not None
+        assert not stored.proposal_ready
+        # Scope includes both the collection and the author; absent keys are unrestricted.
+        await records.change_sets.insert(
+            replace(second, change_set_id=ChangeSetId.generate(), opened_by=UserId.generate())
+        )
+        await records.change_sets.insert(
+            replace(
+                second, change_set_id=ChangeSetId.generate(), collection_id=CollectionId.generate()
+            )
+        )
+        await records.change_sets.insert(
+            replace(second, change_set_id=ChangeSetId.generate(), client_key=None)
+        )
+        await records.change_sets.insert(
+            replace(second, change_set_id=ChangeSetId.generate(), client_key=None)
+        )

@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 
 
 class ProposeInput(ToolModel):
+    client_key: Annotated[str | None, Field(min_length=1, max_length=200)] = None
     title: Annotated[str, Field(min_length=1, max_length=200)]
     description: Annotated[str, Field(max_length=20_000)] = ""
     change_set_id: str | None = None
@@ -99,6 +100,8 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
         change_sets = context.content.project_change_sets
         actor = context.principal.user_id
         if arguments.change_set_id is not None:
+            if arguments.client_key is not None:
+                raise DmwError(ErrorCode.INVALID_VALUE, "A client key opens a proposal only.")
             opened = await context.threads.tool_support.change_set_opened_here(
                 context.loaded.thread.thread_id, arguments.change_set_id
             )
@@ -119,6 +122,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                 project_id=context.loaded.thread.project_id,
                 title=arguments.title,
                 description=arguments.description,
+                client_key=arguments.client_key,
                 edits=edits,
                 actor=actor,
             )
@@ -131,6 +135,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
             output=output,
             recorded_arguments={
                 "title": arguments.title,
+                "client_key": arguments.client_key,
                 "change_set_id": arguments.change_set_id,
                 "expected_head": arguments.expected_head,
                 "edits": [

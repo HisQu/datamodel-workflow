@@ -404,6 +404,20 @@ reviewed, checked and merged as one (FR-VERSION-4). Checks always run on the who
 at a head, never on one item alone, because a change to one module can break a shape or
 question elsewhere.
 
+A proposal may carry a `client_key` (1 to 200 characters), also accepted by
+`POST /projects/{project_id}/content/change-sets` and the MCP `propose_change_set` tool.
+The key is unique within the project and caller. Persist it before the first attempt and
+retry with the same payload and actor. Omitting it keeps the existing new-proposal behavior.
+Keys remain reserved after merge or scrap; a completed retry returns the current view of
+the original change set, without adding edits or rerunning checks.
+
+A unique Mongo index reserves the change-set ID and base before its Git branch is made.
+Recovery uses that reservation to finish a missing branch, initial commit or check run.
+Git compare-and-swap admits one initial commit even for concurrent retries. Empty initial
+proposals are marked complete too. A transient Git lock conflict may be retried with the
+same key. Permission checks still run at each HTTP or MCP call. This uses the creation
+path itself; an origin lookup would leave a race between lookup and creation.
+
 ### D-12 · Triple-level diff
 
 The diff of a change set compares the merge base of `main` and the change-set head with
@@ -532,7 +546,7 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `collection_versions.list_versions` · `resolve_version` · `diff_versions` | collection, limit or commits | `CollectionVersion`s, newest first; `ItemChange`s | not found | yes |
 | `change_sets.*` (M1) | change set; expected or reviewed head where it writes; actor, reason | `ChangeSetRecord` | not found, `illegal_state_transition`, `content_version_conflict`, `change_set_merge_conflict` | merge, scrap, reopen: a repeat completes a half-recorded one |
 | `project_content.find_project_content` · `project_content` · `latest_version` · `list_items` · `open_item` · `collection_of_item` | project, version, reference or item | record, `CollectionVersionRef`, `ProjectItemListing`, `ProjectItemVersion` | not found | yes |
-| `project_change_sets.propose_change_set` | project, title, `ItemEdit`s, actor | `ChangeSetView` (record, head, diff, check run) | `rdf_syntax_invalid`, `invalid_value`, `content_limit_exceeded`, not found | no |
+| `project_change_sets.propose_change_set` | project, title, `ItemEdit`s, actor, `client_key?` | `ChangeSetView` (record, head, diff, check run) | `rdf_syntax_invalid`, `invalid_value`, `content_limit_exceeded`, not found | with `client_key` |
 | `project_change_sets.commit_item_edits` | change set, expected head, `ItemEdit`s, actor | `ChangeSetView` | as above, `content_version_conflict` | yes for equal edits (no new commit) |
 | `project_change_sets.change_set_view` · `list_change_sets` · `touched_items` · `resubmit_change_set` | change set or project, optional state | `ChangeSetView`, records newest first, `(kind, item id)`s | not found | yes |
 | `project_change_sets.run_checks` | change set | `CheckRun` for its current head | not found | no (a new run) |

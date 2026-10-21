@@ -1,0 +1,147 @@
+"""Proposal retry keys survive races and interrupted Git/record writes. Fictional only."""
+
+from __future__ import annotations
+
+import asyncio
+from functools import partial
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.content import CreateItem, PromptContent
+from dmw.kernel.ids import ProjectId, UserId
+
+if TYPE_CHECKING:
+    from dmw.content import ContentModule
+    from tests.content.in_memory_records import InMemoryContentRecords
+
+pytestmark = pytest.mark.asyncio
+
+
+async def test_retry_returns_the_original_even_after_closing(
+    content_module: ContentModule,
+) -> None:
+    changes = content_module.project_change_sets
+    project, actor = ProjectId.generate(), UserId.generate()
+    propose = partial(
+        changes.propose_change_set,
+        project_id=project,
+        title="Fictional proposal",
+        actor=actor,
+        client_key="capture",
+    )
+    edits = [CreateItem(PromptContent(kind="prompt", name="First", text="Fictional"))]
+    first = await propose(edits=edits)
+    again = await propose(edits=edits)
+    assert again == first
+    await content_module.change_sets.scrap_change_set(
+        first.record.change_set_id, actor=actor, reason="Fictional close"
+    )
+    closed = await propose(edits=edits)
+    assert closed.record.change_set_id == first.record.change_set_id
+    assert closed.record.state.value == "scrapped"
+    assert len(await changes.list_change_sets(project, state=None, limit=50)) == 1
+    other_actor = await changes.propose_change_set(
+        project_id=project,
+        title="Other caller",
+        actor=UserId.generate(),
+        client_key="capture",
+        edits=edits,
+    )
+    other_project = await changes.propose_change_set(
+        project_id=ProjectId.generate(),
+        title="Other project",
+        actor=actor,
+        client_key="capture",
+        edits=edits,
+    )
+    assert (
+        len(
+            {
+                first.record.change_set_id,
+                other_actor.record.change_set_id,
+                other_project.record.change_set_id,
+            }
+        )
+        == 3
+    )
+
+
+async def test_concurrent_retries_open_one_change_set(content_module: ContentModule) -> None:
+    project, actor = ProjectId.generate(), UserId.generate()
+    await content_module.project_content.open_project_content(project, actor)
+
+    async def propose() -> str:
+        view = await content_module.project_change_sets.propose_change_set(
+            project_id=project,
+            actor=actor,
+            title="Concurrent proposal",
+            client_key="capture",
+            edits=[CreateItem(PromptContent(kind="prompt", name="Only once", text="Fictional"))],
+        )
+        assert len(view.diff.items) == 1
+        return str(view.record.change_set_id)
+
+    assert len(set(await asyncio.gather(propose(), propose()))) == 1
+    assert (
+        len(
+            await content_module.project_change_sets.list_change_sets(project, state=None, limit=50)
+        )
+        == 1
+    )
+
+
+async def test_retry_recovers_after_record_branch_and_commit_writes(
+    content_module: ContentModule,
+    content_records: InMemoryContentRecords,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    project, actor = ProjectId.generate(), UserId.generate()
+    await content_module.project_content.open_project_content(project, actor)
+
+    # Interrupt immediately after the reservation; no branch exists yet.
+    async def interrupted(*_arguments: object) -> None:
+        message = "Fictional interruption"
+        raise RuntimeError(message)
+
+    changes = content_module.project_change_sets
+    propose = partial(
+        changes.propose_change_set,
+        project_id=project,
+        actor=actor,
+        title="Recover",
+        client_key="capture",
+    )
+    edits = [CreateItem(PromptContent(kind="prompt", name="Recovered", text="Fictional"))]
+    with monkeypatch.context() as patch:
+        patch.setattr("dmw.content.services.proposal_retries.ensure_proposal_branch", interrupted)
+        with pytest.raises(RuntimeError, match="Fictional interruption"):
+            await propose(edits=edits)
+    (reserved,) = content_records.change_sets.records.values()
+    # Interrupt after the initial Git commit, before checks. Repeating must not create
+    # another generated item, commit or change set.
+    with monkeypatch.context() as patch:
+        patch.setattr(type(changes), "run_checks", interrupted)
+        with pytest.raises(RuntimeError, match="Fictional interruption"):
+            await propose(edits=edits)
+    first = await changes.change_set_view(reserved.change_set_id)
+    assert first.check_run is None
+    recovered = await propose(edits=edits)
+    assert recovered.record.change_set_id == reserved.change_set_id
+    assert recovered.diff.head == first.diff.head
+    assert len(recovered.diff.items) == 1
+    assert recovered.check_run is not None
+
+
+async def test_empty_proposals_and_calls_without_a_key_keep_their_semantics(
+    content_module: ContentModule,
+) -> None:
+    changes = content_module.project_change_sets
+    project, actor = ProjectId.generate(), UserId.generate()
+    propose = partial(changes.propose_change_set, project_id=project, actor=actor, title="Empty")
+    first = await propose(edits=[], client_key="empty")
+    assert first.record.proposal_ready
+    assert await propose(edits=[], client_key="empty") == first
+    unkeyed = await propose(edits=[])
+    another = await propose(edits=[])
+    assert unkeyed.record.change_set_id != another.record.change_set_id
