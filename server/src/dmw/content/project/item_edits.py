@@ -11,7 +11,8 @@ so a step may pin a prompt the same commit writes.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import cache
 from typing import TYPE_CHECKING
 
 from dmw.content.model.project_items import ProcessItemVersion
@@ -29,27 +30,29 @@ from dmw.content.process.definition_files import (
     parse_definition,
 )
 from dmw.content.process.tools import ToolContent
+from dmw.content.process.vocabulary_types import class_parents
 from dmw.content.project.edit_operations import (
     CreateItem,
     PatchRdfItem,
     RemoveItem,
     ReplaceItem,
 )
-from dmw.content.project.item_kinds import item_path, item_paths
+from dmw.content.project.item_contents import OntologyModuleContent
+from dmw.content.project.item_kinds import ProjectItemKind, item_path, item_paths
 from dmw.content.project.rdf_patches import patched_rdf_content
 from dmw.content.versioning.ports import RemoveFile, WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.process.definition_files import ProcessContent
+    from dmw.content.process.vocabulary_types import ClassParents
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.item_files import ItemFileCodec
-    from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.versioning.ports import RepositoryPath, StoredFile, TreeChange
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import GitObjectId
@@ -61,6 +64,11 @@ class PlannedItemEdits:
     created_item_ids: tuple[ItemId, ...]
     message: str
     """The commit message: what the edits do, by count."""
+
+
+def no_ontology_modules() -> Mapping[ItemId, bytes]:
+    """Where no model is read: no ontology module, so every type is unknown."""
+    return {}
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +84,9 @@ class ItemEditContext:
     maximum_edits_per_commit: int
     module: ModuleKind = ModuleKind.PROJECT
     """The project's module kind after the edits: its bindings' (PG-5)."""
+    ontology_modules: Callable[[], Mapping[ItemId, bytes]] = no_ontology_modules
+    """The ontology module files the edits apply to, by item, read only when a definition
+    has `types` (P-18)."""
 
 
 @dataclass(slots=True)
@@ -85,6 +96,8 @@ class _Plan:
     edited: set[ItemId]
     written: dict[GitObjectId, bytes]
     definitions: list[EditedDefinition]
+    modules: dict[ItemId, bytes | None] = field(default_factory=dict)
+    """Ontology modules this commit writes, or removes (`None`)."""
     replaced: int = 0
     removed: int = 0
 
@@ -152,6 +165,8 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
                 stored = _existing(context, plan, kind, item_id, based_on)
                 plan.changes.append(RemoveFile(stored.path))
                 plan.removed += 1
+                if kind is ProjectItemKind.ONTOLOGY_MODULE:
+                    plan.modules[item_id] = None
     require_valid_definitions(
         plan.definitions,
         DefinitionContext(
@@ -161,6 +176,7 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
             maximum_workflow_depth=context.codec.definition_limits.maximum_workflow_depth,
             vocabulary=context.codec.capability_vocabulary,
             module=context.module,
+            model_classes=cache(lambda: _model_classes(context, plan)),
         ),
     )
     return PlannedItemEdits(
@@ -186,6 +202,8 @@ def _write(  # noqa: PLR0913 - the plan, then what one edit writes where
     """Plan writing `content`; False if it equals the stored file."""
     file_content = context.codec.serialise(item_id, content)
     blob = context.blob_id_of(file_content)
+    if isinstance(content, OntologyModuleContent):
+        plan.modules[item_id] = file_content
     if isinstance(content, PROCESS_CONTENT_TYPES):
         definition: ProcessContent = content
         plan.definitions.append(
@@ -281,6 +299,18 @@ def _item_exists(
     return _stored_item_file(context, kind, item_id) is not None or any(
         edited.item_id == item_id and edited.content.item_kind is kind
         for edited in plan.definitions
+    )
+
+
+def _model_classes(context: ItemEditContext, plan: _Plan) -> ClassParents:
+    """The classes of the model after the edits: the stored modules, overlaid with the ones
+    this commit writes or removes."""
+    files = {**context.ontology_modules(), **plan.modules}
+    return class_parents(
+        triple
+        for content in files.values()
+        if content is not None
+        for triple in context.codec.rdf.parse(content).graph.triples
     )
 
 

@@ -19,7 +19,7 @@ from dmw.content.process.skills import parse_skill
 from dmw.content.project.item_diffs import diff_items
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
-from dmw.content.project.project_repository import required_blob
+from dmw.content.project.project_repository import ontology_module_files, required_blob
 from dmw.content.services.check_runs import ChangeScope, run_checks_at
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.project_libraries import (
@@ -390,6 +390,7 @@ class ProjectChangeSetService:
                 new_item_id=ItemId.generate,
                 maximum_edits_per_commit=self._context.maximum_edits_per_commit,
                 module=module_after(edits, read_bindings(store, at_commit)),
+                ontology_modules=lambda: ontology_module_files(store, at_commit),
             )
             return plan_item_edits(edits, context)
 

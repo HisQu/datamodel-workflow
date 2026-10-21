@@ -20806,6 +20806,23 @@
                 "type": "null"
               }
             ]
+          },
+          "types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$"
+                },
+                "type": "array",
+                "maxItems": 20,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Types"
           }
         },
         "additionalProperties": false,
@@ -28384,6 +28401,23 @@
                 "type": "null"
               }
             ]
+          },
+          "types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$"
+                },
+                "type": "array",
+                "maxItems": 20,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Types"
           }
         },
         "additionalProperties": false,
@@ -39101,6 +39135,23 @@
                 "type": "null"
               }
             ]
+          },
+          "types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$"
+                },
+                "type": "array",
+                "maxItems": 20,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Types"
           }
         },
         "additionalProperties": false,
@@ -41136,6 +41187,14 @@
                 "type": "string"
               },
               {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 20,
+                "minItems": 1
+              },
+              {
                 "type": "null"
               }
             ],
@@ -41150,6 +41209,23 @@
                 "type": "null"
               }
             ]
+          },
+          "types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$"
+                },
+                "type": "array",
+                "maxItems": 20,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Types"
           }
         },
         "additionalProperties": false,

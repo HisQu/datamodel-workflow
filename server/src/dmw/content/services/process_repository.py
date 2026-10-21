@@ -16,8 +16,10 @@ from dmw.content.process.definition_checks import (
     definition_problems,
 )
 from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES
+from dmw.content.process.vocabulary_types import class_parents
 from dmw.content.project.item_contents import ItemContent
 from dmw.content.project.item_kinds import item_paths
+from dmw.content.project.project_repository import ontology_module_files
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -25,6 +27,7 @@ if TYPE_CHECKING:
 
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.process.definition_files import ProcessContent
+    from dmw.content.process.vocabulary_types import ClassParents
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.versioning.ports import VersionStore
@@ -141,5 +144,21 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
         maximum_workflow_depth=codec.definition_limits.maximum_workflow_depth,
         vocabulary=codec.capability_vocabulary,
         module=module,
+        model_classes=lambda: (
+            model_classes_at(store, main_head, codec)
+            if store is not None and main_head is not None
+            else {}
+        ),
     )
-    return definition_problems(content, "content", context)
+    return definition_problems(content, "content", context, item_id=item_id)
+
+
+def model_classes_at(
+    store: VersionStore, commit: GitObjectId, codec: ItemFileCodec
+) -> ClassParents:
+    """The classes of the model at the commit, for checking `types` (P-18)."""
+    return class_parents(
+        triple
+        for content in ontology_module_files(store, commit).values()
+        for triple in codec.rdf.parse(content).graph.triples
+    )

@@ -27,6 +27,7 @@ from dmw.content.process.selectors import ItemValueSelector
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.steps import ChangeSetOutput, StepContent
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
+from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.data import build_check_engine
 from dmw.kernel.checks import (
@@ -130,9 +131,26 @@ def _fictional_versions() -> list[ProcessItemVersion]:
             reference=VersionRef(item_id=ItemId.generate(), version=GitObjectId(blob * 40)),
             content=content,
         )
-        for blob, content in (("8", every_kind), ("9", corpus_import))
+        for blob, content in (("8", every_kind), ("9", corpus_import), ("e", _derived(seed)))
     )
     return versions
+
+
+DERIVED_TYPE: Final = "https://example.invalid/fictional#ExtractionWorkflow"
+
+
+def _derived(seed: list[ProcessItemVersion]) -> WorkflowContent:
+    """A seed Workflow derived from another seed Workflow's version, typed with a project
+    term (processes.md P-18)."""
+    source = _seed_workflow(seed)
+    assert isinstance(source.content, WorkflowContent)
+    return source.content.model_copy(
+        update={"derived_from": (str(source.reference),), "types": (DERIVED_TYPE,)}
+    )
+
+
+def _seed_workflow(seed: list[ProcessItemVersion]) -> ProcessItemVersion:
+    return next(version for version in seed if version.kind is ProjectItemKind.WORKFLOW)
 
 
 def _bindings(module: ModuleKind, *, roles: dict[str, str], pins: bool) -> ProcessItemVersion:
@@ -247,6 +265,19 @@ def test_a_workflow_is_a_plan_of_its_step_uses_with_pins_and_data_links() -> Non
     # A data link's source names the step use that produces it (checks.md TA-5, PS-13).
     assert "/outputs/" in text
     assert f"<http://purl.org/net/p-plan#isOutputVarOf> <{subject}/steps/" in text
+
+
+def test_a_derived_workflow_names_its_source_version_and_its_project_type() -> None:
+    text = _graph([*_seed_versions(), *_fictional_versions()]).decode()
+    source = IRIS.item_version(_seed_workflow(_seed_versions()).reference).value
+    derived = next(
+        line.split(" ", 1)[0]
+        for line in text.splitlines()
+        if f"{RDF_TYPE} <{DERIVED_TYPE}>" in line
+    )
+    assert f"{derived} <{DMWP.term('derivedFrom').value}> <{source}> ." in text
+    assert f"{derived} <http://www.w3.org/ns/prov#wasDerivedFrom> <{source}> ." in text
+    assert f"{derived} {RDF_TYPE} <{DMWP.term('Workflow').value}> ." in text
 
 
 def test_every_written_term_is_declared_and_every_declared_term_is_written() -> None:

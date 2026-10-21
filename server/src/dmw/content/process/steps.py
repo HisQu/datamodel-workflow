@@ -44,6 +44,7 @@ from dmw.content.process.step_inputs import (
 )
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.values import ValueKind
+from dmw.content.process.vocabulary_types import ProjectTypes
 from dmw.content.project.item_kinds import ProjectItemKind
 
 if TYPE_CHECKING:
@@ -170,6 +171,8 @@ class AgentStepDefinition(DefinitionModel):
     """`None` takes the `[threads]` defaults."""
     lifecycle: OptionalLifecycle = None
     """`None` is active (process-governance.md PG-6)."""
+    types: ProjectTypes = None
+    """Classes of the project's vocabulary this step is (processes.md P-18)."""
 
     @model_validator(mode="after")
     def _sources_outputs_and_capabilities_agree(self) -> Self:
@@ -282,6 +285,8 @@ class HumanStepDefinition(DefinitionModel):
     response: HumanResponse
     lifecycle: OptionalLifecycle = None
     """`None` is active (process-governance.md PG-6)."""
+    types: ProjectTypes = None
+    """Classes of the project's vocabulary this step is (processes.md P-18)."""
 
     @model_validator(mode="after")
     def _reviewed_input_is_declared(self) -> Self:

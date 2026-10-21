@@ -56,7 +56,7 @@ from dmw.kernel.rdf_vocabularies import (
     XSD_BOOLEAN,
     XSD_INTEGER,
 )
-from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -151,6 +151,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
     content = version.content
     triples.types(subject, DMWP.term("ItemVersion"), _version_class(content))
     triples.types(subject, *_ALIGNED_CLASSES.get(content.item_kind, ()))
+    triples.types(subject, *(Iri(iri) for iri in _project_types(content)))
     triples.add(subject, DMWP.term("versionOf"), item)
     triples.add(subject, SCHEMA["name"], Literal(content.name))
     description = _description(content)
@@ -202,6 +203,17 @@ def _version_class(content: ProcessContent) -> Iri:
             return DMWP.term("ToolStep")
         case _:
             return KIND_CLASSES[content.item_kind]
+
+
+def _project_types(content: ProcessContent) -> tuple[str, ...]:
+    """The classes of the project's vocabulary the item is (processes.md P-18)."""
+    match content:
+        case StepContent(definition=definition):
+            return definition.types or ()
+        case WorkflowContent():
+            return content.types or ()
+        case _:
+            return ()
 
 
 def _description(content: ProcessContent) -> str | None:
@@ -282,9 +294,13 @@ def _workflow(
         source = producer.child("outputs", export.part)
         _data_link(triples, port.child("link"), source, port, export.part)
         triples.add(source, P_PLAN["isOutputVarOf"], producer)
-    if workflow.derived_from is not None:
-        entry = ThreadEntryRef.parse(workflow.derived_from)
+    for entry in workflow.derived_from_thread_entries:
         triples.add(subject, PROV["wasDerivedFrom"], iris.thread_entry(entry))
+    for reference in workflow.derived_from_workflows:
+        target = iris.item_version(reference)
+        triples.add(subject, DMWP.term("derivedFrom"), target)
+        triples.add(subject, PROV["wasDerivedFrom"], target)
+        triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
 
 
 def _step_use(workflow: Iri, key: str) -> Iri:

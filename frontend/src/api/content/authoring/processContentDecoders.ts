@@ -96,6 +96,8 @@ export function decodeProcessItemContent(kind: string, value: unknown): ProcessI
 
 export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
   const derivedFrom = content["derived_from"];
+  const types = content["types"];
+  // A list of sources and project types (processes.md P-18) stay, so saving the Workflow again keeps them.
   return {
     kind: "workflow",
     name: readString(content, "name"),
@@ -103,7 +105,8 @@ export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
     structure: { kind: "sequence" },
     steps: readArray(content["steps"], "Workflow steps", decodeWorkflowStep),
     exports: decodeRecord(content["exports"], "exports", decodeBinding),
-    derived_from: typeof derivedFrom === "string" ? derivedFrom : null,
+    derived_from: typeof derivedFrom === "string" ? derivedFrom : Array.isArray(derivedFrom) ? readStrings(derivedFrom, "derived from") : null,
+    ...(types === undefined || types === null ? {} : { types: readStrings(types, "types") }),
   };
 }
 

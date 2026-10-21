@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.requirements import requirement_problems
+from dmw.content.process.vocabulary_types import no_model_classes
 from dmw.kernel.config import shipped_capability_vocabulary
 from dmw.kernel.refs import VersionRef
 
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.requirements import CapabilityRequirement
+    from dmw.content.process.vocabulary_types import ModelClasses
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.ids import ItemId
@@ -57,6 +59,9 @@ class DefinitionContext:
     """What the definitions' project is (its bindings, PG-5). A library holds no project
     data, so a floating item ID in it names no item of its own and is not looked up: PS-4
     reports it as a finding instead."""
+    model_classes: ModelClasses = no_model_classes
+    """The classes of the model at the commit, for `types` (P-18); read only when a
+    definition has types."""
 
     def floating_target_missing(self, kind: ProjectItemKind, item_id: ItemId) -> bool:
         """Whether a floating item ID is a definition problem: in a project, when no item

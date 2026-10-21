@@ -24,8 +24,6 @@ SUMMARY_CHARACTERS = 2000
 class SearchThreadsInput(ToolModel):
     query: Annotated[str, Field(min_length=1, max_length=480)]
     limit: Annotated[int, Field(ge=1)] = 10
-    offset: Annotated[int, Field(ge=0)] = 0
-    """Where the page starts: the `next_offset` of the page before."""
     include_this_thread: bool = False
 
 
@@ -39,8 +37,6 @@ class ThreadHit(ToolModel):
 
 class SearchThreadsOutput(ToolModel):
     hits: list[ThreadHit]
-    next_offset: int | None
-    """Pass as `offset` for the next page; `None` when there is none."""
 
 
 class SearchThreads(TypedTool[SearchThreadsInput]):
@@ -62,19 +58,15 @@ class SearchThreads(TypedTool[SearchThreadsInput]):
 
     @override
     async def run(self, context: ToolContext, arguments: SearchThreadsInput) -> ToolResult:
-        page = await context.threads.reads.search_page(
+        own = context.loaded.thread.thread_id
+        hits = await context.threads.reads.search(
             [context.loaded.thread.project_id],
             arguments.query,
             limit=min(arguments.limit, context.settings.maximum_search_results),
-            offset=arguments.offset,
-            exclude_thread=(
-                None if arguments.include_this_thread else context.loaded.thread.thread_id
-            ),
         )
-        kept = page.hits
+        kept = [hit for hit in hits if arguments.include_this_thread or hit.thread_id != own]
         return ToolResult(
             output=SearchThreadsOutput(
-                next_offset=page.next_offset,
                 hits=[
                     ThreadHit(
                         entry=str(hit.entry) if hit.entry is not None else None,
@@ -84,9 +76,9 @@ class SearchThreads(TypedTool[SearchThreadsInput]):
                         snippet=hit.snippet,
                     )
                     for hit in kept
-                ],
+                ]
             ),
-            recorded_arguments={"query": arguments.query, "offset": arguments.offset},
+            recorded_arguments={"query": arguments.query},
             result_summary={"hits": len(kept)},
             references_read=tuple(str(hit.entry) for hit in kept if hit.entry is not None),
         )

@@ -27,7 +27,9 @@ from dmw.content.process.definition_values import (
     VersionRefText,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
+from dmw.content.process.vocabulary_types import DerivationSources, ProjectTypes
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
 
 MAXIMUM_STEPS_OF_ANY_WORKFLOW: Final = 1000
 """A schema bound; `content.maximum_workflow_steps` is the configured one."""
@@ -93,10 +95,13 @@ class WorkflowContent(DefinitionModel):
     steps: tuple[WorkflowStep, ...] = Field(min_length=1, max_length=MAXIMUM_STEPS_OF_ANY_WORKFLOW)
     exports: dict[KeyName, InputBinding] = Field(max_length=MAXIMUM_EXPORTS)
     """Name → a part of one of its steps, which a parent Workflow can bind."""
-    derived_from: ThreadEntryRefText | None
-    """Set by "save as Workflow" (W-12)."""
+    derived_from: ThreadEntryRefText | DerivationSources | None
+    """The Thread entry "save as Workflow" set (W-12), or a list of exact Workflow
+    versions this one varies and Thread entries (P-16, P-18)."""
     lifecycle: OptionalLifecycle = None
     """`None` is active (process-governance.md PG-6)."""
+    types: ProjectTypes = None
+    """Classes of the project's vocabulary this Workflow is (processes.md P-18)."""
 
     @model_validator(mode="after")
     def _keys_are_unique_and_bindings_point_back(self) -> Self:
@@ -123,3 +128,25 @@ class WorkflowContent(DefinitionModel):
     @property
     def item_kind(self) -> ProjectItemKind:
         return ProjectItemKind.WORKFLOW
+
+    @property
+    def derivation_sources(self) -> tuple[str, ...]:
+        """`derived_from` as a list, whichever form the file has."""
+        if self.derived_from is None:
+            return ()
+        if isinstance(self.derived_from, str):
+            return (self.derived_from,)
+        return self.derived_from
+
+    @property
+    def derived_from_workflows(self) -> tuple[VersionRef, ...]:
+        """The exact Workflow versions it varies (P-16)."""
+        return tuple(
+            VersionRef.parse(source) for source in self.derivation_sources if "@" in source
+        )
+
+    @property
+    def derived_from_thread_entries(self) -> tuple[ThreadEntryRef, ...]:
+        return tuple(
+            ThreadEntryRef.parse(source) for source in self.derivation_sources if "@" not in source
+        )

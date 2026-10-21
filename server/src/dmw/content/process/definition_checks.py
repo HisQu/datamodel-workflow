@@ -64,6 +64,7 @@ from dmw.content.process.steps import (
 from dmw.content.process.tool_step_checks import tool_step_problems
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.values import ValueKind
+from dmw.content.process.vocabulary_type_checks import vocabulary_problems
 from dmw.content.process.workflows import StepUse, SubWorkflowUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -111,7 +112,12 @@ def require_valid_definitions(
         problem
         for edited in definitions
         for problem in (
-            *definition_problems(edited.content, f"edits.{edited.edit_index}.content", context),
+            *definition_problems(
+                edited.content,
+                f"edits.{edited.edit_index}.content",
+                context,
+                item_id=edited.item_id,
+            ),
             *_lifecycle_problems(edited),
         )
     ]
@@ -141,9 +147,23 @@ def invalid_definitions(problems: Sequence[DefinitionProblem]) -> DmwError:
 
 
 def definition_problems(
+    content: ProcessContent,
+    path: str,
+    context: DefinitionContext,
+    *,
+    item_id: ItemId | None = None,
+) -> list[DefinitionProblem]:
+    """Every cross-item problem of one definition at `path`; `item_id` is the item's own,
+    where it is known (a Workflow is not derived from itself)."""
+    return [
+        *_kind_problems(content, path, context),
+        *vocabulary_problems(content, path, context, item_id),
+    ]
+
+
+def _kind_problems(
     content: ProcessContent, path: str, context: DefinitionContext
 ) -> list[DefinitionProblem]:
-    """Every cross-item problem of one definition at `path`."""
     match content:
         case StepContent(definition=AgentStepDefinition() as agent):
             return _agent_step_problems(agent, f"{path}.definition", context)

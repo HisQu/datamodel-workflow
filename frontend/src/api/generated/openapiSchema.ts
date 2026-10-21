@@ -3164,6 +3164,8 @@ export interface components {
             requirements: components["schemas"]["CapabilityRequirement"][];
             limits: components["schemas"]["StepLimits"] | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
+            /** Types */
+            types?: string[] | null;
         };
         /**
          * Annotation
@@ -5998,6 +6000,8 @@ export interface components {
             };
             response: components["schemas"]["HumanResponse"];
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
+            /** Types */
+            types?: string[] | null;
         };
         /**
          * HumanStepHandling
@@ -10024,6 +10028,8 @@ export interface components {
             requirements: components["schemas"]["CapabilityRequirement"][];
             limits: components["schemas"]["ToolStepLimits"] | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
+            /** Types */
+            types?: string[] | null;
         };
         /**
          * ToolStepLimits
@@ -10679,8 +10685,10 @@ export interface components {
                 [key: string]: components["schemas"]["InputBinding"];
             };
             /** Derived From */
-            derived_from: string | null;
+            derived_from: string | string[] | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
+            /** Types */
+            types?: string[] | null;
         };
         /**
          * WorkflowEventKind

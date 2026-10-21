@@ -602,6 +602,29 @@ contract of [abox-view.md AB-8](abox-view.md#ab-8--how-the-abox-becomes-a-few-sh
 This schema and acceptance linkage need implementation alongside M3-4; they are not an
 existing generic artifact renderer or automatic promotion of every extraction result.
 
+### P-18 Â· Workflows and steps typed with project terms; Workflow ancestry
+
+Johannes approved the field on 2026-10-21
+([verbatim](../sources/johannes-intent-2026-10-21.md#skills-missing-tools-and-the-process-assistant-same-morning-verbatim)):
+derived Workflows are found "linked with the internal vocabulary" (core-skills.md CSK-3,
+CSK-4). The item formats change in place, with optional fields: a file without them keeps
+its bytes, its version and its content digest. This refines P-16, which proposed a new
+format version; `dmw-workflow/2` and `dmw-step/2` stay the formats.
+
+| Field | On | Value | Rule |
+|---|---|---|---|
+| `types` | a Workflow; a step's `definition` | 1 to 20 distinct IRIs, or left out | each is a class of the project's model at the commit, outside DMW's namespace, whose `rdfs:subClassOf` chain in that model reaches `dmwp:Workflow` (a Workflow) or `dmwp:Step` or the step's own kind class (`dmwp:AgentStep` …), and no other step kind |
+| `derived_from` | a Workflow | a `ThreadEntryRef` (as before), `null`, or a list of 1 to 20 distinct exact refs, each a Workflow `VersionRef` or a `ThreadEntryRef` | a `VersionRef` names a Workflow version in the repository, not one of this item; a single Thread entry stays a string, so saved Workflows keep their bytes |
+
+- **Process graph:** each type is one more `rdf:type` of the item version. A Workflow
+  source is `dmwp:derivedFrom` (Workflow version → Workflow version, 0..n, a subproperty
+  of `prov:wasDerivedFrom`) and `prov:wasDerivedFrom`, with `dmwp:versionOf` to its
+  item; a Thread entry stays `prov:wasDerivedFrom` only. `?w a ex:ExtractionWorkflow ;
+  dmwp:derivedFrom ?source` then finds an extraction Workflow and the build-out it varies.
+- **Not yet:** the process graph does not read the project's ontology modules, so a
+  process check cannot follow a project class to its `dmwp:` parent; the type rule above
+  is checked when the item is saved and by `validate_definition`.
+
 ## Provided interface
 
 **Module B** (`dmw.content.process`): item kinds `tool`, `skill`, `artifact` and

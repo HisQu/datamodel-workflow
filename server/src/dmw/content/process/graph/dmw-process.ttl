@@ -134,6 +134,12 @@ dmwp:usesTool a owl:ObjectProperty ; rdfs:subPropertyOf dmwp:pins .
 dmwp:usesSkill a owl:ObjectProperty ; rdfs:subPropertyOf dmwp:pins .
 dmwp:usesCookbook a owl:ObjectProperty ; rdfs:subPropertyOf dmwp:pins ; dmwp:reservedFor "SK-3" .
 
+dmwp:derivedFrom a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasDerivedFrom ;
+    rdfs:domain dmwp:Workflow ;
+    rdfs:range dmwp:Workflow ;
+    rdfs:comment "An exact Workflow version this Workflow version varies (processes.md P-16, P-18): provenance, never a pin." .
+
 # ---------------------------------------------------------------- bindings, ports, proposals
 
 dmwp:binds a owl:ObjectProperty ;
