@@ -289,6 +289,9 @@ def test_a_corpus_cut_by_rules_refuses_given_segments_and_vice_versa() -> None:
 
     assert by_rules.value.details["keys"] == [CHAPTER.key]
     assert "carries `segments`" in str(by_input.value.details["problems"])
+    # F-6: the sentence the page shows names the document and the reason.
+    assert f"The first is {CHAPTER.key}: " in by_input.value.message
+    assert "carries `segments`" in by_input.value.message
 
 
 def test_segments_from_the_input_come_without_rules() -> None:

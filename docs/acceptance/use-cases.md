@@ -176,6 +176,12 @@ the error does not say where (medium, NFR-1).**
 Expected: the hint says this corpus takes its segments from the file and shows the
 `segments` field; the error names the documents. **New corpus…** with a rule works.
 
+**Status: partly fixed** (h24, 2026-10-21). The error now names the first document and
+what is wrong ("… The first is letter-001: this corpus takes its segments from the input
+…"), and the details list up to the reported maximum. Still open: the form's hint does
+not say that this corpus takes its segments from the file. Test:
+`content/test_input_segments.py::test_a_corpus_cut_by_rules_refuses_given_segments_and_vice_versa`.
+
 ### F-7
 
 **The annotation review step asks for corrections it cannot take (medium, FR-MODEL-7).**

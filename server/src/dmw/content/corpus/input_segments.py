@@ -99,9 +99,12 @@ def input_segment_trees(
         return None
     trees: dict[str, Segment] = {}
     problems: list[JsonValue] = []
+    first: tuple[str, _TreeProblem] | None = None
     for record in records:
         if record.segments is None:
-            problems.append(_problem_value(record.key, _TreeProblem(None, _MISSING_TREE)))
+            missing = _TreeProblem(None, _MISSING_TREE)
+            first = first or (record.key, missing)
+            problems.append(_problem_value(record.key, missing))
             continue
         problem = _tree_problem(
             record.segments,
@@ -110,13 +113,18 @@ def input_segment_trees(
             maximum_segment_depth=maximum_segment_depth,
         )
         if problem is not None:
+            first = first or (record.key, problem)
             problems.append(_problem_value(record.key, problem))
             continue
         trees[record.key] = record.segments.to_segment()
-    if problems:
+    if first is not None:
+        # The page shows this sentence: it names a document and what is wrong (F-6).
+        key, problem = first
+        where = "" if problem.path is None else f" at segment {problem.path}"
         raise DmwError(
             ErrorCode.CORPUS_IMPORT_INVALID,
-            f"{len(problems)} document(s) have segments that do not fit their text.",
+            f"{len(problems)} document(s) have segments that do not fit their text. "
+            f"The first is {key}{where}: {problem.problem}.",
             details={"problems": problems[:_REPORTED_PROBLEMS_MAXIMUM]},
         )
     return trees
