@@ -17,6 +17,8 @@ describe("reviewKeyAction", () => {
     expect(reviewKeyAction(press("N"))).toBe("previousUnresolved");
     expect(reviewKeyAction(press("o"))).toBe("markOk");
     expect(reviewKeyAction(press("m"))).toBe("merge");
+    expect(reviewKeyAction(press("["))).toBe("toggleOutline");
+    expect(reviewKeyAction(press("]"))).toBe("toggleContext");
     expect(reviewKeyAction(press("q"))).toBeNull();
   });
 

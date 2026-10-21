@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import { getCandidates, getUnits, markUnit, type MarkVerdict } from "../../../api/content/curationApi";
@@ -9,6 +9,8 @@ import { chosenProjectPermits, useProjects } from "../../../projects/projectCont
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import CollapsibleColumn from "../../../ui/layout/CollapsibleColumn";
+import { useStoredOpen } from "../../../ui/layout/useStoredOpen";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ContextPane from "../context/ContextPane";
 import { UNIT_DISCUSSION_ID } from "../context/unitSubject";
@@ -22,9 +24,13 @@ import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPag
 import DecisionBar from "./DecisionBar";
 import ReviewHeader from "./ReviewHeader";
 
+/** The width of a closed column's rail; the focus pane takes the rest (web-app.md WA-1). */
+const RAIL_WIDTH = "2.25rem";
+
 /**
  * `/reviews/<change set>?unit=<unit key>`: one review page in three panes (curation-ui.md
- * CU-1): the outline of review units, the unit in focus, and its context. The decision
+ * CU-1): the outline of review units, the unit in focus, and its context. The outline and
+ * the context close to a rail and stay so on every review (web-app.md WA-1). The decision
  * stays in view at the top: approve, request changes, scrap or merge exactly the head
  * shown. Every write reloads the review, the units with their marks, and the proposals.
  */
@@ -48,6 +54,8 @@ export default function ReviewPage() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [noteRequests, setNoteRequests] = useState(0);
   const [requested, setRequested] = useState<{ readonly action: DecisionAction; readonly count: number } | null>(null);
+  const [outlineOpen, setOutlineOpen] = useStoredOpen("dmw.columns.reviews.outline", true);
+  const [contextOpen, setContextOpen] = useStoredOpen("dmw.columns.reviews.context", true);
   const filterInput = useRef<HTMLInputElement>(null);
   const noteInput = useRef<HTMLInputElement>(null);
   const marking = useSubmission();
@@ -115,6 +123,21 @@ export default function ReviewPage() {
     [loaded, row, marking, changeSetId, units, discussion],
   );
 
+  // The unit's discussion is in the context column: open it first, then focus once it shows.
+  const openDiscussion = useCallback(
+    (scroll: boolean) => {
+      setContextOpen(true);
+      requestAnimationFrame(() => {
+        const target = document.getElementById(UNIT_DISCUSSION_ID);
+        if (scroll) {
+          target?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        target?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+      });
+    },
+    [setContextOpen],
+  );
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const action = reviewKeyAction(event);
@@ -145,15 +168,20 @@ export default function ReviewPage() {
           }
         },
         comment: () => {
-          const target = document.getElementById(UNIT_DISCUSSION_ID);
-          target?.scrollIntoView({ behavior: "smooth", block: "start" });
-          target?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+          openDiscussion(true);
         },
         toggleTechnical: () => {
           dispatch({ type: "technicalToggled" });
         },
         filter: () => {
+          setOutlineOpen(true);
           filterInput.current?.focus();
+        },
+        toggleOutline: () => {
+          setOutlineOpen(!outlineOpen);
+        },
+        toggleContext: () => {
+          setContextOpen(!contextOpen);
         },
         approve: () => {
           setRequested((last) => ({ action: "approve", count: (last?.count ?? 0) + 1 }));
@@ -179,7 +207,7 @@ export default function ReviewPage() {
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [row, rows, groups, select, canMark, mark]);
+  }, [row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen]);
 
   if (review.state.status === "loading") {
     return <LoadingIndicator label={t("common.loading")} className="py-10" />;
@@ -242,8 +270,20 @@ export default function ReviewPage() {
       {row === undefined ? (
         <LoadingIndicator label={t("common.loading")} className="py-6" />
       ) : (
-        <div className="grid gap-4 min-[720px]:grid-cols-[16rem_minmax(0,1fr)] min-[1100px]:grid-cols-[17rem_minmax(0,1fr)_20rem]">
-          <div className="app-card min-[720px]:sticky min-[720px]:top-2 min-[720px]:max-h-[calc(100vh-1rem)] min-[720px]:overflow-y-auto self-start p-2">
+        <div
+          className="grid gap-4 min-[720px]:grid-cols-[var(--review-outline)_minmax(0,1fr)] min-[1100px]:grid-cols-[var(--review-outline)_minmax(0,1fr)_var(--review-context)]"
+          style={{ "--review-outline": outlineOpen ? "17rem" : RAIL_WIDTH, "--review-context": contextOpen ? "20rem" : RAIL_WIDTH } as CSSProperties}
+        >
+          <CollapsibleColumn
+            label={t("reviews.curation.columns.outline")}
+            side="left"
+            open={outlineOpen}
+            onOpenChange={setOutlineOpen}
+            className="self-start min-[720px]:sticky min-[720px]:top-2"
+            contentClassName="app-card min-[720px]:max-h-[calc(100vh-1rem)] min-[720px]:overflow-y-auto p-2"
+            railClassName="min-[720px]:min-h-[12rem] min-[720px]:flex-col min-[720px]:px-0 min-[720px]:py-3"
+            railLabelClassName="min-[720px]:[writing-mode:vertical-rl]"
+          >
             <OutlinePane
               groups={groups}
               current={row.key}
@@ -255,7 +295,7 @@ export default function ReviewPage() {
               onSelect={select}
               approverNames={approverNames}
             />
-          </div>
+          </CollapsibleColumn>
           <div className="app-card min-w-0 p-3" role="region" aria-label={t("reviews.curation.focusLabel")}>
             <FocusPane
               key={`${row.key}:${value.head}`}
@@ -271,7 +311,7 @@ export default function ReviewPage() {
               noteRequests={noteRequests}
               onMark={mark}
               onComment={() => {
-                document.getElementById(UNIT_DISCUSSION_ID)?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+                openDiscussion(false);
               }}
               onNext={() => {
                 select(nextUnresolved(rows, row.key, 1));
@@ -286,7 +326,16 @@ export default function ReviewPage() {
               onChanged={reloadAll}
             />
           </div>
-          <div className="app-card p-3 min-[720px]:col-span-2 min-[1100px]:col-span-1">
+          <CollapsibleColumn
+            label={t("reviews.curation.columns.context")}
+            side="right"
+            open={contextOpen}
+            onOpenChange={setContextOpen}
+            className="min-[720px]:col-span-2 min-[1100px]:col-span-1"
+            contentClassName="app-card p-3"
+            railClassName="min-[1100px]:sticky min-[1100px]:top-2 min-[1100px]:min-h-[12rem] min-[1100px]:flex-col min-[1100px]:px-0 min-[1100px]:py-3"
+            railLabelClassName="min-[1100px]:[writing-mode:vertical-rl]"
+          >
             <ContextPane
               unit={row.unit}
               review={value}
@@ -296,7 +345,7 @@ export default function ReviewPage() {
               onEdit={setEditing}
               onDiscussionChanged={discussion.refresh}
             />
-          </div>
+          </CollapsibleColumn>
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 import React from "react";
 import { classNames } from "../styles/classNames";
 
-interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface IconButtonProps extends React.ComponentProps<"button"> {
   /** The accessible name; icon-only buttons have no other text. */
   label: string;
 }

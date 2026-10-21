@@ -79,6 +79,10 @@
       "changed": "changed",
       "removed": "removed"
     },
+    "columns": {
+      "context": "Kontext",
+      "outline": "Gliederung"
+    },
     "comment": "Comment",
     "compare": {
       "caption": "{{term}} and {{target}}, field by field",
@@ -164,6 +168,7 @@
     },
     "keys": {
       "close": "Close the note or help",
+      "columns": "Gliederung und Kontext aus- oder einblenden",
       "comment": "Comment on this unit",
       "decide": "Approve, request changes, merge",
       "filter": "Filter the outline",

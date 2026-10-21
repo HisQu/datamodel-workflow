@@ -13,6 +13,8 @@ export type ReviewKeyAction =
   | "comment"
   | "toggleTechnical"
   | "filter"
+  | "toggleOutline"
+  | "toggleContext"
   | "approve"
   | "requestChanges"
   | "merge"
@@ -31,6 +33,8 @@ const KEYS: Readonly<Record<string, ReviewKeyAction>> = {
   c: "comment",
   t: "toggleTechnical",
   "/": "filter",
+  "[": "toggleOutline",
+  "]": "toggleContext",
   a: "approve",
   r: "requestChanges",
   m: "merge",
@@ -48,6 +52,7 @@ export const KEY_HELP: readonly (readonly [string, string])[] = [
   ["t", "technical"],
   ["1 / 2 / 3", "resolve"],
   ["/", "filter"],
+  ["[ / ]", "columns"],
   ["a / r / m", "decide"],
   ["?", "help"],
   ["Esc", "close"],
