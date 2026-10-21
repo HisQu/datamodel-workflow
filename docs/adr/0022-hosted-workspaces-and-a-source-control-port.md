@@ -1,153 +1,278 @@
-# ADR-0022: Sources and workspaces live on DMW's own Git host, behind a source-control port DMW owns
+# ADR-0022: Hosted project workspaces behind a source-control port DMW owns
 
 - Status: proposed, awaiting Johannes
-- Date: 2026-10-20
+- Date: 2026-10-20; revised 2026-10-21 after Q-122 to Q-125
 - Deciders: Johannes
-- Requirements: FR-VERSION-2, FR-VERSION-8, FR-CORPUS-1, C-1, C-2, C-3, NFR-4, NFR-15;
-  [Q-114](../open-questions.md#q-114--how-a-new-upstream-source-version-is-detected-and-pulled)
-  (decided 2026-10-20), Q-5 (open). Builds on [ADR-0003](0003-built-in-versioning-and-collaboration.md)
-  and [ADR-0015](0015-tools-run-on-the-hosts-connector.md). Plan:
-  [MVP 3 M3-10, M3-11, M3-1](../mvp3/build-plan.md#lane-s--sources-and-workspaces).
+- Requirements: FR-VERSION-1 to 8, FR-CORPUS-1, C-1 to 3, NFR-4, NFR-15;
+  [source-control contract SC-1 to SC-40](../requirements-source-control.md).
+- Decisions: [Q-114], [Q-122], [Q-123], [Q-124], [Q-125]. Evidence:
+  [2026-10-20 verbatim][J-20] and [2026-10-21 verbatim][J-21], passages
+  “On ADR-0022” and “On Q-122” through “On Q-125”.
+- Builds on [ADR-0003], [ADR-0015], [content D-1 to D-5][Content],
+  [connector workspaces][Connector], [Threads][Threads] and [processes][Processes].
+  Affects [MVP 3 M3-10, M3-11 and M3-1][Plan].
 
-## Context
+## Context and what changed on 2026-10-21
 
-Johannes on Q-114 ([verbatim](../sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim)):
-"we can't rely on manual pulling. People need to be connected through the app to their
-workspace and have it set up to be able to update on demand or by default automatically on
-update, that's why we host our own git instance instead of using github that will rate
-limit us. But we might later switch to a new source control built on nrese … That's why we
-need to make this also a component that can be swapped out later and define clear
-ownership boundaries -> users that connect from new PCs will then have their work saved in
-their workspace in our cloud".
+Q-114 requires frictionless automatic or on-demand updates, work saved in DMW's cloud,
+and replaceable source control, potentially based on NRESE. The newer decisions refine
+this direction. They do not accept this ADR's implementation choice.
 
-What exists:
+- Only material a user changes or works on needs checkout. Frozen sources stay in
+  DMW's database/server and are accessed there; opening DMW must not fetch megabytes.
+  The old proposal's full read-only source checkout on every PC is removed.
+- DMW's Git host is primary. GitHub is occasional backup, not an upstream dependency
+  or a mirror of each change. A new `HisQu/DMW-data` repository is likely, with project
+  subfolders and branches per project/checkout. Creating it still needs Johannes's go-ahead.
+- One project is one shared cloud workspace. Users attach several projects and have
+  branches/areas within them. This replaces the old per-user-per-project workspace model.
+- Users work on pre-merged states and propose merges. Changes, including source updates,
+  arrive prepared in the curator's inbox. Curators inspect, comment/send back, accept
+  or make small attributed fixes. Squashing must retain expandable provenance.
+- The host and pre-merge run on the server. RG text may be hosted: Johannes confirms
+  publication on RG Online and DHI permission. The old publication blocker is removed.
 
-- ADR-0003: one bare Git repository per project's content and per corpus on the server,
-  written by DMW through pygit2 behind the `VersionStore` port; reviews, issues and
-  comments in DMW; an external Git host only as an optional mirror. Embedding Forgejo or
-  Gitea was rejected then, for its second user and permission system and its second UI.
-- ADR-0015: item tools run on the host's connector, never on the server; the server never
-  calls a PC, the connector holds one outward WebSocket (ADR-0011).
-- The connector's workspaces are local folders configured by path; the server knows their
-  names only. Losing the PC loses them.
-- FR-VERSION-8 (must): repositories locally and on the server, mirrored to an external
-  host, pushes there returning as proposals.
-- Today an upstream source (RG_data on GitHub) reaches DMW only when a person updates a
-  clone and runs the converter.
+Existing contracts still matter. VersionStore supports immutable objects and atomic
+multi-ref compare-and-swap; B alone owns ref policy. Change sets contain linked changes
+and merge all-or-nothing. Threads bind exact versions and record frozen inputs.
+The existing bounded source-input cache already fetches selected missing text units;
+it should be reused, not replaced with full source clones.
 
-So three things are new: DMW serves repositories over the network; a user's workspace has a
-home on the server; and a source's movement is an event DMW sees. Johannes wants the
-component swappable, so its boundary is the decision, not only the product.
+There are explicit specification conflicts to reconcile on acceptance:
 
-## The boundary (same in every option)
+- ADR-0003 and content D-5 currently require a two-parent merge commit. Q-124 adds
+  squashable final commits with retained history; this ADR proposes an optional squash path.
+- ADR-0015/processes P-4 place item tools on connectors. Q-124/Q-125 require prepared
+  server-side work without a curator PC. This proposes bounded, vetted server preparation
+  jobs, not general server execution of user item tools. The converter/runtime seam needs
+  a component-spec update; this document does not claim it already exists.
+- FR-VERSION-8 says a merged version appears on the mirror; clarify that it appears in
+  the next successful scheduled batch. The mirror is not synchronous with merge.
+- M3-10/11/1 still describe optional upstream-primary sources, per-user workspaces,
+  full source materialisation and a curator connector host. Their acceptance scenarios
+  need updating. Q-125 also replaces Q-119's old restriction on hosted RG text.
 
-| Owner | Owns | Interface |
-|---|---|---|
-| Module B (content) | Every repository: project content, corpus, **source**, **workspace** (new kinds of collection, D-1 layout). B is the only writer of refs | `VersionStore` (as built); **`RepositoryHost`** (new) |
-| Module A (accounts) | Who may read or push which repository; device and personal tokens | `can(user, read_repository \| push_repository, collection)` |
-| Module C (threads, processes) | What happens when a ref moves: starting "Update the source", telling connectors | subscribes to `ref_updated` |
-| Connector | Working copies on the PC: clone, mount sources read-only, autosave, fast-forward | **`WorkspaceSync`** port with one Git adapter; nothing else in the connector touches Git |
+## Proposed boundary and ownership
 
-`RepositoryHost` operations, which any replacement must provide:
+Module B owns logical repositories/collections (`project_content`, `corpus`, `source`,
+`workspace`), version/ref policy, workspace mappings, change sets and review records.
+The existing one-bare-repository-per-collection layout may remain; a cloud workspace is
+a project-level record joining these collections, not a demand for one physical Git repo
+or one repo per member. Shared sources retain explicit access grants.
 
-1. **Lifecycle:** create, archive and list repositories by kind and owner.
-2. **Serving:** authenticated fetch and push for connectors and Git clients, with
-   authorization asked of module A per request, and push policy per kind: a workspace owner
-   pushes any branch; a source's maintainers push `main` (when DMW is primary); project
-   content and corpora never take a push to `main`, and a pushed branch becomes a proposal
-   (ADR-0003).
-3. **Events:** `ref_updated(repository, ref, old, new, actor, at)`, delivered at least once
-   and in order per ref.
-4. **Mirrors:** `mirror_in(remote, refs, interval | webhook)` for sources;
-   `mirror_out(remote, refs)` for FR-VERSION-8 (defined now, built later).
-5. **Stable identity:** every `VersionRef` and `CollectionVersionRef` DMW ever recorded
-   resolves to the same bytes forever (content invariants 1 and 4). DMW's references
-   contain Git object IDs, so a replacement either imports history with those IDs as
-   aliases or keeps the Git repositories readable as an archive.
+Module A owns identities, memberships, permissions and token revocation. B receives
+the actor; API/Git entry points ask A for permission, then apply B's ref policy.
+Module C subscribes to durable events and owns preparation Workflows/Threads.
+Module D owns RDF checks and provenance projection through contracts. The connector
+owns only the PC materialisation, cache and synchronization adapter.
+See [SC-25 to SC-27](../requirements-source-control.md#sc-25) and
+[SC-31 to SC-35](../requirements-source-control.md#sc-31).
 
-What lives where:
+The ports separate backend facts from DMW decisions:
 
-| | Server | PC |
-|---|---|---|
-| Source repository | yes, the copy every PC fetches from | read-only checkout at the pinned commit |
-| Workspace repository (per user and project, Q-123) | yes: "your work in our cloud" | working copy, autosaved |
-| Workspace record: mounted sources, update policy (`automatic` default, `on_demand`) | yes | `[workspaces]` entries written from it |
-| Caches, derived data, tool environments, keys | manifests only (ADR-0018) | as today, never synced |
+1. **VersionStore:** immutable object/tree/version reads and writes, listings, diffs,
+   merge bases, parent traversal, retention roots and expected-value multi-ref transactions.
+   Extend the current contract for retained history and replay; no Git handles leak out.
+2. **RepositoryHost:** create/list/archive by stable ID and kind; authenticated selected
+   fetch/proposal push; checkpoint/restore; mirror mapping; durable event replay. Ordinary
+   Git pushes never bypass accepted-head checks or curator review, including source updates.
+3. **WorkspaceSync:** list/attach/detach project workspaces; select and materialise pinned
+   items; save with expected heads; discover prepared versions and conflicts. Connector
+   code outside its adapter has no Git commands or backend-specific IDs to interpret.
+4. **Preparation service:** C supplies pinned input heads and an idempotency key; B's
+   merge service returns an isolated candidate or conflicts plus immutable result refs.
+   C coordinates conversion/checks and submits the review package; it cannot approve it.
 
-A new PC pairs (ADR-0009), lists the user's workspaces and clones them. A source update
-arrives as a mirror fetch or a push; the host emits `ref_updated`; the server sends
-`workspace.source_moved` over the WebSocket; an `automatic` connector fetches from DMW and
-moves the checkout between turns. Tools still run on the PC (ADR-0015).
+Contracts carry DMW actor/project, opaque immutable IDs, digests, expected heads,
+selection, capabilities, byte budgets and operation IDs. Errors distinguish denial,
+not-found, stale head, semantic conflict, unsupported capability, exhausted budget and
+retryable unavailability. Timed-out mutations are queried/retried by operation ID.
+The [SC contract](../requirements-source-control.md#sc-32) is the backend acceptance
+surface; it is not a claim that these extensions have been implemented.
 
-## Options
+## Project workspace and selective transfer
 
-1. **Forgejo (or Gitea) embedded as DMW's Git host, behind the port.**
-   - Brings smart HTTP and SSH, pull and push mirrors on a schedule, webhooks, LFS and a
-     web UI, maintained by others. Go, no Java. Gitea's documentation gives 1 GB of RAM and
-     two cores as typically enough for small teams; third-party measurements put an idle
-     Forgejo at about 180 to 320 MB (secondary sources, not measured by DMW). SQLite
-     suffices at this size.
-   - Costs: a second service to upgrade, back up and secure. A second user and permission
-     model: every DMW user, project role and token must be provisioned into Forgejo, or
-     Forgejo trusts DMW by reverse-proxy header or OIDC, which DMW does not provide yet
-     (R4). Two writers for one repository: either DMW keeps its own repositories and
-     Forgejo holds copies (synchronised both ways, with lag), or DMW writes Forgejo's
-     repositories behind its back (bypassing its hooks and caches), or every DMW write goes
-     through Forgejo's API (slow, and DMW's atomic multi-ref compare-and-swap is gone). Its
-     UI, issues and pull requests duplicate DMW's and must be hidden. This is ADR-0003's
-     rejected option 2 returning.
-   - NRESE future: swapping means removing a whole service with its users and data; the
-     port has to have been kept narrow by discipline, since Forgejo's API invites use beyond
-     it.
-2. **DMW serves its own pygit2 repositories over smart HTTP, behind the port; an external
-   host only as a mirror** (recommended).
-   - The protocol is Git's own `git http-backend` (C, part of Git, protocol v2), run per
-     request behind a DMW route that authenticates and authorizes first. Pushes land in a
-     quarantine namespace and module B moves refs itself, so B stays the only writer and
-     its reference transactions and checks apply. Pull mirrors use pygit2's fetch on a
-     schedule or webhook. Forgejo, GitHub or GitLab stay optional mirrors (ADR-0003).
-   - Costs: no new long-running service; each fetch or push runs one short `git` process
-     (a few MB, not measured yet), and the server's image needs the Git binary. DMW takes
-     on what a Git host does for free: request and pack size limits, rate limits per token,
-     repacking and garbage collection as scheduled jobs, backups of the repository folder,
-     and no SSH (HTTPS only). No web UI for repositories: DMW's own views are the UI.
-   - NRESE future: DMW owns the whole surface (port, protocol route, events), so a
-     NRESE-based source control implements `VersionStore` and `RepositoryHost` on the
-     server. The connector keeps working if NRESE serves a Git-compatible fetch and push;
-     otherwise the connector gets a second `WorkspaceSync` adapter, and nothing else in the
-     connector changes.
-3. **A DMW sync protocol without Git on the wire** (content-addressed manifests and blobs,
-   like the source-input cache the engine lane is building).
-   - Swaps most easily, and the connector needs no Git client. But Johannes asked for "our
-     own git instance"; users' own Git tools (editors, `git log`) could not clone a
-     workspace, and DMW would reinvent fetch, push and conflict handling. Kept for tool
-     inputs (source scopes), not for workspaces.
+The server stores one workspace record per project: member attachments, accepted
+project refs, mounted sources pinned by collection/version, automatic/on-demand policy,
+user working branches and optional user-specific areas. A user may attach several
+project workspaces. Each PC keeps only selected working files and bounded caches.
+Acknowledged edits live on the server and are recoverable on a newly paired PC.
+Dirty/offline edits reconcile via device/user branches; never overwrite another save.
+See [SC-1 to SC-4](../requirements-source-control.md#sc-1) and [SC-10](../requirements-source-control.md#sc-10).
 
-Rejected outright: GitHub as the host for sources and workspaces (rate limits, Johannes;
-and ADR-0003's reasons).
+Opening the app or attaching a workspace retrieves descriptors and refs, not bodies.
+Frozen source bodies stay in the server/database at immutable versions. App/tool reads
+request bounded selected units. A tool requiring files receives only its pinned inputs
+through the existing source-scope/cache path, rather than a mount of the whole source.
+All required inputs must be materialised before the run; no mutable lazy read mid-run.
 
-## Decision (proposed)
+The Git adapter should combine partial clone (omit unneeded blobs), sparse checkout
+(restrict working files), shallow/selective fetch where useful, and reusable packs/caches.
+Sparse checkout alone does not bound network transfer; shallow history is a client
+optimization, never deletion of authoritative server history. Capability negotiation
+must fail clearly if filtering is unsupported rather than silently clone everything.
+These Git features are documented in [git-clone](https://git-scm.com/docs/git-clone).
 
-Option 2. It keeps ADR-0003's accepted shape (DMW is the only place reviews happen, one
-user system, one writer), adds no long-running service or memory to the server (C-2,
-"no Java, low RAM"), and puts the whole replaceable surface behind ports DMW defines. Forgejo
-remains the mirror ADR-0003 already allows, for publication and for people who want a Git
-web UI.
+Proposed measurable targets on the fictional fixture in
+[SC-5 to SC-9](../requirements-source-control.md#sc-5): cold open at most 512 KiB;
+unchanged warm open at most 256 KiB; both zero bodies and zero GitHub calls. First
+materialisation at most selected missing body bytes + 2 MiB; incremental update at
+most missing selected body bytes + 512 KiB; unchanged cached bodies are not refetched.
+These count deferred work too. They are proposed budgets to benchmark, not measured results.
 
-## Consequences
+User-specific does not automatically mean private. Visibility/retention needs Johannes's
+policy. Provisional safe design: disable private areas until enforced, or isolate them
+in owner-only storage that is never included in a shared pack or GitHub mirror. A Git
+branch, hidden ref or sparse path is not an access-control boundary. Exclude secrets,
+runtime environments and rebuildable caches from all versioned sync.
 
-- Architecture §2 and §4.1 change on acceptance: the Git repositories container also
-  serves sources and workspaces over HTTPS; the mirror arrow stays optional.
-- Requirements: a new row is proposed for Johannes, not added here: "A user's workspace is
-  saved on the server and restored on any paired PC; sources a workspace mounts update
-  automatically by default, or on demand" (from his Q-114 statement).
-- Module B gains collection kinds `source` and `workspace`, the `RepositoryHost` port, a
-  Git route, mirrors and scheduled repacking; module A gains two permissions and personal
-  tokens; the connector gains `WorkspaceSync` and two protocol messages.
-- Workspaces put users' own files on the server: they need an owner-only default, deletion
-  with the account, and a place in the server's backup and in the privacy rules (Q-123).
-- The server now pulls from public remotes (the mirror), its first outbound Git traffic;
-  credentials for private remotes stay out of MVP 3.
-- Where the host runs for MVP 3 is Q-125; whether DMW becomes a source's primary is Q-122.
-- To measure before or during M3-10: memory and time of `git http-backend` per fetch of
-  RG_data (about 72,000 files), and repository size after repacking.
+## Preparation, collaboration and events
+
+A source push/import commits to DMW's primary host. In the same durable publication
+boundary, B records `ref_updated`: event ID, repository/ref, old/new IDs, actor/time,
+per-ref sequence, transaction and origin/correlation IDs. Delivery is at least once,
+ordered per ref, replayable after restart. Failed/no-op writes emit no movement.
+An outbox or equivalent durable reconciliation prevents lost or phantom events.
+See [SC-28 to SC-30](../requirements-source-control.md#sc-28).
+
+C watches only the configured source refs. With `automatic` (default), a new version
+starts one durable preparation operation per connection/version; with `on_demand`, it
+records availability until asked. Duplicate events/retries reuse the operation. Mirror
+and candidate refs do not recursively trigger the same source-update process.
+The library Workflow “Update the source” remains the process boundary in M3-1; its
+runner changes from waiting for a curator connector to server preparation.
+
+Server jobs use pinned converter/merge/check versions, bounded resources and no ambient
+user credentials. They prepare conversion, impact findings and isolated merge candidates
+even when curators are offline. Pre-merge is not acceptance: accepted corpus/project
+heads remain unchanged. A semantic conflict retains both inputs for resolution; existing
+item-level conflicts remain until an accepted triple-merge rule replaces them.
+
+Users can select a colleague's visible proposal, inspect its diff and adopt a prepared
+state into their own working branch through the app. Running Threads and tools keep
+their exact versions; moving workspace defaults takes effect only between turns or by
+an explicit new binding. New target commits require preparation/checks again.
+See [SC-11 to SC-14](../requirements-source-control.md#sc-11).
+
+## Curator inbox and expandable squash
+
+The inbox package contains the base, target and proposal heads, prepared result,
+meaningful diff, conflicts, checks, impact findings, authors and discussion links.
+Curators accept, send back with comments or scrap; small fixes create new attributed
+versions and invalidate prior checks/approval where affected. Acceptance compares
+the exact reviewed heads and publishes the linked change set all-or-nothing.
+See [SC-15 to SC-17](../requirements-source-control.md#sc-15).
+
+Proposed concrete squash profile, for Johannes to accept:
+
+1. Keep constituent commits and parent edges under immutable protected archive refs.
+   Keep a versioned `dmw-change-manifest/1` outside the ontology. It records original
+   object/version IDs, exact parent order, replayable item deltas, author/committer/time,
+   source bindings, converter/check versions and review/fix record IDs.
+2. Record a separate [W3C PROV-O](https://www.w3.org/TR/prov-o/) bundle: versions are
+   entities, edits/merges/reviews activities and humans/tools/services agents, linked
+   by derivation, usage, generation and attribution. Its immutable manifest supplies
+   patch/ordering details that PROV-O itself does not define.
+3. Create a one-parent squash commit on accepted `main` with the prepared final tree.
+   A `DMW-Change-Manifest` commit trailer names the immutable manifest ID/digest; that
+   manifest names the provenance bundle. A durable receipt maps the final commit back
+   to the manifest and review. Avoid a circular digest: the manifest does not contain
+   its squash commit's eventual ID. Do not rely on mutable Git notes alone.
+4. Make archive roots, manifest, bundle and review evidence durable before publishing
+   the squash result. A failure must leave accepted heads unchanged. Expansion traverses
+   archived commits plus the manifest, reconstructs the full DAG and reviews, and
+   replays deltas from the recorded base to verify the final tree/digest. Expansion
+   changes a history view/export, not the existing accepted commit or references.
+
+This retains history while keeping the ontology and first-parent log small; squash
+does not promise to remove historical storage. Non-squashed merges remain supported.
+See [SC-18/19](../requirements-source-control.md#sc-18),
+[SC-36 to SC-40](../requirements-source-control.md#sc-36). Every handed-out reference,
+including unmerged/scrapped work and segment spans, must survive GC and migration.
+
+## Occasional mirror and operational backup
+
+Proposed cadence: one daily window, at most one automatic batch in 24 hours, skip if
+unchanged; an administrator can request a batch. Saves, opens and ref events never
+call GitHub. A single worker coalesces updates with bounded requests/bytes, retry
+backoff and no GitHub Actions/CI. Initial proposed ceilings are 20 REST calls and ten
+push requests per batch, retries included. Size/ref preflights and configurable headroom
+are still required: a low frequency alone does not ensure low resource use. Check current
+[GitHub repository limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits)
+and [API limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
+before provisioning; do not infer Git transport limits from REST quotas.
+
+Likely destination: one new `HisQu/DMW-data`, created only after Johannes authorizes it.
+A browseable snapshot has `projects/<project-id>/...` subfolders; namespaced branches
+such as `projects/<project-id>/collections/<collection-id>/checkouts/<checkout-id>`
+retain selected source histories. A mapping manifest preserves original repo IDs,
+refs, commit IDs, archive/provenance roots and checkpoint time. This is an aggregate
+backup export, not a blind `push --mirror` from several repos. Restoring must recover
+original references, not assign snapshot commit IDs as historical versions.
+
+Export an explicit allowlist; private areas, credentials and caches never enter it.
+External edits return as mapped proposals or quarantine, never direct accepted-head
+updates. Disable unrelated automated GitHub jobs. DMW sync/review remains available
+during a mirror outage, with the last successful checkpoint and failure visible.
+
+The mirror is not a full DMW backup. Consistent protected operational checkpoints must
+also cover database records, permissions, review/comments, workspace mappings, all
+recorded-version roots and event cursors. Test restore and duplicate-event handling.
+See [SC-20 to SC-24](../requirements-source-control.md#sc-20).
+
+## Options and proposed choice
+
+1. **Embed Forgejo/Gitea behind DMW's ports.** Provides maintained Git hosting and
+   [mirror facilities](https://docs.gitea.com/usage/repository/repo-mirror/), but adds a service, identity/permission integration and a UI that
+   overlaps DMW. DMW could own refs via a coordinated hosting interface; this requires
+   proving atomic publication and hook/cache consistency, not writing its repositories
+   behind its back. It does not itself solve selective inputs, semantic pre-merge or
+   provenance. Resource and partial-fetch behaviour need measurement; no RAM claims here.
+2. **Serve DMW-owned Git repositories over HTTPS; DMW owns policies and preparation.**
+   Proposed preference. Keeps the accepted single DMW review/permission system and
+   current VersionStore, with Git's maintained pack transport. Costs include transport
+   security, quotas, maintenance/GC, backups and event recovery. Git's
+   [http-backend](https://git-scm.com/docs/git-http-backend) is a candidate, not proof that
+   B owns all writes: ordinary [receive-pack](https://git-scm.com/docs/git-receive-pack) changes refs. Its object quarantine alone
+   is not a staging ref namespace. Use an isolated intake repository, then let B verify
+   policy, import objects and atomically publish proposals. Prove this boundary before
+   choosing a simpler receive path. HTTPS only initially; no SSH host proposed.
+3. **DMW-native manifest/blob transport, initially Git-backed or later RDF/NRESE.**
+   Can serve selected objects without Git checkout overhead. Requires its own sync,
+   history and conflict/recovery behaviour and a Git export story for FR-VERSION-2.
+   Use it now for frozen scoped inputs; keep it eligible for workspace sync if it meets
+   the SC contract. Q-114 explicitly allows NRESE later, so lack of Git wire protocol
+   is not a reason to rule that replacement out.
+
+Option 2 remains proposed, subject to conformance and measured budgets. No option
+automatically meets the whole contract. GitHub as primary conflicts with Q-122.
+A future NRESE backend implements VersionStore/RepositoryHost and either Git transport
+or a new WorkspaceSync adapter. It preserves legacy Git IDs as immutable aliases or
+keeps a readable Git archive; equivalent RDF triples alone cannot preserve byte refs.
+
+## Follow-up and remaining choices
+
+On acceptance, the orchestrator must reconcile requirements FR-VERSION-2/8, architecture
+§2/§4.1, content D-1/D-5 and ports, connector/protocol workspaces, processes/Threads
+event triggers and server preparation, and M3-10/11/1. No implementation is added here.
+The [SC assessment](../requirements-source-control.md) is the handoff to NRESE.
+
+Four proposed decisions remain: accept/adjust transfer budgets after fixture measurement;
+accept daily mirroring and the aggregate allowlisted layout; define private-area
+visibility/retention; accept the squash-manifest/PROV profile and bounded server-job
+exception. These are proposals, not new decisions attributed to Johannes.
+
+[J-20]: ../sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim
+[J-21]: ../sources/johannes-intent-2026-10-21.md#verbatim
+[Q-114]: ../open-questions.md#q-114--how-a-new-upstream-source-version-is-detected-and-pulled
+[Q-122]: ../open-questions.md#q-122--where-a-sources-primary-copy-lives
+[Q-123]: ../open-questions.md#q-123--what-a-hosted-workspace-is-and-who-sees-it
+[Q-124]: ../open-questions.md#q-124--whose-connector-runs-an-automatic-source-update
+[Q-125]: ../open-questions.md#q-125--where-dmws-git-host-runs-for-mvp-3
+[ADR-0003]: 0003-built-in-versioning-and-collaboration.md
+[ADR-0015]: 0015-tools-run-on-the-hosts-connector.md
+[Content]: ../components/content.md
+[Connector]: ../components/connector.md
+[Threads]: ../components/threads.md
+[Processes]: ../components/processes.md
+[Plan]: ../mvp3/build-plan.md#lane-s--sources-and-workspaces
