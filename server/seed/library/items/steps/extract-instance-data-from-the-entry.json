@@ -1,0 +1,114 @@
+{
+  "context_compaction": {
+    "method": "fit_to_budget",
+    "parameters": {
+      "maximum_input_tokens": 32000,
+      "reduce_in_order": [
+        "terms"
+      ]
+    },
+    "version": 1
+  },
+  "description": "Write the individuals and statements one source entry states, against the pinned model, each statement with the passages that say it.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "expanded": {
+      "accepts": [
+        "text_units"
+      ],
+      "required": false
+    }
+  },
+  "item_id": "01a15e6f-347c-74c0-bd8c-5e88ab740cb7",
+  "kind": "agent",
+  "limits": {
+    "maximum_tool_rounds": 12,
+    "maximum_tool_runs": 0,
+    "timeout_seconds": 900
+  },
+  "name": "Extract instance data from the entry",
+  "output": {
+    "kind": "instance_data",
+    "required": true
+  },
+  "placeholders": {
+    "corpus": {
+      "selector": {
+        "item": {
+          "role": "corpus_description"
+        },
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "document": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "numbered_segments",
+        "scope": "document",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "expanded": {
+      "input": "expanded",
+      "source": "input"
+    },
+    "guideline": {
+      "selector": {
+        "item": {
+          "role": "annotation_guideline"
+        },
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "terms": {
+      "selector": {
+        "annotation_properties": [],
+        "filter": "labels_matching_subject",
+        "kind": "ontology_terms",
+        "modules": [],
+        "render": "term_cards",
+        "term_kinds": [
+          "class",
+          "object_property",
+          "datatype_property"
+        ],
+        "version": 3
+      },
+      "source": "selector"
+    }
+  },
+  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@6a4d7392b5e01b1830e931d2518a845f27eea0ce",
+  "requirements": [
+    {
+      "capability": "text",
+      "equals": true
+    },
+    {
+      "capability": "tools",
+      "equals": true
+    },
+    {
+      "at_least": 32000,
+      "capability": "context_tokens"
+    }
+  ],
+  "session": {
+    "mode": "isolated"
+  },
+  "skills": [],
+  "tools": {
+    "dmw": [
+      "read_source_text",
+      "read_term_cards",
+      "search_ontology_terms",
+      "submit_instance_data"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  }
+}

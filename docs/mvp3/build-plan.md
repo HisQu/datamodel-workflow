@@ -333,49 +333,6 @@ left. The rebuilt small wheel, dependency caches and the four images listed abov
 remain for reuse; image sizes are unchanged. Rework logs remain alongside the earlier
 logs under `../.local/lane-r-rework-*.log`. No push or upstream submission was made.
 
-## As built: lane S, M3-10 DMW's Git host (2026-10-21)
-
-Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md)
-(accepted 2026-10-21 in principle; the push and maintainer rules below decide who may push
-or merge, so they wait for Johannes). The ADR wins where this plan's row predates its
-revision (Q-122 to Q-125). The full description is in
-[content.md](../components/content.md#as-built-dmws-git-host-m3-10-2026-10-21).
-
-**What works** (all with fictional data, the real `git` as client against a live server):
-clone, fetch, partial clone and push over smart HTTP at `/git/<collection id>.git`; a wrong
-token gets `401` and no bytes; a reader clones but cannot push; a removed member loses
-access; `main` of a corpus or project content is refused with Git's own `ng` report and a
-pushed branch becomes a proposal ref; a source's maintainers push `main` fast-forward only;
-a workspace member pushes only `users/<own id>/...`; an oversized push is refused and leaves
-no ref; one `ref_updated` per ref movement (push, mirror, merge), ordered per ref, replayable
-by cursor, and rebuilt from the refs if the server stopped between a move and its event; a
-pull mirror of a local "upstream" moves a source forward with one event per moved branch and
-refuses an upstream that rewrote history. The shared port-level conformance checks
-(`server/tests/source_control/contract.py`, eight checks) are the SC acceptance a future
-NRESE adapter runs with its own `HostHarness`.
-
-**Departures from the plan row.**
-
-- The quarantine is a Git namespace (`refs/namespaces/q/`) in the same repository, not a
-  second intake repository; B moves the refs after checking policy and objects.
-- A refused push is refused before Git receives a byte (the command list is read first), so
-  the client sees `ng <ref> <reason>`; a CAS race after Git accepted the pack is logged only.
-- A pushed branch becomes a proposal ref `refs/heads/proposals/<user>/<branch>` plus its
-  event; creating a change set record for it in the Reviews inbox is not built.
-- The "connector's device token" is a scoped token of kind `git_access` (project and user),
-  issued to a connector by the server (M3-11); personal tokens come from
-  `POST /api/projects/{id}/git-tokens`.
-- Events live in `<repository>/dmw-ref-events.jsonl`, not MongoDB.
-
-**Left, for Johannes or later:** private areas (owner-only storage), the GitHub backup
-mirror (nothing created, nothing configured), HTTP rate limits on failed authentication,
-SC-24 operational checkpoints, a size cap on a mirror fetch, forged-author tests (the pusher
-is the token's user, so commit text decides nothing).
-
-**Gate:** in a clean snapshot of HEAD plus these changes: ruff, format, mypy, import-linter and
-`pytest` with a disposable MongoDB (1352 passed, 4 opt-in skips), core boundary, distribution
-and the web check.
-
 ## As built: lane R, M3-8 sign-in (2026-10-21)
 
 Built provisionally, awaiting acceptance (who may sign in to a companion app), on the
@@ -389,3 +346,29 @@ pseudonym), no local human credential in ResearchSpace. Open: ResearchSpace answ
 403 to the signed-in user's REST and SPARQL calls although the profile holds the role and
 its permissions, so the editing interface is not shown to work; the edit-to-account proof
 belongs to M3-7; the five-minute session bound, key rotation and restore are untested.
+
+
+## As built: lane X, M3-4 and M3-5 (2026-10-21)
+
+Built provisionally where it decides who may accept a result (the curators of the producing
+step, Q-75 stays open). Facts and departures are in
+[knowledge-data.md K-9, K-10 and "As built"](../components/knowledge-data.md) and
+[workflows.md](../components/workflows.md#as-built-instance-data-extraction-m3-4-lane-x-2026-10-21).
+
+- **M3-4.** Output kind `instance_data`, tool `submit_instance_data` (Turtle statements, each with
+  evidence spans found by quote), a gate of model terms and shapes before anything is recorded,
+  `entity:<local>` individuals with stable IRIs under their lineage's first result (Q-118 (b), no
+  matching), the graph builder and provenance, the review body and extraction page, the library
+  Workflow "Extraction: extract instance data". The acceptance rows pass on the fictional
+  ontology (`test_instance_data_check`, `test_instance_data_graphs`, `test_instance_data_routes`):
+  a result with individuals, every statement traced to a span; a statement without evidence, a
+  quote not in the text, a model term that is not there and a shapes violation are each refused
+  with every problem listed; the package is byte-stable. The RG Workflow on Daniel's RGO 0.5.0
+  and FCO 0.7.0 was not run against a model (no paid agent turn was made).
+- **M3-5.** A release carries model graphs (one per ontology module version, blank nodes
+  skolemised) and source graphs (full document text with every part, Q-126), rebuilt from the
+  versions it records; the export guard refuses `export_target_changed` after a read-back
+  compared by value. Checked against the Graph Store stand-in. The opt-in exchange test is
+  extended for QLever and NRESE; see the report for whether it was run against the real engines.
+- **Extraction Workflow (W-14).** The planner and the assembler are pure and tested; the unit
+  executor, resume, built-in tool steps and the ABox batch items are not built.

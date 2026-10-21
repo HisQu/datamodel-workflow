@@ -1,0 +1,51 @@
+{
+  "derived_from": [
+    "01a15806-d722-75c5-a78e-28ba8305c95a@39cab2366b58b79dab747e05c26b160e749ff442"
+  ],
+  "description": "Apply the pinned model to one entry by writing individuals and evidenced statements, reviewing them and recording them as knowledge data, never changing the model.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a15e6f-3a8e-702a-97f7-3ac811a95a50",
+  "name": "Extraction: extract instance data",
+  "steps": [
+    {
+      "key": "prepare_subject",
+      "role": "input",
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@b265c030d4e8bfd5c270b26e1973608a775472d5"
+    },
+    {
+      "input_bindings": {
+        "expanded": {
+          "from_step": "prepare_subject",
+          "part": "expanded"
+        }
+      },
+      "key": "extract",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15e6f-347c-74c0-bd8c-5e88ab740cb7@07c3608308794317649daba4e872654f73ed5ee2"
+    },
+    {
+      "input_bindings": {
+        "instance_data": {
+          "from_step": "extract",
+          "part": "result"
+        }
+      },
+      "key": "review_extraction",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@48667d5699891a8389d46e6349a251f7dac570d3"
+    },
+    {
+      "input_bindings": {},
+      "key": "assistant",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@581c1345d5fff95a709ee9dac2d9816523a2c3ae"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

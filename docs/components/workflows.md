@@ -882,3 +882,33 @@ Well handled already: the taxonomy (file, never in context), few-shot examples (
 60,000 tokens).
 
 These are proposals, awaiting Johannes; nothing in the library was changed.
+
+## As built: instance-data extraction (M3-4, lane X; 2026-10-21)
+
+Built provisionally where it decides who may accept results (knowledge-data.md K-9); the rest
+follows the two-Workflow design above.
+
+- **Built.** The output contract `instance_data` and the MCP tool `submit_instance_data` (M3-4);
+  the library items "Extract instance data from an entry" (prompt), "Extract instance data from
+  the entry" (agent step: terms of the pinned model by `ontology_terms@3` filtered by the subject,
+  `read_term_cards`, `search_ontology_terms`, the submission tool; no model-editing tool, so the
+  step cannot change the model), "Review the instance data" (human `review_output`) and the
+  Workflow "Extraction: extract instance data", which records `derived_from` the build-out
+  Workflow "Modelling mode: annotate and model" at the exact version in the library and reuses
+  its "Prepare the entry" sub-Workflow and the process assistant. It runs one entry per Thread
+  (the single-entry case of W-8). `types` is left out: the library has no project model class
+  to type it with.
+- **Built, not wired.** `dmw.threads.batching`: `plan_batches` (W-14 "Plan the batches": whole
+  vita, several small vitae, or a vita split at regest boundaries with its head repeated and a
+  dependency on the earlier part; unplannable regests reported, never dropped; a canonical
+  plan with a digest) and `assemble_vita` (the deterministic union of the parts' outputs with
+  all evidence kept, the origin of each statement, no entity matching, partial until every
+  required part has an output). Both are pure and tested; nothing calls them from a Workflow yet.
+- **Not built (engine work).** The built-in tool steps that call the two functions; a value kind
+  and artifact for the plan (`dmw-batch-plan/1`) and its human review; the unit executor that
+  runs a frozen plan with dependency order and concurrency, resolves earlier-part results as
+  context at preparation and freezes them in the turn; resume per `(run, plan digest, unit,
+  step, attempt)`; multi-entry `source_scope` inputs for the submission tool (a call still
+  reads one document version); the per-unit and per-vita ABox batch items (`dmw-abox-batch/1`)
+  for the ABox view. The shared cached prefix is only as good as the existing render order
+  (model terms and guideline come before the entry text in the prompt).
