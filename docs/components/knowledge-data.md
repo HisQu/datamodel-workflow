@@ -170,7 +170,7 @@ Both `dmw-provenance@1` (old core `d9cb1be6`, version IRI
 `https://hisqu.de/ontology/0.1.0`, terms `rg:Assertion`, `rg:hasSource`, `rg:Fragment`)
 and `dmw-provenance@2` remain readable. Their exports use the recorded mapping and keep
 their bytes and digests when the installation or project default changes. Existing
-release records need no migration. RG's bridge module keeps the old terms readable.
+release records need no migration. The old terms stay readable through the versions those records name; the RG model has no bridge module (removed 2026-10-21, [phase 3](../demo/rg/ontology-move-phase-3.md)).
 Nothing names FactGrid (FR-DATA-6).
 
 ### K-4 · Identifiers (proposal for Q-34)
