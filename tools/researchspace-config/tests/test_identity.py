@@ -27,25 +27,25 @@ def test_prepare_writes_single_sign_on_without_local_credentials(tmp_path: Path)
     assert "forms:" not in shiro
 
 
-def test_the_client_secret_is_made_once_and_the_ini_names_the_repaired_filters(
+def test_the_secrets_are_made_once_and_the_client_settings_go_to_the_environment(
     tmp_path: Path,
 ) -> None:
     prepare_identity(tmp_path, platform_origin=ORIGIN, issuer=ISSUER)
-    secret = (tmp_path / "config/client-secret").read_text(encoding="utf-8")
-    first = (tmp_path / "config/shiro-sso-params.ini").read_text(encoding="utf-8")
+    config = tmp_path / "config"
+    secret = (config / "client-secret").read_text(encoding="utf-8")
+    token = (config / "service-token").read_text(encoding="utf-8")
+    first = (config / "identity.env").read_text(encoding="utf-8")
     prepare_identity(tmp_path, platform_origin=ORIGIN, issuer=ISSUER)
 
-    assert (tmp_path / "config/client-secret").read_text(encoding="utf-8") == secret
+    assert (config / "client-secret").read_text(encoding="utf-8") == secret
+    assert (config / "service-token").read_text(encoding="utf-8") == token
     assert len(secret) >= 32  # noqa: PLR2004 - a long random secret
-    assert first == (tmp_path / "config/shiro-sso-params.ini").read_text(encoding="utf-8")
-    for line in (
-        "securityFilter = org.pac4j.jee.filter.SecurityFilter",
-        "callbackFilter = org.pac4j.jee.filter.CallbackFilter",
-        "logoutFilter = org.pac4j.jee.filter.LogoutFilter",
-        f"clientId.value = {CLIENT_ID}",
-        f"clientSecret.value = {secret}",
-        f"oidcDiscoveryUri.value = {ISSUER}/.well-known/openid-configuration",
-        "roleJsonPaths.value = \\$.ext.roles",
-        "pac4jToShiroBridge.config = $config",
-    ):
-        assert line in first
+    assert secret != token
+    assert first == (config / "identity.env").read_text(encoding="utf-8")
+    assert first.splitlines() == [
+        f"RS_SSO_OIDC_DISCOVERY_URI={ISSUER}/.well-known/openid-configuration",
+        f"RS_SSO_CLIENT_ID={CLIENT_ID}",
+        f"RS_SSO_CLIENT_SECRET={secret}",
+    ]
+    # The fork ships the repaired OIDC ini: no override of it is written any more.
+    assert not (config / "shiro-sso-params.ini").exists()

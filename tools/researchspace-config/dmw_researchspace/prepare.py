@@ -58,7 +58,7 @@ def docker(*args: str) -> None:
 
 def prepare(output: Path, compose: Path) -> None:
     images = re.findall(
-        r"researchspace/platform-ci@sha256:[0-9a-f]{64}", compose.read_text(encoding="utf-8")
+        r"ghcr\.io/hisqu/rs-dmw-fork@sha256:[0-9a-f]{64}", compose.read_text(encoding="utf-8")
     )
     if len(images) != 1:
         raise ValueError("Compose must pin exactly one ResearchSpace image by SHA-256")

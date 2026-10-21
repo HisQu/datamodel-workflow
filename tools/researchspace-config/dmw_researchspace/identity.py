@@ -2,7 +2,7 @@
 
 `prepare_identity` writes the files ResearchSpace reads at start-up: its environment
 (OIDC single sign-on, no local users, a short session) and its roles. `register_client`
-registers ResearchSpace as the one confidential, pairwise client of the stack's Hydra.
+registers ResearchSpace as the one confidential client of the stack's Hydra.
 Everything is local and fictional; the client secret lives in `client-secret` next to the
 other generated files, which are not committed.
 """
@@ -52,24 +52,12 @@ ROLES = """[users]
 """
 
 
-# ResearchSpace 4.1.0's own OIDC ini names pac4j filters of `io.buji.pac4j.filter`, which the
-# bundled buji-pac4j 8.2.0 no longer has, so single sign-on fails at start-up. Its Java side
-# already uses these pac4j-jee classes; naming them here repairs the ini without a copy of it.
-# The ini's `${RS_SSO_...}` placeholders also come out blank for the client, so the values
-# are set here too (the file holds the local, fictional client secret and is not committed).
-# Without buji-pac4j's bridge the pac4j profile never logs the Shiro subject in: pages load,
-# but every permission check (SPARQL, REST) sees an anonymous user.
-# All of this is a stopgap for upstream defects (docs/components/accounts.md, M3-8 findings).
-SSO_PARAMETERS = """[main]
-securityFilter = org.pac4j.jee.filter.SecurityFilter
-callbackFilter = org.pac4j.jee.filter.CallbackFilter
-logoutFilter = org.pac4j.jee.filter.LogoutFilter
-oidcDiscoveryUri.value = {discovery}
-clientId.value = {client_id}
-clientSecret.value = {secret}
-roleJsonPaths.value = \\$.{role_claim}
-pac4jToShiroBridge = io.buji.pac4j.bridge.Pac4jShiroBridge
-pac4jToShiroBridge.config = $config
+# The client's settings, read by DMW's ResearchSpace fork from the environment
+# (docs/research/researchspace-fork.md). The file holds the local, fictional client secret
+# and is not committed.
+IDENTITY_ENVIRONMENT = """RS_SSO_OIDC_DISCOVERY_URI={discovery}
+RS_SSO_CLIENT_ID={client_id}
+RS_SSO_CLIENT_SECRET={secret}
 """
 
 
@@ -89,15 +77,10 @@ def _request(method: str, url: str, body: dict[str, object] | None = None) -> in
         return 0
 
 
-def prepare_identity(
-    output: Path,
-    *,
-    platform_origin: str,
-    issuer: str,
-    role_claim: str = "ext.roles",  # Hydra nests extra access-token claims under `ext`
-) -> None:
-    """Write ResearchSpace's SSO environment, roles and `client-secret`. An existing
-    `client-secret` keeps its secret, so a restart does not change the registered client."""
+def prepare_identity(output: Path, *, platform_origin: str, issuer: str) -> None:
+    """Write ResearchSpace's SSO environment, roles, `identity.env`, `client-secret` and the
+    gateway's `service-token`. Existing secrets are kept, so a restart does not change the
+    registered client."""
     config = output / "config"
     config.mkdir(parents=True, exist_ok=True)
     (config / "environment.prop").write_text(
@@ -114,12 +97,11 @@ def prepare_identity(
     service_token = config / "service-token"
     if not service_token.exists():
         service_token.write_text(secrets.token_urlsafe(32), encoding="utf-8")
-    (config / "shiro-sso-params.ini").write_text(
-        SSO_PARAMETERS.format(
+    (config / "identity.env").write_text(
+        IDENTITY_ENVIRONMENT.format(
             discovery=f"{issuer.rstrip('/')}/.well-known/openid-configuration",
             client_id=CLIENT_ID,
             secret=secret_file.read_text(encoding="utf-8"),
-            role_claim=role_claim,
         ),
         encoding="utf-8",
     )

@@ -335,7 +335,7 @@ def start() -> None:
             "-m",
             "1G",
             "--service-allowed-iri-prefixes",
-            "http://qlever-token-proxy:8080/",
+            "http://qlever:7001/",
         ]
     )
     for _ in range(120):

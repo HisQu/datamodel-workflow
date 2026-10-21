@@ -522,18 +522,15 @@ ADR-0024's "pairwise" requirement.
    200 before the bridge was added, so the role is right and the subject was the fault. A
    raw SPARQL update by the historian is still 403, because the role grants no update.
 
-**Owner: upstream ResearchSpace.** Items 1, 2 and 5 are defects of ResearchSpace 4.1.0's
-`shiro-sso-oidc-default.ini`. The fix belongs upstream:
-- use `org.pac4j.jee.filter.{Security,Callback,Logout}Filter`;
-- declare `pac4jToShiroBridge = io.buji.pac4j.bridge.Pac4jShiroBridge` with
-  `pac4jToShiroBridge.config = $config`;
-- resolve the `RS_SSO_*` values.
-
-Until a fixed release is pinned, the tool writes these lines into a generated
-`shiro-sso-params.ini`, which is merged over the shipped ini and copies nothing from it.
-This is a stopgap and is removed with the upstream fix. Whether and under whose name to
-submit the issue or pull request is Johannes's decision, as for Q-128. Items 3 and 4 are
-client behaviour and are configured, not repaired.
+**Owner: upstream ResearchSpace; fixed in DMW's fork.** Items 1, 2 and 5 are defects of
+ResearchSpace 4.1.0. They are fixed in the fork HisQu/RS-DMW-fork, branch `dmw/4.1.0`, at
+`0b34eaf2` ([researchspace-fork.md](../research/researchspace-fork.md)). Since 2026-10-21 the
+stack pins its image by digest. The interim override file `shiro-sso-params.ini` and the
+QLever token proxy are gone. The client settings reach the fork through its environment
+(`identity.env`), and the role path through `RS_SSO_OIDC_ROLE_JSON_PATHS`. Re-checked live on
+the fork from a fresh `just rs-up`: the live sign-in tests pass, the historian reads pages
+and text search, and a raw update stays 403. No upstream pull request: Johannes decides per
+feature. Items 3 and 4 are client behaviour and are configured, not repaired.
 
 **Memory** (Docker Desktop, idle after one login): Hydra 25.7 MiB, its PostgreSQL 17
 45 MiB, ResearchSpace 1.14 GiB, QLever 102 MiB, proxy 15 MiB. Hydra and its database add

@@ -2,16 +2,17 @@
 @prefix sparqlr: <http://www.openrdf.org/config/repository/sparql#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix mph: <http://www.researchspace.org/resource/system/repository#> .
-# RS-trial option B: ResearchSpace's default repository on QLever, through a proxy that
-# adds QLever's (fictional) access token. The bearer-token repository type ignores
-# mph:writable in v4.1.0, so the plain type is used.
+# ResearchSpace's default repository on QLever's gateway, with the fork's bearer-token
+# repository (it honours mph:writable since dmw/4.1.0, Q-128). The token is fictional.
 [] a rep:Repository ;
    rep:repositoryID "default" ;
    rdfs:label "QLever (DMW local ResearchSpace)" ;
    rep:repositoryImpl [
-      rep:repositoryType "researchspace:SPARQLRepository" ;
-      sparqlr:query-endpoint <http://qlever-token-proxy:8080/> ;
-      sparqlr:update-endpoint <http://qlever-token-proxy:8080/> ;
+      rep:repositoryType "researchspace:SPARQLBearerTokenAuthRepository" ;
+      sparqlr:query-endpoint <http://qlever:7001/> ;
+      sparqlr:update-endpoint <http://qlever:7001/> ;
+      # The app token (CP-7): it reads everything and writes only outside DMW's published graphs.
+      mph:authenticationToken "fictional-rs-app-token" ;
       mph:quadMode true ;
       mph:writable true
    ] .

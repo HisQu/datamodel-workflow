@@ -29,8 +29,11 @@ uv run --directory tools/researchspace-config python -m dmw_researchspace.instal
 
 Push the release through DMW's existing `graph_store` target. Its endpoint is
 `http://127.0.0.1:10216`, with the fictional local Bearer token
-`fictional-rs-trial-token`. ResearchSpace uses the same QLever through the trial's nginx
-token proxy. Its disposable account is `admin` / `admin`. `just rs-down` removes both
+`fictional-rs-trial-token`. ResearchSpace, from DMW's fork (`docs/research/researchspace-fork.md`),
+reads the same QLever through its bearer-token repository with the app token
+`fictional-rs-app-token`, which cannot write DMW's published graphs (CP-7 in
+`docs/components/companion-proposals.md`). Sign-in is through DMW (below); there is no local
+account. Browsers reach it through `rs-gateway` on port 10217. `just rs-down` removes the
 volumes. These commands are outside `just check`.
 
 Build the web app with
@@ -90,10 +93,11 @@ implement the R5 correction adapter or a decision about real RG edit types.
 `just rs-up` also starts Ory Hydra (v2.3.0, with PostgreSQL 17) and signs ResearchSpace in
 through DMW's accounts. `python -m dmw_researchspace.identity prepare <output>` writes
 `environment.prop` (single sign-on, no local login, a five-minute session), a `shiro.ini`
-with an empty `[users]` and one UI role, and `shiro-sso-params.ini`, which repairs the
-shipped OIDC ini (see "Findings" in `docs/components/accounts.md`). `... register <output>`
-registers the client in Hydra's private admin API. The client secret is in
-`<output>/config/client-secret` (fictional, local, not committed).
+with an empty `[users]` and one UI role, and `identity.env` with the client settings the
+fork reads from its environment. `... register <output>` registers the client in Hydra's
+private admin API. The client secret is in `<output>/config/client-secret` and the save
+gateway's token in `<output>/config/service-token`; `prepare` prints the token's SHA-256
+for DMW's `service_token_sha256` (fictional, local, not committed).
 
 Start a DMW server whose `[accounts.companion_identity]` names `http://127.0.0.1:10219` as
 `engine_admin_url`, `http://host.docker.internal:10218` as `issuer` and the app
