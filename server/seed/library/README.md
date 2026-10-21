@@ -46,5 +46,12 @@ uv run --no-sync dmw-seed-export --project "DMW library" --email <curator> \
 uv run --no-sync python seed/library/repin.py --check
 ```
 
+The history must build every version a change set is based on. Change sets made on a
+server whose library came partly from `items/` alone (files edited in the seed, not through
+a change set) build on versions only the loader's "Seed library: items" made, which the
+export leaves out; such a history fails on a fresh server. The v1-parity lane's history
+keeps that change set for this reason ([v1-parity.md](../../../docs/demo/rg/v1-parity.md#finding-the-library-history-could-not-replay-on-a-fresh-server)),
+so edit the library through change sets and export, not in `items/`.
+
 Teams extend the rules with their own `graph: process` shapes and questions. They change
 these base items only through review here.

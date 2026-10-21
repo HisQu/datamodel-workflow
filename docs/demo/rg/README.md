@@ -26,7 +26,7 @@ or web app code knows the RG.
 | Abbreviation table | v1's 561 RG abbreviations (Embedding package) |
 | Ontology | core ontology `core@d9cb1be6`, six modules |
 | Shapes | **none**: the core ontology has no SHACL shapes at that commit, so the check step runs consistency and competency questions only. Johannes is asked whether shapes exist elsewhere; if not, a later run can propose initial shapes as a change set. |
-| Embedding model for few-shot selection | `paraphrase-multilingual-mpnet-base-v2` (v1's index `paraphrase-multilingual-mpnet_resolved`), bound once the selection items are authored in the app |
+| Embedding model for few-shot selection | `paraphrase-multilingual-mpnet-base-v2` (v1's index `paraphrase-multilingual-mpnet_resolved`), fixed by the reviewed embedding tools in the library ([v1-parity.md](v1-parity.md)) |
 | Corpus and segmentation | RG 1 to RG 10 from `HisQu/RG_data`, `head` and `subentry` segments |
 | Reference only | the historians' taxonomy (v1 `main@1390cd8`), bound by nothing |
 
@@ -420,9 +420,24 @@ The ordinary `dmw_rg.upload` imports directly and does **not** exercise review.
 
 The v1-parity items ([v1-parity.md](v1-parity.md)) are merged and validated, but a tool
 version runs on a PC only after its owner approves it at the connector's terminal, by
-design. In this order, with `node connector/dist/cli/main.js tools approve --server <origin>
---config <connector.toml>` (it lists each pending version with its reviewers and asks for a
-typed yes):
+design; nothing here worked around that. The model checkpoint
+(`paraphrase-multilingual-mpnet-base-v2@4328cf26`) and the `embedding-0.5.0` wheel are
+already in the connector's folders. Run modelling Threads under a profile with
+`item_tools = "allow"` and the workspace (`annual-reports`), as the earlier modelling runs
+did, since the term matcher reads the taxonomy from it.
 
-1. `check_trigger_coverage` (new version): then start "Check trigger coverage" in the RG
-   project; it reads the whole bound corpus once.
+Approve each version when the connector asks (`node connector/dist/cli/main.js tools list`
+shows what waits; `tools approve` asks for a typed yes), in the order the Workflows reach
+them:
+
+1. **"Modelling mode: annotate and model"** on one RG entry, in this order:
+   `expand_abbreviations` (if this PC has not approved it yet), `match_term_candidates`
+   (its latest version, not yet run on this PC), then the new embedding versions once for
+   both sub-Workflows: `embed_units` (scope-aware version, model `paraphrase-multilingual-mpnet-base-v2`),
+   `vector_query`, `lexical_match` (scope-aware version), `merge_rankings`. Then start
+   or skip `plan`, review, and start or skip `assess`.
+2. **"Check trigger coverage"** in the RG project: `check_trigger_coverage` (the new
+   version); it reads the whole bound corpus once.
+3. Left from the ontology move ([phase 2](ontology-move-phase-2.md#3-what-waits-for-johannes-at-the-pc)):
+   `render_annotation_guideline` for the guideline rebuild, and `read_pinned_ontology_files`
+   for the import Workflow.

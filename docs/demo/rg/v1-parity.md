@@ -134,3 +134,78 @@ characters). The tool was run on fictional inputs with the corpus as a non-array
 and `tests/seed/test_library_tools.py` now does the same for it and for `merge_rankings`.
 Its first live run waits for the PC owner's consent (Morning approvals in the
 [README](README.md#morning-approvals)).
+
+## The modelling Workflow now
+
+"Modelling mode: annotate and model", as the library seed holds it. Inputs are collapsed
+sub-Workflows on the Workflow page; `on_request` steps wait until a participant starts or
+skips them.
+
+| Key | Kind, start | Inputs | v1 stage |
+|---|---|---|---|
+| `prepare_subject` | input sub-Workflow | the subject | A3 abbreviation expansion |
+| `annotate` | agent, automatic | expanded reading, label list, guideline | C3, C4 |
+| `review_annotations` | human | annotations | C7 (INCEpTION dropped) |
+| `find_term_candidates` | tool, automatic | reviewed annotations; core and reference vocabularies by role | D10, taxonomy side |
+| `equivalent_terms` | input sub-Workflow "Match equivalent terms" | the entry; the existing terms | D10, ontology side (**new**) |
+| `similar_examples` | input sub-Workflow "Select similar examples" | the entry; examples tagged `modelling` | C2, D4 (**new in the seed**) |
+| `plan` | agent, **on request** | reviewed annotations, reviewer's comment, term candidates | D7, SUGGEST (STRICT: the prompt's earlier version) (**new**) |
+| `propose` | agent, automatic | annotations, comment, candidates, `equivalents`, `similar` → `{examples}`, `plan`; files candidate proposals | D3, D4, D8, D9 |
+| `check` | built-in `run_checks` | the change set | D12 |
+| `assess` | agent, **on request** | change set, check report, annotations | D13 (**new**) |
+| `assistant` | agent, on request | the Thread | E5 |
+
+Curator review on the review page (D14) follows, with the candidate proposals beside each
+new term. Beside it, "Build the annotation guideline" (B4) and "Check trigger coverage"
+(B5, **new**) run in Threads of their own. Still dropped, as the inventory says: B1, B3, B6,
+C6, D1, D11, D15, E1, E2.
+
+## Finding: the library history could not replay on a fresh server
+
+The first fresh `just seed-rg` stopped in the library's history: "No item version in this
+repository has this reference" (and `tests/seeding/test_process_checks_gate.py` failed the
+same way). Earlier lanes edited some library files straight in `items/` (37 versions: lane
+B's role wording, the ontology move); on a server those versions are made only by the
+loader's own change set "Seed library: items", which runs after the history and which
+`dmw-seed-export --with-history` leaves out by its title prefix. This lane's change sets are
+based on those versions, so their replay found nothing to build on.
+
+Worked around in content: the export went to a folder not named `library`, so the history
+kept that stack's "Seed library: items" (restricted to the library's items, ahead of this
+lane's six change sets, in one file), and its "Seed library: module" was dropped (the loader
+declares the library before any history; replaying it changes nothing and is refused). A
+fresh server now builds every library item from history ("76 already there" for the items
+layer), and a later export from a server that loaded this seed needs no trick. For the
+seeding owner: `dmw-seed-export` should keep the loader's items change set when a later
+exported change set builds on its versions, and name history files so that file-name order
+is merge order (they are named by model-version hash, and the loader replays them sorted).
+
+## Evidence
+
+- **Gate** on a snapshot of `52c53dfa` with its own dependencies and test MongoDB
+  (`dmw-pc-test-mongo`): `just verify` gave 1065 passed, 4 skipped, 1 failed, the history
+  finding above, fixed in the next commit; rerun on the final snapshot: see the commit.
+- **Fresh `just seed-rg`** on an empty MongoDB (`dmw-pc-seed-mongo`) with the fixed history:
+  exit 0 in 561 s; library 9 + 1 + 7 change sets from history, RG 28 + 4, the library pin,
+  all eight saved runs.
+- **Tool code** on fictional inputs: `tests/seed/test_library_tools.py`
+  (`check_trigger_coverage`, `lexical_match` with scoped inputs, `merge_rankings`). The
+  embedding tools need the pinned model and run only live.
+- **Not run:** any tool step live (Morning approvals in the [README](README.md#morning-approvals)),
+  and so no live modelling run of the new Workflow version.
+
+## Left
+
+- **Item 5, OM-CS-5 and OM-CS-6** (ontology move phase 2): not started. RG III 01482 and
+  RG VI 02029 enter the seeded sample through a saved run's `corpus_keys` (the sample's only
+  way in, `tools/rg/dmw_rg/sample.py`), so they come with the OM-CS-5 Thread that makes them
+  reference examples. OM-CS-3 stays open for Johannes; OM-CS-7 untouched.
+- **Known limits, unchanged:** a tool step proposes one item; bindings embed a per-server
+  library pin, so saved runs that read bindings do not import elsewhere; the taxonomy is
+  out of an agent's reach outside the matcher's tool step; an agent cannot read an open
+  change set (RGC-5, hits "Assess the result"); `few_shot_examples@1` caps the candidates at
+  20 (RGC-31; the items scope and the new `embed_units` could lift it).
+- **Follow-ups:** the alignment rules stated once, in a reference `ontology-lookup` bundles,
+  instead of in three prompts; a first live run of each new step on RG, recorded as saved
+  runs; the stack-only capability overrides (Codex reports no context size) as a library
+  item, if Johannes wants library Threads to run agents without a project override.
