@@ -42,13 +42,23 @@ class ServerProcess(BaseModel):
 class NreseServer:
     """Use as a context manager. `post_json` and `get_json` talk to it on the loopback."""
 
-    def __init__(self, image: str, name: str, *, memory_limit: str = "6g") -> None:
+    def __init__(
+        self,
+        image: str,
+        name: str,
+        *,
+        memory_limit: str = "6g",
+        docker_arguments: tuple[str, ...] = (),
+        command: tuple[str, ...] = (),
+    ) -> None:
         if not name.startswith(CONTAINER_PREFIX):
             message = f"Container names start with {CONTAINER_PREFIX!r}, not {name!r}."
             raise ValueError(message)
         self.image = image
         self.name = name
         self._memory_limit = memory_limit
+        self._docker_arguments = docker_arguments
+        self._command = command
         self.base_url = ""
 
     def __enter__(self) -> Self:
@@ -61,7 +71,7 @@ class NreseServer:
             "--env", f"NRESE_QUERY_TIMEOUT_MS={QUERY_TIMEOUT_MS}",
             "--env", f"NRESE_UPDATE_TIMEOUT_MS={QUERY_TIMEOUT_MS}",
             "--env", f"NRESE_GRAPH_WRITE_TIMEOUT_MS={QUERY_TIMEOUT_MS}",
-            self.image,
+            *self._docker_arguments, self.image, *self._command,
         )  # fmt: skip
         try:
             port = self._published_port()

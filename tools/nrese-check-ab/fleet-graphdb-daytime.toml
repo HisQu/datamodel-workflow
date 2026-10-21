@@ -1,0 +1,67 @@
+# Internal. Owner exception (21 Oct): "Can we do the GraphDB run now too?"
+# Shared-host indicative timings; never use owlrs.timed or open FREE-UNTIL for this run.
+id = "dmw-h33-graphdb-daytime-fair"
+group = "dmw-checks"
+kind = "owlrs.any"
+class = "shareable"
+priority = 650
+priority_reason = "exploratory: owner-authorized daytime indicative comparison of GraphDB stock/fair, DMW and NRESE on one CPU; replaces h33 queued timing"
+pin_reason = "The host owns the license, cached GraphDB image and verified NRESE 37263eb9 binary reused by this comparison"
+est_min = 8
+stall_after_min = 8
+steps = [
+  ["bash", "-c", '''
+set -euo pipefail
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+B=/home/krarilotus/owlrs/gate-v2-bin/bin-37263eb9-ae7f725f4b0f/release/nrese-server
+test -x "$B"
+docker image inspect ubuntu:24.04 ontotext/graphdb:11.5.1 --format '{{.Id}}' > "$FLEET_OUT/images.txt"
+{ date -Is; hostname; git rev-parse HEAD; sha256sum "$B"; } > "$FLEET_OUT/setup.txt"
+UV=$(command -v uv || true)
+if [ -z "$UV" ]; then
+  python3 -m venv .h33-uv
+  .h33-uv/bin/pip install -q uv
+  UV=$PWD/.h33-uv/bin/uv
+fi
+timeout 5m "$UV" sync --project server --frozen > "$FLEET_OUT/uv-sync.log" 2>&1
+'''],
+  ["bash", "-c", '''
+set -euo pipefail
+names=(dmw-h33-graphdb dmw-h27-nrese-h33-day-draft dmw-h27-nrese-h33-day-repository)
+cleanup() {
+  docker rm -f -v "${names[@]}" >/dev/null 2>&1 || true
+  {
+    date -Is
+    for name in "${names[@]}"; do
+      echo "$name remaining: $(docker ps -aq --filter "name=^${name}$" | wc -l)"
+    done
+    echo "load $(cat /proc/loadavg)"
+    echo "RETREAT present: $([ -e "$HOME/owlrs/RETREAT" ] && echo yes || echo no)"
+  } > "$FLEET_OUT/cleanup.txt"
+}
+trap cleanup EXIT
+{
+  echo 'daytime, shared host, indicative; one run per case; serial arms, 1 CPU each'
+  date -Is; hostname; echo "load $(cat /proc/loadavg)"; free -m | head -2
+  echo "RETREAT present: $([ -e "$HOME/owlrs/RETREAT" ] && echo yes || echo no)"
+} > "$FLEET_OUT/daytime-host.txt"
+export RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+cd tools/nrese-check-ab
+timeout 6m ../../server/.venv/bin/python -m dmw_check_ab.graphdb_daytime \
+  --license-path /home/krarilotus/nrese-bench/licenses/graphdb.license \
+  --nrese-binary /home/krarilotus/owlrs/gate-v2-bin/bin-37263eb9-ae7f725f4b0f/release/nrese-server \
+  --out "$FLEET_OUT/daytime" > "$FLEET_OUT/daytime.log" 2>&1
+'''],
+]
+
+[requires]
+hosts = ["office-pc"]
+os = "linux"
+has = ["docker"]
+cores = 1
+ram_gb = 4
+disk_gb = 2
+
+[[inputs]]
+name = "checkout"
+source = { git = "C:/Users/Johannes/Documents/DMW/v2", rev = "HEAD" }

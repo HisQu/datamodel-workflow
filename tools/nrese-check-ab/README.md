@@ -63,6 +63,15 @@ then rolls back with `DELETE` and checks that the committed triple count did not
 A tiny SPARQL control also probes message interpolation, a valid rollback and a named-graph
 target. Raw responses accompany `graphdb.json`; a failed probe is not a SHACL pass.
 
+`graphdb_daytime.py` runs DMW, stock GraphDB, GraphDB with DMW's additional queries,
+and both NRESE routes serially in one job. The fair variant imports the actual
+`UNSATISFIABLE_CLASS_RULES` and uses the identical SPARQL DMW submits after materialization
+(three original queries plus the intersection rule from `ff5f737d`). Stock results measure
+a default configuration, not GraphDB's ceiling. `fleet-graphdb-daytime.toml` records the
+owner's one-run daytime permission. It uses shareable placement, one CPU and 3 GiB per
+container, reuses the verified host-cached NRESE binary read-only and labels the measurements
+**daytime, shared host, indicative**. It never opens a host-wide timing window.
+
 ```
 uv run --no-sync --project ../../server ruff check
 uv run --no-sync --project ../../server ruff format --check

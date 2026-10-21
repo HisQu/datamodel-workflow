@@ -13,6 +13,7 @@ from pathlib import Path
 
 from dmw_check_ab.cases import build_case, case_ids
 from dmw_check_ab.dmw_side import run_dmw
+from dmw_check_ab.graphdb_rules import with_dmw_rules
 from dmw_check_ab.graphdb_server import GraphdbServer
 from dmw_check_ab.graphdb_shacl import run_shacl
 from dmw_check_ab.harness import failed_run
@@ -39,7 +40,9 @@ def consistency_rules(payload: bytes) -> tuple[str, ...]:
     return tuple(sorted({rule.decode() for rule in matches}))
 
 
-def run_graphdb(server: GraphdbServer, case_id: str, out: Path) -> SideRun:
+def run_graphdb(
+    server: GraphdbServer, case_id: str, out: Path, *, dmw_extra_rules: bool = False
+) -> SideRun:
     case = build_case(case_id)
     text, triples = n_triples(case.sources)
     repo = "h33-rl"
@@ -69,8 +72,11 @@ def run_graphdb(server: GraphdbServer, case_id: str, out: Path) -> SideRun:
             classification_seconds = 0.0
         else:
             started = time.perf_counter()
-            reply = json.loads(server.query(repo, UNSAT_QUERY))
-            unsat = tuple(row["c"]["value"] for row in reply["results"]["bindings"])
+            if dmw_extra_rules:
+                unsat = with_dmw_rules(server, repo)
+            else:
+                reply = json.loads(server.query(repo, UNSAT_QUERY))
+                unsat = tuple(row["c"]["value"] for row in reply["results"]["bindings"])
             classification_seconds = time.perf_counter() - started
             verdict = Verdict(
                 consistent=True,
@@ -78,13 +84,15 @@ def run_graphdb(server: GraphdbServer, case_id: str, out: Path) -> SideRun:
                 asserted_triples=triples,
                 closure_triples=server.count(repo),
                 notes=(
-                    "OWL 2 RL only; query of entailed subclass/equivalence to owl:Nothing; "
+                    "OWL 2 RL; DMW's identical extra unsatisfiable-class SPARQL queries; no DL"
+                    if dmw_extra_rules
+                    else "OWL 2 RL only; query of entailed subclass/equivalence to owl:Nothing; "
                     "no DL classification and no DMW post-processing",
                 ),
             )
         return SideRun(
             case_id=case_id,
-            side="graphdb-free",
+            side="graphdb-free-dmw-rules" if dmw_extra_rules else "graphdb-free",
             verdict=verdict,
             cost=Cost(wall_seconds=load_seconds + classification_seconds),
             phases=(
