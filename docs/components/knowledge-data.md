@@ -315,19 +315,44 @@ the decision rights below, awaiting acceptance.
   result of a chain of revisions. A participant's edit of the result (a `review_output`
   step) keeps the IRIs by recording `entity_root` in its facts. Nothing unifies individuals
   across entries or vitae; interpretation is a later layer (Q-118).
-- **Who decides.** Annotation results are decided by curators of the label list. Instance
-  data has none; the curators of the **step item** that produced it decide (built
-  provisionally, awaiting acceptance; Q-75 stays open).
-- **Lineage and accepting a correction (CP-6, built 2026-10-21).** A lineage is the first
-  result and every revision whose `entity_root` names it (`model/lineages.py`); records
-  carry an indexed `lineage` key. Its accepted head is the result accepted last
-  (`extractions.lineage_head(source)`). Accepting an instance-data result needs: while the
-  lineage has an accepted head, the candidate revises exactly it (`reviewed_output`); and no
-  proposed result of the lineage has a later output entry time. Otherwise `409
-  correction_base_stale`, naming the base, the accepted head and the newest proposal.
-  Rejecting is always possible. Known limit: the check and the accepting write are two
-  operations, so two curators accepting in the same lineage at the same moment can both
-  pass; one curator per lineage is the MVP case.
+- **K-9a · Working state and merging (accepted by Johannes, 2026-10-21).** These rules
+  replace the provisional ones ("curators of the producing step", "newest proposal only").
+  The UX and the design must match
+  ([verbatim](../sources/johannes-intent-2026-10-21.md#who-accepts-instance-data-and-deciding-within-a-chain-afternoon-verbatim)).
+  - *Working state.* In their own Thread, the person who runs an extraction reviews and
+    confirms the result in its `review_output` step. That confirmed result is their working
+    state. It is recorded as a `proposed` result, and no one else is needed for it. The
+    result page calls it "working state of <person>" until it is merged.
+  - *Merging.* Accepting an instance-data result merges it into the project's shared
+    knowledge data. That needs `review_change` on the curation scope `knowledge_data` of the
+    project (module D's scope: module A's assignment of kind `knowledge_data`, kind-wide or
+    for the project; scoping per dataset can follow). Curators of the producing step no
+    longer decide. Annotation results keep their rule: curators of the label list.
+  - *Inbox.* Every proposed instance-data result appears in the Reviews inbox of the people
+    who may merge it, in a "Knowledge data" section of "Waiting for me", next to change sets
+    (Q-124). The person whose working state it is sees it under "My proposals". No second
+    inbox.
+- **K-9b · Deciding within a chain (accepted, 2026-10-21).** A lineage is the first result
+  and every revision whose `entity_root` names it (`model/lineages.py`). Records carry an
+  indexed `lineage` key. Its accepted head is the result accepted last
+  (`extractions.lineage_head(source)`).
+  - *Any version.* A curator may accept any proposed result of the lineage. The only refusal
+    is a **stale base**, `409 correction_base_stale`. Follow the candidate's
+    `reviewed_output` back through proposed results. While the lineage has an accepted head,
+    the first accepted result reached must be that head. Otherwise the candidate was made
+    against an outdated version and needs a rebase (companion-proposals.md CP-6).
+  - *Newer proposals are shown.* The result page lists the lineage's other pending
+    proposals: "There is a newer proposal (by <person>, <time>)".
+  - *Closing in the same action.* Accepting X supersedes, in the same request, every
+    proposed result of the lineage with a later output entry time ("An earlier proposal, X,
+    was merged instead"). It also supersedes every proposed result in X's own base chain
+    ("Included in X, which was merged"). Each gets a `supersede` decision (curator, time,
+    reason, `superseded_by` X), and the state machine gains `proposed → superseded`. Older
+    pending proposals outside X's chain stay pending. Their base is now stale, so they need a
+    rebase. Rejecting is always possible.
+  - *Known limit.* The check and the writes are separate operations, so two curators acting
+    in one lineage at the same moment can both pass. The writes are conditional per result,
+    so no result gets two decisions.
 - **Review.** `GET /knowledge-data/extractions/{t}/{n}` returns `instance_statements` (the
   triples with the stable IRIs and the evidence). The web app's extraction page lists them:
   what each says, the passage that says it, the triples on request. The fuller ABox view

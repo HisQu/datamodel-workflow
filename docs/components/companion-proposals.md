@@ -128,9 +128,11 @@ while building, 2026-10-21).
 
 ## CP-6 · Conflicts and republication
 
-- **Accepting** checks that the base result is still the accepted head of its lineage and
-  that the candidate is the newest proposal of that lineage. Otherwise
-  `409 correction_base_stale`.
+- **Accepting** checks only that the candidate's base chain reaches the lineage's accepted
+  head. Otherwise the answer is `409 correction_base_stale`. A curator may accept any
+  version. Accepting an older one supersedes the newer pending ones, with a reason, in the
+  same action ([knowledge-data.md K-9b](knowledge-data.md), accepted by Johannes
+  2026-10-21).
 - **Rebase.** With disjoint triples, a curator action records a rebased candidate over the
   current head. That candidate needs a fresh decision; a machine may prepare it but never
   approve it. With the same subject and predicate there is no rebase: the conflict shows B,
