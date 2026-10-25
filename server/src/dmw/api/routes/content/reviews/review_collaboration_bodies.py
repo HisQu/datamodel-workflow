@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.api.routes.content.review_bodies import ReviewListEntryBody
+from dmw.api.routes.content.reviews.review_bodies import ReviewListEntryBody
 from dmw.api.routes.data.knowledge_inbox import KnowledgeInboxBody
 from dmw.content import ReviewRequestState
 

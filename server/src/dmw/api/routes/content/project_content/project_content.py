@@ -13,8 +13,8 @@ from dmw.accounts import Action
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.bodies import CollectionVersionBody
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
-from dmw.api.routes.content.item_usage_bodies import ItemUsageBody
-from dmw.api.routes.content.project_bodies import (
+from dmw.api.routes.content.project_content.item_usage_bodies import ItemUsageBody
+from dmw.api.routes.content.project_content.project_bodies import (
     ItemMadeByBody,
     ItemVersionBody,
     ProjectContentBody,

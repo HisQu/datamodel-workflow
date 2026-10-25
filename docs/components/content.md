@@ -752,7 +752,7 @@ for imports a Workflow proposes (processes.md P-7). The direct import routes
   `POST …/scrap {reason}` (curators of the corpus). The web app shows them on
   `/import-proposals/<id>` and lists them under Reviews.
 - Code: `content/services/corpus_change_sets.py`, `content/domain/corpus_imports.py`,
-  `api/routes/content/corpus_change_sets.py`.
+  `api/routes/content/change_sets/corpus_change_sets.py`.
 
 ### As built: segment changes and bounded review (M3-2, 2026-10-20)
 
@@ -869,7 +869,7 @@ document and label-list versions.
 
 Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md)
 and of the push rules below. Code: `server/src/dmw/content/git_host/`, routes in
-`api/routes/git/` and `api/routes/content/hosting.py`, permissions in `accounts/domain`.
+`api/routes/git/` and `api/routes/content/git_host/hosting.py`, permissions in `accounts/domain`.
 
 - **Kinds.** `CollectionKind` gains `source` and `workspace` (same D-1 layout, same bare
   repository per collection). A project has at most one workspace (unique index). A
@@ -972,7 +972,7 @@ Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-worksp
 Only module B's part is built; the Workflow, the converter and the review steps belong to other
 lanes and are listed under "Left".
 
-**Source connections** (`git_host/source_connections.py`, `api/routes/content/connections.py`). A
+**Source connections** (`git_host/source_connections.py`, `api/routes/content/git_host/connections.py`). A
 connection says: this corpus follows this branch of this hosted source with this converter,
 `automatic` (default) or `on_demand`. State is `dmw-connections.json` beside the source
 repository (departure from the plan: not a project artifact `dmw-source-connection/1`), with

@@ -22,7 +22,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.api.routes.content.review_collaboration_bodies import (
+from dmw.api.routes.content.reviews.review_collaboration_bodies import (
     BulkKeepBody,
     BulkMarkBody,
     DeclineReviewRequestBody,
@@ -32,7 +32,7 @@ from dmw.api.routes.content.review_collaboration_bodies import (
     PresenceBody,
     ReviewRequestBody,
 )
-from dmw.api.routes.content.reviews import DEFAULT_PAGE_SIZE, REVIEW_WRITE_RESPONSES
+from dmw.api.routes.content.reviews.reviews import DEFAULT_PAGE_SIZE, REVIEW_WRITE_RESPONSES
 from dmw.api.routes.data.dependencies import Caller as DataCallerDependency
 from dmw.api.routes.data.knowledge_inbox import knowledge_inbox
 from dmw.content import CandidateId, ReviewRequestId

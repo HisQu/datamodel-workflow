@@ -10,8 +10,8 @@ from pydantic import Field
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
-from dmw.api.routes.content.change_set_bodies import CheckRunBody
-from dmw.api.routes.content.project_bodies import (
+from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
+from dmw.api.routes.content.project_content.project_bodies import (
     CreateItemBody,
     ItemEditBody,
     PatchRdfItemBody,

@@ -27,6 +27,10 @@ Owner: DMW server.
       - **`accounts/`** HTTP routes of accounts and projects (module A): `/api/accounts/...` and `/api/projects/...`.
       - **`connectors/`** Routes of connectors: pairing by device authorization and managing connectors (module A's records; connector-protocol.md, Pairing), and the connectors' WebSocket (module C's hub).
       - **`content/`** HTTP routes of project content (module B): corpora, references to exact versions, the project's content and its ontology, its change sets, their reviews, and comments and issues.
+        - **`change_sets/`** Routes of change sets: project and corpus change sets, imports, saved Workflows, impact and term alignments.
+        - **`git_host/`** Routes of DMW's Git host: hosted sources, the workspace, mirrors and source connections.
+        - **`project_content/`** Routes of a project's content: model versions, items, their usage, the ontology and the process graph.
+        - **`reviews/`** Routes of review: curator decisions, working together in review, curation and discussions.
       - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
       - **`git/`** DMW's Git host over smart HTTP, at `/git/<collection id>.git` (ADR-0022).
       - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. A package of its own, beside the content routes, because the catalogue names the MCP endpoint's tools, whose package imports content route bodies.
@@ -191,6 +195,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `data-internals-private` | protected | Knowledge data (D): other code imports only the package itself, never its submodules |
 | `threads-layers` | layers | Threads (C): sub-packages import only layers below them, down to the connector protocol |
 | `threads-services-layers` | layers | Threads' services: use cases on the shared wiring and tool turns, on turns, on the Thread log |
+| `api-content-routes-layers` | layers | Content routes: review on change sets, on the project content and corpus routes, on shared bodies |
 | `kernel-layers` | layers | Shared kernel: modules import only layers below them, down to errors and digests |
 | `http-framework-only-in-api` | forbidden | FastAPI, Starlette and uvicorn are used only by the API and the entry point |
 | `mongodb-driver-behind-persistence-port` | forbidden | The MongoDB driver is used only behind the persistence port |

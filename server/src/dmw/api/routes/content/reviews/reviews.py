@@ -22,7 +22,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.api.routes.content.review_bodies import (
+from dmw.api.routes.content.reviews.review_bodies import (
     ConflictCheckBody,
     DecisionRequestBody,
     MergeRequestBody,

@@ -20,7 +20,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.api.routes.content.hosting_bodies import (
+from dmw.api.routes.content.git_host.hosting_bodies import (
     GitTokenBody,
     GitTokenRequestBody,
     MirrorFetchBody,

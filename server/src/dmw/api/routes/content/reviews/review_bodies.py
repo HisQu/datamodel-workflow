@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.api.routes.content.change_set_bodies import ChangeSetBody, ChangeSetViewBody
+from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody, ChangeSetViewBody
 from dmw.content import (
     AcknowledgementRequest,
     CheckRunId,

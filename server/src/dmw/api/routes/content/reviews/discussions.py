@@ -20,7 +20,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.api.routes.content.discussion_bodies import (
+from dmw.api.routes.content.reviews.discussion_bodies import (
     CommentBody,
     CommentRequestBody,
     DiscussionBody,

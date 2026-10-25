@@ -14,7 +14,7 @@ from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.routes.content.change_set_bodies import (
+from dmw.api.routes.content.change_sets.change_set_bodies import (
     ChangeSetBody,
     ChangeSetCommitBody,
     ChangeSetProposalBody,
@@ -22,13 +22,13 @@ from dmw.api.routes.content.change_set_bodies import (
     CheckRunBody,
     TransitionBody,
 )
+from dmw.api.routes.content.change_sets.term_alignment_bodies import ChangeSetAlignmentsBody
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
     Caller,
     ContentCaller,
 )
-from dmw.api.routes.content.term_alignment_bodies import ChangeSetAlignmentsBody
 from dmw.content import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId

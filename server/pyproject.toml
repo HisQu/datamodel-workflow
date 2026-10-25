@@ -293,6 +293,19 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+id = "api-content-routes-layers"
+name = "Content routes: review on change sets, on the project content and corpus routes, on shared bodies"
+type = "layers"
+containers = ["dmw.api.routes.content"]
+layers = [
+    "reviews",
+    "curation_bodies",
+    "change_sets",
+    "content_reads | corpora | git_host | project_content | references",
+    "bodies | dependencies",
+]
+
+[[tool.importlinter.contracts]]
 id = "kernel-layers"
 name = "Shared kernel: modules import only layers below them, down to errors and digests"
 type = "layers"

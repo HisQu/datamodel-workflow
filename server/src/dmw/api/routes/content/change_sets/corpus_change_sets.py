@@ -12,8 +12,8 @@ from typing import Annotated, Final
 from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
-from dmw.api.routes.content.change_set_bodies import ChangeSetBody, TransitionBody
-from dmw.api.routes.content.corpus_change_set_bodies import (
+from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody, TransitionBody
+from dmw.api.routes.content.change_sets.corpus_change_set_bodies import (
     CorpusChangeSetBody,
     CorpusMergeBody,
     CorpusSegmentPageBody,

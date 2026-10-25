@@ -392,7 +392,7 @@ classification.
   `check_runs.py`; MongoDB adapters in `dmw.content.persistence`; few-shot examples in
   `dmw.content.project.few_shot_example_files`; save as Workflow in
   `dmw.threads.workflow_saving` (pure `planning.py`, `service.py`). Routes:
-  `dmw.api.routes.content.reviews`, `discussions`, `workflow_saves`. The M2 routes
+  `dmw.api.routes.content.reviews.reviews`, `discussions`, `workflow_saves`. The M2 routes
   `/send-back` and `/scrap` are gone; decisions replace them (R-1).
 - **Web app:** `/reviews` (open, waiting for you, recently merged; the Reviews sidebar lists
   what waits for the user), `/reviews/<change set>` (cards per changed item with triples in

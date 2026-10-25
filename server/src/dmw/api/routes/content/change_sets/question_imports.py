@@ -6,8 +6,8 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
-from dmw.api.routes.content.change_set_bodies import ChangeSetViewBody
-from dmw.api.routes.content.change_sets import CHANGE_SET_WRITE_RESPONSES
+from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetViewBody
+from dmw.api.routes.content.change_sets.change_sets import CHANGE_SET_WRITE_RESPONSES
 from dmw.api.routes.content.dependencies import Caller
 from dmw.kernel.ids import ProjectId
 

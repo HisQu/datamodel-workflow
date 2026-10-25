@@ -6,23 +6,23 @@ from __future__ import annotations
 
 from typing import Final
 
-from dmw.api.routes.content.change_sets import change_sets_router
-from dmw.api.routes.content.connections import connections_router
+from dmw.api.routes.content.change_sets.change_sets import change_sets_router
+from dmw.api.routes.content.change_sets.corpus_change_sets import corpus_change_sets_router
+from dmw.api.routes.content.change_sets.impact import impact_router
+from dmw.api.routes.content.change_sets.question_imports import question_imports_router
+from dmw.api.routes.content.change_sets.workflow_saves import workflow_saves_router
 from dmw.api.routes.content.content_reads import content_reads_router
 from dmw.api.routes.content.corpora import corpora_router
-from dmw.api.routes.content.corpus_change_sets import corpus_change_sets_router
-from dmw.api.routes.content.curation import curation_router
-from dmw.api.routes.content.discussions import discussions_router
-from dmw.api.routes.content.hosting import hosting_router
-from dmw.api.routes.content.impact import impact_router
-from dmw.api.routes.content.ontology import ontology_router
-from dmw.api.routes.content.process_graphs import process_graphs_router
-from dmw.api.routes.content.project_content import project_content_router
-from dmw.api.routes.content.question_imports import question_imports_router
+from dmw.api.routes.content.git_host.connections import connections_router
+from dmw.api.routes.content.git_host.hosting import hosting_router
+from dmw.api.routes.content.project_content.ontology import ontology_router
+from dmw.api.routes.content.project_content.process_graphs import process_graphs_router
+from dmw.api.routes.content.project_content.project_content import project_content_router
 from dmw.api.routes.content.references import references_router
-from dmw.api.routes.content.review_collaboration import review_collaboration_router
-from dmw.api.routes.content.reviews import reviews_router
-from dmw.api.routes.content.workflow_saves import workflow_saves_router
+from dmw.api.routes.content.reviews.curation import curation_router
+from dmw.api.routes.content.reviews.discussions import discussions_router
+from dmw.api.routes.content.reviews.review_collaboration import review_collaboration_router
+from dmw.api.routes.content.reviews.reviews import reviews_router
 
 CONTENT_ROUTERS: Final = (
     corpora_router,

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.api.routes.content.project_bodies import ItemMadeByBody
+from dmw.api.routes.content.project_content.project_bodies import ItemMadeByBody
 from dmw.content import ItemReadKind, ProjectItemKind
 
 if TYPE_CHECKING:

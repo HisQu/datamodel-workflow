@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.api.routes.content.change_set_bodies import ChangeSetViewBody
+from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetViewBody
 from dmw.content import (
     CandidateScores,
     CandidateSourceKind,
@@ -70,6 +70,8 @@ class ScoresBody(_Body):
         )
 
 
+# Two models are named EvidenceBody, so FastAPI names this one in openapi.json by its module
+# path: moving this file renames a contract schema (`just check-generated` fails).
 class EvidenceBody(_Body):
     kind: EvidenceKind
     text: str = Field(min_length=1, max_length=MAXIMUM_REASON_CHARACTERS)

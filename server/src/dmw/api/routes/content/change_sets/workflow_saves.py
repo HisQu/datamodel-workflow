@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.accounts import Action
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
-from dmw.api.routes.content.change_set_bodies import ChangeSetViewBody
+from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetViewBody
 from dmw.api.routes.content.dependencies import CONTENT_WRITE_RESPONSES, Caller
 from dmw.content import StepStart
 from dmw.kernel.ids import ThreadId

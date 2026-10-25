@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.api.routes.content.change_set_bodies import ChangeSetBody
+from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody
 from dmw.content import DocumentChangeKind, ImportMode, SegmentChangeKind
 
 if TYPE_CHECKING:

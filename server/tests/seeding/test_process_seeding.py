@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Final
 import pygit2
 import pytest
 
-from dmw.api.routes.content.item_usage_bodies import ItemUsageBody
+from dmw.api.routes.content.project_content.item_usage_bodies import ItemUsageBody
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import (
     DmwApiClient,

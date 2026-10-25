@@ -12,7 +12,7 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 from fastapi import APIRouter
 
 from dmw.accounts import Action
-from dmw.api.routes.content.change_set_bodies import ChangeSetViewBody
+from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetViewBody
 from dmw.api.routes.content.curation_bodies import (
     CandidateListingBody,
     CandidateResolutionBody,
@@ -30,7 +30,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.api.routes.content.reviews import REVIEW_WRITE_RESPONSES
+from dmw.api.routes.content.reviews.reviews import REVIEW_WRITE_RESPONSES
 from dmw.content import (
     CandidateId,
     CandidateScores,

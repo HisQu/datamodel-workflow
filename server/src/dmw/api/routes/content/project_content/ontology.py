@@ -11,7 +11,7 @@ from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
-from dmw.api.routes.content.ontology_bodies import (
+from dmw.api.routes.content.project_content.ontology_bodies import (
     BoundVocabulariesBody,
     OntologyTermListingBody,
     TermDetailsBody,
