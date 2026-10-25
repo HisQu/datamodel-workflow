@@ -131,6 +131,13 @@ class RegistrationService:
             return
         existing = await self._users.find_by_email(registration.email)
         if existing is not None:
+            if existing.invited:
+                claimed = await self._users.claim_invited(
+                    existing.id, password_hash=password_hash, display_name=registration.display_name
+                )
+                if claimed is not None:
+                    await self.account_registered(claimed)
+                    return
             await self._answer_existing(existing)
 
     async def account_registered(self, user: User) -> None:
@@ -174,6 +181,7 @@ class RegistrationService:
 
     async def mark_email_verified(self, user: User) -> User:
         """The owner proved the email (a verification or a reset link)."""
+        user = await self._users.mark_email_verified(user.id)
         if user.state is not AccountState.PENDING_VERIFICATION:
             return user
         event = (

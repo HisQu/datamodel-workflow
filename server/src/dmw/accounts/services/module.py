@@ -34,6 +34,7 @@ from dmw.accounts.services.projects import ProjectCreationPolicy, ProjectService
 from dmw.accounts.services.registration import RegistrationService
 from dmw.accounts.services.request_throttle import RequestThrottle
 from dmw.accounts.services.scoped_tokens import ScopedTokenService
+from dmw.accounts.services.seed_accounts import SeedAccountService
 from dmw.accounts.services.sessions import PasswordIdentityProvider, SessionService
 from dmw.accounts.services.users import UserAdministrationService
 from dmw.kernel.config import EmailSenderKind
@@ -70,6 +71,7 @@ class AccountsModule:
     first_administrator: FirstAdministratorService
     invitations: InvitationService
     users: UserAdministrationService
+    seed_accounts: SeedAccountService
     projects: ProjectService
     members: MemberService
     curators: CuratorService
@@ -210,6 +212,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     )
 
     return AccountsModule(
+        seed_accounts=SeedAccountService(storage.users, access, clock, history),
         settings=settings,
         clock=clock,
         ensure_storage_ready=preparation.run,
@@ -326,4 +329,7 @@ class _OneTimePreparation:
             if not self._done:
                 await self._storage.ensure_ready()
                 await self._history.reconstruct_if_empty()
+                for user_id in await self._storage.permission_events.email_verification_evidence():
+                    if await self._storage.users.find_by_id(user_id) is not None:
+                        await self._storage.users.mark_email_verified(user_id)
                 self._done = True

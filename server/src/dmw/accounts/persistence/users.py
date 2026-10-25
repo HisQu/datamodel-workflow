@@ -24,7 +24,7 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from dmw.kernel.persistence.documents import DocumentCollection, InsertOutcome
+    from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
 
 USERS_COLLECTION_NAME: Final = "accounts_users"
 
@@ -47,12 +47,14 @@ class _UserDocument(StoredDocument):
     display_name: str
     account_role: AccountRole
     state: AccountState
-    password_hash: str
+    password_hash: str | None
     first_administrator: bool
     created_at: datetime
     # Added with self-registration; older records have none and read as English.
     locale: MessageLocale = MessageLocale.ENGLISH
     notify_sign_ups: bool = False
+    email_verified: bool = False
+    invited: bool = False
 
 
 def _user_from(document: _UserDocument) -> User:
@@ -65,6 +67,8 @@ def _user_from(document: _UserDocument) -> User:
         created_at=document.created_at,
         locale=document.locale,
         notify_sign_ups=document.notify_sign_ups,
+        email_verified=document.email_verified,
+        invited=document.invited,
     )
 
 
@@ -75,7 +79,7 @@ class UserRepository:
         self._collection = collection
 
     async def insert(
-        self, user: User, password_hash: PasswordHash, *, first_administrator: bool
+        self, user: User, password_hash: PasswordHash | None, *, first_administrator: bool
     ) -> InsertOutcome:
         """`DUPLICATE_KEY` if the email is taken, or if `first_administrator` is set and
         the first administrator already exists."""
@@ -85,11 +89,13 @@ class UserRepository:
             display_name=user.display_name.text,
             account_role=user.account_role,
             state=user.state,
-            password_hash=password_hash.encoded,
+            password_hash=None if password_hash is None else password_hash.encoded,
             first_administrator=first_administrator,
             created_at=user.created_at,
             locale=user.locale,
             notify_sign_ups=user.notify_sign_ups,
+            email_verified=user.email_verified,
+            invited=user.invited,
         )
         return await self._collection.insert_one(document.to_document())
 
@@ -101,14 +107,16 @@ class UserRepository:
         return _user_from(_UserDocument.from_document(document)) if document is not None else None
 
     async def find_by_email(self, email: EmailAddress) -> User | None:
-        credentials = await self.find_credentials_by_email(email)
-        return credentials.user if credentials is not None else None
+        document = await self._collection.find_one({"email": email.normalised})
+        return _user_from(_UserDocument.from_document(document)) if document is not None else None
 
     async def find_credentials_by_email(self, email: EmailAddress) -> UserCredentials | None:
         document = await self._collection.find_one({"email": email.normalised})
         if document is None:
             return None
         stored = _UserDocument.from_document(document)
+        if stored.password_hash is None:
+            return None
         return UserCredentials(
             user=_user_from(stored), password_hash=PasswordHash(stored.password_hash)
         )
@@ -143,9 +151,53 @@ class UserRepository:
         if document is None:
             return None
         stored = _UserDocument.from_document(document)
+        if stored.password_hash is None:
+            return None
         return UserCredentials(
             user=_user_from(stored), password_hash=PasswordHash(stored.password_hash)
         )
+
+    async def mark_email_verified(self, user_id: UserId) -> User:
+        document = await self._collection.find_one_and_update(
+            {"_id": user_id.value}, {"$set": {"email_verified": True}}
+        )
+        if document is None:
+            message = "Verified account no longer exists"
+            raise RuntimeError(message)
+        return _user_from(_UserDocument.from_document(document))
+
+    async def claim_invited(
+        self,
+        user_id: UserId,
+        *,
+        password_hash: PasswordHash,
+        display_name: DisplayName,
+        account_role: AccountRole | None = None,
+    ) -> User | None:
+        """A normal signup/invitation supplies the first credential, retaining the ID."""
+        values: Document = {
+            "password_hash": password_hash.encoded,
+            "display_name": display_name.text,
+            "invited": False,
+        }
+        if account_role is not None:
+            values["account_role"] = account_role.value
+        document = await self._collection.find_one_and_update(
+            {
+                "_id": user_id.value,
+                "invited": True,
+                "password_hash": None,
+                "state": {
+                    "$in": [
+                        AccountState.PENDING_VERIFICATION.value,
+                        AccountState.PENDING_APPROVAL.value,
+                        AccountState.ACTIVE.value,
+                    ]
+                },
+            },
+            {"$set": values},
+        )
+        return None if document is None else _user_from(_UserDocument.from_document(document))
 
     async def list_in_states(self, states: Iterable[AccountState]) -> list[User]:
         documents = await self._collection.find_many(
@@ -158,7 +210,8 @@ class UserRepository:
     async def set_password_hash(self, user_id: UserId, password_hash: PasswordHash) -> bool:
         """Replace the hash whatever it is now: a password reset."""
         return await self._collection.update_one(
-            {"_id": user_id.value}, {"$set": {"password_hash": password_hash.encoded}}
+            {"_id": user_id.value},
+            {"$set": {"password_hash": password_hash.encoded, "invited": False}},
         )
 
     async def change_state(

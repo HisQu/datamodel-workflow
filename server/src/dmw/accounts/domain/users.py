@@ -95,6 +95,10 @@ class User:
     created_at: datetime
     locale: MessageLocale = MessageLocale.ENGLISH
     notify_sign_ups: bool = False
+    email_verified: bool = False
+    """Explicit email-link proof. Older accounts have unknown proof, even if active."""
+    invited: bool = False
+    """A seed's passwordless historical actor; no membership or login is granted."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
