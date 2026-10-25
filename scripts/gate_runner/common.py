@@ -25,6 +25,7 @@ READY_TIMEOUT_SECONDS: Final = 240
 OPT_IN_EXCLUSIONS: Final = {
     "tests/data/knowledge/test_real_researchspace.py": "requires the owned ResearchSpace stack",
     "tests/api/routes/test_companion_sign_in_live.py": "requires the owned Hydra sign-in stack",
+    "tests/mvp3/test_round_trip.py": "requires the stack `just rs-up` starts (MVP 3 round trip)",
 }
 EXCHANGE_TEST: Final = "tests/data/knowledge/test_real_exchange.py"
 OUTCOME_REPORT: Final = ".gate-outcomes.xml"
