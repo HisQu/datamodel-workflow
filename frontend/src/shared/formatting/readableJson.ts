@@ -32,7 +32,7 @@ export function readableJsonText(value: unknown, options: ReadableJsonOptions = 
 /** `taken`: the columns the value's first and last lines share with its indent, key and comma. */
 function text(value: unknown, sortKeys: boolean, depth: number, taken: number): string {
   if (Array.isArray(value)) {
-    const members = value.map((item: unknown): Member => ["", plainValue(item) ?? null]);
+    const members = Array.from(value, (item: unknown): Member => ["", plainValue(item) ?? null]);
     return container("[", "]", members, sortKeys, depth, taken);
   }
   if (value !== null && typeof value === "object") {
