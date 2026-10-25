@@ -20,7 +20,7 @@ from dmw.content.process.definition_rules import (
     ResolvedItem,
     definition_problems,
 )
-from dmw.content.process.graph.item_triples import content_digest
+from dmw.content.process.graph.content_digests import content_digest
 from dmw.content.process.vocabulary_types import class_parents
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind

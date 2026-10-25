@@ -14,7 +14,7 @@ from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind
 from dmw.content.process.definition_values import RoleItemSelector
-from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS
+from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
     LibraryGraphInput,
     ProcessGraphInput,

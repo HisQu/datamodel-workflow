@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING, final
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_files import parse_definition
-from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS, item_version_quads
+from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
+from dmw.content.process.graph.item_triples import item_version_quads
 from dmw.content.process.graph.process_graph import (
     LibraryGraphInput,
     ProcessGraphInput,

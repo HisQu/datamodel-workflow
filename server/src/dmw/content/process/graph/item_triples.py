@@ -22,9 +22,15 @@ from dmw.content.process.definition_values import (
     PinnedItemSelector,
     RoleItemSelector,
 )
+from dmw.content.process.graph.content_digests import content_digest
+from dmw.content.process.graph.item_classes import (
+    ALIGNED_CLASSES,
+    KIND_CLASSES,
+    LIFECYCLE_STATES,
+)
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.label_lists import LabelListContent
-from dmw.content.process.lifecycle import NO_REPLACEMENT, LifecycleState, lifecycle_of
+from dmw.content.process.lifecycle import NO_REPLACEMENT, lifecycle_of
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.selectors import item_selectors_of
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
@@ -44,10 +50,8 @@ from dmw.content.process.tools import ToolContent
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflows import FORK_POINT_STEP, StepUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
-from dmw.kernel.json_forms.stored_forms import legacy_sorted_indent_json_bytes
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import (
     DCTERMS,
@@ -75,58 +79,6 @@ if TYPE_CHECKING:
 
 _TRUE: Final = Literal("true", XSD_BOOLEAN)
 _FALSE: Final = Literal("false", XSD_BOOLEAN)
-_DIGEST_EXCLUDED: Final = frozenset({"name", "lifecycle"})
-
-PROCESS_ITEM_KINDS: Final = frozenset(
-    {
-        ProjectItemKind.WORKFLOW,
-        ProjectItemKind.STEP,
-        ProjectItemKind.PROMPT,
-        ProjectItemKind.TOOL,
-        ProjectItemKind.SKILL,
-        ProjectItemKind.ARTIFACT,
-        ProjectItemKind.LABEL_LIST,
-    }
-)
-"""The kinds the process graph describes (process-governance.md, Concepts). Capability
-overrides are configuration, not process; cookbooks have no format yet. Bindings are
-artifacts of schema `dmw-bindings/1`, typed `dmwp:Bindings` as well (PG-5); a run's reviewed
-annotations, schema `dmw-annotation-set/1`, are typed `dmwp:AnnotationSet`."""
-
-KIND_CLASSES: Final[Mapping[ProjectItemKind, Iri]] = {
-    ProjectItemKind.WORKFLOW: DMWP.term("Workflow"),
-    ProjectItemKind.STEP: DMWP.term("Step"),
-    ProjectItemKind.PROMPT: DMWP.term("Prompt"),
-    ProjectItemKind.TOOL: DMWP.term("Tool"),
-    ProjectItemKind.SKILL: DMWP.term("Skill"),
-    ProjectItemKind.ARTIFACT: DMWP.term("Artifact"),
-    ProjectItemKind.LABEL_LIST: DMWP.term("LabelList"),
-    ProjectItemKind.ONTOLOGY_MODULE: DMWP.term("OntologyModule"),
-    ProjectItemKind.SHAPES: DMWP.term("ShapesGraph"),
-    ProjectItemKind.COMPETENCY_QUESTION: DMWP.term("CompetencyQuestion"),
-    ProjectItemKind.FEW_SHOT_EXAMPLE: DMWP.term("FewShotExample"),
-    ProjectItemKind.CAPABILITY_OVERRIDES: DMWP.term("CapabilityOverrides"),
-}
-"""The class of each item kind, as the object of `dmwp:proposes`. A step version is typed by
-its step kind instead (`dmwp:AgentStep` …)."""
-
-LIFECYCLE_STATES: Final[Mapping[LifecycleState, Iri]] = {
-    LifecycleState.DRAFT: DMWP.term("Draft"),
-    LifecycleState.ACTIVE: DMWP.term("Active"),
-    LifecycleState.DEPRECATED: DMWP.term("Deprecated"),
-    LifecycleState.RETIRED: DMWP.term("Retired"),
-    LifecycleState.WITHDRAWN: DMWP.term("Withdrawn"),
-}
-
-_ALIGNED_CLASSES: Final[Mapping[ProjectItemKind, tuple[Iri, ...]]] = {
-    ProjectItemKind.WORKFLOW: (P_PLAN["Plan"], WFDESC["Workflow"]),
-    ProjectItemKind.STEP: (DMWP.term("Step"), PROV["Plan"]),
-    ProjectItemKind.PROMPT: (SCHEMA["CreativeWork"],),
-    ProjectItemKind.TOOL: (SCHEMA["SoftwareSourceCode"], WFDESC["ProcessImplementation"]),
-    ProjectItemKind.SKILL: (SCHEMA["CreativeWork"],),
-    ProjectItemKind.ARTIFACT: (SCHEMA["CreativeWork"],),
-    ProjectItemKind.LABEL_LIST: (SCHEMA["CreativeWork"],),
-}
 
 
 class _Triples:
@@ -154,7 +106,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
     item = iris.item(version.reference.item_id)
     content = version.content
     triples.types(subject, DMWP.term("ItemVersion"), _version_class(content))
-    triples.types(subject, *_ALIGNED_CLASSES.get(content.item_kind, ()))
+    triples.types(subject, *ALIGNED_CLASSES.get(content.item_kind, ()))
     triples.types(subject, *(Iri(iri) for iri in _project_types(content)))
     triples.add(subject, DMWP.term("versionOf"), item)
     triples.add(subject, SCHEMA["name"], Literal(content.name))
@@ -184,19 +136,6 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
         case _:
             pass
     return tuple(triples.quads)
-
-
-def content_digest(content: ProcessContent) -> str:
-    """SHA-256 of the content without ID, name and lifecycle (PS-10); stored, so frozen."""
-    model = content.definition if isinstance(content, StepContent) else content
-    fields = model.model_dump(mode="json", by_alias=True, exclude=set(_DIGEST_EXCLUDED))
-    return sha256_digest(legacy_sorted_indent_json_bytes({"kind": _kind_name(content), **fields}))
-
-
-def _kind_name(content: ProcessContent) -> str:
-    if isinstance(content, StepContent):
-        return f"step/{content.definition.kind}"
-    return content.item_kind.value
 
 
 def _version_class(content: ProcessContent) -> Iri:

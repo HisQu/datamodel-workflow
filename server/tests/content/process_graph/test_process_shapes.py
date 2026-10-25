@@ -16,7 +16,7 @@ from dmw.content.process.artifacts import (
     ArtifactContent,
     ArtifactMediaType,
 )
-from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS
+from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
     ProcessGraphInput,
     change_context,

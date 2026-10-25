@@ -69,11 +69,6 @@ lines = 509
 reason = "Over the limit when the ratchet was added; split by shape family when next changed."
 
 [[files]]
-path = "server/src/dmw/content/process/graph/item_triples.py"
-lines = 508
-reason = "Over the limit when the ratchet was added; split by item kind when next changed."
-
-[[files]]
 path = "server/src/dmw/threads/preparation/turn_builder.py"
 lines = 507
 reason = "Over the limit when the ratchet was added; split when next changed."
