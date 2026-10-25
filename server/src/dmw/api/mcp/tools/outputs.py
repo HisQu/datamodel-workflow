@@ -22,8 +22,13 @@ from dmw.content import ListedTripleDiff
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import GitObjectId, VersionRef
-from dmw.threads import AnnotationDraft, AnnotationSet, InstanceDataSet
-from dmw.threads.service.instance_data_submission import EvidenceDraft, StatementDraft
+from dmw.threads import (
+    AnnotationDraft,
+    AnnotationSet,
+    EvidenceDraft,
+    InstanceDataSet,
+    StatementDraft,
+)
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext

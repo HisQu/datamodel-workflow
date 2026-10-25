@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, ClassVar, override
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 
-from dmw.threads.domain.call_lines import CallLine, fill_call_line, found_call_line
+from dmw.threads import CallLine, fill_call_line, found_call_line
 
 __all__ = ["CallLine", "fill_call_line", "found_call_line"]
 

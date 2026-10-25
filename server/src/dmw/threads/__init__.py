@@ -61,6 +61,7 @@ from dmw.threads.connector_hub.transport import (
     SocketClosed,
     TextFrame,
 )
+from dmw.threads.domain.call_lines import CallLine, fill_call_line, found_call_line
 from dmw.threads.domain.capability_basis import (
     CapabilitySource,
     RequirementBasis,
@@ -151,6 +152,7 @@ from dmw.threads.server_host import (
 )
 from dmw.threads.server_host import Budget as GrantBudget
 from dmw.threads.service.imports import RecordingProvenance, ThreadImportRequest, ThreadImports
+from dmw.threads.service.instance_data_submission import EvidenceDraft, StatementDraft
 from dmw.threads.service.offers import OpenHostOffer
 from dmw.threads.service.presence import ConnectorPresence, OnlineConnector
 from dmw.threads.service.reads import (
@@ -194,6 +196,7 @@ __all__ = [
     "BinaryFrame",
     "BrowserSocket",
     "BrowserToServerMessage",
+    "CallLine",
     "CapabilityClaim",
     "CapabilityReport",
     "CapabilitySource",
@@ -207,6 +210,7 @@ __all__ = [
     "ConnectorSocket",
     "ConnectorStatus",
     "EntryMention",
+    "EvidenceDraft",
     "FrozenSourceVersion",
     "GrantBudget",
     "GrantEvent",
@@ -264,6 +268,7 @@ __all__ = [
     "SocketClosed",
     "SourceDraft",
     "SourceTreePage",
+    "StatementDraft",
     "StepProgressState",
     "StoredGrant",
     "StoredHostOffer",
@@ -315,6 +320,8 @@ __all__ = [
     "WorkspaceMount",
     "WorkspaceSourceMoved",
     "build_threads_module",
+    "fill_call_line",
+    "found_call_line",
     "write_connector_protocol_schemas",
     "write_thread_live_schemas",
 ]
