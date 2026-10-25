@@ -97,4 +97,12 @@ describe("statementProvenance", () => {
     expect(byKey.get("curator")?.link).toEqual({ kind: "person", userId: CURATOR });
     expect(byKey.has("workflow")).toBe(false);
   });
+
+  it("links a review of a carried revision to the revision's output entry", () => {
+    const generation = { kind: "human_review", step_request_entry: 9, step_key: "review", step: body.facts.generation.step, reviewer: CURATOR, reviewed_output: `${THREAD}#7/r1` };
+    const reviewed = readExtraction({ ...body, facts: { ...body.facts, generation } });
+    const rows = statement === undefined ? [] : statementProvenance(reviewed, statement);
+
+    expect(rows.find((row) => row.key === "reviewedOutput")?.link).toEqual({ kind: "threadEntry", threadId: THREAD, entry: 7 });
+  });
 });
