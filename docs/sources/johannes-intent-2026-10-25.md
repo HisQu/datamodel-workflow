@@ -93,3 +93,41 @@ is [requirements-agent-backbone.md](../requirements-agent-backbone.md).
 > > `CLAUDE_CONFIG_DIR` set. You can do that when you're back at this PC; nothing else blocks.
 >
 > What can i do here from khaleesi?
+
+## Answers to the explanations (late afternoon)
+
+> > **One change I'd make on top, under your permission:** "One checkout" becomes "one checkout by default; in
+> > multi-agent phases, one worktree per active package under `.local/wt/<package>`, with an owner file, removed when
+> > merged". If you're fine with that, I commit the diff with this change.
+>
+> Soudns good let's do it!
+>
+> > and containers run with `--rm`, a label and limits.
+>
+> This however sounds dangerous is it specific enough to not accidentally kill things that we still need, so maybe
+> we should tie it to scopes? And to elevate decisions if unsure? And nothing sounds too absolute, like i would
+> expect results, documentation, reuseable scripts, if we need them and it is foreseeable to keep some of that stuff,
+> but nothing thats temporary behind ofc
+>
+> > embedding-eval (6.6 GB)
+>
+> But did they not compare on full corpus search for semantics based on the thigns we had in the embedding repo
+> prior, wasn'T that the point? If no resutls are there then its useless i thought there might be something. Can you
+> review what came out of that and clarify where we stand on that, whats the status, what ewere my decisions, what
+> might have slipped through the cracks (might be good to check up on old chat histroy too)
+>
+> > ## safe-commit.sh and Harness's commit tool
+>
+> Yes merge make sure to merge the way the merge works is lead by the OWL-RS team who put a lot of thought into it,
+> and you just state the requirements and adapt their solution
+>
+> > Today, tools only run on a person's PC through their connector. [...] It's written up as `ADR-0015` Amendment 1,
+> > accepted in principle, with six guards built provisionally: [...]
+>
+> Ok yses approved includign the pseudonym, get creative with it if you like
+>
+> > ## The Claude login, from Khaleesi [...]
+>
+> I don'T understand why we are not logged in, i thought i connected there with two accounts already, maybe i am
+> missing something.
+> I will do it later remind me at 20:00 if nits a blocker still
