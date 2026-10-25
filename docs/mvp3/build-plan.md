@@ -624,3 +624,25 @@ through DMW, pages, labels, keyword and Finder search (1 row each), and a raw up
 refused. `test_companion_sign_in_live.py` passed (2 tests). Before each commit: ruff,
 format, mypy, `lint-imports --no-cache`, `check-python-size`, `check-code-map`, and the
 tests touched.
+
+### M3-9 click path rehearsal (2026-10-25)
+
+**Acceptance check "the click path runs without a fallback": not met.** The click path ran
+once through the real web UI and the real ResearchSpace on a local RG sample (RG_data A
+`b5b325e8`, B `91513182`). The real date correction worked, but several steps needed a
+fallback. The walkthrough, 16 screenshots and 17 findings (M3-9-C1 to C17, each with owner
+and proposal) are in [docs/demo/mvp3/README.md](../demo/mvp3/README.md).
+
+| Click-path step | Result |
+|---|---|
+| 1 Workspace, second PC | Fallback: workspace and mount by API (no UI). PC 1 lost its device key to PC 2, which shares the same Windows keychain entry (C2), so the two-PC note was not shown |
+| 2 Sources, automatic update | Connection by API (no UI). The update ran by itself on the host's connector: 72,696 documents, 39 MB, conversion 2.6 s, proposal in about 17 s |
+| 3 Reviews | Regest diff in the UI. Fallback: impact, acknowledgement and merge by API (no UI); the full-RG impact read and merge took longer than the client's time limits but completed. Carry-forward found nothing to carry: the saved run on `10600302` is absent and the seed's saved-run import failed with 422 (C4) |
+| 4 Extraction, release | Real Codex turns (288.6 s and 80.6 s); ABox review, acceptance, versions and exports in the UI. Fallback: the Thread's entry selection by API, because the entry search did not answer within 15 s (C7) |
+| 5 ResearchSpace | Class and individual pages in the UI. Fallback: keyword search by SPARQL, because the search page did not find the individual (C13). The first sign-in lost its target page (C11); "Open in DMW" showed the resolver's JSON (C12) |
+| 6 Correct a date in ResearchSpace | **Real save from the real form** as Hanna, signed in through DMW: proposal `01a17411-7867-7492-a941-ad16d5b64a74`, delivered as the "Correct knowledge data" answer `…#50`. Fallbacks: a fixture shapes graph for `rgo:Regesta`/`fcx:statedDate`, given to the generator only (no reviewed RG shapes, C9); a fixture form configuration, because the generated EDTF field disabled Submit (C10) |
+| 7 Curator accepts, release, export | In the UI: Cora accepted at 17:18:43 UTC; version 3 exported (14 graphs). Read through ResearchSpace, the graphs version 3 lists hold only `1451-02-27`; ordinary pages show both dates (C15, same as M3-9-G1). Versions 1 and 2 kept their digests |
+
+Owners of the main fallbacks: web app (workspace, connection and impact screens), connector
+(device keys per data folder), RG modellers and lane X (reviewed shapes), lane R (EDTF
+fields, sign-in target, search entry point, publication-scoped pages).
