@@ -26,8 +26,9 @@ from dmw.content.project.competency_question_files import parse_competency_quest
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import list_item_files, required_blob
+from dmw.content.project.project_repository import list_item_files
 from dmw.content.project.rdf_item_files import read_rdf_item_header
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.checks import (
     CheckRequest,
     CompetencyQuestionCheck,

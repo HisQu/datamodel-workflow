@@ -36,9 +36,10 @@ from dmw.content.project.item_contents import (
     ShapesContent,
 )
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import list_item_files, required_blob
+from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.reviews.candidate_matching import merged_proposal, new_proposal
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -212,15 +213,6 @@ class CandidateService:
             candidates=tuple(views),
             modules=tuple(ModuleSummary(item_id, name) for item_id, name in modules.items()),
             bulk_keep_threshold=settings.bulk_keep_threshold,
-        )
-
-    async def open_findings_count(self, change_set_id: ChangeSetId) -> int:
-        """Open proposals at or above the review threshold (R-3's open findings)."""
-        threshold = self._context.candidates.review_threshold
-        return sum(
-            1
-            for candidate in await self._context.records.term_candidates.list_for(change_set_id)
-            if candidate.state is CandidateState.OPEN and candidate.scores.total >= threshold
         )
 
     async def resolve(

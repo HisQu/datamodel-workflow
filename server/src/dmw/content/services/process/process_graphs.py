@@ -17,9 +17,10 @@ from dmw.content.process.graph.process_graph import (
     ProcessGraphInput,
     process_graph,
 )
-from dmw.content.project.project_repository import list_item_files, required_blob
+from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import library_closure
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 

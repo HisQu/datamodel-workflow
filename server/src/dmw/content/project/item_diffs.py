@@ -16,10 +16,10 @@ from dmw.content.process.steps import StepContent
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
-from dmw.content.project.project_repository import required_blob
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.terms import n_triples_line
 from dmw.content.rdf.triple_diff import diff_graphs
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 

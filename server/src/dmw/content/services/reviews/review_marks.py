@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.discussions.model import DiscussionSubject, SubjectKind
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import list_item_files, required_blob
+from dmw.content.project.project_repository import list_item_files
 from dmw.content.reviews.marks import (
     MarkHistoryEntry,
     MarkVerdict,
@@ -29,6 +29,7 @@ from dmw.content.reviews.units import (
     units_by_key,
 )
 from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 

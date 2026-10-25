@@ -17,6 +17,7 @@ from dmw.content.project.item_kinds import (
     ProjectItemKind,
     item_location_of_path,
 )
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.branch_operations import commit_on_branch
 from dmw.content.versioning.ports import WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -92,17 +93,6 @@ def ontology_module_files(store: VersionStore, commit: GitObjectId) -> dict[Item
         for location, stored in files
         if location is not None
     }
-
-
-def required_blob(store: VersionStore, blob: GitObjectId) -> bytes:
-    content = store.read_blob(blob)
-    if content is None:
-        raise DmwError(
-            ErrorCode.STORED_CONTENT_INVALID,
-            "A tree names a blob the repository does not have.",
-            details={"blob": str(blob)},
-        )
-    return content
 
 
 def read_item_version(

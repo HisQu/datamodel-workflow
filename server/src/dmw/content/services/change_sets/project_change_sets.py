@@ -18,7 +18,7 @@ from dmw.content.process.skills import parse_skill
 from dmw.content.project.item_diffs import diff_items
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
-from dmw.content.project.project_repository import ontology_module_files, required_blob
+from dmw.content.project.project_repository import ontology_module_files
 from dmw.content.services.change_sets.change_set_heads import (
     ComparedVersions,
     displayed_head_of,
@@ -37,6 +37,7 @@ from dmw.content.services.process.project_libraries import (
     module_after,
     read_bindings,
 )
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId

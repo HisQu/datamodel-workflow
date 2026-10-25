@@ -27,8 +27,8 @@ from dmw.content.process.bindings import (
     project_bindings_of,
 )
 from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind
-from dmw.content.project.project_repository import required_blob
 from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 

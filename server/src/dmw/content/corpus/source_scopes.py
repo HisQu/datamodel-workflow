@@ -9,7 +9,6 @@ the frozen-manifest resolver, without changing existing batch digest semantics.
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Final, Literal
 
@@ -17,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from dmw.content.process.definition_values import ItemSelector
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
 
 if TYPE_CHECKING:
@@ -169,7 +169,7 @@ class ListedDocument:
 
 def scope_digest(units: Sequence[ScopeUnit]) -> str:
     joined = "\n".join(unit.reference for unit in units)
-    return "sha256:" + hashlib.sha256(joined.encode()).hexdigest()
+    return sha256_digest(joined.encode())
 
 
 def document_unit(document: ListedDocument) -> ScopeUnit:

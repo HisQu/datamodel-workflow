@@ -32,6 +32,7 @@ from dmw.content.domain.documents import (
     DocumentVersion,
 )
 from dmw.content.search.ports import IndexedDocument
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.branch_operations import commit_on_branch
 from dmw.content.versioning.ports import StoredFile, WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -82,7 +83,7 @@ def read_corpus_manifest(store: VersionStore, commit: GitObjectId) -> CorpusMani
             "A corpus version has no corpus.json.",
             details={"commit": str(commit)},
         )
-    return parse_manifest(_required_blob(store, manifest_file.blob))
+    return parse_manifest(required_blob(store, manifest_file.blob))
 
 
 def read_corpus_state(store: VersionStore, commit: GitObjectId) -> CorpusState:
@@ -211,7 +212,7 @@ def indexed_documents(store: VersionStore, commit: GitObjectId) -> list[IndexedD
 
 
 def _parse_document_file(store: VersionStore, stored_file: StoredFile) -> CorpusDocument:
-    document = parse_document(_required_blob(store, stored_file.blob))
+    document = parse_document(required_blob(store, stored_file.blob))
     if document_path(document.item_id) != stored_file.path:
         raise DmwError(
             ErrorCode.STORED_CONTENT_INVALID,
@@ -219,14 +220,3 @@ def _parse_document_file(store: VersionStore, stored_file: StoredFile) -> Corpus
             details={"repository_path": stored_file.path.text},
         )
     return document
-
-
-def _required_blob(store: VersionStore, blob: GitObjectId) -> bytes:
-    content = store.read_blob(blob)
-    if content is None:
-        raise DmwError(
-            ErrorCode.STORED_CONTENT_INVALID,
-            "A tree names a blob the repository does not have.",
-            details={"blob": str(blob)},
-        )
-    return content

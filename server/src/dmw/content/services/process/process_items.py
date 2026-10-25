@@ -31,7 +31,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import list_item_files, required_blob
+from dmw.content.project.project_repository import list_item_files
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.item_resolution import ItemResolution
@@ -47,6 +47,7 @@ from dmw.content.services.process.project_libraries import (
     read_bindings,
 )
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import VersionRef

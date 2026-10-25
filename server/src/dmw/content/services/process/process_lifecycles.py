@@ -24,8 +24,8 @@ from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState, lifecyc
 from dmw.content.process.steps import AgentStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.project.item_kinds import ProjectItemKind, item_paths
-from dmw.content.project.project_repository import required_blob
 from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 

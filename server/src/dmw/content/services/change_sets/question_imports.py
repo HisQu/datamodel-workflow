@@ -8,9 +8,10 @@ from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.edit_operations import CreateItem
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import list_item_files, required_blob
+from dmw.content.project.project_repository import list_item_files
 from dmw.content.project.question_imports import parse_question_export
 from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:

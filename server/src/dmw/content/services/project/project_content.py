@@ -14,9 +14,9 @@ from dmw.content.project.project_repository import (
     create_project_content_repository,
     list_item_files,
     read_item_version,
-    required_blob,
 )
 from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId

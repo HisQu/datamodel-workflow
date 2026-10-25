@@ -7,12 +7,12 @@ has its own comparison, since it cannot be named by a SegmentPath.
 
 from __future__ import annotations
 
-import hashlib
 from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.refs import SegmentPath, SegmentRef
 
 if TYPE_CHECKING:
@@ -139,8 +139,8 @@ def _snapshot(
     if version is None or segment is None:
         return None
     reference = version.reference if path is None else SegmentRef(version.reference, path)
-    digest = hashlib.sha256(version.document.text_of(segment).encode("utf-8")).hexdigest()
-    return TextSnapshot(reference, segment.start, segment.end, f"sha256:{digest}")
+    digest = sha256_digest(version.document.text_of(segment).encode("utf-8"))
+    return TextSnapshot(reference, segment.start, segment.end, digest)
 
 
 def _compare(
