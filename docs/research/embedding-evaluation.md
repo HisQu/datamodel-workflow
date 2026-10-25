@@ -446,3 +446,9 @@ Hubness: top 1% of documents' share of top-fives. CPU: 20 warm queries, fp32, ei
 [Review](../../../.local/embedding-eval/review/human-review.html): ten queries, 200 primary candidates, 162 optional extras; four categories blank. It must settle useful annotation analogues versus topic/name matches, and E5's value. Unrated extras are unknown. [Five searches/top-fives](../../../.local/embedding-eval/phase2/example-searches.json), [diagnostics](../../../.local/embedding-eval/phase2/metrics.json), [reproduction](../../../components/Embedding/scripts/RG_PHASE2.md).
 
 GPU-stage budget: **44.7 minutes** (41.8 encoding, 3.0 package-build wall time); conservative timers include CPU preparation, not kernel-only time. Cleanup: **9.01 GiB logical removed**; 6.46 GiB retained including runtime. No container created.
+
+## Correction and retention update ? 2026-10-25
+
+The 20 Oct summary said ?725 expert-labelled entries?. There were **10 entries scored against 725 candidate labels**. It also called the keyword mix ?as before?; **v1 had no keyword mix**. Phase 2's hybrid is an experiment, not the inherited recipe or the accepted v2 default.
+
+The evaluation code is now pushed on [HisQu/Embedding, `eval/rg-retrieval`](https://github.com/HisQu/Embedding/tree/eval/rg-retrieval). The local evaluation folder now holds results only. Recreating environments, downloaded weights and the deliverable index requires rebuilding them: those recreatable parts were deleted on 25 Oct. Earlier retention sizes and local runtime/deliverable links above describe the historical run, not the current folder.

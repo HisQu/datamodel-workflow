@@ -1187,7 +1187,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** the MVP index is an exact cosine search bounded by `maximum_index_units` (50,000), enough for examples and ontology terms ([vector-search.md V-5](components/vector-search.md#v-5--indexes-are-derived-data-on-the-hosts-pc)). RG has about 160,000 regests; a corpus may hold a million.
 - **Options:** (a) an approximate index library on the PC (usearch, sqlite-vec) behind the SDK's `VectorIndex` port; (b) QLever or NRESE text and vector features, if they offer them; (c) only scoped searches.
 - **Proposal:** (a) when a Workflow needs corpus-wide search; until then (c).
-- **Status:** open
+- **Update 2026-10-25:** [Phase 2](research/embedding-evaluation.md#phase-2) encoded the whole 72,696-document corpus; its exact index fits in 213 MB. The current 50,000-unit limit is below that corpus size. Raise the limit above 72,696 or remove it, keeping resource checks explicit, before requiring an approximate index for this corpus. This is a proposal, not an accepted spec change.
+- **Status:** proposal, awaiting Johannes
 
 ### Q-85 · Review progress visible to the team before a decision
 
@@ -1574,3 +1575,19 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (c) is the most compact, but small edits re-wrap whole blocks, so diffs get noisy. (b) keeps diffs line-sized. Either layout must stop being an identity: hashes move to RFC 8785 alone, so layout can change without changing any digest. Moving `content_digest` to RFC 8785 changes the stored digests once and needs a digest format version.
 - **Proposal:** (b), in this order: one RFC 8785 helper in `kernel` that every digest uses, with versioned migration of the stored digests (`content_digest`, batch plan `scope_digest`) after the batch MVP rows are signed off; then the readable layout as one function per language (Python `kernel`, TypeScript shared), proven by one shared golden file; then each writer switches to it, and a one-time reformat commit per repository.
 - **Status:** decided 2026-10-25 ([verbatim](sources/johannes-intent-2026-10-25.md)): (b), as proposed, enforced project-wide by checks.
+
+### Q-134 ? Abbreviation expansion changes `et` to `etas`
+
+- **Context:** the current abbreviation table expands the Latin conjunction `et` to `etas`. The [embedding evaluation](research/embedding-evaluation.md#phase-2) found this corruption in the expanded corpus used for retrieval.
+- **Options:** (a) retain the inherited table; (b) correct this mapping after historian review; (c) disable all abbreviation expansion.
+- **Input:** `et` is common, so the mapping changes many entries. Disabling expansion also discards useful expansions. A table change changes preprocessing identity and requires rebuilding affected vectors.
+- **Proposal:** (b), with a small HisQu/Embedding PR and an explicit updated table digest; keep the current recipe until Johannes accepts the correction.
+- **Status:** open
+
+### Q-135 ? Few-shot vectors cover only the first 128 tokens
+
+- **Context:** the processes seed's [`embed-units.py`](../server/seed/library/items/tools/embed-units.py), lines 79?82, uses one whole-text vector: multilingual MPNet reads only the first 128 tokens. v1 averaged one vector per sub-entry. This differs from Q-80's instruction to reuse the earlier embedding flow.
+- **Options:** (a) keep first-128-token vectors; (b) match v1 by averaging sub-entry vectors; (c) use token chunks as in the evaluation.
+- **Input:** (a) drops later content; (c) covers long text but differs from v1's semantic boundaries. The seed is being migrated by another package today; this question does not change that tool.
+- **Proposal:** (b), through a small HisQu/Embedding PR, followed by a seed update and rebuilt indexes with the new preprocessing identity. Evaluate alternatives separately before replacing the inherited flow.
+- **Status:** open

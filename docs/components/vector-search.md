@@ -271,7 +271,7 @@ commit (V-2):
 *Revised 2026-10-20, awaiting Johannes.* Replaces API or Ollama embeddings through a
 connector endpoint.
 
-- **Model:** the same as v1, sentence-transformers `all-mpnet-base-v2` (768 dimensions,
+- **Model:** the same as v1, `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` (768 dimensions,
   L2-normalised), as `lemma_embedding.py` used it. It runs on the host's CPU through the
   package's `LocalSentenceTransformer`, which loads a local checkpoint only
   (`local_files_only`, no remote code, never downloads). The checkpoint is provisioned
@@ -280,6 +280,9 @@ connector endpoint.
 - `embed_units` declares `model_use = "embedding"`, but needs no route and no key: no
   embedding call leaves the PC, and nothing is paid. If a Workflow ever wants API
   embeddings, they go through the GTA component (ADR-0020), not a connector endpoint.
+- **Tool-code source:** the exact model ID is declared in
+  [`embed-units.py`](../../server/seed/library/items/tools/embed-units.py), line 24.
+  The legacy store filename below is a historical name, not the model ID.
 - **Model identity** = the package's `model_id` and `model_version` (the checkpoint's
   exact revision) plus the dimension. The identity is fixed by the checkpoint, so a
   rebuilt index has the same vectors.
@@ -297,7 +300,7 @@ connector endpoint.
 **As built (component).**
 
 - **Model provisioning:** `embedding model fetch --model-cache <folder>` (or
-  `embedding.local_encoder.fetch_model`) downloads `all-mpnet-base-v2` once at install
+  `embedding.local_encoder.fetch_model`) downloads `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` once at install
   time, about 420 MB. The fetched commit was `e8c3b32edf5434bc2275fc9bab85f82640a19130`.
   At run time `resolve_cached_model(folder, model_id, revision)` finds the checkpoint
   without network. The CLI sets `HF_HUB_OFFLINE` and `TRANSFORMERS_OFFLINE`. A build and
