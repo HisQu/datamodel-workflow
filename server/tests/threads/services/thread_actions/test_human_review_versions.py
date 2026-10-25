@@ -64,7 +64,7 @@ def test_a_review_with_no_structured_input_cannot_admit_an_arbitrary_result() ->
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
 async def test_human_annotations_use_the_shared_label_and_span_checks(world: World) -> None:
-    """Spec: W-6 and human-checks refuse bad labels, spans and duplicate marks."""
+    """Spec: W-6 and human-checks refuse bad labels, spans and duplicate marks, each once."""
     listing = await world.content.project_content.list_items(
         CollectionVersionRef.parse(world.bindings.content_version), offset=0, limit=100
     )
@@ -90,6 +90,10 @@ async def test_human_annotations_use_the_shared_label_and_span_checks(world: Wor
         ((mark.model_copy(update={"label": "invented"}),), "no label"),
         ((mark.model_copy(update={"start": 1}),), "offset"),
         ((mark.model_copy(update={"segment": f"{world.document}#missing"}),), "no segment"),
+        (
+            (mark.model_copy(update={"segment": f"{world.document.item_id}@{'e' * 40}#head"}),),
+            "outside",
+        ),
         ((mark, mark), "same span"),
     ):
         with pytest.raises(DmwError) as refused:
@@ -97,4 +101,7 @@ async def test_human_annotations_use_the_shared_label_and_span_checks(world: Wor
                 world.content, output.model_copy(update={"annotations": marks})
             )
         assert refused.value.code is ErrorCode.OUTPUT_INVALID
-        assert finding in str(refused.value.details["problems"])
+        problems = refused.value.details["problems"]
+        assert isinstance(problems, list)
+        assert len(problems) == 1, problems
+        assert finding in str(problems)

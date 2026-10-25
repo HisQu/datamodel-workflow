@@ -388,9 +388,8 @@ def _check_response(
         if choice not in keys:
             problems.append("The choice is none of the step's options.")
     if kind == "review_output":
-        reviewed = next(
-            (item.value for item in request.inputs if item.slot == response.get("input")), None
-        )
+        reviewed_input = request.reviewed_input()
+        reviewed = reviewed_input.value if reviewed_input is not None else None
         if result is None:
             problems.append("A review answer confirms or edits the reviewed result.")
         elif reviewed is None:

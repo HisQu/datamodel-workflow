@@ -186,6 +186,11 @@ class HumanStepRequestedPayload(ThreadsModel):
     response: dict[str, JsonValue]
     """The step's response definition: text, choice or review_output."""
 
+    def reviewed_input(self) -> HumanStepInput | None:
+        """The input a `review_output` response names for confirming or editing."""
+        slot = self.response.get("input")
+        return next((item for item in self.inputs if item.slot == slot), None)
+
 
 class HumanInputPayload(ThreadsModel):
     kind: Literal["human_input"]

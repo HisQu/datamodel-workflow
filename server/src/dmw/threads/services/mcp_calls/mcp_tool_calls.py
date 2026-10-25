@@ -32,10 +32,7 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
-from dmw.threads.services.output_checks.annotations import (
-    AnnotationDraft as AnnotationDraft,  # noqa: PLC0414 - preserve existing internal callers
-)
-from dmw.threads.services.output_checks.annotations import anchor_annotations as _anchor
+from dmw.threads.services.output_checks.annotations import anchor_annotations
 from dmw.threads.services.output_checks.instance_data_submission import (
     StatementDraft,
     anchored_evidence,
@@ -58,6 +55,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import AgentSessionKey, ThreadId
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.output_checks.annotations import AnnotationDraft
 
 TOOL_CALL_KIND: Final = "tool_call"
 STEP_OUTPUT_KIND: Final = "step_output"
@@ -210,7 +208,7 @@ class ToolSupport:
         labels = (
             await content.process_items.open_label_list(VersionRef.parse(expected.label_list))
         ).label_keys()
-        annotations, problems = _anchor(
+        annotations, problems = anchor_annotations(
             next(iter(sources.documents.values())),
             sources.default,
             drafts,

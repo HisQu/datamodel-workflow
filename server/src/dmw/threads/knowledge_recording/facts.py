@@ -284,10 +284,8 @@ def reviewed_output_of(output: HumanOutput, path: Sequence[ThreadEntry]) -> str 
     request = output.request.payload
     if not isinstance(request, HumanStepRequestedPayload):
         return None
-    reviewed_slot = request.response.get("input")
-    reviewed_number = next(
-        (item.from_entry for item in request.inputs if item.slot == reviewed_slot), None
-    )
+    reviewed_input = request.reviewed_input()
+    reviewed_number = reviewed_input.from_entry if reviewed_input is not None else None
     reviewed = next((entry for entry in path if entry.number == reviewed_number), None)
     if reviewed is not None and isinstance(reviewed.payload, ForkOriginPayload):
         base = reviewed.payload.correction_base

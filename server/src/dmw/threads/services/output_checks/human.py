@@ -2,47 +2,57 @@
 
 The reviewed value freezes the model and allowed document versions, including a
 carried revision supplied as a correction base. No latest-version lookup is used.
+A person gives offsets where an agent gives an occurrence: the offsets pick the
+occurrence, and the agent's anchoring checks it, so each span is reported once.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet
-from dmw.threads.services.output_checks.annotations import AnnotationDraft
-from dmw.threads.services.output_checks.annotations import anchor_annotations as _anchor
+from dmw.threads.services.output_checks.annotations import AnnotationDraft, anchor_annotations
 from dmw.threads.services.output_checks.instance_data_submission import model_problems
 from dmw.threads.services.output_checks.selection_anchoring import SelectionAnchors
-from dmw.threads.services.output_checks.span_anchoring import anchor_span
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.public.corpus import CorpusDocument
     from dmw.threads.domain.turn_entries import Annotation, InstanceEvidence, StructuredOutput
+    from dmw.threads.services.output_checks.span_anchoring import AnchoredSpan
+
+_MISPLACED: Final = "The quote does not occur at the supplied offsets in the segment."
 
 
 async def check_human_output(content: ContentModule, result: StructuredOutput) -> StructuredOutput:
     if not isinstance(result, InstanceDataSet | AnnotationSet):
         return result
-    documents = {
-        reference: (await content.corpora.open_document(VersionRef.parse(reference))).document
-        for reference in result.documents or (result.document,)
-    }
+    references = [VersionRef.parse(value) for value in result.documents or (result.document,)]
+    sources = SelectionAnchors(
+        VersionRef.parse(result.document),
+        {
+            reference: (await content.corpora.open_document(reference)).document
+            for reference in references
+        },
+        (),
+        None,
+    )
     problems: list[JsonValue] = []
     if isinstance(result, InstanceDataSet):
         if not result.statements:
             problems.append({"index": None, "reason": "At least one statement is required."})
         for index, statement in enumerate(result.statements):
-            problems.extend(
-                {"index": index, "reason": reason}
-                for span in statement.evidence
-                if isinstance(reason := _span_check(documents, span), str)
-            )
+            for span in statement.evidence:
+                anchored = _anchored_evidence(sources, span)
+                reason = anchored if isinstance(anchored, str) else _misplaced(span, anchored)
+                if reason is not None:
+                    problems.append({"index": index, "reason": f"Evidence: {reason}"})
         checked = await content.instance_data.check(
             CollectionVersionRef.parse(result.model),
             prefixes="",
@@ -69,33 +79,7 @@ async def check_human_output(content: ContentModule, result: StructuredOutput) -
             }
         )
     else:
-        labels = (
-            await content.process_items.open_label_list(VersionRef.parse(result.label_list))
-        ).label_keys()
-        drafts: list[AnnotationDraft] = []
-        for index, annotation in enumerate(result.annotations):
-            checked_span = _span_check(documents, annotation)
-            if isinstance(checked_span, str):
-                problems.append({"index": index, "reason": checked_span})
-            reference = SegmentRef.parse(annotation.segment)
-            drafts.append(
-                AnnotationDraft(
-                    segment_path=str(reference.segment_path),
-                    quote=annotation.quote,
-                    occurrence=checked_span if isinstance(checked_span, int) else 1,
-                    label=annotation.label,
-                    note=annotation.note,
-                    document=str(reference.document),
-                )
-            )
-        default = VersionRef.parse(result.document)
-        sources = SelectionAnchors(
-            default, {VersionRef.parse(key): value for key, value in documents.items()}, (), None
-        )
-        _, annotation_problems = _anchor(
-            next(iter(documents.values())), default, drafts, labels, scope=None, sources=sources
-        )
-        problems.extend(annotation_problems)
+        problems.extend(await _annotation_problems(content, sources, result))
     if problems:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,
@@ -105,36 +89,73 @@ async def check_human_output(content: ContentModule, result: StructuredOutput) -
     return result
 
 
-def _span_check(
-    documents: dict[str, CorpusDocument], span: InstanceEvidence | Annotation
-) -> int | str:
+async def _annotation_problems(
+    content: ContentModule, sources: SelectionAnchors, result: AnnotationSet
+) -> Sequence[JsonValue]:
+    """The agent's annotation checker reports labels, spans and duplicate marks. The
+    offsets are compared once every annotation anchored: only then do the anchored
+    annotations line up with the person's by index."""
+    labels = (
+        await content.process_items.open_label_list(VersionRef.parse(result.label_list))
+    ).label_keys()
+    drafts: list[AnnotationDraft] = []
+    for annotation in result.annotations:
+        reference = SegmentRef.parse(annotation.segment)
+        drafts.append(
+            AnnotationDraft(
+                segment_path=str(reference.segment_path),
+                quote=annotation.quote,
+                occurrence=_occurrence(sources, annotation),
+                label=annotation.label,
+                note=annotation.note,
+                document=str(reference.document),
+            )
+        )
+    anchored, problems = anchor_annotations(
+        next(iter(sources.documents.values())),
+        sources.default,
+        drafts,
+        labels,
+        sources=sources,
+    )
+    if problems:
+        return problems
+    return [
+        {"index": index, "reason": reason}
+        for index, (annotation, span) in enumerate(zip(result.annotations, anchored, strict=True))
+        if (reason := _misplaced(annotation, span)) is not None
+    ]
+
+
+def _anchored_evidence(sources: SelectionAnchors, span: InstanceEvidence) -> AnchoredSpan | str:
     reference = SegmentRef.parse(span.segment)
-    document = documents.get(str(reference.document))
-    if document is None:
-        return "Evidence names a document outside the reviewed source versions."
-    segment = document.root_segment.descendant(reference.segment_path)
-    if segment is None:
-        return "The document version has no segment at this path."
-    # Recover the occurrence named by the human's offsets, then use the same
-    # anchoring function as agent submissions. Count overlapping occurrences too.
-    text = document.text_of(segment)
-    position = -1
-    occurrence = 0
-    while position < span.start - segment.start:
-        position = text.find(span.quote, position + 1)
-        if position < 0:
-            return "The quote does not occur at the supplied offsets in the segment."
-        occurrence += 1
-    anchored = anchor_span(
-        document,
-        reference.document,
+    return sources.anchor(
+        document=str(reference.document),
         segment_path=str(reference.segment_path),
         quote=span.quote,
-        occurrence=max(1, occurrence),
-        scope=None,
+        occurrence=_occurrence(sources, span),
     )
-    if isinstance(anchored, str):
-        return anchored
-    if anchored.start != span.start or anchored.end != span.end:
-        return "The quote does not match the supplied offsets in the segment."
+
+
+def _occurrence(sources: SelectionAnchors, span: InstanceEvidence | Annotation) -> int:
+    """The occurrence that starts at the span's offset, counting overlapping occurrences
+    as anchoring does; else the last one before it. A source anchoring cannot open
+    gets 1, and anchoring reports why."""
+    reference = SegmentRef.parse(span.segment)
+    document = sources.documents.get(reference.document)
+    segment = None if document is None else document.root_segment.descendant(reference.segment_path)
+    if document is None or segment is None:
+        return 1
+    text = document.text_of(segment)
+    occurrence = 0
+    position = text.find(span.quote)
+    while 0 <= position <= span.start - segment.start:
+        occurrence += 1
+        position = text.find(span.quote, position + 1)
     return max(1, occurrence)
+
+
+def _misplaced(
+    span: InstanceEvidence | Annotation, anchored: AnchoredSpan | Annotation
+) -> str | None:
+    return None if (anchored.start, anchored.end) == (span.start, span.end) else _MISPLACED
