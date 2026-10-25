@@ -501,6 +501,22 @@ None. v1 Connect (`legacy/dmw/datamodel-workflow-refactor/connect/`) is evidence
 pairing with a short-lived code, failing closed without a keychain, dedicated agent
 profiles and never replaying a call; it is Python and is not carried.
 
+## As built: ACP working folders (2026-10-25)
+
+`workspaces/workingFolders.ts` creates a random folder under `session-folders/`
+for each ACP session without a named workspace. Session release deletes that folder;
+connector startup removes leftovers. Neither path removes the harness's per-folder
+state from its profile. With the user's own profile (`extend`), harness transcript
+entries can therefore remain after the working folder is gone.
+
+The proposed stable folder per Thread and agent is not built: CN-8 requires a new
+empty folder per session, deleted afterwards (also CN-5 step 3 and AP-2's As built
+description). Changing that lifetime needs a spec decision first. A stable path would
+limit profile entries to one per Thread and agent rather than one per session, but
+would not erase transcripts from the user's home. Any later cleanup must leave the
+user's profile untouched and restrict harness-state deletion to DMW-owned profiles.
+The proposed default-on setting and fictional-home regression tests remain unbuilt.
+
 ## As built: providers and capability facts
 
 Agents receive an allow-listed environment. Each `[agents.<name>]` entry can add
