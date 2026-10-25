@@ -66,7 +66,6 @@ class ConnectionBody(_Body):
     imported_selection: list[str] | None = Field(
         default=None, description="Selected keys of a partial seed; null means a full import."
     )
-    imported_label: str | None = None
     state: ConnectionState
     requests: list[UpdateRequestBody]
 
@@ -86,16 +85,6 @@ class ConnectionBody(_Body):
             imported_selection=None
             if connection.imported_selection is None
             else list(connection.imported_selection),
-            imported_label=None
-            if connection.last_imported is None
-            else (
-                f"imported {connection.last_imported}"
-                + (
-                    ""
-                    if connection.imported_selection is None
-                    else f" (sample of {len(connection.imported_selection)})"
-                )
-            ),
             state=view.state,
             requests=[
                 UpdateRequestBody(

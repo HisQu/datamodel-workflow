@@ -94,8 +94,8 @@ class _ChangeSetDocument(StoredDocument):
     origin_thread_entries: tuple[str, ...] | None = None
     """Records written before M5 have no origin."""
     corpus_import: _CorpusImportDocument | None = None
-    imported_review_history: ReviewHistory | None = None
     """Only on corpus change sets a tool step proposed."""
+    imported_review_history: ReviewHistory | None = None
 
 
 @final
@@ -152,6 +152,14 @@ class MongoChangeSetRecords:
             query, sort=[("opened_at", SortDirection.DESCENDING)], limit=limit
         )
         return [_change_set_record(document) for document in documents]
+
+    async def find_merged_at(
+        self, collection_id: CollectionId, merge_commit: GitObjectId
+    ) -> ChangeSetRecord | None:
+        document = await self._collection.find_one(
+            {"collection_id": collection_id.value, "merge.merge_commit": str(merge_commit)}
+        )
+        return None if document is None else _change_set_record(document)
 
     async def replace(self, record: ChangeSetRecord) -> None:
         document = _change_set_document(record).to_document()

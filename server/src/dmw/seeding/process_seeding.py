@@ -264,7 +264,12 @@ def _import_corpus(api: DmwApiClient, project_id: str, corpus: CorpusSeed) -> Co
         imported = api.import_json_lines(summary.corpus_id, chunk)
         version, changed = imported.version, changed or imported.created_version
     return CorpusSeedReport(
-        corpus_id=summary.corpus_id, corpus_version=version, corpus_changed=changed
+        corpus_id=summary.corpus_id,
+        corpus_version=version,
+        corpus_changed=changed,
+        source_provenance=None
+        if corpus.source_dropped is None
+        else f"not recorded; DROPPED: {corpus.source_dropped}",
     )
 
 

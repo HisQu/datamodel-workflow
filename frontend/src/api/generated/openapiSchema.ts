@@ -4916,8 +4916,6 @@ export interface components {
              * @description The source commit of the last merged import.
              */
             imported: string | null;
-            /** Imported Label */
-            imported_label?: string | null;
             /**
              * Imported Selection
              * @description Selected keys of a partial seed; null means a full import.
@@ -4979,8 +4977,6 @@ export interface components {
             imported: string | null;
             /** Imported At */
             imported_at: string | null;
-            /** Imported Label */
-            imported_label?: string | null;
             /**
              * Imported Selection
              * @description Selected keys of a partial seed; null means a full import.

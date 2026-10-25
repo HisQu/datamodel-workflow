@@ -162,9 +162,6 @@ def test_merged_seed_source_supplies_a_scoped_baseline_to_a_later_connection(
     assert connection["imported"] == commit
     assert connection["state"] == ("up_to_date" if all_records else "update_available")
     assert connection["imported_selection"] == (None if all_records else ["fictional-1"])
-    assert connection["imported_label"] == f"imported {commit}" + (
-        "" if all_records else " (sample of 1)"
-    )
     update = api.json(
         "POST", f"/sources/{source_id}/connections/{connection['connection_id']}/update"
     )
@@ -184,6 +181,24 @@ def test_modified_seed_payload_is_refused_before_import(tmp_path: Path) -> None:
         file.write(b"\n")
     with pytest.raises(SeedingFailedError, match="payload digest differs"):
         read_process_seed(directory)
+
+
+def test_a_descriptor_for_other_documents_is_dropped_and_reported_not_borrowed(
+    tmp_path: Path,
+) -> None:
+    """Spec: legacy external records load without another selection's source claim, and
+    the seed says the evidence was dropped; their own sidecar still fails when it differs."""
+    directory = _seed(tmp_path, "a" * 40, all_records=False)
+    external = tmp_path / "external.jsonl"
+    external.write_bytes(b'{"key":"fictional-2","text":"Another fictional entry."}\n')
+    corpus = read_process_seed(directory, corpus_documents=external).corpus
+    assert corpus is not None
+    assert corpus.source is None
+    assert corpus.source_dropped == "source.json describes other documents"
+    sidecar = tmp_path / "external.jsonl.source.json"
+    sidecar.write_bytes((directory / "corpus/source.json").read_bytes())
+    with pytest.raises(SeedingFailedError, match="payload digest differs"):
+        read_process_seed(directory, corpus_documents=external)
 
 
 @pytest.mark.mongo_integration

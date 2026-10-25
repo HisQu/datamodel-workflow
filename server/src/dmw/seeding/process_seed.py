@@ -45,7 +45,7 @@ from dmw.seeding.change_set_history import (
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.manifest_upgrades import upgrade_manifest
 from dmw.seeding.saved_runs import SavedRun, read_saved_run, recorded_heads
-from dmw.seeding.source_provenance import check_source, read_source
+from dmw.seeding.source_provenance import corpus_source
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -130,6 +130,8 @@ class CorpusSeed:
     """`None`: the corpus starts empty."""
     segmentation: SegmentationConfiguration
     source: SeedSource | None = None
+    source_dropped: str | None = None
+    """Why the seed's source descriptor was not used for these documents."""
 
 
 class ExistingItemPolicy(StrEnum):
@@ -219,10 +221,7 @@ def read_process_seed(
         corpus=_corpus_seed(
             corpus_directory,
             corpus_documents,
-            read_source(
-                None if manifest.corpus_source is None else directory / manifest.corpus_source,
-                corpus_documents,
-            ),
+            None if manifest.corpus_source is None else directory / manifest.corpus_source,
         )
         if corpus_directory.is_dir()
         else None,
@@ -327,7 +326,7 @@ def _seed_item(path: Path, kind: ProjectItemKind) -> SeedItem:
     )
 
 
-def _corpus_seed(directory: Path, documents: Path | None, source: SeedSource | None) -> CorpusSeed:
+def _corpus_seed(directory: Path, documents: Path | None, descriptor: Path | None) -> CorpusSeed:
     segmentation_path = directory / CORPUS_SEGMENTATION_FILE
     documents_path = documents if documents is not None else directory / CORPUS_DOCUMENTS_FILE
     description_path = directory / CORPUS_DESCRIPTION_FILE
@@ -348,10 +347,11 @@ def _corpus_seed(directory: Path, documents: Path | None, source: SeedSource | N
     except (OSError, ValueError, KeyError) as error:  # a ValidationError is a ValueError
         message = f"The seed corpus in {directory} cannot be read: {error}"
         raise SeedingFailedError(message) from error
-    check_source(source, documents_json_lines, segmentation)
+    evidence = corpus_source(descriptor, documents, documents_json_lines, segmentation)
     return CorpusSeed(
         name=name,
         documents_json_lines=documents_json_lines,
         segmentation=segmentation,
-        source=source,
+        source=evidence.source,
+        source_dropped=evidence.dropped,
     )

@@ -68,6 +68,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.seeding.api_client import DmwApiClient, ItemEntry, ItemVersionOrigin
+    from dmw.seeding.process_seed import SeedManifest
 
 PROVENANCE_FILE: Final = "provenance.json"
 PROVENANCE_FORMAT: Final = "dmw-seed-provenance/1"
@@ -185,6 +186,7 @@ def export_items(  # noqa: PLR0913 - the source, the selection, then where and h
         history = _write_history(
             api,
             seed_directory,
+            manifest,
             project_id=project_id,
             project_name=project_name,
             commit=commit,
@@ -193,7 +195,6 @@ def export_items(  # noqa: PLR0913 - the source, the selection, then where and h
                 item_id not in unpinned and (item_id in chosen or selection.selects_kind(kind))
             ),
         )
-    manifest = read_seed_manifest(seed_directory)
     if history is not None and manifest.history is None:
         manifest = manifest.model_copy(update={"history": HISTORY_DIRECTORY})
     (seed_directory / SEED_MANIFEST_FILE).write_bytes(
@@ -209,6 +210,7 @@ def export_items(  # noqa: PLR0913 - the source, the selection, then where and h
 def _write_history(  # noqa: PLR0913 - the source, then what was exported
     api: DmwApiClient,
     seed_directory: Path,
+    manifest: SeedManifest,
     *,
     project_id: str,
     project_name: str,
@@ -217,7 +219,6 @@ def _write_history(  # noqa: PLR0913 - the source, then what was exported
     keeps: Callable[[str, str], bool],
 ) -> Path | None:
     """The history file written, relative to the seed; `None` if nothing is new."""
-    manifest = read_seed_manifest(seed_directory)
     history_directory = manifest.history or HISTORY_DIRECTORY
     folder = seed_directory / history_directory
     earlier = read_history_folder(folder) if folder.is_dir() else ()

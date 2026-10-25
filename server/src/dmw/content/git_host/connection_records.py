@@ -80,6 +80,11 @@ class SourceConnection:
     imported_selection: tuple[str, ...] | None = None
     """None: a full import; selected keys: a partial seed, never a full baseline."""
 
+    @property
+    def full_baseline(self) -> GitObjectId | None:
+        """The source commit a next import diffs from; none after a partial seed."""
+        return self.last_imported if self.imported_selection is None else None
+
 
 @dataclass(frozen=True, slots=True)
 class SourceBaseline:

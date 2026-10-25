@@ -2807,13 +2807,6 @@
             "description": "The source commit of the last merged import.",
             "title": "Imported"
           },
-          "imported_label": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Imported Label"
-          },
           "imported_selection": {
             "anyOf": [
               {
@@ -2911,13 +2904,6 @@
               {"type": "null"}
             ],
             "title": "Imported At"
-          },
-          "imported_label": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Imported Label"
           },
           "imported_selection": {
             "anyOf": [

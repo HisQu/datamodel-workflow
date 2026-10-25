@@ -77,8 +77,9 @@ class ContentModule:
 
     corpora: CorpusService
     source_scopes: SourceScopeService
-    seed_sources: SeedSourceService
     """Which documents or segments of a corpus version a source scope names (V-1)."""
+    seed_sources: SeedSourceService
+    """Checked seed source evidence on a corpus's merges (ADR-0027 provisional)."""
     collection_versions: CollectionVersionService
     change_sets: ChangeSetService
     corpus_change_sets: CorpusChangeSetService

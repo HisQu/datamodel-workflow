@@ -7,14 +7,13 @@ or interrupted batch never establishes a source baseline. Derivation remains a c
 
 from __future__ import annotations
 
-import hashlib
 from typing import TYPE_CHECKING
 
 from dmw.content.corpus.import_input import ImportMode
 from dmw.content.corpus.import_planning import CorpusImportRequest
 from dmw.content.corpus.seed_source import SeedSource, SourceFact, payload_chunks
 from dmw.content.domain.canonical_json import canonical_json_bytes
-from dmw.content.domain.change_sets import ChangeSetOrigin, ChangeSetState
+from dmw.content.domain.change_sets import ChangeSetOrigin
 from dmw.content.domain.corpus_imports import CorpusImportProvenance, SourceVersionChange
 from dmw.content.git_host.connection_records import SourceBaseline
 from dmw.content.git_host.mirror import read_host_state
@@ -62,7 +61,7 @@ class SeedSourceService:
         if sha256_digest(payload) != source.payload_sha256:
             raise DmwError(ErrorCode.INVALID_VALUE, "Seed corpus payload digest differs.")
         keys = await self._verified_keys(corpus_id, payload, expected)
-        if source.selection != "all" and (not source.selection or keys != set(source.selection)):
+        if source.selection != "all" and keys != set(source.selection):
             raise DmwError(
                 ErrorCode.INVALID_VALUE, "Seed corpus selection differs from its records."
             )
@@ -71,12 +70,6 @@ class SeedSourceService:
             await self._items.open_item(tool)
         ).kind is not ProjectItemKind.TOOL or not await self._items.item_version_is_merged(tool):
             raise DmwError(ErrorCode.INVALID_VALUE, "Seed converter is not a merged tool version.")
-        content = await self._items.item_file(tool)
-        header = f"blob {len(content)}\0".encode()
-        if hashlib.sha1(header + content, usedforsecurity=False).hexdigest() != str(tool.version):
-            raise DmwError(
-                ErrorCode.INVALID_VALUE, "Seed converter differs from its pinned version."
-            )
         overview = await self._corpora.corpus_overview(corpus_id)
         if overview.latest_version.commit != expected:
             raise DmwError(
@@ -105,7 +98,7 @@ class SeedSourceService:
                         fact="converter",
                         status="verified",
                         note=(
-                            "Stored tool item and Git blob checked; "
+                            "Pinned version is a merged tool item; "
                             "package implementation is a claim."
                         ),
                     ),
@@ -203,17 +196,12 @@ class SeedSourceService:
         return keys
 
     async def _current(self, corpus_id: CollectionId) -> SourceVersionChange | None:
+        """The source of the import whose merge made the corpus's current version."""
         version = await self._corpora.latest_version(corpus_id)
-        for record in await self._context.records.change_sets.list_for_collection(
-            corpus_id, ChangeSetState.MERGED, 100000
-        ):
-            if (
-                record.merge is not None
-                and record.merge.merge_commit == version.commit
-                and record.corpus_import is not None
-            ):
-                return record.corpus_import.source_version
-        return None
+        record = await self._context.records.change_sets.find_merged_at(corpus_id, version.commit)
+        if record is None or record.corpus_import is None:
+            return None
+        return record.corpus_import.source_version
 
     async def baseline(
         self, source_id: CollectionId, corpus_id: CollectionId

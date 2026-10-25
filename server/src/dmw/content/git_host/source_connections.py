@@ -165,11 +165,7 @@ class SourceConnectionService:
             head = await self._head(source_id, connection.branch)
             if head is None:
                 raise _invalid(_Reason.NO_COMMIT)
-            updated = _with_request(
-                connection,
-                head,
-                None if connection.imported_selection is not None else connection.last_imported,
-            )
+            updated = _with_request(connection, head, connection.full_baseline)
             await self._store(source_id, _replace(data, updated))
         return self._view(updated, head)
 
@@ -307,9 +303,7 @@ class SourceConnectionService:
         """The branch moved to `head`. `automatic`: a request. `on_demand`: just note it.
         A movement recorded late (`reconcile`, after a stop) is a movement like any other:
         ignoring it would lose an update (SC-29)."""
-        if head is None or (
-            head == connection.last_imported and connection.imported_selection is None
-        ):
+        if head is None or head == connection.full_baseline:
             return connection
         if connection.policy is UpdatePolicy.AUTOMATIC:
             return _with_request(
@@ -322,9 +316,7 @@ class SourceConnectionService:
         return replace(connection, available=head)
 
     def _view(self, connection: SourceConnection, head: GitObjectId | None) -> ConnectionView:
-        if head is None or (
-            head == connection.last_imported and connection.imported_selection is None
-        ):
+        if head is None or head == connection.full_baseline:
             state = ConnectionState.UP_TO_DATE
         else:
             matching = next((r for r in connection.requests if r.new_commit == head), None)
