@@ -280,6 +280,18 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+id = "pygit2-behind-versioning-and-hosting-adapters"
+name = "pygit2 is used only by the content versioning store and the hosting mirror"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
+forbidden_modules = ["pygit2"]
+allow_indirect_imports = true
+ignore_imports = [
+    "dmw.content.versioning.pygit2_store -> pygit2",
+    "dmw.content.hosting.mirror -> pygit2",
+]
+
+[[tool.importlinter.contracts]]
 id = "sqlite-behind-corpus-search"
 name = "sqlite3 is used only by corpus search and frozen source manifest adapters"
 type = "forbidden"

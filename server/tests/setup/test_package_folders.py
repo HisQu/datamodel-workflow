@@ -1,6 +1,6 @@
 """import-linter only sees modules inside folders that have an `__init__.py`. A folder without
 one is a namespace package: Python imports it, but every contract in `server/pyproject.toml`
-is blind to it (13 folders were, until 25 Oct 2026). Every source folder is a real package."""
+is blind to it (14 folders were, until 25 Oct 2026). Every source folder is a real package."""
 
 from __future__ import annotations
 

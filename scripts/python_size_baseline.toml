@@ -1,0 +1,94 @@
+# Python files that were over 500 lines when the size ratchet was added (25 Oct 2026).
+# scripts/check_python_size.py: a file listed here may not grow, and no other file may pass 500.
+# This list only shrinks. After splitting a file, run `python scripts/check_python_size.py --tighten`.
+# Each entry says why the file is still long and where it goes.
+
+[[files]]
+path = "server/src/dmw/kernel/config.py"
+lines = 995
+reason = "One settings class per module, 47 in all; becomes a kernel/config/ package (code-structure-2026-10-25 section 7.2, move 4)."
+
+[[files]]
+path = "server/src/dmw/content/__init__.py"
+lines = 906
+reason = "The one door of content: it re-exports 406 names because content-internals-private allows only the package root (Q-132)."
+
+[[files]]
+path = "scripts/local_setup.py"
+lines = 692
+reason = "The local setup command line with every subcommand; split by subcommand when next changed."
+
+[[files]]
+path = "server/src/dmw/threads/server_host/service.py"
+lines = 590
+reason = "Over the limit when the ratchet was added; split by use case when next changed."
+
+[[files]]
+path = "server/tests/content/test_process_item_checks.py"
+lines = 573
+reason = "Over the limit when the ratchet was added; split by check family when next changed."
+
+[[files]]
+path = "server/tests/api/test_companion_captures.py"
+lines = 561
+reason = "Over the limit when the ratchet was added; split by capture kind when next changed."
+
+[[files]]
+path = "server/tests/threads/test_batch_runs.py"
+lines = 529
+reason = "Over the limit when the ratchet was added; split by batch phase when next changed."
+
+[[files]]
+path = "server/src/dmw/threads/server_host/turns.py"
+lines = 527
+reason = "Over the limit when the ratchet was added; split by turn phase when next changed."
+
+[[files]]
+path = "server/src/dmw/content/services/project_change_sets.py"
+lines = 525
+reason = "Over the limit when the ratchet was added; split by use case when content/services is split (code-structure-2026-10-25 section 7.2, move 11)."
+
+[[files]]
+path = "server/src/dmw/threads/domain/path_view.py"
+lines = 520
+reason = "Over the limit when the ratchet was added; split when next changed."
+
+[[files]]
+path = "server/src/dmw/content/versioning/pygit2_store.py"
+lines = 518
+reason = "The pygit2 adapter in one file; split reading from writing when next changed."
+
+[[files]]
+path = "tools/researchspace-config/stack/store.py"
+lines = 512
+reason = "Over the limit when the ratchet was added; split when next changed."
+
+[[files]]
+path = "server/src/dmw/content/records/mongo.py"
+lines = 511
+reason = "Over the limit when the ratchet was added; split by collection when next changed."
+
+[[files]]
+path = "server/src/dmw/content/process/definition_checks.py"
+lines = 510
+reason = "Over the limit when the ratchet was added; split by check family when next changed."
+
+[[files]]
+path = "server/tests/content/process_graph/test_process_shapes.py"
+lines = 509
+reason = "Over the limit when the ratchet was added; split by shape family when next changed."
+
+[[files]]
+path = "server/src/dmw/content/process/graph/item_triples.py"
+lines = 508
+reason = "Over the limit when the ratchet was added; split by item kind when next changed."
+
+[[files]]
+path = "server/src/dmw/threads/service/runner.py"
+lines = 507
+reason = "Over the limit when the ratchet was added; split when next changed."
+
+[[files]]
+path = "server/src/dmw/threads/preparation/turn_builder.py"
+lines = 507
+reason = "Over the limit when the ratchet was added; split when next changed."
