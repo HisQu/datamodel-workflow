@@ -32,10 +32,10 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from dmw.content import ContentModule, SourceConnection, UpdateRequest
-    from dmw.threads.services.presence import ConnectorPresence
-    from dmw.threads.services.runner import Runner
-    from dmw.threads.services.thread_control import Hosting
-    from dmw.threads.services.thread_starts import ThreadStarts
+    from dmw.threads.services.thread_actions.thread_control import Hosting
+    from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
+    from dmw.threads.services.turns.presence import ConnectorPresence
+    from dmw.threads.services.turns.runner import Runner
 
 _logger: Final = logging.getLogger(__name__)
 _LISTED_CHANGE_SETS: Final = 200

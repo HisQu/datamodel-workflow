@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
-from dmw.threads.services.span_anchoring import anchor_span
+from dmw.threads.services.mcp_calls.span_anchoring import anchor_span
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
     from dmw.content import CheckedInstanceData, CorpusDocument
     from dmw.kernel.refs import SegmentRef, VersionRef
-    from dmw.threads.services.selection_anchoring import SelectionAnchors
+    from dmw.threads.services.mcp_calls.selection_anchoring import SelectionAnchors
 
 
 @dataclass(frozen=True, slots=True)

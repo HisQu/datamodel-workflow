@@ -39,10 +39,10 @@ from dmw.threads.batches.services.scheduler import BatchScheduler
 if TYPE_CHECKING:
     from dmw.kernel.config import BatchRunSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
-    from dmw.threads.services.conversation import Conversation
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.thread_control import Hosting
-    from dmw.threads.services.thread_starts import ThreadStarts
+    from dmw.threads.services.thread_actions.conversation import Conversation
+    from dmw.threads.services.thread_actions.thread_control import Hosting
+    from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -48,7 +48,7 @@ from dmw.threads.protocol.tool_turns import (
 )
 from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.protocol.workspace_messages import WORKSPACES_FEATURE
-from dmw.threads.services.presence import OnlineConnector
+from dmw.threads.services.turns.presence import OnlineConnector
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -66,7 +66,7 @@ if TYPE_CHECKING:
         WorkspaceChanged,
         WorkspaceSourceMoved,
     )
-    from dmw.threads.services.presence import ConnectorPresence
+    from dmw.threads.services.turns.presence import ConnectorPresence
 
 _logger: Final = logging.getLogger(__name__)
 RECONNECT_AFTER_SHUTDOWN_SECONDS: Final = 5

@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 
     from dmw.content import LabelListContent
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.services.reads import TurnProvenance
+    from dmw.threads.services.thread_reads.reads import TurnProvenance
 
 
 @dataclass(frozen=True, slots=True)

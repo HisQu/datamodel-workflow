@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.runner import LoadedThread
+    from dmw.threads.services.turns.runner import LoadedThread
 
 
 @dataclass(frozen=True, slots=True)

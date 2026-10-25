@@ -18,11 +18,11 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.protocol.server_messages import AgentSessionCloseReason
     from dmw.threads.screening import SecretScreening
-    from dmw.threads.services.log import ThreadLog
-    from dmw.threads.services.outlines import OutlineReader
-    from dmw.threads.services.presence import ConnectorPresence
-    from dmw.threads.services.runner import Runner
-    from dmw.threads.services.turn_results import TurnResults
+    from dmw.threads.services.thread_log.log import ThreadLog
+    from dmw.threads.services.turns.outlines import OutlineReader
+    from dmw.threads.services.turns.presence import ConnectorPresence
+    from dmw.threads.services.turns.runner import Runner
+    from dmw.threads.services.turns.turn_results import TurnResults
 
 
 class HubControl(Protocol):

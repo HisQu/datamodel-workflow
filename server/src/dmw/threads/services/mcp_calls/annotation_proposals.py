@@ -42,7 +42,7 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.protocol.turns import TurnOutcome
-from dmw.threads.services.log import EntryDraft
+from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule

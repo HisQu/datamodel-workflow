@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
-from dmw.threads.services.span_anchoring import AnchoredSpan, anchor_span
+from dmw.threads.services.mcp_calls.span_anchoring import AnchoredSpan, anchor_span
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule, CorpusDocument

@@ -90,6 +90,12 @@ Owner: DMW server.
     - **`protocol/`** The connector protocol `dmw-connector/1`: the Pydantic models every message is checked against, their JSON Schema export, and frame decoding (connector-protocol.md, ADR-0011).
     - **`server_keys/`** Server hosts: model turns on administrator-held API keys (ADR-0023, provider-routes.md).
     - **`services/`** Threads' service layer: the use cases that start, run and answer Threads.
+      - **`mcp_calls/`** What the MCP endpoint asks of module C: gating and recording one tool call, and the submissions it carries (mcp-endpoint.md).
+      - **`thread_actions/`** What people do with a Thread: start and fork it, write in it, host and hand it off, import a recording, follow a source update (threads.md T-3, T-7 to T-10).
+      - **`thread_log/`** A Thread's log: appending and reading entries, per-key locks, and who may write when (threads.md T-1, T-3, T-8).
+      - **`thread_reads/`** Reading Threads: one Thread, its path, a project's list and search, and the routes that can run its turns (threads.md, Q-61, Q-63).
+      - **`tool_turns/`** Tool turns: built-in tools the server runs itself, and recording and proposing a tool turn's result (processes.md P-3, P-6, P-7).
+      - **`turns/`** Running turns: the runner, agent sessions, Workflow outlines, connector presence and accepting a turn's result (threads.md T-4, T-5, T-7, T-11).
     - **`workflow_saving/`** Save as Workflow: a Thread path proposed as a Workflow (reviews.md R-8, FR-WF-3).
 
 ### Web app: `frontend/src/`
@@ -184,6 +190,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `threads-internals-private` | protected | Threads (C): other code imports only the package itself, never its submodules |
 | `data-internals-private` | protected | Knowledge data (D): other code imports only the package itself, never its submodules |
 | `threads-layers` | layers | Threads (C): sub-packages import only layers below them, down to the connector protocol |
+| `threads-services-layers` | layers | Threads' services: use cases on the shared wiring and tool turns, on turns, on the Thread log |
 | `kernel-layers` | layers | Shared kernel: modules import only layers below them, down to errors and digests |
 | `http-framework-only-in-api` | forbidden | FastAPI, Starlette and uvicorn are used only by the API and the entry point |
 | `mongodb-driver-behind-persistence-port` | forbidden | The MongoDB driver is used only behind the persistence port |

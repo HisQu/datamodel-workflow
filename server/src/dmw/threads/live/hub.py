@@ -46,7 +46,7 @@ if TYPE_CHECKING:
         TurnProgressed,
     )
     from dmw.threads.live.messages import LiveModel, ThreadListing
-    from dmw.threads.services.reads import ThreadReads
+    from dmw.threads.services.thread_reads.reads import ThreadReads
 
 _logger: Final = logging.getLogger(__name__)
 

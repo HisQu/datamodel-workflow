@@ -69,7 +69,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ParticipantDirectory, SessionTokens, ToolUploadTokens
-    from dmw.threads.services.turn_results import TurnResults
+    from dmw.threads.services.turns.turn_results import TurnResults
 
 
 class LibraryToolFileView(Protocol):

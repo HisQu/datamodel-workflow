@@ -63,7 +63,7 @@ if TYPE_CHECKING:
         ToolRuntimeUsed,
         ToolTurnRequestedPayload,
     )
-    from dmw.threads.services.tool_uploads import ToolUploads
+    from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
 
 _ITEM_CONTENT: Final = TypeAdapter[ItemContent](ItemContent)
 

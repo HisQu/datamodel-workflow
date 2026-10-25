@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from dmw.kernel.config import MemorySettings
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.screening import SecretScreening
-    from dmw.threads.services.reads import ThreadReads
+    from dmw.threads.services.thread_reads.reads import ThreadReads
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

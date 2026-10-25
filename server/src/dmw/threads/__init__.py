@@ -153,20 +153,28 @@ from dmw.threads.server_keys import (
     StoredServerKey,
 )
 from dmw.threads.server_keys import Budget as GrantBudget
-from dmw.threads.services.imports import RecordingProvenance, ThreadImportRequest, ThreadImports
-from dmw.threads.services.instance_data_submission import EvidenceDraft, StatementDraft
-from dmw.threads.services.mcp_tool_calls import ActiveTurn, AnnotationDraft, ToolCallRecord
-from dmw.threads.services.offers import OpenHostOffer
-from dmw.threads.services.presence import ConnectorPresence, OnlineConnector
-from dmw.threads.services.reads import (
+from dmw.threads.services.mcp_calls.instance_data_submission import EvidenceDraft, StatementDraft
+from dmw.threads.services.mcp_calls.mcp_tool_calls import (
+    ActiveTurn,
+    AnnotationDraft,
+    ToolCallRecord,
+)
+from dmw.threads.services.thread_actions.imports import (
+    RecordingProvenance,
+    ThreadImportRequest,
+    ThreadImports,
+)
+from dmw.threads.services.thread_actions.offers import OpenHostOffer
+from dmw.threads.services.thread_reads.reads import (
     ConnectorStatus,
     SearchHit,
     ThreadOverview,
     TurnProvenance,
 )
-from dmw.threads.services.route_options import RouteOption, RouteOptionListing, TurnFit
-from dmw.threads.services.runner import LoadedThread
-from dmw.threads.services.tool_uploads import StoredUpload, ToolUploads
+from dmw.threads.services.thread_reads.route_options import RouteOption, RouteOptionListing, TurnFit
+from dmw.threads.services.tool_turns.tool_uploads import StoredUpload, ToolUploads
+from dmw.threads.services.turns.presence import ConnectorPresence, OnlineConnector
+from dmw.threads.services.turns.runner import LoadedThread
 from dmw.threads.workflow_saving.planning import WorkflowPick
 from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, WorkflowSaving
 

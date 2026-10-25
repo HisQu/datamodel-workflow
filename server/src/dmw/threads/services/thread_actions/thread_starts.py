@@ -22,15 +22,15 @@ from dmw.threads.domain.settings import ThreadSettings
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.protocol.turns import TurnTools
-from dmw.threads.services.log import EntryDraft
-from dmw.threads.services.outlines import current_workflow
+from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.outlines import current_workflow
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.runner import LoadedThread
+    from dmw.threads.services.turns.runner import LoadedThread
 
 DEFAULT_PERMISSION_PROFILE: Final = "dmw_tools_only"
 """The connector's built-in profile: DMW's tools only (Q-46 proposal (1))."""

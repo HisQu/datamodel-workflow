@@ -33,10 +33,10 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.protocol.values import format_timestamp
-from dmw.threads.services.batch_tools import BatchTools
-from dmw.threads.services.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
-from dmw.threads.services.tool_turn_results import ToolRunOutcome, tool_turn_request
-from dmw.threads.services.turn_results import EMPTY_USAGE
+from dmw.threads.services.tool_turns.batch_tools import BatchTools
+from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
+from dmw.threads.services.tool_turns.tool_turn_results import ToolRunOutcome, tool_turn_request
+from dmw.threads.services.turns.turn_results import EMPTY_USAGE
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
-    from dmw.threads.services.tool_turn_results import ToolTurnResults
+    from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
 
 _logger: Final = logging.getLogger(__name__)
 

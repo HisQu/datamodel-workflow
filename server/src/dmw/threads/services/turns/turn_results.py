@@ -28,7 +28,7 @@ from dmw.threads.protocol.turns import (
     TurnUsage,
     UsageTotals,
 )
-from dmw.threads.services.log import EntryDraft
+from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from dmw.threads.protocol.turns import TurnFinished, TurnRoute
     from dmw.threads.protocol.values import Problem
     from dmw.threads.screening import SecretScreening
-    from dmw.threads.services.log import ThreadLog
+    from dmw.threads.services.thread_log.log import ThreadLog
 
 TURN_FINISHED_KEY_PREFIX: Final = "turn-finished:"
 STEP_OUTPUT_KIND: Final = "step_output"

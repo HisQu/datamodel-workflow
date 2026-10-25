@@ -49,8 +49,8 @@ from dmw.threads.domain.recordings import ImportedExample
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload, ToolCallPayload
 from dmw.threads.persistence.imports import stored_import
 from dmw.threads.persistence.threads import StoredThread
-from dmw.threads.services.log import EntryDraft
-from dmw.threads.services.outlines import current_workflow
+from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.outlines import current_workflow
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -63,7 +63,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.recordings import RecordedThread
     from dmw.threads.domain.turn_entries import ToolCallLine
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.runner import LoadedThread
+    from dmw.threads.services.turns.runner import LoadedThread
 
 IMPORT_KEY_PREFIX: Final = "import:"
 _UUID_VERSION_BITS: Final = 0x7000

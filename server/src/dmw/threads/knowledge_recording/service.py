@@ -28,7 +28,7 @@ from dmw.threads.knowledge_recording.facts import (
     human_facts,
     reviewed_output_of,
 )
-from dmw.threads.services.log import EntryDraft
+from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.reads import ThreadReads
+    from dmw.threads.services.thread_reads.reads import ThreadReads
 
 PROBLEM_KEY_PREFIX: Final = "knowledge-data:"
 _COMPLETING_KINDS: Final = frozenset({EntryKind.TURN_FINISHED, EntryKind.HUMAN_INPUT})

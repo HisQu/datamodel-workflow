@@ -16,7 +16,7 @@ from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload, UserAuthor
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.protocol.turns import TurnKind
-from dmw.threads.services.runner import Runner
+from dmw.threads.services.turns.runner import Runner
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:

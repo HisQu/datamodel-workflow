@@ -33,20 +33,20 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
-from dmw.threads.services.instance_data_submission import (
+from dmw.threads.services.mcp_calls.instance_data_submission import (
     StatementDraft,
     anchored_evidence,
     model_problems,
     recorded_statements,
 )
-from dmw.threads.services.log import EntryDraft
-from dmw.threads.services.selection_anchoring import (
+from dmw.threads.services.mcp_calls.selection_anchoring import (
     anchored_documents,
     selection_anchors,
     subject_scope,
 )
-from dmw.threads.services.span_anchoring import anchor_span
-from dmw.threads.services.tool_problems import tool_problem_summary
+from dmw.threads.services.mcp_calls.span_anchoring import anchor_span
+from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.tool_turns.tool_problems import tool_problem_summary
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -57,7 +57,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import AgentSessionKey, ThreadId
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.selection_anchoring import SelectionAnchors
+    from dmw.threads.services.mcp_calls.selection_anchoring import SelectionAnchors
 
 TOOL_CALL_KIND: Final = "tool_call"
 STEP_OUTPUT_KIND: Final = "step_output"

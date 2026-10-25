@@ -31,7 +31,7 @@ from dmw.content import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
 from dmw.kernel.refs import VersionRef
-from dmw.threads.services.mcp_tool_calls import ToolCallRecord
+from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow

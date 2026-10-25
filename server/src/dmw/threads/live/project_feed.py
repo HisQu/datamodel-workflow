@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.threads.live.messages import ThreadListedMessage, ThreadListMessage
-from dmw.threads.services.locks import KeyedLocks
+from dmw.threads.services.thread_log.locks import KeyedLocks
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, ThreadId
     from dmw.threads.live.hub import LiveConnection
     from dmw.threads.live.messages import LiveModel
-    from dmw.threads.services.reads import ThreadReads
+    from dmw.threads.services.thread_reads.reads import ThreadReads
 
 type LiveSender = Callable[[LiveConnection, LiveModel], Awaitable[None]]
 

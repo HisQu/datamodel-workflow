@@ -37,10 +37,10 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.protocol.tool_turns import tool_value_digest
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
-from dmw.threads.services.builtin_call_lines import builtin_call_line
-from dmw.threads.services.log import EntryDraft
-from dmw.threads.services.tool_proposals import ProposedRun
-from dmw.threads.services.turn_results import EMPTY_USAGE, turn_finished_key
+from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.tool_turns.builtin_call_lines import builtin_call_line
+from dmw.threads.services.tool_turns.tool_proposals import ProposedRun
+from dmw.threads.services.turns.turn_results import EMPTY_USAGE, turn_finished_key
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -55,10 +55,10 @@ if TYPE_CHECKING:
     from dmw.threads.ports import ToolUploadTokens
     from dmw.threads.protocol.tool_turns import ToolTurnFinished, ToolValue
     from dmw.threads.protocol.turns import TurnUsage
-    from dmw.threads.services.log import ThreadLog
-    from dmw.threads.services.tool_proposals import ToolProposals
-    from dmw.threads.services.tool_uploads import ToolUploads
-    from dmw.threads.services.turn_results import TurnResults
+    from dmw.threads.services.thread_log.log import ThreadLog
+    from dmw.threads.services.tool_turns.tool_proposals import ToolProposals
+    from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
+    from dmw.threads.services.turns.turn_results import TurnResults
 
 TOOL_OUTPUT_KEY_PREFIX: Final = "tool-output:"
 

@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from dmw.threads.batches.domain.source import PlanBatchSource
     from dmw.threads.batches.services.planning import BatchRequest
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.thread_starts import ThreadStarts
+    from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 
 
 async def reviewed_plan(

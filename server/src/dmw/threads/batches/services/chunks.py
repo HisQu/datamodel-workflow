@@ -24,7 +24,7 @@ from dmw.threads.batches.persistence.chunks import (
 )
 from dmw.threads.batches.persistence.items import StoredProblem
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
-from dmw.threads.services.annotation_proposals import (
+from dmw.threads.services.mcp_calls.annotation_proposals import (
     annotation_set_edit,
     completed_output,
     content_annotation_set,

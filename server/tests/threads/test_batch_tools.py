@@ -34,8 +34,8 @@ from dmw.threads.persistence.turns import StoredTurn
 from dmw.threads.preparation.step_catalogue.batch_catalogue import ASSEMBLE_VITA, PLAN_BATCHES
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from dmw.threads.protocol.tool_turns import ToolValue
-from dmw.threads.services.batch_tools import BatchTools
-from dmw.threads.services.turn_results import EMPTY_USAGE
+from dmw.threads.services.tool_turns.batch_tools import BatchTools
+from dmw.threads.services.turns.turn_results import EMPTY_USAGE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.test_process_item_checks import _paths, _step, _tool_step
 from tests.threads.hub_support import connected

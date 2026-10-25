@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from dmw.threads.batches.persistence.storage import BatchStorage
     from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.thread_starts import ThreadStarts
+    from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

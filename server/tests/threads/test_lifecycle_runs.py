@@ -20,7 +20,7 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.batches import BatchItemState, BatchState, PauseReason
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.lifecycles import TurnState
-from dmw.threads.services.mcp_tool_calls import AnnotationDraft
+from dmw.threads.services.mcp_calls.mcp_tool_calls import AnnotationDraft
 from tests.support import at
 from tests.threads.batch_support import (
     REVIEW_STEP,

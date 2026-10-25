@@ -32,8 +32,8 @@ if TYPE_CHECKING:
     from dmw.threads.batches.services.chunks import ChunkProposals
     from dmw.threads.batches.services.planning import BatchPlanning
     from dmw.threads.batches.services.scheduler import BatchScheduler
-    from dmw.threads.services.conversation import Conversation
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_actions.conversation import Conversation
 
 WRITE_ATTEMPTS: Final = 5
 _BATCH: Final = "batch"

@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.memories.domain.memory import Memory
     from dmw.threads.screening import SecretScreening
-    from dmw.threads.services.reads import ThreadReads
+    from dmw.threads.services.thread_reads.reads import ThreadReads
 
 
 @dataclass(frozen=True, slots=True)

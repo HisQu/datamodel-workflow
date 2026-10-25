@@ -31,16 +31,16 @@ from dmw.threads.domain.lifecycles import (
 )
 from dmw.threads.persistence.sessions_offers import StoredHostOffer
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
-from dmw.threads.services.guards import require_host, require_no_open_turn
-from dmw.threads.services.log import EntryDraft
+from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
+from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ConnectorId, UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.runner import LoadedThread
-    from dmw.threads.services.thread_starts import ThreadStarts
+    from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
+    from dmw.threads.services.turns.runner import LoadedThread
 
 
 @dataclass(frozen=True, slots=True)

@@ -270,10 +270,26 @@ layers = [
 ]
 ignore_imports = [
     # Thread listings are built as live-update messages; ThreadListing belongs in domain.
-    "dmw.threads.services.listings -> dmw.threads.live.messages",
-    "dmw.threads.services.reads -> dmw.threads.live.messages",
+    "dmw.threads.services.thread_reads.listings -> dmw.threads.live.messages",
+    "dmw.threads.services.thread_reads.reads -> dmw.threads.live.messages",
     # The memory clean-up tools call the memories use case; it needs a port in service.
-    "dmw.threads.services.memory_cleanup_tools -> dmw.threads.memories",
+    "dmw.threads.services.tool_turns.memory_cleanup_tools -> dmw.threads.memories",
+]
+
+[[tool.importlinter.contracts]]
+id = "threads-services-layers"
+name = "Threads' services: use cases on the shared wiring and tool turns, on turns, on the Thread log"
+type = "layers"
+containers = ["dmw.threads.services"]
+layers = [
+    "mcp_calls | thread_actions | thread_reads",
+    "dependencies | tool_turns",
+    "turns",
+    "thread_log",
+]
+ignore_imports = [
+    # The same upward import as in threads-layers; it leads back in through dmw.threads.memories.
+    "dmw.threads.services.tool_turns.memory_cleanup_tools -> dmw.threads.memories",
 ]
 
 [[tool.importlinter.contracts]]

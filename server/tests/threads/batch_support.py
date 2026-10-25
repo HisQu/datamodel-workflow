@@ -29,7 +29,7 @@ from dmw.threads.batches import (
 )
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
-from dmw.threads.services.mcp_tool_calls import AnnotationDraft
+from dmw.threads.services.mcp_calls.mcp_tool_calls import AnnotationDraft
 from tests.support import at
 from tests.threads.fictional_threads import (
     ANNOTATION_PROMPT,

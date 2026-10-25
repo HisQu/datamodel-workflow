@@ -15,7 +15,7 @@ from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
-from dmw.threads.services.source_updates import WAITING_FOR_HOST
+from dmw.threads.services.thread_actions.source_updates import WAITING_FOR_HOST
 from tests.content.mongo_support import (
     PROCESSES_TEST_DATABASE_PREFIX,
     mongo_test_connection,

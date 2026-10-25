@@ -10,7 +10,7 @@ from dmw.content import PromptContent
 from dmw.kernel.config import load_settings
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.screening import SecretScreening
-from dmw.threads.services.tool_problems import tool_problem_summary
+from dmw.threads.services.tool_turns.tool_problems import tool_problem_summary
 from tests.api.test_threads_routes import _problem_code, _started_turn, _tool, api_world
 from tests.api.threads_setup import _new, connected_connector, message
 from tests.threads.fictional_threads import one_step_workflow

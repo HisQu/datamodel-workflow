@@ -52,10 +52,10 @@ from dmw.threads.protocol.turns import (
     AgentSetupKind,
     TurnKind,
 )
-from dmw.threads.services.locks import KeyedLocks
-from dmw.threads.services.log import EntryDraft
-from dmw.threads.services.outlines import current_workflow
-from dmw.threads.services.sessions import (
+from dmw.threads.services.thread_log.locks import KeyedLocks
+from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.outlines import current_workflow
+from dmw.threads.services.turns.sessions import (
     SessionPolicy,
     choose_session,
     ensure_capable,
@@ -80,8 +80,8 @@ if TYPE_CHECKING:
     from dmw.threads.preparation.tool_turns import ToolTurnBuilder
     from dmw.threads.preparation.turn_builder import TurnBuilder
     from dmw.threads.protocol.turns import TurnRoute
-    from dmw.threads.services.log import ThreadLog
-    from dmw.threads.services.outlines import OutlineReader
+    from dmw.threads.services.thread_log.log import ThreadLog
+    from dmw.threads.services.turns.outlines import OutlineReader
 
 _logger: Final = logging.getLogger(__name__)
 MAXIMUM_ROUNDS: Final = 8

@@ -58,8 +58,8 @@ if TYPE_CHECKING:
     from dmw.threads.batches.persistence.items import BatchItemRecord
     from dmw.threads.batches.persistence.storage import BatchStorage
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.thread_control import Hosting
-    from dmw.threads.services.thread_starts import ThreadStarts
+    from dmw.threads.services.thread_actions.thread_control import Hosting
+    from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 
 _logger: Final = logging.getLogger(__name__)
 _RECOVERABLE_START_ERRORS: Final = frozenset({ErrorCode.CONNECTOR_OFFLINE})

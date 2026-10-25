@@ -32,12 +32,12 @@ from dmw.threads.protocol.turns import (
     TurnKind,
     TurnOutcome,
 )
-from dmw.threads.services.guards import (
+from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
     require_writer,
 )
-from dmw.threads.services.log import EntryDraft
+from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.runner import LoadedThread
+    from dmw.threads.services.turns.runner import LoadedThread
 
 MESSAGE_KEY_PREFIX: Final = "message:"
 TURN_REQUEST_KEY_PREFIX: Final = "turn-request:"

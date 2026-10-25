@@ -11,7 +11,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from dmw.threads import LoadedThread
-    from dmw.threads.services.reads import SearchHit
+    from dmw.threads.services.thread_reads.reads import SearchHit
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]

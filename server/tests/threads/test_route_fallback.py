@@ -12,7 +12,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads import AgentRoute, ApiKeyRoute, CapabilityReport
 from dmw.threads.capabilities.route_status import blocking_state, choose_route
 from dmw.threads.protocol.values import Problem
-from dmw.threads.services.turn_results import recorded_problem
+from dmw.threads.services.turns.turn_results import recorded_problem
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 
 if TYPE_CHECKING:

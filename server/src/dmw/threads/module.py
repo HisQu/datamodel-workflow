@@ -41,28 +41,28 @@ from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
 from dmw.threads.preparation.turn_builder import PreparationPolicy, TurnBuilder
 from dmw.threads.screening import SecretScreening
-from dmw.threads.services.annotation_proposals import ContentAnnotationProposals
-from dmw.threads.services.builtin_tools import BuiltinToolRunner
-from dmw.threads.services.conversation import Conversation
 from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
-from dmw.threads.services.imports import ThreadImports
-from dmw.threads.services.log import ThreadLog
-from dmw.threads.services.mcp_tool_calls import ToolSupport
-from dmw.threads.services.memory_cleanup_tools import MemoryCleanupTools
-from dmw.threads.services.offers import Offers
-from dmw.threads.services.outlines import OutlineReader
-from dmw.threads.services.presence import ConnectorPresence
-from dmw.threads.services.reads import ThreadReads
-from dmw.threads.services.route_options import RouteOptions
-from dmw.threads.services.runner import Runner, RunnerParts
-from dmw.threads.services.sessions import SessionPolicy
-from dmw.threads.services.source_updates import SourceUpdates
-from dmw.threads.services.thread_control import Hosting
-from dmw.threads.services.thread_starts import ThreadStarts
-from dmw.threads.services.tool_proposals import ToolProposals
-from dmw.threads.services.tool_turn_results import ToolTurnResults
-from dmw.threads.services.tool_uploads import ToolUploads
-from dmw.threads.services.turn_results import TurnResults, turn_finished_key
+from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotationProposals
+from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
+from dmw.threads.services.thread_actions.conversation import Conversation
+from dmw.threads.services.thread_actions.imports import ThreadImports
+from dmw.threads.services.thread_actions.offers import Offers
+from dmw.threads.services.thread_actions.source_updates import SourceUpdates
+from dmw.threads.services.thread_actions.thread_control import Hosting
+from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
+from dmw.threads.services.thread_log.log import ThreadLog
+from dmw.threads.services.thread_reads.reads import ThreadReads
+from dmw.threads.services.thread_reads.route_options import RouteOptions
+from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
+from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools
+from dmw.threads.services.tool_turns.tool_proposals import ToolProposals
+from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
+from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
+from dmw.threads.services.turns.outlines import OutlineReader
+from dmw.threads.services.turns.presence import ConnectorPresence
+from dmw.threads.services.turns.runner import Runner, RunnerParts
+from dmw.threads.services.turns.sessions import SessionPolicy
+from dmw.threads.services.turns.turn_results import TurnResults, turn_finished_key
 from dmw.threads.workflow_saving.service import WorkflowSaving
 
 if TYPE_CHECKING:
