@@ -11,17 +11,21 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.data import ResultKey
+from dmw.data.knowledge.services.extractions import Extractions
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
 from tests.api.companion_captures_setup import NAME
 from tests.api.routes.data.test_instance_data_routes import _ok
 from tests.api.test_extraction_workflow import _extractions
+from tests.api.threads_setup import ENTRY
 from tests.support import at, each
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.data import ExtractionRecord, ResultReference
     from tests.api.companion_captures_setup import CaptureWorld
 
 pytestmark = pytest.mark.mongo_integration
@@ -176,3 +180,57 @@ def test_second_historians_invalid_deletion_is_an_attributed_delivery_failure(
     assert not envelope.additions
     assert len(envelope.deletions) == 1
     assert len(_extractions(world.api)) == 2
+
+
+def _second_document_version(world: CaptureWorld) -> str:
+    """A further fictional document version in the Thread's corpus."""
+    api = world.api
+    corpus = str(at(api.thread_body, "bindings", "corpus_version")).split("@")[0]
+    imported = _ok(
+        api.client.post(
+            f"/api/corpora/{corpus}/imports",
+            headers=api.headers,
+            json={
+                "mode": "upsert",
+                "expected_version": None,
+                "segmentation": None,
+                "documents": [
+                    {"key": "1/1", "text": "Fictional preface. " + ENTRY, "metadata": {}}
+                ],
+            },
+        )
+    )
+    commit = str(imported["version"]).split("@")[1]
+    listing = _ok(
+        api.client.get(f"/api/corpora/{corpus}/versions/{commit}/documents", headers=api.headers)
+    )
+    return str(at(listing, "documents", 0, "reference"))
+
+
+def test_correction_of_a_result_from_several_documents_keeps_them_all(
+    world: CaptureWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: W-15 and CP-2: the answer keeps every document version the base result names."""
+    base = ResultKey.parse(str(world.base["source"]))
+    documents = tuple(
+        sorted({str(at(world.base, "facts", "document")), _second_document_version(world)})
+    )
+    view = Extractions.view
+
+    async def several_documents(self: Extractions, source: ResultReference) -> ExtractionRecord:
+        record = await view(self, source)
+        if record.facts.key != base:
+            return record
+        facts = record.facts.model_copy(update={"documents": documents})
+        return record.model_copy(update={"facts": facts})
+
+    monkeypatch.setattr(Extractions, "view", several_documents)
+    edit = world.edit("Adela Fictional")
+    response = world.post(edit)
+    assert response["state"] == "delivered", world.admission(edit)
+    answer_ref = world.admission(edit).answer_ref
+    assert answer_ref is not None
+    thread, number = answer_ref.split("#")
+    entries = _ok(world.api.client.get(f"/api/threads/{thread}/entries", headers=world.api.headers))
+    answer = next(entry for entry in each(entries, "entries") if str(at(entry, "number")) == number)
+    assert at(answer, "payload", "result", "documents") == list(documents)

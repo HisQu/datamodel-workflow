@@ -354,6 +354,8 @@ findings. The review remains unanswered. The proposal remains durable and report
 extraction is created for that answer. It is not retried by the delivery sweep.
 
 Valid corrections, including corrections of a published carried revision, are
-delivered and can be accepted in the existing lineage. The checked output is kept
+delivered and can be accepted in the existing lineage. The review base and the answer
+carry every document version of the base result, so a result anchored in several
+selected documents (W-15) is corrected on all of them. The checked output is kept
 with the human entry. As for agent submissions, retaining B's full check report is
 after-demo work (threads.md, "Checks on human structured answers").
