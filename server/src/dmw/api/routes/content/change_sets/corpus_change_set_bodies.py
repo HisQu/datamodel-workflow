@@ -46,6 +46,12 @@ class ImportedSourceFileBody(_Body):
     size_bytes: int
 
 
+class SourceVersionChangeBody(_Body):
+    source_id: str
+    old: str | None
+    new: str
+
+
 class CorpusImportProvenanceBody(_Body):
     tool: str = Field(description="The tool's VersionRef.")
     runtime: str
@@ -53,6 +59,7 @@ class CorpusImportProvenanceBody(_Body):
     source_files: list[ImportedSourceFileBody]
     import_sha256: str
     mode: ImportMode
+    source_version: SourceVersionChangeBody | None
 
     @classmethod
     def of(cls, provenance: CorpusImportProvenance) -> Self:
@@ -71,6 +78,15 @@ class CorpusImportProvenanceBody(_Body):
             ],
             import_sha256=provenance.import_sha256,
             mode=provenance.mode,
+            source_version=(
+                SourceVersionChangeBody(
+                    source_id=provenance.source_version.source_id,
+                    old=provenance.source_version.old,
+                    new=provenance.source_version.new,
+                )
+                if provenance.source_version is not None
+                else None
+            ),
         )
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -10,6 +11,7 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
 from dmw.content.domain.change_sets import ChangeSetOrigin
+from dmw.content.domain.corpus_imports import SourceVersionChange
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.kernel.ids import CollectionId, UserId
 from tests.content.corpus.test_corpus_lookup_routes import _administrator, _corpus, _outsider
@@ -112,3 +114,45 @@ def test_segment_review_pages_are_authorized_bounded_and_pinned(client: TestClie
     outsider = _outsider(client, administrator)
     for path in (root, segments_path, diff_path):
         assert client.get(path, params={"reviewed_head": head}, headers=outsider).status_code == 403
+
+
+@pytest.mark.parametrize("old", [None, "a" * 40])
+def test_import_view_keeps_server_recorded_source_commits(
+    client: TestClient, old: str | None
+) -> None:
+    """Spec: M3-1 exposes the hosted source's recorded old/new commits to its curator."""
+    administrator = _administrator(client)
+    corpus_id = CollectionId.parse(_corpus(client, administrator, REGISTER_SEGMENTATION))
+    actor = UserId.parse(
+        client.get("/api/accounts/sessions/current", headers=administrator).json()["user"]["id"]
+    )
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    source_id = str(CollectionId.generate())
+
+    async def propose() -> str:
+        # Only a tool turn proposes a corpus import over HTTP; isolate the view contract here.
+        view = await resources.content.corpus_change_sets.propose_import(
+            corpus_id=corpus_id,
+            actor=actor,
+            title="Import the fictional hosted source",
+            request=CorpusImportRequest(
+                (CorpusImportRecord(key="fixture", text=NEW_TEXT),), ImportMode.REPLACE_ALL, None
+            ),
+            origin=ChangeSetOrigin(()),
+            provenance=replace(
+                PROVENANCE, source_version=SourceVersionChange(source_id, old, "b" * 40)
+            ),
+        )
+        assert view is not None
+        return str(view.record.change_set_id)
+
+    assert client.portal is not None
+    change_set = client.portal.call(propose)
+    response = client.get(f"/api/content/corpus-change-sets/{change_set}", headers=administrator)
+    assert response.status_code == 200, response.text
+    assert response.json()["provenance"]["source_version"] == {
+        "source_id": source_id,
+        "old": old,
+        "new": "b" * 40,
+    }

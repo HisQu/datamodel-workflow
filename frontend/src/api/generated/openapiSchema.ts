@@ -5149,6 +5149,7 @@ export interface components {
             runtime: string;
             /** Source Files */
             source_files: components["schemas"]["ImportedSourceFileBody"][];
+            source_version: components["schemas"]["SourceVersionChangeBody"] | null;
             /**
              * Tool
              * @description The tool's VersionRef.
@@ -10298,6 +10299,15 @@ export interface components {
             offset: number;
             /** Source */
             source: string;
+        };
+        /** SourceVersionChangeBody */
+        SourceVersionChangeBody: {
+            /** New */
+            new: string;
+            /** Old */
+            old: string | null;
+            /** Source Id */
+            source_id: string;
         };
         /**
          * SourceVersionSelector

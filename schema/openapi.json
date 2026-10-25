@@ -3280,6 +3280,12 @@
             "title": "Source Files",
             "type": "array"
           },
+          "source_version": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SourceVersionChangeBody"},
+              {"type": "null"}
+            ]
+          },
           "tool": {"description": "The tool's VersionRef.", "title": "Tool", "type": "string"}
         },
         "required": [
@@ -3288,7 +3294,8 @@
           "environment_digest",
           "source_files",
           "import_sha256",
-          "mode"
+          "mode",
+          "source_version"
         ],
         "title": "CorpusImportProvenanceBody",
         "type": "object"
@@ -11493,6 +11500,23 @@
         },
         "required": ["source", "entry_count", "offset", "next_offset", "entries"],
         "title": "SourceTreePage",
+        "type": "object"
+      },
+      "SourceVersionChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "new": {"title": "New", "type": "string"},
+          "old": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Old"
+          },
+          "source_id": {"title": "Source Id", "type": "string"}
+        },
+        "required": ["source_id", "old", "new"],
+        "title": "SourceVersionChangeBody",
         "type": "object"
       },
       "SourceVersionSelector": {
