@@ -2,6 +2,8 @@ import js from "@eslint/js";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+import { layerOrderRule, readLayerDeclaration } from "../scripts/eslint-layer-order.mjs";
+
 export default tseslint.config(
   { ignores: ["dist", "coverage", "node_modules", "src/protocol/generated", "src/config/generated", "src/gta/generated"] },
   {
@@ -21,6 +23,12 @@ export default tseslint.config(
       // The CLI writes to the terminal through src/cli/terminal.ts only; everything else logs.
       "no-console": "error",
     },
+  },
+  {
+    // Imports point down the declared layers (layers.json).
+    files: ["src/**/*.ts"],
+    plugins: { dmw: { rules: { "layer-order": layerOrderRule } } },
+    rules: { "dmw/layer-order": ["error", readLayerDeclaration(import.meta.dirname)] },
   },
   {
     files: ["scripts/**/*.mjs", "tool-sdk/**/*.mjs", "eslint.config.js"],

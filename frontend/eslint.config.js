@@ -4,6 +4,8 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+import { layerOrderRule, readLayerDeclaration } from "../scripts/eslint-layer-order.mjs";
+
 export default tseslint.config(
   { ignores: ["dist", "coverage", "node_modules", "src/api/generated"] },
   {
@@ -27,16 +29,10 @@ export default tseslint.config(
     },
   },
   {
-    // `app/` is the composition root: it imports the rest, and only main.tsx imports it.
-    // Shared routing lives in shared/routing/ (stocktake 25 Oct, move 3).
+    // Imports point down the declared layers (layers.json): only main.tsx imports app/.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/app/**", "src/main.tsx"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        { patterns: [{ regex: "^(\\.\\./)+app(/|$)", message: "Only main.tsx imports app/; move what you need to shared/ or a feature." }] },
-      ],
-    },
+    plugins: { dmw: { rules: { "layer-order": layerOrderRule } } },
+    rules: { "dmw/layer-order": ["error", readLayerDeclaration(import.meta.dirname)] },
   },
   {
     files: ["*.config.{js,ts}", "scripts/**/*.{cjs,mjs}"],

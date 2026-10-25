@@ -1,0 +1,85 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { Linter, type Rule } from "eslint";
+import { describe, expect, it } from "vitest";
+
+import { temporaryDirectory } from "../support/fixtures.js";
+
+interface BaselineEntry {
+  readonly file: string;
+  readonly imports: string;
+  readonly reason: string;
+}
+interface LayerOrderOptions {
+  readonly sourceRoot: string;
+  readonly layers: readonly (readonly string[])[];
+  readonly baseline: readonly BaselineEntry[];
+}
+interface LayerOrderModule {
+  readonly layerOrderRule: Rule.RuleModule;
+  readonly assertBaselineFilesExist: (packageDirectory: string, options: LayerOrderOptions) => void;
+}
+
+const ruleModule = (await import(new URL("../../../scripts/eslint-layer-order.mjs", import.meta.url).href)) as LayerOrderModule;
+
+const cwd = path.resolve("/layer-fixture");
+const layers = [["routes"], ["gta", "hub"], ["protocol"]];
+
+function messagesOf(file: string, code: string, baseline: readonly BaselineEntry[] = [], siblings = "independent"): string[] {
+  const linter = new Linter({ cwd });
+  const config: Linter.Config[] = [
+    {
+      files: ["**/*.ts"],
+      plugins: { dmw: { rules: { "layer-order": ruleModule.layerOrderRule } } },
+      rules: { "dmw/layer-order": ["error", { sourceRoot: "src", siblings, layers, baseline }] },
+    },
+  ];
+  return linter.verify(code, config, { filename: path.join(cwd, "src", file) }).map((message) => message.message);
+}
+
+describe("the layer order of a TypeScript package (ESLint dmw/layer-order)", () => {
+  it("allows imports down the layers, inside a folder and of packages", () => {
+    const code = 'import { a } from "../gta/a.js";\nimport { b } from "../../protocol/b.js";\nimport { c } from "./c.js";\nimport ws from "ws";\nexport const all = [a, b, c, ws];\n';
+    expect(messagesOf("routes/acp/turn.ts", code)).toEqual([]);
+  });
+
+  it("reports an import up the layers, a sibling in the same layer and a dynamic import", () => {
+    const code = 'import { a } from "../routes/a.js";\nimport { b } from "../hub/b.js";\nexport const later = import("../routes/c.js");\nexport const all = [a, b];\n';
+    const messages = messagesOf("gta/client.ts", code);
+    expect(messages).toHaveLength(3);
+    expect(messages[0]).toContain("src/gta/ (layer 2) may not import src/routes/ (layer 3)");
+    expect(messages[1]).toContain("src/gta/ and src/hub/ share layer 2 and stay independent");
+    expect(messages[2]).toContain("may not import src/routes/");
+  });
+
+  it("lets folders in one layer import each other when the declaration says so", () => {
+    expect(messagesOf("gta/client.ts", 'import { b } from "../hub/b.js";\nexport const all = [b];\n', [], "free")).toEqual([]);
+  });
+
+  it("reports a folder that is in no layer", () => {
+    expect(messagesOf("extras/thing.ts", "export const x = 1;\n")).toEqual([expect.stringContaining("src/extras/ is in no layer")]);
+  });
+
+  it("lets the baseline allow a listed import, and reports an entry the file no longer needs", () => {
+    const baseline = [{ file: "gta/client.ts", imports: "routes", reason: "known debt" }];
+    expect(messagesOf("gta/client.ts", 'import { a } from "../routes/a.js";\nexport const all = [a];\n', baseline)).toEqual([]);
+    expect(messagesOf("gta/client.ts", "export const x = 1;\n", baseline)).toEqual([
+      expect.stringContaining("allows gta/client.ts to import src/routes/, but it no longer does"),
+    ]);
+  });
+
+  it("fails on a baseline entry whose file is gone", () => {
+    const root = temporaryDirectory("layer-order");
+    fs.mkdirSync(path.join(root, "src", "gta"), { recursive: true });
+    fs.writeFileSync(path.join(root, "src", "gta", "client.ts"), "export {};\n");
+    const options = { sourceRoot: "src", layers, baseline: [{ file: "gta/client.ts", imports: "routes", reason: "r" }] };
+    expect(() => {
+      ruleModule.assertBaselineFilesExist(root, options);
+    }).not.toThrow();
+    const gone = { ...options, baseline: [{ file: "gta/removed.ts", imports: "routes", reason: "r" }] };
+    expect(() => {
+      ruleModule.assertBaselineFilesExist(root, gone);
+    }).toThrow("gta/removed.ts");
+  });
+});

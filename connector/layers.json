@@ -1,0 +1,58 @@
+{
+  "description": "The connector's top-level folders under src/, highest layer first. A folder imports only folders in lower layers; folders in one layer stay independent. Checked by ESLint (dmw/layer-order, scripts/eslint-layer-order.mjs).",
+  "sourceRoot": "src",
+  "siblings": "independent",
+  "layers": [
+    ["cli"],
+    ["runtime"],
+    ["approvalPage", "capabilities", "turns"],
+    ["routes"],
+    ["gta", "hub", "pairing"],
+    ["tools"],
+    ["identity", "journal", "mcp", "workspaces"],
+    ["config", "protocol", "secrets"],
+    ["logging", "process", "stateMachine", "storage", "validation"]
+  ],
+  "baseline": [
+    {
+      "file": "gta/connectorGta.ts",
+      "imports": "runtime",
+      "reason": "runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder"
+    },
+    {
+      "file": "gta/gtaSidecar.ts",
+      "imports": "runtime",
+      "reason": "runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder"
+    },
+    {
+      "file": "hub/hubClient.ts",
+      "imports": "runtime",
+      "reason": "runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder"
+    },
+    {
+      "file": "routes/acp/acpAgentConnection.ts",
+      "imports": "runtime",
+      "reason": "runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder"
+    },
+    {
+      "file": "routes/turnRoute.ts",
+      "imports": "turns",
+      "reason": "TurnResultBuilder is a value builder that routes fill; it belongs below routes/"
+    },
+    {
+      "file": "routes/acp/sessionUpdateMapping.ts",
+      "imports": "turns",
+      "reason": "TurnResultBuilder is a value builder that routes fill; it belongs below routes/"
+    },
+    {
+      "file": "routes/acp/acpTurnRoute.ts",
+      "imports": "capabilities",
+      "reason": "an ACP turn records what it observes about the agent in AgentObservations, a capability fact store"
+    },
+    {
+      "file": "tools/consent/toolDetails.ts",
+      "imports": "turns",
+      "reason": "the consent page reads a tool turn's workspace files; the tool-turn specification belongs beside the tool run types"
+    }
+  ]
+}
