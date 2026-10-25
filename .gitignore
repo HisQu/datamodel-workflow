@@ -8,6 +8,9 @@
 .local/
 .scratch/
 
+# Node packages and their caches, wherever a tool installs them (packages also ignore their own)
+node_modules/
+
 # OS / editor
 .DS_Store
 Thumbs.db
