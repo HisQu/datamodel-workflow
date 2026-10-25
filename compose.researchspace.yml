@@ -5,6 +5,7 @@ name: dmw-rs
 services:
   researchspace:
     container_name: dmw-rs-platform
+    # hand-pinned: the DMW fork's private build (dmw/4.1.0 at 0b34eaf2); tools/researchspace-config reads this digest.
     image: ghcr.io/hisqu/rs-dmw-fork@sha256:fddf86a9754805c1f2c886652a1f26998b813d1354891cb3a368ec8ac1ae2210  # dmw/4.1.0 at 0b34eaf2
     mem_limit: 2g
     # No published port: browsers reach ResearchSpace through rs-gateway (M3-7, CP-1).
@@ -30,6 +31,7 @@ services:
   qlever:
     container_name: dmw-rs-qlever
     user: "0:0"
+    # hand-pinned: adfreiburg/qlever:latest as of 2026-10-20, QLever 8317448 (Q-79). The tag has moved on and no other tag names this build, so only the digest does.
     image: adfreiburg/qlever@sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56  # 8317448, as Q-79
     entrypoint: [python3, /opt/dmw/store.py]
     environment:
@@ -43,6 +45,7 @@ services:
   # form save, which becomes a capture at DMW. Reuses the pinned QLever image's python3.
   rs-gateway:
     container_name: dmw-rs-gateway
+    # hand-pinned: adfreiburg/qlever:latest as of 2026-10-20, QLever 8317448 (Q-79). The tag has moved on and no other tag names this build, so only the digest does.
     image: adfreiburg/qlever@sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56  # 8317448, as Q-79
     entrypoint: [python3, /opt/dmw/gateway.py]
     mem_limit: 64m
@@ -64,6 +67,7 @@ services:
   # issuer name (host.docker.internal) must reach it from the browser and from ResearchSpace.
   hydra-db:
     container_name: dmw-rs-hydra-db
+    # tag: postgres:17-alpine
     image: postgres@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24  # 17-alpine
     mem_limit: 256m
     environment: {POSTGRES_USER: hydra, POSTGRES_PASSWORD: fictional-hydra-db, POSTGRES_DB: hydra}
@@ -72,6 +76,7 @@ services:
     healthcheck: {test: [CMD-SHELL, pg_isready -U hydra], interval: 2s, retries: 30}
   hydra-migrate:
     container_name: dmw-rs-hydra-migrate
+    # tag: oryd/hydra:v2.3.0
     image: &hydra oryd/hydra@sha256:b94007e19a1f7f78157e7f4ea340da8a55b5f104a0f1198755c256f38ef32b4b  # v2.3.0
     command: [migrate, sql, up, -e, --yes]
     environment: &hydra-database

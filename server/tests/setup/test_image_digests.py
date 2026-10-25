@@ -36,18 +36,61 @@ def test_local_stages_are_not_registry_images_and_missing_tags_fail_closed() -> 
         module.refresh_file(f"FROM python@{DIGEST}\n", {})
 
 
-def test_all_shipped_images_are_pinned_with_refreshable_tag_comments() -> None:
+def test_hand_pinned_images_and_aliases_are_left_alone() -> None:
+    module = _load("refresh_image_digests")
+    pinned = f"    # hand-pinned: no tag names this build\n    image: team/engine@{DIGEST}\n"
+    alias = "    image: *engine\n"
+
+    assert module.refresh_file(pinned + alias, {}) == pinned + alias
+
+
+def test_a_yaml_anchor_on_an_image_keeps_its_name_when_refreshed() -> None:
+    module = _load("refresh_image_digests")
+    source = "    image: &engine team/engine:2.3\n    image: *engine\n"
+    refreshed = module.refresh_file(source, {"team/engine:2.3": DIGEST})
+
+    assert refreshed == (
+        f"    # tag: team/engine:2.3\n    image: &engine team/engine@{DIGEST}\n    image: *engine\n"
+    )
+    assert module.refresh_file(refreshed, {"team/engine:2.3": DIGEST}) == refreshed
+
+
+def test_every_shipped_image_is_refreshable_or_hand_pinned_with_a_reason() -> None:
     module = _load("refresh_image_digests")
     for name in module.FILES:
         content = (module.ROOT / name).read_text()
         digests: dict[str, str] = {}
+        images = 0
         previous = ""
         for line in content.splitlines():
             match = module.IMAGE_LINE.match(line)
-            if match is not None and "@sha256:" in match["image"]:
-                assert previous.strip().startswith(module.TAG_COMMENT)
-                tag = previous.strip().removeprefix(module.TAG_COMMENT)
-                digests[tag] = match["image"].split("@", 1)[1]
+            is_stage = match is not None and match["prefix"].lstrip().startswith("COPY")
+            if (
+                match is not None
+                and not match["image"].startswith("*")
+                and not (is_stage and ":" not in match["image"] and "/" not in match["image"])
+            ):
+                images += 1
+                note = previous.strip()
+                if "@sha256:" in match["image"] and not note.startswith(module.HAND_PINNED_COMMENT):
+                    assert note.startswith(module.TAG_COMMENT), f"{name}: {line.strip()}"
+                    digests[note.removeprefix(module.TAG_COMMENT)] = match["image"].split("@", 1)[1]
+                elif note.startswith(module.HAND_PINNED_COMMENT):
+                    assert note.removeprefix(module.HAND_PINNED_COMMENT).strip(), name
+                else:
+                    pytest.fail(f"{name}: {line.strip()} is neither pinned nor hand-pinned")
             previous = line
-        assert digests
+        assert images, f"{name}: no image found, so nothing is checked"
         assert module.refresh_file(content, digests) == content
+
+
+def test_the_digest_refresh_covers_every_file_that_pins_an_image() -> None:
+    module = _load("refresh_image_digests")
+    pinning = {
+        path.relative_to(module.ROOT).as_posix()
+        for pattern in ("compose*.y*ml", "*/Dockerfile")
+        for path in module.ROOT.glob(pattern)
+        if "@sha256:" in path.read_text()
+    }
+
+    assert pinning <= set(module.FILES)

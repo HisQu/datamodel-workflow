@@ -1,8 +1,12 @@
-"""Refresh registry manifest digests in compose.yaml and Dockerfiles.
+"""Refresh registry manifest digests in the compose files and Dockerfiles.
 
 Run: python scripts/refresh_image_digests.py [--check]
 Tags live in the preceding `# tag:` comment. Pin the multi-platform manifest, so Docker
 still selects the host platform. Requires Docker Buildx; does not pull image layers.
+
+An image no tag can name (a moved `latest`, a private build, a local build) carries a
+`# hand-pinned: <why>` comment instead. It is never refreshed and the reason stays visible.
+A YAML alias of an image defined above (`image: *name`) needs no pin of its own.
 """
 
 from __future__ import annotations
@@ -15,12 +19,19 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ("compose.yaml", "frontend/Dockerfile", "server/Dockerfile")
+FILES = (
+    "compose.yaml",
+    "compose.exchange.yml",
+    "compose.researchspace.yml",
+    "frontend/Dockerfile",
+    "server/Dockerfile",
+)
 IMAGE_LINE = re.compile(
-    r"^(?P<prefix>\s*(?:FROM\s+|COPY\s+--from=|image:\s*))(?P<image>\S+)(?P<suffix>.*)$"
+    r"^(?P<prefix>\s*(?:FROM\s+|COPY\s+--from=|image:\s*(?:&\S+\s+)?))(?P<image>\S+)(?P<suffix>.*)$"
 )
 DIGEST = re.compile(r"^Digest:\s+(sha256:[0-9a-f]{64})\s*$", re.MULTILINE)
 TAG_COMMENT = "# tag: "
+HAND_PINNED_COMMENT = "# hand-pinned: "
 
 
 def resolve_digest(tag: str) -> str:
@@ -55,6 +66,10 @@ def refresh_file(content: str, digests: dict[str, str]) -> str:
             lines.append(line)
             continue
         previous = lines[-1].strip() if lines else ""
+        # An alias of an image defined above, or an image that is pinned by hand on purpose.
+        if image.startswith("*") or previous.startswith(HAND_PINNED_COMMENT):
+            lines.append(line)
+            continue
         if previous.startswith(TAG_COMMENT):
             tag = previous.removeprefix(TAG_COMMENT)
         elif "@" in image:

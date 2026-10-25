@@ -3,6 +3,7 @@ name: dmw-exchange
 services:
   qlever:
     user: "0:0"
+    # hand-pinned: adfreiburg/qlever:latest as of 2026-10-20, QLever 8317448 (Q-79). The tag has moved on and no other tag names this build, so only the digest does.
     image: adfreiburg/qlever@sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56
     entrypoint: [bash, -euc]
     command:
@@ -17,8 +18,9 @@ services:
     ports: ["127.0.0.1:7019:7001"]
     volumes: [qlever-data:/data]
   nrese:
-    image: dmw-nrese:q79-fcd5122
-    # Build from the upstream checkout: just nrese-build. No assumed registry tag.
+    # `just nrese-up` sets DMW_NRESE_IMAGE from the justfile, the one place that derives the tag from the commit.
+    # hand-pinned: built locally from the OWL-RS commit in the justfile (`just nrese-build`); no registry holds it.
+    image: ${DMW_NRESE_IMAGE:-dmw-nrese:not-built-run-just-nrese-build}
     environment:
       NRESE_REASONING_MODE: owl2-rl
       NRESE_DEFAULT_GRAPH: union
