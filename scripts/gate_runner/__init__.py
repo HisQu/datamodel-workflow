@@ -1,0 +1,1 @@
+"""Snapshot gate implementation."""

@@ -5,7 +5,7 @@ exchange test is skipped, and it must read every value it needs from the files t
 from __future__ import annotations
 
 import argparse
-import importlib.util
+import importlib
 import io
 import os
 import subprocess
@@ -23,15 +23,10 @@ REPOSITORY: Final = Path(__file__).resolve().parents[3]
 SCRIPT: Final = REPOSITORY / "scripts" / "gate.py"
 
 
-@pytest.fixture(scope="module")
-def gate() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("gate", SCRIPT)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules.setdefault("gate", module)
-    spec.loader.exec_module(module)
-    return module
+@pytest.fixture
+def gate(request: pytest.FixtureRequest) -> ModuleType:
+    sys.path.insert(0, str(SCRIPT.parent))
+    return importlib.import_module(f"gate_runner.{request.param}")
 
 
 class FakeArchive:
@@ -54,6 +49,7 @@ class FakeArchive:
 
 # Spec: finding 2 requires marker/node-ID outcomes, independent of skip reason text.
 @pytest.mark.parametrize("outcome", ["skip", "xfail"])
+@pytest.mark.parametrize("gate", ["outcomes"], indirect=True)
 def test_required_outcomes_use_pytest_reports(
     gate: ModuleType, tmp_path: Path, outcome: str
 ) -> None:
@@ -89,11 +85,13 @@ def test_required_outcomes_use_pytest_reports(
     assert "test_required" in rejected[0]
 
 
+@pytest.mark.parametrize("gate", ["outcomes"], indirect=True)
 def test_missing_outcome_report_fails_closed(gate: ModuleType, tmp_path: Path) -> None:
     with pytest.raises(gate.GateError, match="outcome report"):
         gate.forbidden_outcomes(tmp_path / "missing.xml")
 
 
+@pytest.mark.parametrize("gate", ["containers"], indirect=True)
 def test_the_gate_reads_ports_token_and_mongo_digest_from_the_compose_files(
     gate: ModuleType,
 ) -> None:
@@ -106,11 +104,13 @@ def test_the_gate_reads_ports_token_and_mongo_digest_from_the_compose_files(
     assert len(mongo) == len("mongo@sha256:") + 64
 
 
+@pytest.mark.parametrize("gate", ["containers"], indirect=True)
 def test_a_compose_file_without_a_loopback_port_is_refused(gate: ModuleType) -> None:
     with pytest.raises(gate.GateError, match="no loopback port for qlever"):
         gate.published_port("services:\n  qlever:\n    image: x\n", "qlever")
 
 
+@pytest.mark.parametrize("gate", ["snapshot"], indirect=True)
 def test_a_new_snapshot_replaces_the_files_and_keeps_the_installed_packages(
     gate: ModuleType, tmp_path: Path
 ) -> None:
@@ -131,6 +131,7 @@ def test_a_new_snapshot_replaces_the_files_and_keeps_the_installed_packages(
     assert not kept.exists()
 
 
+@pytest.mark.parametrize("gate", ["cli"], indirect=True)
 def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange(
     gate: ModuleType,
 ) -> None:
@@ -157,6 +158,7 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
 
 
 # Spec: finding 1 requires cleanup after readiness failure and preserves both failures.
+@pytest.mark.parametrize("gate", ["containers"], indirect=True)
 def test_readiness_and_cleanup_errors_are_both_reported(
     gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
