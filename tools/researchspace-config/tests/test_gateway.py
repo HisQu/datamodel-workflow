@@ -66,6 +66,7 @@ class State:
     )
     dmw_statuses: list[int] = field(default_factory=lambda: [202])
     dmw_body: bytes = b'{"proposal_id":"fictional-proposal","state":"recorded"}'
+    rs_location: str = "/fictional-login?next=%2Fpage"
 
 
 @contextmanager
@@ -101,7 +102,7 @@ def handlers(state: State) -> tuple[type[BaseHTTPRequestHandler], type[BaseHTTPR
         def do_GET(self) -> None:
             state.rs_requests.append(self.seen())
             self.send_response(302)
-            self.send_header("Location", "/fictional-login?next=%2Fpage")
+            self.send_header("Location", state.rs_location)
             self.send_header("Set-Cookie", "fictional-a=one; HttpOnly")
             self.send_header("Set-Cookie", "fictional-b=two; Path=/")
             self.send_header("Content-Type", "text/plain; charset=utf-8")

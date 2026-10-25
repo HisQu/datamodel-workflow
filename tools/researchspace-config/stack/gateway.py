@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -11,10 +12,11 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import IO
-from urllib.parse import parse_qs, quote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 from uuid import uuid4
 
 USER_PREFIX = "http://www.researchspace.org/resource/user/"
@@ -115,6 +117,16 @@ class GatewayServer(ThreadingHTTPServer):
     def handle_error(self, request: object, client_address: object) -> None:
         # The default traceback can contain request data.
         pass
+
+
+def resource_target(value: str) -> bool:
+    """Only local resource pages may be restored, never another origin or a header."""
+    decoded = unquote(value)
+    return (
+        len(value) <= 2048
+        and decoded.startswith("/resource/")
+        and not any(ord(char) < 32 or char == "\\" or ord(char) == 127 for char in decoded)
+    )
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -279,6 +291,54 @@ class Handler(BaseHTTPRequestHandler):
         with tempfile.SpooledTemporaryFile(max_size=1024 * 1024) as body:
             self.forward_body(body)
 
+    def login_return(self, status: int, headers: list[tuple[str, str]]) -> list[tuple[str, str]]:
+        if self.command != "GET" or status not in {302, 303}:
+            return headers
+        location = next((value for key, value in headers if key.lower() == "location"), "")
+        target = urlsplit(location)
+        incoming = urlsplit(self.path)
+        callback = incoming.path == "/sso/callback"
+        query = parse_qs(incoming.query if callback else target.query)
+        states = query.get("state", [])
+        if len(states) != 1 or not states[0]:
+            return headers
+        name = "dmw_rs_return_" + hashlib.sha256(states[0].encode()).hexdigest()[:32]
+        cookie: SimpleCookie[str] = SimpleCookie()
+        if callback:
+            try:
+                cookie.load("; ".join(self.headers.get_all("Cookie", [])))
+            except CookieError:
+                return headers
+            saved = cookie.get(name)
+            if saved is None:
+                return headers
+            original = unquote(saved.value)
+            # An error callback must retain the upstream result. The OIDC client
+            # validates state/code and establishes the session before redirecting.
+            if (
+                "code" in query
+                and "error" not in query
+                and (target.path == "/" or target.path.startswith("/resource/"))
+                and resource_target(original)
+            ):
+                headers = [
+                    (key, original if key.lower() == "location" else value)
+                    for key, value in headers
+                ]
+            cookie = SimpleCookie()
+            cookie[name] = ""
+            cookie[name]["max-age"] = 0
+        elif target.path == "/oauth2/auth" and resource_target(self.path):
+            cookie[name] = quote(self.path, safe="")
+            cookie[name]["max-age"] = 600
+        else:
+            return headers
+        cookie[name]["path"] = "/sso/callback"
+        cookie[name]["httponly"] = True
+        cookie[name]["samesite"] = "Lax"
+        headers.append(("Set-Cookie", cookie[name].OutputString()))
+        return headers
+
     def forward_body(self, body: IO[bytes]) -> None:
         try:
             length = self.read_body(body)
@@ -294,9 +354,10 @@ class Handler(BaseHTTPRequestHandler):
         if length or "Content-Length" in self.headers or "Transfer-Encoding" in self.headers:
             headers.append(("Content-Length", str(length)))
         try:
-            self.reply(
-                *request(self.server.config.upstream, self.command, self.path, headers, body)
+            status, response_headers, response_body = request(
+                self.server.config.upstream, self.command, self.path, headers, body
             )
+            self.reply(status, self.login_return(status, response_headers), response_body)
         except (OSError, HTTPException):
             self.problem(503, "ResearchSpace is unavailable")
 
