@@ -217,11 +217,21 @@ downloaded again: both original SHA-256 digests remain unchanged.
 | M3-9-C12 | Backlink opens `/id` JSON. `frontend/src/features/knowledgeData/`, `server/src/dmw/api/routes/data/identifiers.py` | Resolve browser navigation to the contextual HTML item/data view. |
 | M3-9-C13 | Resource search UI did not surface Abeken, while QLever keyword API found it. `tools/researchspace-config/` | Provide an obvious Finder entry point and search the configured model label paths, including mention surface forms. |
 | M3-9-C14 | Version form initially selects both accepted lineage revisions. `frontend/src/features/knowledgeData/datasets/NewVersionForm.tsx` | Default to one current accepted head per lineage and explain replacement. |
-| M3-9-C15 | Ordinary pages show superseded dates. `tools/researchspace-config/` | Offer an explicit publication context and query only its listed graphs. |
+| M3-9-C15 | Ordinary pages show superseded dates. `tools/researchspace-config/` | Resolved by Q-137 (a), built in `3a1508a5`: generated pages, form reads, label paths and Finder use only the configured release's `dcterms:hasPart` graphs; saves keep their publication target and older releases remain readable by generating for them. |
 | M3-9-C16 | Seeded converter/tool approval says “nobody reviewed it”; consent starts as a failed step. `server/src/dmw/seeding/`, `connector/src/tools/` | Preserve reviewed-tool provenance and offer local consent preflight before queuing execution. |
 | M3-9-C17 | The lane reported an expired Claude ACP login. Local agent setup / `connector/src/routes/acp/` | Codex was used for both real model turns. Re-checked the same evening: the connector's dedicated Claude profile is signed in, and a live Claude Code turn completed; nothing to renew. |
 
-These are findings and proposals, not implemented fixes. The companion/hosting
+**As built, 2026-10-25 (C15/G1).** The generator also shows a short provenance line
+(who, which Thread result, when) on individual pages beside "Open in DMW", using only
+release-listed PROV-O graphs. The exporter already lists each result's provenance graph;
+the generated manifest reports omitted membership. All 220 package tests pass, including
+current versus older release reads, ontology labels, Finder, form reads and save targets,
+and listed versus unlisted provenance. The rehearsal stack was left untouched; verify
+rendering and the QLever text match after merge. Inputs must list their model and shapes
+graphs in the release; the round-trip helper's appended, unlisted shapes remain G2's
+handoff to lane X.
+
+Unresolved rows are findings and proposals. The companion/hosting
 authorization defaults remain built provisionally, awaiting acceptance under the
 project's ADR rules.
 

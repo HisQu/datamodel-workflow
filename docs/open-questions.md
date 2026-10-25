@@ -1606,7 +1606,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) generated pages read values only from the graphs of the current publication's release (`dcterms:hasPart`); (b) the exporter removes superseded members, with reference counting across datasets; (c) keep the union and mark superseded values.
 - **Input:** (a) changes only the generator and keeps every release intact. (b) decides what a target holds and touches K-7.
 - **Proposal:** (a).
-- **Status:** open
+- **Status:** decided 2026-10-25: (a), built in `3a1508a5`.
+- **As built:** generated pages, form reads and suggestions, label paths and Finder use only the named graphs listed by the configured release's `dcterms:hasPart`. Generating for an older release keeps it readable; DMW and the target retain history. Form saves keep their publication target. Individual pages show who, which Thread result and when from release-listed PROV-O graphs. The exporter already lists each result's provenance graph; omitted membership is reported in the generated manifest rather than changing the exporter. M3-9-G1/C15 are resolved; live rendering remains for the rehearsal after merge.
 
 ### Q-138 · Review provenance of seeded items
 
