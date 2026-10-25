@@ -25,6 +25,8 @@ from dmw.kernel.json_forms import readable_json_bytes
 
 ROOT: Final = Path(__file__).resolve().parent.parent
 RULES_FILE: Final = Path(__file__).with_name("json_layout.toml")
+# `just gate` checks a `git archive` snapshot, no Git work tree; it lists HEAD's files here.
+GATE_TRACKED_FILES: Final = ".gate-tracked-files"
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,13 +47,17 @@ def exclusions(rules_file: Path) -> tuple[Exclusion, ...]:
 
 
 def tracked_json_files(root: Path) -> list[str]:
-    listed = subprocess.run(
-        ["git", "ls-files", "-z", "--", "*.json"],  # noqa: S607 - git on PATH
-        cwd=root,
-        capture_output=True,
-        check=True,
-    ).stdout.decode()
-    return sorted(name for name in listed.split("\0") if name)
+    gate_list = root / GATE_TRACKED_FILES
+    if gate_list.is_file():
+        listed = gate_list.read_bytes().decode()
+    else:
+        listed = subprocess.run(
+            ["git", "ls-files", "-z", "--", "*.json"],  # noqa: S607 - git on PATH
+            cwd=root,
+            capture_output=True,
+            check=True,
+        ).stdout.decode()
+    return sorted(name for name in listed.split("\0") if name.endswith(".json"))
 
 
 def layout_problem(content: bytes) -> str | None:

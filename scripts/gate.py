@@ -1,9 +1,10 @@
-"""The gate before a push: `just check` on a clean snapshot of HEAD, and every database and
-exchange test with none skipped.
+"""The gate before a push: `just check` on a clean snapshot of HEAD, with every database and
+exchange test run once and none skipped.
 
   1. `git archive HEAD` into `.local/gate/` (git-ignored). Installed packages are kept between
      runs (server and tool `.venv`, `node_modules`), so a run after the first reinstalls nothing.
-  2. `just check` in the snapshot.
+  2. `just check-except-server-tests` in the snapshot: `just check` without the server tests,
+     which step 4 runs.
   3. A disposable MongoDB at the digest `compose.yaml` pins, and the QLever and NRESE stack of
      `compose.exchange.yml` under its own project name. Everything is labelled `dmw.owner=gate`,
      bounded in memory and removed at the end, also after a failure.
@@ -15,7 +16,8 @@ NRESE is a local image: build it once with `just nrese-build`.
   python scripts/gate.py [--dry-run] [--only-mongo] [--tests PATH ...] [--clean]
 
 `--tests` (paths below `server/`) runs just those tests against the databases, without
-`just check`. `--dry-run` prints the plan and starts nothing. Standard library only.
+`just check-except-server-tests`. `--dry-run` prints the plan and starts nothing. Standard
+library only.
 """
 
 from __future__ import annotations
@@ -40,8 +42,11 @@ from typing import Final
 ROOT: Final = Path(__file__).resolve().parent.parent
 SNAPSHOT_FOLDER: Final = Path(".local") / "gate"
 KEPT_FOLDER: Final = Path(".local") / "gate-kept"
+TRACKED_FILES: Final = ".gate-tracked-files"
 OWNER_LABEL: Final = "dmw.owner=gate"
 MONGO_CONTAINER: Final = "dmw-gate-mongo"
+# `just check` without the server tests: the gate runs those once, against the databases.
+CHECK_RECIPE: Final = "check-except-server-tests"
 EXCHANGE_PROJECT: Final = "dmw-gate-exchange"
 MEMORY_LIMIT: Final = "2g"
 CPU_LIMIT: Final = "2"
@@ -254,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="print the plan, start nothing")
     parser.add_argument("--only-mongo", action="store_true", help="leave out the exchange stack")
     parser.add_argument(
-        "--tests", nargs="+", metavar="PATH", help="server test paths; no just check"
+        "--tests", nargs="+", metavar="PATH", help="server test paths; no other check"
     )
     parser.add_argument("--clean", action="store_true", help="delete the snapshot afterwards")
     arguments = parser.parse_args(argv)
@@ -299,11 +304,15 @@ def gate(arguments: argparse.Namespace) -> int:
     )  # noqa: S603
     refresh_snapshot(snapshot, ROOT / KEPT_FOLDER, archive)
     (snapshot / ".gate-head").write_text(head, encoding="utf-8")
+    # The snapshot is no git work tree: checks that list tracked files read this list instead.
+    listing = [git, "ls-tree", "-r", "-z", "--name-only", "HEAD"]
+    tracked = subprocess.run(listing, cwd=ROOT, capture_output=True, check=True).stdout  # noqa: S603
+    (snapshot / TRACKED_FILES).write_bytes(tracked)
     try:
         run([tool("uv"), "sync", "--directory", "server", "--locked"], snapshot)
         if not arguments.tests:
             install_node_packages(snapshot)
-            run([tool("just"), "check"], snapshot)
+            run([tool("just"), CHECK_RECIPE], snapshot)
         output = test_against_databases(
             arguments, snapshot, pytest, exchange, mongo_image, nrese_image
         )
@@ -329,7 +338,7 @@ def plan(  # noqa: PLR0913
 ) -> list[str]:
     steps = [f"snapshot of HEAD {head} in {SNAPSHOT_FOLDER.as_posix()} (installed packages kept)"]
     if not arguments.tests:
-        steps.append("just check")
+        steps.append(f"just {CHECK_RECIPE}")
     steps.append(
         f"disposable MongoDB {mongo_image} as {MONGO_CONTAINER} "
         f"({OWNER_LABEL}, {MEMORY_LIMIT}, {CPU_LIMIT} cpus)"
