@@ -7,14 +7,9 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
-    CorpusImportRecord,
-    CorpusImportRequest,
-    CreateItem,
-    ImportMode,
-    OntologyModuleContent,
-    OntologyTermKind,
-)
+from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
+from dmw.content.public.process import OntologyTermKind
+from dmw.content.public.project import CreateItem, OntologyModuleContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath

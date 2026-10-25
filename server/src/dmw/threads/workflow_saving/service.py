@@ -7,7 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content import ChangeSetOrigin, CreateItem
+from dmw.content.public.project import CreateItem
+from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
@@ -23,7 +24,8 @@ from dmw.threads.workflow_saving.planning import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import ChangeSetView, ItemEdit, StepDefinition
+    from dmw.content.public.process import StepDefinition
+    from dmw.content.public.project import ChangeSetView, ItemEdit
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.workflow_saving.planning import PickedEntry, WorkflowPick

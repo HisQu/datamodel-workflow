@@ -9,7 +9,10 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from pydantic import ValidationError
 
-from dmw.content import (
+from dmw.content.corpus.import_input import ImportLimits, parse_json_lines
+from dmw.content.corpus.input_segments import input_segment_trees
+from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
+from dmw.content.public.corpus import (
     CorpusImportRecord,
     CorpusImportRequest,
     ImportMode,
@@ -18,9 +21,6 @@ from dmw.content import (
     SegmentSource,
     SplitRule,
 )
-from dmw.content.corpus.import_input import ImportLimits, parse_json_lines
-from dmw.content.corpus.input_segments import input_segment_trees
-from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import SegmentPath, SegmentRef
@@ -29,7 +29,10 @@ from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTAT
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content import ContentModule, CorpusImportResult, CorpusOverview, Segment
+    from dmw.content import ContentModule
+    from dmw.content.public.corpus import Segment
+    from dmw.content.public.services import CorpusOverview
+    from dmw.content.public.versioning import CorpusImportResult
     from dmw.kernel.ids import CollectionId
 
 ACTOR = UserId.generate()

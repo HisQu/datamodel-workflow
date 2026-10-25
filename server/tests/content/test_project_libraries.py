@@ -8,17 +8,10 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
-    ArtifactContent,
-    CreateItem,
-    ProjectItemKind,
-    ReplaceItem,
-    RoleItemSelector,
-    SkillContent,
-    StepContent,
-)
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind
 from dmw.content.process.tools import ToolContent, parse_tool
+from dmw.content.public.process import ArtifactContent, RoleItemSelector, SkillContent, StepContent
+from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -40,8 +33,9 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import ChangeSetView, ContentModule
+    from dmw.content import ContentModule
     from dmw.content.project.edit_operations import ItemEdit
+    from dmw.content.public.project import ChangeSetView
 
 AUTHOR: Final = UserId.generate()
 ROLE: Final = "label_list"

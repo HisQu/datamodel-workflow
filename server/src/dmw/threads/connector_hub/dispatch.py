@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 
 from pydantic import ValidationError
 
-from dmw.content import UPLOADED_VALUE_KINDS, ToolRuntime
+from dmw.content.public.process import UPLOADED_VALUE_KINDS, ToolRuntime
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -61,7 +61,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from datetime import datetime
 
-    from dmw.content import ItemReview, ValueKind
+    from dmw.content.public.process import ValueKind
+    from dmw.content.public.services import ItemReview
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId, ThreadId, TurnId
     from dmw.threads.connector_hub.connection import ConnectorConnection

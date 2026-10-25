@@ -528,7 +528,10 @@ exposed over HTTP.
 
 ## Provided interface
 
-Exported from `dmw.content` only; build with
+Exported from `dmw.content` and its public sub-modules only (Q-132): the root builds the
+module, and `dmw.content.public.services`, `.process`, `.corpus`, `.project`, `.reviews`,
+`.versioning` and `.git_host` export the rest (contract `content-internals-private`).
+Build with
 `build_content_module(settings, connection, check_engine)`. Calls are async; Git work
 runs in a worker thread. "Not found" is always `resource_not_found` with
 `details.resource_kind` (`corpus`, `collection`, `project_content`, `collection_version`,

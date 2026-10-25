@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import CatalogueCompactionMethod
+from dmw.content.public.process import CatalogueCompactionMethod
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.turn_entries import CompactionReport
 
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import CompactionMethod
+    from dmw.content.public.process import CompactionMethod
 
 NO_COMPACTION: Final = "none"
 FIT_TO_BUDGET: Final = "fit_to_budget"

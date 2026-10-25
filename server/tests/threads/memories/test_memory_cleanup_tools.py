@@ -28,7 +28,7 @@ from tests.threads.memories.test_memories import _draft, _passage, _save, _threa
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content import BuiltinToolRef
+    from dmw.content.public.process import BuiltinToolRef
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import CleanupTool
     from tests.threads.support import World

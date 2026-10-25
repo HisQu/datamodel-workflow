@@ -9,7 +9,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import (
+from dmw.content import build_content_module
+from dmw.content.persistence.mongo import MongoContentRecords
+from dmw.content.public.corpus import CorpusImportRequest, ImportMode
+from dmw.content.public.versioning import (
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
@@ -17,11 +20,7 @@ from dmw.content import (
     ChangeSetState,
     CollectionKind,
     CollectionRecord,
-    CorpusImportRequest,
-    ImportMode,
-    build_content_module,
 )
-from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.data import build_check_engine
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId

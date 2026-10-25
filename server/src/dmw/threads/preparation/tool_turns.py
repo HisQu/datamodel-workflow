@@ -23,18 +23,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content import (
+from dmw.content.public.process import (
     BuiltinToolRef,
     CorpusProposalTarget,
     InputSource,
     ModelLocation,
     ModelUse,
-    ProjectItemKind,
     ProposeOutput,
     SelectorSource,
     ToolStepDefinition,
     ValueKind,
 )
+from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.threads.domain.tool_turn_entries import (
@@ -62,7 +62,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import ContentModule, ToolInterface, ToolStepLimits
+    from dmw.content import ContentModule
+    from dmw.content.public.process import ToolInterface, ToolStepLimits
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline

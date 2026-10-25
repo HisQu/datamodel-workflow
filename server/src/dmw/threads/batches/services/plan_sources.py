@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
-from dmw.content import ArtifactContent, BatchPlanContent, ValueKind
+from dmw.content.public.process import ArtifactContent, BatchPlanContent, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentPath, SegmentRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload

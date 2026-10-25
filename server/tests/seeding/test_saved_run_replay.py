@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import PromptContent
+from dmw.content.public.process import PromptContent
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.saved_run_seeding import _replay
 from dmw.seeding.saved_runs import recorded_change_set, recorded_heads

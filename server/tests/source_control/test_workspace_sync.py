@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.api.workspace_notifier import WorkspaceNotifier
-from dmw.content import device_branch
+from dmw.content.public.git_host import device_branch
 from dmw.kernel.ids import ConnectorId, UserId
 from tests.source_control.live_git import (
     commit_file,

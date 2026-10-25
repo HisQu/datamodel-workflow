@@ -10,38 +10,36 @@ from typing import TYPE_CHECKING, Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.content import (
+from dmw.content.public.process import (
     ArtifactContent,
     CapabilityOverridesContent,
+    LabelListContent,
+    PromptContent,
+    SkillContent,
+    StepContent,
+    ToolContent,
+    WorkflowContent,
+)
+from dmw.content.public.project import (
     CompetencyQuestionContent,
     CompetencyQuestionVersion,
     CreateItem,
     FewShotExampleContent,
     FewShotExampleVersion,
     ItemContent,
-    LabelListContent,
     PatchRdfItem,
     ProcessItemVersion,
     ProjectItemKind,
-    PromptContent,
     RemoveItem,
     ReplaceItem,
-    SkillContent,
-    StepContent,
-    ToolContent,
-    WorkflowContent,
 )
 from dmw.kernel.checks import InferenceMode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
-    from dmw.content import (
-        CollectionRecord,
-        ItemEdit,
-        ProjectItemListing,
-        ProjectItemVersion,
-    )
+    from dmw.content.public.project import ItemEdit, ProjectItemListing, ProjectItemVersion
+    from dmw.content.public.versioning import CollectionRecord
     from dmw.kernel.refs import CollectionVersionRef
 
 

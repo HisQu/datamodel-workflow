@@ -25,13 +25,10 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
-from dmw.content import (
-    CORPUS_CURATION_KIND,
-    ContentModule,
-    ItemEdit,
-    ItemLocation,
-    pinned_projects,
-)
+from dmw.content import ContentModule
+from dmw.content.public.corpus import CORPUS_CURATION_KIND
+from dmw.content.public.project import ItemEdit, ItemLocation
+from dmw.content.public.services import pinned_projects
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 

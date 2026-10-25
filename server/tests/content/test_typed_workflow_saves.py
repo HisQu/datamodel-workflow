@@ -8,18 +8,14 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
-    CreateItem,
-    OntologyModuleContent,
-    ReplaceItem,
-    StepContent,
-    WorkflowContent,
-)
+from dmw.content.public.process import StepContent, WorkflowContent
+from dmw.content.public.project import CreateItem, OntologyModuleContent, ReplaceItem
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 
 if TYPE_CHECKING:
-    from dmw.content import ChangeSetView, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView
 
 pytestmark = pytest.mark.asyncio
 

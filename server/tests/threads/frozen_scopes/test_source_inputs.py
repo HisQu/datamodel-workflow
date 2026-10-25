@@ -8,14 +8,9 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-from dmw.content import (
-    CorpusImportRecord,
-    CorpusImportRequest,
-    FewShotExampleContent,
-    ImportMode,
-    OntologyModuleContent,
-    SourceScopeSelector,
-)
+from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
+from dmw.content.public.process import SourceScopeSelector
+from dmw.content.public.project import FewShotExampleContent, OntologyModuleContent
 from dmw.content.versioning.pygit2_store import Pygit2VersionStore
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId

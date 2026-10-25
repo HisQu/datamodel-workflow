@@ -7,7 +7,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from dmw.content import AcknowledgementRequest, ChangeSetState, ReviewDecisionKind
+from dmw.content.public.reviews import AcknowledgementRequest, ReviewDecisionKind
+from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.change_sets import ChangeSetService
 from tests.content.test_reviews import MODEL_CURATOR, _renaming_change_set
 

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import (
+from dmw.content.public.process import (
     AgentStepDefinition,
     CompactionMethod,
     EqualsRequirement,
@@ -35,8 +35,8 @@ from dmw.content import (
     ValueKind,
     WorkflowContent,
     WorkflowRole,
-    fitted_name,
 )
+from dmw.content.public.project import fitted_name
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import (
     HumanInputPayload,
@@ -53,7 +53,7 @@ from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
-    from dmw.content import StepDefinition
+    from dmw.content.public.process import StepDefinition
     from dmw.threads.domain.entries import ThreadEntry
 
 KEY_PATTERN: Final = re.compile(r"^[a-z][a-z0-9_]{0,62}$")

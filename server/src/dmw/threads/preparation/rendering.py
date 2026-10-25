@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import (
+from dmw.content.public.process import (
     ExampleInclusion,
     ItemValue,
     OntologyTermFilter,
@@ -34,15 +34,9 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import (
-        CompetencyQuestionContent,
-        CorpusDocument,
-        LabelListContent,
-        LabelListSelector,
-        OntologyTerm,
-        Segment,
-        SubjectTextSelector,
-    )
+    from dmw.content.public.corpus import CorpusDocument, Segment
+    from dmw.content.public.process import LabelListContent, LabelListSelector, SubjectTextSelector
+    from dmw.content.public.project import CompetencyQuestionContent, OntologyTerm
     from dmw.threads.domain.turn_entries import StructuredOutput
 
 QUESTIONS_KEPT_AT_LAST_LEVEL: Final = 20

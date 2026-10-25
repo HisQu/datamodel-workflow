@@ -8,11 +8,12 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import CreateItem, ItemLocation, ProjectItemKind, ReviewDecisionKind
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.definition_values import FloatingItemSelector
 from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.tools import parse_tool
+from dmw.content.public.project import CreateItem, ItemLocation, ProjectItemKind
+from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.content.reviews.rules import requires_second_reviewer
 from dmw.kernel.config import SecondReviewerPolicy
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -20,7 +21,8 @@ from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.content.test_process_item_formats import TOOL_FILE
 
 if TYPE_CHECKING:
-    from dmw.content import ChangeSetView, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView
     from dmw.kernel.config import DmwSettings
 
 AUTHOR: Final = UserId.generate()

@@ -17,7 +17,7 @@ from dmw.api.mcp.tools.dmw_vocabularies import (
     SearchDmwVocabulary,
     SearchDmwVocabularyInput,
 )
-from dmw.content import ReferenceTermKind
+from dmw.content.public.reviews import ReferenceTermKind
 from dmw.kernel.ids import TurnId
 
 if TYPE_CHECKING:

@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import CreateItem, PromptContent
+from dmw.content.public.process import PromptContent
+from dmw.content.public.project import CreateItem
 from dmw.kernel.ids import ProjectId, UserId
 
 if TYPE_CHECKING:

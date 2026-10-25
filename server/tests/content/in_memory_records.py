@@ -9,20 +9,17 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from dmw.content import CollectionKind
 from dmw.content.impact.model import ImpactAcknowledgementRecord, ImpactRecord
+from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
-    from dmw.content import (
+    from dmw.content.public.project import CheckRun
+    from dmw.content.public.reviews import (
         CandidateId,
-        ChangeSetRecord,
-        ChangeSetState,
-        CheckRun,
-        CollectionRecord,
         Comment,
         ConflictCheckRun,
         DiscussionSubject,
@@ -35,6 +32,7 @@ if TYPE_CHECKING:
         ReviewRequestId,
         TermCandidate,
     )
+    from dmw.content.public.versioning import ChangeSetRecord, ChangeSetState, CollectionRecord
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 

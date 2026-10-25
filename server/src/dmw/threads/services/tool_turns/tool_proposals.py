@@ -25,27 +25,31 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import TypeAdapter, ValidationError
 
-from dmw.content import (
-    ANNOTATION_SET_SCHEMA,
-    ITEM_NAME_MAXIMUM_LENGTH,
-    ArtifactContent,
-    ArtifactMediaType,
-    ChangeSetOrigin,
+from dmw.content.public.corpus import (
     CorpusImportProvenance,
     CorpusImportRequest,
+    ImportedSourceFile,
+    SourceVersionChange,
+)
+from dmw.content.public.process import (
+    ANNOTATION_SET_SCHEMA,
+    ArtifactContent,
+    ArtifactMediaType,
     CorpusImportValue,
     CorpusProposalTarget,
-    CreateItem,
     FloatingItemSelector,
-    ImportedSourceFile,
-    ItemContent,
     ItemValue,
+    ValueKind,
+)
+from dmw.content.public.project import (
+    ITEM_NAME_MAXIMUM_LENGTH,
+    CreateItem,
+    ItemContent,
     ProjectItemKind,
     ReplaceItem,
-    SourceVersionChange,
-    ValueKind,
     fitted_name,
 )
+from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.turn_entries import ChangeSetResult
@@ -55,7 +59,9 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import ContentModule, ItemEdit, ProposalTarget, ProposeOutput
+    from dmw.content import ContentModule
+    from dmw.content.public.process import ProposalTarget, ProposeOutput
+    from dmw.content.public.project import ItemEdit
     from dmw.kernel.ids import CollectionId, ItemId, ProjectId, TurnId, UserId
     from dmw.kernel.refs import ThreadEntryRef
     from dmw.threads.domain.tool_turn_entries import (

@@ -11,23 +11,12 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field, Json
 
-from dmw.content import (
-    CorpusImportRecord,
-    ImportMode,
-    SegmentationConfiguration,
-)
+from dmw.content.public.corpus import CorpusImportRecord, ImportMode, SegmentationConfiguration
 
 if TYPE_CHECKING:
-    from dmw.content import (
-        CollectionVersion,
-        CorpusImportResult,
-        CorpusOverview,
-        DocumentListing,
-        DocumentVersion,
-        LatestDocumentVersion,
-        Segment,
-        SegmentVersion,
-    )
+    from dmw.content.public.corpus import DocumentListing, DocumentVersion, Segment, SegmentVersion
+    from dmw.content.public.services import CorpusOverview, LatestDocumentVersion
+    from dmw.content.public.versioning import CollectionVersion, CorpusImportResult
     from dmw.kernel.refs import SegmentStep
 
 

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal
 
 from pydantic import Field, JsonValue, StringConstraints
 
-from dmw.content import AnnotationDestination, ValueKind
+from dmw.content.public.process import AnnotationDestination, ValueKind
 from dmw.threads.domain.capability_basis import TurnCapabilityBasis
 from dmw.threads.domain.values import (
     CollectionVersionRefText,

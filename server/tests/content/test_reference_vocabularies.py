@@ -15,12 +15,14 @@ from dmw.api.mcp.tools.reference_vocabularies import (
     SearchReferenceInput,
     SearchReferenceVocabularies,
 )
-from dmw.content import ArtifactContent, CreateItem, ProjectItemKind, ReferenceSearch
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind
 from dmw.content.process.reference_vocabularies import (
     REFERENCE_VOCABULARIES_ROLE,
     REFERENCE_VOCABULARIES_SCHEMA,
 )
+from dmw.content.public.process import ArtifactContent
+from dmw.content.public.project import CreateItem, ProjectItemKind
+from dmw.content.public.reviews import ReferenceSearch
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.term_alignment.vocabulary_index import ReferenceTermKind, vocabulary_index
 from dmw.content.term_alignment.vocabulary_search import (
@@ -36,7 +38,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.api.mcp.tool_framework import ToolContext
-    from dmw.content import ChangeSetView, ContentModule, ItemEdit
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView, ItemEdit
     from dmw.content.term_alignment.vocabulary_index import VocabularyIndex
     from dmw.kernel.refs import CollectionVersionRef
 

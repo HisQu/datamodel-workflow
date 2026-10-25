@@ -8,17 +8,15 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
+from dmw.content.public.project import CreateItem, OntologyModuleContent, ReplaceItem
+from dmw.content.public.reviews import (
     PRESENCE_LIFETIME,
     BulkRefusal,
     CandidateScores,
     CandidateSource,
     CandidateSourceKind,
     CandidateState,
-    CreateItem,
     MarkVerdict,
-    OntologyModuleContent,
-    ReplaceItem,
     ReviewDecisionKind,
     ReviewRequestState,
 )
@@ -30,7 +28,8 @@ from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import ChangeSetView, ContentModule, ItemLocation
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView, ItemLocation
 
 ADA: Final = UserId.generate()
 """A curator."""

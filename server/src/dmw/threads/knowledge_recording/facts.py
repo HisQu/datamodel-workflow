@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from dmw.content import AnnotationDestination
+from dmw.content.public.process import AnnotationDestination
 from dmw.data import (
     AgentGeneration,
     ExtractionFacts,
@@ -42,7 +42,7 @@ from dmw.threads.protocol.turns import TurnOutcome
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import LabelListContent
+    from dmw.content.public.process import LabelListContent
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.services.thread_reads.reads import TurnProvenance
 

@@ -37,7 +37,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import ContentModule, SourceScopeSelector
+    from dmw.content import ContentModule
+    from dmw.content.public.process import SourceScopeSelector
     from dmw.kernel.ids import ConnectorId, TurnId
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.persistence.storage import ThreadsStorage

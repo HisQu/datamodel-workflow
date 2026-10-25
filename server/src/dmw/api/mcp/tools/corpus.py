@@ -13,7 +13,7 @@ from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, Versi
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
-    from dmw.content import DocumentVersion, Segment
+    from dmw.content.public.corpus import DocumentVersion, Segment
     from dmw.kernel.refs import SegmentStep
 
 DOCUMENT_PAGE: Final = 200

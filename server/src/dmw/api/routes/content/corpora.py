@@ -28,7 +28,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.content import CorpusImportRequest
+from dmw.content.public.corpus import CorpusImportRequest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId

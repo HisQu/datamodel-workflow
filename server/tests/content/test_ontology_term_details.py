@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
+from dmw.content.public.process import OntologyTermKind
+from dmw.content.public.project import (
     CompetencyQuestionContent,
     CreateItem,
     OntologyModuleContent,
-    OntologyTermKind,
     ProjectItemKind,
     RestrictionAxiom,
     RestrictionConstraint,
@@ -31,7 +31,8 @@ from tests.fictional_ontologies import (
 )
 
 if TYPE_CHECKING:
-    from dmw.content import ContentModule, OntologyModuleSummary
+    from dmw.content import ContentModule
+    from dmw.content.public.services import OntologyModuleSummary
 
 ACTOR: Final = UserId.generate()
 EX: Final = FICTIONAL_NAMESPACE

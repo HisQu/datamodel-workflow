@@ -8,14 +8,9 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
-    ArtifactContent,
-    CreateItem,
-    ItemReadKind,
-    ProjectItemKind,
-    ReplaceItem,
-    SkillContent,
-)
+from dmw.content.public.process import ArtifactContent, SkillContent
+from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
+from dmw.content.public.services import ItemReadKind
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import (
@@ -25,7 +20,8 @@ from tests.content.fictional_definitions import (
 )
 
 if TYPE_CHECKING:
-    from dmw.content import ChangeSetView, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView
 
 AUTHOR: Final = UserId.generate()
 GLOSSARY: Final = ArtifactContent.model_validate(

@@ -7,10 +7,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import ConflictLevel, CreateItem, FindingKind, ProjectItemKind, PromptContent
 from dmw.content.conflicts.duplicates import possible_duplicates
 from dmw.content.process.discovery.ranking import DiscoverableItem
 from dmw.content.process.tools import parse_tool
+from dmw.content.public.process import PromptContent
+from dmw.content.public.project import CreateItem, ProjectItemKind
+from dmw.content.public.reviews import ConflictLevel, FindingKind
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from tests.content.test_process_item_formats import TOOL_FILE

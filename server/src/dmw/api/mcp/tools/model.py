@@ -9,13 +9,14 @@ from pydantic import Field
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
-from dmw.content import CompetencyQuestionVersion, OntologyTermKind, ProjectItemKind
+from dmw.content.public.process import OntologyTermKind
+from dmw.content.public.project import CompetencyQuestionVersion, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
-    from dmw.content import OntologyTerm
+    from dmw.content.public.project import OntologyTerm
 
 LISTING_PAGE: Final = 200
 

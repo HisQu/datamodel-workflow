@@ -15,7 +15,7 @@ import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import AgentStepDefinition
+from dmw.content.public.process import AgentStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
@@ -53,7 +53,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import CorpusDocument
+    from dmw.content.public.corpus import CorpusDocument
     from dmw.kernel.ids import AgentSessionKey, ThreadId
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.services.dependencies import ServiceContext

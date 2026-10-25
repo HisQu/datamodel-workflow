@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import (
+from dmw.content.public.versioning import (
     ChangeSetEvent,
     ChangeSetState,
     CommitDescription,
@@ -23,7 +23,8 @@ from tests.content.fictional_corpora import FLAT_SEGMENTATION
 from tests.content.support import version_store_provider
 
 if TYPE_CHECKING:
-    from dmw.content import ChangeSetRecord, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.versioning import ChangeSetRecord
     from dmw.kernel.config import ContentSettings
     from dmw.kernel.refs import GitObjectId
 

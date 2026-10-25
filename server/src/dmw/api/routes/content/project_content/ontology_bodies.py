@@ -11,23 +11,17 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.content import (
-    OntologyTermKind,
-    ProjectItemKind,
-    RestrictionAxiom,
-    RestrictionConstraint,
-)
+from dmw.content.public.process import OntologyTermKind
+from dmw.content.public.project import ProjectItemKind, RestrictionAxiom, RestrictionConstraint
 
 if TYPE_CHECKING:
-    from dmw.content import (
+    from dmw.content.public.project import OntologyTerm, TermRestriction, TermStatement
+    from dmw.content.public.reviews import ItemUsage
+    from dmw.content.public.services import (
         BoundVocabularies,
-        ItemUsage,
-        OntologyTerm,
         OntologyTermDetails,
         OntologyTermListing,
-        TermRestriction,
         TermSearchResult,
-        TermStatement,
     )
 
 

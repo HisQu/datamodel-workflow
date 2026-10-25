@@ -9,15 +9,13 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import TypeAdapter
 
-from dmw.content import (
+from dmw.content.public.corpus import (
     CorpusImportRecord,
     CorpusImportRequest,
-    HumanStepDefinition,
     ImportMode,
     SourceScope,
-    StepContent,
-    TextResponse,
 )
+from dmw.content.public.process import HumanStepDefinition, StepContent, TextResponse
 from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.batches import (

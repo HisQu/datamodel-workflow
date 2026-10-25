@@ -20,7 +20,7 @@ from dmw.threads.preparation.turn_policy import reply_requirements
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from dmw.content import CapabilityRequirement
+    from dmw.content.public.process import CapabilityRequirement
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.ids import ConnectorId, ThreadId, UserId
     from dmw.threads.capabilities.matching import RequirementEvaluation

@@ -8,7 +8,7 @@ from collections import OrderedDict
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import (
+from dmw.content.public.process import (
     AgentStepDefinition,
     BuiltinToolRef,
     HumanStepDefinition,
@@ -27,7 +27,8 @@ from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import ContentModule, FlatStep
+    from dmw.content import ContentModule
+    from dmw.content.public.process import FlatStep
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import StepKind
 

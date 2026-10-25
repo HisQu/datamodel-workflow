@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal, final
 
-from dmw.content import PROPOSED_CHANGE_SET_PART, ToolStepDefinition, value_problems
+from dmw.content.public.process import PROPOSED_CHANGE_SET_PART, ToolStepDefinition, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_text

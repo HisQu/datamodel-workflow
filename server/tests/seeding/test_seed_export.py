@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
-from dmw.content import canonical_json_bytes
+from dmw.content.public.versioning import canonical_json_bytes
 from dmw.seeding import (
     DmwApiClient,
     SeedingFailedError,

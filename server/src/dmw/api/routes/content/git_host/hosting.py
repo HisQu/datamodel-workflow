@@ -32,7 +32,8 @@ from dmw.api.routes.content.git_host.hosting_bodies import (
     RepositoryCreationBody,
     WorkspaceBody,
 )
-from dmw.content import CollectionKind, MirrorIn, user_branch
+from dmw.content.public.git_host import MirrorIn, user_branch
+from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 

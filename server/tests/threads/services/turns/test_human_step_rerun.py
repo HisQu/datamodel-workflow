@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import HumanStepDefinition, StepContent, TextResponse
+from dmw.content.public.process import HumanStepDefinition, StepContent, TextResponse
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload, UserAuthor

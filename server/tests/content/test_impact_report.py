@@ -6,9 +6,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import CorpusImportRecord, CorpusImportRequest, FewShotExampleContent, ImportMode
 from dmw.content.domain.change_sets import ChangeSetOrigin
 from dmw.content.domain.project_items import FewShotExampleVersion
+from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
+from dmw.content.public.project import FewShotExampleContent
 from dmw.content.services.impact import Dependent, FewShotDependents
 from dmw.kernel.anchor_impact import AnchorImpact
 from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -19,7 +20,8 @@ from tests.content.test_corpus_segment_changes import NEW_TEXT, OLD_TEXT, PROVEN
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Sequence
 
-    from dmw.content import ContentModule, ImpactDecision
+    from dmw.content import ContentModule
+    from dmw.content.public.reviews import ImpactDecision
 
 pytestmark = pytest.mark.asyncio
 

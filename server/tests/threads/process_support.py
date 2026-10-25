@@ -6,20 +6,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import (
-    CreateItem,
-    ReplaceItem,
-    SkillContent,
-    StepContent,
-    WorkflowContent,
-)
 from dmw.content.process.tools import parse_tool
+from dmw.content.public.process import SkillContent, StepContent, WorkflowContent
+from dmw.content.public.project import CreateItem, ReplaceItem
 from tests.content.test_process_item_formats import TOOL_FILE, embedding_tool_file
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content import ChangeSetView, ItemContent, ItemEdit
+    from dmw.content.public.project import ChangeSetView, ItemContent, ItemEdit
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import CollectionVersionRef
     from tests.threads.support import World

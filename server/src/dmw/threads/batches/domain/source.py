@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from dmw.content import SourceScope
+from dmw.content.public.corpus import SourceScope
 from dmw.kernel.reference_texts import ThreadEntryRefText, VersionRefText
 from dmw.threads.domain.values import ThreadsModel
 

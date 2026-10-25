@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 from typing import Final
 
-from dmw.content import CapabilityOverridesContent
 from dmw.content.process.definition_files import (
     DefinitionLimits,
     parse_definition,
@@ -14,6 +13,7 @@ from dmw.content.process.definition_files import (
 )
 from dmw.content.process.definition_rules import DefinitionContext, definition_problems
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path, item_path
+from dmw.content.public.process import CapabilityOverridesContent
 from dmw.kernel.ids import ItemId
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 

@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import CapabilityRequirement
+    from dmw.content.public.process import CapabilityRequirement
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.domain.capability_basis import TurnCapabilityBasis
     from dmw.threads.domain.path_types import PathView

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import BuiltinToolRef, ValueKind
+from dmw.content.public.process import BuiltinToolRef, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
     CLEANUP_TOOLS,

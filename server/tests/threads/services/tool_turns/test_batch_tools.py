@@ -8,13 +8,11 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-from dmw.content import (
+from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
+from dmw.content.public.process import (
     AboxBatchContent,
     ArtifactContent,
     BatchPlanContent,
-    CorpusImportRecord,
-    CorpusImportRequest,
-    ImportMode,
     ValueKind,
 )
 from dmw.kernel.errors import DmwError

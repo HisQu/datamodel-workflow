@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from dmw.content import FORK_POINT_STEP, OutputPartName, ValueKind
+from dmw.content.public.process import FORK_POINT_STEP, OutputPartName, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.answering import UncoveredMessage

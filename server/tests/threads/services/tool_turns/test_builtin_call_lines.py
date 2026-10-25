@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import ValueKind
+from dmw.content.public.process import ValueKind
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest

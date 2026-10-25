@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, JsonValue, StringConstraints
 
-from dmw.content import ValueKind
+from dmw.content.public.process import ValueKind
 from dmw.threads.domain.turn_entries import RecordedProblem, ToolCallLine
 from dmw.threads.domain.values import (
     CollectionVersionRefText,

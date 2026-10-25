@@ -20,7 +20,8 @@ from dmw.api.routes.content.project_content.project_bodies import (
     ProjectContentBody,
     ProjectItemListingBody,
 )
-from dmw.content import ChangeSetRecord, ProjectItemKind
+from dmw.content.public.project import ProjectItemKind
+from dmw.content.public.versioning import ChangeSetRecord
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import VersionRef

@@ -4,28 +4,28 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.content import (
+from dmw.content.public.corpus import (
     CorpusScope,
     DocumentsScope,
     ExceptScope,
-    FewShotExampleVersion,
     IntersectionScope,
     ItemsScope,
     MetadataScope,
-    OntologyTermKind,
-    ProjectItemKind,
     SegmentRefsScope,
     SegmentsScope,
     TermsScope,
     UnionScope,
 )
+from dmw.content.public.process import OntologyTermKind
+from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from dmw.content import ContentModule, Segment, SourceScope
+    from dmw.content import ContentModule
+    from dmw.content.public.corpus import Segment, SourceScope
     from dmw.kernel.refs import SegmentStep
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.frozen_scopes.manifests import ManifestBuilder

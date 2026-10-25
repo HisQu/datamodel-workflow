@@ -33,7 +33,8 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.content import ProjectItemKind, SegmentationConfiguration, read_item_file
+from dmw.content.public.corpus import SegmentationConfiguration
+from dmw.content.public.project import ProjectItemKind, read_item_file
 from dmw.kernel.errors import DmwError
 from dmw.seeding.change_set_history import (
     ChangeSetHistory,
@@ -47,7 +48,7 @@ from dmw.seeding.saved_runs import SavedRun, read_saved_run, recorded_heads
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.content import ItemFile
+    from dmw.content.public.project import ItemFile
 
 ITEM_DIRECTORY_KINDS: Final = {
     "ontology-modules": ProjectItemKind.ONTOLOGY_MODULE,

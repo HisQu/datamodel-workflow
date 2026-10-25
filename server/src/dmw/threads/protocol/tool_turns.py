@@ -35,7 +35,7 @@ from pydantic import (
     model_validator,
 )
 
-from dmw.content import ValueKind
+from dmw.content.public.process import ValueKind
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.threads.protocol.turns import (
     ProviderContact,

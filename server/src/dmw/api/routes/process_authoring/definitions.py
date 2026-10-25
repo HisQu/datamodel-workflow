@@ -22,7 +22,7 @@ from dmw.api.routes.process_authoring.bodies import (
     StepCatalogueBody,
 )
 from dmw.api.routes.process_authoring.vocabulary_bodies import CapabilityVocabularyBody
-from dmw.content import ProjectItemKind
+from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.ids import ItemId, ProjectId
 
 VALIDATION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {

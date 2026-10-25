@@ -21,7 +21,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts import Action, CompanionAppId, Principal, ProjectResource
-from dmw.content import ChangeSetOrigin, PatchRdfItem, ProjectItemKind
+from dmw.content.public.project import PatchRdfItem, ProjectItemKind
+from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.data import AdmissionState, ItemVersionIri
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Literal, canonical_n_triples

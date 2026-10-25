@@ -11,22 +11,17 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
-from dmw.content import (
-    ChangeSetOrigin,
-    ChangeSetState,
-    CorpusImportRecord,
-    CorpusImportRequest,
-    CreateItem,
-    FewShotExampleContent,
-    FewShotExampleVersion,
+from dmw.content.persistence.mongo import MongoContentRecords
+from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
+from dmw.content.public.project import CreateItem, FewShotExampleContent, FewShotExampleVersion
+from dmw.content.public.reviews import (
     ImpactAcknowledgement,
     ImpactAcknowledgementRecord,
     ImpactDecision,
     ImpactDecisionKind,
     ImpactDecisionRequest,
-    ImportMode,
 )
-from dmw.content.persistence.mongo import MongoContentRecords
+from dmw.content.public.versioning import ChangeSetOrigin, ChangeSetState
 from dmw.content.services.impact import Dependent
 from dmw.kernel.anchor_impact import AnchorImpact
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -45,7 +40,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from dmw.content import ContentModule, CorpusChangeSetView
+    from dmw.content import ContentModule
+    from dmw.content.public.services import CorpusChangeSetView
     from dmw.kernel.refs import VersionRef
     from tests.content.in_memory_records import InMemoryContentRecords
 

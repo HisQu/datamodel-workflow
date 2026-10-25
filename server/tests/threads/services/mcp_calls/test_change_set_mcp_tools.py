@@ -20,14 +20,9 @@ from dmw.api.mcp.tools.change_sets import (
     ResubmitInput,
 )
 from dmw.api.mcp.tools.outputs import ProposeChangeSet, ProposeInput
-from dmw.content import (
-    CreateItem,
-    DiscussionSubject,
-    OntologyModuleContent,
-    PromptContent,
-    StepContent,
-    SubjectKind,
-)
+from dmw.content.public.process import PromptContent, StepContent
+from dmw.content.public.project import CreateItem, OntologyModuleContent
+from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
 from dmw.kernel.refs import VersionRef

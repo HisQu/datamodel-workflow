@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import PromptContent
+from dmw.content.public.process import PromptContent
 from dmw.kernel.config import load_settings
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.screening import SecretScreening

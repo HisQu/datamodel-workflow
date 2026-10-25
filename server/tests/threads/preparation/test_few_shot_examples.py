@@ -11,8 +11,9 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import FewShotExampleContent, PromptContent, StepContent
 from dmw.content.process.tools import parse_tool
+from dmw.content.public.process import PromptContent, StepContent
+from dmw.content.public.project import FewShotExampleContent
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
@@ -32,7 +33,7 @@ from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content import ItemContent
+    from dmw.content.public.project import ItemContent
     from dmw.kernel.refs import CollectionVersionRef
     from dmw.threads import LoadedThread
     from tests.threads.support import World

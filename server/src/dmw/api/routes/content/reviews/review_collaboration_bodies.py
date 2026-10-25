@@ -10,10 +10,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.reviews.review_bodies import ReviewListEntryBody
 from dmw.api.routes.data.knowledge_inbox import KnowledgeInboxBody
-from dmw.content import ReviewRequestState
+from dmw.content.public.reviews import ReviewRequestState
 
 if TYPE_CHECKING:
-    from dmw.content import InboxEntry, PresenceView, ReviewInbox, ReviewRequest
+    from dmw.content.public.reviews import InboxEntry, ReviewInbox, ReviewRequest
+    from dmw.content.public.services import PresenceView
     from dmw.kernel.ids import ProjectId
 
 MAXIMUM_NOTE_CHARACTERS = 2000

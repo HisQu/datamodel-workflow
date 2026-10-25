@@ -9,13 +9,12 @@ from typing import TYPE_CHECKING, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody, ChangeSetViewBody
-from dmw.content import (
+from dmw.content.public.project import CheckRunId, ProjectItemKind
+from dmw.content.public.reviews import (
     AcknowledgementRequest,
-    CheckRunId,
     ConflictCheckId,
     ConflictLevel,
     FindingKind,
-    ProjectItemKind,
     ReleaseNote,
     ReviewDecisionKind,
     TermChangeKind,
@@ -24,9 +23,9 @@ from dmw.content import (
 from dmw.kernel.checks import CheckStatus
 
 if TYPE_CHECKING:
-    from dmw.content import (
+    from dmw.content.public.project import ItemLocation
+    from dmw.content.public.reviews import (
         ConflictCheckRun,
-        ItemLocation,
         OpenFindings,
         ReviewDecision,
         ReviewListEntry,

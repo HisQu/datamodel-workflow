@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import CorpusImportProvenance, CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.content.corpus.segment_changes import (
     SegmentChangeKind,
     compare_document_segments,
@@ -17,6 +16,12 @@ from dmw.content.corpus.segment_changes import (
 from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
 from dmw.content.domain.change_sets import ChangeSetOrigin
 from dmw.content.domain.documents import CorpusDocument, DocumentVersion, Segment
+from dmw.content.public.corpus import (
+    CorpusImportProvenance,
+    CorpusImportRecord,
+    CorpusImportRequest,
+    ImportMode,
+)
 from dmw.content.services.corpus_change_set_reads import text_diff_page
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -25,7 +30,8 @@ from dmw.kernel.refs import VersionRef as DocumentRef
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 
 if TYPE_CHECKING:
-    from dmw.content import ContentModule, CorpusChangeSetView
+    from dmw.content import ContentModule
+    from dmw.content.public.services import CorpusChangeSetView
 
 ACTOR = UserId.generate()
 ITEM = ItemId.generate()

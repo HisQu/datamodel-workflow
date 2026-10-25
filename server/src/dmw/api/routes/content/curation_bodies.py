@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetViewBody
-from dmw.content import (
+from dmw.content.public.reviews import (
     CandidateScores,
     CandidateSourceKind,
     CandidateState,
@@ -26,15 +26,17 @@ from dmw.content import (
 from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:
-    from dmw.content import (
-        CandidateListing,
-        CandidateView,
-        ChangeSetView,
+    from dmw.content.public.project import ChangeSetView
+    from dmw.content.public.reviews import (
         FieldComparison,
         FieldValue,
         MarkView,
         ReviewUnit,
         TermCandidate,
+    )
+    from dmw.content.public.services import (
+        CandidateListing,
+        CandidateView,
         TermSummary,
         UnitsAndMarks,
     )

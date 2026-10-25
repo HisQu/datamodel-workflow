@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content import (
+from dmw.content.public.process import (
     AgentStepDefinition,
     FewShotExamplesSelector,
     InputSource,
@@ -70,7 +70,8 @@ from dmw.threads.protocol.turns import (
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping, Sequence
 
-    from dmw.content import CapabilityRequirement, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.process import CapabilityRequirement
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from dmw.content import CorpusImportRecord, SegmentationConfiguration, SplitRule
+from dmw.content.public.corpus import CorpusImportRecord, SegmentationConfiguration, SplitRule
 
 REGISTER_SEGMENTATION: Final = SegmentationConfiguration(
     format="dmw-segmentation/1",

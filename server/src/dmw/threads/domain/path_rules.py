@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import ValueKind
+from dmw.content.public.process import ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.domain.entries import HostingChange, HostingReason

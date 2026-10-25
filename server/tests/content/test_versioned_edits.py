@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
+from dmw.content.public.project import (
     CreateItem,
     OntologyModuleContent,
     PatchRdfItem,
@@ -24,7 +24,8 @@ from dmw.kernel.ids import ProjectId, UserId
 from tests.fictional_ontologies import CORE_TURTLE, FICTIONAL_NAMESPACE
 
 if TYPE_CHECKING:
-    from dmw.content import ChangeSetView, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView
     from dmw.kernel.refs import VersionRef
 
 EDITOR: Final = UserId.generate()

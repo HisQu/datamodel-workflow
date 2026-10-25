@@ -8,9 +8,10 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import CollectionKind, UpdatePolicy, UpdateRequestState
 from dmw.content.git_host.model import MirrorIn
 from dmw.content.process.tools import parse_tool
+from dmw.content.public.git_host import UpdatePolicy, UpdateRequestState
+from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ConnectorId, ThreadId, TurnId
 from dmw.kernel.json_forms import compact_json_text
@@ -29,7 +30,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import ConnectionView, CorpusChangeSetView
+    from dmw.content.public.git_host import ConnectionView
+    from dmw.content.public.services import CorpusChangeSetView
     from dmw.kernel.ids import CollectionId
     from dmw.kernel.refs import GitObjectId
     from tests.threads.support import FakeConnectorSocket, World

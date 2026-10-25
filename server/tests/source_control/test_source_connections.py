@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING
 import pytest
 import pytest_asyncio
 
-from dmw.content import (
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.public.git_host import (
     ConnectionState,
     MirrorIn,
     RequestProgress,
@@ -15,7 +16,6 @@ from dmw.content import (
     UpdatePolicy,
     UpdateRequestState,
 )
-from dmw.content.domain.collections import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.source_control.git_harness import GitHostHarness, GitUpstream

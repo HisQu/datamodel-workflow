@@ -9,15 +9,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import (
+from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
+from dmw.content.corpus.serialisation import parse_document, serialise_document
+from dmw.content.public.corpus import (
     CorpusDocument,
     CorpusImportRecord,
     CorpusImportRequest,
-    FileChangeKind,
     ImportMode,
 )
-from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
-from dmw.content.corpus.serialisation import parse_document, serialise_document
+from dmw.content.public.versioning import FileChangeKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
@@ -30,12 +30,10 @@ from tests.content.fictional_corpora import (
 )
 
 if TYPE_CHECKING:
-    from dmw.content import (
-        ContentModule,
-        CorpusImportResult,
-        CorpusOverview,
-        SegmentationConfiguration,
-    )
+    from dmw.content import ContentModule
+    from dmw.content.public.corpus import SegmentationConfiguration
+    from dmw.content.public.services import CorpusOverview
+    from dmw.content.public.versioning import CorpusImportResult
     from dmw.kernel.ids import CollectionId
     from dmw.kernel.refs import CollectionVersionRef
 

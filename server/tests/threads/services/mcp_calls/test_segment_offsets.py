@@ -1,6 +1,6 @@
 """Code-point spans of nested segment subjects, including repeated Unicode quotes."""
 
-from dmw.content import CorpusDocument, Segment
+from dmw.content.public.corpus import CorpusDocument, Segment
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, SegmentRef, VersionRef
 from dmw.threads.services.mcp_calls.mcp_tool_calls import AnnotationDraft, _anchor

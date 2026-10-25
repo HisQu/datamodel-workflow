@@ -13,14 +13,14 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from dmw.content import CapabilityOverrideEntry
+from dmw.content.public.process import CapabilityOverrideEntry
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.capability_basis import CapabilitySource
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import CapabilityOverridesContent
+    from dmw.content.public.process import CapabilityOverridesContent
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
 
 WILDCARDS = frozenset("*?[")

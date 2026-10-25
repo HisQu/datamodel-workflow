@@ -12,7 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
-from dmw.content import CorpusSearchResult, WorkflowListing
+from dmw.content.public.corpus import CorpusSearchResult
+from dmw.content.public.services import WorkflowListing
 from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 

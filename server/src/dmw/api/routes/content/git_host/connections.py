@@ -21,7 +21,12 @@ from dmw.api.routes.content.dependencies import (
     CONTENT_WRITE_RESPONSES,
     Caller,
 )
-from dmw.content import ConnectionState, ConnectionView, UpdatePolicy, UpdateRequestState
+from dmw.content.public.git_host import (
+    ConnectionState,
+    ConnectionView,
+    UpdatePolicy,
+    UpdateRequestState,
+)
 from dmw.kernel.ids import CollectionId
 
 connections_router = APIRouter(tags=["source connections"])

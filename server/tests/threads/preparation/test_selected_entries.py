@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-from dmw.content import CorpusImportRequest, ImportMode, StepContent, SubjectTextSelector
+from dmw.content.public.corpus import CorpusImportRequest, ImportMode
+from dmw.content.public.process import StepContent, SubjectTextSelector
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey
 from dmw.kernel.refs import CollectionVersionRef, VersionRef

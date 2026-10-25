@@ -25,7 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.content import StepStart
+from dmw.content.public.process import StepStart
 from dmw.threads.domain.answering import pending_messages
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
 from dmw.threads.protocol.turns import TurnKind

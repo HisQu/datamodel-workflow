@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import StepStart
+from dmw.content.public.process import StepStart
 from dmw.kernel.errors import ErrorCode
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.lifecycles import StepProgressState

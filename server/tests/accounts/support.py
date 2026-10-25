@@ -30,7 +30,7 @@ from dmw.accounts import (
     SessionTransport,
     build_accounts_module,
 )
-from dmw.content import CURATABLE_ITEM_KINDS
+from dmw.content.public.project import CURATABLE_ITEM_KINDS
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.support import settings_with_local_configuration

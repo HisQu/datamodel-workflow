@@ -14,7 +14,7 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import (
+from dmw.content.public.process import (
     AgentStepDefinition,
     BuiltinToolRef,
     CatalogueBuiltinTool,

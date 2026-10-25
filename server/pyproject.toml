@@ -114,6 +114,7 @@ runtime-evaluated-base-classes = [
     "pydantic_settings.BaseSettings",
     "dmw.kernel.config.section.SettingsSection",
     "dmw.kernel.persistence.stored_documents.StoredDocument",
+    "dmw.api.mcp.tool_framework.McpToolSchema",
     "dmw.content.domain.item_values.ContentModel",
     "dmw.content.process.definition_values.DefinitionModel",
     "dmw.threads.protocol.values.ProtocolModel",
@@ -227,11 +228,21 @@ broken_contract_guidance = "Export what you need from dmw.accounts (its __init__
 
 [[tool.importlinter.contracts]]
 id = "content-internals-private"
-name = "Project content (B): other code imports only the package itself, never its submodules"
+name = "Project content (B): other code imports only the package and its public sub-modules in dmw.content.public (Q-132)"
 type = "protected"
 protected_modules = ["dmw.content.**"]
 allowed_importers = ["dmw.content"]
-broken_contract_guidance = "Export what you need from dmw.content (its __init__) and import it from there."
+# The public sub-modules: one module per area, each only re-exporting.
+ignore_imports = ["dmw.** -> dmw.content.public.*"]
+broken_contract_guidance = "Import from dmw.content.public.<area> (services, process, corpus, project, reviews, versioning, git_host), or build the module from dmw.content; export what you need from the right area module."
+
+[[tool.importlinter.contracts]]
+id = "content-public-only-outside"
+name = "Project content (B) never imports its own public sub-modules, so they add no import cycles (Q-132)"
+type = "protected"
+protected_modules = ["dmw.content.public.*"]
+allowed_importers = ["dmw.accounts", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
+broken_contract_guidance = "Inside dmw.content, import the defining submodule, never dmw.content.public."
 
 [[tool.importlinter.contracts]]
 id = "threads-internals-private"

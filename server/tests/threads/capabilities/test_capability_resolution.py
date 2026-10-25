@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
+from dmw.content.public.process import (
     AtLeastRequirement,
     CapabilityOverridesContent,
     EqualsRequirement,

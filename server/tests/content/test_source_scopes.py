@@ -8,11 +8,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from dmw.content import (
-    CorpusImportRequest,
-    ImportMode,
-    SourceScope,
-)
+from dmw.content.public.corpus import CorpusImportRequest, ImportMode, SourceScope
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION

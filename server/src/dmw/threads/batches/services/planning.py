@@ -12,7 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content import CollectionKind, RunScope
+from dmw.content.public.services import RunScope
+from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -26,7 +27,7 @@ from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.preparation.preamble import check_preamble_method
 
 if TYPE_CHECKING:
-    from dmw.content import ResolvedScope, SourceScope
+    from dmw.content.public.corpus import ResolvedScope, SourceScope
     from dmw.kernel.config import BatchRunSettings
     from dmw.kernel.ids import ConnectorId, ProjectId, UserId
     from dmw.threads.batches.domain.settings import BatchSettings

@@ -8,13 +8,8 @@ from typing import TYPE_CHECKING, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.project_content.project_bodies import ItemEditBody
-from dmw.content import (
-    ChangeSetEvent,
-    ChangeSetState,
-    FieldDiff,
-    FileChangeKind,
-    ProjectItemKind,
-)
+from dmw.content.public.project import FieldDiff, ProjectItemKind
+from dmw.content.public.versioning import ChangeSetEvent, ChangeSetState, FileChangeKind
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckKind,
@@ -23,7 +18,8 @@ from dmw.kernel.checks import (
 )
 
 if TYPE_CHECKING:
-    from dmw.content import ChangeSetRecord, ChangeSetView, CheckRun, ItemDiff
+    from dmw.content.public.project import ChangeSetView, CheckRun, ItemDiff
+    from dmw.content.public.versioning import ChangeSetRecord
     from dmw.kernel.checks import CheckReport, CheckResult
     from dmw.kernel.ids import ProjectId
 

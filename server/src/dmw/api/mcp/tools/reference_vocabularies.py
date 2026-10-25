@@ -16,12 +16,12 @@ from dmw.api.mcp.tool_framework import (
     TypedTool,
     found_call_line,
 )
-from dmw.content import ReferenceSearch, ReferenceTermKind
+from dmw.content.public.reviews import ReferenceSearch, ReferenceTermKind
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
-    from dmw.content import BoundVocabularies
+    from dmw.content.public.services import BoundVocabularies
     from dmw.threads import ToolCallLine
 
 DEFAULT_TOKEN_BUDGET: Final = 1500

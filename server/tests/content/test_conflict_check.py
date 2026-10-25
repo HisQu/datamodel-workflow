@@ -7,26 +7,25 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
-    CompetencyQuestionContent,
-    ConflictLevel,
-    CreateItem,
-    FewShotExampleContent,
-    FindingKind,
-    OntologyModuleContent,
-    ProjectItemKind,
-    ReplaceItem,
-    TermChangeKind,
-)
 from dmw.content.conflicts.findings import CheckRegression, conflict_outcome
 from dmw.content.conflicts.model import ConflictRules, FindingItem
 from dmw.content.conflicts.sparql_terms import sparql_terms
+from dmw.content.public.project import (
+    CompetencyQuestionContent,
+    CreateItem,
+    FewShotExampleContent,
+    OntologyModuleContent,
+    ProjectItemKind,
+    ReplaceItem,
+)
+from dmw.content.public.reviews import ConflictLevel, FindingKind, TermChangeKind
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 
 if TYPE_CHECKING:
-    from dmw.content import ConflictCheckRun, ConflictFinding, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.reviews import ConflictCheckRun, ConflictFinding
     from tests.content.in_memory_records import InMemoryContentRecords
 
 AUTHOR: Final = UserId.generate()

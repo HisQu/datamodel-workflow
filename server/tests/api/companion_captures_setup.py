@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING, Final
 from dmw.accounts import CompanionAppId, Principal
 from dmw.api.companion_proposals import CompanionProposals
 from dmw.api.resources import ApplicationResources
-from dmw.content import (
-    ArtifactContent,
+from dmw.content.public.process import ArtifactContent
+from dmw.content.public.project import (
     CreateItem,
     PatchRdfItem,
     ProcessItemVersion,
@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.accounts import CompanionActorLink
-    from dmw.content import ChangeSetView
+    from dmw.content.public.project import ChangeSetView
     from dmw.data import Admission, CompanionCapture, CompanionProposal
     from dmw.kernel.refs import VersionRef
     from tests.api.threads_setup import ApiWorld

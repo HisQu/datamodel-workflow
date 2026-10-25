@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
-from dmw.content import (
+from dmw.content.public.process import (
     AboxBatchContent,
     ArtifactContent,
     BatchParameters,

@@ -18,7 +18,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
-    from dmw.content import CapabilityRequirement, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.process import CapabilityRequirement
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.threads.capabilities.matching import RequirementEvaluation
     from dmw.threads.capabilities.overrides import OverrideRule

@@ -11,7 +11,7 @@ from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import SegmentPath, SegmentRef
 
 if TYPE_CHECKING:
-    from dmw.content import CorpusDocument
+    from dmw.content.public.corpus import CorpusDocument
     from dmw.kernel.refs import VersionRef
 
 

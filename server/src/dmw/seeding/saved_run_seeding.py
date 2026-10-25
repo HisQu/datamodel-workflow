@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import read_item_file
+from dmw.content.public.project import read_item_file
 from dmw.kernel.errors import DmwError
 from dmw.seeding.change_set_history import ChangeSetHistory
 from dmw.seeding.failures import SeedingFailedError

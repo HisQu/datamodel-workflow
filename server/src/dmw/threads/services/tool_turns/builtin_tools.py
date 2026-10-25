@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import BuiltinToolRef, ValueKind
+from dmw.content.public.process import BuiltinToolRef, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode, to_dmw_error
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.structured_logging import log_fields
@@ -44,7 +44,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import CheckRun, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.project import CheckRun
     from dmw.kernel.checks import CheckResult
     from dmw.kernel.ids import ThreadId
     from dmw.threads.frozen_scopes.service import SourceInputs

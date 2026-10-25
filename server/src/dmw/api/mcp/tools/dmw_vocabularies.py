@@ -16,13 +16,12 @@ from dmw.api.mcp.tool_framework import (
     TypedTool,
     found_call_line,
 )
-from dmw.content import (
-    ReferenceSearch,
-    ReferenceTermKind,
+from dmw.content.public.process import (
     dmw_vocabulary_summaries,
     read_dmw_term,
     search_dmw_vocabularies,
 )
+from dmw.content.public.reviews import ReferenceSearch, ReferenceTermKind
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext

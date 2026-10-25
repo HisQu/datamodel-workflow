@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import HumanStepDefinition, StepContent, TextResponse, ValueKind
+from dmw.content.public.process import HumanStepDefinition, StepContent, TextResponse, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, TurnId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef

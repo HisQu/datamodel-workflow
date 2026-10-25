@@ -14,7 +14,13 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import TypeAdapter
 
-from dmw.content import BuiltinToolRef, ModelUse, ToolInterface, ToolParameter, ValueKind
+from dmw.content.public.process import (
+    BuiltinToolRef,
+    ModelUse,
+    ToolInterface,
+    ToolParameter,
+    ValueKind,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

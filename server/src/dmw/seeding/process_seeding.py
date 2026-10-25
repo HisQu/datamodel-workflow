@@ -17,14 +17,9 @@ from dataclasses import dataclass
 from io import BytesIO
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import (
-    BINDINGS_SCHEMA,
-    CORPUS_CURATION_KIND,
-    ArtifactContent,
-    ModuleKind,
-    ProjectBindings,
-    read_item_file,
-)
+from dmw.content.public.corpus import CORPUS_CURATION_KIND
+from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleKind, ProjectBindings
+from dmw.content.public.project import read_item_file
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.process_seed import ExistingItemPolicy, read_process_seed
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs

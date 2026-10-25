@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
 
-    from dmw.content import OntologyModuleContent, ShapesContent
+    from dmw.content.public.project import OntologyModuleContent, ShapesContent
 
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 EMAIL: Final = "ada.fictional@example.invalid"

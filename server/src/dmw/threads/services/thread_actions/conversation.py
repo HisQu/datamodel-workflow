@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import ValueKind, value_problems
+from dmw.content.public.process import ValueKind, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import ThreadEntryRef

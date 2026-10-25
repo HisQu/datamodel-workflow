@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
     import httpx2 as httpx
 
-    from dmw.content import SegmentationConfiguration
+    from dmw.content.public.corpus import SegmentationConfiguration
 
 pytestmark = pytest.mark.mongo_integration
 

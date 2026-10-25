@@ -18,7 +18,7 @@ from dmw.api.routes.content.project_content.project_bodies import (
     RemoveItemBody,
     ReplaceItemBody,
 )
-from dmw.content import ListedTripleDiff
+from dmw.content.public.project import ListedTripleDiff
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import GitObjectId, VersionRef
@@ -32,7 +32,7 @@ from dmw.threads import (
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
-    from dmw.content import ChangeSetView
+    from dmw.content.public.project import ChangeSetView
 
 
 class ProposeInput(McpToolSchema):

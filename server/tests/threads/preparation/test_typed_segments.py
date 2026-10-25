@@ -2,7 +2,8 @@
 
 import pytest
 
-from dmw.content import CorpusDocument, Segment, SubjectTextSelector
+from dmw.content.public.corpus import CorpusDocument, Segment
+from dmw.content.public.process import SubjectTextSelector
 from dmw.kernel.refs import SegmentPath, VersionRef
 from dmw.threads.preparation.selector_reads import Subject
 from dmw.threads.preparation.selector_values import _text_units

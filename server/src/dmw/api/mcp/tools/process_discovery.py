@@ -10,18 +10,15 @@ from pydantic import Field, JsonValue
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.api.mcp.tools.item_names import item_name
-from dmw.content import (
-    FloatingItemSelector,
-    PinnedItemSelector,
-    ProjectItemKind,
-)
+from dmw.content.public.process import FloatingItemSelector, PinnedItemSelector
+from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
-    from dmw.content import ProcessUsage, RankedItem
+    from dmw.content.public.process import ProcessUsage, RankedItem
 
 
 class ProcessSearchHit(McpToolSchema):

@@ -17,7 +17,7 @@ from dmw.api.routes.content.project_content.ontology_bodies import (
     TermDetailsBody,
     TermSearchResultBody,
 )
-from dmw.content import OntologyTermKind
+from dmw.content.public.process import OntologyTermKind
 from dmw.kernel.ids import ItemId, ProjectId
 
 DEFAULT_SEARCH_RESULTS: Final = 20

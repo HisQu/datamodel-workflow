@@ -12,13 +12,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
-from dmw.content import (
-    ChangeSetOrigin,
-    ListedTripleDiff,
-    PatchRdfItem,
-    ProjectChangeSetService,
-    ProjectItemKind,
-)
+from dmw.content.public.project import ListedTripleDiff, PatchRdfItem, ProjectItemKind
+from dmw.content.public.services import ProjectChangeSetService
+from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.data import AdmissionState
 from dmw.data.knowledge.companion_admissions.repository import ADMISSIONS_COLLECTION
 from dmw.data.knowledge.companion_admissions.service import ConnectedApps

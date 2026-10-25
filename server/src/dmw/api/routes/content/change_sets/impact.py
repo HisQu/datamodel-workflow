@@ -16,7 +16,8 @@ from dmw.api.routes.content.dependencies import (
     CONTENT_WRITE_RESPONSES,
     Caller,
 )
-from dmw.content import ImpactDecision, ImpactDecisionKind, ImpactDecisionRequest, ImpactReport
+from dmw.content.public.reviews import ImpactDecision, ImpactDecisionKind, ImpactDecisionRequest
+from dmw.content.public.services import ImpactReport
 from dmw.kernel.anchor_impact import AnchorImpact
 from dmw.kernel.ids import ChangeSetId
 

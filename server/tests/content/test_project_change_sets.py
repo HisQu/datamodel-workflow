@@ -8,9 +8,8 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
+from dmw.content.public.project import (
     AtLeastOneSolutionExpectedResult,
-    ChangeSetState,
     CompetencyQuestionContent,
     CreateItem,
     ListedTripleDiff,
@@ -20,6 +19,7 @@ from dmw.content import (
     ReplaceItem,
     ShapesContent,
 )
+from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.checks import CheckKind, CheckStatus, InferenceMode
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -33,7 +33,8 @@ from tests.fictional_ontologies import (
 )
 
 if TYPE_CHECKING:
-    from dmw.content import ChangeSetView, ContentModule, ItemDiff
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView, ItemDiff
     from tests.content.in_memory_records import InMemoryContentRecords
 
 PROPOSER: Final = UserId.generate()

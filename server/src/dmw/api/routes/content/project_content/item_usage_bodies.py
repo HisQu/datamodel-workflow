@@ -8,12 +8,13 @@ from typing import TYPE_CHECKING, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.project_content.project_bodies import ItemMadeByBody
-from dmw.content import ItemReadKind, ProjectItemKind
+from dmw.content.public.project import ProjectItemKind
+from dmw.content.public.services import ItemReadKind
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import ItemReader, ItemUsageReport
+    from dmw.content.public.services import ItemReader, ItemUsageReport
 
 
 class _Body(BaseModel):

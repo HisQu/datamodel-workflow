@@ -15,8 +15,11 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import ChangeSetState, DocumentChangeKind, ImportMode, StepContent
 from dmw.content.process.tools import parse_tool
+from dmw.content.public.corpus import ImportMode
+from dmw.content.public.process import StepContent
+from dmw.content.public.services import DocumentChangeKind
+from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, TurnId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
@@ -34,7 +37,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import ItemContent
+    from dmw.content.public.project import ItemContent
     from dmw.threads import LoadedThread, ThreadEntry
     from tests.threads.support import World
 

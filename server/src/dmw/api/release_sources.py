@@ -6,14 +6,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.content import BlankNode, RdfLiteral, RdfTriple
+from dmw.content.public.project import BlankNode, RdfLiteral, RdfTriple
 from dmw.data import ModelModule, SourceDocument, SourceSegment
 from dmw.kernel import rdf
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from dmw.content import ContentModule, Segment
+    from dmw.content import ContentModule
+    from dmw.content.public.corpus import Segment
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 _LANGUAGE_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"

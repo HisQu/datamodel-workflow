@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import LabelListContent, PromptContent, StepContent, WorkflowContent
+from dmw.content.public.process import LabelListContent, PromptContent, StepContent, WorkflowContent
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

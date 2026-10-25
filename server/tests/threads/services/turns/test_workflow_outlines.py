@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
-from dmw.content import (
+from dmw.content.public.process import (
     FlatStep,
     HumanStepDefinition,
     StepStart,

@@ -18,7 +18,6 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import BINDINGS_SCHEMA, ArtifactContent, FloatingItemSelector
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import ModuleKind, ProjectBindings
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
@@ -33,6 +32,7 @@ from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.steps import StepContent
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, FloatingItemSelector
 from dmw.data import build_check_engine
 from dmw.kernel.checks import (
     CheckRequest,

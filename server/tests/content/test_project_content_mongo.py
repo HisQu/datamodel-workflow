@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import CollectionKind, build_content_module
+from dmw.content import build_content_module
+from dmw.content.public.versioning import CollectionKind
 from dmw.data import build_check_engine
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.threads import ThreadsStepCatalogue

@@ -15,7 +15,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import CheckedInstanceData, CorpusDocument
+    from dmw.content.public.corpus import CorpusDocument
+    from dmw.content.public.services import CheckedInstanceData
     from dmw.kernel.refs import SegmentRef, VersionRef
     from dmw.threads.services.mcp_calls.selection_anchoring import SelectionAnchors
 

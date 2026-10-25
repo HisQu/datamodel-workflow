@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from dmw.content import Dependent, ImpactDecisionKind
+from dmw.content.public.reviews import ImpactDecisionKind
+from dmw.content.public.services import Dependent
 from dmw.data import (
     CarriedAnchor,
     CarriedForwardGeneration,
@@ -20,7 +21,8 @@ from dmw.kernel.refs import SegmentRef
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import ContentModule, ImpactDecision
+    from dmw.content import ContentModule
+    from dmw.content.public.reviews import ImpactDecision
     from dmw.data import KnowledgeData, RecordedAnnotation, RecordedEvidence
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import VersionRef

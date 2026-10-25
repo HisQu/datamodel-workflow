@@ -9,19 +9,16 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from pydantic import ValidationError
 
-from dmw.content import (
+from dmw.content.public.process import (
     AgentStepDefinition,
-    ChangeSetView,
-    CreateItem,
     FloatingItemSelector,
     PinnedItemSelector,
-    ProjectItemKind,
     PromptTemplate,
-    ReplaceItem,
     StepContent,
     StepUse,
     WorkflowContent,
 )
+from dmw.content.public.project import ChangeSetView, CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef

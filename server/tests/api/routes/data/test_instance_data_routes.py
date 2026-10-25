@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
-from dmw.content import OntologyModuleContent, ShapesContent
+from dmw.content.public.project import OntologyModuleContent, ShapesContent
 from dmw.kernel.checks import InferenceMode
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (

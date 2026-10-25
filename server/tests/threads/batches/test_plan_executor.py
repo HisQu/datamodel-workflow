@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import ArtifactContent, BatchPlanContent, PromptContent, StepContent
+from dmw.content.public.process import ArtifactContent, BatchPlanContent, PromptContent, StepContent
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import AgentSessionKey, ThreadId

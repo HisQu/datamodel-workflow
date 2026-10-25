@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.content import BatchUnit
+from dmw.content.public.process import BatchUnit
 from dmw.kernel.ids import BatchId, ThreadId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument

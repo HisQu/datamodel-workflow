@@ -10,7 +10,8 @@ from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
 from dmw.threads.services.mcp_calls.span_anchoring import AnchoredSpan, anchor_span
 
 if TYPE_CHECKING:
-    from dmw.content import ContentModule, CorpusDocument
+    from dmw.content import ContentModule
+    from dmw.content.public.corpus import CorpusDocument
     from dmw.threads.domain.turn_entries import VersionsUsed
 
 

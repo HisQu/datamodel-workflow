@@ -10,7 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.api.routes.content.project_content.ontology_bodies import TermCardBody
 
 if TYPE_CHECKING:
-    from dmw.content import ChangeSetAlignments, TermAlignment, TermMapping, TriggerEvidence
+    from dmw.content.public.reviews import TermAlignment, TermMapping, TriggerEvidence
+    from dmw.content.public.services import ChangeSetAlignments
 
 
 class _Body(BaseModel):

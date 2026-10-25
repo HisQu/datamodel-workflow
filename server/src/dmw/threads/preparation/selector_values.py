@@ -20,13 +20,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content import (
+from dmw.content.public.process import (
     TERM_PROPERTIES_SCHEMA,
     FewShotExamplesSelector,
     ItemValueSelector,
     LabelListSelector,
     OntologyTermsSelector,
-    ProjectItemKind,
     RankedExamples,
     SegmentTypeScope,
     SelectorKind,
@@ -37,6 +36,7 @@ from dmw.content import (
     ValueKind,
     artifact_content_as,
 )
+from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef
 from dmw.threads.preparation.few_shot_examples import FewShotExampleReader, example_units
@@ -47,7 +47,9 @@ from dmw.threads.preparation.step_catalogue.catalogue import SELECTOR_VALUE_KIND
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content import ContentModule, Segment, Selector
+    from dmw.content import ContentModule
+    from dmw.content.public.corpus import Segment
+    from dmw.content.public.process import Selector
     from dmw.kernel.refs import SegmentStep
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.frozen_scopes.service import SourceInputs

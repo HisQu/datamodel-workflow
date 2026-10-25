@@ -14,7 +14,8 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field, JsonValue, TypeAdapter
 
-from dmw.content import AboxBatchContent, BatchPlanContent, SourceScope
+from dmw.content.public.corpus import SourceScope
+from dmw.content.public.process import AboxBatchContent, BatchPlanContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId, ConnectorId, ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection

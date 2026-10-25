@@ -22,15 +22,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol, final
 
-from dmw.content import (
+from dmw.content.public.process import (
     ANNOTATION_SET_SCHEMA,
     AnnotationDestination,
     ArtifactContent,
     ArtifactMediaType,
-    ChangeSetOrigin,
-    CreateItem,
-    fitted_name,
 )
+from dmw.content.public.project import CreateItem, fitted_name
+from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import SYSTEM_AUTHOR, ProblemConcern, ProblemPayload

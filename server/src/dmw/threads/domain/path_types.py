@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.content import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
+    from dmw.content.public.process import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.lifecycles import StepProgressState, ThreadState

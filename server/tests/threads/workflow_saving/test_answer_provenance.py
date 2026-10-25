@@ -1,6 +1,6 @@
 """Agent answers retain a producer entry that Save as Workflow can wire."""
 
-from dmw.content import (
+from dmw.content.public.process import (
     HumanStepDefinition,
     InputBinding,
     InputSlot,

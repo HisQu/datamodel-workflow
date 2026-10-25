@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from dmw.content import (
+from dmw.content.public.process import (
     SELECTOR_MODELS,
     ModelUse,
     SelectorKind,
@@ -20,7 +20,7 @@ from dmw.content import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.content import (
+    from dmw.content.public.process import (
         CatalogueBuiltinTool,
         CatalogueCompactionMethod,
         CatalogueSelectorVersion,

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.content import ProjectItemKind
+from dmw.content.public.project import ProjectItemKind
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

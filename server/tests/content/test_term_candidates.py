@@ -7,31 +7,34 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
+from dmw.content.candidates.lexical import jaro_winkler, normalised
+from dmw.content.conflicts.sparql_terms import rewritten_sparql
+from dmw.content.public.process import Label, LabelListContent
+from dmw.content.public.project import (
+    CompetencyQuestionContent,
+    CreateItem,
+    FewShotExampleContent,
+    OntologyModuleContent,
+    ReplaceItem,
+)
+from dmw.content.public.reviews import (
     CandidateScores,
     CandidateSource,
     CandidateSourceKind,
     CandidateState,
-    CompetencyQuestionContent,
-    CreateItem,
-    FewShotExampleContent,
     FieldAction,
     FieldChoice,
-    Label,
-    LabelListContent,
-    OntologyModuleContent,
-    ReplaceItem,
     ResolutionKind,
     ResolutionRequest,
 )
-from dmw.content.candidates.lexical import jaro_winkler, normalised
-from dmw.content.conflicts.sparql_terms import rewritten_sparql
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 
 if TYPE_CHECKING:
-    from dmw.content import ChangeSetView, ContentModule, TermCandidate
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView
+    from dmw.content.public.reviews import TermCandidate
     from dmw.kernel.ids import ItemId
 
 ADA: Final = UserId.generate()

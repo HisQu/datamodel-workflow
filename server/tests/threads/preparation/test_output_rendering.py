@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dmw.content import ValueKind
+from dmw.content.public.process import ValueKind
 from dmw.threads.domain.turn_entries import ToolValueOutput
 from dmw.threads.preparation.rendering import structured_output_text
 

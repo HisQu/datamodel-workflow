@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import EqualsRequirement, OutputPartName, StepStart, WorkflowRole
+from dmw.content.public.process import EqualsRequirement, OutputPartName, StepStart, WorkflowRole
 from dmw.kernel.ids import CollectionId, ConnectorId, ItemId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (

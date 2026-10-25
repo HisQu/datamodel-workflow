@@ -13,13 +13,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import (
-    CorpusImportRequest,
-    CreateItem,
-    ImportMode,
-    ProjectItemKind,
-    build_content_module_from_parts,
-)
+from dmw.content import build_content_module_from_parts
+from dmw.content.public.corpus import CorpusImportRequest, ImportMode
+from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.data import (
     CurationState,
@@ -76,7 +72,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import ChangeSetView, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView
     from dmw.data import EmbeddedCheckEngine
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.persistence.ports import DatabaseConnection

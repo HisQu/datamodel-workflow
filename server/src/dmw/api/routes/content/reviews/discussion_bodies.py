@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.content import IssueEvent, IssueState, SubjectKind
+from dmw.content.public.reviews import IssueEvent, IssueState, SubjectKind
 
 if TYPE_CHECKING:
-    from dmw.content import Comment, Discussion, Issue
+    from dmw.content.public.reviews import Comment, Discussion, Issue
 
 MAXIMUM_TITLE_CHARACTERS = 200
 _SUBJECT_DESCRIPTION = (

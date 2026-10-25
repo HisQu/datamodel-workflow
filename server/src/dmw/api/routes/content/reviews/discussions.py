@@ -29,8 +29,14 @@ from dmw.api.routes.content.reviews.discussion_bodies import (
     IssueRequestBody,
     OpenedIssueBody,
 )
-from dmw.content import DiscussionSubject, IssueEvent, IssueId, IssueState, SubjectKind
-from dmw.content import review_subjects as review_discussion_subjects
+from dmw.content.public.reviews import (
+    DiscussionSubject,
+    IssueEvent,
+    IssueId,
+    IssueState,
+    SubjectKind,
+)
+from dmw.content.public.services import review_subjects as review_discussion_subjects
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import ThreadEntryRef

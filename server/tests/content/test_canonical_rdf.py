@@ -7,8 +7,8 @@ from typing import Final
 
 import pytest
 
-from dmw.content import OntologyModuleContent
 from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
+from dmw.content.public.project import OntologyModuleContent
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import n_triples_line
 from dmw.content.rdf.triple_diff import diff_graphs

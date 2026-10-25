@@ -11,13 +11,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.content import AtLeastRequirement, EqualsRequirement
+from dmw.content.public.process import AtLeastRequirement, EqualsRequirement
 from dmw.threads.domain.capability_basis import RequirementBasis, RequirementOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import CapabilityRequirement
+    from dmw.content.public.process import CapabilityRequirement
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.threads.capabilities.resolution import ResolvedCapability, RouteCapabilities
 

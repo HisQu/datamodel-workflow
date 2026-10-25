@@ -6,20 +6,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import (
-    CreateItem,
+from dmw.content.public.process import (
     Label,
     LabelListContent,
-    ProjectItemKind,
     PromptContent,
     StepContent,
     WorkflowContent,
 )
+from dmw.content.public.project import CreateItem, ProjectItemKind
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content import ChangeSetView, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView
     from dmw.kernel.ids import ProjectId, UserId
 
 ANNOTATION_PROMPT: Final = PromptContent(

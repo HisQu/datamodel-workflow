@@ -36,15 +36,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import (
-    BINDINGS_SCHEMA,
-    ITEM_KIND_LAYOUTS,
-    ArtifactContent,
-    ProjectItemKind,
-    ToolContent,
-    canonical_json_bytes,
-    read_item_file,
-)
+from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ToolContent
+from dmw.content.public.project import ITEM_KIND_LAYOUTS, ProjectItemKind, read_item_file
+from dmw.content.public.versioning import canonical_json_bytes
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms import readable_json_bytes

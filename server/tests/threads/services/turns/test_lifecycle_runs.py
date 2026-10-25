@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import StepContent
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
+from dmw.content.public.process import StepContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -36,7 +36,7 @@ from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
-    from dmw.content import ItemContent
+    from dmw.content.public.project import ItemContent
     from dmw.threads import LoadedThread
     from tests.threads.support import FakeConnectorSocket, World
 

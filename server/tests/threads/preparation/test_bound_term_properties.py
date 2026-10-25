@@ -10,12 +10,9 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
-    TERM_PROPERTIES_SCHEMA,
-    ArtifactContent,
-    OntologyModuleContent,
-)
 from dmw.content.process.tools import parse_tool
+from dmw.content.public.process import TERM_PROPERTIES_SCHEMA, ArtifactContent
+from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.protocol.tool_turns import ToolRunRequest
@@ -27,7 +24,7 @@ from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, w
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content import ItemContent
+    from dmw.content.public.project import ItemContent
     from dmw.kernel.refs import CollectionVersionRef
     from tests.threads.support import FakeConnectorSocket, World
 

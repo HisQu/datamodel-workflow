@@ -12,7 +12,8 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import ChangeSetOrigin, fitted_name
+from dmw.content.public.project import fitted_name
+from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.batches.domain.settings import ChunkedChangeSets
@@ -33,7 +34,7 @@ from dmw.threads.services.mcp_calls.annotation_proposals import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import ItemEdit
+    from dmw.content.public.project import ItemEdit
     from dmw.kernel.ids import BatchId, ChangeSetId, ThreadId
     from dmw.threads.batches.persistence.batches import BatchRecord
     from dmw.threads.batches.persistence.items import BatchItemRecord

@@ -8,10 +8,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import ArtifactContent, ProjectItemKind
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.graph.process_graph import ProcessGraphInput, process_graph
 from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.public.process import ArtifactContent
+from dmw.content.public.project import ProjectItemKind
 from dmw.data import build_check_engine
 from dmw.kernel.checks import CheckRequest, CheckStatus, InferenceMode, RdfGraphSource, ShapesCheck
 from dmw.kernel.ids import CollectionId, ProjectId, UserId

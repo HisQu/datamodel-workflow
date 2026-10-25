@@ -6,13 +6,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import (
-    ReferenceSearch,
-    ReferenceTermKind,
+from dmw.content.public.process import (
     dmw_vocabulary_summaries,
     read_dmw_term,
     search_dmw_vocabularies,
 )
+from dmw.content.public.reviews import ReferenceSearch, ReferenceTermKind
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

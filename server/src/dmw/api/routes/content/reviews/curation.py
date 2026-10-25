@@ -31,7 +31,7 @@ from dmw.api.routes.content.dependencies import (
     ContentCaller,
 )
 from dmw.api.routes.content.reviews.reviews import REVIEW_WRITE_RESPONSES
-from dmw.content import (
+from dmw.content.public.reviews import (
     CandidateId,
     CandidateScores,
     CandidateSource,

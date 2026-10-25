@@ -9,15 +9,13 @@ import pytest
 import pytest_asyncio
 
 from dmw.api.knowledge_impact import KnowledgeImpact
-from dmw.content import (
-    ChangeSetOrigin,
-    CorpusImportRecord,
-    CorpusImportRequest,
+from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
+from dmw.content.public.reviews import (
     ImpactAcknowledgement,
     ImpactDecisionKind,
     ImpactDecisionRequest,
-    ImportMode,
 )
+from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.data import (
     CarriedAnchor,
     CarriedForwardGeneration,
@@ -56,7 +54,8 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from pathlib import Path
 
-    from dmw.content import ContentModule, CorpusChangeSetView
+    from dmw.content import ContentModule
+    from dmw.content.public.services import CorpusChangeSetView
     from dmw.data import ExtractionFacts, KnowledgeData
     from dmw.kernel.refs import VersionRef
 

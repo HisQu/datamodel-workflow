@@ -49,7 +49,8 @@ from dmw.api.threads_ports import (
     AccountsToolUploadTokens,
 )
 from dmw.api.workspace_notifier import WorkspaceNotifier, run_workspace_sweeps
-from dmw.content import CURATABLE_ITEM_KINDS, build_content_module
+from dmw.content import build_content_module
+from dmw.content.public.project import CURATABLE_ITEM_KINDS
 from dmw.data import DATA_CURATABLE_ITEM_KINDS, open_data_module
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
@@ -60,7 +61,7 @@ from dmw.threads import ServerKeys, ThreadsStepCatalogue, build_threads_module
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
-    from dmw.content import GitRepositoryHost
+    from dmw.content.public.git_host import GitRepositoryHost
     from dmw.data import KnowledgeData
     from dmw.kernel.config import DmwSettings
     from dmw.threads import ThreadsModule

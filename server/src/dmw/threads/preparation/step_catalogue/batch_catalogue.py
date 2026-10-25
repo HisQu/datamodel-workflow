@@ -5,7 +5,7 @@ from typing import Final
 
 from pydantic import TypeAdapter
 
-from dmw.content import (
+from dmw.content.public.process import (
     BatchParameters,
     BuiltinToolRef,
     ModelUse,

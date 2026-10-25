@@ -9,15 +9,14 @@ from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
-from dmw.content import (
-    CreateItem,
+from dmw.content.public.process import (
     HumanStepDefinition,
-    ProjectItemKind,
     StepContent,
     StepStart,
     StepUse,
     TextResponse,
 )
+from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import WorkflowPick, WorkflowSaving

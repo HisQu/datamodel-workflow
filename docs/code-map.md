@@ -41,7 +41,7 @@ Owner: DMW server.
     - **`conflicts/`** The conflict check: which connected items a model change affects, and how much (reviews.md R-5, FR-VERSION-5, requirements §6.10).
     - **`corpus/`** Corpus repositories: import input and planning, segmentation, file formats and tree layout, source scopes and segment comparisons (D-3, D-4, D-6, D-7).
     - **`discussions/`** Comments and issues on any item (reviews.md R-7, FR-VERSION-6).
-    - **`domain/`** Module B's typed domain values: collections, corpus documents and segments, segmentation, project items and change sets. Despite the name, not the Datamodel (a project's ontology modules and catalogues).
+    - **`domain/`** Module B's typed domain values: collections, corpus documents and segments, segmentation, project items and change sets. Not the Datamodel (a project's ontology modules and catalogues).
     - **`git_host/`** DMW's Git host: smart HTTP, push policy, pull mirrors and the `RepositoryHost` port.
     - **`impact/`** Impact classifications, recorded decisions and module-owned revisions.
     - **`ontology/`** Reads over the model graph: ontology terms, their cards and details.
@@ -50,6 +50,7 @@ Owner: DMW server.
       - **`discovery/`** Versioned lexical discovery and reverse references for reuse before authoring.
       - **`graph/`** The process graph: the DMW process vocabulary and the graph of a content version (process-governance.md PG-1, PG-2).
     - **`project/`** A project's content repository: item kinds and their files, item edits and diffs, RDF patches, competency question imports and the check requests of a model version (D-8 to D-13).
+    - **`public/`** The public surface of project content (module B), one module per area (Q-132).
     - **`rdf/`** RDF for project content: DMW's own terms and triples, canonical graphs and Turtle, the triple-level diff, and the `RdfSyntax` port on pyoxigraph (D-9, D-12).
     - **`reviews/`** Review decisions and the review rules (reviews.md R-1 to R-4, R-9).
     - **`search/`** Full-text search over corpus versions, behind the `CorpusSearch` port.
@@ -190,7 +191,8 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `seeding-is-an-api-client` | forbidden | Seeding talks to the server over HTTP: it imports only project content and the kernel |
 | `nothing-imports-seeding` | forbidden | No module, the API or the entry point imports seeding |
 | `accounts-internals-private` | protected | Accounts and projects (A): other code imports only the package itself, never its submodules |
-| `content-internals-private` | protected | Project content (B): other code imports only the package itself, never its submodules |
+| `content-internals-private` | protected | Project content (B): other code imports only the package and its public sub-modules in dmw.content.public (Q-132) |
+| `content-public-only-outside` | protected | Project content (B) never imports its own public sub-modules, so they add no import cycles (Q-132) |
 | `threads-internals-private` | protected | Threads (C): other code imports only the package itself, never its submodules |
 | `data-internals-private` | protected | Knowledge data (D): other code imports only the package itself, never its submodules |
 | `threads-layers` | layers | Threads (C): sub-packages import only layers below them, down to the connector protocol |

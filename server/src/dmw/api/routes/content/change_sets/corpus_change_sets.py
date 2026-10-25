@@ -25,7 +25,8 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.content import ChangeSetState, ImpactAcknowledgement
+from dmw.content.public.reviews import ImpactAcknowledgement
+from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId
 from dmw.kernel.refs import GitObjectId, SegmentPath
 

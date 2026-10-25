@@ -6,11 +6,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol
 
-from dmw.content import EqualsRequirement
+from dmw.content.public.process import EqualsRequirement
 from dmw.threads.protocol.turns import AgentSetupKind
 
 if TYPE_CHECKING:
-    from dmw.content import CapabilityRequirement
+    from dmw.content.public.process import CapabilityRequirement
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads.protocol.turns import TurnTools
 

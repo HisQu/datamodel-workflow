@@ -17,7 +17,8 @@ from datetime import UTC
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.accounts import Action
-from dmw.content import CollectionKind, device_branch, user_branch
+from dmw.content.public.git_host import device_branch, user_branch
+from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads import MountPolicy as ProtocolMountPolicy
@@ -28,7 +29,8 @@ if TYPE_CHECKING:
 
     from dmw.accounts import AccountsModule
     from dmw.api.git_access import AccountsGitAccess
-    from dmw.content import ContentModule, SourceMoved, WorkspaceView
+    from dmw.content import ContentModule
+    from dmw.content.public.git_host import SourceMoved, WorkspaceView
     from dmw.kernel.ids import CollectionId, ProjectId
     from dmw.threads import ConnectorConnection
 

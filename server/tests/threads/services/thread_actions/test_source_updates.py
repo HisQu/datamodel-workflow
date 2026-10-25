@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING
 import pytest
 import pytest_asyncio
 
-from dmw.content import SourceVersionChange, UpdatePolicy, UpdateRequestState
+from dmw.content.public.corpus import SourceVersionChange
+from dmw.content.public.git_host import UpdatePolicy, UpdateRequestState
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads.domain.lifecycles import ThreadState

@@ -8,16 +8,16 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.content import MirrorStatus, MountPolicy, RefOrigin
+from dmw.content.public.git_host import MirrorStatus, MountPolicy, RefOrigin
 
 if TYPE_CHECKING:
-    from dmw.content import (
-        CollectionRecord,
+    from dmw.content.public.git_host import (
         MirrorFetchResult,
         MountedSource,
         RefUpdated,
         WorkspaceView,
     )
+    from dmw.content.public.versioning import CollectionRecord
 
 
 class _Body(BaseModel):

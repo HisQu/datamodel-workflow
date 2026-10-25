@@ -26,15 +26,14 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import TypeAdapter, ValidationError
 
-from dmw.content import (
-    FewShotExampleVersion,
+from dmw.content.public.process import (
     PinnedExamples,
     PinnedItemSelector,
-    ProjectItemKind,
     RankedExamples,
     RankedReference,
     ValueKind,
 )
+from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 from dmw.threads.preparation.rendering import text_unit
@@ -42,13 +41,9 @@ from dmw.threads.preparation.rendering import text_unit
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content import (
-        ContentModule,
-        FewShotExampleContent,
-        FewShotExamplesSelector,
-        ItemSelector,
-        TaggedExamples,
-    )
+    from dmw.content import ContentModule
+    from dmw.content.public.process import FewShotExamplesSelector, ItemSelector, TaggedExamples
+    from dmw.content.public.project import FewShotExampleContent
     from dmw.kernel.refs import CollectionVersionRef
 
 LISTING_PAGE_SIZE: Final = 200

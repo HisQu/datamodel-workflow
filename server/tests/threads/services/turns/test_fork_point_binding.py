@@ -9,7 +9,7 @@ from typing import Final
 import pytest
 from pydantic import ValidationError
 
-from dmw.content import FORK_POINT_STEP, OutputPartName, WorkflowContent
+from dmw.content.public.process import FORK_POINT_STEP, OutputPartName, WorkflowContent
 from dmw.threads.domain.entries import HumanInputPayload
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import InstanceDataSet, InstanceEvidence, InstanceStatement

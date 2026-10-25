@@ -8,17 +8,20 @@ from typing import TYPE_CHECKING, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody
-from dmw.content import DocumentChangeKind, ImportMode, SegmentChangeKind
+from dmw.content.public.corpus import ImportMode, SegmentChangeKind
+from dmw.content.public.services import DocumentChangeKind
 
 if TYPE_CHECKING:
-    from dmw.content import (
+    from dmw.content.public.corpus import (
         ChangeCounts,
-        CorpusChangeSetView,
         CorpusImportProvenance,
-        CorpusSegmentPage,
-        CorpusTextDiffPage,
         SegmentTextChange,
         TextSnapshot,
+    )
+    from dmw.content.public.services import (
+        CorpusChangeSetView,
+        CorpusSegmentPage,
+        CorpusTextDiffPage,
     )
 
 

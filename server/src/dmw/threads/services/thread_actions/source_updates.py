@@ -20,7 +20,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import ChangeSetState, RequestProgress, UpdateRequestState
+from dmw.content.public.git_host import RequestProgress, UpdateRequestState
+from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -31,7 +32,8 @@ from dmw.threads.domain.settings import ThreadBindings
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
-    from dmw.content import ContentModule, SourceConnection, UpdateRequest
+    from dmw.content import ContentModule
+    from dmw.content.public.git_host import SourceConnection, UpdateRequest
     from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
     from dmw.threads.services.turns.presence import ConnectorPresence

@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from dmw.content import ArtifactContent
+from dmw.content.public.process import ArtifactContent
 from dmw.kernel.ids import ItemId
 
 

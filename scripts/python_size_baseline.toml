@@ -4,11 +4,6 @@
 # Each entry says why the file is still long and where it goes.
 
 [[files]]
-path = "server/src/dmw/content/__init__.py"
-lines = 906
-reason = "The one door of content: it re-exports 406 names because content-internals-private allows only the package root (Q-132)."
-
-[[files]]
 path = "scripts/local_setup.py"
 lines = 692
 reason = "The local setup command line with every subcommand; split by subcommand when next changed."
@@ -20,7 +15,7 @@ reason = "Over the limit when the ratchet was added; split by check family when 
 
 [[files]]
 path = "server/tests/api/routes/test_companion_captures.py"
-lines = 561
+lines = 557
 reason = "Over the limit when the ratchet was added; split by capture kind when next changed."
 
 [[files]]

@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.content import (
+from dmw.content.public.process import (
     AnnotationsOutput,
     ChangeSetOutput,
     InstanceDataOutput,
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import AgentStepDefinition, PromptTemplate
+    from dmw.content.public.process import AgentStepDefinition, PromptTemplate
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline

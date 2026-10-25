@@ -8,22 +8,21 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
-    AcknowledgementRequest,
-    ChangeSetState,
+from dmw.content.public.project import (
     CompetencyQuestionContent,
-    ConflictLevel,
     ItemLocation,
     ProjectItemKind,
     ReplaceItem,
-    ReviewDecisionKind,
 )
+from dmw.content.public.reviews import AcknowledgementRequest, ConflictLevel, ReviewDecisionKind
+from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from tests.content.test_conflict_check import CORE, MONK_QUERY, _core, _merged_base
 
 if TYPE_CHECKING:
-    from dmw.content import ChangeSetView, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView
 
 PROPOSER: Final = UserId.generate()
 MODEL_CURATOR: Final = UserId.generate()

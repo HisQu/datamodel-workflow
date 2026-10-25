@@ -11,21 +11,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import (
+from dmw.content.public.process import (
     CompetencyQuestionsSelector,
-    CompetencyQuestionVersion,
     EarlierResultsSelector,
     FewShotExamplesSelector,
     ItemValueSelector,
     LabelListSelector,
     OntologyTermRendering,
     OntologyTermsSelector,
-    ProjectItemKind,
     SourceScopeSelector,
     SourceVersionSelector,
     SubjectRendering,
     SubjectTextSelector,
 )
+from dmw.content.public.project import CompetencyQuestionVersion, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.preparation.earlier_results import read_context
@@ -40,14 +39,10 @@ from dmw.threads.preparation.rendering import (
 )
 
 if TYPE_CHECKING:
-    from dmw.content import (
-        CompetencyQuestionContent,
-        ContentModule,
-        CorpusDocument,
-        ItemSelector,
-        Segment,
-        Selector,
-    )
+    from dmw.content import ContentModule
+    from dmw.content.public.corpus import CorpusDocument, Segment
+    from dmw.content.public.process import ItemSelector, Selector
+    from dmw.content.public.project import CompetencyQuestionContent
     from dmw.kernel.refs import SegmentStep
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.persistence.storage import ThreadsStorage

@@ -14,7 +14,7 @@ import logging
 import uuid
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import HumanStepDefinition, ToolStepDefinition
+from dmw.content.public.process import HumanStepDefinition, ToolStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId, UserId
 from dmw.kernel.structured_logging import log_fields

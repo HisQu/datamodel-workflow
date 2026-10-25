@@ -9,20 +9,20 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
-    ArtifactContent,
-    CreateItem,
-    OntologyModuleContent,
-    ProjectItemKind,
-    ReplaceItem,
-    ShapesContent,
-)
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind
 from dmw.content.process.reference_vocabularies import (
     REFERENCE_VOCABULARIES_ROLE,
     REFERENCE_VOCABULARIES_SCHEMA,
 )
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA
+from dmw.content.public.process import ArtifactContent
+from dmw.content.public.project import (
+    CreateItem,
+    OntologyModuleContent,
+    ProjectItemKind,
+    ReplaceItem,
+    ShapesContent,
+)
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UPSTREAM_MODULES_SCHEMA,
@@ -35,7 +35,8 @@ from tests.content.fictional_definitions import new_reference
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content import ChangeSetView, ContentModule, ItemEdit
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView, ItemEdit
     from dmw.kernel.checks import CheckResult
 
 pytestmark = pytest.mark.asyncio

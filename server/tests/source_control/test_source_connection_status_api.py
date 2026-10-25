@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import MirrorIn
+from dmw.content.public.git_host import MirrorIn
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.refs import GitObjectId
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION

@@ -29,7 +29,8 @@ from dmw.api.routes.content.reviews.review_bodies import (
     ReviewListEntryBody,
     ReviewViewBody,
 )
-from dmw.content import ItemLocation, ReviewDecisionKind, ReviewListView
+from dmw.content.public.project import ItemLocation
+from dmw.content.public.reviews import ReviewDecisionKind, ReviewListView
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId

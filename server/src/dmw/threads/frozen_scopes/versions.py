@@ -27,7 +27,8 @@ from dmw.threads.protocol.values import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import ContentModule, SourceVersionTree
+    from dmw.content import ContentModule
+    from dmw.content.public.git_host import SourceVersionTree
 
 SOURCE_VERSION_FORMAT: Final = "dmw-source-version/1"
 TREE_PAGE_ENTRIES: Final = 2000

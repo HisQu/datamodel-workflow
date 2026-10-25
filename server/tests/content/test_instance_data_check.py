@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import CreateItem, OntologyModuleContent, ShapesContent
+from dmw.content.public.project import CreateItem, OntologyModuleContent, ShapesContent
 from dmw.kernel.checks import InferenceMode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef

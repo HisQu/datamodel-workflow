@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content import CreateItem, ProjectItemKind, PromptContent, ReplaceItem, StepContent
 from dmw.content.process.discovery.ranking import DiscoverableItem, rank_items
+from dmw.content.public.process import PromptContent, StepContent
+from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef

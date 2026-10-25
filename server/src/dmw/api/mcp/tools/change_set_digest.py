@@ -13,22 +13,21 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.api.mcp.tool_framework import McpToolSchema
-from dmw.content import ListedTripleDiff
+from dmw.content.public.project import ListedTripleDiff
 from dmw.kernel.checks import CheckStatus
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content import (
-        CandidateListing,
+    from dmw.content.public.project import ItemDiff
+    from dmw.content.public.reviews import (
         Comment,
         ConflictCheckRun,
         Discussion,
-        ItemDiff,
         ReviewUnit,
         ReviewView,
-        UnitsAndMarks,
     )
+    from dmw.content.public.services import CandidateListing, UnitsAndMarks
 
 
 DESCRIPTION_EXCERPT_CHARACTERS: Final = 2000

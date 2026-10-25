@@ -39,14 +39,14 @@ from dmw.api.mcp.tools.term_reads import (
     TermCardsInput,
     TermUsageInput,
 )
-from dmw.content import (
+from dmw.content.public.process import (
     ArtifactContent,
     ArtifactMediaType,
-    OntologyModuleContent,
     PromptContent,
     StepContent,
     StepStart,
 )
+from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ItemId, TurnId
 from dmw.kernel.refs import VersionRef

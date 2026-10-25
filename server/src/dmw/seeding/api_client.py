@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content import SegmentationConfiguration
+    from dmw.content.public.corpus import SegmentationConfiguration
 
 API_PATH_PREFIX: Final = "/api"
 JSON_MEDIA_TYPE: Final = "application/json"

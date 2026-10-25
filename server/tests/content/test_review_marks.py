@@ -7,14 +7,16 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content import (
+from dmw.content.public.project import (
     CreateItem,
     ItemLocation,
-    MarkVerdict,
     OntologyModuleContent,
     ProjectItemKind,
-    ReleaseNote,
     ReplaceItem,
+)
+from dmw.content.public.reviews import (
+    MarkVerdict,
+    ReleaseNote,
     ReviewDecisionKind,
     UnitKind,
     VersionBump,
@@ -24,7 +26,8 @@ from dmw.kernel.ids import ProjectId, UserId
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 
 if TYPE_CHECKING:
-    from dmw.content import ChangeSetView, ContentModule
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView
     from dmw.kernel.ids import ItemId
 
 ADA: Final = UserId.generate()

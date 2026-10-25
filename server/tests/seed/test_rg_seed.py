@@ -19,7 +19,6 @@ from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
 
-from dmw.content import BINDINGS_SCHEMA, ArtifactContent
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_rules import (
     DefinitionContext,
@@ -29,6 +28,7 @@ from dmw.content.process.definition_rules import (
 )
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UPSTREAM_MODULES_SCHEMA,
