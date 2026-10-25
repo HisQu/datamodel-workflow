@@ -27,6 +27,18 @@ export default tseslint.config(
     },
   },
   {
+    // `app/` is the composition root: it imports the rest, and only main.tsx imports it.
+    // Shared routing lives in shared/routing/ (stocktake 25 Oct, move 3).
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/app/**", "src/main.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ regex: "^(\\.\\./)+app(/|$)", message: "Only main.tsx imports app/; move what you need to shared/ or a feature." }] },
+      ],
+    },
+  },
+  {
     files: ["*.config.{js,ts}", "scripts/**/*.{cjs,mjs}"],
     languageOptions: { globals: globals.node },
   },
