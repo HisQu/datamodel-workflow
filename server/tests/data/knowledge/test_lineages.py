@@ -10,18 +10,25 @@ import pytest
 import pytest_asyncio
 
 from dmw.data import (
+    CarriedAnchor,
+    CarriedForwardGeneration,
     CurationDecisionKind,
     CurationState,
+    DatasetId,
+    DatasetMetadata,
     ExtractionFacts,
     HumanGeneration,
     InstanceDataFacts,
+    PackageFormat,
     RecordedEvidence,
     RecordedStatement,
+    evidence_spans,
     open_data_module,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import UserId
+from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
+from dmw.kernel.refs import SegmentRef
 from tests.content.mongo_support import (
     KNOWLEDGE_TEST_DATABASE_PREFIX,
     drop_test_database,
@@ -188,3 +195,129 @@ async def test_a_correction_of_the_head_is_accepted_and_annotations_have_no_line
     annotations = fictional.agent_facts(output_entry=21)
     await knowledge.extractions.record(annotations)
     assert await knowledge.extractions.lineage_head(annotations.source) is None
+
+
+async def test_release_refuses_multiple_accepted_revisions_per_lineage(
+    knowledge: KnowledgeData,
+) -> None:
+    # Spec: ADR-0025 §4: a new release holds at most one accepted revision per lineage.
+    dataset = await knowledge.datasets.create(
+        ProjectId.parse(fictional.PROJECT),
+        DatasetMetadata(title="Fictional release", description="", licence="CC0", keywords=()),
+        CURATOR,
+    )
+    dataset_id = DatasetId.parse(dataset.dataset_id)
+    members = []
+    problems = []
+    for entry in (7, 21):
+        first = _first().model_copy(update={"output_entry": entry})
+        second = _correction(entry + 4, first, "Adelheid", minutes=1)
+        head = _correction(entry + 8, second, "Ada of Elsewhy", minutes=2)
+        for facts in (first, second, head):
+            await knowledge.extractions.record(facts)
+            await _accept(knowledge, facts)
+        members.extend([first.key, second.key])
+        problems.append(
+            {
+                "lineage": str(first.key),
+                "reason": "multiple_revisions",
+                "members": sorted([str(first.key), str(second.key)]),
+                "accepted_head": str(head.key),
+            }
+        )
+
+    with pytest.raises(DmwError) as error:
+        await knowledge.datasets.create_version(
+            dataset_id, members=members, expected_latest_version=0, actor=CURATOR
+        )
+
+    assert error.value.code is ErrorCode.DATASET_MEMBER_INVALID
+    assert error.value.details == {"problems": sorted(problems, key=lambda p: str(p["lineage"]))}
+    assert (await knowledge.datasets.view(dataset_id)).versions == ()
+    assert (await knowledge.datasets.record(dataset_id)).latest_version == 0
+
+
+async def test_release_allows_head_or_older_revision_and_preserves_existing_versions(
+    knowledge: KnowledgeData,
+) -> None:
+    # Spec: release-lineage brief permits an older accepted revision alone; K-5 freezes versions.
+    first = _first()
+    await knowledge.extractions.record(first)
+    await _accept(knowledge, first)
+    dataset = await knowledge.datasets.create(
+        ProjectId.parse(fictional.PROJECT),
+        DatasetMetadata(title="Fictional release", description="", licence="CC0", keywords=()),
+        CURATOR,
+    )
+    dataset_id = DatasetId.parse(dataset.dataset_id)
+    original = await knowledge.datasets.create_version(
+        dataset_id, members=[first.key], expected_latest_version=0, actor=CURATOR
+    )
+    package = await knowledge.datasets.package(original, PackageFormat.N_QUADS)
+    head = _correction(11, first, "Adelheid", minutes=1)
+    await knowledge.extractions.record(head)
+    await _accept(knowledge, head)
+
+    for number, selected in enumerate((head, first), start=2):
+        version = await knowledge.datasets.create_version(
+            dataset_id, members=[selected.key], expected_latest_version=number - 1, actor=CURATOR
+        )
+        assert [member.extraction for member in version.release.members] == [str(selected.key)]
+
+    reread = await knowledge.datasets.version(dataset_id, 1)
+    assert reread == original
+    assert await knowledge.datasets.package(reread, PackageFormat.N_QUADS) == package
+
+
+@pytest.mark.parametrize("instance_data", [False, True])
+async def test_release_refuses_original_and_carried_revision(
+    knowledge: KnowledgeData, *, instance_data: bool
+) -> None:
+    # Spec: ADR-0025 §4 also covers carried revisions, including original unindexed annotations.
+    first = _first() if instance_data else fictional.agent_facts()
+    await knowledge.extractions.record(first)
+    await _accept(knowledge, first)
+    carried = await knowledge.extractions.carry_forward(
+        str(first.key),
+        {
+            index: CarriedAnchor(
+                SegmentRef.parse(span.segment), span.start, span.start + len(span.quote)
+            )
+            for index, span in enumerate(evidence_spans(first))
+        },
+        CarriedForwardGeneration(
+            revises=str(first.key),
+            change_set_id=str(ChangeSetId.generate()),
+            impact="unchanged",
+            curator=str(CURATOR),
+            at=fictional.AT,
+            note="Fictional source unchanged.",
+        ),
+    )
+    revision = carried.record.facts
+    await knowledge.extractions.decide(
+        revision.key, kind=CurationDecisionKind.ACCEPT, comment="", curator=CURATOR
+    )
+    dataset = await knowledge.datasets.create(
+        ProjectId.parse(fictional.PROJECT),
+        DatasetMetadata(title="Fictional release", description="", licence="CC0", keywords=()),
+        CURATOR,
+    )
+    with pytest.raises(DmwError) as error:
+        await knowledge.datasets.create_version(
+            DatasetId.parse(dataset.dataset_id),
+            members=[first.key, revision.key],
+            expected_latest_version=0,
+            actor=CURATOR,
+        )
+    assert error.value.code is ErrorCode.DATASET_MEMBER_INVALID
+    assert error.value.details == {
+        "problems": [
+            {
+                "lineage": str(first.key),
+                "reason": "multiple_revisions",
+                "members": [str(first.key), str(revision.key)],
+                "accepted_head": str(revision.key),
+            }
+        ]
+    }
