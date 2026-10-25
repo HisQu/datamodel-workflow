@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.kernel.ids import TurnId
+from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import VersionRef
-from dmw.threads.connector_hub.protocol.jcs import jcs_digest
 from dmw.threads.connector_hub.protocol.tool_turns import (
     ToolModelIdentity,
     ToolRunRequest,

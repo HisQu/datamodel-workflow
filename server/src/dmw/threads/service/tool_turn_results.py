@@ -19,8 +19,8 @@ from typing import TYPE_CHECKING, Final, Literal, final
 from dmw.content import PROPOSED_CHANGE_SET_PART, ToolStepDefinition, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
+from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
-from dmw.threads.connector_hub.protocol.jcs import jcs_text
 from dmw.threads.connector_hub.protocol.tool_turns import tool_value_digest
 from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.connector_ownership import require_connector_owner

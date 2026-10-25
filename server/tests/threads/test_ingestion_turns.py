@@ -19,8 +19,8 @@ import pytest
 from dmw.content import ChangeSetState, DocumentChangeKind, ImportMode, StepContent
 from dmw.content.process.tools import parse_tool
 from dmw.kernel.ids import ChangeSetId, TurnId
+from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads.connector_hub.protocol.jcs import jcs_digest
 from dmw.threads.domain.entries import HumanStepRequestedPayload, ProblemPayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload

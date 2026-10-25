@@ -17,8 +17,8 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal
 from pydantic import Field, StringConstraints
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
-from dmw.threads.connector_hub.protocol.jcs import jcs_text
 from dmw.threads.connector_hub.protocol.values import (
     Sha256Digest,  # noqa: TC001 - pydantic reads it at runtime
 )

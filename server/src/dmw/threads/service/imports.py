@@ -26,9 +26,9 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, TurnId
+from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads.connector_hub.protocol.jcs import jcs_digest
 from dmw.threads.domain.entries import MessagePayload, ThreadStartedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.path_view import fold_path

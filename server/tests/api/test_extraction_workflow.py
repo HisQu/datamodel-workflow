@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
-from dmw.threads.connector_hub.protocol.jcs import jcs_digest
 from tests.api.test_instance_data_routes import (
     MODEL,
     PREFIX_LINES,

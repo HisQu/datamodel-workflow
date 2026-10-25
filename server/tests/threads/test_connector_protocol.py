@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.kernel.errors import ErrorCode
+from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.threads.connector_hub.protocol.codec import (
     CONNECTOR_TO_SERVER_ADAPTER,
     CONNECTOR_TO_SERVER_MESSAGE_TYPES,
@@ -22,7 +23,6 @@ from dmw.threads.connector_hub.protocol.codec import (
     turn_input_digest,
 )
 from dmw.threads.connector_hub.protocol.connector_messages import TurnFinishedMessage
-from dmw.threads.connector_hub.protocol.jcs import jcs_text
 from dmw.threads.connector_hub.protocol.schema_export import (
     CONNECTOR_PROTOCOL_DIRECTORY_NAME,
     connector_protocol_schemas,

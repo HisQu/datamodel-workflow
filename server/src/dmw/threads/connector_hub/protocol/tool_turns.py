@@ -36,7 +36,7 @@ from pydantic import (
 )
 
 from dmw.content import ValueKind
-from dmw.threads.connector_hub.protocol.jcs import jcs_digest
+from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.threads.connector_hub.protocol.turns import (
     ProviderContact,
     StepKey,

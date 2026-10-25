@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.connector_hub.protocol.jcs import jcs_text
+from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.threads.source_inputs.models import UNIT_BYTES, FrozenUnit
 
 if TYPE_CHECKING:

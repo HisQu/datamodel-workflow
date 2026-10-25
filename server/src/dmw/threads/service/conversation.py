@@ -14,8 +14,8 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content import ValueKind, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import ThreadEntryRef
-from dmw.threads.connector_hub.protocol.jcs import jcs_digest
 from dmw.threads.connector_hub.protocol.turns import (
     AgentSetupKind,
     ProviderContact,
