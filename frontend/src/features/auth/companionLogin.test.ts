@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companionLoginPathOf } from "./companionLogin";
+import { companionLoginPathOf, resolverLoginPathOf } from "./companionLogin";
 
 describe("companionLoginPathOf", () => {
   it("returns the bridge path the engine's login sent here", () => {
@@ -18,4 +18,10 @@ describe("companionLoginPathOf", () => {
     }
     expect(companionLoginPathOf("")).toBeNull();
   });
+});
+
+it("preserves an issued-IRI return path and refuses external sign-in destinations", () => {
+  expect(resolverLoginPathOf("?resolver_login=%2Fid%2Fitems%2Ffictional%2Fversions%2Fabc")).toBe("/id/items/fictional/versions/abc");
+  for (const path of ["https://evil.invalid/id/a", "//evil.invalid/id/a", "/other", "/id/\\evil"])
+    expect(resolverLoginPathOf(`?resolver_login=${encodeURIComponent(path)}`)).toBeNull();
 });

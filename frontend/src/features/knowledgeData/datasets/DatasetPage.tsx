@@ -1,6 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { getDataset, updateDataset } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Dataset, DatasetVersionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -26,11 +26,17 @@ import NewVersionForm from "./NewVersionForm";
 export default function DatasetPage() {
   const { t } = useTranslation();
   const { datasetId = "" } = useParams();
+  const { hash } = useLocation();
   const load = useCallback((signal: AbortSignal) => getDataset(datasetId, signal), [datasetId]);
   const dataset = useLoad(load);
   const projects = useProjects();
   const [editing, setEditing] = useState(false);
   const [exporting, setExporting] = useState<DatasetVersionSummary | null>(null);
+  useEffect(() => {
+    if (dataset.state.status === "loaded" && hash.startsWith("#version-")) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "nearest" });
+    }
+  }, [dataset.state, hash]);
   if (dataset.state.status === "loading") {
     return <LoadingIndicator label={t("common.loading")} className="py-10" />;
   }

@@ -8,3 +8,9 @@ export function companionLoginPathOf(search: string): string | null {
   const path = new URLSearchParams(search).get("companion_login");
   return path !== null && path.startsWith(COMPANION_LOGIN_PATH_PREFIX) ? path : null;
 }
+
+/** Issued-IRI navigation returns through the server after sign-in, with HTML Accept. */
+export function resolverLoginPathOf(search: string): string | null {
+  const path = new URLSearchParams(search).get("resolver_login");
+  return path !== null && path.startsWith("/id/") && !path.includes("\\") ? path : null;
+}

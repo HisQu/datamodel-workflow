@@ -373,3 +373,18 @@ def test_browser_iri_returns_contextual_view_while_machine_reads_stay_json(
         )
         assert response.status_code == 303
         assert response.headers["location"] == f"/{view}/{item}%40{blob}"
+
+
+def test_signed_out_html_iri_hands_off_to_login_and_machine_auth_stays_401(
+    api_world: ApiWorld,
+) -> None:
+    # Spec C12: a missing session must preserve the browser destination through sign-in.
+    world = api_world
+    world.client.cookies.clear()
+    path = f"/id/threads/{world.thread_id}"
+    browser = world.client.get(path, headers={"Accept": "text/html"}, follow_redirects=False)
+    assert browser.status_code == 303
+    assert browser.headers["location"].startswith("/login?resolver_login=%2Fid%2Fthreads%2F")
+    machine = world.client.get(path, headers={"Accept": "application/json"})
+    assert machine.status_code == 401
+    assert machine.json()["code"] == "authentication_required"

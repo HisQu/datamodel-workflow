@@ -20,7 +20,8 @@ from dmw.accounts import Action
 from dmw.api.paths import api_path
 from dmw.api.routes.data.bodies import IriDescriptionBody
 from dmw.api.routes.data.browser_identifiers import browser_destination, prefers_html
-from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, Caller, DataCaller
+from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, DataCaller
+from dmw.api.routes.data.resolver_dependencies import ResolverCaller
 from dmw.data import (
     AgentIri,
     CollectionVersionIri,
@@ -56,9 +57,15 @@ def identifiers_router() -> APIRouter:
         },
         response_model=IriDescriptionBody,
     )
-    async def resolve_iri(iri_path: str, request: Request, caller: Caller) -> Response:
+    async def resolve_iri(iri_path: str, request: Request, caller: ResolverCaller) -> Response:
+        if isinstance(caller, Response):
+            return caller
         resolved = caller.knowledge.iris.resolve(iri_path)
         iri = caller.knowledge.iris.at(iri_path).value
+        if prefers_html(request.headers.get("accept", "")):
+            destination = await browser_destination(resolved, request)
+            if destination is not None:
+                return RedirectResponse(destination, status_code=303, headers={"Vary": "Accept"})
         rdf_format = _requested_format(request.headers.get("accept", ""))
         if rdf_format is not None and not prefers_html(request.headers.get("accept", "")):
             content = await _rdf(resolved, rdf_format, caller)
@@ -67,10 +74,6 @@ def identifiers_router() -> APIRouter:
                     content=content, media_type=rdf_format.media_type, headers={"Vary": "Accept"}
                 )
         description = await _description(resolved, iri, caller)
-        if prefers_html(request.headers.get("accept", "")):
-            destination = await browser_destination(resolved, description, request, caller)
-            if destination is not None:
-                return RedirectResponse(destination, status_code=303, headers={"Vary": "Accept"})
         return Response(
             content=description.model_dump_json(),
             media_type="application/json",

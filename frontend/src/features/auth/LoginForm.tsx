@@ -13,7 +13,7 @@ import LanguageThemeControls from "../../ui/controls/LanguageThemeControls";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../../ui/styles/formStyles";
 import AuthPageSwitcher from "./AuthPageSwitcher";
-import { companionLoginPathOf } from "./companionLogin";
+import { companionLoginPathOf, resolverLoginPathOf } from "./companionLogin";
 
 function returnPathOf(state: unknown): string {
   const returnTo = (state as Partial<ReturnAfterSignIn> | null)?.returnTo;
@@ -33,7 +33,7 @@ export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const returnPath = returnPathOf(location.state);
-  const companionLoginPath = companionLoginPathOf(location.search);
+  const companionLoginPath = companionLoginPathOf(location.search) ?? resolverLoginPathOf(location.search);
   const submitting = submission.status === "submitting";
   const loadSetupOpen = useCallback((signal: AbortSignal) => readFirstAdministratorSetupOpen(signal), []);
   const { state: setupOpen } = useLoad(loadSetupOpen);
