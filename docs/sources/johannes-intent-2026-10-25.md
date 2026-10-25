@@ -131,3 +131,75 @@ is [requirements-agent-backbone.md](../requirements-agent-backbone.md).
 > I don'T understand why we are not logged in, i thought i connected there with two accounts already, maybe i am
 > missing something.
 > I will do it later remind me at 20:00 if nits a blocker still
+
+## Evening: rehearsal, open questions Q-136 to Q-139, videos
+
+> do the rehearsal please
+> -> also clean up old data stuff that looks ugly here, that was for test purposes, we should see that purely test
+> purposes data that was for your tests, not for my tests for the demo, can be reviewed and if unecessary deleted
+> actually, maybe make sure othave like a separate instance for that too so that it does not screw the live dat later
+
+> > **Q-136: long actions on a full corpus update (impact report, merge, carry-forward).** [...]
+>
+> Can you explain what you mean by merges take long? We had some asynchronous processing with progress bars, which
+> was kinda mockup style in the old DMW v1 so to speak, do you mean something like that? A git merge taking long
+> would be not new but merges are maybe a few minutes. Important is that states of workflows across the whole
+> pipeline can be stored, in progress for for example a human wanting to pick up a thread. While a thread is active,
+> like an action is performed, input stays tale unless it can be interrupted, so it kinda just waits its turn, right?
+> What is to be decided here, what is new.
+>
+> > Q-137: corrected values on ResearchSpace pages. This one is visible in the demo.
+>
+> i believe (a) is the best solution, however it depends on the datamodel right? What is the implications here
+> -> so provenance data needs to be possible to access but shouldn't be completely hidden, but i don'T think
+> research space is the right platform, w should be able to show that in our own DMW and that is fine, the
+> provenance data of the newest fact might be showable anyways in ResearchSpace right?
+>
+> > Q-138: who reviewed the tools that come with a seed?
+>
+> Can you explain what you meen by seed, like random seed? [...]
+>
+> > Q-139: a source connection created after seeding says "imported none".
+>
+> [...] i think (3) is highly recommended if we want to be honest, we need to know where thigns are comign from, but
+> i am not sure if commit recordance is the right term, how does this work?
+>
+> Also when we are all done up can you maybe create Videos for all the MVPs MVP1 to MVP 3 using the best subagents
+> that you can master for it, like adding subtitles, and showing the workflow in action, show it with real
+> connectors and actual questions that people could answer, go through all the steps, and settings explainign each
+> one. [...] As the demo is probably tmr afternoon i ll have enough time to review the videos, try all myself and be
+> ready for show time ;)
+
+> Review the videos also against my intent and make sure they are done right, else correct where necessary! or
+> watch the agents as they are doign the recordign so you can give directions if they need to redo a take or two
+
+> Can you explain what actual diffs where there that it had that many items changed and merged, i don't think we
+> are doing changes on 72k documents all the time no? Which exact production user story step was that
+>
+> If the review is not part of a thread or workflow, that sounds like a big yikes to me. Review is simply a process
+> step in my eyes we need to treat any actions that interact with the datamodel as process steps no? How would you
+> handle this or how is it done now?
+>
+> Is that hard to do, how much does it change?
+>
+> Merge runs on the server but is a depending item of the process step so i assume the thread still gets updates on
+> that as it sounds like one type of skill enacted tool call type of deal, so on that lense there should be a good
+> solution. So we can probably engineer that properly
+>
+> For q137 i give the go ahead, build it tonight (a) :)
+>
+> Thanks for the clarification on seed, so it could also be the geschäftsbericht cataloge and some fibo domain
+> ontology backbone
+> + Some basic tooling
+>
+> Why are reviewers names missing, i would guess there is a leak/incompletion in the surrounding metadata and
+> datamodel, i think that needs a fix :)
+>
+> As far as i am concerned a seed is a snapshot like a savepoint from a current state in the DMW so the data is owned
+> by the one who pressed save and therfore if it is loaded again it also is loaded by that owner and the state is
+> preserved, does that make sense? I don't see how the personal data crossing instances is an issue here as the
+> personal instances are managed by this admin who pressed save so its fine to have the personal data be saved and
+> loaded too and user accounts be restored etc. So is that an issue, whats missing on that front?
+>
+> And on the old test data i just had a hunch that maybe the seeds wouldn't be clean which now i realoze you musg
+> have created spotless
