@@ -40,3 +40,56 @@ is [requirements-agent-backbone.md](../requirements-agent-backbone.md).
 >
 > Just overall give me a report before continuing nad then continue when you find the status has been reached tht i
 > am satisfied to the standards you readfrom the OWL-RS chat previously
+
+## Answers to the intermediate update (afternoon)
+
+> we should work towards also pushing the changes where applicable, making sure no coatuhorship claims by AI and
+> proerly checked git ignores for thigns that aren't supposed to be pushed and getting the project over the line,
+> please continue!
+>
+> For the points you raised for my input:
+> > **Item-file migration to the readable layout:** do it now, while v2 has only seed and test data. It changes every
+> > item's version once.
+>
+> Yes i agree
+>
+> > **A glossary pass with me, about 30 minutes:** after that, P3's contract renames (error codes, wire field names,
+> > RG words in generic schemas) can be decided in one go.
+>
+> sounds good
+>
+> > **The checkout for multi-agent phases:** allow one worktree per active package, deleted when it merges. That's
+> > not OWL-RS's 174, and `just check-local` would flag any left over. The alternative is keeping one checkout plus
+> > the shared commit tool.
+>
+> you are ofc allowed to do project adjsutments for the DMW where it fits to the internal setup of rules and raise
+> problems with the setup that come up here that overgeneralized issues on the OWL-RS side with its orchestrator
+>
+> > **The new AGENTS.md diff from P5** (+86/−47): a quick look before I commit it. It's in
+> > `.local/relay2/p5/AGENTS-2026-10-25.diff`.
+>
+> Explain to me the implications, and differences before i approve it please, so elaborate
+>
+> > One-time approvals
+>
+> yes please all approved! not sure what emedding-eval is, is that the embedding models, i haven't seen the outcome
+> of that, pelase elaborate
+> > confirm that `safe-commit.sh` merges into Harness's commit tool.
+>
+> also this elaborate what that means and its implications, where its coming from, why is that a question
+>
+> > let the server run reviewed source converters (ADR-0015 amendment): I recommend yes;
+>
+> what does that mean, we should have our own reviewed source covnertes but sure we can also run reviewed ones, that
+> is the whole point of the tool stuff. And for the server we only allow people we trust to actually build the
+> accoutn there and have tooling there, so make sure security is still guarded
+>
+> > Q-131, the per-app pseudonym: I recommend accepting it.
+>
+> I need some elaboration on this
+>
+> > **The Claude login on this PC has expired.** Live Claude checks can't run until you log in again under DMW's
+> > dedicated profile. That's step 6 in `docs/demo/2026-10-21/khaleesi-setup.md`, `claude auth login` with
+> > `CLAUDE_CONFIG_DIR` set. You can do that when you're back at this PC; nothing else blocks.
+>
+> What can i do here from khaleesi?
