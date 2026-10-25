@@ -346,3 +346,7 @@ _web $DMW_DEV_SERVER_URL=("http://127.0.0.1:" + server_port):
 [private]
 _connector command $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"):
     {{connector}} {{command}} --config "{{connector_config}}"
+
+# Warn about local scratch, labelled Docker resources and old temporary entries; never delete.
+check-local:
+    python scripts/check_local.py

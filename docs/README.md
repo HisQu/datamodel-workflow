@@ -42,3 +42,26 @@ flowchart LR
 - **Diagrams:** Mermaid, inside the Markdown.
 - **v1 references:** workspace-relative paths such as `legacy/dmw/...`, which resolve
   locally only.
+
+## Local scratch ownership
+
+Every `.local/<folder>/` scratch or retained data folder has one `.owner.toml`:
+
+```toml
+owner = "p5"
+purpose = "Fictional cleanup-check fixtures"
+created = 2026-10-25
+expires = 2026-10-27
+keep = false
+```
+
+`owner` names the responsible person or package; `purpose` says why it exists.
+`created` and `expires` are ISO calendar dates (expiry is inclusive). `keep` is a
+required boolean: true records intentional retention, false marks disposable scratch.
+Retention still needs an expiry review; `keep = true` does not suppress expiry warnings.
+`just check-local` lists missing, invalid or expired ownership files, stopped containers
+and dangling volumes labelled `dmw.owner`, and system-temp `dmw-*` entries older than
+two days. It prints size and age (Docker volume size may be unavailable), always exits
+zero, and never deletes. Folder age uses last modification time; Docker age uses
+creation time. Folder sizes exclude links, junctions and private `agent-profiles`
+folders. Run it manually; it is separate from `just check`.
