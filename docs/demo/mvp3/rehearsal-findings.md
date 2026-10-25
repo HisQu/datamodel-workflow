@@ -1,0 +1,207 @@
+# Dedicated-instance rehearsal findings, 2026-10-25
+
+Package `demo-rehearsal`, branch `wt/demo-rehearsal`, base `5b44cb00`.
+No product code was changed. No push was made. The original scripts at
+`C:/Users/Johannes/Documents/DMW/.local/m39/clickpath/` were read-only.
+
+## Observed result
+
+| Step | Result | Measured operations |
+|---|---|---|
+| 1 Workspace/two PCs | Pass in Cora-hosted scope; setup UI, distinct keys, PC 2 note recovery after restart | Normal autosave cadence 60 s; machine/account scope is C3/Q-124 |
+| 2 Source update | Pass; full A baseline established through the normal import, then real A→B | B fetch 0.069 s; converter turn 5.353 s; proposal construction follows |
+| 3 Diff/impact/merge/carry | Pass in UI; no changed/removed evidence requiring acknowledgement | Initial impact 2.663 s; merge 13.771 s; bulk carry 3.006 s, eleven decisions |
+| 4 Live extraction/release | Pass; each model turn completed once; two accepted A results; carried result accepted | Changed `10600001`: 78.584 s; unchanged `10100001`: 85.158 s; key lookup 0.050 s |
+| 5 ResearchSpace/navigation/search | Pass, with the existing labelled shape fixture | First sign-in 3.346 s; backlink 0.760 s; Finder 1.393 s |
+| 6 Form/correction handoff | Generated EDTF form passes; carried-result delivery fails | First save 0.322 s, HTTP 200 but `delivered: false`; separate older-publication save delivers in 0.522 s |
+| 7 Accept/corrected release | Blocked; no corrected release | Older-base correction merge returns HTTP 409 `correction_base_stale` |
+
+The sample seed ran for about 154 s. It imported two recordings and explicitly
+omitted six incompatible recordings, matching [seed compatibility](seed-compatibility.md).
+The full A converter produced 72,070 documents; B produced 72,696. Both zero-error
+converter executions completed once, after a consent refusal before execution.
+Two abbreviation runs took 0.128 s and 0.396 s before their distinct model turns.
+No completed model turn was retried.
+
+The impact report found seven unchanged and four moved evidence anchors on the
+changed entry. None changed or disappeared, so the acknowledgement UI was not
+required or exercised. The entirely unchanged document needed no revision.
+
+## M3R-1: correction of an accepted carried revision fails
+
+**Owners:** API composition `server/src/dmw/api/companion_proposals.py`, module C's
+Thread review inputs and module D's carried result handoff. Assigned by the
+orchestrator to `demo-correction`. This package did not decide its design.
+
+Version 1 publishes accepted `01a174d8-59ef-7633-9fb0-ba0431563b47#54/r1`.
+The carried result's document is
+`01a174d1-0f5e-75c3-9c26-6b67fada1f79@539aeeb8469639232326129dc03ebe636d697a4e`.
+`_answer_correction` forks at original Thread entry 54. The requested human review
+input retains document
+`01a174d1-0f5e-75c3-9c26-6b67fada1f79@84484dae09fa215b0b2317de4cec0be1d6e285eb`.
+`_check_response` requires the edited result to keep the reviewed kind/versions;
+therefore the carried correction fails with `output_invalid`.
+
+Real capture `01a174e4-65b6-70c8-8783-d80ea8afbff0` is `delivery_failed`. Its fork
+`01a174e4-65ec-7615-a9fd-68ccc6ec683c` waits at human request 56. No answer was
+manufactured and the capture was not resubmitted.
+
+For diagnosis only, version 2 explicitly published the original accepted A result
+instead of r1. Capture `01a174e6-bf86-7118-8090-ab0fbf7c5469` delivered Hanna's real
+answer `01a174e6-bfb0-7480-a91a-d4956473db38#57`, at
+`2026-10-25T21:10:42.076Z`, answering request 56. Cora's attempted acceptance
+correctly refused `correction_base_stale`: r1 is already the accepted head.
+The diagnostic fallback is not a viable presentation route.
+
+**Proposal/test to the owner:** save a real custom-typed field against a published,
+accepted carried revision; deliver a review of that exact revision's B document
+and evidence, preserve its entity root, accept as curator and export/read back
+the corrected release. The test must fail at this handoff on the current base.
+Do not weaken kind/version or stale-base checks, rewrite evidence to A, or accept
+the older revision to get around the refusal.
+
+For the requested re-run, first regenerate/install configuration from **version
+1**, which publishes r1: the current generated form targets diagnostic version
+2. Use `server/.venv/Scripts/python.exe scripts/demo/generate.py
+01a174e0-4ffa-75ed-831d-c5ca79e4730b 1`. After the fix, open a fresh form and save
+one new capture against r1; do not resubmit the stored failed capture. Accept the
+new correction, verify the version form's accepted-head defaults and export the
+next version. No live extraction or seed replay is needed for this re-run.
+
+Other findings remain at their existing owners: historian hosting C3/Q-124;
+guideline/model differences C8 (observed during both live turns); reviewed shapes
+C9; source binding C5/Q-139; seed review provenance/local consent preflight C16;
+superseded values Q-137/C15. The generated datatype, initial sign-in target,
+HTML backlink, Finder, source setup and lineage-default fixes were exercised.
+Claude's login was not re-tested by a new turn; both requested real turns used
+Codex. No reviewed RG SHACL success is claimed.
+
+## Releases and read-back
+
+Dataset: `01a174e0-4ffa-75ed-831d-c5ca79e4730b`.
+
+| Version | Members | Quads / graphs | Package SHA-256 |
+|---|---|---|---|
+| 1 | Carried r1 and unchanged A result | 2,892 / 13 | `57e78e9337e4c82b4bda7df4b037b1c9db38b832f1d1a35e0f9c255aba647f20` |
+| 2 | Original A result and unchanged A result; diagnostic fallback | 2,899 / 13 | `beda7d2e24995f6afe7352c94297a86ec844d054f0e1a295b595a924a6deda83` |
+
+Both downloaded byte-for-byte unchanged after stopping and restarting the whole
+stack. The native ResearchSpace verification table follows version 1's
+`dcterms:hasPart` membership and returns only EDTF `1451-02-26`. No corrected
+release exists. Ordinary-page union behavior was left unchanged (Q-137).
+
+## Tool consent audit
+
+These are all approvals made by this rehearsal, through the terminal with consent
+mode **ask**. The PC owner, Johannes, subsequently explicitly consented to tool
+approvals during rehearsal and video creation, including these three, relayed by
+the orchestrator. No automatic approval rule was enabled. No further approval was
+made while his answer was pending.
+
+| Tool | Exact version | Demo connector folder | UTC approval |
+|---|---|---|---|
+| `convert_rg_source` | `01a15f71-83d3-7424-aef1-aba9d04678f6@544c579026660d9a7235aac3102e1c9c93a2b01f` | `C:/Users/Johannes/Documents/DMW/.local/demo/pc2` | `2026-10-25T20:50:38.121Z` |
+| `expand_abbreviations` | `01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585` | `C:/Users/Johannes/Documents/DMW/.local/demo/pc2` | `2026-10-25T20:55:56.407Z` |
+| `convert_rg_source` | `01a15f71-83d3-7424-aef1-aba9d04678f6@544c579026660d9a7235aac3102e1c9c93a2b01f` | `C:/Users/Johannes/Documents/DMW/.local/demo/pc1` | `2026-10-25T21:01:28.761Z` |
+
+## Clean-start follow-up
+
+No A mongodump was taken before advancing. Current B data must remain in place
+for the `demo-correction` re-run. **No working `demo-reset` or ready snapshot is
+claimed yet.** The orchestrator explicitly ordered their construction after that
+re-run, using a separate clean database/volume where necessary.
+
+Both actual A runs were exported with the native `dmw-saved-run-export`, after
+detaching their completed Threads, to:
+
+```text
+C:/Users/Johannes/Documents/DMW/.local/demo/recordings/changed-at-a.json
+C:/Users/Johannes/Documents/DMW/.local/demo/recordings/unchanged-at-a.json
+```
+
+They retain the original `@agentclientprotocol/codex-acp 2.2.2`, model
+`gpt-6.1-sol`, connector `0.1.0`, entries, quotes and timestamps. Both export zero
+change sets. Native saved-run import validates their documents against A. Import
+them as recordings, then make explicit curator acceptance decisions; do not
+invent fresh live provenance or run the models again. Rebuild model cost is zero.
+For comparison, two fresh live runs tonight cost 163.742 seconds of model time;
+those measured outputs, rather than a time guarantee, are retained.
+
+The agreed clean preparation is:
+
+1. Stop the used instance and preserve it for the fix re-run. Use a new dedicated
+   database/volume and isolated filesystem root for reconstruction, never a real
+   data database. Do not replace the used folders' scoped keychain identities.
+2. Set a dedicated RG clone to exact A and run `just seed-rg` with fictional Cora
+   and Hanna. Use the real identity/pairing screens for two independent connector
+   folders. Keep consent mode ask and approve only the exact tools under Johannes's
+   recorded authorization. Establish the full A baseline by the normal converter
+   import and Reviews merge, retaining source provenance.
+3. Import the two retained recordings through `seed_saved_runs` / the normal
+   `/projects/{project}/threads/imports` path with the newly seeded content/corpus
+   mappings. Verify document hashes and explicitly accept the reviewed outputs.
+   Verify both connector identities and note recovery. No dataset release yet.
+4. Keep the source at A; no B update or rehearsal/video output belongs in this
+   clean point. Stop the whole instance, then capture a consistent Mongo dump,
+   all DMW repositories/knowledge/uploads/config, both connector folders and the
+   ResearchSpace runtime, QLever and Hydra data/config. Document the scoped OS
+   keychain dependency; directory copies cannot recreate private device keys.
+5. Implement `demo-reset` to stop the instance and restore **all** those captured
+   domains, replacing intervening rehearsal data completely, then restore the A
+   source ref. It must preserve the immutable snapshot and refuse a missing or
+   incomplete snapshot. Check restoration after deliberately making a fictional
+   change in every data domain, not just after a database change.
+6. Record video on a separate instance, then reset the demo. Rehearsal/video
+   captures, corrections, releases and connector/RS changes must not survive reset.
+
+Do not hand-edit the current database back to A or call a Mongo-only restore a
+complete reset. No reset script stub was shipped as though it worked.
+
+## Verification and retained evidence
+
+One headless Chromium, isolated Cora/Hanna contexts, serial connector turns. The
+first harness was copied before edits. Screenshots show fictional accounts or
+mask the ResearchSpace navbar's opaque subject. Every current PNG is under 110 KB.
+
+Lifecycle review found and corrected startup/readiness, process ownership,
+graceful connector shutdown, stale command-file and Windows PowerShell array
+issues. Review follow-up identified concurrent start and early-cancellation risks;
+the wrapper now serializes lifecycle commands, registers children before waiting
+for readiness and retains a stop request until the connector hub has started.
+The final status/check results are reported with the package commit.
+
+The third review's remaining findings were fixed at the wrapper level: `down`
+reconciles the interpreter PID against the exact demo command and creation time;
+the connector latches hub startup independently of rotating logs; process-stop
+exceptions are collected per process. A simulated stale launcher registry and
+rotated active logs exercised shutdown directly. The first launcher-recovery test
+exposed a local/UTC comparison error and left the server running; after converting
+both timestamps to UTC, the same recovery passed and stopped the exact interpreter.
+Both connectors stopped and released their locks after rotation. Original log
+files were restored with shutdown events appended. Three review rounds were used.
+
+Observed checks: full stop/start retained B's imported cursor, two online devices,
+both package byte digests and ResearchSpace scoped read; duplicate up refused
+without a registry change; an overlapping lifecycle command was refused by the
+lock; graceful down removed connector locks; repeated down succeeded. Initial
+empty-registry down failed before the array fix and passed afterwards.
+`just verify` was attempted and refused at its required `DMW_TEST_MONGO_URL`
+precondition. The dedicated demo database was not offered to the test suite.
+No whole-project verification pass or extra live verification turns are claimed
+for these local scripts/docs. Code-map, Python-size, script syntax and screenshot
+size checks passed. No product behavior fix is claimed by this package.
+
+Local evidence remains under `.local/demo/`: `seed.log`, `ids.json`,
+`turn-timings.json`, `http-timings.ndjson`, `impact-b.json`, `carried-result.json`,
+`carried-correction-finding.json`, both `researchspace-save*.json`,
+`correction-thread-answer.json`, `integrity.json`, `consents-approved.json`, the
+two recording exports and generated configuration inputs. These support the
+planned correction/reset follow-up. Local dependency caches and source/conversion
+data are retained for that planned reuse.
+
+Cleanup retains the stopped MongoDB container and named volume, both paired
+connector folders, DMW repositories and all RS data/config. It removes only owned
+obsolete scratch. The obsolete form screenshot (22,336 bytes) and script bytecode
+(3,954 bytes) were removed: **26,290 bytes reclaimed**. No Docker prune or other
+owner's resource was touched. The final package report records stopped processes
+and containers.
