@@ -29,7 +29,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -43,6 +43,7 @@ from dmw.seeding.change_set_history import (
     read_history_folder,
 )
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.manifest_upgrades import upgrade_manifest
 from dmw.seeding.saved_runs import SavedRun, read_saved_run, recorded_heads
 
 if TYPE_CHECKING:
@@ -94,6 +95,7 @@ class SeedManifest(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    format: Literal["dmw-seed/2"] = "dmw-seed/2"
     items: tuple[str, ...] = Field(default=(ITEMS_DIRECTORY,), min_length=1)
     saved_runs: str | None = None
     """A folder of `dmw-saved-run/1` files, and `dmw-change-set-history/1` files, imported
@@ -229,7 +231,7 @@ def read_seed_manifest(directory: Path) -> SeedManifest:
     if not manifest.is_file():
         return SeedManifest()
     try:
-        return SeedManifest.model_validate_json(manifest.read_bytes())
+        return SeedManifest.model_validate(upgrade_manifest(json.loads(manifest.read_bytes())))
     except (OSError, ValueError) as error:  # a ValidationError is a ValueError
         message = f"{manifest} cannot be read: {error}"
         raise SeedingFailedError(message) from error

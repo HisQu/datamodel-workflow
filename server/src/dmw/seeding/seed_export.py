@@ -55,6 +55,7 @@ from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.process_seed import (
     HISTORY_DIRECTORY,
     ITEM_DIRECTORY_KINDS,
+    SEED_MANIFEST_FILE,
     git_blob_id,
     read_seed_manifest,
     saved_run_heads,
@@ -192,6 +193,14 @@ def export_items(  # noqa: PLR0913 - the source, the selection, then where and h
                 item_id not in unpinned and (item_id in chosen or selection.selects_kind(kind))
             ),
         )
+    manifest = read_seed_manifest(seed_directory)
+    if history is not None and manifest.history is None:
+        manifest = manifest.model_copy(update={"history": HISTORY_DIRECTORY})
+    (seed_directory / SEED_MANIFEST_FILE).write_bytes(
+        readable_json_bytes(
+            manifest.model_dump(mode="json", exclude_defaults=True) | {"format": manifest.format}
+        )
+    )
     return ExportReport(
         model_version=f"{latest.collection_id}@{commit}", items=tuple(exported), history=history
     )

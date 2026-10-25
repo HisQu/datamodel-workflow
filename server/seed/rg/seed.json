@@ -1,4 +1,5 @@
 {
+  "format": "dmw-seed/2",
   "history": "rg-derived/history",
   "items": ["items", "rg-derived/items"],
   "libraries": [
