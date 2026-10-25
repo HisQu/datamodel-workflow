@@ -1,15 +1,10 @@
 {
   "example_answer": "No: every petition names the register entry that records it.",
-  "expected_result": {
-    "kind": "boolean",
-    "value": false
-  },
+  "expected_result": {"kind": "boolean", "value": false},
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a153ae-35c1-736a-b530-cda40e548e40",
   "question": "Is there a petition that is not recorded in any register entry?",
   "sparql": "PREFIX pet: <http://example.invalid/petitions#>\nASK {\n  ?petition a pet:Petition .\n  FILTER NOT EXISTS { ?petition pet:recordedIn ?entry }\n}\n",
-  "tags": [
-    "sources"
-  ]
+  "tags": ["sources"]
 }

@@ -71,7 +71,7 @@ export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnSta
         : { kind: "text_units" },
     },
     limits: { timeout_seconds: 30, memory_megabytes: 64, output_megabytes: 1, ...options.limits },
-    run_digest: `sha256:${"ab".repeat(32)}`,
+    run_digest: `sha256-jcs:${"ab".repeat(32)}`,
   };
   const payload: ToolTurnStart = {
     turn_id: `0192f0d0-8888-7000-8000-${suffix}`,

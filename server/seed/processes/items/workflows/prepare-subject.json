@@ -2,10 +2,7 @@
   "derived_from": null,
   "description": "Write out the abbreviations of the entry being worked on, for the steps that read it.",
   "exports": {
-    "expanded": {
-      "from_step": "expand",
-      "part": "expanded"
-    }
+    "expanded": {"from_step": "expand", "part": "expanded"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a153ae-35c1-736a-b530-cd9ab777fe90",
@@ -16,10 +13,8 @@
       "key": "expand",
       "role": "main",
       "start": "automatic",
-      "step": "01a153ae-35c1-736a-b530-cd8ffebad5e7@97bf28c772a4fa2f9e20ab5d4115e34a8e258faf"
+      "step": "01a153ae-35c1-736a-b530-cd8ffebad5e7@a6a7ed1f6aecda1dce434511eb7a433d7e9d0923"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

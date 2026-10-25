@@ -8,18 +8,14 @@
         "include_examples": "all",
         "include_guidelines": true,
         "kind": "label_list",
-        "label_list": {
-          "role": "label_list"
-        },
+        "label_list": {"role": "label_list"},
         "version": 1
       },
       "source": "selector"
     },
     "properties": {
       "selector": {
-        "item": {
-          "role": "term_properties"
-        },
+        "item": {"role": "term_properties"},
         "kind": "item",
         "version": 1
       },
@@ -28,19 +24,12 @@
     "terms": {
       "selector": {
         "annotation_properties": [],
-        "annotation_properties_from": {
-          "role": "term_properties"
-        },
+        "annotation_properties_from": {"role": "term_properties"},
         "filter": "all",
         "kind": "ontology_terms",
         "modules": [],
         "render": "term_cards",
-        "term_kinds": [
-          "class",
-          "individual",
-          "object_property",
-          "datatype_property"
-        ],
+        "term_kinds": ["class", "individual", "object_property", "datatype_property"],
         "version": 3
       },
       "source": "selector"
@@ -53,9 +42,7 @@
   "parameters": {},
   "propose": {
     "as": {
-      "item": {
-        "role": "annotation_guideline"
-      },
+      "item": {"role": "annotation_guideline"},
       "kind": "artifact",
       "name": "Annotation guideline"
     },

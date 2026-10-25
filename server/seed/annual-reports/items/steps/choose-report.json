@@ -8,8 +8,6 @@
   "name": "Choose the report",
   "response": {
     "kind": "workspace_file",
-    "suffixes": [
-      ".pdf"
-    ]
+    "suffixes": [".pdf"]
   }
 }

@@ -10,7 +10,7 @@
             "type": "string"
           },
           "complete": {"title": "Complete", "type": "boolean"},
-          "digest": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Digest", "type": "string"},
+          "digest": {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "title": "Digest", "type": "string"},
           "format": {"const": "dmw-abox-batch/1", "title": "Format", "type": "string"},
           "membership": {
             "items": {
@@ -31,7 +31,7 @@
             "type": "array"
           },
           "plan_digest": {
-            "pattern": "^sha256:[0-9a-f]{64}$",
+            "pattern": "^sha256-jcs:[0-9a-f]{64}$",
             "title": "Plan Digest",
             "type": "string"
           },
@@ -258,7 +258,7 @@
           },
           "host": {"title": "Host", "type": "string"},
           "input_digest": {
-            "pattern": "^sha256:[0-9a-f]{64}$",
+            "pattern": "^sha256-jcs:[0-9a-f]{64}$",
             "title": "Input Digest",
             "type": "string"
           },
@@ -594,7 +594,7 @@
           "setup": {"$ref": "#/components/schemas/AgentSetupKind"},
           "setup_digest": {
             "description": "Over both layers: \"same setup?\" between two runs is digest equality.",
-            "pattern": "^sha256:[0-9a-f]{64}$",
+            "pattern": "^sha256-jcs:[0-9a-f]{64}$",
             "title": "Setup Digest",
             "type": "string"
           }
@@ -6093,7 +6093,7 @@
           "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
           "recording_sha256": {
             "description": "Of the recorded Thread (RFC 8785 form): the same recording imports once per user.",
-            "pattern": "^sha256:[0-9a-f]{64}$",
+            "pattern": "^sha256-jcs:[0-9a-f]{64}$",
             "title": "Recording Sha256",
             "type": "string"
           }
@@ -13332,7 +13332,7 @@
             "type": "object"
           },
           "run_digest": {
-            "pattern": "^sha256:[0-9a-f]{64}$",
+            "pattern": "^sha256-jcs:[0-9a-f]{64}$",
             "title": "Run Digest",
             "type": "string"
           },
@@ -13698,8 +13698,8 @@
         "description": "One input or output value of a kind (processes.md P-2).",
         "properties": {
           "digest": {
-            "description": "`sha256:` of the RFC 8785 (JCS) form of `value`.",
-            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "`sha256-jcs:` of `value` (its RFC 8785 form).",
+            "pattern": "^sha256-jcs:[0-9a-f]{64}$",
             "title": "Digest",
             "type": "string"
           },
@@ -13715,8 +13715,8 @@
         "description": "One output of a tool run, inline (processes.md P-7).",
         "properties": {
           "digest": {
-            "description": "`sha256:` of the RFC 8785 form of `value`.",
-            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "`sha256-jcs:` of `value` (its RFC 8785 form).",
+            "pattern": "^sha256-jcs:[0-9a-f]{64}$",
             "title": "Digest",
             "type": "string"
           },
@@ -14102,7 +14102,7 @@
             "type": "array"
           },
           "input_digest": {
-            "pattern": "^sha256:[0-9a-f]{64}$",
+            "pattern": "^sha256-jcs:[0-9a-f]{64}$",
             "title": "Input Digest",
             "type": "string"
           },

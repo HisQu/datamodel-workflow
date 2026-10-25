@@ -15,6 +15,7 @@ from typing import Annotated, Literal
 from pydantic import Field, JsonValue, StringConstraints
 
 from dmw.content.public.process import ValueKind
+from dmw.kernel.json_forms import JcsDigest
 from dmw.threads.domain.turn_entries import RecordedProblem, ToolCallLine
 from dmw.threads.domain.values import (
     CollectionVersionRefText,
@@ -96,7 +97,7 @@ class ToolRunPlan(ThreadsModel):
     outputs: dict[KeyName, ValueKind]
     limits: ToolRunLimits | None
     """`None` for a built-in tool."""
-    run_digest: Sha256Text
+    run_digest: JcsDigest
 
 
 class ToolTurnRequestedPayload(ThreadsModel):

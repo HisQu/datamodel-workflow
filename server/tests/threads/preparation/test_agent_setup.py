@@ -29,7 +29,7 @@ _RAN_WITH: dict[str, JsonValue] = {
     "setup": "dmw_only",
     "personal_layer": None,
     "dmw_layer": {"instructions_sha256": _DIGEST, "skills": [], "skills_offered_by": "mcp"},
-    "setup_digest": "sha256:" + "b" * 64,
+    "setup_digest": "sha256-jcs:" + "b" * 64,
 }
 
 

@@ -3,17 +3,12 @@
   "format": "dmw-step/2",
   "input_slots": {
     "path": {
-      "accepts": [
-        "text"
-      ],
+      "accepts": ["text"],
       "required": true
     }
   },
   "inputs": {
-    "path": {
-      "input": "path",
-      "source": "input"
-    }
+    "path": {"input": "path", "source": "input"}
   },
   "item_id": "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0",
   "kind": "tool",
@@ -21,11 +16,7 @@
   "name": "Import the document records",
   "parameters": {},
   "propose": {
-    "as": {
-      "corpus": "bound",
-      "kind": "corpus",
-      "mode": "replace_all"
-    },
+    "as": {"corpus": "bound", "kind": "corpus", "mode": "replace_all"},
     "output": "corpus",
     "title": "Replace the corpus with document records"
   },

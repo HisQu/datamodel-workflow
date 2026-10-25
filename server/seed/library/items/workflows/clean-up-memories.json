@@ -2,22 +2,10 @@
   "derived_from": null,
   "description": "Flag unused memories, let owners keep or retire them, then retire, expire and purge by each step's period.",
   "exports": {
-    "expired": {
-      "from_step": "expire",
-      "part": "report"
-    },
-    "flagged": {
-      "from_step": "flag",
-      "part": "report"
-    },
-    "purged": {
-      "from_step": "purge",
-      "part": "report"
-    },
-    "retired": {
-      "from_step": "retire",
-      "part": "report"
-    }
+    "expired": {"from_step": "expire", "part": "report"},
+    "flagged": {"from_step": "flag", "part": "report"},
+    "purged": {"from_step": "purge", "part": "report"},
+    "retired": {"from_step": "retire", "part": "report"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a15e24-f3b2-7638-abb1-6ef55805c9a1",
@@ -28,43 +16,38 @@
       "key": "flag",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e24-f3b2-7638-abb1-6ef007d8e9fe@275877bb48a01dec34e38a9257f7cfff9e96ba71"
+      "step": "01a15e24-f3b2-7638-abb1-6ef007d8e9fe@cf24d62bd25c5a9970691588dbd92a914bb10853"
     },
     {
       "input_bindings": {
-        "flagged": {
-          "from_step": "flag",
-          "part": "report"
-        }
+        "flagged": {"from_step": "flag", "part": "report"}
       },
       "key": "ask",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e24-f3b2-7638-abb1-6ef17aca7fda@d9a88b03e55ccc190df8cde17c6a1aba1378e096"
+      "step": "01a15e24-f3b2-7638-abb1-6ef17aca7fda@bbd335eb68310e52275825b012f1ed82fa6de7ec"
     },
     {
       "input_bindings": {},
       "key": "retire",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e24-f3b2-7638-abb1-6ef29bf78801@d00b1861c4ebdf6dd73765e3d57d472a34d7f457"
+      "step": "01a15e24-f3b2-7638-abb1-6ef29bf78801@67bc9c6e85d0147ed7d8fe4a0e5e550e42442b27"
     },
     {
       "input_bindings": {},
       "key": "expire",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e24-f3b2-7638-abb1-6ef34b8df83a@48db5846624443a08c023bf7fa9cfb7bf117334e"
+      "step": "01a15e24-f3b2-7638-abb1-6ef34b8df83a@1757a4245933c3150aa7063972c231b21d937d8c"
     },
     {
       "input_bindings": {},
       "key": "purge",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e24-f3b2-7638-abb1-6ef4fdb6eefa@9448b18cee44d96a827b6b0b0cfa0fa82072ab0b"
+      "step": "01a15e24-f3b2-7638-abb1-6ef4fdb6eefa@bbb54af84ca0259c5ef16f89029da97067a449b0"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

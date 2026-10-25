@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from dmw.content.process.definition_values import ItemSelector
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.kernel.digests import sha256_digest
+from dmw.kernel.json_forms import jcs_digest
 from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
 
 if TYPE_CHECKING:
@@ -156,8 +156,8 @@ class ResolvedScope:
     corpus_version: CollectionVersionRef
     units: tuple[ScopeUnit, ...]
     digest: str
-    """`sha256:` over the unit references in order: the same scope over the same corpus
-    version always gives the same digest."""
+    """`sha256-jcs:` of the list of unit references in order: the same scope over the same
+    corpus version always gives the same digest."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,8 +168,7 @@ class ListedDocument:
 
 
 def scope_digest(units: Sequence[ScopeUnit]) -> str:
-    joined = "\n".join(unit.reference for unit in units)
-    return sha256_digest(joined.encode())
+    return jcs_digest([unit.reference for unit in units])
 
 
 def document_unit(document: ListedDocument) -> ScopeUnit:

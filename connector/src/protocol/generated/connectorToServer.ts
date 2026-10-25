@@ -511,7 +511,7 @@ export type SizeBytes = number;
  */
 export type Memoized = boolean;
 /**
- * `sha256:` of the RFC 8785 (JCS) form of `value`.
+ * `sha256-jcs:` of `value` (its RFC 8785 form).
  */
 export type Digest = string;
 export type ValueKind =

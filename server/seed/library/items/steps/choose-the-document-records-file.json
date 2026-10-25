@@ -6,7 +6,5 @@
   "item_id": "01a158ba-27e8-718f-8590-4ccc7df3637c",
   "kind": "human",
   "name": "Choose the document records file",
-  "response": {
-    "kind": "text"
-  }
+  "response": {"kind": "text"}
 }

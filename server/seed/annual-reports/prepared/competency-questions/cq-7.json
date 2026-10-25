@@ -6,9 +6,5 @@
   "item_id": "01a15428-d274-70b3-ab72-f681120f92cb",
   "question": "Which human-capital indicators does the sustainability statement report, for which scope?",
   "sparql": null,
-  "tags": [
-    "human-capital",
-    "sustainability-statement",
-    "to-do"
-  ]
+  "tags": ["human-capital", "sustainability-statement", "to-do"]
 }

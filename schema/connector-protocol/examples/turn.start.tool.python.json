@@ -4,7 +4,7 @@
   "payload": {
     "attempt": 1,
     "based_on_entry_number": 2,
-    "input_digest": "sha256:25cd7bcc5396769c66a04cb4d22c6f09e31f8a192ab5fed9efc5a7ad722b251e",
+    "input_digest": "sha256-jcs:d7e1cabc285faacbedda1ec943dda64e9859019b1b102fcc2eff128a71a183b6",
     "output_upload": {
       "token": "dmwt_fictional-upload-token",
       "url": "https://dmw.example.invalid/api/connector/tool-uploads/0192f0d0-2222-7000-8000-000000000042"
@@ -22,7 +22,7 @@
     "tool": {
       "inputs": {
         "report": {
-          "digest": "sha256:fca967294d4a1fe1a6d18faefcffb810bd112c9a9063f0f75222dc5a43e11502",
+          "digest": "sha256-jcs:fca967294d4a1fe1a6d18faefcffb810bd112c9a9063f0f75222dc5a43e11502",
           "kind": "workspace_file",
           "value": {"path": "reports/fabelwerk-2025.pdf"}
         }
@@ -40,7 +40,7 @@
         }
       },
       "parameters": {},
-      "run_digest": "sha256:02fba6bc47bcc33d0ae76ce83e32f0e6c7f57e9a24d0581cff9ea9d7707d20b0",
+      "run_digest": "sha256-jcs:b306e7594e52f55dceff3bf162aef819ec57ecd9b0976f4cb5de18ddc9f79f4d",
       "runtime": "python",
       "tool": {
         "blob_id": "fa5d5df8c7ab21bd74e386fb89827f6cab083939",

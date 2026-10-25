@@ -3,11 +3,7 @@
     "items": [
       {
         "id": "IAS36-134",
-        "labels": [
-          "figure",
-          "goodwill",
-          "impairment_test"
-        ],
+        "labels": ["figure", "goodwill", "impairment_test"],
         "part_type": "notes",
         "reference": "IAS 36.134",
         "requirement": "For each cash-generating unit to which a significant part of the goodwill or of the intangible assets with indefinite useful lives is allocated: those carrying amounts, how its recoverable amount was determined, the key assumptions and, where cash flows are projected, the period, the growth rate and the discount rate.",
@@ -15,9 +11,7 @@
       },
       {
         "id": "IAS38-118a",
-        "labels": [
-          "accounting_policy"
-        ],
+        "labels": ["accounting_policy"],
         "part_type": "notes",
         "reference": "IAS 38.118(a)",
         "requirement": "For each class of intangible assets: whether useful lives are indefinite or finite, and if finite, the useful lives or amortisation rates.",
@@ -25,9 +19,7 @@
       },
       {
         "id": "IAS38-118b",
-        "labels": [
-          "accounting_policy"
-        ],
+        "labels": ["accounting_policy"],
         "part_type": "notes",
         "reference": "IAS 38.118(b)",
         "requirement": "For each class of intangible assets with finite useful lives: the amortisation method.",
@@ -35,12 +27,7 @@
       },
       {
         "id": "IAS38-118c",
-        "labels": [
-          "development_costs",
-          "figure",
-          "patents_licences",
-          "software_technology"
-        ],
+        "labels": ["development_costs", "figure", "patents_licences", "software_technology"],
         "part_type": "notes",
         "reference": "IAS 38.118(c)",
         "requirement": "For each class of intangible assets: the gross carrying amount and the accumulated amortisation and impairment at the beginning and end of the period.",
@@ -48,12 +35,7 @@
       },
       {
         "id": "IAS38-118e",
-        "labels": [
-          "development_costs",
-          "figure",
-          "patents_licences",
-          "software_technology"
-        ],
+        "labels": ["development_costs", "figure", "patents_licences", "software_technology"],
         "part_type": "notes",
         "reference": "IAS 38.118(e)",
         "requirement": "For each class of intangible assets: a reconciliation of the carrying amount from the beginning to the end of the period, with additions, impairment losses and amortisation.",
@@ -61,10 +43,7 @@
       },
       {
         "id": "IAS38-126",
-        "labels": [
-          "figure",
-          "research_development"
-        ],
+        "labels": ["figure", "research_development"],
         "part_type": "management_report",
         "reference": "IAS 38.126",
         "requirement": "The total research and development expense recognised in the period.",
@@ -72,9 +51,7 @@
       },
       {
         "id": "IAS38-63",
-        "labels": [
-          "relational_capital"
-        ],
+        "labels": ["relational_capital"],
         "part_type": "management_report",
         "reference": "IAS 38.63",
         "requirement": "Internally generated brands, mastheads, publishing titles and customer lists are not recognised as assets; a report that discusses them describes an unrecognised resource.",
@@ -82,10 +59,7 @@
       },
       {
         "id": "IFRS3-B31",
-        "labels": [
-          "brands",
-          "customer_relationships"
-        ],
+        "labels": ["brands", "customer_relationships"],
         "part_type": "notes",
         "reference": "IFRS 3.B31",
         "requirement": "Identifiable intangible assets acquired in a business combination are recognised separately from goodwill; an intangible asset is identifiable if it is separable or arises from contractual or other legal rights.",
@@ -93,10 +67,7 @@
       },
       {
         "id": "ESRS-S1-6",
-        "labels": [
-          "figure",
-          "human_capital"
-        ],
+        "labels": ["figure", "human_capital"],
         "part_type": "sustainability_statement",
         "reference": "ESRS S1-6",
         "requirement": "Key characteristics of the employees in the own workforce, including the headcount by gender and by country, for each country with 50 or more employees making up at least 10% of the total.",
@@ -104,10 +75,7 @@
       },
       {
         "id": "ESRS-S1-13",
-        "labels": [
-          "figure",
-          "human_capital"
-        ],
+        "labels": ["figure", "human_capital"],
         "part_type": "sustainability_statement",
         "reference": "ESRS S1-13",
         "requirement": "The extent to which training and skills development is provided to employees, including the average number of training hours per employee and by gender.",
@@ -117,7 +85,7 @@
   },
   "derived_from": [
     "01a15428-d256-7550-8880-fc5dbf9416ab@ed7dee87953120d5047ae561e1f748d5a3d44d6b",
-    "01a15428-d258-7f1f-82d9-fe68c25c7312@fba64bb60aed786375d7971a74b0efd8b6064c3f"
+    "01a15428-d258-7f1f-82d9-fe68c25c7312@8ab0d5cd8b81ac9c2220a67e4bb37b479873f5ab"
   ],
   "description": "What an annual report must or usually does disclose about intangibles, item by item, each paraphrased and cited by standard and paragraph.",
   "format": "dmw-artifact/1",

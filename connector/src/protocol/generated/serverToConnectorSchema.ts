@@ -1035,7 +1035,7 @@ export const serverToConnectorSchema: object = {
         },
         "run_digest": {
           "description": "The server's part of the memo key (P-6), `tool_run_digest`: equal digests and\nequal runtime identities give equal recorded outputs. The connector adds its runtime\nidentity to its memo key.",
-          "pattern": "^sha256:[0-9a-f]{64}$",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
           "title": "Run Digest",
           "type": "string"
         },
@@ -1080,8 +1080,8 @@ export const serverToConnectorSchema: object = {
           "type": "integer"
         },
         "input_digest": {
-          "description": "`sha256:` of the RFC 8785 (JCS) form of `tool`; the connector checks it before use.",
-          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "`sha256-jcs:` of `tool` (its RFC 8785 form); the connector checks it before use.",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
           "title": "Input Digest",
           "type": "string"
         },
@@ -1167,8 +1167,8 @@ export const serverToConnectorSchema: object = {
       "description": "One input or output value of a kind (processes.md P-2).",
       "properties": {
         "digest": {
-          "description": "`sha256:` of the RFC 8785 (JCS) form of `value`.",
-          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "`sha256-jcs:` of `value` (its RFC 8785 form).",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
           "title": "Digest",
           "type": "string"
         },
@@ -1319,8 +1319,8 @@ export const serverToConnectorSchema: object = {
           "type": "array"
         },
         "input_digest": {
-          "description": "`sha256:` of the canonical JSON of `input`; the connector checks it before use.",
-          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "`sha256-jcs:` of `input` (its RFC 8785 form); the connector checks it before use.",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
           "title": "Input Digest",
           "type": "string"
         },

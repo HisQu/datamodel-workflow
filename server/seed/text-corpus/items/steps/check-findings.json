@@ -3,15 +3,11 @@
   "format": "dmw-step/2",
   "inputs": {
     "findings": {
-      "accepts": [
-        "text"
-      ],
+      "accepts": ["text"],
       "required": true
     },
     "import": {
-      "accepts": [
-        "change_set"
-      ],
+      "accepts": ["change_set"],
       "required": false
     }
   },
@@ -22,14 +18,8 @@
   "response": {
     "kind": "choice",
     "options": [
-      {
-        "key": "ready",
-        "label": "Ready for a curator to merge"
-      },
-      {
-        "key": "convert_again",
-        "label": "Convert it again first"
-      }
+      {"key": "ready", "label": "Ready for a curator to merge"},
+      {"key": "convert_again", "label": "Convert it again first"}
     ]
   }
 }

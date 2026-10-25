@@ -2,10 +2,7 @@
   "content": {
     "case_sensitive": false,
     "entries": [
-      {
-        "abbreviation": "benef. c. c. vel s. c.",
-        "expansion": "beneficium cum cura vel sine cura"
-      },
+      {"abbreviation": "benef. c. c. vel s. c.", "expansion": "beneficium cum cura vel sine cura"},
       {
         "abbreviation": "o. fr. herem. s. Aug.",
         "expansion": "ordo fratrum heremitarum sancti Augustini "
@@ -14,18 +11,12 @@
         "abbreviation": "s. e. s. o. n. c. ",
         "expansion": "sed eius superveniente obitu non confecta"
       },
-      {
-        "abbreviation": "oblig. sup. annat.",
-        "expansion": "obligatio super annata"
-      },
+      {"abbreviation": "oblig. sup. annat.", "expansion": "obligatio super annata"},
       {
         "abbreviation": "def. nat. (p. c.) ",
         "expansion": "defectus natalium (de presbitero et coniugata genitus)"
       },
-      {
-        "abbreviation": "benef. c. v. s. c.",
-        "expansion": "beneficium cum vel sine cura"
-      },
+      {"abbreviation": "benef. c. v. s. c.", "expansion": "beneficium cum vel sine cura"},
       {
         "abbreviation": "def. nat. (s. s.)",
         "expansion": "defectus natalium (de soluto et soluta genitus)"
@@ -46,94 +37,28 @@
         "abbreviation": "def. nat. (c. c.)",
         "expansion": "defectus natalium (de coniugato et coniugata genitus)"
       },
-      {
-        "abbreviation": "cum reserv. preb.",
-        "expansion": "cum reservatione prebende"
-      },
-      {
-        "abbreviation": "oblig. sup. ann.",
-        "expansion": "obligatio super annata"
-      },
-      {
-        "abbreviation": "in cur. defunct.",
-        "expansion": "in curia defunctus"
-      },
-      {
-        "abbreviation": "c. reserv. preb.",
-        "expansion": "cum reservatione prebende"
-      },
-      {
-        "abbreviation": "ben. c. v. s. c.",
-        "expansion": "beneficium cum vel sine cura"
-      },
-      {
-        "abbreviation": "insign. pontif.",
-        "expansion": "insignia pontificalia"
-      },
-      {
-        "abbreviation": "commun. servit.",
-        "expansion": "commune servitium"
-      },
-      {
-        "abbreviation": "c. c. vel s. c.",
-        "expansion": "cum cura vel sine cura"
-      },
-      {
-        "abbreviation": "subsid. carit.",
-        "expansion": "subsidium caritatis/ivum"
-      },
-      {
-        "abbreviation": "salv. conduct.",
-        "expansion": "salvus conductus"
-      },
-      {
-        "abbreviation": "cum res. preb.",
-        "expansion": "cum reservatione prebende"
-      },
-      {
-        "abbreviation": "abb. et. conv.",
-        "expansion": "abbas et conventus"
-      },
-      {
-        "abbreviation": "testim. litt.",
-        "expansion": "testimoniales littere"
-      },
-      {
-        "abbreviation": "serv. commun.",
-        "expansion": "servitium commune"
-      },
-      {
-        "abbreviation": "litt. testim.",
-        "expansion": "littere testimoniales"
-      },
-      {
-        "abbreviation": "hospit. paup.",
-        "expansion": "hospitale pauperum"
-      },
-      {
-        "abbreviation": "hosp. pauper.",
-        "expansion": "hospitale pauperum"
-      },
-      {
-        "abbreviation": "ep. et capit.",
-        "expansion": "episcopus et capitulum"
-      },
-      {
-        "abbreviation": "commun. serv.",
-        "expansion": "commune servitium"
-      },
-      {
-        "abbreviation": "archipresbit.",
-        "expansion": "archipresbiteratus"
-      },
-      {
-        "abbreviation": "tabell. off.",
-        "expansion": "tabellionatus officium "
-      },
-      {
-        "abbreviation": "subsid. car.",
-        "expansion": "subsidium caritatis/ivum"
-      },
+      {"abbreviation": "cum reserv. preb.", "expansion": "cum reservatione prebende"},
+      {"abbreviation": "oblig. sup. ann.", "expansion": "obligatio super annata"},
+      {"abbreviation": "in cur. defunct.", "expansion": "in curia defunctus"},
+      {"abbreviation": "c. reserv. preb.", "expansion": "cum reservatione prebende"},
+      {"abbreviation": "ben. c. v. s. c.", "expansion": "beneficium cum vel sine cura"},
+      {"abbreviation": "insign. pontif.", "expansion": "insignia pontificalia"},
+      {"abbreviation": "commun. servit.", "expansion": "commune servitium"},
+      {"abbreviation": "c. c. vel s. c.", "expansion": "cum cura vel sine cura"},
+      {"abbreviation": "subsid. carit.", "expansion": "subsidium caritatis/ivum"},
+      {"abbreviation": "salv. conduct.", "expansion": "salvus conductus"},
+      {"abbreviation": "cum res. preb.", "expansion": "cum reservatione prebende"},
+      {"abbreviation": "abb. et. conv.", "expansion": "abbas et conventus"},
+      {"abbreviation": "testim. litt.", "expansion": "testimoniales littere"},
+      {"abbreviation": "serv. commun.", "expansion": "servitium commune"},
+      {"abbreviation": "litt. testim.", "expansion": "littere testimoniales"},
+      {"abbreviation": "hospit. paup.", "expansion": "hospitale pauperum"},
+      {"abbreviation": "hosp. pauper.", "expansion": "hospitale pauperum"},
+      {"abbreviation": "ep. et capit.", "expansion": "episcopus et capitulum"},
+      {"abbreviation": "commun. serv.", "expansion": "commune servitium"},
+      {"abbreviation": "archipresbit.", "expansion": "archipresbiteratus"},
+      {"abbreviation": "tabell. off.", "expansion": "tabellionatus officium "},
+      {"abbreviation": "subsid. car.", "expansion": "subsidium caritatis/ivum"},
       {
         "abbreviation": "non obstant.",
         "expansion": "non obstante/obstantibus (als Ablativus absolutus)"
@@ -142,2110 +67,538 @@
         "abbreviation": "mort. artic.",
         "expansion": "mortis articulus/facultas absolvendi in mortis articulo"
       },
-      {
-        "abbreviation": "min. servit.",
-        "expansion": "minuta servitia"
-      },
-      {
-        "abbreviation": "benef. s. c.",
-        "expansion": "beneficium sine cura "
-      },
-      {
-        "abbreviation": "benef. c. c.",
-        "expansion": "beneficium cum cura"
-      },
-      {
-        "abbreviation": "archiprebyt.",
-        "expansion": "archipresbyteratus"
-      },
-      {
-        "abbreviation": "archidiacon.",
-        "expansion": "archidiaconatus"
-      },
-      {
-        "abbreviation": "add. (ment.)",
-        "expansion": "addendo (mentionem)"
-      },
-      {
-        "abbreviation": "Brandenburg",
-        "expansion": "Brandenburgensis"
-      },
-      {
-        "abbreviation": "succollect.",
-        "expansion": "succollector"
-      },
-      {
-        "abbreviation": "subcollect.",
-        "expansion": "subcollector/succollector"
-      },
-      {
-        "abbreviation": "salv. cond.",
-        "expansion": "salvus conductus"
-      },
-      {
-        "abbreviation": "sacerdotal.",
-        "expansion": "sacerdotalis"
-      },
-      {
-        "abbreviation": "prothomart.",
-        "expansion": "prot(h)omartir"
-      },
-      {
-        "abbreviation": "o. s. Clare",
-        "expansion": "ordo sancte Clare"
-      },
-      {
-        "abbreviation": "maior eccl.",
-        "expansion": "maior ecclesia"
-      },
-      {
-        "abbreviation": "hosp. paup.",
-        "expansion": "hospitale pauperum"
-      },
-      {
-        "abbreviation": "fruct. etc.",
-        "expansion": "fructus, proventus et redditus"
-      },
-      {
-        "abbreviation": "fr. kalend.",
-        "expansion": "fratres kalendarum"
-      },
-      {
-        "abbreviation": "ep. et cap.",
-        "expansion": "episcopus et capitulum"
-      },
-      {
-        "abbreviation": "domus hosp.",
-        "expansion": "domus hospitalis"
-      },
-      {
-        "abbreviation": "comm. serv.",
-        "expansion": "commune servitium"
-      },
-      {
-        "abbreviation": "c. v. s. c.",
-        "expansion": "cum vel sine cura"
-      },
-      {
-        "abbreviation": "archipresb.",
-        "expansion": "archipresbiter"
-      },
-      {
-        "abbreviation": "Nove civit",
-        "expansion": "Nove civitis"
-      },
-      {
-        "abbreviation": "Halberstad",
-        "expansion": "Halberstadensis"
-      },
-      {
-        "abbreviation": "ususfruct.",
-        "expansion": "ususfructus"
-      },
-      {
-        "abbreviation": "universit.",
-        "expansion": "universitas"
-      },
-      {
-        "abbreviation": "supplicat.",
-        "expansion": "supplicatio"
-      },
-      {
-        "abbreviation": "succustod.",
-        "expansion": "succustodia"
-      },
-      {
-        "abbreviation": "subdiacon.",
-        "expansion": "subdiaconatus, subdiaconia"
-      },
-      {
-        "abbreviation": "subcustod.",
-        "expansion": "subcustodia/succostodia"
-      },
-      {
-        "abbreviation": "serv. min.",
-        "expansion": "servitia minuta"
-      },
-      {
-        "abbreviation": "Rom. curia",
-        "expansion": "Romana curia"
-      },
-      {
-        "abbreviation": "protomart.",
-        "expansion": "prot(h)omartir"
-      },
-      {
-        "abbreviation": "prothonot.",
-        "expansion": "prot(h)onotarius"
-      },
-      {
-        "abbreviation": "presentat.",
-        "expansion": "presentatio"
-      },
-      {
-        "abbreviation": "prep. etc.",
-        "expansion": "prepositus, decanus et canonici"
-      },
-      {
-        "abbreviation": "parochian.",
-        "expansion": "parochianus"
-      },
-      {
-        "abbreviation": "parochial.",
-        "expansion": "parochialis "
-      },
-      {
-        "abbreviation": "o. s. Ben.",
-        "expansion": "ordo sancti Benedicti"
-      },
-      {
-        "abbreviation": "o. s. Aug.",
-        "expansion": "ordo sancti Augustini"
-      },
-      {
-        "abbreviation": "o. s. Ant.",
-        "expansion": "ordo sancti Antonii"
-      },
-      {
-        "abbreviation": "o. fr.min.",
-        "expansion": "ordo fratrum minorum"
-      },
-      {
-        "abbreviation": "o. Cartus.",
-        "expansion": "ordo Cartusiensis"
-      },
-      {
-        "abbreviation": "o. in cur.",
-        "expansion": "obitus in cur."
-      },
+      {"abbreviation": "min. servit.", "expansion": "minuta servitia"},
+      {"abbreviation": "benef. s. c.", "expansion": "beneficium sine cura "},
+      {"abbreviation": "benef. c. c.", "expansion": "beneficium cum cura"},
+      {"abbreviation": "archiprebyt.", "expansion": "archipresbyteratus"},
+      {"abbreviation": "archidiacon.", "expansion": "archidiaconatus"},
+      {"abbreviation": "add. (ment.)", "expansion": "addendo (mentionem)"},
+      {"abbreviation": "Brandenburg", "expansion": "Brandenburgensis"},
+      {"abbreviation": "succollect.", "expansion": "succollector"},
+      {"abbreviation": "subcollect.", "expansion": "subcollector/succollector"},
+      {"abbreviation": "salv. cond.", "expansion": "salvus conductus"},
+      {"abbreviation": "sacerdotal.", "expansion": "sacerdotalis"},
+      {"abbreviation": "prothomart.", "expansion": "prot(h)omartir"},
+      {"abbreviation": "o. s. Clare", "expansion": "ordo sancte Clare"},
+      {"abbreviation": "maior eccl.", "expansion": "maior ecclesia"},
+      {"abbreviation": "hosp. paup.", "expansion": "hospitale pauperum"},
+      {"abbreviation": "fruct. etc.", "expansion": "fructus, proventus et redditus"},
+      {"abbreviation": "fr. kalend.", "expansion": "fratres kalendarum"},
+      {"abbreviation": "ep. et cap.", "expansion": "episcopus et capitulum"},
+      {"abbreviation": "domus hosp.", "expansion": "domus hospitalis"},
+      {"abbreviation": "comm. serv.", "expansion": "commune servitium"},
+      {"abbreviation": "c. v. s. c.", "expansion": "cum vel sine cura"},
+      {"abbreviation": "archipresb.", "expansion": "archipresbiter"},
+      {"abbreviation": "Nove civit", "expansion": "Nove civitis"},
+      {"abbreviation": "Halberstad", "expansion": "Halberstadensis"},
+      {"abbreviation": "ususfruct.", "expansion": "ususfructus"},
+      {"abbreviation": "universit.", "expansion": "universitas"},
+      {"abbreviation": "supplicat.", "expansion": "supplicatio"},
+      {"abbreviation": "succustod.", "expansion": "succustodia"},
+      {"abbreviation": "subdiacon.", "expansion": "subdiaconatus, subdiaconia"},
+      {"abbreviation": "subcustod.", "expansion": "subcustodia/succostodia"},
+      {"abbreviation": "serv. min.", "expansion": "servitia minuta"},
+      {"abbreviation": "Rom. curia", "expansion": "Romana curia"},
+      {"abbreviation": "protomart.", "expansion": "prot(h)omartir"},
+      {"abbreviation": "prothonot.", "expansion": "prot(h)onotarius"},
+      {"abbreviation": "presentat.", "expansion": "presentatio"},
+      {"abbreviation": "prep. etc.", "expansion": "prepositus, decanus et canonici"},
+      {"abbreviation": "parochian.", "expansion": "parochianus"},
+      {"abbreviation": "parochial.", "expansion": "parochialis "},
+      {"abbreviation": "o. s. Ben.", "expansion": "ordo sancti Benedicti"},
+      {"abbreviation": "o. s. Aug.", "expansion": "ordo sancti Augustini"},
+      {"abbreviation": "o. s. Ant.", "expansion": "ordo sancti Antonii"},
+      {"abbreviation": "o. fr.min.", "expansion": "ordo fratrum minorum"},
+      {"abbreviation": "o. Cartus.", "expansion": "ordo Cartusiensis"},
+      {"abbreviation": "o. in cur.", "expansion": "obitus in cur."},
       {
         "abbreviation": "mort. art.",
         "expansion": "mortis articulus/facultas absolvendi in mortis articulo"
       },
-      {
-        "abbreviation": "min. serv.",
-        "expansion": "minuta servitia"
-      },
-      {
-        "abbreviation": "marc. arg.",
-        "expansion": "marca argenti"
-      },
-      {
-        "abbreviation": "m. arg. p.",
-        "expansion": "marca argenti puri"
-      },
-      {
-        "abbreviation": "lite pend.",
-        "expansion": "lite pendente"
-      },
-      {
-        "abbreviation": "lit. pend.",
-        "expansion": "lite pendente"
-      },
-      {
-        "abbreviation": "l. Tur. p.",
-        "expansion": "libra Turonensium parvorum"
-      },
-      {
-        "abbreviation": "dom. hosp.",
-        "expansion": "domus hospitalis"
-      },
-      {
-        "abbreviation": "concordat.",
-        "expansion": "concordatio"
-      },
-      {
-        "abbreviation": "cathedral.",
-        "expansion": "cathedralis"
-      },
-      {
-        "abbreviation": "ben. s. c.",
-        "expansion": "beneficium sine cura "
-      },
-      {
-        "abbreviation": "ben. c. c.",
-        "expansion": "beneficium cum cura"
-      },
-      {
-        "abbreviation": "alt. port.",
-        "expansion": "altare portatile"
-      },
-      {
-        "abbreviation": "Wratislav",
-        "expansion": "Wratislaviensis"
-      },
-      {
-        "abbreviation": "Wladislav",
-        "expansion": "Wladislaviensis"
-      },
-      {
-        "abbreviation": "Salzeburg",
-        "expansion": "Salzeburgensis"
-      },
-      {
-        "abbreviation": "Paderburn",
-        "expansion": "Paderburnensis"
-      },
-      {
-        "abbreviation": "Merseburg",
-        "expansion": "Merseburgensis"
-      },
-      {
-        "abbreviation": "Magdeburg",
-        "expansion": "Magdeburgensis"
-      },
-      {
-        "abbreviation": "Havelberg",
-        "expansion": "Havelbergensis"
-      },
-      {
-        "abbreviation": "transfer.",
-        "expansion": "transferre"
-      },
-      {
-        "abbreviation": "testim.  ",
-        "expansion": "testimonialis"
-      },
-      {
-        "abbreviation": "temporal.",
-        "expansion": "temporalis"
-      },
-      {
-        "abbreviation": "tab. off.",
-        "expansion": "tabellionatus officium "
-      },
-      {
-        "abbreviation": "subsid.  ",
-        "expansion": "subsidium  "
-      },
-      {
-        "abbreviation": "sepultur.",
-        "expansion": "sepultura"
-      },
-      {
-        "abbreviation": "scriptor.",
-        "expansion": "scriptor (dekliniert)"
-      },
-      {
-        "abbreviation": "scolastr.",
-        "expansion": "scolastria"
-      },
-      {
-        "abbreviation": "resident.",
-        "expansion": "residentia"
-      },
-      {
-        "abbreviation": "reservat.",
-        "expansion": "reservatio"
-      },
-      {
-        "abbreviation": "referend.",
-        "expansion": "referendarius"
-      },
-      {
-        "abbreviation": "protonot.",
-        "expansion": "prot(h)onotarius"
-      },
-      {
-        "abbreviation": "procurat.",
-        "expansion": "procurator"
-      },
-      {
-        "abbreviation": "privileg.",
-        "expansion": "privilegium"
-      },
-      {
-        "abbreviation": "plebanat.",
-        "expansion": "plebanatus "
-      },
-      {
-        "abbreviation": "personat.",
-        "expansion": "personatus"
-      },
-      {
-        "abbreviation": "official.",
-        "expansion": "officialis"
-      },
+      {"abbreviation": "min. serv.", "expansion": "minuta servitia"},
+      {"abbreviation": "marc. arg.", "expansion": "marca argenti"},
+      {"abbreviation": "m. arg. p.", "expansion": "marca argenti puri"},
+      {"abbreviation": "lite pend.", "expansion": "lite pendente"},
+      {"abbreviation": "lit. pend.", "expansion": "lite pendente"},
+      {"abbreviation": "l. Tur. p.", "expansion": "libra Turonensium parvorum"},
+      {"abbreviation": "dom. hosp.", "expansion": "domus hospitalis"},
+      {"abbreviation": "concordat.", "expansion": "concordatio"},
+      {"abbreviation": "cathedral.", "expansion": "cathedralis"},
+      {"abbreviation": "ben. s. c.", "expansion": "beneficium sine cura "},
+      {"abbreviation": "ben. c. c.", "expansion": "beneficium cum cura"},
+      {"abbreviation": "alt. port.", "expansion": "altare portatile"},
+      {"abbreviation": "Wratislav", "expansion": "Wratislaviensis"},
+      {"abbreviation": "Wladislav", "expansion": "Wladislaviensis"},
+      {"abbreviation": "Salzeburg", "expansion": "Salzeburgensis"},
+      {"abbreviation": "Paderburn", "expansion": "Paderburnensis"},
+      {"abbreviation": "Merseburg", "expansion": "Merseburgensis"},
+      {"abbreviation": "Magdeburg", "expansion": "Magdeburgensis"},
+      {"abbreviation": "Havelberg", "expansion": "Havelbergensis"},
+      {"abbreviation": "transfer.", "expansion": "transferre"},
+      {"abbreviation": "testim.  ", "expansion": "testimonialis"},
+      {"abbreviation": "temporal.", "expansion": "temporalis"},
+      {"abbreviation": "tab. off.", "expansion": "tabellionatus officium "},
+      {"abbreviation": "subsid.  ", "expansion": "subsidium  "},
+      {"abbreviation": "sepultur.", "expansion": "sepultura"},
+      {"abbreviation": "scriptor.", "expansion": "scriptor (dekliniert)"},
+      {"abbreviation": "scolastr.", "expansion": "scolastria"},
+      {"abbreviation": "resident.", "expansion": "residentia"},
+      {"abbreviation": "reservat.", "expansion": "reservatio"},
+      {"abbreviation": "referend.", "expansion": "referendarius"},
+      {"abbreviation": "protonot.", "expansion": "prot(h)onotarius"},
+      {"abbreviation": "procurat.", "expansion": "procurator"},
+      {"abbreviation": "privileg.", "expansion": "privilegium"},
+      {"abbreviation": "plebanat.", "expansion": "plebanatus "},
+      {"abbreviation": "personat.", "expansion": "personatus"},
+      {"abbreviation": "official.", "expansion": "officialis"},
       {
         "abbreviation": "non obst.",
         "expansion": "non obstante/obstantibus (als Ablativus absolutus)"
       },
-      {
-        "abbreviation": "introduc.",
-        "expansion": "introducere"
-      },
-      {
-        "abbreviation": "imperial.",
-        "expansion": "imperialis"
-      },
-      {
-        "abbreviation": "hab. pot.",
-        "expansion": "habens potestatem"
-      },
-      {
-        "abbreviation": "div. off.",
-        "expansion": "divina officia"
-      },
-      {
-        "abbreviation": "descript.",
-        "expansion": "descriptus"
-      },
-      {
-        "abbreviation": "dec. etc.",
-        "expansion": "decanus, capitulum et singuli canonici"
-      },
-      {
-        "abbreviation": "cur. Rom.",
-        "expansion": "curia Romana"
-      },
-      {
-        "abbreviation": "cap. hon.",
-        "expansion": "capellanus honoris"
-      },
-      {
-        "abbreviation": "benedict.",
-        "expansion": "benedictio"
-      },
-      {
-        "abbreviation": "aep. etc.",
-        "expansion": "archiepiscopus, prepositus, decanus et canonici"
-      },
-      {
-        "abbreviation": "abb. etc.",
-        "expansion": "abbas et conventus"
-      },
-      {
-        "abbreviation": "Razeburg",
-        "expansion": "Razeburgensis"
-      },
-      {
-        "abbreviation": "Ratisbon",
-        "expansion": "Ratisbonensis"
-      },
-      {
-        "abbreviation": "Osnaburg",
-        "expansion": "Osnaburgensis"
-      },
-      {
-        "abbreviation": "Nuemburg",
-        "expansion": "Nuemburgensis"
-      },
-      {
-        "abbreviation": "Lutomisl",
-        "expansion": "Lutomislensis"
-      },
-      {
-        "abbreviation": "Hildesem",
-        "expansion": "Hildesemensis"
-      },
-      {
-        "abbreviation": "Constant",
-        "expansion": "Constantiensis"
-      },
-      {
-        "abbreviation": "univers.",
-        "expansion": "universitas"
-      },
-      {
-        "abbreviation": "suspens.",
-        "expansion": "suspensio"
-      },
-      {
-        "abbreviation": "supprim.",
-        "expansion": "supprimere"
-      },
-      {
-        "abbreviation": "supplem.",
-        "expansion": "supplementum"
-      },
-      {
-        "abbreviation": "suffrag.",
-        "expansion": "suffraganeus"
-      },
-      {
-        "abbreviation": "succust.",
-        "expansion": "succustos"
-      },
-      {
-        "abbreviation": "subiect.",
-        "expansion": "subiectus"
-      },
-      {
-        "abbreviation": "subdiac.",
-        "expansion": "subdiaconus"
-      },
-      {
-        "abbreviation": "subcust.",
-        "expansion": "subcustos/succustos"
-      },
-      {
-        "abbreviation": "S. R. I.",
-        "expansion": "Sacrum Romanum Imperium"
-      },
-      {
-        "abbreviation": "S. R. E.",
-        "expansion": "Sacrosancta Romana Ecclesia"
-      },
-      {
-        "abbreviation": "sentent.",
-        "expansion": "sententia"
-      },
-      {
-        "abbreviation": "sed. ap.",
-        "expansion": "sedes apostolica"
-      },
-      {
-        "abbreviation": "secular.",
-        "expansion": "secularis"
-      },
-      {
-        "abbreviation": "s. p. d.",
-        "expansion": "sub prima data/sub primo dato"
-      },
-      {
-        "abbreviation": "s. e. p.",
-        "expansion": "sub expectatione prebende"
-      },
-      {
-        "abbreviation": "s. e. d.",
-        "expansion": "sub eodem dato/sub eadem data"
-      },
-      {
-        "abbreviation": "revocat.",
-        "expansion": "revocatio"
-      },
-      {
-        "abbreviation": "provinc.",
-        "expansion": "provincia "
-      },
-      {
-        "abbreviation": "prothon.",
-        "expansion": "prot(h)onotarius"
-      },
-      {
-        "abbreviation": "profess.",
-        "expansion": "professor"
-      },
-      {
-        "abbreviation": "predict.",
-        "expansion": "predictum"
-      },
-      {
-        "abbreviation": "prebend.",
-        "expansion": "prebendatus"
-      },
-      {
-        "abbreviation": "persolv.",
-        "expansion": "persolvere"
-      },
-      {
-        "abbreviation": "percept.",
-        "expansion": "perceptus"
-      },
-      {
-        "abbreviation": "omn. ss.",
-        "expansion": "Omnium  sanctorum"
-      },
-      {
-        "abbreviation": "omn. SS.",
-        "expansion": "Omnium Sanctorum"
-      },
-      {
-        "abbreviation": "o. Prem.",
-        "expansion": "ordo Premonstratensium"
-      },
-      {
-        "abbreviation": "o. pred.",
-        "expansion": "ordo predicatorum"
-      },
-      {
-        "abbreviation": "o. Clun.",
-        "expansion": "ordo Cluniacensium"
-      },
-      {
-        "abbreviation": "o. Cist.",
-        "expansion": "ordo Cisterciensium"
-      },
-      {
-        "abbreviation": "o. Carm.",
-        "expansion": "ordo Carmelitarum"
-      },
-      {
-        "abbreviation": "motu pr.",
-        "expansion": "motu proprio"
-      },
-      {
-        "abbreviation": "m. a. p.",
-        "expansion": "marca argenti puri"
-      },
-      {
-        "abbreviation": "l. T. p.",
-        "expansion": "libra Turonensium parvorum"
-      },
-      {
-        "abbreviation": "instrum.",
-        "expansion": "instrumentum"
-      },
-      {
-        "abbreviation": "inhabil.",
-        "expansion": "inhabilitas"
-      },
-      {
-        "abbreviation": "i. p. i.",
-        "expansion": "in partibus infidelium"
-      },
-      {
-        "abbreviation": "general.",
-        "expansion": "generalis"
-      },
-      {
-        "abbreviation": "fratern.",
-        "expansion": "fraternitas"
-      },
-      {
-        "abbreviation": "episcop.",
-        "expansion": "episcopalis"
-      },
-      {
-        "abbreviation": "ep. etc.",
-        "expansion": "episcopus, prepositus, decanus et canonici"
-      },
-      {
-        "abbreviation": "diiudic.",
-        "expansion": "diiudicare"
-      },
-      {
-        "abbreviation": "correct.",
-        "expansion": "corrector"
-      },
-      {
-        "abbreviation": "conthor.",
-        "expansion": "conthoralis"
-      },
-      {
-        "abbreviation": "concord.",
-        "expansion": "concordare"
-      },
-      {
-        "abbreviation": "concess.",
-        "expansion": "concessio"
-      },
-      {
-        "abbreviation": "complem.",
-        "expansion": "complementum"
-      },
-      {
-        "abbreviation": "commiss.",
-        "expansion": "commissio"
-      },
-      {
-        "abbreviation": "collect.",
-        "expansion": "collector"
-      },
-      {
-        "abbreviation": "cathedr.",
-        "expansion": "cathedralis"
-      },
-      {
-        "abbreviation": "camerar.",
-        "expansion": "camerarius"
-      },
-      {
-        "abbreviation": "c. r. p.",
-        "expansion": "cum reservatione prebende"
-      },
-      {
-        "abbreviation": "benefic.",
-        "expansion": "beneficiatus"
-      },
-      {
-        "abbreviation": "archiep.",
-        "expansion": "archiepiscopus"
-      },
-      {
-        "abbreviation": "ap. sed.",
-        "expansion": "apostolica sedes"
-      },
-      {
-        "abbreviation": "adiudic.",
-        "expansion": "adiudicare"
-      },
-      {
-        "abbreviation": "Trident",
-        "expansion": "Tridentinus"
-      },
-      {
-        "abbreviation": "Traiect",
-        "expansion": "Traiectensis"
-      },
-      {
-        "abbreviation": "Tergest",
-        "expansion": "Tergestinus"
-      },
-      {
-        "abbreviation": "Sleswic",
-        "expansion": "Sleswicensis"
-      },
-      {
-        "abbreviation": "Sambien",
-        "expansion": "Sambiensis"
-      },
-      {
-        "abbreviation": "Roskild",
-        "expansion": "Roskildensis"
-      },
-      {
-        "abbreviation": "Pomezan",
-        "expansion": "Pomezaniensis"
-      },
-      {
-        "abbreviation": "Gneznen",
-        "expansion": "Gneznensis"
-      },
-      {
-        "abbreviation": "Frising",
-        "expansion": "Frisingensis"
-      },
-      {
-        "abbreviation": "Bamberg",
-        "expansion": "Bambergensis"
-      },
-      {
-        "abbreviation": "Aquileg",
-        "expansion": "Aquilegensis"
-      },
-      {
-        "abbreviation": "transf.",
-        "expansion": "transferre"
-      },
-      {
-        "abbreviation": "tabell.",
-        "expansion": "tabellionatus"
-      },
-      {
-        "abbreviation": "suprad.",
-        "expansion": "supradictus"
-      },
-      {
-        "abbreviation": "statut.",
-        "expansion": "statuta/um"
-      },
-      {
-        "abbreviation": "solemn.",
-        "expansion": "solemnis"
-      },
-      {
-        "abbreviation": "singul.",
-        "expansion": "singuli"
-      },
-      {
-        "abbreviation": "servit.",
-        "expansion": "servitium"
-      },
-      {
-        "abbreviation": "sepult.",
-        "expansion": "sepultura"
-      },
-      {
-        "abbreviation": "secret.",
-        "expansion": "secretarius"
-      },
-      {
-        "abbreviation": "scolar.",
-        "expansion": "scolaris"
-      },
-      {
-        "abbreviation": "remitt.",
-        "expansion": "remittere"
-      },
-      {
-        "abbreviation": "remiss.",
-        "expansion": "remissio"
-      },
-      {
-        "abbreviation": "provin.",
-        "expansion": "provincia "
-      },
-      {
-        "abbreviation": "procur.",
-        "expansion": "procurator"
-      },
-      {
-        "abbreviation": "proced.",
-        "expansion": "procedere "
-      },
-      {
-        "abbreviation": "privil.",
-        "expansion": "privilegium"
-      },
-      {
-        "abbreviation": "privat.",
-        "expansion": "privatio "
-      },
-      {
-        "abbreviation": "primar.",
-        "expansion": "primarius"
-      },
-      {
-        "abbreviation": "prerog.",
-        "expansion": "prerogativa"
-      },
-      {
-        "abbreviation": "predic.",
-        "expansion": "predicare"
-      },
-      {
-        "abbreviation": "predec.",
-        "expansion": "predecessor"
-      },
-      {
-        "abbreviation": "potest.",
-        "expansion": "potestas"
-      },
-      {
-        "abbreviation": "pontif.",
-        "expansion": "pontificalis"
-      },
-      {
-        "abbreviation": "pertin.",
-        "expansion": "pertinere"
-      },
-      {
-        "abbreviation": "perpet.",
-        "expansion": "perpetuus"
-      },
-      {
-        "abbreviation": "percip.",
-        "expansion": "percipere"
-      },
-      {
-        "abbreviation": "pauper.",
-        "expansion": "pauper (dekliniert)"
-      },
-      {
-        "abbreviation": "paroch.",
-        "expansion": "parochia"
-      },
-      {
-        "abbreviation": "opidan.",
-        "expansion": "opidanus"
-      },
-      {
-        "abbreviation": "nuncup.",
-        "expansion": "nuncupatus"
-      },
-      {
-        "abbreviation": "monial.",
-        "expansion": "monialis"
-      },
-      {
-        "abbreviation": "monast.",
-        "expansion": "monasterium"
-      },
-      {
-        "abbreviation": "monach.",
-        "expansion": "monachus"
-      },
-      {
-        "abbreviation": "m. arg.",
-        "expansion": "marca argenti"
-      },
-      {
-        "abbreviation": "licent.",
-        "expansion": "licentiatus"
-      },
-      {
-        "abbreviation": "laical.",
-        "expansion": "laicalis"
-      },
-      {
-        "abbreviation": "iurisd.",
-        "expansion": "iurisdictio"
-      },
-      {
-        "abbreviation": "insign.",
-        "expansion": "insignia"
-      },
-      {
-        "abbreviation": "inquir.",
-        "expansion": "inquirere"
-      },
-      {
-        "abbreviation": "in man.",
-        "expansion": "in manibus"
-      },
-      {
-        "abbreviation": "ingred.",
-        "expansion": "ingredi "
-      },
-      {
-        "abbreviation": "incomp.",
-        "expansion": "incompatibilitas"
-      },
-      {
-        "abbreviation": "filial.",
-        "expansion": "filialis"
-      },
-      {
-        "abbreviation": "facult.",
-        "expansion": "facultas"
-      },
-      {
-        "abbreviation": "except.",
-        "expansion": "exceptus "
-      },
-      {
-        "abbreviation": "elemos.",
-        "expansion": "elemosina/elemosinaria "
-      },
-      {
-        "abbreviation": "eccles.",
-        "expansion": "ecclesiasticus"
-      },
-      {
-        "abbreviation": "divers.",
-        "expansion": "diversus"
-      },
-      {
-        "abbreviation": "diacon.",
-        "expansion": "diaconatus"
-      },
-      {
-        "abbreviation": "depend.",
-        "expansion": "dependere"
-      },
-      {
-        "abbreviation": "defect.",
-        "expansion": "defectus"
-      },
-      {
-        "abbreviation": "decern.",
-        "expansion": "decernere"
-      },
-      {
-        "abbreviation": "custod.",
-        "expansion": "custodia"
-      },
-      {
-        "abbreviation": "coniug.",
-        "expansion": "coniugatus"
-      },
-      {
-        "abbreviation": "confer.",
-        "expansion": "conferre"
-      },
-      {
-        "abbreviation": "condit.",
-        "expansion": "conditio"
-      },
-      {
-        "abbreviation": "concil.",
-        "expansion": "concilium"
-      },
-      {
-        "abbreviation": "conced.",
-        "expansion": "concedere "
-      },
-      {
-        "abbreviation": "compon.",
-        "expansion": "componere"
-      },
-      {
-        "abbreviation": "compet.",
-        "expansion": "competenter"
-      },
-      {
-        "abbreviation": "compat.",
-        "expansion": "compatibilis"
-      },
-      {
-        "abbreviation": "commut.",
-        "expansion": "commutatio"
-      },
-      {
-        "abbreviation": "commor.",
-        "expansion": "commorans"
-      },
-      {
-        "abbreviation": "colleg.",
-        "expansion": "collegiata"
-      },
-      {
-        "abbreviation": "celebr.",
-        "expansion": "celebrare"
-      },
-      {
-        "abbreviation": "cassat.",
-        "expansion": "cassatio"
-      },
-      {
-        "abbreviation": "cantor.",
-        "expansion": "cantoria"
-      },
-      {
-        "abbreviation": "beneff.",
-        "expansion": "beneficia"
-      },
-      {
-        "abbreviation": " Bened.",
-        "expansion": "Benedictus"
-      },
-      {
-        "abbreviation": "baccal.",
-        "expansion": "baccalaureus"
-      },
-      {
-        "abbreviation": "bacall.",
-        "expansion": "bacallaureus"
-      },
-      {
-        "abbreviation": "archid.",
-        "expansion": "archidiaconus"
-      },
-      {
-        "abbreviation": "aepisc.",
-        "expansion": "archiepiscopalis"
-      },
-      {
-        "abbreviation": "absolv.",
-        "expansion": "absolvere "
-      },
-      {
-        "abbreviation": "abbrev.",
-        "expansion": "litterarum apostolicarum abbreviator"
-      },
-      {
-        "abbreviation": "Zwerin",
-        "expansion": "Zwerinensis"
-      },
-      {
-        "abbreviation": "Wormat",
-        "expansion": "Wormatiensis"
-      },
-      {
-        "abbreviation": "Verden",
-        "expansion": "Verdensis"
-      },
-      {
-        "abbreviation": "Trever",
-        "expansion": "Treverensis"
-      },
-      {
-        "abbreviation": "Tarbat",
-        "expansion": "Tarbatensis"
-      },
-      {
-        "abbreviation": "Spiren",
-        "expansion": "Spirensis"
-      },
-      {
-        "abbreviation": "Seccov",
-        "expansion": "Seccoviensis"
-      },
-      {
-        "abbreviation": "Poznan",
-        "expansion": "Poznaniensis"
-      },
-      {
-        "abbreviation": "Olomuc",
-        "expansion": "Olomucensis"
-      },
-      {
-        "abbreviation": "Monast",
-        "expansion": "Monasteriensis"
-      },
-      {
-        "abbreviation": "Misnen",
-        "expansion": "Misnensis"
-      },
-      {
-        "abbreviation": "Minden",
-        "expansion": "Mindensis"
-      },
-      {
-        "abbreviation": "Magunt",
-        "expansion": "Maguntinensis"
-      },
-      {
-        "abbreviation": "Lavant",
-        "expansion": "Lavantinensis"
-      },
-      {
-        "abbreviation": "Lausan",
-        "expansion": "Lausanensis"
-      },
-      {
-        "abbreviation": "Laibac",
-        "expansion": "Laibacensis"
-      },
-      {
-        "abbreviation": "Herbip",
-        "expansion": "Herbipolensis"
-      },
-      {
-        "abbreviation": "Eistet",
-        "expansion": "Eistetensis"
-      },
-      {
-        "abbreviation": "Cracov",
-        "expansion": "Cracoviensis"
-      },
-      {
-        "abbreviation": "Brixin",
-        "expansion": "Brixinensis"
-      },
-      {
-        "abbreviation": "Bremen",
-        "expansion": "Bremensis"
-      },
-      {
-        "abbreviation": "August",
-        "expansion": "Augustensis"
-      },
-      {
-        "abbreviation": "Argent",
-        "expansion": "Argentinensis"
-      },
-      {
-        "abbreviation": "vicar.",
-        "expansion": "vicaria"
-      },
-      {
-        "abbreviation": "vacat.",
-        "expansion": "vacaturus"
-      },
-      {
-        "abbreviation": "theol.",
-        "expansion": "theologia"
-      },
-      {
-        "abbreviation": "spect.",
-        "expansion": "spectare, spectans"
-      },
-      {
-        "abbreviation": "solit.",
-        "expansion": "solitus"
-      },
-      {
-        "abbreviation": "secul.",
-        "expansion": "secularis"
-      },
-      {
-        "abbreviation": "scult.",
-        "expansion": "scultetus"
-      },
-      {
-        "abbreviation": "Roman.",
-        "expansion": "Romanus"
-      },
-      {
-        "abbreviation": "Rom.  ",
-        "expansion": "Romanus"
-      },
-      {
-        "abbreviation": "retin.",
-        "expansion": "retinere"
-      },
-      {
-        "abbreviation": "renen.",
-        "expansion": "r(h)enensis (fl.)"
-      },
-      {
-        "abbreviation": "reman.",
-        "expansion": "remanere"
-      },
-      {
-        "abbreviation": "refer.",
-        "expansion": "referendarius"
-      },
-      {
-        "abbreviation": "recip.",
-        "expansion": "recipere"
-      },
-      {
-        "abbreviation": "quond.",
-        "expansion": "quondam"
-      },
-      {
-        "abbreviation": "presb.",
-        "expansion": "presbiter"
-      },
-      {
-        "abbreviation": "pecun.",
-        "expansion": "pecunia"
-      },
-      {
-        "abbreviation": "palat.",
-        "expansion": "palatium"
-      },
-      {
-        "abbreviation": "o.s.a.",
-        "expansion": "obligatio super annata"
-      },
-      {
-        "abbreviation": "oppid.",
-        "expansion": "op(p)idanus"
-      },
-      {
-        "abbreviation": "obtin.",
-        "expansion": "obtinere"
-      },
-      {
-        "abbreviation": "notar.",
-        "expansion": "notarius "
-      },
-      {
-        "abbreviation": "maior.",
-        "expansion": "maior (ungekürzt, dekl.)"
-      },
-      {
-        "abbreviation": "limin.",
-        "expansion": "limina (appl.)"
-      },
-      {
-        "abbreviation": "iuram.",
-        "expansion": "iuramentum"
-      },
-      {
-        "abbreviation": "instr.",
-        "expansion": "instrumentum"
-      },
-      {
-        "abbreviation": "inhab.",
-        "expansion": "inhabilitas"
-      },
-      {
-        "abbreviation": "infer.",
-        "expansion": "inferior"
-      },
-      {
-        "abbreviation": "indeb.",
-        "expansion": "indebite"
-      },
-      {
-        "abbreviation": "immed.",
-        "expansion": "immediatus"
-      },
-      {
-        "abbreviation": "ieiun.",
-        "expansion": "ieiunium"
-      },
-      {
-        "abbreviation": "guard.",
-        "expansion": "guardianus"
-      },
-      {
-        "abbreviation": "gener.",
-        "expansion": "generalis"
-      },
-      {
-        "abbreviation": "fruct.",
-        "expansion": "fructus"
-      },
-      {
-        "abbreviation": "fratr.",
-        "expansion": "frater (dekliniert)"
-      },
-      {
-        "abbreviation": "fragm.",
-        "expansion": "fragmentum"
-      },
-      {
-        "abbreviation": "fidel.",
-        "expansion": "fidelitas"
-      },
-      {
-        "abbreviation": "f. gr.",
-        "expansion": "fit gratia "
-      },
-      {
-        "abbreviation": "exist.",
-        "expansion": "existere"
-      },
-      {
-        "abbreviation": "exerc.",
-        "expansion": "exercere"
-      },
-      {
-        "abbreviation": "evang.",
-        "expansion": "evangelista"
-      },
-      {
-        "abbreviation": "episc.",
-        "expansion": "episcopalis"
-      },
-      {
-        "abbreviation": "elect.",
-        "expansion": "electio"
-      },
-      {
-        "abbreviation": "dotat.",
-        "expansion": "dotatio"
-      },
-      {
-        "abbreviation": "divin.",
-        "expansion": "divinus"
-      },
-      {
-        "abbreviation": "detin.",
-        "expansion": "detinere"
-      },
-      {
-        "abbreviation": "desup.",
-        "expansion": "desuper"
-      },
-      {
-        "abbreviation": "cubic.",
-        "expansion": "cubicularius"
-      },
-      {
-        "abbreviation": "civit.",
-        "expansion": "civitas"
-      },
-      {
-        "abbreviation": "cimit.",
-        "expansion": "cimiterium"
-      },
-      {
-        "abbreviation": "capel.",
-        "expansion": "capella"
-      },
-      {
-        "abbreviation": "camer.",
-        "expansion": "camerarius"
-      },
-      {
-        "abbreviation": "Barth.",
-        "expansion": "Bartholomeus"
-      },
-      {
-        "abbreviation": "baron.",
-        "expansion": "baronia"
-      },
-      {
-        "abbreviation": "bacal.",
-        "expansion": "bacalaureus"
-      },
-      {
-        "abbreviation": "audit.",
-        "expansion": "auditor causarum sacri palatii apostolici"
-      },
-      {
-        "abbreviation": "artic.",
-        "expansion": "articulus  "
-      },
-      {
-        "abbreviation": "armig.",
-        "expansion": "armiger"
-      },
-      {
-        "abbreviation": "april.",
-        "expansion": "aprilis"
-      },
-      {
-        "abbreviation": "apost.",
-        "expansion": "apostolicus"
-      },
-      {
-        "abbreviation": "Apost.",
-        "expansion": "Apostolus"
-      },
-      {
-        "abbreviation": "annat.",
-        "expansion": "annata"
-      },
-      {
-        "abbreviation": "affin.",
-        "expansion": "affinitas"
-      },
-      {
-        "abbreviation": "adhes.",
-        "expansion": "adhesio"
-      },
-      {
-        "abbreviation": "adher.",
-        "expansion": "adherens; adherentes"
-      },
-      {
-        "abbreviation": "accip.",
-        "expansion": "accipere"
-      },
-      {
-        "abbreviation": "abbam.",
-        "expansion": "abbatissam"
-      },
-      {
-        "abbreviation": "Sedun",
-        "expansion": "Sedunensis"
-      },
-      {
-        "abbreviation": "Rigen",
-        "expansion": "Rigensis"
-      },
-      {
-        "abbreviation": "Reval",
-        "expansion": "Revaliensis"
-      },
-      {
-        "abbreviation": "Patav",
-        "expansion": "Pataviensis"
-      },
-      {
-        "abbreviation": "Meten",
-        "expansion": "Metensis"
-      },
-      {
-        "abbreviation": "Lubuc",
-        "expansion": "Lubucensis"
-      },
-      {
-        "abbreviation": "Lubic",
-        "expansion": "Lubicensis"
-      },
-      {
-        "abbreviation": "Curon",
-        "expansion": "Curoniensis"
-      },
-      {
-        "abbreviation": "Colon",
-        "expansion": "Coloniensis"
-      },
-      {
-        "abbreviation": "Chiem",
-        "expansion": "Chiemensis"
-      },
-      {
-        "abbreviation": "Camin",
-        "expansion": "Caminensis"
-      },
-      {
-        "abbreviation": "Basil",
-        "expansion": "Basileensis"
-      },
-      {
-        "abbreviation": "vulg.",
-        "expansion": "vulgariter"
-      },
-      {
-        "abbreviation": "virg.",
-        "expansion": "virgo"
-      },
-      {
-        "abbreviation": "univ.",
-        "expansion": "universitas"
-      },
-      {
-        "abbreviation": "unac.",
-        "expansion": "unacum"
-      },
-      {
-        "abbreviation": "thes.",
-        "expansion": "thesaurarius"
-      },
-      {
-        "abbreviation": "term.",
-        "expansion": "terminus"
-      },
-      {
-        "abbreviation": "solv.",
-        "expansion": "solvere"
-      },
-      {
-        "abbreviation": "sing.",
-        "expansion": "singuli"
-      },
-      {
-        "abbreviation": "sign.",
-        "expansion": "(sola) signatura"
-      },
-      {
-        "abbreviation": "sept.",
-        "expansion": "september"
-      },
-      {
-        "abbreviation": "sent.",
-        "expansion": "sententia"
-      },
-      {
-        "abbreviation": "secr.",
-        "expansion": "secretarius"
-      },
-      {
-        "abbreviation": "scr. ",
-        "expansion": "scriptus "
-      },
-      {
-        "abbreviation": "scil.",
-        "expansion": "scilicet"
-      },
-      {
-        "abbreviation": "rest.",
-        "expansion": "restitutio"
-      },
-      {
-        "abbreviation": "resp.",
-        "expansion": "respective"
-      },
-      {
-        "abbreviation": "redd.",
-        "expansion": "redditus"
-      },
-      {
-        "abbreviation": "rect.",
-        "expansion": "rector"
-      },
-      {
-        "abbreviation": "R. R.",
-        "expansion": "Romanorum Rex"
-      },
-      {
-        "abbreviation": "R. e.",
-        "expansion": "Romana Ecclesia"
-      },
-      {
-        "abbreviation": "R. E.",
-        "expansion": "Romana Ecclesia"
-      },
-      {
-        "abbreviation": "r. b.",
-        "expansion": "restitutio bulle"
-      },
-      {
-        "abbreviation": "quib.",
-        "expansion": "quibus"
-      },
-      {
-        "abbreviation": "prim.",
-        "expansion": "primarius"
-      },
-      {
-        "abbreviation": "prep.",
-        "expansion": "prepositus"
-      },
-      {
-        "abbreviation": "prec.",
-        "expansion": "preces"
-      },
-      {
-        "abbreviation": "pont.",
-        "expansion": "pontificalis"
-      },
-      {
-        "abbreviation": "pleb.",
-        "expansion": "plebanus"
-      },
-      {
-        "abbreviation": "perp.",
-        "expansion": "perpetuus"
-      },
-      {
-        "abbreviation": "perc.",
-        "expansion": "percipere"
-      },
-      {
-        "abbreviation": "pens.",
-        "expansion": "pensio"
-      },
-      {
-        "abbreviation": "p. o.",
-        "expansion": "per obitum"
-      },
-      {
-        "abbreviation": "omn. ",
-        "expansion": "omnes"
-      },
-      {
-        "abbreviation": "nunt.",
-        "expansion": "nuntius"
-      },
-      {
-        "abbreviation": "nunc.",
-        "expansion": "nuncupatus"
-      },
-      {
-        "abbreviation": "n. o.",
-        "expansion": "non obstante/obstantibus (als Ablativus absolutus)"
-      },
-      {
-        "abbreviation": "mort.",
-        "expansion": "mortis"
-      },
-      {
-        "abbreviation": "merc.",
-        "expansion": "mercator"
-      },
-      {
-        "abbreviation": "marc.",
-        "expansion": "marca"
-      },
-      {
-        "abbreviation": "litt.",
-        "expansion": "littere"
-      },
-      {
-        "abbreviation": "libr.",
-        "expansion": "libra"
-      },
-      {
-        "abbreviation": "lect.",
-        "expansion": "lector"
-      },
-      {
-        "abbreviation": "l. b.",
-        "expansion": "lectio bulle"
-      },
-      {
-        "abbreviation": "karl.",
-        "expansion": "karlinus"
-      },
-      {
-        "abbreviation": "i. m.",
-        "expansion": "intra muros"
-      },
-      {
-        "abbreviation": "grad.",
-        "expansion": "gradus"
-      },
-      {
-        "abbreviation": "flor.",
-        "expansion": "florenus"
-      },
-      {
-        "abbreviation": "febr.",
-        "expansion": "februarius"
-      },
-      {
-        "abbreviation": "fact.",
-        "expansion": "factus"
-      },
-      {
-        "abbreviation": "exig.",
-        "expansion": "exigere"
-      },
-      {
-        "abbreviation": "evoc.",
-        "expansion": "evocare"
-      },
-      {
-        "abbreviation": "erig.",
-        "expansion": "erigere"
-      },
-      {
-        "abbreviation": "elig.",
-        "expansion": "eligere"
-      },
-      {
-        "abbreviation": "eccl.",
-        "expansion": "ecclesia"
-      },
-      {
-        "abbreviation": "e. t.",
-        "expansion": "extra tempora"
-      },
-      {
-        "abbreviation": "e. m.",
-        "expansion": "extra muros"
-      },
-      {
-        "abbreviation": "doct.",
-        "expansion": "doctor"
-      },
-      {
-        "abbreviation": "dioc.",
-        "expansion": "diocesis"
-      },
-      {
-        "abbreviation": "dign.",
-        "expansion": "dignitas"
-      },
-      {
-        "abbreviation": "diff.",
-        "expansion": "diffinitivus"
-      },
-      {
-        "abbreviation": "dict.",
-        "expansion": "dictus "
-      },
-      {
-        "abbreviation": "diac.",
-        "expansion": "diaconus"
-      },
-      {
-        "abbreviation": "decr.",
-        "expansion": "decretum"
-      },
-      {
-        "abbreviation": "decb.",
-        "expansion": "december"
-      },
-      {
-        "abbreviation": "d. d.",
-        "expansion": "de dato/data"
-      },
-      {
-        "abbreviation": "cust.",
-        "expansion": "custos"
-      },
-      {
-        "abbreviation": "corp.",
-        "expansion": "corpus"
-      },
-      {
-        "abbreviation": "conv.",
-        "expansion": "conventus"
-      },
-      {
-        "abbreviation": "comp.",
-        "expansion": "competenter"
-      },
-      {
-        "abbreviation": "Clem.",
-        "expansion": "Clemens"
-      },
-      {
-        "abbreviation": "cess.",
-        "expansion": "cessio"
-      },
-      {
-        "abbreviation": "caus.",
-        "expansion": "causa"
-      },
-      {
-        "abbreviation": "cath.",
-        "expansion": "catholicus "
-      },
-      {
-        "abbreviation": "card.",
-        "expansion": "cardinalis"
-      },
-      {
-        "abbreviation": "capn.",
-        "expansion": "capellania"
-      },
-      {
-        "abbreviation": "cant.",
-        "expansion": "cantor"
-      },
-      {
-        "abbreviation": "Bapt.",
-        "expansion": "Baptista "
-      },
-      {
-        "abbreviation": "b. m.",
-        "expansion": "bone memorie"
-      },
-      {
-        "abbreviation": "auct.",
-        "expansion": "auctoritas"
-      },
-      {
-        "abbreviation": "asad.",
-        "expansion": "apud sedem apostolicam defunctus"
-      },
-      {
-        "abbreviation": "appl.",
-        "expansion": "apostoli (Plural)"
-      },
-      {
-        "abbreviation": "acol.",
-        "expansion": "acolitus"
-      },
-      {
-        "abbreviation": "abbr.",
-        "expansion": "litterarum apostolicarum abbreviator"
-      },
-      {
-        "abbreviation": "abbe.",
-        "expansion": "abbatisse"
-      },
-      {
-        "abbreviation": "abba.",
-        "expansion": "abbatissa"
-      },
-      {
-        "abbreviation": "Wien",
-        "expansion": "Viennensis"
-      },
-      {
-        "abbreviation": "Warm",
-        "expansion": "Warmiensis"
-      },
-      {
-        "abbreviation": "Prag",
-        "expansion": "Pragensis"
-      },
-      {
-        "abbreviation": "Osil",
-        "expansion": "Osiliensis"
-      },
-      {
-        "abbreviation": "Leod",
-        "expansion": "Leodiensis"
-      },
-      {
-        "abbreviation": "Gurc",
-        "expansion": "Gurcensis"
-      },
-      {
-        "abbreviation": "Culm",
-        "expansion": "Culmensis"
-      },
-      {
-        "abbreviation": "vid.",
-        "expansion": "vidua"
-      },
-      {
-        "abbreviation": "vic.",
-        "expansion": "vicarius"
-      },
-      {
-        "abbreviation": "Ung.",
-        "expansion": "Ungaricalis (fl.)"
-      },
-      {
-        "abbreviation": "Tur.",
-        "expansion": "Turonensis"
-      },
-      {
-        "abbreviation": "tab.",
-        "expansion": "tabellionatus"
-      },
-      {
-        "abbreviation": "sen.",
-        "expansion": "senior"
-      },
-      {
-        "abbreviation": "sed.",
-        "expansion": "sedes"
-      },
-      {
-        "abbreviation": "sec.",
-        "expansion": "secularis"
-      },
-      {
-        "abbreviation": "rot.",
-        "expansion": "rotulus"
-      },
-      {
-        "abbreviation": "rem.",
-        "expansion": "remissio"
-      },
-      {
-        "abbreviation": "red.",
-        "expansion": "red(d)itus"
-      },
-      {
-        "abbreviation": "rec.",
-        "expansion": "recipere"
-      },
-      {
-        "abbreviation": "r.  ",
-        "expansion": "reservatio"
-      },
-      {
-        "abbreviation": "pot.",
-        "expansion": "potestas"
-      },
-      {
-        "abbreviation": "pec.",
-        "expansion": "pecunia"
-      },
-      {
-        "abbreviation": "pal.",
-        "expansion": "palatium"
-      },
-      {
-        "abbreviation": "p.m.",
-        "expansion": "per manus"
-      },
-      {
-        "abbreviation": "opp.",
-        "expansion": "oppidum"
-      },
-      {
-        "abbreviation": "off.",
-        "expansion": "officium"
-      },
-      {
-        "abbreviation": "occ.",
-        "expansion": "occupare"
-      },
-      {
-        "abbreviation": "oct.",
-        "expansion": "october"
-      },
-      {
-        "abbreviation": "obt.",
-        "expansion": "obtinere"
-      },
-      {
-        "abbreviation": "obs.",
-        "expansion": "observantia"
-      },
-      {
-        "abbreviation": "nov.",
-        "expansion": "november"
-      },
-      {
-        "abbreviation": "nob.",
-        "expansion": "nobilis"
-      },
-      {
-        "abbreviation": "nat.",
-        "expansion": "natalis (def.)"
-      },
-      {
-        "abbreviation": "mun.",
-        "expansion": "munus"
-      },
-      {
-        "abbreviation": "mul.",
-        "expansion": "mulier"
-      },
-      {
-        "abbreviation": "man.",
-        "expansion": "manus "
-      },
-      {
-        "abbreviation": "mag.",
-        "expansion": "magister"
-      },
-      {
-        "abbreviation": "lit.",
-        "expansion": "lite/litis"
-      },
-      {
-        "abbreviation": "len.",
-        "expansion": "lenitas"
-      },
-      {
-        "abbreviation": "leg.",
-        "expansion": "leges"
-      },
-      {
-        "abbreviation": "iur.",
-        "expansion": "iuris (usw.)"
-      },
-      {
-        "abbreviation": "iul.",
-        "expansion": "iulius"
-      },
-      {
-        "abbreviation": "iud.",
-        "expansion": "iudex"
-      },
-      {
-        "abbreviation": "inf.",
-        "expansion": "inferior"
-      },
-      {
-        "abbreviation": "ian.",
-        "expansion": "ianuarius"
-      },
-      {
-        "abbreviation": "hon.",
-        "expansion": "honoris"
-      },
-      {
-        "abbreviation": "hab.",
-        "expansion": "habere"
-      },
-      {
-        "abbreviation": "fac.",
-        "expansion": "facultas"
-      },
-      {
-        "abbreviation": "epp.",
-        "expansion": "episcopi"
-      },
-      {
-        "abbreviation": "dot.",
-        "expansion": "dotare"
-      },
-      {
-        "abbreviation": "dic.",
-        "expansion": "dicere"
-      },
-      {
-        "abbreviation": "den.",
-        "expansion": "denarius"
-      },
-      {
-        "abbreviation": "def.",
-        "expansion": "defectus"
-      },
-      {
-        "abbreviation": "cur.",
-        "expansion": "curia ohne Zusatz: Romana curia"
-      },
-      {
-        "abbreviation": "cam.",
-        "expansion": "camera (ohne Zusatz: apostolica)"
-      },
-      {
-        "abbreviation": "bon.",
-        "expansion": "bononiensis"
-      },
-      {
-        "abbreviation": "bol.",
-        "expansion": "bolendinus"
-      },
-      {
-        "abbreviation": "ben.",
-        "expansion": "beneficium"
-      },
-      {
-        "abbreviation": "bar.",
-        "expansion": "baro"
-      },
-      {
-        "abbreviation": "bac.",
-        "expansion": "baccalaureus"
-      },
-      {
-        "abbreviation": "aug.",
-        "expansion": "augustus"
-      },
-      {
-        "abbreviation": "aud.",
-        "expansion": "auditor causarum sacri palatii apostolici"
-      },
-      {
-        "abbreviation": "arg.",
-        "expansion": "argentum"
-      },
-      {
-        "abbreviation": "apr.",
-        "expansion": "aprilis"
-      },
-      {
-        "abbreviation": "apl.",
-        "expansion": "apostolus"
-      },
-      {
-        "abbreviation": "ann.",
-        "expansion": "annuus"
-      },
-      {
-        "abbreviation": "alt.",
-        "expansion": "altare"
-      },
-      {
-        "abbreviation": "aff.",
-        "expansion": "affinitas"
-      },
-      {
-        "abbreviation": "aep.",
-        "expansion": "archiepiscopus"
-      },
-      {
-        "abbreviation": "adh.",
-        "expansion": "adherens; adherentes"
-      },
-      {
-        "abbreviation": "adc.",
-        "expansion": "auri de camera (fl. vel duc.)"
-      },
-      {
-        "abbreviation": "abb.",
-        "expansion": "abbas"
-      },
-      {
-        "abbreviation": "Cur",
-        "expansion": "Curiensis"
-      },
-      {
-        "abbreviation": "ux.",
-        "expansion": "uxor"
-      },
-      {
-        "abbreviation": "ss.",
-        "expansion": "sancti (Plural)"
-      },
-      {
-        "abbreviation": "SS.",
-        "expansion": "sancti (Plural)"
-      },
-      {
-        "abbreviation": "pr.",
-        "expansion": "proprius"
-      },
-      {
-        "abbreviation": "op.",
-        "expansion": "op(p)idum"
-      },
-      {
-        "abbreviation": "ob.",
-        "expansion": "obitus"
-      },
-      {
-        "abbreviation": "id.",
-        "expansion": "identisch"
-      },
-      {
-        "abbreviation": "fr.",
-        "expansion": "frater"
-      },
-      {
-        "abbreviation": "fl.",
-        "expansion": "florenus"
-      },
-      {
-        "abbreviation": "ev.",
-        "expansion": "evangelista"
-      },
-      {
-        "abbreviation": "et.",
-        "expansion": "etas"
-      },
-      {
-        "abbreviation": "ep.",
-        "expansion": "episcopus"
-      },
-      {
-        "abbreviation": "ed.",
-        "expansion": "ediert "
-      },
-      {
-        "abbreviation": "dd.",
-        "expansion": "dicti (Plural)"
-      },
-      {
-        "abbreviation": "cf.",
-        "expansion": "confer"
-      },
-      {
-        "abbreviation": "ca.",
-        "expansion": "circa"
-      },
-      {
-        "abbreviation": "bb.",
-        "expansion": "beati (Plural)"
-      },
-      {
-        "abbreviation": "ap.",
-        "expansion": "apostolicus"
-      },
-      {
-        "abbreviation": "Ap.",
-        "expansion": "Apostolus"
-      },
-      {
-        "abbreviation": "an.",
-        "expansion": "annus"
-      },
-      {
-        "abbreviation": "T.",
-        "expansion": "Turonensis"
-      },
-      {
-        "abbreviation": "n.",
-        "expansion": "non"
-      },
-      {
-        "abbreviation": "k.",
-        "expansion": "korrigiert"
-      }
+      {"abbreviation": "introduc.", "expansion": "introducere"},
+      {"abbreviation": "imperial.", "expansion": "imperialis"},
+      {"abbreviation": "hab. pot.", "expansion": "habens potestatem"},
+      {"abbreviation": "div. off.", "expansion": "divina officia"},
+      {"abbreviation": "descript.", "expansion": "descriptus"},
+      {"abbreviation": "dec. etc.", "expansion": "decanus, capitulum et singuli canonici"},
+      {"abbreviation": "cur. Rom.", "expansion": "curia Romana"},
+      {"abbreviation": "cap. hon.", "expansion": "capellanus honoris"},
+      {"abbreviation": "benedict.", "expansion": "benedictio"},
+      {"abbreviation": "aep. etc.", "expansion": "archiepiscopus, prepositus, decanus et canonici"},
+      {"abbreviation": "abb. etc.", "expansion": "abbas et conventus"},
+      {"abbreviation": "Razeburg", "expansion": "Razeburgensis"},
+      {"abbreviation": "Ratisbon", "expansion": "Ratisbonensis"},
+      {"abbreviation": "Osnaburg", "expansion": "Osnaburgensis"},
+      {"abbreviation": "Nuemburg", "expansion": "Nuemburgensis"},
+      {"abbreviation": "Lutomisl", "expansion": "Lutomislensis"},
+      {"abbreviation": "Hildesem", "expansion": "Hildesemensis"},
+      {"abbreviation": "Constant", "expansion": "Constantiensis"},
+      {"abbreviation": "univers.", "expansion": "universitas"},
+      {"abbreviation": "suspens.", "expansion": "suspensio"},
+      {"abbreviation": "supprim.", "expansion": "supprimere"},
+      {"abbreviation": "supplem.", "expansion": "supplementum"},
+      {"abbreviation": "suffrag.", "expansion": "suffraganeus"},
+      {"abbreviation": "succust.", "expansion": "succustos"},
+      {"abbreviation": "subiect.", "expansion": "subiectus"},
+      {"abbreviation": "subdiac.", "expansion": "subdiaconus"},
+      {"abbreviation": "subcust.", "expansion": "subcustos/succustos"},
+      {"abbreviation": "S. R. I.", "expansion": "Sacrum Romanum Imperium"},
+      {"abbreviation": "S. R. E.", "expansion": "Sacrosancta Romana Ecclesia"},
+      {"abbreviation": "sentent.", "expansion": "sententia"},
+      {"abbreviation": "sed. ap.", "expansion": "sedes apostolica"},
+      {"abbreviation": "secular.", "expansion": "secularis"},
+      {"abbreviation": "s. p. d.", "expansion": "sub prima data/sub primo dato"},
+      {"abbreviation": "s. e. p.", "expansion": "sub expectatione prebende"},
+      {"abbreviation": "s. e. d.", "expansion": "sub eodem dato/sub eadem data"},
+      {"abbreviation": "revocat.", "expansion": "revocatio"},
+      {"abbreviation": "provinc.", "expansion": "provincia "},
+      {"abbreviation": "prothon.", "expansion": "prot(h)onotarius"},
+      {"abbreviation": "profess.", "expansion": "professor"},
+      {"abbreviation": "predict.", "expansion": "predictum"},
+      {"abbreviation": "prebend.", "expansion": "prebendatus"},
+      {"abbreviation": "persolv.", "expansion": "persolvere"},
+      {"abbreviation": "percept.", "expansion": "perceptus"},
+      {"abbreviation": "omn. ss.", "expansion": "Omnium  sanctorum"},
+      {"abbreviation": "omn. SS.", "expansion": "Omnium Sanctorum"},
+      {"abbreviation": "o. Prem.", "expansion": "ordo Premonstratensium"},
+      {"abbreviation": "o. pred.", "expansion": "ordo predicatorum"},
+      {"abbreviation": "o. Clun.", "expansion": "ordo Cluniacensium"},
+      {"abbreviation": "o. Cist.", "expansion": "ordo Cisterciensium"},
+      {"abbreviation": "o. Carm.", "expansion": "ordo Carmelitarum"},
+      {"abbreviation": "motu pr.", "expansion": "motu proprio"},
+      {"abbreviation": "m. a. p.", "expansion": "marca argenti puri"},
+      {"abbreviation": "l. T. p.", "expansion": "libra Turonensium parvorum"},
+      {"abbreviation": "instrum.", "expansion": "instrumentum"},
+      {"abbreviation": "inhabil.", "expansion": "inhabilitas"},
+      {"abbreviation": "i. p. i.", "expansion": "in partibus infidelium"},
+      {"abbreviation": "general.", "expansion": "generalis"},
+      {"abbreviation": "fratern.", "expansion": "fraternitas"},
+      {"abbreviation": "episcop.", "expansion": "episcopalis"},
+      {"abbreviation": "ep. etc.", "expansion": "episcopus, prepositus, decanus et canonici"},
+      {"abbreviation": "diiudic.", "expansion": "diiudicare"},
+      {"abbreviation": "correct.", "expansion": "corrector"},
+      {"abbreviation": "conthor.", "expansion": "conthoralis"},
+      {"abbreviation": "concord.", "expansion": "concordare"},
+      {"abbreviation": "concess.", "expansion": "concessio"},
+      {"abbreviation": "complem.", "expansion": "complementum"},
+      {"abbreviation": "commiss.", "expansion": "commissio"},
+      {"abbreviation": "collect.", "expansion": "collector"},
+      {"abbreviation": "cathedr.", "expansion": "cathedralis"},
+      {"abbreviation": "camerar.", "expansion": "camerarius"},
+      {"abbreviation": "c. r. p.", "expansion": "cum reservatione prebende"},
+      {"abbreviation": "benefic.", "expansion": "beneficiatus"},
+      {"abbreviation": "archiep.", "expansion": "archiepiscopus"},
+      {"abbreviation": "ap. sed.", "expansion": "apostolica sedes"},
+      {"abbreviation": "adiudic.", "expansion": "adiudicare"},
+      {"abbreviation": "Trident", "expansion": "Tridentinus"},
+      {"abbreviation": "Traiect", "expansion": "Traiectensis"},
+      {"abbreviation": "Tergest", "expansion": "Tergestinus"},
+      {"abbreviation": "Sleswic", "expansion": "Sleswicensis"},
+      {"abbreviation": "Sambien", "expansion": "Sambiensis"},
+      {"abbreviation": "Roskild", "expansion": "Roskildensis"},
+      {"abbreviation": "Pomezan", "expansion": "Pomezaniensis"},
+      {"abbreviation": "Gneznen", "expansion": "Gneznensis"},
+      {"abbreviation": "Frising", "expansion": "Frisingensis"},
+      {"abbreviation": "Bamberg", "expansion": "Bambergensis"},
+      {"abbreviation": "Aquileg", "expansion": "Aquilegensis"},
+      {"abbreviation": "transf.", "expansion": "transferre"},
+      {"abbreviation": "tabell.", "expansion": "tabellionatus"},
+      {"abbreviation": "suprad.", "expansion": "supradictus"},
+      {"abbreviation": "statut.", "expansion": "statuta/um"},
+      {"abbreviation": "solemn.", "expansion": "solemnis"},
+      {"abbreviation": "singul.", "expansion": "singuli"},
+      {"abbreviation": "servit.", "expansion": "servitium"},
+      {"abbreviation": "sepult.", "expansion": "sepultura"},
+      {"abbreviation": "secret.", "expansion": "secretarius"},
+      {"abbreviation": "scolar.", "expansion": "scolaris"},
+      {"abbreviation": "remitt.", "expansion": "remittere"},
+      {"abbreviation": "remiss.", "expansion": "remissio"},
+      {"abbreviation": "provin.", "expansion": "provincia "},
+      {"abbreviation": "procur.", "expansion": "procurator"},
+      {"abbreviation": "proced.", "expansion": "procedere "},
+      {"abbreviation": "privil.", "expansion": "privilegium"},
+      {"abbreviation": "privat.", "expansion": "privatio "},
+      {"abbreviation": "primar.", "expansion": "primarius"},
+      {"abbreviation": "prerog.", "expansion": "prerogativa"},
+      {"abbreviation": "predic.", "expansion": "predicare"},
+      {"abbreviation": "predec.", "expansion": "predecessor"},
+      {"abbreviation": "potest.", "expansion": "potestas"},
+      {"abbreviation": "pontif.", "expansion": "pontificalis"},
+      {"abbreviation": "pertin.", "expansion": "pertinere"},
+      {"abbreviation": "perpet.", "expansion": "perpetuus"},
+      {"abbreviation": "percip.", "expansion": "percipere"},
+      {"abbreviation": "pauper.", "expansion": "pauper (dekliniert)"},
+      {"abbreviation": "paroch.", "expansion": "parochia"},
+      {"abbreviation": "opidan.", "expansion": "opidanus"},
+      {"abbreviation": "nuncup.", "expansion": "nuncupatus"},
+      {"abbreviation": "monial.", "expansion": "monialis"},
+      {"abbreviation": "monast.", "expansion": "monasterium"},
+      {"abbreviation": "monach.", "expansion": "monachus"},
+      {"abbreviation": "m. arg.", "expansion": "marca argenti"},
+      {"abbreviation": "licent.", "expansion": "licentiatus"},
+      {"abbreviation": "laical.", "expansion": "laicalis"},
+      {"abbreviation": "iurisd.", "expansion": "iurisdictio"},
+      {"abbreviation": "insign.", "expansion": "insignia"},
+      {"abbreviation": "inquir.", "expansion": "inquirere"},
+      {"abbreviation": "in man.", "expansion": "in manibus"},
+      {"abbreviation": "ingred.", "expansion": "ingredi "},
+      {"abbreviation": "incomp.", "expansion": "incompatibilitas"},
+      {"abbreviation": "filial.", "expansion": "filialis"},
+      {"abbreviation": "facult.", "expansion": "facultas"},
+      {"abbreviation": "except.", "expansion": "exceptus "},
+      {"abbreviation": "elemos.", "expansion": "elemosina/elemosinaria "},
+      {"abbreviation": "eccles.", "expansion": "ecclesiasticus"},
+      {"abbreviation": "divers.", "expansion": "diversus"},
+      {"abbreviation": "diacon.", "expansion": "diaconatus"},
+      {"abbreviation": "depend.", "expansion": "dependere"},
+      {"abbreviation": "defect.", "expansion": "defectus"},
+      {"abbreviation": "decern.", "expansion": "decernere"},
+      {"abbreviation": "custod.", "expansion": "custodia"},
+      {"abbreviation": "coniug.", "expansion": "coniugatus"},
+      {"abbreviation": "confer.", "expansion": "conferre"},
+      {"abbreviation": "condit.", "expansion": "conditio"},
+      {"abbreviation": "concil.", "expansion": "concilium"},
+      {"abbreviation": "conced.", "expansion": "concedere "},
+      {"abbreviation": "compon.", "expansion": "componere"},
+      {"abbreviation": "compet.", "expansion": "competenter"},
+      {"abbreviation": "compat.", "expansion": "compatibilis"},
+      {"abbreviation": "commut.", "expansion": "commutatio"},
+      {"abbreviation": "commor.", "expansion": "commorans"},
+      {"abbreviation": "colleg.", "expansion": "collegiata"},
+      {"abbreviation": "celebr.", "expansion": "celebrare"},
+      {"abbreviation": "cassat.", "expansion": "cassatio"},
+      {"abbreviation": "cantor.", "expansion": "cantoria"},
+      {"abbreviation": "beneff.", "expansion": "beneficia"},
+      {"abbreviation": " Bened.", "expansion": "Benedictus"},
+      {"abbreviation": "baccal.", "expansion": "baccalaureus"},
+      {"abbreviation": "bacall.", "expansion": "bacallaureus"},
+      {"abbreviation": "archid.", "expansion": "archidiaconus"},
+      {"abbreviation": "aepisc.", "expansion": "archiepiscopalis"},
+      {"abbreviation": "absolv.", "expansion": "absolvere "},
+      {"abbreviation": "abbrev.", "expansion": "litterarum apostolicarum abbreviator"},
+      {"abbreviation": "Zwerin", "expansion": "Zwerinensis"},
+      {"abbreviation": "Wormat", "expansion": "Wormatiensis"},
+      {"abbreviation": "Verden", "expansion": "Verdensis"},
+      {"abbreviation": "Trever", "expansion": "Treverensis"},
+      {"abbreviation": "Tarbat", "expansion": "Tarbatensis"},
+      {"abbreviation": "Spiren", "expansion": "Spirensis"},
+      {"abbreviation": "Seccov", "expansion": "Seccoviensis"},
+      {"abbreviation": "Poznan", "expansion": "Poznaniensis"},
+      {"abbreviation": "Olomuc", "expansion": "Olomucensis"},
+      {"abbreviation": "Monast", "expansion": "Monasteriensis"},
+      {"abbreviation": "Misnen", "expansion": "Misnensis"},
+      {"abbreviation": "Minden", "expansion": "Mindensis"},
+      {"abbreviation": "Magunt", "expansion": "Maguntinensis"},
+      {"abbreviation": "Lavant", "expansion": "Lavantinensis"},
+      {"abbreviation": "Lausan", "expansion": "Lausanensis"},
+      {"abbreviation": "Laibac", "expansion": "Laibacensis"},
+      {"abbreviation": "Herbip", "expansion": "Herbipolensis"},
+      {"abbreviation": "Eistet", "expansion": "Eistetensis"},
+      {"abbreviation": "Cracov", "expansion": "Cracoviensis"},
+      {"abbreviation": "Brixin", "expansion": "Brixinensis"},
+      {"abbreviation": "Bremen", "expansion": "Bremensis"},
+      {"abbreviation": "August", "expansion": "Augustensis"},
+      {"abbreviation": "Argent", "expansion": "Argentinensis"},
+      {"abbreviation": "vicar.", "expansion": "vicaria"},
+      {"abbreviation": "vacat.", "expansion": "vacaturus"},
+      {"abbreviation": "theol.", "expansion": "theologia"},
+      {"abbreviation": "spect.", "expansion": "spectare, spectans"},
+      {"abbreviation": "solit.", "expansion": "solitus"},
+      {"abbreviation": "secul.", "expansion": "secularis"},
+      {"abbreviation": "scult.", "expansion": "scultetus"},
+      {"abbreviation": "Roman.", "expansion": "Romanus"},
+      {"abbreviation": "Rom.  ", "expansion": "Romanus"},
+      {"abbreviation": "retin.", "expansion": "retinere"},
+      {"abbreviation": "renen.", "expansion": "r(h)enensis (fl.)"},
+      {"abbreviation": "reman.", "expansion": "remanere"},
+      {"abbreviation": "refer.", "expansion": "referendarius"},
+      {"abbreviation": "recip.", "expansion": "recipere"},
+      {"abbreviation": "quond.", "expansion": "quondam"},
+      {"abbreviation": "presb.", "expansion": "presbiter"},
+      {"abbreviation": "pecun.", "expansion": "pecunia"},
+      {"abbreviation": "palat.", "expansion": "palatium"},
+      {"abbreviation": "o.s.a.", "expansion": "obligatio super annata"},
+      {"abbreviation": "oppid.", "expansion": "op(p)idanus"},
+      {"abbreviation": "obtin.", "expansion": "obtinere"},
+      {"abbreviation": "notar.", "expansion": "notarius "},
+      {"abbreviation": "maior.", "expansion": "maior (ungekürzt, dekl.)"},
+      {"abbreviation": "limin.", "expansion": "limina (appl.)"},
+      {"abbreviation": "iuram.", "expansion": "iuramentum"},
+      {"abbreviation": "instr.", "expansion": "instrumentum"},
+      {"abbreviation": "inhab.", "expansion": "inhabilitas"},
+      {"abbreviation": "infer.", "expansion": "inferior"},
+      {"abbreviation": "indeb.", "expansion": "indebite"},
+      {"abbreviation": "immed.", "expansion": "immediatus"},
+      {"abbreviation": "ieiun.", "expansion": "ieiunium"},
+      {"abbreviation": "guard.", "expansion": "guardianus"},
+      {"abbreviation": "gener.", "expansion": "generalis"},
+      {"abbreviation": "fruct.", "expansion": "fructus"},
+      {"abbreviation": "fratr.", "expansion": "frater (dekliniert)"},
+      {"abbreviation": "fragm.", "expansion": "fragmentum"},
+      {"abbreviation": "fidel.", "expansion": "fidelitas"},
+      {"abbreviation": "f. gr.", "expansion": "fit gratia "},
+      {"abbreviation": "exist.", "expansion": "existere"},
+      {"abbreviation": "exerc.", "expansion": "exercere"},
+      {"abbreviation": "evang.", "expansion": "evangelista"},
+      {"abbreviation": "episc.", "expansion": "episcopalis"},
+      {"abbreviation": "elect.", "expansion": "electio"},
+      {"abbreviation": "dotat.", "expansion": "dotatio"},
+      {"abbreviation": "divin.", "expansion": "divinus"},
+      {"abbreviation": "detin.", "expansion": "detinere"},
+      {"abbreviation": "desup.", "expansion": "desuper"},
+      {"abbreviation": "cubic.", "expansion": "cubicularius"},
+      {"abbreviation": "civit.", "expansion": "civitas"},
+      {"abbreviation": "cimit.", "expansion": "cimiterium"},
+      {"abbreviation": "capel.", "expansion": "capella"},
+      {"abbreviation": "camer.", "expansion": "camerarius"},
+      {"abbreviation": "Barth.", "expansion": "Bartholomeus"},
+      {"abbreviation": "baron.", "expansion": "baronia"},
+      {"abbreviation": "bacal.", "expansion": "bacalaureus"},
+      {"abbreviation": "audit.", "expansion": "auditor causarum sacri palatii apostolici"},
+      {"abbreviation": "artic.", "expansion": "articulus  "},
+      {"abbreviation": "armig.", "expansion": "armiger"},
+      {"abbreviation": "april.", "expansion": "aprilis"},
+      {"abbreviation": "apost.", "expansion": "apostolicus"},
+      {"abbreviation": "Apost.", "expansion": "Apostolus"},
+      {"abbreviation": "annat.", "expansion": "annata"},
+      {"abbreviation": "affin.", "expansion": "affinitas"},
+      {"abbreviation": "adhes.", "expansion": "adhesio"},
+      {"abbreviation": "adher.", "expansion": "adherens; adherentes"},
+      {"abbreviation": "accip.", "expansion": "accipere"},
+      {"abbreviation": "abbam.", "expansion": "abbatissam"},
+      {"abbreviation": "Sedun", "expansion": "Sedunensis"},
+      {"abbreviation": "Rigen", "expansion": "Rigensis"},
+      {"abbreviation": "Reval", "expansion": "Revaliensis"},
+      {"abbreviation": "Patav", "expansion": "Pataviensis"},
+      {"abbreviation": "Meten", "expansion": "Metensis"},
+      {"abbreviation": "Lubuc", "expansion": "Lubucensis"},
+      {"abbreviation": "Lubic", "expansion": "Lubicensis"},
+      {"abbreviation": "Curon", "expansion": "Curoniensis"},
+      {"abbreviation": "Colon", "expansion": "Coloniensis"},
+      {"abbreviation": "Chiem", "expansion": "Chiemensis"},
+      {"abbreviation": "Camin", "expansion": "Caminensis"},
+      {"abbreviation": "Basil", "expansion": "Basileensis"},
+      {"abbreviation": "vulg.", "expansion": "vulgariter"},
+      {"abbreviation": "virg.", "expansion": "virgo"},
+      {"abbreviation": "univ.", "expansion": "universitas"},
+      {"abbreviation": "unac.", "expansion": "unacum"},
+      {"abbreviation": "thes.", "expansion": "thesaurarius"},
+      {"abbreviation": "term.", "expansion": "terminus"},
+      {"abbreviation": "solv.", "expansion": "solvere"},
+      {"abbreviation": "sing.", "expansion": "singuli"},
+      {"abbreviation": "sign.", "expansion": "(sola) signatura"},
+      {"abbreviation": "sept.", "expansion": "september"},
+      {"abbreviation": "sent.", "expansion": "sententia"},
+      {"abbreviation": "secr.", "expansion": "secretarius"},
+      {"abbreviation": "scr. ", "expansion": "scriptus "},
+      {"abbreviation": "scil.", "expansion": "scilicet"},
+      {"abbreviation": "rest.", "expansion": "restitutio"},
+      {"abbreviation": "resp.", "expansion": "respective"},
+      {"abbreviation": "redd.", "expansion": "redditus"},
+      {"abbreviation": "rect.", "expansion": "rector"},
+      {"abbreviation": "R. R.", "expansion": "Romanorum Rex"},
+      {"abbreviation": "R. e.", "expansion": "Romana Ecclesia"},
+      {"abbreviation": "R. E.", "expansion": "Romana Ecclesia"},
+      {"abbreviation": "r. b.", "expansion": "restitutio bulle"},
+      {"abbreviation": "quib.", "expansion": "quibus"},
+      {"abbreviation": "prim.", "expansion": "primarius"},
+      {"abbreviation": "prep.", "expansion": "prepositus"},
+      {"abbreviation": "prec.", "expansion": "preces"},
+      {"abbreviation": "pont.", "expansion": "pontificalis"},
+      {"abbreviation": "pleb.", "expansion": "plebanus"},
+      {"abbreviation": "perp.", "expansion": "perpetuus"},
+      {"abbreviation": "perc.", "expansion": "percipere"},
+      {"abbreviation": "pens.", "expansion": "pensio"},
+      {"abbreviation": "p. o.", "expansion": "per obitum"},
+      {"abbreviation": "omn. ", "expansion": "omnes"},
+      {"abbreviation": "nunt.", "expansion": "nuntius"},
+      {"abbreviation": "nunc.", "expansion": "nuncupatus"},
+      {"abbreviation": "n. o.", "expansion": "non obstante/obstantibus (als Ablativus absolutus)"},
+      {"abbreviation": "mort.", "expansion": "mortis"},
+      {"abbreviation": "merc.", "expansion": "mercator"},
+      {"abbreviation": "marc.", "expansion": "marca"},
+      {"abbreviation": "litt.", "expansion": "littere"},
+      {"abbreviation": "libr.", "expansion": "libra"},
+      {"abbreviation": "lect.", "expansion": "lector"},
+      {"abbreviation": "l. b.", "expansion": "lectio bulle"},
+      {"abbreviation": "karl.", "expansion": "karlinus"},
+      {"abbreviation": "i. m.", "expansion": "intra muros"},
+      {"abbreviation": "grad.", "expansion": "gradus"},
+      {"abbreviation": "flor.", "expansion": "florenus"},
+      {"abbreviation": "febr.", "expansion": "februarius"},
+      {"abbreviation": "fact.", "expansion": "factus"},
+      {"abbreviation": "exig.", "expansion": "exigere"},
+      {"abbreviation": "evoc.", "expansion": "evocare"},
+      {"abbreviation": "erig.", "expansion": "erigere"},
+      {"abbreviation": "elig.", "expansion": "eligere"},
+      {"abbreviation": "eccl.", "expansion": "ecclesia"},
+      {"abbreviation": "e. t.", "expansion": "extra tempora"},
+      {"abbreviation": "e. m.", "expansion": "extra muros"},
+      {"abbreviation": "doct.", "expansion": "doctor"},
+      {"abbreviation": "dioc.", "expansion": "diocesis"},
+      {"abbreviation": "dign.", "expansion": "dignitas"},
+      {"abbreviation": "diff.", "expansion": "diffinitivus"},
+      {"abbreviation": "dict.", "expansion": "dictus "},
+      {"abbreviation": "diac.", "expansion": "diaconus"},
+      {"abbreviation": "decr.", "expansion": "decretum"},
+      {"abbreviation": "decb.", "expansion": "december"},
+      {"abbreviation": "d. d.", "expansion": "de dato/data"},
+      {"abbreviation": "cust.", "expansion": "custos"},
+      {"abbreviation": "corp.", "expansion": "corpus"},
+      {"abbreviation": "conv.", "expansion": "conventus"},
+      {"abbreviation": "comp.", "expansion": "competenter"},
+      {"abbreviation": "Clem.", "expansion": "Clemens"},
+      {"abbreviation": "cess.", "expansion": "cessio"},
+      {"abbreviation": "caus.", "expansion": "causa"},
+      {"abbreviation": "cath.", "expansion": "catholicus "},
+      {"abbreviation": "card.", "expansion": "cardinalis"},
+      {"abbreviation": "capn.", "expansion": "capellania"},
+      {"abbreviation": "cant.", "expansion": "cantor"},
+      {"abbreviation": "Bapt.", "expansion": "Baptista "},
+      {"abbreviation": "b. m.", "expansion": "bone memorie"},
+      {"abbreviation": "auct.", "expansion": "auctoritas"},
+      {"abbreviation": "asad.", "expansion": "apud sedem apostolicam defunctus"},
+      {"abbreviation": "appl.", "expansion": "apostoli (Plural)"},
+      {"abbreviation": "acol.", "expansion": "acolitus"},
+      {"abbreviation": "abbr.", "expansion": "litterarum apostolicarum abbreviator"},
+      {"abbreviation": "abbe.", "expansion": "abbatisse"},
+      {"abbreviation": "abba.", "expansion": "abbatissa"},
+      {"abbreviation": "Wien", "expansion": "Viennensis"},
+      {"abbreviation": "Warm", "expansion": "Warmiensis"},
+      {"abbreviation": "Prag", "expansion": "Pragensis"},
+      {"abbreviation": "Osil", "expansion": "Osiliensis"},
+      {"abbreviation": "Leod", "expansion": "Leodiensis"},
+      {"abbreviation": "Gurc", "expansion": "Gurcensis"},
+      {"abbreviation": "Culm", "expansion": "Culmensis"},
+      {"abbreviation": "vid.", "expansion": "vidua"},
+      {"abbreviation": "vic.", "expansion": "vicarius"},
+      {"abbreviation": "Ung.", "expansion": "Ungaricalis (fl.)"},
+      {"abbreviation": "Tur.", "expansion": "Turonensis"},
+      {"abbreviation": "tab.", "expansion": "tabellionatus"},
+      {"abbreviation": "sen.", "expansion": "senior"},
+      {"abbreviation": "sed.", "expansion": "sedes"},
+      {"abbreviation": "sec.", "expansion": "secularis"},
+      {"abbreviation": "rot.", "expansion": "rotulus"},
+      {"abbreviation": "rem.", "expansion": "remissio"},
+      {"abbreviation": "red.", "expansion": "red(d)itus"},
+      {"abbreviation": "rec.", "expansion": "recipere"},
+      {"abbreviation": "r.  ", "expansion": "reservatio"},
+      {"abbreviation": "pot.", "expansion": "potestas"},
+      {"abbreviation": "pec.", "expansion": "pecunia"},
+      {"abbreviation": "pal.", "expansion": "palatium"},
+      {"abbreviation": "p.m.", "expansion": "per manus"},
+      {"abbreviation": "opp.", "expansion": "oppidum"},
+      {"abbreviation": "off.", "expansion": "officium"},
+      {"abbreviation": "occ.", "expansion": "occupare"},
+      {"abbreviation": "oct.", "expansion": "october"},
+      {"abbreviation": "obt.", "expansion": "obtinere"},
+      {"abbreviation": "obs.", "expansion": "observantia"},
+      {"abbreviation": "nov.", "expansion": "november"},
+      {"abbreviation": "nob.", "expansion": "nobilis"},
+      {"abbreviation": "nat.", "expansion": "natalis (def.)"},
+      {"abbreviation": "mun.", "expansion": "munus"},
+      {"abbreviation": "mul.", "expansion": "mulier"},
+      {"abbreviation": "man.", "expansion": "manus "},
+      {"abbreviation": "mag.", "expansion": "magister"},
+      {"abbreviation": "lit.", "expansion": "lite/litis"},
+      {"abbreviation": "len.", "expansion": "lenitas"},
+      {"abbreviation": "leg.", "expansion": "leges"},
+      {"abbreviation": "iur.", "expansion": "iuris (usw.)"},
+      {"abbreviation": "iul.", "expansion": "iulius"},
+      {"abbreviation": "iud.", "expansion": "iudex"},
+      {"abbreviation": "inf.", "expansion": "inferior"},
+      {"abbreviation": "ian.", "expansion": "ianuarius"},
+      {"abbreviation": "hon.", "expansion": "honoris"},
+      {"abbreviation": "hab.", "expansion": "habere"},
+      {"abbreviation": "fac.", "expansion": "facultas"},
+      {"abbreviation": "epp.", "expansion": "episcopi"},
+      {"abbreviation": "dot.", "expansion": "dotare"},
+      {"abbreviation": "dic.", "expansion": "dicere"},
+      {"abbreviation": "den.", "expansion": "denarius"},
+      {"abbreviation": "def.", "expansion": "defectus"},
+      {"abbreviation": "cur.", "expansion": "curia ohne Zusatz: Romana curia"},
+      {"abbreviation": "cam.", "expansion": "camera (ohne Zusatz: apostolica)"},
+      {"abbreviation": "bon.", "expansion": "bononiensis"},
+      {"abbreviation": "bol.", "expansion": "bolendinus"},
+      {"abbreviation": "ben.", "expansion": "beneficium"},
+      {"abbreviation": "bar.", "expansion": "baro"},
+      {"abbreviation": "bac.", "expansion": "baccalaureus"},
+      {"abbreviation": "aug.", "expansion": "augustus"},
+      {"abbreviation": "aud.", "expansion": "auditor causarum sacri palatii apostolici"},
+      {"abbreviation": "arg.", "expansion": "argentum"},
+      {"abbreviation": "apr.", "expansion": "aprilis"},
+      {"abbreviation": "apl.", "expansion": "apostolus"},
+      {"abbreviation": "ann.", "expansion": "annuus"},
+      {"abbreviation": "alt.", "expansion": "altare"},
+      {"abbreviation": "aff.", "expansion": "affinitas"},
+      {"abbreviation": "aep.", "expansion": "archiepiscopus"},
+      {"abbreviation": "adh.", "expansion": "adherens; adherentes"},
+      {"abbreviation": "adc.", "expansion": "auri de camera (fl. vel duc.)"},
+      {"abbreviation": "abb.", "expansion": "abbas"},
+      {"abbreviation": "Cur", "expansion": "Curiensis"},
+      {"abbreviation": "ux.", "expansion": "uxor"},
+      {"abbreviation": "ss.", "expansion": "sancti (Plural)"},
+      {"abbreviation": "SS.", "expansion": "sancti (Plural)"},
+      {"abbreviation": "pr.", "expansion": "proprius"},
+      {"abbreviation": "op.", "expansion": "op(p)idum"},
+      {"abbreviation": "ob.", "expansion": "obitus"},
+      {"abbreviation": "id.", "expansion": "identisch"},
+      {"abbreviation": "fr.", "expansion": "frater"},
+      {"abbreviation": "fl.", "expansion": "florenus"},
+      {"abbreviation": "ev.", "expansion": "evangelista"},
+      {"abbreviation": "et.", "expansion": "etas"},
+      {"abbreviation": "ep.", "expansion": "episcopus"},
+      {"abbreviation": "ed.", "expansion": "ediert "},
+      {"abbreviation": "dd.", "expansion": "dicti (Plural)"},
+      {"abbreviation": "cf.", "expansion": "confer"},
+      {"abbreviation": "ca.", "expansion": "circa"},
+      {"abbreviation": "bb.", "expansion": "beati (Plural)"},
+      {"abbreviation": "ap.", "expansion": "apostolicus"},
+      {"abbreviation": "Ap.", "expansion": "Apostolus"},
+      {"abbreviation": "an.", "expansion": "annus"},
+      {"abbreviation": "T.", "expansion": "Turonensis"},
+      {"abbreviation": "n.", "expansion": "non"},
+      {"abbreviation": "k.", "expansion": "korrigiert"}
     ],
     "source": "v1's table of unambiguous RG abbreviations (eindeutigeAbk.json), as the Embedding package ships it: HisQu/Embedding branch dev, commit 581d76294180452bab7be72ddaf920168abc6746 (version 0.4.0), src/embedding/abbreviations/data/eindeutigeAbk.json, read by embedding.abbreviations.load_packaged_table() (table digest PACKAGED_TABLE_SHA256 = c9dbf88f92ee47729982ffeeee8ecfb8ca5bfc4fd4efc4448b0090f404ea6737; file SHA-256 784e7a54adfeeb2aa720e8d4b066815d4fd91296f2beb8d04bfe78383933975f). Entries in the file's order; v1 built it from the RG's abbreviation index (abk_finden). Carry-over CO-3."
   },

@@ -290,7 +290,7 @@ async def test_assembly_resolves_final_outputs_and_stays_partial(processes_world
     draft = await _part(world, loaded, plan, 104, final=False)
 
     async def assemble(refs: list[JsonValue]) -> ToolValue:
-        outputs = ToolValue(kind=ValueKind.ITEM_REFS, value=refs, digest="sha256:" + "0" * 64)
+        outputs = ToolValue(kind=ValueKind.ITEM_REFS, value=refs, digest="sha256-jcs:" + "0" * 64)
         run = request.run.model_copy(
             update={
                 "inputs": {"plan": value, "outputs": outputs},
@@ -325,13 +325,13 @@ def test_assembly_artifact_refuses_unlisted_membership() -> None:
             {
                 "format": "dmw-abox-batch/1",
                 "vita": "0192f0c1-0000-7000-8000-000000000001@" + "a" * 40,
-                "plan_digest": "sha256:" + "a" * 64,
+                "plan_digest": "sha256-jcs:" + "a" * 64,
                 "required_units": ["u1"],
                 "part_outputs": [],
                 "complete": False,
                 "missing_units": ["u1"],
                 "membership": [["0192f0c1-0000-7000-8000-000000000001#2"]],
-                "digest": "sha256:" + "b" * 64,
+                "digest": "sha256-jcs:" + "b" * 64,
                 "assembly_tool": "assemble_vita_abox@1",
             }
         )

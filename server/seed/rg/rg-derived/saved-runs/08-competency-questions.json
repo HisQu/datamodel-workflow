@@ -3,7 +3,7 @@
     {
       "items": [
         {
-          "file": "{\n  \"example_answer\": \"Illustrative answer from RG 3 58: the dating fragment quotes '15 mart. 1410', accompanied by events asserted by its source-near claim. Current check: six solution rows for this query across the current examples; counts do not mean six distinct notices. The query returns dating evidence on the claim and does not assign that date to every event, particularly a mentioned death. OPTIONAL preserves dated claims even when no event is recorded. Notice-level use requires each Factoid to be sourced to a single notice.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c\",\n  \"question\": \"Which notice claims carry a dating fragment, and which events do those claims assert?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:hasDatingEvidence ?datingFragment .\\n OPTIONAL { ?datingFragment rdfs:label ?datingWording }\\n OPTIONAL { ?notice rg:assertsEvent ?event }\\n}\\nORDER BY ?element ?notice ?datingFragment ?event\",\n  \"tags\": [\n    \"dating\",\n    \"modelling\",\n    \"provenance\"\n  ]\n}\n",
+          "file": "{\n  \"example_answer\": \"Illustrative answer from RG 3 58: the dating fragment quotes '15 mart. 1410', accompanied by events asserted by its source-near claim. Current check: six solution rows for this query across the current examples; counts do not mean six distinct notices. The query returns dating evidence on the claim and does not assign that date to every event, particularly a mentioned death. OPTIONAL preserves dated claims even when no event is recorded. Notice-level use requires each Factoid to be sourced to a single notice.\",\n  \"expected_result\": {\"kind\": \"at_least_one_solution\"},\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c\",\n  \"question\": \"Which notice claims carry a dating fragment, and which events do those claims assert?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:hasDatingEvidence ?datingFragment .\\n OPTIONAL { ?datingFragment rdfs:label ?datingWording }\\n OPTIONAL { ?notice rg:assertsEvent ?event }\\n}\\nORDER BY ?element ?notice ?datingFragment ?event\",\n  \"tags\": [\"dating\", \"modelling\", \"provenance\"]\n}\n",
           "item_id": "01a15914-ff9f-767a-9573-ea8f8976952c",
           "kind": "competency_question",
           "operation": "create"
@@ -16,19 +16,19 @@
         {
           "items": [
             {
-              "file": "{\n  \"example_answer\": \"Candidate from RG 3 58: a mandate to provide is accompanied by a vacancy described as 'decan. eiusdem eccl. vac. per ob. Mensonis' and a death concerning Menso. This retrieves co-asserted evidence only: the current model has no explicit mandate-to-office or vacancy-caused-by-death relation, so neither the office identity nor the causal link is established by this query. A notice is represented here by its source-near Factoid; this must be one notice, not a whole subentry containing several notices.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589\",\n  \"question\": \"Which notice claims assert a mandate to provide together with a vacancy and a death?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?mandate ?vacancy ?vacancyWording ?death ?deathActor ?deathRole\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?mandate, ?death ;\\n   rg:assertsState ?vacancy .\\n ?mandate a rg:ProvisionMandate .\\n ?vacancy a rg:Vacancy .\\n ?death a rg:Death .\\n OPTIONAL { ?vacancy rdfs:label ?vacancyWording }\\n OPTIONAL {\\n   ?death rg:hasParticipation ?participation .\\n   ?participation rg:participatingActor ?deathActor ;\\n     rg:inRole ?deathRole .\\n }\\n}\\nORDER BY ?element ?notice ?mandate ?vacancy ?death\",\n  \"tags\": [\n    \"death\",\n    \"modelling\",\n    \"provision\",\n    \"vacancy\"\n  ]\n}\n",
+              "file": "{\n  \"example_answer\": \"Candidate from RG 3 58: a mandate to provide is accompanied by a vacancy described as 'decan. eiusdem eccl. vac. per ob. Mensonis' and a death concerning Menso. This retrieves co-asserted evidence only: the current model has no explicit mandate-to-office or vacancy-caused-by-death relation, so neither the office identity nor the causal link is established by this query. A notice is represented here by its source-near Factoid; this must be one notice, not a whole subentry containing several notices.\",\n  \"expected_result\": {\"kind\": \"at_least_one_solution\"},\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589\",\n  \"question\": \"Which notice claims assert a mandate to provide together with a vacancy and a death?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?mandate ?vacancy ?vacancyWording ?death ?deathActor ?deathRole\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?mandate, ?death ;\\n   rg:assertsState ?vacancy .\\n ?mandate a rg:ProvisionMandate .\\n ?vacancy a rg:Vacancy .\\n ?death a rg:Death .\\n OPTIONAL { ?vacancy rdfs:label ?vacancyWording }\\n OPTIONAL {\\n   ?death rg:hasParticipation ?participation .\\n   ?participation rg:participatingActor ?deathActor ;\\n     rg:inRole ?deathRole .\\n }\\n}\\nORDER BY ?element ?notice ?mandate ?vacancy ?death\",\n  \"tags\": [\"death\", \"modelling\", \"provision\", \"vacancy\"]\n}\n",
               "item_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589",
               "kind": "competency_question",
               "operation": "create"
             },
             {
-              "file": "{\n  \"example_answer\": \"RG 3 58: Henricus van Buren is the beneficiary of the four-year retention dispensation and of the mandate to provide or petition in the same notice. The join uses the same actor IRI and the same source-near Factoid, rather than merely the same entry or subentry. This tests the available notice-level representation; distinct notices must have distinct factoids.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7\",\n  \"question\": \"Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nSELECT DISTINCT ?element ?notice ?dispensation ?relatedEvent ?relatedKind ?beneficiary\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?dispensation, ?relatedEvent .\\n ?dispensation a rg:Dispensation ;\\n   rg:hasParticipation ?dispensationParticipation .\\n ?dispensationParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n VALUES ?relatedKind { rg:ProvisionMandate rg:Petition }\\n ?relatedEvent a ?relatedKind ;\\n   rg:hasParticipation ?relatedParticipation .\\n ?relatedParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n}\\nORDER BY ?element ?notice ?dispensation ?relatedEvent ?beneficiary\",\n  \"tags\": [\n    \"beneficiary\",\n    \"dispensation\",\n    \"modelling\"\n  ]\n}\n",
+              "file": "{\n  \"example_answer\": \"RG 3 58: Henricus van Buren is the beneficiary of the four-year retention dispensation and of the mandate to provide or petition in the same notice. The join uses the same actor IRI and the same source-near Factoid, rather than merely the same entry or subentry. This tests the available notice-level representation; distinct notices must have distinct factoids.\",\n  \"expected_result\": {\"kind\": \"at_least_one_solution\"},\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7\",\n  \"question\": \"Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nSELECT DISTINCT ?element ?notice ?dispensation ?relatedEvent ?relatedKind ?beneficiary\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?dispensation, ?relatedEvent .\\n ?dispensation a rg:Dispensation ;\\n   rg:hasParticipation ?dispensationParticipation .\\n ?dispensationParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n VALUES ?relatedKind { rg:ProvisionMandate rg:Petition }\\n ?relatedEvent a ?relatedKind ;\\n   rg:hasParticipation ?relatedParticipation .\\n ?relatedParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n}\\nORDER BY ?element ?notice ?dispensation ?relatedEvent ?beneficiary\",\n  \"tags\": [\"beneficiary\", \"dispensation\", \"modelling\"]\n}\n",
               "item_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7",
               "kind": "competency_question",
               "operation": "create"
             },
             {
-              "file": "{\n  \"example_answer\": \"RG 3 58: a notice claim carries the dating fragment '15 mart. 1410' and asserts its recorded events, including the mandate to provide and retention dispensation. The query returns the dating fragment and each asserted event; it does not assert that the death mentioned in the claim happened on that date. OPTIONAL preserves dated claims even if no event is recorded. Each notice must have its own Factoid.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c\",\n  \"question\": \"Which notice claims carry a dating fragment, and which events do those claims assert?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:hasDatingEvidence ?datingFragment .\\n OPTIONAL { ?datingFragment rdfs:label ?datingWording }\\n OPTIONAL { ?notice rg:assertsEvent ?event }\\n}\\nORDER BY ?element ?notice ?datingFragment ?event\",\n  \"tags\": [\n    \"dating\",\n    \"modelling\",\n    \"provenance\"\n  ]\n}\n",
+              "file": "{\n  \"example_answer\": \"RG 3 58: a notice claim carries the dating fragment '15 mart. 1410' and asserts its recorded events, including the mandate to provide and retention dispensation. The query returns the dating fragment and each asserted event; it does not assert that the death mentioned in the claim happened on that date. OPTIONAL preserves dated claims even if no event is recorded. Each notice must have its own Factoid.\",\n  \"expected_result\": {\"kind\": \"at_least_one_solution\"},\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c\",\n  \"question\": \"Which notice claims carry a dating fragment, and which events do those claims assert?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:hasDatingEvidence ?datingFragment .\\n OPTIONAL { ?datingFragment rdfs:label ?datingWording }\\n OPTIONAL { ?notice rg:assertsEvent ?event }\\n}\\nORDER BY ?element ?notice ?datingFragment ?event\",\n  \"tags\": [\"dating\", \"modelling\", \"provenance\"]\n}\n",
               "item_id": "01a15914-ff9f-767a-9573-ea8f8976952c",
               "kind": "competency_question",
               "operation": "create"
@@ -38,13 +38,13 @@
         {
           "items": [
             {
-              "file": "{\n  \"example_answer\": \"Illustrative target from RG 3 58: the mandate, the vacancy wording 'decan. eiusdem eccl. vac. per ob. Mensonis', and the death concerning Menso would be returned together only if the same notice claim asserts them. This query does not establish an explicit office target or cause of vacancy: those relations are missing from the current model. Co-occurrence through a whole Regesta is insufficient where it contains multiple notices.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589\",\n  \"question\": \"Which notice claims assert a mandate to provide together with a vacancy and a death?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?mandate ?vacancy ?vacancyWording ?death ?deathActor ?deathRole\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?mandate, ?death ;\\n   rg:assertsState ?vacancy .\\n ?mandate a rg:ProvisionMandate .\\n ?vacancy a rg:Vacancy .\\n ?death a rg:Death .\\n OPTIONAL { ?vacancy rdfs:label ?vacancyWording }\\n OPTIONAL {\\n   ?death rg:hasParticipation ?participation .\\n   ?participation rg:participatingActor ?deathActor ;\\n     rg:inRole ?deathRole .\\n }\\n}\\nORDER BY ?element ?notice ?mandate ?vacancy ?death\",\n  \"tags\": [\n    \"death\",\n    \"modelling\",\n    \"provision\",\n    \"vacancy\"\n  ]\n}\n",
+              "file": "{\n  \"example_answer\": \"Illustrative target from RG 3 58: the mandate, the vacancy wording 'decan. eiusdem eccl. vac. per ob. Mensonis', and the death concerning Menso would be returned together only if the same notice claim asserts them. This query does not establish an explicit office target or cause of vacancy: those relations are missing from the current model. Co-occurrence through a whole Regesta is insufficient where it contains multiple notices.\",\n  \"expected_result\": {\"kind\": \"at_least_one_solution\"},\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589\",\n  \"question\": \"Which notice claims assert a mandate to provide together with a vacancy and a death?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?mandate ?vacancy ?vacancyWording ?death ?deathActor ?deathRole\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?mandate, ?death ;\\n   rg:assertsState ?vacancy .\\n ?mandate a rg:ProvisionMandate .\\n ?vacancy a rg:Vacancy .\\n ?death a rg:Death .\\n OPTIONAL { ?vacancy rdfs:label ?vacancyWording }\\n OPTIONAL {\\n   ?death rg:hasParticipation ?participation .\\n   ?participation rg:participatingActor ?deathActor ;\\n     rg:inRole ?deathRole .\\n }\\n}\\nORDER BY ?element ?notice ?mandate ?vacancy ?death\",\n  \"tags\": [\"death\", \"modelling\", \"provision\", \"vacancy\"]\n}\n",
               "item_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589",
               "kind": "competency_question",
               "operation": "replace"
             },
             {
-              "file": "{\n  \"example_answer\": \"Illustrative target from RG 3 58: Henricus van Buren would be returned as the beneficiary shared by the four-year retention dispensation and the mandate or petition, provided their assertions are grouped in the same notice claim. The query joins the same actor IRI in the beneficiary role and the same Factoid. A shared entry or multi-notice Regesta alone does not prove this.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7\",\n  \"question\": \"Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nSELECT DISTINCT ?element ?notice ?dispensation ?relatedEvent ?relatedKind ?beneficiary\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?dispensation, ?relatedEvent .\\n ?dispensation a rg:Dispensation ;\\n   rg:hasParticipation ?dispensationParticipation .\\n ?dispensationParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n VALUES ?relatedKind { rg:ProvisionMandate rg:Petition }\\n ?relatedEvent a ?relatedKind ;\\n   rg:hasParticipation ?relatedParticipation .\\n ?relatedParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n}\\nORDER BY ?element ?notice ?dispensation ?relatedEvent ?beneficiary\",\n  \"tags\": [\n    \"beneficiary\",\n    \"dispensation\",\n    \"modelling\"\n  ]\n}\n",
+              "file": "{\n  \"example_answer\": \"Illustrative target from RG 3 58: Henricus van Buren would be returned as the beneficiary shared by the four-year retention dispensation and the mandate or petition, provided their assertions are grouped in the same notice claim. The query joins the same actor IRI in the beneficiary role and the same Factoid. A shared entry or multi-notice Regesta alone does not prove this.\",\n  \"expected_result\": {\"kind\": \"at_least_one_solution\"},\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7\",\n  \"question\": \"Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nSELECT DISTINCT ?element ?notice ?dispensation ?relatedEvent ?relatedKind ?beneficiary\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?dispensation, ?relatedEvent .\\n ?dispensation a rg:Dispensation ;\\n   rg:hasParticipation ?dispensationParticipation .\\n ?dispensationParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n VALUES ?relatedKind { rg:ProvisionMandate rg:Petition }\\n ?relatedEvent a ?relatedKind ;\\n   rg:hasParticipation ?relatedParticipation .\\n ?relatedParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n}\\nORDER BY ?element ?notice ?dispensation ?relatedEvent ?beneficiary\",\n  \"tags\": [\"beneficiary\", \"dispensation\", \"modelling\"]\n}\n",
               "item_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7",
               "kind": "competency_question",
               "operation": "replace"
@@ -54,19 +54,19 @@
         {
           "items": [
             {
-              "file": "{\n  \"example_answer\": \"Intended historical answer from RG 3 58: the mandate concerns the deanery named in 'decan. eiusdem eccl. vac. per ob. Mensonis'. Current check: zero results for co-assertion in one Factoid. This is an evidence-retrieval question narrower than the expert's full request: the model has no explicit mandate-to-office or vacancy-to-causal-death relation. Co-occurrence of a vacancy and death does not itself prove causation. Returned death actors must be read together with their roles. A Factoid must be scoped to one notice for this query to operate at notice level.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589\",\n  \"question\": \"Which notice claims assert a mandate to provide together with a vacancy and a death?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?mandate ?vacancy ?vacancyWording ?death ?deathActor ?deathRole\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?mandate, ?death ;\\n   rg:assertsState ?vacancy .\\n ?mandate a rg:ProvisionMandate .\\n ?vacancy a rg:Vacancy .\\n ?death a rg:Death .\\n OPTIONAL { ?vacancy rdfs:label ?vacancyWording }\\n OPTIONAL {\\n   ?death rg:hasParticipation ?participation .\\n   ?participation rg:participatingActor ?deathActor ;\\n     rg:inRole ?deathRole .\\n }\\n}\\nORDER BY ?element ?notice ?mandate ?vacancy ?death\",\n  \"tags\": [\n    \"death\",\n    \"modelling\",\n    \"provision\",\n    \"vacancy\"\n  ]\n}\n",
+              "file": "{\n  \"example_answer\": \"Intended historical answer from RG 3 58: the mandate concerns the deanery named in 'decan. eiusdem eccl. vac. per ob. Mensonis'. Current check: zero results for co-assertion in one Factoid. This is an evidence-retrieval question narrower than the expert's full request: the model has no explicit mandate-to-office or vacancy-to-causal-death relation. Co-occurrence of a vacancy and death does not itself prove causation. Returned death actors must be read together with their roles. A Factoid must be scoped to one notice for this query to operate at notice level.\",\n  \"expected_result\": {\"kind\": \"at_least_one_solution\"},\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589\",\n  \"question\": \"Which notice claims assert a mandate to provide together with a vacancy and a death?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?mandate ?vacancy ?vacancyWording ?death ?deathActor ?deathRole\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?mandate, ?death ;\\n   rg:assertsState ?vacancy .\\n ?mandate a rg:ProvisionMandate .\\n ?vacancy a rg:Vacancy .\\n ?death a rg:Death .\\n OPTIONAL { ?vacancy rdfs:label ?vacancyWording }\\n OPTIONAL {\\n   ?death rg:hasParticipation ?participation .\\n   ?participation rg:participatingActor ?deathActor ;\\n     rg:inRole ?deathRole .\\n }\\n}\\nORDER BY ?element ?notice ?mandate ?vacancy ?death\",\n  \"tags\": [\"death\", \"modelling\", \"provision\", \"vacancy\"]\n}\n",
               "item_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589",
               "kind": "competency_question",
               "operation": "replace"
             },
             {
-              "file": "{\n  \"example_answer\": \"Intended historical answer from RG 3 58: Henricus van Buren is the person receiving the four-year retention dispensation and benefiting from the associated mandate or petition. Current check: zero results. This query requires the same actor IRI in the beneficiary role for both events and the same Factoid. This is a conservative operationalisation, not a general equivalence between a Factoid and a notice: several claims can describe one notice, and a claim must not span multiple notices. The checks do not establish why the expected join is absent.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7\",\n  \"question\": \"Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nSELECT DISTINCT ?element ?notice ?dispensation ?relatedEvent ?relatedKind ?beneficiary\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?dispensation, ?relatedEvent .\\n ?dispensation a rg:Dispensation ;\\n   rg:hasParticipation ?dispensationParticipation .\\n ?dispensationParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n VALUES ?relatedKind { rg:ProvisionMandate rg:Petition }\\n ?relatedEvent a ?relatedKind ;\\n   rg:hasParticipation ?relatedParticipation .\\n ?relatedParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n}\\nORDER BY ?element ?notice ?dispensation ?relatedEvent ?beneficiary\",\n  \"tags\": [\n    \"beneficiary\",\n    \"dispensation\",\n    \"modelling\"\n  ]\n}\n",
+              "file": "{\n  \"example_answer\": \"Intended historical answer from RG 3 58: Henricus van Buren is the person receiving the four-year retention dispensation and benefiting from the associated mandate or petition. Current check: zero results. This query requires the same actor IRI in the beneficiary role for both events and the same Factoid. This is a conservative operationalisation, not a general equivalence between a Factoid and a notice: several claims can describe one notice, and a claim must not span multiple notices. The checks do not establish why the expected join is absent.\",\n  \"expected_result\": {\"kind\": \"at_least_one_solution\"},\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7\",\n  \"question\": \"Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nSELECT DISTINCT ?element ?notice ?dispensation ?relatedEvent ?relatedKind ?beneficiary\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?dispensation, ?relatedEvent .\\n ?dispensation a rg:Dispensation ;\\n   rg:hasParticipation ?dispensationParticipation .\\n ?dispensationParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n VALUES ?relatedKind { rg:ProvisionMandate rg:Petition }\\n ?relatedEvent a ?relatedKind ;\\n   rg:hasParticipation ?relatedParticipation .\\n ?relatedParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n}\\nORDER BY ?element ?notice ?dispensation ?relatedEvent ?beneficiary\",\n  \"tags\": [\"beneficiary\", \"dispensation\", \"modelling\"]\n}\n",
               "item_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7",
               "kind": "competency_question",
               "operation": "replace"
             },
             {
-              "file": "{\n  \"example_answer\": \"Illustrative answer from RG 3 58: the dating fragment quotes '15 mart. 1410', accompanied by events asserted by its source-near claim. Current check: six solution rows for this query across the current examples; counts do not mean six distinct notices. The query returns dating evidence on the claim and does not assign that date to every event, particularly a mentioned death. OPTIONAL preserves dated claims even when no event is recorded. Notice-level use requires each Factoid to be sourced to a single notice.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c\",\n  \"question\": \"Which notice claims carry a dating fragment, and which events do those claims assert?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:hasDatingEvidence ?datingFragment .\\n OPTIONAL { ?datingFragment rdfs:label ?datingWording }\\n OPTIONAL { ?notice rg:assertsEvent ?event }\\n}\\nORDER BY ?element ?notice ?datingFragment ?event\",\n  \"tags\": [\n    \"dating\",\n    \"modelling\",\n    \"provenance\"\n  ]\n}\n",
+              "file": "{\n  \"example_answer\": \"Illustrative answer from RG 3 58: the dating fragment quotes '15 mart. 1410', accompanied by events asserted by its source-near claim. Current check: six solution rows for this query across the current examples; counts do not mean six distinct notices. The query returns dating evidence on the claim and does not assign that date to every event, particularly a mentioned death. OPTIONAL preserves dated claims even when no event is recorded. Notice-level use requires each Factoid to be sourced to a single notice.\",\n  \"expected_result\": {\"kind\": \"at_least_one_solution\"},\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c\",\n  \"question\": \"Which notice claims carry a dating fragment, and which events do those claims assert?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:hasDatingEvidence ?datingFragment .\\n OPTIONAL { ?datingFragment rdfs:label ?datingWording }\\n OPTIONAL { ?notice rg:assertsEvent ?event }\\n}\\nORDER BY ?element ?notice ?datingFragment ?event\",\n  \"tags\": [\"dating\", \"modelling\", \"provenance\"]\n}\n",
               "item_id": "01a15914-ff9f-767a-9573-ea8f8976952c",
               "kind": "competency_question",
               "operation": "replace"
@@ -135,7 +135,7 @@
             "step_routes": {}
           },
           "title": "Draft competency questions: petitions, mandates and dispensations",
-          "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df"
+          "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@7eca632a3918c197062a0a6d5094599beed820c2"
         }
       },
       {
@@ -147,7 +147,7 @@
           "instructions": "Write what you need, in your own words. Be specific: name the step, label, term or question you mean, and say what should be different afterwards.",
           "kind": "human_step_requested",
           "response": {"kind": "text"},
-          "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@49469fd33ce06315ee7e169679520973b62f5ecb",
+          "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@2531546f4085aa032fb4dbd0a700c8f23985b8ff",
           "step_key": "describe"
         }
       },
@@ -260,7 +260,7 @@
               "text": "DMW tools in this turn: find_term_usage, propose_change_set, read_competency_questions, read_ontology_slice, read_term_cards, run_checks, search_ontology_terms, list_skills, read_skill, read_skill_file.\nSkills in this turn (read one with the DMW tool read_skill before you use it): ontology-lookup: Find the ontology classes and properties a text needs by looking them up step by step until you have enough context.\nUse the skill ontology-lookup for this step."
             }
           ],
-          "input_digest": "sha256:306b817fc966a9a41feeba42e138bb8459ecca07780ac4aceb460a78c1d8c719",
+          "input_digest": "sha256-jcs:306b817fc966a9a41feeba42e138bb8459ecca07780ac4aceb460a78c1d8c719",
           "kind": "turn_requested",
           "limits": {"maximum_tool_rounds": 24, "timeout_seconds": 1200},
           "next_route": null,
@@ -276,7 +276,7 @@
               "use": "requested"
             }
           ],
-          "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+          "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@fe9882dfcb66c30d21805c97a9c2c8206f5494dc",
           "step_key": "draft",
           "tools": {
             "agent_skills": [],
@@ -315,7 +315,7 @@
                 "placeholder": "corpus",
                 "reduction_level": 0,
                 "references_read": [
-                  "01a158b2-20e4-71fc-bd55-4139207cdec3@42c004f797501604dfa138b4951d8f6bdf9b26bd"
+                  "01a158b2-20e4-71fc-bd55-4139207cdec3@ec5764c6a818b5a9443965f57fe65cac4a03a708"
                 ],
                 "selector_kind": "item",
                 "selector_version": 1,
@@ -326,7 +326,7 @@
                 "placeholder": "questions",
                 "reduction_level": 0,
                 "references_read": [
-                  "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103"
+                  "01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8"
                 ],
                 "selector_kind": "competency_questions",
                 "selector_version": 1,
@@ -344,9 +344,9 @@
             ],
             "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@3482cf7c4d2cb8414f1000aa18d5250fe8ee4f1a",
             "server_version": "0.1.0",
-            "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+            "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@fe9882dfcb66c30d21805c97a9c2c8206f5494dc",
             "subject": null,
-            "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df"
+            "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@7eca632a3918c197062a0a6d5094599beed820c2"
           }
         }
       },
@@ -405,7 +405,7 @@
           "outcome": "ok",
           "references_read": [
             "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
-            "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103"
+            "01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8"
           ],
           "result_summary": {"questions": 1},
           "started_at": "2026-10-20T11:29:43.578+00:00",
@@ -767,7 +767,7 @@
           "outcome": "ok",
           "references_read": [
             "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
-            "01a15806-d722-75c5-a78e-28d02b543784@eae363ed820812e3b7781d8faa2b7cf6b90d469f",
+            "01a15806-d722-75c5-a78e-28d02b543784@d0eeff50b3411da47c86c99a75bd851d5a247f95",
             "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
           ],
           "result_summary": {"items": 2, "properties": 0, "subclasses": 0},
@@ -806,8 +806,8 @@
           "outcome": "ok",
           "references_read": [
             "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
-            "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
-            "01a15806-d722-75c5-a78e-28d02b543784@eae363ed820812e3b7781d8faa2b7cf6b90d469f",
+            "01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8",
+            "01a15806-d722-75c5-a78e-28d02b543784@d0eeff50b3411da47c86c99a75bd851d5a247f95",
             "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
           ],
           "result_summary": {"items": 3, "properties": 0, "subclasses": 0},
@@ -828,8 +828,8 @@
           "references_read": [
             "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
             "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4",
-            "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
-            "01a15806-d722-75c5-a78e-28d02b543784@eae363ed820812e3b7781d8faa2b7cf6b90d469f",
+            "01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8",
+            "01a15806-d722-75c5-a78e-28d02b543784@d0eeff50b3411da47c86c99a75bd851d5a247f95",
             "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
           ],
           "result_summary": {"items": 4, "properties": 0, "subclasses": 0},
@@ -849,7 +849,7 @@
           "outcome": "ok",
           "references_read": [
             "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
-            "01a15806-d722-75c5-a78e-28d02b543784@eae363ed820812e3b7781d8faa2b7cf6b90d469f",
+            "01a15806-d722-75c5-a78e-28d02b543784@d0eeff50b3411da47c86c99a75bd851d5a247f95",
             "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
           ],
           "result_summary": {"items": 2, "properties": 0, "subclasses": 0},
@@ -869,8 +869,8 @@
           "outcome": "ok",
           "references_read": [
             "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
-            "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
-            "01a15806-d722-75c5-a78e-28d02b543784@eae363ed820812e3b7781d8faa2b7cf6b90d469f",
+            "01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8",
+            "01a15806-d722-75c5-a78e-28d02b543784@d0eeff50b3411da47c86c99a75bd851d5a247f95",
             "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
           ],
           "result_summary": {"items": 3, "properties": 0, "subclasses": 0},
@@ -1406,7 +1406,7 @@
               {"key": "revise", "label": "Revise them first"}
             ]
           },
-          "step": "01a15806-d722-75c5-a78e-28b0f1c030ac@fe149200e6b4387b2c15ef691e36d47a0baada69",
+          "step": "01a15806-d722-75c5-a78e-28b0f1c030ac@ae8b807de9745207f6a8a33cc2b5222487ed2dd1",
           "step_key": "decide"
         }
       },
@@ -1436,7 +1436,7 @@
           "run": {
             "inputs": {
               "change_set": {
-                "digest": "sha256:f24d750e8f2d27e040862cd476cbc509d5223760ac709da785883963bade40ce",
+                "digest": "sha256-jcs:f24d750e8f2d27e040862cd476cbc509d5223760ac709da785883963bade40ce",
                 "kind": "change_set",
                 "value": {
                   "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
@@ -1449,11 +1449,11 @@
             "model_use": "none",
             "outputs": {"report": "check_report"},
             "parameters": {},
-            "run_digest": "sha256:bbeb40d91011e670935d37ff2cd6dc29db468f274afa05ac64455001551714af",
+            "run_digest": "sha256-jcs:f035278dbfb6ed46b3bb5288b72110f44f2b34ce991f8124d21927ff0f8626aa",
             "tool": "builtin:run_checks@1",
             "tool_name": "run_checks"
           },
-          "step": "01a15806-d722-75c5-a78e-28b99d10f224@08ca54ad9ad2330ef8997e319741ea0c7bf64b72",
+          "step": "01a15806-d722-75c5-a78e-28b99d10f224@7edc4d34c2f107e232cc3f5097681d76aa4fb2bb",
           "step_key": "check",
           "turn_id": "01a15919-59c7-7687-8d84-b4fb17f800ef",
           "versions_used": {
@@ -1470,10 +1470,10 @@
               }
             ],
             "server_version": "0.1.0",
-            "step": "01a15806-d722-75c5-a78e-28b99d10f224@08ca54ad9ad2330ef8997e319741ea0c7bf64b72",
+            "step": "01a15806-d722-75c5-a78e-28b99d10f224@7edc4d34c2f107e232cc3f5097681d76aa4fb2bb",
             "subject": null,
             "tool": "builtin:run_checks@1",
-            "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df"
+            "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@7eca632a3918c197062a0a6d5094599beed820c2"
           }
         }
       },
@@ -1484,7 +1484,7 @@
         "payload": {
           "kind": "step_output",
           "output": {
-            "digest": "sha256:d181b8b9043244fc221a6105aa41068c33b558065011557340f047e71ef05613",
+            "digest": "sha256-jcs:8cd5083ae6d531dd36a3c4498baee1850f73020db205fcc74eaafdeb56d9889a",
             "output_kind": "value",
             "value": {
               "asserted_triple_count": 639,
@@ -1495,7 +1495,7 @@
               "results": [
                 {
                   "cannot_run_reason": null,
-                  "check_id": "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
+                  "check_id": "01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8",
                   "finding_count": 0,
                   "findings": [],
                   "kind": "competency_question",
@@ -1504,7 +1504,7 @@
                 },
                 {
                   "cannot_run_reason": null,
-                  "check_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589@0ab447532010bed6042b44f5696a8ed7130f3e63",
+                  "check_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589@5c1f874b361b87988e406745974d459431cb888b",
                   "finding_count": 1,
                   "findings": [
                     {
@@ -1520,7 +1520,7 @@
                 },
                 {
                   "cannot_run_reason": null,
-                  "check_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7@0e6bb25da1aab786408f10d6c602f72b5958a9c9",
+                  "check_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7@10b951b332a62998df49fe4972b642e466972f76",
                   "finding_count": 1,
                   "findings": [
                     {
@@ -1536,7 +1536,7 @@
                 },
                 {
                   "cannot_run_reason": null,
-                  "check_id": "01a15914-ff9f-767a-9573-ea8f8976952c@13b67327930b00ea6049615bc81a25e91b648c5b",
+                  "check_id": "01a15914-ff9f-767a-9573-ea8f8976952c@f6f959a214c9a1dc4750e96039a7b3952ae754c9",
                   "finding_count": 0,
                   "findings": [],
                   "kind": "competency_question",
@@ -1616,7 +1616,7 @@
           "event": "completed",
           "kind": "workflow_event",
           "step_key": null,
-          "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df"
+          "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@7eca632a3918c197062a0a6d5094599beed820c2"
         }
       },
       {
@@ -1701,7 +1701,7 @@
               "text": "DMW tools in this turn: find_term_usage, propose_change_set, read_competency_questions, read_ontology_slice, read_term_cards, run_checks, search_ontology_terms, list_skills, read_skill, read_skill_file.\nSkills in this turn (read one with the DMW tool read_skill before you use it): ontology-lookup: Find the ontology classes and properties a text needs by looking them up step by step until you have enough context.\nUse the skill ontology-lookup for this step."
             }
           ],
-          "input_digest": "sha256:0e31df7f08e34aee0a543d737a1cc8d6e7e8ca8172cd19ff34315e0f9a2e022b",
+          "input_digest": "sha256-jcs:0e31df7f08e34aee0a543d737a1cc8d6e7e8ca8172cd19ff34315e0f9a2e022b",
           "kind": "turn_requested",
           "limits": {"maximum_tool_rounds": 24, "timeout_seconds": 1200},
           "next_route": null,
@@ -1717,7 +1717,7 @@
               "use": "requested"
             }
           ],
-          "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+          "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@fe9882dfcb66c30d21805c97a9c2c8206f5494dc",
           "step_key": "draft",
           "tools": {
             "agent_skills": [],
@@ -1756,7 +1756,7 @@
                 "placeholder": "corpus",
                 "reduction_level": 0,
                 "references_read": [
-                  "01a158b2-20e4-71fc-bd55-4139207cdec3@42c004f797501604dfa138b4951d8f6bdf9b26bd"
+                  "01a158b2-20e4-71fc-bd55-4139207cdec3@ec5764c6a818b5a9443965f57fe65cac4a03a708"
                 ],
                 "selector_kind": "item",
                 "selector_version": 1,
@@ -1767,7 +1767,7 @@
                 "placeholder": "questions",
                 "reduction_level": 0,
                 "references_read": [
-                  "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103"
+                  "01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8"
                 ],
                 "selector_kind": "competency_questions",
                 "selector_version": 1,
@@ -1785,9 +1785,9 @@
             ],
             "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@3482cf7c4d2cb8414f1000aa18d5250fe8ee4f1a",
             "server_version": "0.1.0",
-            "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+            "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@fe9882dfcb66c30d21805c97a9c2c8206f5494dc",
             "subject": null,
-            "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df"
+            "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@7eca632a3918c197062a0a6d5094599beed820c2"
           }
         }
       },
@@ -1827,7 +1827,7 @@
           "outcome": "ok",
           "references_read": [
             "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
-            "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103"
+            "01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8"
           ],
           "result_summary": {"questions": 1},
           "started_at": "2026-10-20T11:37:23.847+00:00",
@@ -2118,7 +2118,7 @@
           "input": [
             {
               "purpose": "history_preamble",
-              "text": "The Thread so far, one entry per paragraph:\n\n#2 Step 'describe' asks: Write what you need, in your own words. Be specific: name the step, label, term or question you mean, and say what should be different afterwards.\n\n#4 Ada Curator answered: As historians working with the register we want the model to answer, over all modelled entries: (1) Which mandates to provide name a benefice or office that the entry states was vacant, and through whose death? (2) Which dispensations were granted to the same person who is the beneficiary of a mandate or petition in the same notice? (3) For each petition made on someone else's behalf, who petitioned and for whom? (4) Which notices carry a dating fragment, and which events do they assert? Please write each as a competency question with SPARQL over the current model (the core plus the merged extensions; use only terms that exist), with an example answer, and say which of them the current few-shot examples can already answer. Use only DMW's MCP tools.\n\n#31 Agent submitted: Change set 01a15914-ffa7-729d-b67d-b0cdd2b5f3c4 at commit a1bbebcc838f8d2ec3359f932171897add6e6e84.\n\n#34 Agent submitted: Change set 01a15914-ffa7-729d-b67d-b0cdd2b5f3c4 at commit c9fe181e9262c5befa86828d35d5cd3c47e71e9e.\n\n#37 Agent: Proposed three additions in change set `01a15914-ffa7-729d-b67d-b0cdd2b5f3c4`, each with SPARQL and expected result `at_least_one_solution`.\n\n1. **Which notice claims assert a mandate to provide together with a vacancy and a death?**  \n   This helps historians locate relevant evidence, but cannot establish which office the mandate targets or which death caused its vacancy: those explicit relations are missing.\n\n   Illustrative answer: RG 3 58 mentions a mandate and “decan. eiusdem eccl. vac. per ob. Mensonis”. **Current examples: zero query results.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   SELECT DISTINCT ?notice ?mandate ?vacancy ?death\n   WHERE {\n     ?notice a rg:Factoid ;\n       rg:assertsEvent ?mandate, ?death ;\n       rg:assertsState ?vacancy .\n     ?mandate a rg:ProvisionMandate .\n     ?vacancy a rg:Vacancy .\n     ?death a rg:Death .\n   }\n   ```\n\n   The submitted query also returns the structural element, optional vacancy wording and death participants with their roles.\n\n2. **Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?**  \n   This connects related favours while requiring both the same person and the same notice claim.\n\n   Illustrative target answer: Henricus van Buren’s four-year retention dispensation and associated mandate or petition in RG 3 58. **Current examples: zero results; this answer is not yet demonstrated by the query.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   PREFIX rgd: <https://hisqu.de/data/>\n   SELECT DISTINCT ?notice ?dispensation ?relatedEvent ?beneficiary\n   WHERE {\n     ?notice a rg:Factoid ;\n       rg:assertsEvent ?dispensation, ?relatedEvent .\n     ?dispensation a rg:Dispensation ;\n       rg:hasParticipation ?dispParticipation .\n     ?dispParticipation rg:participatingActor ?beneficiary ;\n       rg:inRole rgd:beneficiary .\n     VALUES ?kind { rg:ProvisionMandate rg:Petition }\n     ?relatedEvent a ?kind ;\n       rg:hasParticipation ?relatedParticipation .\n     ?relatedParticipation rg:participatingActor ?beneficiary ;\n       rg:inRole rgd:beneficiary .\n   }\n   ```\n\n3. **Which notice claims carry a dating fragment, and which events do those claims assert?**  \n   This preserves dating evidence without treating the notice’s date as the date of every mentioned event.\n\n   Example: RG 3 58 carries “15 mart. 1410”; its claim’s asserted events are returned alongside that fragment. **Current examples: passes, with six results.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n   SELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\n   WHERE {\n     ?element rg:hasAssertion ?notice .\n     ?notice a rg:Factoid ;\n       rg:hasDatingEvidence ?datingFragment .\n     OPTIONAL { ?datingFragment rdfs:label ?datingWording }\n     OPTIONAL { ?notice rg:assertsEvent ?event }\n   }\n   ORDER BY ?element ?notice ?datingFragment ?event\n   ```\n\nThe **petition-on-behalf question already exists**, so I did not duplicate it. It passes with one result: the chapter petitions for Henricus van Buren in RG 3 58.\n\n`run_checks` reports **two failed competency questions**, with consistency and class satisfiability passing. Sharing a `Factoid` is the proposed notice scope; sharing an entire multi-notice `Regesta` would not establish “same notice”.\n\nRead version: `01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3`. The prefixes above give the IRIs of all query terms. No ontology terms were added.\n\n#38 Step 'decide' asks: Read the drafted questions in the change set. Keep them if they ask what you need, or ask for a revision and say what to change in your comment.\n\n#39 Ada Curator answered: revise Revise. Keep the two questions that pass (petitions on someone else's behalf; dating fragments). For the two that fail (mandate with vacancy and death; dispensation with the same beneficiary), find out whether the query or the model is the cause: if the merged model cannot state the link yet (the examples keep vacancy-to-office and death-to-vacancy in prose), drop them from this change set and say in your answer which relation the model would need, so a later modelling run can add it. A merged question that fails would make every later change set fail its checks. Use only DMW's MCP tools.\n\n#41 Agent submitted: {\n  \"asserted_triple_count\": 639,\n  \"change_set_id\": \"01a15914-ffa7-729d-b67d-b0cdd2b5f3c4\",\n  \"check_run_id\": \"01a15919-5a53-7496-961c-f1e9a191ddef\",\n  \"engine\": \"dmw-embedded-checks/1 (pyshacl 0.40.1, reasonable 0.4.4, pyoxigraph 0.5.12, rdflib 7.6.0)\",\n  \"inferred_triple_count\": 742,\n  \"results\": [\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"competency_question\",\n      \"status\": \"pass\",\n      \"summary\": \"Gave exactly the 1 expected solution.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589@0ab447532010bed6042b44f5696a8ed7130f3e63\",\n      \"finding_count\": 1,\n      \"findings\": [\n        {\n          \"focus\": null,\n          \"message\": \"Expected at least one result, got none.\",\n          \"rule\": null,\n          \"severity\": \"violation\"\n        }\n      ],\n      \"kind\": \"competency_question\",\n      \"status\": \"fail\",\n      \"summary\": \"Expected at least one result, got none.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7@0e6bb25da1aab786408f10d6c602f72b5958a9c9\",\n      \"finding_count\": 1,\n      \"findings\": [\n        {\n          \"focus\": null,\n          \"message\": \"Expected at least one result, got none.\",\n          \"rule\": null,\n          \"severity\": \"violation\"\n        }\n      ],\n      \"kind\": \"competency_question\",\n      \"status\": \"fail\",\n      \"summary\": \"Expected at least one result, got none.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c@13b67327930b00ea6049615bc81a25e91b648c5b\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"competency_question\",\n      \"status\": \"pass\",\n      \"summary\": \"Gave 6 results.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"consistency\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"consistency\",\n      \"status\": \"pass\",\n      \"summary\": \"No contradiction found by OWL 2 RL.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"unsatisfiable_classes\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"unsatisfiable_classes\",\n      \"status\": \"pass\",\n      \"summary\": \"No unsatisfiable class found by OWL 2 RL.\"\n    }\n  ],\n  \"status\": \"fail\",\n  \"version\": \"01a15888-b3a3-7388-8a8c-ce93a1eb5169@c9fe181e9262c5befa86828d35d5cd3c47e71e9e\"\n}\n\n#43 Workflow: completed.\n\n#47 Agent submitted: Change set 01a15914-ffa7-729d-b67d-b0cdd2b5f3c4 at commit ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e.\n\n#50 Agent: Updated change set `01a15914-ffa7-729d-b67d-b0cdd2b5f3c4` with three questions, each containing SPARQL, an example answer and expectation `at_least_one_solution`.\n\n1. **Which notice claims assert a mandate to provide together with a vacancy and a death?**  \n   This locates evidence relevant to vacant appointments. Illustrative target: RG 3 58’s deanery, described as “vac. per ob. Mensonis”. **Checks: zero results.** This question is narrower than the full request: the current model lacks explicit links identifying the mandate’s office and the death causing its vacancy.\n\n2. **Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?**  \n   This connects favours concerning the same person within one notice. Illustrative target: Henricus van Buren’s retention dispensation and associated mandate or petition in RG 3 58. **Checks: zero results.** The query requires a shared beneficiary and Factoid; that does not cover separate claims about the same notice.\n\n3. **Which notice claims carry a dating fragment, and which events do those claims assert?**  \n   This retrieves dating evidence without assigning the notice’s date to every mentioned event. Example: RG 3 58’s “15 mart. 1410” fragment alongside its claim’s asserted events. **Checks: passes, six solution rows**, which need not represent six distinct notices.\n\nThe existing **petition-on-behalf** question remains unchanged and **passes with one result**: the chapter petitions for Henricus van Buren.\n\n`run_checks` reports **two failed competency questions**; consistency and class satisfiability pass. Notice-level interpretation requires claims scoped to individual notices, rather than a whole regest containing several notices.\n\nOntology terms use `https://hisqu.de/ontology#`; the beneficiary role is `https://hisqu.de/data/beneficiary`. Read version: `01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3`.\n\n#52 Ada Curator: Thank you for the diagnosis: the two failing questions need claims scoped to single notices, which the model does not have yet. Please remove those two questions from this change set now (the remaining one passes), and keep your diagnosis in the answer so a later modelling run can add notice-level claims. Use only DMW tools; the Thread is bound to the change set head."
+              "text": "The Thread so far, one entry per paragraph:\n\n#2 Step 'describe' asks: Write what you need, in your own words. Be specific: name the step, label, term or question you mean, and say what should be different afterwards.\n\n#4 Ada Curator answered: As historians working with the register we want the model to answer, over all modelled entries: (1) Which mandates to provide name a benefice or office that the entry states was vacant, and through whose death? (2) Which dispensations were granted to the same person who is the beneficiary of a mandate or petition in the same notice? (3) For each petition made on someone else's behalf, who petitioned and for whom? (4) Which notices carry a dating fragment, and which events do they assert? Please write each as a competency question with SPARQL over the current model (the core plus the merged extensions; use only terms that exist), with an example answer, and say which of them the current few-shot examples can already answer. Use only DMW's MCP tools.\n\n#31 Agent submitted: Change set 01a15914-ffa7-729d-b67d-b0cdd2b5f3c4 at commit a1bbebcc838f8d2ec3359f932171897add6e6e84.\n\n#34 Agent submitted: Change set 01a15914-ffa7-729d-b67d-b0cdd2b5f3c4 at commit c9fe181e9262c5befa86828d35d5cd3c47e71e9e.\n\n#37 Agent: Proposed three additions in change set `01a15914-ffa7-729d-b67d-b0cdd2b5f3c4`, each with SPARQL and expected result `at_least_one_solution`.\n\n1. **Which notice claims assert a mandate to provide together with a vacancy and a death?**  \n   This helps historians locate relevant evidence, but cannot establish which office the mandate targets or which death caused its vacancy: those explicit relations are missing.\n\n   Illustrative answer: RG 3 58 mentions a mandate and “decan. eiusdem eccl. vac. per ob. Mensonis”. **Current examples: zero query results.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   SELECT DISTINCT ?notice ?mandate ?vacancy ?death\n   WHERE {\n     ?notice a rg:Factoid ;\n       rg:assertsEvent ?mandate, ?death ;\n       rg:assertsState ?vacancy .\n     ?mandate a rg:ProvisionMandate .\n     ?vacancy a rg:Vacancy .\n     ?death a rg:Death .\n   }\n   ```\n\n   The submitted query also returns the structural element, optional vacancy wording and death participants with their roles.\n\n2. **Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?**  \n   This connects related favours while requiring both the same person and the same notice claim.\n\n   Illustrative target answer: Henricus van Buren’s four-year retention dispensation and associated mandate or petition in RG 3 58. **Current examples: zero results; this answer is not yet demonstrated by the query.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   PREFIX rgd: <https://hisqu.de/data/>\n   SELECT DISTINCT ?notice ?dispensation ?relatedEvent ?beneficiary\n   WHERE {\n     ?notice a rg:Factoid ;\n       rg:assertsEvent ?dispensation, ?relatedEvent .\n     ?dispensation a rg:Dispensation ;\n       rg:hasParticipation ?dispParticipation .\n     ?dispParticipation rg:participatingActor ?beneficiary ;\n       rg:inRole rgd:beneficiary .\n     VALUES ?kind { rg:ProvisionMandate rg:Petition }\n     ?relatedEvent a ?kind ;\n       rg:hasParticipation ?relatedParticipation .\n     ?relatedParticipation rg:participatingActor ?beneficiary ;\n       rg:inRole rgd:beneficiary .\n   }\n   ```\n\n3. **Which notice claims carry a dating fragment, and which events do those claims assert?**  \n   This preserves dating evidence without treating the notice’s date as the date of every mentioned event.\n\n   Example: RG 3 58 carries “15 mart. 1410”; its claim’s asserted events are returned alongside that fragment. **Current examples: passes, with six results.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n   SELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\n   WHERE {\n     ?element rg:hasAssertion ?notice .\n     ?notice a rg:Factoid ;\n       rg:hasDatingEvidence ?datingFragment .\n     OPTIONAL { ?datingFragment rdfs:label ?datingWording }\n     OPTIONAL { ?notice rg:assertsEvent ?event }\n   }\n   ORDER BY ?element ?notice ?datingFragment ?event\n   ```\n\nThe **petition-on-behalf question already exists**, so I did not duplicate it. It passes with one result: the chapter petitions for Henricus van Buren in RG 3 58.\n\n`run_checks` reports **two failed competency questions**, with consistency and class satisfiability passing. Sharing a `Factoid` is the proposed notice scope; sharing an entire multi-notice `Regesta` would not establish “same notice”.\n\nRead version: `01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3`. The prefixes above give the IRIs of all query terms. No ontology terms were added.\n\n#38 Step 'decide' asks: Read the drafted questions in the change set. Keep them if they ask what you need, or ask for a revision and say what to change in your comment.\n\n#39 Ada Curator answered: revise Revise. Keep the two questions that pass (petitions on someone else's behalf; dating fragments). For the two that fail (mandate with vacancy and death; dispensation with the same beneficiary), find out whether the query or the model is the cause: if the merged model cannot state the link yet (the examples keep vacancy-to-office and death-to-vacancy in prose), drop them from this change set and say in your answer which relation the model would need, so a later modelling run can add it. A merged question that fails would make every later change set fail its checks. Use only DMW's MCP tools.\n\n#41 Agent submitted: {\n  \"asserted_triple_count\": 639,\n  \"change_set_id\": \"01a15914-ffa7-729d-b67d-b0cdd2b5f3c4\",\n  \"check_run_id\": \"01a15919-5a53-7496-961c-f1e9a191ddef\",\n  \"engine\": \"dmw-embedded-checks/1 (pyshacl 0.40.1, reasonable 0.4.4, pyoxigraph 0.5.12, rdflib 7.6.0)\",\n  \"inferred_triple_count\": 742,\n  \"results\": [\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"competency_question\",\n      \"status\": \"pass\",\n      \"summary\": \"Gave exactly the 1 expected solution.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589@5c1f874b361b87988e406745974d459431cb888b\",\n      \"finding_count\": 1,\n      \"findings\": [\n        {\n          \"focus\": null,\n          \"message\": \"Expected at least one result, got none.\",\n          \"rule\": null,\n          \"severity\": \"violation\"\n        }\n      ],\n      \"kind\": \"competency_question\",\n      \"status\": \"fail\",\n      \"summary\": \"Expected at least one result, got none.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7@10b951b332a62998df49fe4972b642e466972f76\",\n      \"finding_count\": 1,\n      \"findings\": [\n        {\n          \"focus\": null,\n          \"message\": \"Expected at least one result, got none.\",\n          \"rule\": null,\n          \"severity\": \"violation\"\n        }\n      ],\n      \"kind\": \"competency_question\",\n      \"status\": \"fail\",\n      \"summary\": \"Expected at least one result, got none.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c@f6f959a214c9a1dc4750e96039a7b3952ae754c9\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"competency_question\",\n      \"status\": \"pass\",\n      \"summary\": \"Gave 6 results.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"consistency\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"consistency\",\n      \"status\": \"pass\",\n      \"summary\": \"No contradiction found by OWL 2 RL.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"unsatisfiable_classes\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"unsatisfiable_classes\",\n      \"status\": \"pass\",\n      \"summary\": \"No unsatisfiable class found by OWL 2 RL.\"\n    }\n  ],\n  \"status\": \"fail\",\n  \"version\": \"01a15888-b3a3-7388-8a8c-ce93a1eb5169@c9fe181e9262c5befa86828d35d5cd3c47e71e9e\"\n}\n\n#43 Workflow: completed.\n\n#47 Agent submitted: Change set 01a15914-ffa7-729d-b67d-b0cdd2b5f3c4 at commit ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e.\n\n#50 Agent: Updated change set `01a15914-ffa7-729d-b67d-b0cdd2b5f3c4` with three questions, each containing SPARQL, an example answer and expectation `at_least_one_solution`.\n\n1. **Which notice claims assert a mandate to provide together with a vacancy and a death?**  \n   This locates evidence relevant to vacant appointments. Illustrative target: RG 3 58’s deanery, described as “vac. per ob. Mensonis”. **Checks: zero results.** This question is narrower than the full request: the current model lacks explicit links identifying the mandate’s office and the death causing its vacancy.\n\n2. **Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?**  \n   This connects favours concerning the same person within one notice. Illustrative target: Henricus van Buren’s retention dispensation and associated mandate or petition in RG 3 58. **Checks: zero results.** The query requires a shared beneficiary and Factoid; that does not cover separate claims about the same notice.\n\n3. **Which notice claims carry a dating fragment, and which events do those claims assert?**  \n   This retrieves dating evidence without assigning the notice’s date to every mentioned event. Example: RG 3 58’s “15 mart. 1410” fragment alongside its claim’s asserted events. **Checks: passes, six solution rows**, which need not represent six distinct notices.\n\nThe existing **petition-on-behalf** question remains unchanged and **passes with one result**: the chapter petitions for Henricus van Buren.\n\n`run_checks` reports **two failed competency questions**; consistency and class satisfiability pass. Notice-level interpretation requires claims scoped to individual notices, rather than a whole regest containing several notices.\n\nOntology terms use `https://hisqu.de/ontology#`; the beneficiary role is `https://hisqu.de/data/beneficiary`. Read version: `01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3`.\n\n#52 Ada Curator: Thank you for the diagnosis: the two failing questions need claims scoped to single notices, which the model does not have yet. Please remove those two questions from this change set now (the remaining one passes), and keep your diagnosis in the answer so a later modelling run can add notice-level claims. Use only DMW tools; the Thread is bound to the change set head."
             },
             {
               "purpose": "step_prompt",
@@ -2129,7 +2129,7 @@
               "text": "DMW tools in this turn: find_term_usage, propose_change_set, read_competency_questions, read_ontology_slice, read_term_cards, run_checks, search_ontology_terms, list_skills, read_skill, read_skill_file.\nSkills in this turn (read one with the DMW tool read_skill before you use it): ontology-lookup: Find the ontology classes and properties a text needs by looking them up step by step until you have enough context.\nUse the skill ontology-lookup for this step."
             }
           ],
-          "input_digest": "sha256:87897b6803568339f32d7cfcf9ff1eb2355ee39fbec7d4425c64ed03aa3a4ee0",
+          "input_digest": "sha256-jcs:030e5e75646bd7a03a9c6ad9a3f8202b50a14351645263474b9084a1d32548a8",
           "kind": "turn_requested",
           "limits": {"maximum_tool_rounds": 24, "timeout_seconds": 1200},
           "next_route": null,
@@ -2145,7 +2145,7 @@
               "use": "requested"
             }
           ],
-          "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+          "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@fe9882dfcb66c30d21805c97a9c2c8206f5494dc",
           "step_key": "draft",
           "tools": {
             "agent_skills": [],
@@ -2184,7 +2184,7 @@
                 "placeholder": "corpus",
                 "reduction_level": 0,
                 "references_read": [
-                  "01a158b2-20e4-71fc-bd55-4139207cdec3@42c004f797501604dfa138b4951d8f6bdf9b26bd"
+                  "01a158b2-20e4-71fc-bd55-4139207cdec3@ec5764c6a818b5a9443965f57fe65cac4a03a708"
                 ],
                 "selector_kind": "item",
                 "selector_version": 1,
@@ -2195,10 +2195,10 @@
                 "placeholder": "questions",
                 "reduction_level": 0,
                 "references_read": [
-                  "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
-                  "01a15914-ff9e-71c7-a337-0b7fea8c8589@c112547e96f356ad13204f9d98445a20cf57956e",
-                  "01a15914-ff9f-767a-9573-ea8e36a12fc7@0acc74b79b31e7a96809ccf50b5099b0b64734a2",
-                  "01a15914-ff9f-767a-9573-ea8f8976952c@321d70f40f52af40b938d2f4fdd7ed280028c143"
+                  "01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8",
+                  "01a15914-ff9e-71c7-a337-0b7fea8c8589@e7484d38c5bf5a782d89167667e7f9e623eb9d6e",
+                  "01a15914-ff9f-767a-9573-ea8e36a12fc7@d8327909418540727ea7b5d933282f3733faab33",
+                  "01a15914-ff9f-767a-9573-ea8f8976952c@4974057dd781bc4dc85f226e7c56851cc51c7895"
                 ],
                 "selector_kind": "competency_questions",
                 "selector_version": 1,
@@ -2216,9 +2216,9 @@
             ],
             "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@3482cf7c4d2cb8414f1000aa18d5250fe8ee4f1a",
             "server_version": "0.1.0",
-            "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+            "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@fe9882dfcb66c30d21805c97a9c2c8206f5494dc",
             "subject": null,
-            "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df"
+            "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@7eca632a3918c197062a0a6d5094599beed820c2"
           }
         }
       },
@@ -2258,10 +2258,10 @@
           "outcome": "ok",
           "references_read": [
             "01a15888-b3a3-7388-8a8c-ce93a1eb5169@ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e",
-            "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
-            "01a15914-ff9e-71c7-a337-0b7fea8c8589@c112547e96f356ad13204f9d98445a20cf57956e",
-            "01a15914-ff9f-767a-9573-ea8e36a12fc7@0acc74b79b31e7a96809ccf50b5099b0b64734a2",
-            "01a15914-ff9f-767a-9573-ea8f8976952c@321d70f40f52af40b938d2f4fdd7ed280028c143"
+            "01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8",
+            "01a15914-ff9e-71c7-a337-0b7fea8c8589@e7484d38c5bf5a782d89167667e7f9e623eb9d6e",
+            "01a15914-ff9f-767a-9573-ea8e36a12fc7@d8327909418540727ea7b5d933282f3733faab33",
+            "01a15914-ff9f-767a-9573-ea8f8976952c@4974057dd781bc4dc85f226e7c56851cc51c7895"
           ],
           "result_summary": {"questions": 4},
           "started_at": "2026-10-20T11:39:18.948+00:00",
@@ -2383,10 +2383,10 @@
           "outcome": "ok",
           "references_read": [
             "01a15888-b3a3-7388-8a8c-ce93a1eb5169@ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e",
-            "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
-            "01a15914-ff9e-71c7-a337-0b7fea8c8589@c112547e96f356ad13204f9d98445a20cf57956e",
-            "01a15914-ff9f-767a-9573-ea8e36a12fc7@0acc74b79b31e7a96809ccf50b5099b0b64734a2",
-            "01a15914-ff9f-767a-9573-ea8f8976952c@321d70f40f52af40b938d2f4fdd7ed280028c143"
+            "01a158f0-2f76-7784-a947-d46c3eccb8e2@d1ea50a16ca187ed96b9dc79b8b9b50c33b06fe8",
+            "01a15914-ff9e-71c7-a337-0b7fea8c8589@e7484d38c5bf5a782d89167667e7f9e623eb9d6e",
+            "01a15914-ff9f-767a-9573-ea8e36a12fc7@d8327909418540727ea7b5d933282f3733faab33",
+            "01a15914-ff9f-767a-9573-ea8f8976952c@4974057dd781bc4dc85f226e7c56851cc51c7895"
           ],
           "result_summary": {"questions": 4},
           "started_at": "2026-10-20T11:39:58.304+00:00",

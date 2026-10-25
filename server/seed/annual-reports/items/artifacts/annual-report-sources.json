@@ -20,44 +20,19 @@
         "(?i)bezüge des vorstands"
       ],
       "header_footer_band": 0.07,
-      "hyphenation_keep_before": [
-        "und",
-        "oder",
-        "bzw.",
-        "sowie",
-        "and",
-        "or"
-      ],
+      "hyphenation_keep_before": ["und", "oder", "bzw.", "sowie", "and", "or"],
       "maximum_document_characters": 400000,
       "part_types": [
-        [
-          "(?i)(bestätigungsvermerk|prüfungsvermerk|vermerke? des unabhängigen)",
-          "auditor_report"
-        ],
-        [
-          "(?i)nachhaltigkeit",
-          "sustainability_statement"
-        ],
-        [
-          "(?i)(anhang|^erläuterungen zu)",
-          "notes"
-        ],
-        [
-          "^\\((IN|[A-H])\\.\\d+\\) ",
-          "notes"
-        ],
-        [
-          "^Abschnitt [A-H]: ",
-          "notes"
-        ],
+        ["(?i)(bestätigungsvermerk|prüfungsvermerk|vermerke? des unabhängigen)", "auditor_report"],
+        ["(?i)nachhaltigkeit", "sustainability_statement"],
+        ["(?i)(anhang|^erläuterungen zu)", "notes"],
+        ["^\\((IN|[A-H])\\.\\d+\\) ", "notes"],
+        ["^Abschnitt [A-H]: ", "notes"],
         [
           "(?i)(bilanz|gewinn- und verlust|gesamtergebnis|kapitalfluss|eigenkapital)",
           "primary_statements"
         ],
-        [
-          "(?i)lagebericht",
-          "management_report"
-        ]
+        ["(?i)lagebericht", "management_report"]
       ],
       "repeat_minimum_pages": 3
     },

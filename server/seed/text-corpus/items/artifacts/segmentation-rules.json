@@ -1,22 +1,9 @@
 {
   "content": {
-    "body": {
-      "ends_before": null,
-      "starts_after": null
-    },
+    "body": {"ends_before": null, "starts_after": null},
     "document_segment_type": "document",
-    "documents": {
-      "split": "file"
-    },
-    "file_suffixes": [
-      ".docx",
-      ".htm",
-      ".html",
-      ".markdown",
-      ".md",
-      ".pdf",
-      ".txt"
-    ],
+    "documents": {"split": "file"},
+    "file_suffixes": [".docx", ".htm", ".html", ".markdown", ".md", ".pdf", ".txt"],
     "format": "dmw-text-segmentation/1",
     "levels": [
       {
@@ -40,15 +27,9 @@
         "segment_type": "subsubsection",
         "split": "headings"
       },
-      {
-        "segment_type": "paragraph",
-        "split": "paragraphs"
-      }
+      {"segment_type": "paragraph", "split": "paragraphs"}
     ],
-    "sizes": {
-      "large_segment_characters": 20000,
-      "small_segment_characters": 10
-    }
+    "sizes": {"large_segment_characters": 20000, "small_segment_characters": 10}
   },
   "derived_from": [],
   "description": "The reviewed rules by which the converter cuts text documents into segments, starting from its defaults.",

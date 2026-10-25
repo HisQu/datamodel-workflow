@@ -11,22 +11,17 @@
       "key": "map_report",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d25f-7431-bee3-9513992bf581@d13a74c0484e136cda380aa3c91e2b1d7d3375a2"
+      "step": "01a15428-d25f-7431-bee3-9513992bf581@9284ceb688414c8f76a0d806bbf71902c16d3888"
     },
     {
       "input_bindings": {
-        "annotations": {
-          "from_step": "map_report",
-          "part": "result"
-        }
+        "annotations": {"from_step": "map_report", "part": "result"}
       },
       "key": "review_map",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d260-70ec-b878-1d42d0e90b07@391039a5f3dd461e45824c83a091ea7c8d967bb3"
+      "step": "01a15428-d260-70ec-b878-1d42d0e90b07@afbeb25e0b0686fbc6894b263a56d33cd60e1dd2"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

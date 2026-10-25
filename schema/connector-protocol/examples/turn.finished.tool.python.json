@@ -19,7 +19,7 @@
       "memoized": false,
       "outputs": {
         "corpus": {
-          "digest": "sha256:a0079d5e1da186b2104a8b3b09732ed7165ab6c0b1ad44a0482ff4cb4c08aa5e",
+          "digest": "sha256-jcs:a0079d5e1da186b2104a8b3b09732ed7165ab6c0b1ad44a0482ff4cb4c08aa5e",
           "kind": "corpus_import",
           "value": {
             "document_count": 7,
@@ -31,7 +31,7 @@
           }
         }
       },
-      "run_digest": "sha256:02fba6bc47bcc33d0ae76ce83e32f0e6c7f57e9a24d0581cff9ea9d7707d20b0",
+      "run_digest": "sha256-jcs:b306e7594e52f55dceff3bf162aef819ec57ecd9b0976f4cb5de18ddc9f79f4d",
       "runtime": {
         "environment_digest": "sha256:0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f",
         "runtime": "python",

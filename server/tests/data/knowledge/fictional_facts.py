@@ -82,7 +82,7 @@ def agent_facts(*, output_entry: int = 7) -> ExtractionFacts:
             subject=DOCUMENT,
             references_read=(DOCUMENT, LABEL_LIST, f"{DOCUMENT}#entry.1"),
             input_entries=(),
-            input_digest="sha256:" + "a" * 64,
+            input_digest="sha256-jcs:" + "a" * 64,
             route=RecordedRoute(kind="agent", name="fake-agent", requested_model=None),
             ran=RecordedAgent(name="fake-agent", version="1.0.0", model="fictional-model-1"),
             host=HOST,

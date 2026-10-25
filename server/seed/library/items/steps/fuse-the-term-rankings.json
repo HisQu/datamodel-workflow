@@ -3,37 +3,23 @@
   "format": "dmw-step/2",
   "input_slots": {
     "dense": {
-      "accepts": [
-        "item_refs"
-      ],
+      "accepts": ["item_refs"],
       "required": true
     },
     "lexical": {
-      "accepts": [
-        "item_refs"
-      ],
+      "accepts": ["item_refs"],
       "required": true
     }
   },
   "inputs": {
-    "first": {
-      "input": "dense",
-      "source": "input"
-    },
-    "second": {
-      "input": "lexical",
-      "source": "input"
-    }
+    "first": {"input": "dense", "source": "input"},
+    "second": {"input": "lexical", "source": "input"}
   },
   "item_id": "01a15be9-0787-76f5-a010-5d7bbffbc804",
   "kind": "tool",
   "limits": null,
   "name": "Fuse the term rankings",
-  "parameters": {
-    "depth": 20,
-    "k": 60,
-    "maximum_results": 20
-  },
+  "parameters": {"depth": 20, "k": 60, "maximum_results": 20},
   "propose": null,
   "requirements": [],
   "tool": "01a159ea-48b7-716d-9e8f-6f6fca061c6c@098cb47bc15737a316c62355018fcac7e1ba54b9"

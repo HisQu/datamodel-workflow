@@ -3,9 +3,7 @@
   "format": "dmw-step/2",
   "inputs": {
     "instance_data": {
-      "accepts": [
-        "instance_data"
-      ],
+      "accepts": ["instance_data"],
       "required": true
     }
   },
@@ -13,9 +11,5 @@
   "item_id": "01a15e6f-347c-74c0-bd8c-5e894eb09811",
   "kind": "human",
   "name": "Review the instance data",
-  "response": {
-    "comment": "optional",
-    "input": "instance_data",
-    "kind": "review_output"
-  }
+  "response": {"comment": "optional", "input": "instance_data", "kind": "review_output"}
 }

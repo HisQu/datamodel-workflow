@@ -6,10 +6,5 @@
   "item_id": "01a15917-81ad-7228-ba0e-48a3e54141e0",
   "question": "Which source-stated academic qualifications, birth impediments and benefice holdings are asserted, and which exact register fragments support them?",
   "sparql": null,
-  "tags": [
-    "benefice",
-    "modelling",
-    "query-pending",
-    "state"
-  ]
+  "tags": ["benefice", "modelling", "query-pending", "state"]
 }

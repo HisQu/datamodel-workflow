@@ -15,7 +15,7 @@ def test_text_units_keep_their_exact_references_and_reading_order() -> None:
             {"unit": "doc@original#paragraph.2", "text": "Fictional goodwill."},
             {"unit": "doc@original#table.1/row.3", "text": "| Goodwill | 12 |"},
         ],
-        digest="sha256:" + "0" * 64,
+        digest="sha256-jcs:" + "0" * 64,
     )
     assert structured_output_text(output) == (
         "[doc@original#paragraph.2] Fictional goodwill.\n\n"
@@ -28,6 +28,6 @@ def test_text_units_without_references_still_render_their_text() -> None:
         output_kind="value",
         value_kind=ValueKind.TEXT_UNITS,
         value=[{"text": "An unanchored tool result."}],
-        digest="sha256:" + "0" * 64,
+        digest="sha256-jcs:" + "0" * 64,
     )
     assert structured_output_text(output) == "An unanchored tool result."

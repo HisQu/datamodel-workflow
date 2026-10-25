@@ -6,9 +6,5 @@
   "item_id": "01a15428-d270-7d37-a8c2-2b299d45dd0d",
   "question": "For which cash-generating units did a company test goodwill for impairment, with which discount and growth rates?",
   "sparql": null,
-  "tags": [
-    "impairment",
-    "notes",
-    "to-do"
-  ]
+  "tags": ["impairment", "notes", "to-do"]
 }

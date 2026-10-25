@@ -6,7 +6,5 @@
   "item_id": "01a155ea-395e-7faf-8da3-e05e428028f1",
   "kind": "human",
   "name": "Describe the request",
-  "response": {
-    "kind": "text"
-  }
+  "response": {"kind": "text"}
 }

@@ -46,7 +46,7 @@
             "step_routes": {}
           },
           "title": "Extraction mode: RG 8 10801796 (new source)",
-          "workflow": "01a15806-d722-75c5-a78e-28bd1345ea08@af44b0edee70c61dfa604c162164b0e4f5d7c016"
+          "workflow": "01a15806-d722-75c5-a78e-28bd1345ea08@058678d0c4f8a64e258e575c906a42a945a5e3d3"
         }
       },
       {
@@ -74,7 +74,7 @@
           "run": {
             "inputs": {
               "table": {
-                "digest": "sha256:df9a4f940923395021b82d95a494e29fe8bafffc4380f432fa6a300d0d11449f",
+                "digest": "sha256-jcs:2f56ae73af6b76350bbed832b27a8b363a2aa3dd22f6cfb473616dbf29911293",
                 "kind": "item",
                 "value": {
                   "content": {
@@ -739,11 +739,11 @@
                     "schema": "dmw-abbreviation-table/1"
                   },
                   "kind": "artifact",
-                  "ref": "01a15806-d722-75c5-a78e-28c9948827b1@1fae574580810634a4e38feb8ec19f18b4f970c4"
+                  "ref": "01a15806-d722-75c5-a78e-28c9948827b1@92d8d2c23b6d32895c43a2aae24844f3205d5b43"
                 }
               },
               "units": {
-                "digest": "sha256:06758774d84a44815a1395615fa985939141405935f0c83aa8a21693d121afe4",
+                "digest": "sha256-jcs:06758774d84a44815a1395615fa985939141405935f0c83aa8a21693d121afe4",
                 "kind": "text_units",
                 "value": [
                   {
@@ -759,11 +759,11 @@
             "model_use": "none",
             "outputs": {"expanded": "text_units"},
             "parameters": {},
-            "run_digest": "sha256:e96fc28d22c4500bf2a4bf8d74f0d58c05e8f46294ef31a8f5e2bddaaeff0e47",
+            "run_digest": "sha256-jcs:5baa721ded1c017ba44477e1bba820f8cb6fa066a3342480708f8c4c9d03ce25",
             "tool": "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585",
             "tool_name": "expand_abbreviations"
           },
-          "step": "01a15806-d722-75c5-a78e-28b3f0fa14a8@0ae72b3b67bbdb18e11d649a54725b11061b336c",
+          "step": "01a15806-d722-75c5-a78e-28b3f0fa14a8@92bca73f0e249b33eb5704591aa31d3bef628030",
           "step_key": "prepare_subject.expand",
           "turn_id": "01a1591c-e9a8-7588-b2e6-12963130947a",
           "versions_used": {
@@ -774,7 +774,7 @@
                 "input": "table",
                 "input_entry": null,
                 "references_read": [
-                  "01a15806-d722-75c5-a78e-28c9948827b1@1fae574580810634a4e38feb8ec19f18b4f970c4"
+                  "01a15806-d722-75c5-a78e-28c9948827b1@92d8d2c23b6d32895c43a2aae24844f3205d5b43"
                 ],
                 "selector_kind": "item",
                 "selector_version": 1,
@@ -792,10 +792,10 @@
               }
             ],
             "server_version": "0.1.0",
-            "step": "01a15806-d722-75c5-a78e-28b3f0fa14a8@0ae72b3b67bbdb18e11d649a54725b11061b336c",
+            "step": "01a15806-d722-75c5-a78e-28b3f0fa14a8@92bca73f0e249b33eb5704591aa31d3bef628030",
             "subject": "01a15888-9270-761e-a915-0139aa572eed@769d316688f2a60c41b73ea17997b13bb1b76f05",
             "tool": "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585",
-            "workflow": "01a15806-d722-75c5-a78e-28bd1345ea08@af44b0edee70c61dfa604c162164b0e4f5d7c016"
+            "workflow": "01a15806-d722-75c5-a78e-28bd1345ea08@058678d0c4f8a64e258e575c906a42a945a5e3d3"
           }
         }
       },
@@ -806,7 +806,7 @@
         "payload": {
           "kind": "step_output",
           "output": {
-            "digest": "sha256:3ab702952dc9abeb430bd09524b636c37caf4480c60afd7139b23765786627ef",
+            "digest": "sha256-jcs:3ab702952dc9abeb430bd09524b636c37caf4480c60afd7139b23765786627ef",
             "output_kind": "value",
             "value": [
               {
@@ -978,7 +978,7 @@
             "destination": "knowledge_data",
             "document": "01a15888-9270-761e-a915-0139aa572eed@769d316688f2a60c41b73ea17997b13bb1b76f05",
             "kind": "annotations",
-            "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010",
+            "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@41117cba3829353bcb8f82b0d42a7ddc7eaacc67",
             "required": true
           },
           "input": [
@@ -991,7 +991,7 @@
               "text": "DMW tools in this turn: read_source_text, read_term_cards, search_ontology_terms, submit_annotations."
             }
           ],
-          "input_digest": "sha256:09d4b08a8fc3bef9742ff34f98b32b2be4510d24916f79a9075e0ddfbae9f62e",
+          "input_digest": "sha256-jcs:09d4b08a8fc3bef9742ff34f98b32b2be4510d24916f79a9075e0ddfbae9f62e",
           "kind": "turn_requested",
           "limits": {"maximum_tool_rounds": 12, "timeout_seconds": 900},
           "next_route": null,
@@ -1000,7 +1000,7 @@
           "route": {"agent_id": "codex", "kind": "agent", "model_id": "gpt-6.1-sol"},
           "session": {"key": "01a1591c-eb76-72a1-828f-5e8260d6da92", "mode": "isolated"},
           "skills": [],
-          "step": "01a15806-d722-75c5-a78e-28b4ef1a68ff@db059c66bbeb1b0eb47a4821d374e3fd81268c52",
+          "step": "01a15806-d722-75c5-a78e-28b4ef1a68ff@093d3f0c90ac40acaa03e4d45e5912e8eac10946",
           "step_key": "extract",
           "tools": {
             "agent_skills": [],
@@ -1033,7 +1033,7 @@
                 "placeholder": "corpus",
                 "reduction_level": 0,
                 "references_read": [
-                  "01a158b2-20e4-71fc-bd55-4139207cdec3@42c004f797501604dfa138b4951d8f6bdf9b26bd"
+                  "01a158b2-20e4-71fc-bd55-4139207cdec3@ec5764c6a818b5a9443965f57fe65cac4a03a708"
                 ],
                 "selector_kind": "item",
                 "selector_version": 1,
@@ -1064,7 +1064,7 @@
                 "placeholder": "guideline",
                 "reduction_level": 0,
                 "references_read": [
-                  "01a15806-d722-75c5-a78e-28c778ca98ac@c9a6978c47dded88c86c946fb08224374ad92d66"
+                  "01a15806-d722-75c5-a78e-28c778ca98ac@ab77022338137e57b5cb949e6a930442664df666"
                 ],
                 "selector_kind": "item",
                 "selector_version": 1,
@@ -1075,7 +1075,7 @@
                 "placeholder": "labels",
                 "reduction_level": 0,
                 "references_read": [
-                  "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+                  "01a15806-d722-75c5-a78e-28c64e2dc86f@41117cba3829353bcb8f82b0d42a7ddc7eaacc67"
                 ],
                 "selector_kind": "label_list",
                 "selector_version": 1,
@@ -1084,9 +1084,9 @@
             ],
             "prompt": "01a15806-d722-75c5-a78e-28ac0ec3267b@29f6066e5d41b510c62bb3a4570a27a855a5b549",
             "server_version": "0.1.0",
-            "step": "01a15806-d722-75c5-a78e-28b4ef1a68ff@db059c66bbeb1b0eb47a4821d374e3fd81268c52",
+            "step": "01a15806-d722-75c5-a78e-28b4ef1a68ff@093d3f0c90ac40acaa03e4d45e5912e8eac10946",
             "subject": "01a15888-9270-761e-a915-0139aa572eed@769d316688f2a60c41b73ea17997b13bb1b76f05",
-            "workflow": "01a15806-d722-75c5-a78e-28bd1345ea08@af44b0edee70c61dfa604c162164b0e4f5d7c016"
+            "workflow": "01a15806-d722-75c5-a78e-28bd1345ea08@058678d0c4f8a64e258e575c906a42a945a5e3d3"
           }
         }
       },
@@ -1655,7 +1655,7 @@
               }
             ],
             "document": "01a15888-9270-761e-a915-0139aa572eed@769d316688f2a60c41b73ea17997b13bb1b76f05",
-            "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010",
+            "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@41117cba3829353bcb8f82b0d42a7ddc7eaacc67",
             "output_kind": "annotations"
           },
           "part": "result",
@@ -1676,7 +1676,7 @@
           "outcome": "ok",
           "references_read": [
             "01a15888-9270-761e-a915-0139aa572eed@769d316688f2a60c41b73ea17997b13bb1b76f05",
-            "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+            "01a15806-d722-75c5-a78e-28c64e2dc86f@41117cba3829353bcb8f82b0d42a7ddc7eaacc67"
           ],
           "result_summary": {"accepted": 62, "output_entry": 9},
           "started_at": "2026-10-20T11:43:05.233+00:00",
@@ -2190,7 +2190,7 @@
               }
             ],
             "document": "01a15888-9270-761e-a915-0139aa572eed@769d316688f2a60c41b73ea17997b13bb1b76f05",
-            "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010",
+            "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@41117cba3829353bcb8f82b0d42a7ddc7eaacc67",
             "output_kind": "annotations"
           },
           "part": "result",
@@ -2211,7 +2211,7 @@
           "outcome": "ok",
           "references_read": [
             "01a15888-9270-761e-a915-0139aa572eed@769d316688f2a60c41b73ea17997b13bb1b76f05",
-            "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+            "01a15806-d722-75c5-a78e-28c64e2dc86f@41117cba3829353bcb8f82b0d42a7ddc7eaacc67"
           ],
           "result_summary": {"accepted": 62, "output_entry": 11},
           "started_at": "2026-10-20T11:43:16.264+00:00",
@@ -2321,7 +2321,7 @@
               "from_entry": 11,
               "part": "result",
               "slot": "annotations",
-              "text": "Annotations of document 01a15888-9270-761e-a915-0139aa572eed@769d316688f2a60c41b73ea17997b13bb1b76f05 with label list 01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010:\n- [head] \"Henricus de Flya\" → person\n- [head] \"precept.\" → actor_role (Preceptor of the house of St Anthony.)\n- [head] \"domus s. Antonii\" → institution (House of St Anthony.)\n- [head] \"opten Houwe\" → place (Local name attached to the house.)\n- [head] \"upten Howe\" → place (Parenthetical variant of opten Houwe.)\n- [head] \"Cliven.\" → place (Cleves, outside whose walls the house is situated.)\n- [head] \"Clivis\" → place (Cleves, in the parenthetical proximity statement.)\n- [head] \"o. s. Aug.\" → institution (Order of St Augustine.)\n- [head] \"Colon. dioc.\" → diocese\n- [head] \"Johannis\" → person (John, identified here as duke of Cleves and count of the Mark.)\n- [head] \"ducis\" → actor_role (Ducal office held by John.)\n- [head] \"Cliven.\" → place (Territorial designation of John's ducal office.)\n- [head] \"com.\" → actor_role (Comital office held by John.)\n- [head] \"Marcka\" → place (Territorial designation of John's comital office.)\n- [head] \"cap.\" → actor_role (Henry is John's chaplain.)\n- [head] \"<et fam.>\" → actor_role (Henry is also John's familiar; the edition supplies this phrase in angle brackets.)\n- [subentry.1] \"supplic.\" → event (Petition made by the duke in the first notice.)\n- [subentry.1] \"d. duce\" → person (Reference to John, the duke named in the head.)\n- [subentry.1] \"disp.\" → event (Dispensation sought in the first notice; its grant is not asserted.)\n- [subentry.1] \"precept. c. c.\" → actor_role (The preceptorship with cure of souls of the house.)\n- [subentry.1] \"d. domus\" → institution (Reference to the house named in the head.)\n- [subentry.1] \"precept.\" → actor_role (Superior preceptorship at Alcea.)\n- [subentry.1] \"Alcea\" → place\n- [subentry.1] \"Magunt. dioc.\" → diocese (Diocese of Mainz.)\n- [subentry.1] \"depend.\" → state (The house depends on the preceptorship at Alcea.)\n- [subentry.1] \"quodcumque benef. c. vel s. c.\" → actor_role (Any benefice with or without cure of souls, as the prospective additional benefice.)\n- [subentry.1] \"recip. val.\" → state (Requested legal capacity to receive an additional benefice alongside the preceptorship; no actual reception is asserted.)\n- [subentry.1] \"d. domus\" → institution (The house whose constitution is mentioned.)\n- [subentry.1] \"S 522 49rs.\" → curial_unit_of_transmission\n- [subentry.1] \"supplic.\" → event (Petition made by the duke in the second notice.)\n- [subentry.1] \"d. duce\" → person (Reference to John, the duke named in the head.)\n- [subentry.1] \"prov.\" → event (Provision sought for the parish benefice at Unna; its completion is not asserted.)\n- [subentry.1] \"par. eccl.\" → actor_role (Parish church at Unna as the benefice sought by provision.)\n- [subentry.1] \"Unna\" → place (Location of the parish church.)\n- [subentry.1] \"Colon. dioc.\" → diocese\n- [subentry.1] \"vac.\" → state (Vacancy of the parish benefice.)\n- [subentry.1] \"o.\" → event (Death of Heymann de Unna, cited as a cause of vacancy.)\n- [subentry.1] \"cur.\" → institution (The curia, named as the setting of Heymann's death.)\n- [subentry.1] \"Heymanni de Unna\" → person\n- [subentry.1] \"abbrev.\" → actor_role (Apostolic abbreviator.)\n- [subentry.1] \"resign.\" → event (Subsequent resignation by Johannis Ysenbudell, carried out through his procurator Johannem de Colka.)\n- [subentry.1] \"Johannis Ysenbudell al. van den Startt\" → person (One person, including his alternative name.)\n- [subentry.1] \"Johannem de Colka\" → person\n- [subentry.1] \"can.\" → actor_role (Canon of the monastery of St Anthony.)\n- [subentry.1] \"mon. Sancti Antonii\" → institution\n- [subentry.1] \"o. s. Aug.\" → institution (Order of St Augustine.)\n- [subentry.1] \"Viennen. dioc.\" → diocese\n- [subentry.1] \"fam.\" → actor_role (Papal familiar.)\n- [subentry.1] \"pape\" → actor_role (Papal office, identifying whose familiar Johannem de Colka is.)\n- [subentry.1] \"procur.\" → actor_role (Procurator for the resigning Johannis Ysenbudell.)\n- [subentry.1] \"eius\" → person (Refers to Johannis Ysenbudell, whom the procurator represents.)\n- [subentry.1] \"hodie fact.\" → event (The resignation is described as made today; this is the same resignation mentioned earlier in this notice.)\n- [subentry.1] \"d. precept.\" → actor_role (Reference to Henry's preceptorship, retained as an impediment addressed in the petition.)\n- [subentry.1] \"precept.\" → actor_role (Superior preceptorship at Alceya.)\n- [subentry.1] \"Alceya\" → place (Variant spelling of Alcea in the first notice.)\n- [subentry.1] \"d. ord.\" → institution (Reference to the order of St Augustine.)\n- [subentry.1] \"Magunt. dioc.\" → diocese (Diocese of Mainz.)\n- [subentry.1] \"depend.\" → state (Henry's preceptorship depends on the preceptorship at Alceya.)\n- [subentry.1] \"L 551 54r-55v\" → curial_unit_of_transmission\n- [subentry.1] \"restit.\" → event (Restitution of the bull concerning the parish benefice, in the third notice.)\n- [subentry.1] \"d. par. eccl.\" → actor_role (Reference to the parish benefice at Unna in the preceding notice.)\n- [subentry.1] \"A 12 185r.\" → curial_unit_of_transmission",
+              "text": "Annotations of document 01a15888-9270-761e-a915-0139aa572eed@769d316688f2a60c41b73ea17997b13bb1b76f05 with label list 01a15806-d722-75c5-a78e-28c64e2dc86f@41117cba3829353bcb8f82b0d42a7ddc7eaacc67:\n- [head] \"Henricus de Flya\" → person\n- [head] \"precept.\" → actor_role (Preceptor of the house of St Anthony.)\n- [head] \"domus s. Antonii\" → institution (House of St Anthony.)\n- [head] \"opten Houwe\" → place (Local name attached to the house.)\n- [head] \"upten Howe\" → place (Parenthetical variant of opten Houwe.)\n- [head] \"Cliven.\" → place (Cleves, outside whose walls the house is situated.)\n- [head] \"Clivis\" → place (Cleves, in the parenthetical proximity statement.)\n- [head] \"o. s. Aug.\" → institution (Order of St Augustine.)\n- [head] \"Colon. dioc.\" → diocese\n- [head] \"Johannis\" → person (John, identified here as duke of Cleves and count of the Mark.)\n- [head] \"ducis\" → actor_role (Ducal office held by John.)\n- [head] \"Cliven.\" → place (Territorial designation of John's ducal office.)\n- [head] \"com.\" → actor_role (Comital office held by John.)\n- [head] \"Marcka\" → place (Territorial designation of John's comital office.)\n- [head] \"cap.\" → actor_role (Henry is John's chaplain.)\n- [head] \"<et fam.>\" → actor_role (Henry is also John's familiar; the edition supplies this phrase in angle brackets.)\n- [subentry.1] \"supplic.\" → event (Petition made by the duke in the first notice.)\n- [subentry.1] \"d. duce\" → person (Reference to John, the duke named in the head.)\n- [subentry.1] \"disp.\" → event (Dispensation sought in the first notice; its grant is not asserted.)\n- [subentry.1] \"precept. c. c.\" → actor_role (The preceptorship with cure of souls of the house.)\n- [subentry.1] \"d. domus\" → institution (Reference to the house named in the head.)\n- [subentry.1] \"precept.\" → actor_role (Superior preceptorship at Alcea.)\n- [subentry.1] \"Alcea\" → place\n- [subentry.1] \"Magunt. dioc.\" → diocese (Diocese of Mainz.)\n- [subentry.1] \"depend.\" → state (The house depends on the preceptorship at Alcea.)\n- [subentry.1] \"quodcumque benef. c. vel s. c.\" → actor_role (Any benefice with or without cure of souls, as the prospective additional benefice.)\n- [subentry.1] \"recip. val.\" → state (Requested legal capacity to receive an additional benefice alongside the preceptorship; no actual reception is asserted.)\n- [subentry.1] \"d. domus\" → institution (The house whose constitution is mentioned.)\n- [subentry.1] \"S 522 49rs.\" → curial_unit_of_transmission\n- [subentry.1] \"supplic.\" → event (Petition made by the duke in the second notice.)\n- [subentry.1] \"d. duce\" → person (Reference to John, the duke named in the head.)\n- [subentry.1] \"prov.\" → event (Provision sought for the parish benefice at Unna; its completion is not asserted.)\n- [subentry.1] \"par. eccl.\" → actor_role (Parish church at Unna as the benefice sought by provision.)\n- [subentry.1] \"Unna\" → place (Location of the parish church.)\n- [subentry.1] \"Colon. dioc.\" → diocese\n- [subentry.1] \"vac.\" → state (Vacancy of the parish benefice.)\n- [subentry.1] \"o.\" → event (Death of Heymann de Unna, cited as a cause of vacancy.)\n- [subentry.1] \"cur.\" → institution (The curia, named as the setting of Heymann's death.)\n- [subentry.1] \"Heymanni de Unna\" → person\n- [subentry.1] \"abbrev.\" → actor_role (Apostolic abbreviator.)\n- [subentry.1] \"resign.\" → event (Subsequent resignation by Johannis Ysenbudell, carried out through his procurator Johannem de Colka.)\n- [subentry.1] \"Johannis Ysenbudell al. van den Startt\" → person (One person, including his alternative name.)\n- [subentry.1] \"Johannem de Colka\" → person\n- [subentry.1] \"can.\" → actor_role (Canon of the monastery of St Anthony.)\n- [subentry.1] \"mon. Sancti Antonii\" → institution\n- [subentry.1] \"o. s. Aug.\" → institution (Order of St Augustine.)\n- [subentry.1] \"Viennen. dioc.\" → diocese\n- [subentry.1] \"fam.\" → actor_role (Papal familiar.)\n- [subentry.1] \"pape\" → actor_role (Papal office, identifying whose familiar Johannem de Colka is.)\n- [subentry.1] \"procur.\" → actor_role (Procurator for the resigning Johannis Ysenbudell.)\n- [subentry.1] \"eius\" → person (Refers to Johannis Ysenbudell, whom the procurator represents.)\n- [subentry.1] \"hodie fact.\" → event (The resignation is described as made today; this is the same resignation mentioned earlier in this notice.)\n- [subentry.1] \"d. precept.\" → actor_role (Reference to Henry's preceptorship, retained as an impediment addressed in the petition.)\n- [subentry.1] \"precept.\" → actor_role (Superior preceptorship at Alceya.)\n- [subentry.1] \"Alceya\" → place (Variant spelling of Alcea in the first notice.)\n- [subentry.1] \"d. ord.\" → institution (Reference to the order of St Augustine.)\n- [subentry.1] \"Magunt. dioc.\" → diocese (Diocese of Mainz.)\n- [subentry.1] \"depend.\" → state (Henry's preceptorship depends on the preceptorship at Alceya.)\n- [subentry.1] \"L 551 54r-55v\" → curial_unit_of_transmission\n- [subentry.1] \"restit.\" → event (Restitution of the bull concerning the parish benefice, in the third notice.)\n- [subentry.1] \"d. par. eccl.\" → actor_role (Reference to the parish benefice at Unna in the preceding notice.)\n- [subentry.1] \"A 12 185r.\" → curial_unit_of_transmission",
               "value": {
                 "annotations": [
                   {
@@ -2822,7 +2822,7 @@
                   }
                 ],
                 "document": "01a15888-9270-761e-a915-0139aa572eed@769d316688f2a60c41b73ea17997b13bb1b76f05",
-                "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010",
+                "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@41117cba3829353bcb8f82b0d42a7ddc7eaacc67",
                 "output_kind": "annotations"
               }
             }
@@ -2830,7 +2830,7 @@
           "instructions": "Check the extraction against the entry, segment by segment. Every fact the labels can express must be marked, and every span must say exactly what the text says. Correct, add or remove, then confirm. The confirmed result is recorded as proposed knowledge data; a curator of the label list accepts it there. Note in your comment any fact the released model cannot express.",
           "kind": "human_step_requested",
           "response": {"comment": "optional", "input": "annotations", "kind": "review_output"},
-          "step": "01a15806-d722-75c5-a78e-28b8376ba706@642b01690c8312aea338fdac108b4de789adb83c",
+          "step": "01a15806-d722-75c5-a78e-28b8376ba706@33002939a3993d362db5b541a86afccbd2413848",
           "step_key": "review_extraction"
         }
       },
@@ -3343,7 +3343,7 @@
               }
             ],
             "document": "01a15888-9270-761e-a915-0139aa572eed@769d316688f2a60c41b73ea17997b13bb1b76f05",
-            "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010",
+            "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@41117cba3829353bcb8f82b0d42a7ddc7eaacc67",
             "output_kind": "annotations"
           }
         }

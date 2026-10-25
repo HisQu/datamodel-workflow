@@ -18,6 +18,7 @@ from dmw.content.public.process import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
+from dmw.kernel.json_forms import jcs_text
 from dmw.kernel.refs import SegmentPath, SegmentRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import InstanceDataSet, StepOutputPayload, TurnFinishedPayload
@@ -121,7 +122,7 @@ class BatchTools:
             settings.batch_size,
         )
         plan = plan_batches(vitae, budget)
-        plain = json.loads(plan.canonical_json())
+        plain = json.loads(jcs_text(plan.plain_value()))  # a copy to add the head roles to
         for unit in plain["units"]:
             for vita in unit["vitae"]:
                 vita["head_role"] = "context"

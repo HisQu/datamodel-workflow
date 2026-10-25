@@ -5,9 +5,7 @@
   "inputs": {
     "glossary": {
       "selector": {
-        "item": {
-          "item": "01a15428-d278-795b-8020-c1140e7302ca"
-        },
+        "item": {"item": "01a15428-d278-795b-8020-c1140e7302ca"},
         "kind": "item",
         "version": 1
       },
@@ -17,9 +15,7 @@
       "selector": {
         "kind": "subject_text",
         "render": "plain",
-        "scope": {
-          "segment_type": "paragraph"
-        },
+        "scope": {"segment_type": "paragraph"},
         "version": 1
       },
       "source": "selector"
@@ -28,9 +24,7 @@
       "selector": {
         "kind": "subject_text",
         "render": "plain",
-        "scope": {
-          "segment_type": "row"
-        },
+        "scope": {"segment_type": "row"},
         "version": 1
       },
       "source": "selector"
@@ -40,10 +34,7 @@
   "kind": "tool",
   "limits": null,
   "name": "Find candidate passages",
-  "parameters": {
-    "maximum_units": 80,
-    "minimum_hits": 1
-  },
+  "parameters": {"maximum_units": 80, "minimum_hits": 1},
   "propose": null,
   "requirements": [],
   "tool": "01a15428-d253-7f47-a964-2d8a578402a8@e22fb0a32f1581c5851a2bd2cd10fd9904108f47"

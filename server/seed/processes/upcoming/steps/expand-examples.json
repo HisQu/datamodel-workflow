@@ -5,9 +5,7 @@
   "inputs": {
     "table": {
       "selector": {
-        "item": {
-          "item": "01a153ae-35c1-736a-b530-cd848cb298b5"
-        },
+        "item": {"item": "01a153ae-35c1-736a-b530-cd848cb298b5"},
         "kind": "item",
         "version": 1
       },
@@ -19,9 +17,7 @@
         "scope": {
           "items": {
             "filter": {
-              "tags": [
-                "modelling"
-              ]
+              "tags": ["modelling"]
             },
             "kind": "few_shot_example"
           }

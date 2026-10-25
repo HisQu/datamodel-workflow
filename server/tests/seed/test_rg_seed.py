@@ -13,11 +13,13 @@ own items, history or recorded revisions, so they import on a fresh server.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
+import pytest
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_rules import (
@@ -34,6 +36,7 @@ from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_SCHEMA,
     UpstreamModules,
 )
+from dmw.kernel.errors import DmwError
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import read_process_seed
 from dmw.seeding.saved_runs import SavedRun
@@ -228,6 +231,22 @@ def test_the_saved_runs_are_whole_recordings_with_their_change_sets() -> None:
         replayed = {change_set.recorded_change_set_id for change_set in run.change_sets}
         assert set(recording.change_set_ids) <= replayed
         assert {document.key for document in recording.documents} == set(run.corpus_keys)
+
+
+def test_a_saved_run_with_a_digest_in_the_old_form_is_refused() -> None:
+    """Q-133: recorded JSON digests are `sha256-jcs:`. One written before the migration
+    (`sha256:`, even over the same bytes) is refused as an invalid entry, never compared."""
+    seed = read_process_seed(SEED_DIRECTORY)
+    run = next(run for run in seed.saved_runs if isinstance(run, SavedRun))
+    thread = json.loads(compact_json_text(run.thread))
+    entry = next(e for e in thread["entries"] if e["payload"]["kind"] == "tool_turn_requested")
+    current = entry["payload"]["run"]["run_digest"]
+    assert current.startswith("sha256-jcs:")
+    entry["payload"]["run"]["run_digest"] = current.replace("sha256-jcs:", "sha256:")
+
+    with pytest.raises(DmwError) as refused:
+        entries_as_recorded(RecordedThread.model_validate(thread))
+    assert refused.value.details["rule"] == "valid entry"
 
 
 def test_no_saved_run_merges_a_change_set_the_history_lacks() -> None:

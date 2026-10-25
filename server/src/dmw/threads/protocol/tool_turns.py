@@ -36,7 +36,7 @@ from pydantic import (
 )
 
 from dmw.content.public.process import ValueKind
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
+from dmw.kernel.json_forms.rfc8785 import JcsDigest, jcs_digest
 from dmw.threads.protocol.turns import (
     ProviderContact,
     StepKey,
@@ -145,8 +145,8 @@ class ToolValue(ProtocolModel):
 
     kind: ValueKind
     value: JsonValue
-    digest: Sha256Digest
-    """`sha256:` of the RFC 8785 (JCS) form of `value`."""
+    digest: JcsDigest
+    """`sha256-jcs:` of `value` (its RFC 8785 form)."""
 
 
 class ToolOutputUploadDeclaration(ProtocolModel):
@@ -199,7 +199,7 @@ class ToolRunRequest(ProtocolModel):
     outputs: dict[ToolValueName, ToolOutputDeclaration]
     """The declared outputs; the result must hold exactly these."""
     limits: ToolRunLimits
-    run_digest: Sha256Digest
+    run_digest: JcsDigest
     """The server's part of the memo key (P-6), `tool_run_digest`: equal digests and
     equal runtime identities give equal recorded outputs. The connector adds its runtime
     identity to its memo key."""
@@ -265,8 +265,8 @@ class ToolTurnStart(ProtocolModel):
     permission_profile: LocalName
     """Its `item_tools` setting decides whether reviewed item tools run at all (P-5)."""
     tool: ToolRunRequest
-    input_digest: Sha256Digest
-    """`sha256:` of the RFC 8785 (JCS) form of `tool`; the connector checks it before use."""
+    input_digest: JcsDigest
+    """`sha256-jcs:` of `tool` (its RFC 8785 form); the connector checks it before use."""
     output_upload: ToolOutputUpload | None = None
     source_read: ToolOutputUpload | None = Field(
         default=None, exclude_if=lambda value: value is None
@@ -309,7 +309,7 @@ class ToolInputFileReport(ProtocolModel):
 
 class ToolRunReport(ProtocolModel):
     runtime: ToolRuntimeIdentity
-    run_digest: Sha256Digest
+    run_digest: JcsDigest
     """Echoes the request's, so the server checks the memo key it recorded."""
     memoized: bool
     """The outputs came from the connector's memo; nothing ran."""

@@ -25,18 +25,6 @@ pattern = "connector/schema/gta/**"
 reason = "GTA writes its contract itself (`gta schema export`); a layout change belongs upstream in GTA."
 
 [[excluded]]
-pattern = "server/seed/**/items/**"
-reason = "Item files: each file's Git blob ID is the item version other items pin (D-4), so the bytes are frozen until the versioned migration."
-
-[[excluded]]
-pattern = "server/seed/annual-reports/prepared/**"
-reason = "Item files, loaded as written like items/ (D-4 blob IDs), frozen until the versioned migration."
-
-[[excluded]]
-pattern = "server/seed/processes/upcoming/**"
-reason = "Item files, loaded as written like items/ (D-4 blob IDs), frozen until the versioned migration."
-
-[[excluded]]
 pattern = "tools/rg/tests/fixtures/**"
 reason = "v1's RG export as it is: the converter hashes the source bytes and the tests expect those digests."
 

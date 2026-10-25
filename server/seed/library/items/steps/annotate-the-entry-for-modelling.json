@@ -3,9 +3,7 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 24000,
-      "reduce_in_order": [
-        "labels"
-      ]
+      "reduce_in_order": ["labels"]
     },
     "version": 1
   },
@@ -13,9 +11,7 @@
   "format": "dmw-step/2",
   "inputs": {
     "expanded": {
-      "accepts": [
-        "text_units"
-      ],
+      "accepts": ["text_units"],
       "required": false
     }
   },
@@ -32,9 +28,7 @@
   "placeholders": {
     "corpus": {
       "selector": {
-        "item": {
-          "role": "corpus_description"
-        },
+        "item": {"role": "corpus_description"},
         "kind": "item",
         "version": 1
       },
@@ -49,15 +43,10 @@
       },
       "source": "selector"
     },
-    "expanded": {
-      "input": "expanded",
-      "source": "input"
-    },
+    "expanded": {"input": "expanded", "source": "input"},
     "guideline": {
       "selector": {
-        "item": {
-          "role": "annotation_guideline"
-        },
+        "item": {"role": "annotation_guideline"},
         "kind": "item",
         "version": 1
       },
@@ -68,9 +57,7 @@
         "include_examples": "matching_subject",
         "include_guidelines": false,
         "kind": "label_list",
-        "label_list": {
-          "role": "label_list"
-        },
+        "label_list": {"role": "label_list"},
         "version": 1
       },
       "source": "selector"
@@ -78,29 +65,14 @@
   },
   "prompt": "01a15806-d722-75c5-a78e-28a90c7b1536@4bb54cbfc13e9102a28f2012b5e4ccaa0ec1f927",
   "requirements": [
-    {
-      "capability": "text",
-      "equals": true
-    },
-    {
-      "capability": "tools",
-      "equals": true
-    },
-    {
-      "at_least": 32000,
-      "capability": "context_tokens"
-    }
+    {"capability": "text", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 32000, "capability": "context_tokens"}
   ],
-  "session": {
-    "mode": "isolated"
-  },
+  "session": {"mode": "isolated"},
   "skills": [],
   "tools": {
-    "dmw": [
-      "read_source_text",
-      "search_ontology_terms",
-      "submit_annotations"
-    ],
+    "dmw": ["read_source_text", "search_ontology_terms", "submit_annotations"],
     "item_tools": [],
     "skill_servers": []
   }

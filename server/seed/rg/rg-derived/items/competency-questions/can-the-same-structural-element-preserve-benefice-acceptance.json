@@ -6,10 +6,5 @@
   "item_id": "01a1592a-fc1a-760f-ae03-84aeded54c2f",
   "question": "Can the same structural element preserve benefice acceptance and expectative entitlement in separate source-supported claims?",
   "sparql": null,
-  "tags": [
-    "benefice",
-    "expectancy",
-    "modelling",
-    "query-pending"
-  ]
+  "tags": ["benefice", "expectancy", "modelling", "query-pending"]
 }

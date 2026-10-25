@@ -2,116 +2,64 @@
   "content": {
     "terms": [
       {
-        "de": [
-          "Geschäfts- oder Firmenwert",
-          "Firmenwert"
-        ],
-        "en": [
-          "goodwill"
-        ],
+        "de": ["Geschäfts- oder Firmenwert", "Firmenwert"],
+        "en": ["goodwill"],
         "key": "goodwill",
         "label": "goodwill",
         "note": "IFRS 3.32"
       },
       {
-        "de": [
-          "aktivierte Entwicklungskosten",
-          "Entwicklungskosten",
-          "Aktivierungsquote"
-        ],
-        "en": [
-          "capitalised development costs",
-          "development costs"
-        ],
+        "de": ["aktivierte Entwicklungskosten", "Entwicklungskosten", "Aktivierungsquote"],
+        "en": ["capitalised development costs", "development costs"],
         "key": "development_costs",
         "label": "development_costs",
         "note": "IAS 38.57"
       },
       {
-        "de": [
-          "Patente",
-          "Lizenzen",
-          "Schutzrechte",
-          "Produktrechte"
-        ],
-        "en": [
-          "patents",
-          "licences"
-        ],
+        "de": ["Patente", "Lizenzen", "Schutzrechte", "Produktrechte"],
+        "en": ["patents", "licences"],
         "key": "patents_licences",
         "label": "patents_licences",
         "note": "IAS 38.119"
       },
       {
-        "de": [
-          "Software"
-        ],
-        "en": [
-          "software"
-        ],
+        "de": ["Software"],
+        "en": ["software"],
         "key": "software",
         "label": "software_technology",
         "note": "IAS 38.119"
       },
       {
-        "de": [
-          "Marken",
-          "Markenrechte"
-        ],
-        "en": [
-          "brands",
-          "trademarks"
-        ],
+        "de": ["Marken", "Markenrechte"],
+        "en": ["brands", "trademarks"],
         "key": "brands",
         "label": "brands",
         "note": "IAS 38.119, IAS 38.63"
       },
       {
-        "de": [
-          "Kundenbeziehungen",
-          "Kundenstamm"
-        ],
-        "en": [
-          "customer relationships"
-        ],
+        "de": ["Kundenbeziehungen", "Kundenstamm"],
+        "en": ["customer relationships"],
         "key": "customer_relationships",
         "label": "customer_relationships",
         "note": "IFRS 3.B31"
       },
       {
-        "de": [
-          "Forschung und Entwicklung",
-          "Forschungs- und Entwicklungsaufwand"
-        ],
-        "en": [
-          "research and development"
-        ],
+        "de": ["Forschung und Entwicklung", "Forschungs- und Entwicklungsaufwand"],
+        "en": ["research and development"],
         "key": "research_development",
         "label": "research_development",
         "note": "IAS 38.126"
       },
       {
-        "de": [
-          "Mitarbeitende",
-          "Beschäftigte",
-          "Weiterbildung"
-        ],
-        "en": [
-          "employees",
-          "training"
-        ],
+        "de": ["Mitarbeitende", "Beschäftigte", "Weiterbildung"],
+        "en": ["employees", "training"],
         "key": "workforce",
         "label": "human_capital",
         "note": "ESRS S1"
       },
       {
-        "de": [
-          "Wertminderung",
-          "Werthaltigkeitstest"
-        ],
-        "en": [
-          "impairment"
-        ],
+        "de": ["Wertminderung", "Werthaltigkeitstest"],
+        "en": ["impairment"],
         "key": "impairment_test",
         "label": "impairment_test",
         "note": "IAS 36.134"

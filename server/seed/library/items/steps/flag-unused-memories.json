@@ -7,9 +7,7 @@
   "kind": "tool",
   "limits": null,
   "name": "Flag unused memories",
-  "parameters": {
-    "stale_after_days": 90
-  },
+  "parameters": {"stale_after_days": 90},
   "propose": null,
   "requirements": [],
   "tool": "builtin:flag_unused_memories@1"

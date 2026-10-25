@@ -18,7 +18,7 @@ from dmw.data.knowledge.domain.values import (
     ShortText,
 )
 from dmw.kernel.ids import ChangeSetId, TypedIdentifier
-from dmw.kernel.json_forms import jcs_digest
+from dmw.kernel.json_forms import JcsDigest, jcs_digest
 from dmw.kernel.rdf import Quad
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
@@ -129,8 +129,8 @@ class CompanionProposal(KnowledgeModel):
     )
     proposal_id: CompanionProposalIdText
     app_id: ShortText
-    payload_digest: Digest
-    updates_digest: Digest
+    payload_digest: JcsDigest
+    updates_digest: JcsDigest
     parent_proposal_id: CompanionProposalIdText | None = None
     expected_candidate_head: str | None = None
     project_id: ProjectIdText

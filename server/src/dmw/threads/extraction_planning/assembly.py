@@ -18,8 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.kernel.digests import sha256_digest
-from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
+from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
 
 if TYPE_CHECKING:
@@ -76,8 +75,8 @@ def assemble_vita(
         membership.append(tuple(sorted({part.output for part, _ in sources})))
     have = {part.unit for part in parts}
     missing = tuple(unit for unit in required_units if unit not in have)
-    # Stored with the assembled vita: frozen until a versioned migration (Q-133).
-    body = legacy_sorted_compact_ascii_json_bytes(
+    # Stored with the assembled vita (`sha256-jcs:`, Q-133).
+    digest = jcs_digest(
         [
             [list(s.triples), [[e.segment, e.start, e.end] for e in s.evidence], list(m)]
             for s, m in zip(statements, membership, strict=True)
@@ -90,5 +89,5 @@ def assemble_vita(
         complete=not missing,
         missing_units=missing,
         parts=tuple(part.output for part in parts),
-        digest=sha256_digest(body),
+        digest=digest,
     )

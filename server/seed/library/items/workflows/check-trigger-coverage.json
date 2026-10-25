@@ -2,14 +2,8 @@
   "derived_from": null,
   "description": "Search the bound corpus for every trigger phrase of the ontology's terms and list those it never finds, for a person to fix the trigger, the abbreviation table, or nothing.",
   "exports": {
-    "misses": {
-      "from_step": "coverage",
-      "part": "misses"
-    },
-    "report": {
-      "from_step": "coverage",
-      "part": "report"
-    }
+    "misses": {"from_step": "coverage", "part": "misses"},
+    "report": {"from_step": "coverage", "part": "report"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a15bda-5b8a-72f2-92e0-c51d3b1382e0",
@@ -20,10 +14,8 @@
       "key": "coverage",
       "role": "main",
       "start": "automatic",
-      "step": "01a15bda-2a58-75b8-a5bf-65c4904d276b@66e7b416ebcd51f2909804665c37e27363c0c480"
+      "step": "01a15bda-2a58-75b8-a5bf-65c4904d276b@a342adf6002c6c24944c9b125d1258248aaa0efd"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

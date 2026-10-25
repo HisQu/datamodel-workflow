@@ -13,10 +13,9 @@ from dmw.data.knowledge.companion_admissions.models import (
     CompanionProposal,
     payload_digest,
 )
-from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
-from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_json_bytes
+from dmw.kernel.json_forms import jcs_digest
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
@@ -86,9 +85,7 @@ async def test_literal_correction_has_explicit_quads_recorded_entities_and_evide
     assert corrected.statements[1].note == "name evidence"
     assert proposal.base_results[0].digest == version.release.members[0].assertion_digest
     assert proposal.human_binding.user_id == str(EDITOR)
-    # RFC 8785 gives the bytes stored payload digests were computed over (Q-133).
-    stored_form = legacy_sorted_compact_json_bytes(edit.model_dump(mode="json", by_alias=True))
-    assert proposal.payload_digest == sha256_digest(stored_form)
+    assert proposal.payload_digest == jcs_digest(edit.model_dump(mode="json", by_alias=True))
     assert proposal.delegation_ref == edit.capture_id
     assert CompanionProposal.model_validate_json(proposal.model_dump_json()) == proposal
     assert await knowledge.connected_apps.admission("fictional-rs", edit.capture_id) == result

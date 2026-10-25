@@ -3,9 +3,7 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 60000,
-      "reduce_in_order": [
-        "questions"
-      ]
+      "reduce_in_order": ["questions"]
     },
     "version": 1
   },
@@ -13,34 +11,21 @@
   "format": "dmw-step/2",
   "inputs": {
     "decision": {
-      "accepts": [
-        "text"
-      ],
+      "accepts": ["text"],
       "required": true
     }
   },
   "item_id": "01a15428-d264-7eb8-a97f-70edb5589489",
   "kind": "agent",
-  "limits": {
-    "maximum_tool_rounds": 30,
-    "maximum_tool_runs": 0,
-    "timeout_seconds": 1800
-  },
+  "limits": {"maximum_tool_rounds": 30, "maximum_tool_runs": 0, "timeout_seconds": 1800},
   "name": "Propose the links",
   "output": {
-    "allowed_item_kinds": [
-      "competency_question",
-      "few_shot_example",
-      "shapes"
-    ],
+    "allowed_item_kinds": ["competency_question", "few_shot_example", "shapes"],
     "kind": "change_set",
     "required": true
   },
   "placeholders": {
-    "decision": {
-      "input": "decision",
-      "source": "input"
-    },
+    "decision": {"input": "decision", "source": "input"},
     "questions": {
       "selector": {
         "include_sparql": false,
@@ -53,26 +38,12 @@
   },
   "prompt": "01a15428-d25c-76e3-9e42-515c0ef7e8d6@93054701060fe990607bb12c4720d8af8774bdad",
   "requirements": [
-    {
-      "capability": "text",
-      "equals": true
-    },
-    {
-      "capability": "reasoning",
-      "equals": true
-    },
-    {
-      "capability": "tools",
-      "equals": true
-    },
-    {
-      "at_least": 128000,
-      "capability": "context_tokens"
-    }
+    {"capability": "text", "equals": true},
+    {"capability": "reasoning", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 128000, "capability": "context_tokens"}
   ],
-  "session": {
-    "mode": "thread"
-  },
+  "session": {"mode": "thread"},
   "skills": [
     {
       "skill": "01a155ea-3958-73db-be78-fc748aeca935@ef228160b2c110debfca765f01eb5a3a70c33073",

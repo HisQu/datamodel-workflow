@@ -3,9 +3,7 @@
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
-      "accepts": [
-        "annotations"
-      ],
+      "accepts": ["annotations"],
       "required": true
     }
   },
@@ -13,9 +11,5 @@
   "item_id": "01a15806-d722-75c5-a78e-28b8376ba706",
   "kind": "human",
   "name": "Review the extraction",
-  "response": {
-    "comment": "optional",
-    "input": "annotations",
-    "kind": "review_output"
-  }
+  "response": {"comment": "optional", "input": "annotations", "kind": "review_output"}
 }

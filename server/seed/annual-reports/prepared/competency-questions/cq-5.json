@@ -1,15 +1,10 @@
 {
   "example_answer": "Fabelwerk AG, 2025: capitalised development costs, 1.9 billion euros in the management report and 1,873 million euros in the notes; they agree after rounding.",
-  "expected_result": {
-    "kind": "at_least_one_solution"
-  },
+  "expected_result": {"kind": "at_least_one_solution"},
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a15428-d272-74da-a45d-eac107d370ea",
   "question": "Which figures appear both in the management report and in the notes, and do they agree?",
   "sparql": "PREFIX ia: <http://example.invalid/intangibles#>\nSELECT ?managementFigure ?notesFigure ?a1 ?s1 ?a2 ?s2 WHERE {\n  ?managementFigure ia:sameFigureAs ?notesFigure ;\n                    ia:inPart ia:ManagementReport ; ia:amount ?a1 .\n  ?notesFigure ia:inPart ia:Notes ; ia:amount ?a2 .\n  OPTIONAL { ?managementFigure ia:scale ?s1 }\n  OPTIONAL { ?notesFigure ia:scale ?s2 }\n}\n",
-  "tags": [
-    "cross-part",
-    "figures"
-  ]
+  "tags": ["cross-part", "figures"]
 }

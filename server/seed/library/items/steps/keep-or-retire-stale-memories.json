@@ -3,9 +3,7 @@
   "format": "dmw-step/2",
   "inputs": {
     "flagged": {
-      "accepts": [
-        "text"
-      ],
+      "accepts": ["text"],
       "required": true
     }
   },
@@ -16,10 +14,7 @@
   "response": {
     "kind": "choice",
     "options": [
-      {
-        "key": "done",
-        "label": "Done"
-      }
+      {"key": "done", "label": "Done"}
     ]
   }
 }

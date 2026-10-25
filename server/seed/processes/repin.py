@@ -16,9 +16,10 @@ right version only if both files are canonical. This script therefore
 and repeats until nothing changes, because a new prompt version changes the step that
 pins it, which changes the Workflow that pins the step.
 
-Files under `upcoming/` (wave 2) are pinned the same way. They are made canonical only
-once the server can read them: their Python tools and corpus-scope selectors come with
-later work packages, so until then their bytes stay as written.
+Files under `upcoming/` (wave 2) are pinned the same way. The server cannot parse them
+yet (their Python tools and corpus-scope selectors come with later work packages), so this
+script leaves their bytes alone; `just check-json-layout` keeps their JSON in the readable
+layout, which is the form the server writes (D-4).
 """
 
 from __future__ import annotations

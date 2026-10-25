@@ -393,7 +393,7 @@ export type Collection = "project_content" | "corpus";
 export type Head = string;
 export type OutputKind3 = "change_set";
 /**
- * `sha256:` of the RFC 8785 form of `value`.
+ * `sha256-jcs:` of `value` (its RFC 8785 form).
  */
 export type Digest = string;
 export type OutputKind4 = "value";
@@ -579,7 +579,7 @@ export type Kind16 = "tool_runtime";
 export type ToolRuntimeKind = "node" | "python";
 export type Kind17 = "built_in";
 /**
- * `sha256:` of the RFC 8785 (JCS) form of `value`.
+ * `sha256-jcs:` of `value` (its RFC 8785 form).
  */
 export type Digest1 = string;
 /**

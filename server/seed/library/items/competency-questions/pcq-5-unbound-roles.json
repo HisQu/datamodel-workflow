@@ -3,10 +3,7 @@
   "expected_result": {
     "kind": "solutions",
     "rows": [],
-    "variables": [
-      "workflow",
-      "role"
-    ]
+    "variables": ["workflow", "role"]
   },
   "format": "dmw-competency-question/1",
   "graph": "process",
@@ -14,8 +11,5 @@
   "item_id": "01a158ff-b22d-7758-b3a3-0caf8b575066",
   "question": "PCQ-5: Which roles do the project's own Workflows, and the library Workflows its bindings name, need that its bindings do not fill?",
   "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nSELECT DISTINCT ?workflow ?role WHERE {\n  ?project a dmwp:Project .\n  ?workflow a dmwp:Workflow ;\n    dmwp:versionOf ?item .\n  {\n    ?item dmwp:inModule ?project .\n  } UNION {\n    ?named a dmwp:Bindings ;\n      dmwp:versionOf/dmwp:inModule ?project ;\n      dmwp:runsWorkflow ?item .\n  }\n  ?workflow (^p-plan:isStepOfPlan/dmwp:runs)+ ?step .\n  ?step (dmwp:binds|dmwp:usesSkill/dmwp:binds)/dmwp:bindsRole ?role .\n  FILTER NOT EXISTS {\n    ?bindings a dmwp:Bindings ;\n      dmwp:versionOf/dmwp:inModule ?project ;\n      dmwp:binds/dmwp:bindsRole ?role .\n  }\n}\n",
-  "tags": [
-    "process",
-    "reuse"
-  ]
+  "tags": ["process", "reuse"]
 }

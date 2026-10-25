@@ -1,4 +1,5 @@
-"""Golden bytes from HEAD before M3-3; all facts are fictional."""
+"""Golden bytes from HEAD before M3-3, renewed once by the Q-133 digest migration (the
+fact's `input_digest` became `sha256-jcs:`); all facts are fictional."""
 
 from __future__ import annotations
 
@@ -20,8 +21,7 @@ from dmw.data import (
 )
 from dmw.data.knowledge.graphs.packages import extraction_graphs, package_quads
 from dmw.data.knowledge.persistence.extractions_mongo import _document
-from dmw.kernel.json_forms import compact_json_text
-from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
+from dmw.kernel.json_forms import compact_json_text, jcs_text
 from dmw.kernel.rdf import canonical_n_quads
 
 
@@ -67,15 +67,15 @@ def test_revision_zero_bytes_match_head_before_m3_3() -> None:
     assert str(facts.key) == str(facts.source)
     assert (
         hashlib.sha256(facts.model_dump_json().encode()).hexdigest()
-        == "1931f9bc38acec4930ab0b0e6bbd04c9751872b53a8f6a0061dac2a9b305fa3e"
+        == "7a95ae5852359c0f1b372814830bca1a795ec6b5a51b00194e6861b6a88dcbfd"
     )
     assert (
         hashlib.sha256(canonical_n_quads([*graphs.assertion, *graphs.provenance])).hexdigest()
-        == "69a13af966b23204fdffcd70efa2e5bf6dbd80c595d893882d0af1a3f8aabba1"
+        == "cda9a8dd51e4755cb1583b2f194554532c999d4fa61398cff5b0a5ee5f4e033e"
     )
     assert (
         hashlib.sha256(canonical_n_quads(package_quads(release, [facts]))).hexdigest()
-        == "5599ef5cab564ac019bcafa55b8a4d3c202467fc78200f55dab61a39665f5c28"
+        == "199b3fe2f3a0f39586072a78eb384f37222036e6b430c96249e36b997a2c4136"
     )
     record = ExtractionRecord(
         facts=facts,
@@ -84,11 +84,10 @@ def test_revision_zero_bytes_match_head_before_m3_3() -> None:
         recorded_at=facts.recorded_at,
         decisions=(decision,),
     )
-    # The golden digest's form: values JSON has no form for as text, then the frozen
-    # sorted compact form (Q-133).
+    # The golden digest's form: values JSON has no form for as text, then RFC 8785 (Q-133).
     plain = json.loads(compact_json_text(_document(record).to_document(), default=str))
-    stored = legacy_sorted_compact_ascii_json_bytes(plain)
+    stored = jcs_text(plain).encode()
     assert (
         hashlib.sha256(stored).hexdigest()
-        == "684bad1747845112fb1186190e4e4ae937b341f966392388fde436fae18ca4d3"
+        == "4e3e52ba9615adb2f13d879a1df3c9ab19073cd0c418cf94a9a03740fdb902f5"
     )

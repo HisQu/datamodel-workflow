@@ -3,9 +3,7 @@
   "format": "dmw-step/2",
   "inputs": {
     "change_set": {
-      "accepts": [
-        "change_set"
-      ],
+      "accepts": ["change_set"],
       "required": true
     }
   },
@@ -16,14 +14,8 @@
   "response": {
     "kind": "choice",
     "options": [
-      {
-        "key": "keep",
-        "label": "Keep them for review"
-      },
-      {
-        "key": "revise",
-        "label": "Revise them first"
-      }
+      {"key": "keep", "label": "Keep them for review"},
+      {"key": "revise", "label": "Revise them first"}
     ]
   }
 }

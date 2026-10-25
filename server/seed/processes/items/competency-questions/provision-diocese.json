@@ -1,14 +1,10 @@
 {
   "example_answer": "Ortwin Fabelmann asked for the parish church of St Peter in Sonstwo, in the diocese of Nirgendwo.",
-  "expected_result": {
-    "kind": "at_least_one_solution"
-  },
+  "expected_result": {"kind": "at_least_one_solution"},
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a153ae-35c1-736a-b530-cda174a96d60",
   "question": "Who asked for the provision of a benefice, and in which diocese is the benefice?",
   "sparql": "PREFIX pet: <http://example.invalid/petitions#>\nSELECT ?petitioner ?diocese WHERE {\n  ?petition a pet:Petition ;\n    pet:petitioner ?petitioner ;\n    pet:requests ?grant .\n  ?grant a pet:Provision ;\n    pet:concernsBenefice ?benefice .\n  ?benefice pet:inDiocese ?diocese .\n}\n",
-  "tags": [
-    "provisions"
-  ]
+  "tags": ["provisions"]
 }

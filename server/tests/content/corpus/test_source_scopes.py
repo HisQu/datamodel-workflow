@@ -113,7 +113,7 @@ async def test_the_digest_is_stable_and_the_size_is_bounded(content_module: Cont
     first = await content_module.source_scopes.resolve(version, scope, maximum_units=10)
     again = await content_module.source_scopes.resolve(version, scope, maximum_units=10)
     assert first.digest == again.digest
-    assert first.digest.startswith("sha256:")
+    assert first.digest.startswith("sha256-jcs:")
     with pytest.raises(DmwError) as too_many:
         await content_module.source_scopes.resolve(version, scope, maximum_units=2)
     assert too_many.value.code is ErrorCode.CONTENT_LIMIT_EXCEEDED

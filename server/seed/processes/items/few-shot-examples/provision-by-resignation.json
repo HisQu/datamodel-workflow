@@ -6,8 +6,5 @@
   "notes": "A perpetual vicarage is a benefice attached to the parish church. The diocese is stated in the text, so the benefice and the church both name it.",
   "output_turtle": "@prefix pd: <http://example.invalid/petitions/data/> .\n@prefix pet: <http://example.invalid/petitions#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\npd:v12-0002-1 a pet:Petition ;\n    pet:petitioner pd:gerlach-nirgendwer ;\n    pet:requests pd:v12-0002-1-provision ;\n    pet:petitionDate \"1413-08-19\"^^xsd:date ;\n    pet:recordedIn pd:reg-pet-14-102 .\n\npd:gerlach-nirgendwer a pet:Person ;\n    pet:hasName \"Gerlach Nirgendwer\" ;\n    pet:hasStatus pd:gerlach-nirgendwer-priest .\n\npd:gerlach-nirgendwer-priest a pet:ClericalStatus .\n\npd:v12-0002-1-provision a pet:Provision ;\n    pet:concernsBenefice pd:irgendwo-vicarage ;\n    pet:vacancy pd:v12-0002-1-vacancy .\n\npd:irgendwo-vicarage a pet:Benefice ;\n    pet:attachedTo pd:irgendwo-parish-church ;\n    pet:inDiocese pd:sonstwo-diocese ;\n    pet:annualValue pd:irgendwo-vicarage-value .\n\npd:irgendwo-parish-church a pet:Church ;\n    pet:hasName \"par. eccl.\" ;\n    pet:locatedIn pd:irgendwo ;\n    pet:inDiocese pd:sonstwo-diocese .\n\npd:irgendwo a pet:Settlement ;\n    pet:hasName \"Irgendwo\" .\n\npd:sonstwo-diocese a pet:Diocese ;\n    pet:hasName \"Sonst. dioc.\" .\n\npd:irgendwo-vicarage-value a pet:MonetaryValue ;\n    pet:amount 12.0 ;\n    pet:currency \"m. arg.\" .\n\npd:v12-0002-1-vacancy a pet:VacancyByResignation ;\n    pet:previousHolder pd:wolfram-leer .\n\npd:wolfram-leer a pet:Person ;\n    pet:hasName \"Wolframi Leer\" .\n\npd:reg-pet-14-102 a pet:SourceReference ;\n    pet:folio \"14 102\" .\n",
   "source": null,
-  "tags": [
-    "modelling",
-    "provision"
-  ]
+  "tags": ["modelling", "provision"]
 }

@@ -332,7 +332,7 @@
               "text": "DMW tools in this turn: search_ontology_terms, read_term_cards, read_ontology_slice, find_term_usage, read_competency_questions, search_corpus, read_source_text, run_checks, propose_change_set."
             }
           ],
-          "input_digest": "sha256:683eb11e3cc7119d6a60dffc3c3cbddcea4ed9d6e34f937bf510b8dc082c595d",
+          "input_digest": "sha256-jcs:683eb11e3cc7119d6a60dffc3c3cbddcea4ed9d6e34f937bf510b8dc082c595d",
           "kind": "turn_requested",
           "limits": {"maximum_tool_rounds": 50, "timeout_seconds": 1800},
           "next_route": null,

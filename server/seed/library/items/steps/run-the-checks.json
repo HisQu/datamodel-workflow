@@ -3,17 +3,12 @@
   "format": "dmw-step/2",
   "input_slots": {
     "change_set": {
-      "accepts": [
-        "change_set"
-      ],
+      "accepts": ["change_set"],
       "required": true
     }
   },
   "inputs": {
-    "change_set": {
-      "input": "change_set",
-      "source": "input"
-    }
+    "change_set": {"input": "change_set", "source": "input"}
   },
   "item_id": "01a15806-d722-75c5-a78e-28b99d10f224",
   "kind": "tool",

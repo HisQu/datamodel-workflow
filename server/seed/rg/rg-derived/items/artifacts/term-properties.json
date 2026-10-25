@@ -9,9 +9,7 @@
         "http://www.w3.org/2004/02/skos/core#scopeNote",
         "http://www.w3.org/2004/02/skos/core#editorialNote"
       ],
-      "trigger": [
-        "http://www.w3.org/2004/02/skos/core#altLabel"
-      ]
+      "trigger": ["http://www.w3.org/2004/02/skos/core#altLabel"]
     }
   },
   "derived_from": [],

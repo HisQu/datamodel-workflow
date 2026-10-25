@@ -3,9 +3,7 @@
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
-      "accepts": [
-        "annotations"
-      ],
+      "accepts": ["annotations"],
       "required": true
     }
   },
@@ -13,9 +11,5 @@
   "item_id": "01a15428-d260-70ec-b878-1d42d0e90b07",
   "kind": "human",
   "name": "Review the reading plan",
-  "response": {
-    "comment": "optional",
-    "input": "annotations",
-    "kind": "review_output"
-  }
+  "response": {"comment": "optional", "input": "annotations", "kind": "review_output"}
 }

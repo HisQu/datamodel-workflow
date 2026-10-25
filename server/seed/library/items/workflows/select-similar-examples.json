@@ -2,10 +2,7 @@
   "derived_from": null,
   "description": "Rank the accepted examples tagged modelling against the subject by dense similarity, abbreviations expanded, and export the 3 most similar.",
   "exports": {
-    "examples": {
-      "from_step": "dense",
-      "part": "ranking"
-    }
+    "examples": {"from_step": "dense", "part": "ranking"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a159eb-e1b1-76d3-b59a-d054324eba18",
@@ -16,22 +13,17 @@
       "key": "embed",
       "role": "input",
       "start": "automatic",
-      "step": "01a159eb-8993-7613-8dc1-43f47b24ee72@2698d1455420cf624a11b447e6666b716f359971"
+      "step": "01a159eb-8993-7613-8dc1-43f47b24ee72@cc785c3eed55b8de374b340258a67a4632166107"
     },
     {
       "input_bindings": {
-        "index": {
-          "from_step": "embed",
-          "part": "index"
-        }
+        "index": {"from_step": "embed", "part": "index"}
       },
       "key": "dense",
       "role": "input",
       "start": "automatic",
-      "step": "01a159eb-8994-7769-a179-33f5440e22ef@0bd0666cd26cfa007e66a5c7e051ab401cb43d9d"
+      "step": "01a159eb-8994-7769-a179-33f5440e22ef@726b690f3a9eab6f46262d98bf5072eb07be88cb"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

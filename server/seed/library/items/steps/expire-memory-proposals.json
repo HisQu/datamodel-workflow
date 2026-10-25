@@ -7,9 +7,7 @@
   "kind": "tool",
   "limits": null,
   "name": "Expire memory proposals",
-  "parameters": {
-    "proposal_expiry_days": 14
-  },
+  "parameters": {"proposal_expiry_days": 14},
   "propose": null,
   "requirements": [],
   "tool": "builtin:expire_memory_proposals@1"

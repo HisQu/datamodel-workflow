@@ -3,9 +3,7 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 24000,
-      "reduce_in_order": [
-        "labels"
-      ]
+      "reduce_in_order": ["labels"]
     },
     "version": 1
   },
@@ -13,9 +11,7 @@
   "format": "dmw-step/2",
   "inputs": {
     "expanded": {
-      "accepts": [
-        "text_units"
-      ],
+      "accepts": ["text_units"],
       "required": false
     }
   },
@@ -39,15 +35,10 @@
       },
       "source": "selector"
     },
-    "expanded": {
-      "input": "expanded",
-      "source": "input"
-    },
+    "expanded": {"input": "expanded", "source": "input"},
     "guideline": {
       "selector": {
-        "item": {
-          "item": "01a153ae-35c1-736a-b530-cd87165cf9ec"
-        },
+        "item": {"item": "01a153ae-35c1-736a-b530-cd87165cf9ec"},
         "kind": "item",
         "version": 1
       },
@@ -58,9 +49,7 @@
         "include_examples": "matching_subject",
         "include_guidelines": true,
         "kind": "label_list",
-        "label_list": {
-          "item": "01a153ae-35c1-736a-b530-cd9e258c6670"
-        },
+        "label_list": {"item": "01a153ae-35c1-736a-b530-cd9e258c6670"},
         "version": 1
       },
       "source": "selector"
@@ -68,29 +57,14 @@
   },
   "prompt": "01a153ae-35c1-736a-b530-cd8808789824@bd3234c6fe7b2b279616971b91a99b8db1018dd1",
   "requirements": [
-    {
-      "capability": "text",
-      "equals": true
-    },
-    {
-      "capability": "tools",
-      "equals": true
-    },
-    {
-      "at_least": 32000,
-      "capability": "context_tokens"
-    }
+    {"capability": "text", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 32000, "capability": "context_tokens"}
   ],
-  "session": {
-    "mode": "isolated"
-  },
+  "session": {"mode": "isolated"},
   "skills": [],
   "tools": {
-    "dmw": [
-      "read_source_text",
-      "search_ontology_terms",
-      "submit_annotations"
-    ],
+    "dmw": ["read_source_text", "search_ontology_terms", "submit_annotations"],
     "item_tools": [],
     "skill_servers": []
   }

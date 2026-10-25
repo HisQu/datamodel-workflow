@@ -11,10 +11,8 @@
       "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d261-7f8d-85c6-ab366a461d17@9e1942667d92df3a610a405c00d7db4e2a43eeb4"
+      "step": "01a15428-d261-7f8d-85c6-ab366a461d17@136afc4519a325b8384010987c5501d5d9c2e6ea"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

@@ -1,14 +1,10 @@
 {
   "example_answer": "The parish church of St Peter in Sonstwo, free after the death of Henricus Ungenannt.",
-  "expected_result": {
-    "kind": "at_least_one_solution"
-  },
+  "expected_result": {"kind": "at_least_one_solution"},
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a153ae-35c1-736a-b530-cda2becdf917",
   "question": "Which benefices became free because their holder died, and who was the holder?",
   "sparql": "PREFIX pet: <http://example.invalid/petitions#>\nSELECT ?benefice ?holder WHERE {\n  ?grant pet:concernsBenefice ?benefice ;\n    pet:vacancy ?vacancy .\n  ?vacancy a pet:VacancyByDeath ;\n    pet:previousHolder ?holder .\n}\n",
-  "tags": [
-    "vacancies"
-  ]
+  "tags": ["vacancies"]
 }

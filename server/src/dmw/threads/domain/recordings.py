@@ -16,6 +16,7 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field, JsonValue, StringConstraints
 
+from dmw.kernel.json_forms import JcsDigest
 from dmw.threads.domain.values import (
     EntryNumber,
     ProjectIdText,
@@ -45,7 +46,7 @@ class ImportedExample(ThreadsModel):
     model: ShortText
     """The agent and model that ran its turns, as the recording's turns report them."""
     connector_version: ShortText
-    recording_sha256: Sha256Text
+    recording_sha256: JcsDigest
     """Of the recorded Thread (RFC 8785 form): the same recording imports once per user."""
 
 

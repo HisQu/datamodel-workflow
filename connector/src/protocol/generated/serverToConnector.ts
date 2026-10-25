@@ -283,7 +283,7 @@ export type InputPurpose =
 export type Text = string;
 export type Input = InputBlock[];
 /**
- * `sha256:` of the canonical JSON of `input`; the connector checks it before use.
+ * `sha256-jcs:` of `input` (its RFC 8785 form); the connector checks it before use.
  */
 export type InputDigest = string;
 export type TurnKind = "reply" | "step";
@@ -317,7 +317,7 @@ export type TurnId = string;
 export type Attempt1 = number;
 export type BasedOnEntryNumber1 = number;
 /**
- * `sha256:` of the RFC 8785 (JCS) form of `tool`; the connector checks it before use.
+ * `sha256-jcs:` of `tool` (its RFC 8785 form); the connector checks it before use.
  */
 export type InputDigest1 = string;
 export type Name = string;
@@ -374,7 +374,7 @@ export type ToolRuntimeKind = "node" | "python";
 export type StepKey1 = string;
 export type ThreadId1 = string;
 /**
- * `sha256:` of the RFC 8785 (JCS) form of `value`.
+ * `sha256-jcs:` of `value` (its RFC 8785 form).
  */
 export type Digest = string;
 export type ValueKind =

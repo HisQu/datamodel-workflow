@@ -3,22 +3,15 @@
   "format": "dmw-step/2",
   "input_slots": {
     "report": {
-      "accepts": [
-        "workspace_file"
-      ],
+      "accepts": ["workspace_file"],
       "required": true
     }
   },
   "inputs": {
-    "report": {
-      "input": "report",
-      "source": "input"
-    },
+    "report": {"input": "report", "source": "input"},
     "sources": {
       "selector": {
-        "item": {
-          "item": "01a154bc-e3a7-75d5-ab6d-330955333a46"
-        },
+        "item": {"item": "01a154bc-e3a7-75d5-ab6d-330955333a46"},
         "kind": "item",
         "version": 1
       },
@@ -31,11 +24,7 @@
   "name": "Convert the report",
   "parameters": {},
   "propose": {
-    "as": {
-      "corpus": "bound",
-      "kind": "corpus",
-      "mode": "upsert"
-    },
+    "as": {"corpus": "bound", "kind": "corpus", "mode": "upsert"},
     "output": "corpus",
     "title": "Import an annual report"
   },

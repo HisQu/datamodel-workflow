@@ -201,7 +201,7 @@ async def test_a_value_whose_digest_does_not_match_is_refused() -> None:
         output_kind="value",
         value_kind=ValueKind.TEXT,
         value="Ortwin Fabelmann",
-        digest="sha256:" + "0" * 64,
+        digest="sha256-jcs:" + "0" * 64,
     )
     entry = ThreadEntry(
         thread_id=str(ThreadId.generate()),

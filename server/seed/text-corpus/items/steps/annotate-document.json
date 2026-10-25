@@ -3,9 +3,7 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 24000,
-      "reduce_in_order": [
-        "labels"
-      ]
+      "reduce_in_order": ["labels"]
     },
     "version": 1
   },
@@ -37,9 +35,7 @@
         "include_examples": "matching_subject",
         "include_guidelines": true,
         "kind": "label_list",
-        "label_list": {
-          "item": "01a157fb-c0b1-77e6-bc24-6a3cf2dabd05"
-        },
+        "label_list": {"item": "01a157fb-c0b1-77e6-bc24-6a3cf2dabd05"},
         "version": 1
       },
       "source": "selector"
@@ -47,28 +43,14 @@
   },
   "prompt": "01a157fb-c0b2-7d1e-b568-e43cdcdeeb61@6514ef5596d04cd9ce7c883b189ff886bef2502b",
   "requirements": [
-    {
-      "capability": "text",
-      "equals": true
-    },
-    {
-      "capability": "tools",
-      "equals": true
-    },
-    {
-      "at_least": 32000,
-      "capability": "context_tokens"
-    }
+    {"capability": "text", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 32000, "capability": "context_tokens"}
   ],
-  "session": {
-    "mode": "isolated"
-  },
+  "session": {"mode": "isolated"},
   "skills": [],
   "tools": {
-    "dmw": [
-      "read_source_text",
-      "submit_annotations"
-    ],
+    "dmw": ["read_source_text", "submit_annotations"],
     "item_tools": [],
     "skill_servers": []
   }

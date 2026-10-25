@@ -9,41 +9,33 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a153ae-35c1-736a-b530-cd9ab777fe90@abd05cf5fcd9a3b2e1b2563de8b178c7635f282b"
+      "workflow": "01a153ae-35c1-736a-b530-cd9ab777fe90@42b9878f4fa11a677894b9c1d82b1263e86e6fe5"
     },
     {
       "input_bindings": {
-        "expanded": {
-          "from_step": "prepare_subject",
-          "part": "expanded"
-        }
+        "expanded": {"from_step": "prepare_subject", "part": "expanded"}
       },
       "key": "extract",
       "role": "main",
       "start": "automatic",
-      "step": "01a153bc-62c0-7702-84d4-97c906a9e80e@705034f577b3ee23389f1cce402958f3cdeaf8ad"
+      "step": "01a153bc-62c0-7702-84d4-97c906a9e80e@4e74ffcd438f573570f6f50139aa724312d431c2"
     },
     {
       "input_bindings": {
-        "annotations": {
-          "from_step": "extract",
-          "part": "result"
-        }
+        "annotations": {"from_step": "extract", "part": "result"}
       },
       "key": "review_extraction",
       "role": "main",
       "start": "automatic",
-      "step": "01a153bc-62c0-7702-84d4-97cae36f6858@de7155a0ecf730ce5d6d4e24f9af44debca77d14"
+      "step": "01a153bc-62c0-7702-84d4-97cae36f6858@3518ab1109d2c89028f03695334410c89f0e9354"
     },
     {
       "input_bindings": {},
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a153bc-62c0-7702-84d4-97cbf97aed31@5b28d6232a32256c438e15ee01c8899678af7958"
+      "step": "01a153bc-62c0-7702-84d4-97cbf97aed31@721d77ae3ec2f95ecb0569424ebb6db36cb380bc"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

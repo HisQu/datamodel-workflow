@@ -11,10 +11,8 @@
       "key": "render",
       "role": "main",
       "start": "automatic",
-      "step": "01a153ae-35c1-736a-b530-cd8e01cacf7e@d1a0961eb9fa8d1c0502715c219180635cc60e45"
+      "step": "01a153ae-35c1-736a-b530-cd8e01cacf7e@f87928db3a721688987734143333d25af61f9255"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

@@ -75,7 +75,7 @@ describe("tool turns on the connector", () => {
       problem: null,
       tool_run: {
         runtime: { runtime: "node", runtime_version: process.versions.node, sdk_version: "dmw-tool-sdk/1" },
-        run_digest: `sha256:${"ab".repeat(32)}`,
+        run_digest: `sha256-jcs:${"ab".repeat(32)}`,
         memoized: false,
         outputs: { expanded: { kind: "text_units", value: expanded, digest: turnInputDigest(expanded) } },
         usage: { records: [] },

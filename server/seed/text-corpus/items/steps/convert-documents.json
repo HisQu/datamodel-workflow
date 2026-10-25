@@ -3,22 +3,15 @@
   "format": "dmw-step/2",
   "input_slots": {
     "documents": {
-      "accepts": [
-        "text"
-      ],
+      "accepts": ["text"],
       "required": true
     }
   },
   "inputs": {
-    "documents": {
-      "input": "documents",
-      "source": "input"
-    },
+    "documents": {"input": "documents", "source": "input"},
     "rules": {
       "selector": {
-        "item": {
-          "item": "01a157fb-c0ac-7c30-995f-0ec72669a809"
-        },
+        "item": {"item": "01a157fb-c0ac-7c30-995f-0ec72669a809"},
         "kind": "item",
         "version": 1
       },
@@ -31,11 +24,7 @@
   "name": "Convert the documents",
   "parameters": {},
   "propose": {
-    "as": {
-      "corpus": "bound",
-      "kind": "corpus",
-      "mode": "upsert"
-    },
+    "as": {"corpus": "bound", "kind": "corpus", "mode": "upsert"},
     "output": "corpus",
     "title": "Import text documents"
   },

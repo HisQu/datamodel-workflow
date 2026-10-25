@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import ConfigDict, Field, StringConstraints, model_validator
 
+from dmw.kernel.json_forms import JcsDigest
 from dmw.threads.protocol.values import (
     GtaComponent,
     LocalName,
@@ -133,8 +134,8 @@ class TurnStart(ProtocolModel):
     permission_profile: LocalName
     agent_session: AgentSessionRequest
     input: list[InputBlock]
-    input_digest: Sha256Digest
-    """`sha256:` of the canonical JSON of `input`; the connector checks it before use."""
+    input_digest: JcsDigest
+    """`sha256-jcs:` of `input` (its RFC 8785 form); the connector checks it before use."""
     tools: TurnTools
     limits: TurnLimits
     mcp: McpAccess | None
@@ -407,7 +408,7 @@ class AgentSetupRecord(ProtocolModel):
     personal_layer: PersonalLayerRecord | None
     """`null` for `dmw_only`, and for an agent whose setup the connector cannot inspect."""
     dmw_layer: DmwLayerRecord
-    setup_digest: Sha256Digest
+    setup_digest: JcsDigest
     """Over both layers: "same setup?" between two runs is digest equality."""
 
 

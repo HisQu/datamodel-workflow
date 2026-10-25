@@ -11,34 +11,26 @@
       "key": "describe",
       "role": "main",
       "start": "automatic",
-      "step": "01a155ea-395e-7faf-8da3-e05e428028f1@e1e562da243c7454464f9d8960acf9f99eeef44d"
+      "step": "01a155ea-395e-7faf-8da3-e05e428028f1@854f1c4f51a0033fa6e7e77c89e6df1e45660f34"
     },
     {
       "input_bindings": {
-        "request": {
-          "from_step": "describe",
-          "part": "comment"
-        }
+        "request": {"from_step": "describe", "part": "comment"}
       },
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d26a-73b5-ac72-16ec2cbf552a@33d63f3fe4cd941af48a56dd432ef2ae845800af"
+      "step": "01a15428-d26a-73b5-ac72-16ec2cbf552a@e14ea812c04e9a8c00a39a4b24109397c1f650e5"
     },
     {
       "input_bindings": {
-        "change_set": {
-          "from_step": "propose",
-          "part": "result"
-        }
+        "change_set": {"from_step": "propose", "part": "result"}
       },
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a155ea-395f-7970-b9b8-e0a16a250c70@967e507221c6123c560a6d015089c0fda50c5dfe"
+      "step": "01a155ea-395f-7970-b9b8-e0a16a250c70@003d759e4acb2890514a055bdecc77ad8ba168d8"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

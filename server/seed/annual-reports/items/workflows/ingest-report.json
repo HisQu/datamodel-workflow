@@ -2,10 +2,7 @@
   "derived_from": null,
   "description": "Put one annual report into the corpus: a reviewed converter turns its PDF into chapter documents, a participant checks the findings, and a curator merges the import.",
   "exports": {
-    "import": {
-      "from_step": "convert_report",
-      "part": "result"
-    }
+    "import": {"from_step": "convert_report", "part": "result"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a15428-d266-7483-8b0a-c2cd99e01cf7",
@@ -16,38 +13,27 @@
       "key": "choose_report",
       "role": "main",
       "start": "automatic",
-      "step": "01a154bc-e770-74a2-a55e-aa1ec0b99050@dd819ce587a258e4f4e65bdf59ce796a60664303"
+      "step": "01a154bc-e770-74a2-a55e-aa1ec0b99050@5f33ff80f260af38a5a340d0801ab3e0802189e9"
     },
     {
       "input_bindings": {
-        "report": {
-          "from_step": "choose_report",
-          "part": "result"
-        }
+        "report": {"from_step": "choose_report", "part": "result"}
       },
       "key": "convert_report",
       "role": "main",
       "start": "automatic",
-      "step": "01a154bc-ec1d-76cc-a17e-1c3354976c66@1d5c24ee23a53e9f527e2a59e4b6eee59335948c"
+      "step": "01a154bc-ec1d-76cc-a17e-1c3354976c66@d40b9a1bbb1cb10fb0bab02bdab19e75e1bb9cc5"
     },
     {
       "input_bindings": {
-        "findings": {
-          "from_step": "convert_report",
-          "part": "findings"
-        },
-        "import": {
-          "from_step": "convert_report",
-          "part": "result"
-        }
+        "findings": {"from_step": "convert_report", "part": "findings"},
+        "import": {"from_step": "convert_report", "part": "result"}
       },
       "key": "check_findings",
       "role": "main",
       "start": "automatic",
-      "step": "01a154bc-ed8c-72e0-8bb6-9c269d62b1f5@22fe0de9be08627a16b2029aa8cc570d044278b0"
+      "step": "01a154bc-ed8c-72e0-8bb6-9c269d62b1f5@e6b3013385b50c8c70b7bbf0cfa142eff6d9a6ed"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

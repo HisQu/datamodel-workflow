@@ -2,10 +2,7 @@
   "derived_from": null,
   "description": "Choose the modelling examples most similar to the entry: expand abbreviations, embed the entry and the examples, and rank by similarity.",
   "exports": {
-    "examples": {
-      "from_step": "query",
-      "part": "ranked"
-    }
+    "examples": {"from_step": "query", "part": "ranked"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a153bc-62c0-7702-84d4-97d549709ae8",
@@ -16,57 +13,43 @@
       "key": "expand_subject",
       "role": "main",
       "start": "automatic",
-      "step": "01a153ae-35c1-736a-b530-cd8ffebad5e7@97bf28c772a4fa2f9e20ab5d4115e34a8e258faf"
+      "step": "01a153ae-35c1-736a-b530-cd8ffebad5e7@a6a7ed1f6aecda1dce434511eb7a433d7e9d0923"
     },
     {
       "input_bindings": {},
       "key": "expand_candidates",
       "role": "main",
       "start": "automatic",
-      "step": "01a153bc-62c0-7702-84d4-97d34885664b@abe451f5b302d2f7d3ba845829acf8dce7c4f60b"
+      "step": "01a153bc-62c0-7702-84d4-97d34885664b@375fd016b129e0046fc6b32ec600e2fd01a785e6"
     },
     {
       "input_bindings": {
-        "units": {
-          "from_step": "expand_subject",
-          "part": "expanded"
-        }
+        "units": {"from_step": "expand_subject", "part": "expanded"}
       },
       "key": "embed_subject",
       "role": "main",
       "start": "automatic",
-      "step": "01a153bc-62c0-7702-84d4-97d289a3a82e@a5277529a6f1c6a24a8609e04a95f0d789218ee4"
+      "step": "01a153bc-62c0-7702-84d4-97d289a3a82e@aae41595981f36896b0d99720e58c5d0d1a59cbb"
     },
     {
       "input_bindings": {
-        "units": {
-          "from_step": "expand_candidates",
-          "part": "expanded"
-        }
+        "units": {"from_step": "expand_candidates", "part": "expanded"}
       },
       "key": "embed_candidates",
       "role": "main",
       "start": "automatic",
-      "step": "01a153bc-62c0-7702-84d4-97d289a3a82e@a5277529a6f1c6a24a8609e04a95f0d789218ee4"
+      "step": "01a153bc-62c0-7702-84d4-97d289a3a82e@aae41595981f36896b0d99720e58c5d0d1a59cbb"
     },
     {
       "input_bindings": {
-        "candidates": {
-          "from_step": "embed_candidates",
-          "part": "vectors"
-        },
-        "query": {
-          "from_step": "embed_subject",
-          "part": "vectors"
-        }
+        "candidates": {"from_step": "embed_candidates", "part": "vectors"},
+        "query": {"from_step": "embed_subject", "part": "vectors"}
       },
       "key": "query",
       "role": "main",
       "start": "automatic",
-      "step": "01a153bc-62c0-7702-84d4-97d41ccea933@1f1228e92a1bb828e6cc9b63bdbcbefd39506d08"
+      "step": "01a153bc-62c0-7702-84d4-97d41ccea933@24dd60c45945ff686e985dfa544b6db94d821e14"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

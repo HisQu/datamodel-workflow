@@ -11,22 +11,17 @@
       "key": "annotate",
       "role": "main",
       "start": "automatic",
-      "step": "01a157fb-c0b3-7b34-8cb0-e7224eb92a19@50e2469804f41e921a7894c2b0b8cd9e65dd5a37"
+      "step": "01a157fb-c0b3-7b34-8cb0-e7224eb92a19@1d298040b58bd72323be4d69ff0c788c49bd7104"
     },
     {
       "input_bindings": {
-        "annotations": {
-          "from_step": "annotate",
-          "part": "result"
-        }
+        "annotations": {"from_step": "annotate", "part": "result"}
       },
       "key": "review_annotations",
       "role": "main",
       "start": "automatic",
-      "step": "01a157fb-c0b4-7873-ad28-233ed280f716@400de15fe6ed90ec6739db6be240acc8908b0547"
+      "step": "01a157fb-c0b4-7873-ad28-233ed280f716@93f794591400421b7af717ebad5ae9ae926e1a0b"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

@@ -107,8 +107,8 @@ def encode_server_message(message: ProtocolMessage) -> str:
 
 
 def turn_input_digest(input_blocks: Sequence[InputBlock]) -> str:
-    """`input_digest` of a `turn.start`: `sha256:` and the hexadecimal SHA-256 of the UTF-8
-    bytes of the input's JSON Canonicalization Scheme form (RFC 8785): the list of
+    """`input_digest` of a `turn.start`: `sha256-jcs:` and the hexadecimal SHA-256 of the
+    UTF-8 bytes of the input's JSON Canonicalization Scheme form (RFC 8785): the list of
     `{"purpose", "text"}` objects with sorted keys, no whitespace, and non-ASCII characters
     as they are. The connector computes the same and rejects a mismatch."""
     return jcs_digest(

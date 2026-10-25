@@ -5,21 +5,14 @@
   "inputs": {
     "table": {
       "selector": {
-        "item": {
-          "role": "abbreviation_table"
-        },
+        "item": {"role": "abbreviation_table"},
         "kind": "item",
         "version": 1
       },
       "source": "selector"
     },
     "units": {
-      "selector": {
-        "kind": "subject_text",
-        "render": "plain",
-        "scope": "selection",
-        "version": 1
-      },
+      "selector": {"kind": "subject_text", "render": "plain", "scope": "selection", "version": 1},
       "source": "selector"
     }
   },

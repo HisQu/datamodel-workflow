@@ -11580,7 +11580,7 @@ export interface components {
         ToolValue: {
             /**
              * Digest
-             * @description `sha256:` of the RFC 8785 (JCS) form of `value`.
+             * @description `sha256-jcs:` of `value` (its RFC 8785 form).
              */
             digest: string;
             kind: components["schemas"]["ValueKind"];
@@ -11593,7 +11593,7 @@ export interface components {
         ToolValueOutput: {
             /**
              * Digest
-             * @description `sha256:` of the RFC 8785 form of `value`.
+             * @description `sha256-jcs:` of `value` (its RFC 8785 form).
              */
             digest: string;
             /**

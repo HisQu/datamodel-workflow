@@ -9,58 +9,44 @@
     {
       "key": "find",
       "role": "main",
-      "workflow": "01a15428-d281-77a7-8c0d-14a5feae20e2@c2001b1f161fa7c525d8328ef77bcd554cfcfc3e"
+      "workflow": "01a15428-d281-77a7-8c0d-14a5feae20e2@ee31fe42984c3d7582c24c5330e5cd277ab72dde"
     },
     {
       "input_bindings": {
-        "annotations": {
-          "from_step": "find",
-          "part": "annotations"
-        }
+        "annotations": {"from_step": "find", "part": "annotations"}
       },
       "key": "gather",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d262-720f-bf45-6d321260ed10@3211399021506039ede9de54fe210098db2bd1dd"
+      "step": "01a15428-d262-720f-bf45-6d321260ed10@f1474e81bb98dc0454c227086cc2471057d37966"
     },
     {
       "input_bindings": {
-        "links": {
-          "from_step": "gather",
-          "part": "answer"
-        }
+        "links": {"from_step": "gather", "part": "answer"}
       },
       "key": "decide",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d263-7b7f-8ae6-6d33eceb600b@7a7876fe935ea7de8112ec5ba3390b8ae8c16846"
+      "step": "01a15428-d263-7b7f-8ae6-6d33eceb600b@33a7393d2d0385f9c67ba03b5cd6923fbd8a7d28"
     },
     {
       "input_bindings": {
-        "decision": {
-          "from_step": "decide",
-          "part": "comment"
-        }
+        "decision": {"from_step": "decide", "part": "comment"}
       },
       "key": "propose_links",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d264-7eb8-a97f-70edb5589489@ffa94395cc320a8375f463bd13cb4e8dea1f0833"
+      "step": "01a15428-d264-7eb8-a97f-70edb5589489@9a592de343a734353c394818d6fe2507af63edad"
     },
     {
       "input_bindings": {
-        "change_set": {
-          "from_step": "propose_links",
-          "part": "result"
-        }
+        "change_set": {"from_step": "propose_links", "part": "result"}
       },
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a155ea-395f-7970-b9b8-e0a16a250c70@967e507221c6123c560a6d015089c0fda50c5dfe"
+      "step": "01a155ea-395f-7970-b9b8-e0a16a250c70@003d759e4acb2890514a055bdecc77ad8ba168d8"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

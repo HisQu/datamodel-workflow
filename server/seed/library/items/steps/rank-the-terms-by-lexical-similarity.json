@@ -4,12 +4,7 @@
   "input_slots": {},
   "inputs": {
     "query": {
-      "selector": {
-        "kind": "subject_text",
-        "render": "plain",
-        "scope": "selection",
-        "version": 1
-      },
+      "selector": {"kind": "subject_text", "render": "plain", "scope": "selection", "version": 1},
       "source": "selector"
     },
     "units": {
@@ -18,11 +13,7 @@
         "scope": {
           "terms": {
             "modules": [],
-            "term_kinds": [
-              "class",
-              "object_property",
-              "datatype_property"
-            ]
+            "term_kinds": ["class", "object_property", "datatype_property"]
           }
         },
         "version": 1
@@ -34,10 +25,7 @@
   "kind": "tool",
   "limits": null,
   "name": "Rank the terms by lexical similarity",
-  "parameters": {
-    "depth": 20,
-    "exclude_exact": false
-  },
+  "parameters": {"depth": 20, "exclude_exact": false},
   "propose": null,
   "requirements": [],
   "tool": "01a159ea-48b7-716d-9e8f-6f6e2c5dd0fb@3cbbd2c08130409edb553f4496c6573f7d751fe1"

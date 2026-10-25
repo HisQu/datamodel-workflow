@@ -11,22 +11,17 @@
       "key": "describe",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@49469fd33ce06315ee7e169679520973b62f5ecb"
+      "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@2531546f4085aa032fb4dbd0a700c8f23985b8ff"
     },
     {
       "input_bindings": {
-        "request": {
-          "from_step": "describe",
-          "part": "comment"
-        }
+        "request": {"from_step": "describe", "part": "comment"}
       },
       "key": "assistant",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@581c1345d5fff95a709ee9dac2d9816523a2c3ae"
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@989c894e6c9c1944e9484a228277f12079005248"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

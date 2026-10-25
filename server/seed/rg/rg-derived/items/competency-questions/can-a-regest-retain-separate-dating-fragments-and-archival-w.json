@@ -6,10 +6,5 @@
   "item_id": "01a1592a-fc1b-721f-a2f1-2193fdafac63",
   "question": "Can a regest retain separate dating fragments and archival witnesses for a conditional provision and a letter expedition?",
   "sparql": null,
-  "tags": [
-    "dating",
-    "modelling",
-    "provenance",
-    "query-pending"
-  ]
+  "tags": ["dating", "modelling", "provenance", "query-pending"]
 }

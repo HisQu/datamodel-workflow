@@ -5,133 +5,83 @@
   "labels": [
     {
       "description": "Goodwill and statements about it.",
-      "examples": [
-        "Geschäfts- oder Firmenwert",
-        "Firmenwert"
-      ],
+      "examples": ["Geschäfts- oder Firmenwert", "Firmenwert"],
       "guidelines": "Mark the term and what is said about goodwill: its amount, its allocation, its test. Not 'Firmenwert' inside a company name.",
       "key": "goodwill",
       "name": "Goodwill",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#Goodwill"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#Goodwill"]
     },
     {
       "description": "Development costs the company capitalised as an asset, and the capitalisation rate.",
-      "examples": [
-        "aktivierte Entwicklungskosten",
-        "Aktivierungsquote"
-      ],
+      "examples": ["aktivierte Entwicklungskosten", "Aktivierungsquote"],
       "guidelines": "Capitalised costs and the capitalisation rate only. Research and development expense is `research_development`.",
       "key": "development_costs",
       "name": "Capitalised development costs",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#CapitalisedDevelopmentCosts"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#CapitalisedDevelopmentCosts"]
     },
     {
       "description": "Patents, licences, product rights and other protective rights.",
-      "examples": [
-        "Patente",
-        "Lizenzen",
-        "Schutzrechte"
-      ],
+      "examples": ["Patente", "Lizenzen", "Schutzrechte"],
       "guidelines": "",
       "key": "patents_licences",
       "name": "Patents, licences, product rights",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#PatentsAndLicences"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#PatentsAndLicences"]
     },
     {
       "description": "Acquired or internally developed software, and technology.",
-      "examples": [
-        "Software"
-      ],
+      "examples": ["Software"],
       "guidelines": "",
       "key": "software_technology",
       "name": "Software and technology",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#SoftwareAndTechnology"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#SoftwareAndTechnology"]
     },
     {
       "description": "Brands and trademarks recognised as assets.",
-      "examples": [
-        "Marken",
-        "Markenrechte"
-      ],
+      "examples": ["Marken", "Markenrechte"],
       "guidelines": "Mark recognised brands. Brand strength without a balance-sheet value is `relational_capital`.",
       "key": "brands",
       "name": "Brands",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#AcquiredBrands"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#AcquiredBrands"]
     },
     {
       "description": "Customer relationships recognised as assets, usually from acquisitions.",
-      "examples": [
-        "Kundenbeziehungen",
-        "Kundenstamm"
-      ],
+      "examples": ["Kundenbeziehungen", "Kundenstamm"],
       "guidelines": "Recognised ones only. A loyal customer base the balance sheet does not carry is `relational_capital`.",
       "key": "customer_relationships",
       "name": "Customer relationships",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#CustomerRelationships"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#CustomerRelationships"]
     },
     {
       "description": "Research and development as an activity: spending, staff, projects, pipeline.",
-      "examples": [
-        "Forschung und Entwicklung",
-        "Forschungs- und Entwicklungsaufwand"
-      ],
+      "examples": ["Forschung und Entwicklung", "Forschungs- und Entwicklungsaufwand"],
       "guidelines": "Expense, staff and projects. Capitalised development costs are `development_costs`.",
       "key": "research_development",
       "name": "Research and development",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#ResearchAndDevelopment"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#ResearchAndDevelopment"]
     },
     {
       "description": "The workforce's skills, experience, training, headcount and engagement.",
-      "examples": [
-        "Mitarbeitende",
-        "Weiterbildung"
-      ],
+      "examples": ["Mitarbeitende", "Weiterbildung"],
       "guidelines": "Statements about employees as a resource. Not the names of persons.",
       "key": "human_capital",
       "name": "Human capital",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#HumanCapital"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#HumanCapital"]
     },
     {
       "description": "Processes, IT systems, data, know-how and culture the company keeps when people leave.",
-      "examples": [
-        "Know-how",
-        "Prozesse"
-      ],
+      "examples": ["Know-how", "Prozesse"],
       "guidelines": "",
       "key": "organisational_capital",
       "name": "Organisational capital",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#OrganisationalCapital"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#OrganisationalCapital"]
     },
     {
       "description": "Relationships with customers, partners and suppliers, and reputation, as far as not recognised.",
-      "examples": [
-        "Kundenzufriedenheit",
-        "Reputation"
-      ],
+      "examples": ["Kundenzufriedenheit", "Reputation"],
       "guidelines": "",
       "key": "relational_capital",
       "name": "Relational capital",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#RelationalCapital"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#RelationalCapital"]
     },
     {
       "description": "One figure with its row or sentence.",
@@ -139,35 +89,23 @@
       "guidelines": "Mark the row or the clause that states the figure, together with a category label on the same span. The note gives: measure; amount as printed; unit; scale; date or year.",
       "key": "figure",
       "name": "Figure",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#QuantitativeDisclosure"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#QuantitativeDisclosure"]
     },
     {
       "description": "How intangibles are recognised and measured: recognition, useful lives, amortisation method.",
-      "examples": [
-        "Nutzungsdauer",
-        "planmäßig linear"
-      ],
+      "examples": ["Nutzungsdauer", "planmäßig linear"],
       "guidelines": "",
       "key": "accounting_policy",
       "name": "Accounting policy",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#AccountingPolicyDisclosure"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#AccountingPolicyDisclosure"]
     },
     {
       "description": "The impairment test: when it was done, cash-generating units, assumptions, results.",
-      "examples": [
-        "Wertminderung",
-        "Werthaltigkeitstest"
-      ],
+      "examples": ["Wertminderung", "Werthaltigkeitstest"],
       "guidelines": "",
       "key": "impairment_test",
       "name": "Impairment test",
-      "ontology_terms": [
-        "http://example.invalid/intangibles#ImpairmentTestDisclosure"
-      ]
+      "ontology_terms": ["http://example.invalid/intangibles#ImpairmentTestDisclosure"]
     }
   ],
   "name": "Intangibles labels"

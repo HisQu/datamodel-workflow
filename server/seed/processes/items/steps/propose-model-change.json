@@ -3,9 +3,7 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 60000,
-      "reduce_in_order": [
-        "questions"
-      ]
+      "reduce_in_order": ["questions"]
     },
     "version": 1
   },
@@ -13,41 +11,25 @@
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
-      "accepts": [
-        "annotations"
-      ],
+      "accepts": ["annotations"],
       "required": true
     },
     "review_comment": {
-      "accepts": [
-        "text"
-      ],
+      "accepts": ["text"],
       "required": false
     }
   },
   "item_id": "01a153ae-35c1-736a-b530-cd938d9a4980",
   "kind": "agent",
-  "limits": {
-    "maximum_tool_rounds": 30,
-    "maximum_tool_runs": 0,
-    "timeout_seconds": 1800
-  },
+  "limits": {"maximum_tool_rounds": 30, "maximum_tool_runs": 0, "timeout_seconds": 1800},
   "name": "Propose the model change",
   "output": {
-    "allowed_item_kinds": [
-      "competency_question",
-      "few_shot_example",
-      "ontology_module",
-      "shapes"
-    ],
+    "allowed_item_kinds": ["competency_question", "few_shot_example", "ontology_module", "shapes"],
     "kind": "change_set",
     "required": true
   },
   "placeholders": {
-    "annotations": {
-      "input": "annotations",
-      "source": "input"
-    },
+    "annotations": {"input": "annotations", "source": "input"},
     "document": {
       "selector": {
         "kind": "subject_text",
@@ -66,33 +48,16 @@
       },
       "source": "selector"
     },
-    "review_comment": {
-      "input": "review_comment",
-      "source": "input"
-    }
+    "review_comment": {"input": "review_comment", "source": "input"}
   },
   "prompt": "01a153ae-35c1-736a-b530-cd8ad65474bc@685c175afbb8ace62b78af1ed1e66e94e001ae63",
   "requirements": [
-    {
-      "capability": "text",
-      "equals": true
-    },
-    {
-      "capability": "reasoning",
-      "equals": true
-    },
-    {
-      "capability": "tools",
-      "equals": true
-    },
-    {
-      "at_least": 128000,
-      "capability": "context_tokens"
-    }
+    {"capability": "text", "equals": true},
+    {"capability": "reasoning", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 128000, "capability": "context_tokens"}
   ],
-  "session": {
-    "mode": "thread"
-  },
+  "session": {"mode": "thread"},
   "skills": [
     {
       "skill": "01a153ae-35c1-736a-b530-cd8238c4beeb@242141b516bfb38d587416beb75b7a3616abae60",

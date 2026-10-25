@@ -3,9 +3,7 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 40000,
-      "reduce_in_order": [
-        "questions"
-      ]
+      "reduce_in_order": ["questions"]
     },
     "version": 1
   },
@@ -13,24 +11,16 @@
   "format": "dmw-step/2",
   "inputs": {
     "request": {
-      "accepts": [
-        "text"
-      ],
+      "accepts": ["text"],
       "required": true
     }
   },
   "item_id": "01a155ea-3964-7ac1-8ef8-c1943986d005",
   "kind": "agent",
-  "limits": {
-    "maximum_tool_rounds": 24,
-    "maximum_tool_runs": 0,
-    "timeout_seconds": 1200
-  },
+  "limits": {"maximum_tool_rounds": 24, "maximum_tool_runs": 0, "timeout_seconds": 1200},
   "name": "Draft competency questions",
   "output": {
-    "allowed_item_kinds": [
-      "competency_question"
-    ],
+    "allowed_item_kinds": ["competency_question"],
     "kind": "change_set",
     "required": true
   },
@@ -44,33 +34,16 @@
       },
       "source": "selector"
     },
-    "request": {
-      "input": "request",
-      "source": "input"
-    }
+    "request": {"input": "request", "source": "input"}
   },
   "prompt": "01a155ea-3963-7c22-a1e3-b1b30f624a5e@ec08fafac4e74bd7d7f00dd94b31f555cfa955d7",
   "requirements": [
-    {
-      "capability": "text",
-      "equals": true
-    },
-    {
-      "capability": "reasoning",
-      "equals": true
-    },
-    {
-      "capability": "tools",
-      "equals": true
-    },
-    {
-      "at_least": 64000,
-      "capability": "context_tokens"
-    }
+    {"capability": "text", "equals": true},
+    {"capability": "reasoning", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 64000, "capability": "context_tokens"}
   ],
-  "session": {
-    "mode": "thread"
-  },
+  "session": {"mode": "thread"},
   "skills": [
     {
       "skill": "01a155ea-3958-73db-be78-fc748aeca935@ef228160b2c110debfca765f01eb5a3a70c33073",

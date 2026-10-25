@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field, JsonValue
 
-from dmw.kernel.digests import sha256_digest
-from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_json_bytes
+from dmw.kernel.json_forms import JcsDigest, jcs_digest
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection, TextIndexDefinition
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.domain.entries import ThreadEntry
@@ -41,7 +40,7 @@ class StoredEntry(StoredDocument):
     author: dict[str, JsonValue]
     payload: dict[str, JsonValue]
     idempotency_key: str | None
-    payload_digest: str
+    payload_digest: JcsDigest
     search_text: str | None
     turn_id: uuid.UUID | None
     """Set for entries about one turn, to count its tool calls."""
@@ -71,14 +70,12 @@ class StoredSearchEntry(StoredDocument):
 
 def payload_digest(entry: ThreadEntry) -> str:
     """What an idempotent write must repeat exactly: author and payload, not the time.
-    Stored with each entry, so its form is frozen until a versioned migration (Q-133)."""
-    return sha256_digest(
-        legacy_sorted_compact_json_bytes(
-            {
-                "author": entry.author.model_dump(mode="json"),
-                "payload": entry.payload.model_dump(mode="json"),
-            }
-        )
+    Stored with each entry (`sha256-jcs:`, Q-133)."""
+    return jcs_digest(
+        {
+            "author": entry.author.model_dump(mode="json"),
+            "payload": entry.payload.model_dump(mode="json"),
+        }
     )
 
 

@@ -7,9 +7,7 @@
   "kind": "tool",
   "limits": null,
   "name": "Retire stale memories",
-  "parameters": {
-    "grace_days": 30
-  },
+  "parameters": {"grace_days": 30},
   "propose": null,
   "requirements": [],
   "tool": "builtin:retire_stale_memories@1"

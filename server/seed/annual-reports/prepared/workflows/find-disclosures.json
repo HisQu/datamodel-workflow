@@ -2,14 +2,8 @@
   "derived_from": null,
   "description": "Develop the data model from one chapter: select candidate passages, annotate them, review the annotations, propose the model change, and run the checks.",
   "exports": {
-    "annotations": {
-      "from_step": "review_annotations",
-      "part": "result"
-    },
-    "change_set": {
-      "from_step": "propose",
-      "part": "result"
-    }
+    "annotations": {"from_step": "review_annotations", "part": "result"},
+    "change_set": {"from_step": "propose", "part": "result"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a15428-d281-77a7-8c0d-14a5feae20e2",
@@ -18,69 +12,52 @@
     {
       "key": "candidates",
       "role": "input",
-      "workflow": "01a15428-d280-7dae-ae67-17763d89b8b8@a08c911e38dd55300bdcc773157f07ba37860e97"
+      "workflow": "01a15428-d280-7dae-ae67-17763d89b8b8@cb3aa3037777866ee4b9944c14a413513e01d906"
     },
     {
       "input_bindings": {
-        "candidates": {
-          "from_step": "candidates",
-          "part": "candidates"
-        }
+        "candidates": {"from_step": "candidates", "part": "candidates"}
       },
       "key": "annotate",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d27c-746d-90d5-937cdbe5b239@6e267bcf09d9930b5790f8e21636a7dbb997321e"
+      "step": "01a15428-d27c-746d-90d5-937cdbe5b239@385aa1ff639ceb9e3f345b7b277fe07bbe99c3b2"
     },
     {
       "input_bindings": {
-        "annotations": {
-          "from_step": "annotate",
-          "part": "result"
-        }
+        "annotations": {"from_step": "annotate", "part": "result"}
       },
       "key": "review_annotations",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d27d-746a-adf1-af36a1f8c168@ff39c794ff4a41f291f071afdf0a13eb6930796d"
+      "step": "01a15428-d27d-746a-adf1-af36a1f8c168@816624558353d87c57f4a485ab633e402a07a967"
     },
     {
       "input_bindings": {
-        "annotations": {
-          "from_step": "review_annotations",
-          "part": "result"
-        },
-        "review_comment": {
-          "from_step": "review_annotations",
-          "part": "comment"
-        }
+        "annotations": {"from_step": "review_annotations", "part": "result"},
+        "review_comment": {"from_step": "review_annotations", "part": "comment"}
       },
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d265-7e68-8baa-61a518216a6f@7a6dd0582b1fdd2475dea4396231d28584b239ac"
+      "step": "01a15428-d265-7e68-8baa-61a518216a6f@b421211d4c89442d77dca5c4ffcea580ac1ada02"
     },
     {
       "input_bindings": {
-        "change_set": {
-          "from_step": "propose",
-          "part": "result"
-        }
+        "change_set": {"from_step": "propose", "part": "result"}
       },
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a155ea-395f-7970-b9b8-e0a16a250c70@967e507221c6123c560a6d015089c0fda50c5dfe"
+      "step": "01a155ea-395f-7970-b9b8-e0a16a250c70@003d759e4acb2890514a055bdecc77ad8ba168d8"
     },
     {
       "input_bindings": {},
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a155ea-395d-7b15-ad81-4dac6a78b959@ea31c89e8151b397686880eee4643b8cf9b98b83"
+      "step": "01a155ea-395d-7b15-ad81-4dac6a78b959@7e3f902f20b2c177ebc6deaa57a3f48be8853d58"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

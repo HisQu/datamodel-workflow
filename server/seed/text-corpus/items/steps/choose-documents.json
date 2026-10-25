@@ -6,7 +6,5 @@
   "item_id": "01a157fb-c0ad-7965-a756-f96943bb4a48",
   "kind": "human",
   "name": "Choose the documents",
-  "response": {
-    "kind": "text"
-  }
+  "response": {"kind": "text"}
 }

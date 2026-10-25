@@ -243,7 +243,7 @@ export const connectorToServerSchema: object = {
         "setup": {"$ref": "#/$defs/AgentSetupKind"},
         "setup_digest": {
           "description": "Over both layers: \"same setup?\" between two runs is digest equality.",
-          "pattern": "^sha256:[0-9a-f]{64}$",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
           "title": "Setup Digest",
           "type": "string"
         }
@@ -1408,7 +1408,7 @@ export const connectorToServerSchema: object = {
         },
         "run_digest": {
           "description": "Echoes the request's, so the server checks the memo key it recorded.",
-          "pattern": "^sha256:[0-9a-f]{64}$",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
           "title": "Run Digest",
           "type": "string"
         },
@@ -1528,8 +1528,8 @@ export const connectorToServerSchema: object = {
       "description": "One input or output value of a kind (processes.md P-2).",
       "properties": {
         "digest": {
-          "description": "`sha256:` of the RFC 8785 (JCS) form of `value`.",
-          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "`sha256-jcs:` of `value` (its RFC 8785 form).",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
           "title": "Digest",
           "type": "string"
         },

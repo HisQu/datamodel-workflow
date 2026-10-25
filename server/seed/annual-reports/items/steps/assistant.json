@@ -8,61 +8,30 @@
   "format": "dmw-step/2",
   "inputs": {
     "request": {
-      "accepts": [
-        "text"
-      ],
+      "accepts": ["text"],
       "required": false
     }
   },
   "item_id": "01a155ea-395d-7b15-ad81-4dac6a78b959",
   "kind": "agent",
-  "limits": {
-    "maximum_tool_rounds": 30,
-    "maximum_tool_runs": 0,
-    "timeout_seconds": 1800
-  },
+  "limits": {"maximum_tool_rounds": 30, "maximum_tool_runs": 0, "timeout_seconds": 1800},
   "name": "Talk to the process assistant",
   "output": {
-    "allowed_item_kinds": [
-      "artifact",
-      "label_list",
-      "prompt",
-      "skill",
-      "step",
-      "tool",
-      "workflow"
-    ],
+    "allowed_item_kinds": ["artifact", "label_list", "prompt", "skill", "step", "tool", "workflow"],
     "kind": "change_set",
     "required": false
   },
   "placeholders": {
-    "request": {
-      "input": "request",
-      "source": "input"
-    }
+    "request": {"input": "request", "source": "input"}
   },
   "prompt": "01a155ea-395c-7d33-b7aa-2e292f0cf3ce@b9def03c3a3bfff45accbb547ea4a419940e489a",
   "requirements": [
-    {
-      "capability": "text",
-      "equals": true
-    },
-    {
-      "capability": "reasoning",
-      "equals": true
-    },
-    {
-      "capability": "tools",
-      "equals": true
-    },
-    {
-      "at_least": 64000,
-      "capability": "context_tokens"
-    }
+    {"capability": "text", "equals": true},
+    {"capability": "reasoning", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 64000, "capability": "context_tokens"}
   ],
-  "session": {
-    "mode": "thread"
-  },
+  "session": {"mode": "thread"},
   "skills": [
     {
       "skill": "01a155ea-3959-740a-9b1c-303b4b81f744@57ab2c47418f57e520c5af7477761214e9179ecc",

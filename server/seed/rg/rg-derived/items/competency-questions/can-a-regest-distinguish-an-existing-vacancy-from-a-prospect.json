@@ -6,10 +6,5 @@
   "item_id": "01a1591f-6210-7059-a644-888df8cd248a",
   "question": "Can a regest distinguish an existing vacancy from a prospective vacancy while preserving each notice's exact wording, dating evidence and separate archival witness?",
   "sparql": null,
-  "tags": [
-    "modelling",
-    "query-pending",
-    "source",
-    "vacancy"
-  ]
+  "tags": ["modelling", "query-pending", "source", "vacancy"]
 }

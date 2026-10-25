@@ -110,7 +110,7 @@
         "setup": {"$ref": "#/$defs/AgentSetupKind"},
         "setup_digest": {
           "description": "Over both layers: \"same setup?\" between two runs is digest equality.",
-          "pattern": "^sha256:[0-9a-f]{64}$",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
           "title": "Setup Digest",
           "type": "string"
         }
@@ -1934,7 +1934,11 @@
           "title": "Parameters",
           "type": "object"
         },
-        "run_digest": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Run Digest", "type": "string"},
+        "run_digest": {
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+          "title": "Run Digest",
+          "type": "string"
+        },
         "tool": {"maxLength": 200, "minLength": 1, "title": "Tool", "type": "string"},
         "tool_name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Tool Name", "type": "string"}
       },
@@ -2168,8 +2172,8 @@
       "description": "One input or output value of a kind (processes.md P-2).",
       "properties": {
         "digest": {
-          "description": "`sha256:` of the RFC 8785 (JCS) form of `value`.",
-          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "`sha256-jcs:` of `value` (its RFC 8785 form).",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
           "title": "Digest",
           "type": "string"
         },
@@ -2185,8 +2189,8 @@
       "description": "One output of a tool run, inline (processes.md P-7).",
       "properties": {
         "digest": {
-          "description": "`sha256:` of the RFC 8785 form of `value`.",
-          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "`sha256-jcs:` of `value` (its RFC 8785 form).",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
           "title": "Digest",
           "type": "string"
         },
@@ -2490,7 +2494,7 @@
           "type": "array"
         },
         "input_digest": {
-          "pattern": "^sha256:[0-9a-f]{64}$",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
           "title": "Input Digest",
           "type": "string"
         },

@@ -187,12 +187,12 @@
       }
     ],
     "document": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a",
-    "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+    "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@41117cba3829353bcb8f82b0d42a7ddc7eaacc67"
   },
   "derived_from": [
     "01a15888-b3a3-7388-8a8c-ce93a1eb5169@b2e4da199233ff955d7719bb994fa83b7cc16604",
     "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a",
-    "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+    "01a15806-d722-75c5-a78e-28c64e2dc86f@41117cba3829353bcb8f82b0d42a7ddc7eaacc67"
   ],
   "description": "The reviewed annotations of RG entry 10300058 from its modelling run, kept as the evidence its model was built from.",
   "format": "dmw-artifact/1",

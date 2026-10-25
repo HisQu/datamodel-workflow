@@ -16,7 +16,7 @@
         "text": "DMW tools in this step: read_source_text, search_ontology_terms, submit_annotations."
       }
     ],
-    "input_digest": "sha256:f8999dfd21f815f04b5b375572fd60daddeea01b4008d17e775b1ff2830c3606",
+    "input_digest": "sha256-jcs:f8999dfd21f815f04b5b375572fd60daddeea01b4008d17e775b1ff2830c3606",
     "kind": "step",
     "limits": {"maximum_tool_rounds": 50, "timeout_seconds": 1800},
     "mcp": {

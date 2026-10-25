@@ -7,9 +7,7 @@
   "kind": "tool",
   "limits": null,
   "name": "Purge memories",
-  "parameters": {
-    "retention_days": 30
-  },
+  "parameters": {"retention_days": 30},
   "propose": null,
   "requirements": [],
   "tool": "builtin:purge_memories@1"

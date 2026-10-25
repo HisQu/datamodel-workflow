@@ -2,7 +2,7 @@ import os from "node:os";
 import path from "node:path";
 
 import type { AgentConfiguration } from "../../../config/generated/connectorConfiguration.js";
-import { canonicalJsonText, sha256Digest } from "../../../protocol/canonicalJson.js";
+import { jcsDigest } from "../../../protocol/canonicalJson.js";
 import type { AgentSetupKind, AgentSetupRecord, PersonalLayerRecord } from "../../../protocol/messages.js";
 import { claudeAdapter, codexAdapter, profileVariableOf } from "../adapterLaunch.js";
 import { inspectClaudePersonalLayer } from "./claudePersonalLayer.js";
@@ -55,6 +55,6 @@ export function agentSetupRecord(setup: AgentSetupKind, personal: PersonalLayerR
     setup,
     personal_layer: personal,
     dmw_layer: dmwLayer,
-    setup_digest: sha256Digest(canonicalJsonText({ setup, personal_layer: personal, dmw_layer: dmwLayer })),
+    setup_digest: jcsDigest({ setup, personal_layer: personal, dmw_layer: dmwLayer }),
   };
 }

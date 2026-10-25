@@ -19,13 +19,14 @@ the text or judges meaning.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, cast
 
-from dmw.kernel.digests import sha256_digest
-from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
+from dmw.kernel.json_forms import jcs_digest
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from pydantic import JsonValue
 
 PLAN_FORMAT: Final = "dmw-batch-plan/1"
 
@@ -99,13 +100,14 @@ class BatchPlan:
     units: tuple[PlanUnit, ...]
     unplannable: tuple[Unplannable, ...]
 
-    def canonical_json(self) -> bytes:
-        """Frozen (Q-133): its digest is stored as `scope_digest` and compared."""
-        return legacy_sorted_compact_ascii_json_bytes(_plain(self))
+    def plain_value(self) -> JsonValue:
+        """The plan as a JSON value: what a `dmw-batch-plan/1` artifact stores."""
+        return cast("JsonValue", _plain(self))
 
     @property
     def digest(self) -> str:
-        return sha256_digest(self.canonical_json())
+        """Stored as the artifact's `plan_digest` and compared (`sha256-jcs:`, Q-133)."""
+        return jcs_digest(self.plain_value())
 
 
 def plan_batches(vitae: Sequence[PlanVita], budget: PlanBudget) -> BatchPlan:

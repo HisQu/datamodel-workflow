@@ -9,9 +9,7 @@
       "guidelines": "",
       "key": "person",
       "name": "Person",
-      "ontology_terms": [
-        "https://hisqu.de/fco#Person"
-      ]
+      "ontology_terms": ["https://hisqu.de/fco#Person"]
     },
     {
       "description": "Diese Klasse umfasst Gruppen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
@@ -19,9 +17,7 @@
       "guidelines": "",
       "key": "group",
       "name": "Gruppe",
-      "ontology_terms": [
-        "https://hisqu.de/fco#Group"
-      ]
+      "ontology_terms": ["https://hisqu.de/fco#Group"]
     },
     {
       "description": "Diese Klasse umfasst Institutionen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
@@ -29,9 +25,7 @@
       "guidelines": "",
       "key": "institution",
       "name": "Institution",
-      "ontology_terms": [
-        "https://hisqu.de/fco#Institution"
-      ]
+      "ontology_terms": ["https://hisqu.de/fco#Institution"]
     },
     {
       "description": "Eine abstrakte, sozial oder institutionell konstituierte Position, die ein Akteur einnehmen kann und an die typischerweise Rechte, Pflichten, Tätigkeiten oder Einkünfte geknüpft sind. Im Repertorium Germanicum subsumiert die Klasse kirchliche und weltliche Ämter, Pfründen, institutionalisierte Funktionen sowie Berufe.",
@@ -39,9 +33,7 @@
       "guidelines": "Eine Rolle ist von ihrem Träger und vom Akt ihrer Übernahme zu unterscheiden: sie besteht als stabile Entität fort, unabhängig davon, ob sie aktuell besetzt, vakant oder anwartschaftlich erwartet wird.",
       "key": "actor_role",
       "name": "Akteur-Rolle",
-      "ontology_terms": [
-        "https://hisqu.de/fco#ActorRole"
-      ]
+      "ontology_terms": ["https://hisqu.de/fco#ActorRole"]
     },
     {
       "description": "Ausdehnungen im natürlichen Raum, insbesondere auf der Oberfläche der Erde (CIDOC E53 Place).",
@@ -49,9 +41,7 @@
       "guidelines": "Nur für Orte, die keine Diözese sind: diözesane Angaben erhalten das Label Diözese, damit dieselbe Spanne nicht zweimal annotiert wird.",
       "key": "place",
       "name": "Ort",
-      "ontology_terms": [
-        "https://hisqu.de/fco#Place"
-      ]
+      "ontology_terms": ["https://hisqu.de/fco#Place"]
     },
     {
       "description": "Diese Klasse umfasst die Diözesen, die in den Regesten des Repertorium Germanicum als Herkunfts- oder Wirkungsorte von Personen oder als Orte von Ereignissen genannt werden.",
@@ -59,9 +49,7 @@
       "guidelines": "Für diözesane Angaben statt Ort.",
       "key": "diocese",
       "name": "Diözese",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#Diocesis"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#Diocesis"]
     },
     {
       "description": "Ein Geschehen, das durch ein Faktoid behauptet oder auf dieses bezogen ist. Ereignisse können rechtlicher (z. B. Provision, Resignation, Dispens), administrativer (z. B. Expedition, Registrierung) oder biographischer Natur (z. B. Tod, Weihe) sein.",
@@ -69,9 +57,7 @@
       "guidelines": "Wo ein spezifisches Ereignislabel zum Wortlaut passt, dieses statt Ereignis verwenden. Ereignis bleibt für ausdrücklich genannte Geschehen ohne passendes spezifisches Label; Spannen verschiedener Labels überlappen nie.",
       "key": "event",
       "name": "Ereignis",
-      "ontology_terms": [
-        "https://hisqu.de/fco#Event"
-      ]
+      "ontology_terms": ["https://hisqu.de/fco#Event"]
     },
     {
       "description": "Ein Zustand, der durch ein Faktoid behauptet wird. Zustände können rechtlicher (z. B. Besitz, Pfründenstatus), administrativer (z. B. Registrierung, Expedition) oder biographischer Natur (z. B. Status als Kanoniker) sein.",
@@ -79,9 +65,7 @@
       "guidelines": "Wo ein spezifisches Zustandslabel zum Wortlaut passt, dieses statt Zustand verwenden. Zustand bleibt für ausdrücklich genannte Zustände ohne passendes spezifisches Label; Spannen verschiedener Labels überlappen nie.",
       "key": "state",
       "name": "Zustand",
-      "ontology_terms": [
-        "https://hisqu.de/fco#State"
-      ]
+      "ontology_terms": ["https://hisqu.de/fco#State"]
     },
     {
       "description": "Ein Dokument, auf das sich im Repertorium Germanicum bezogen wird und das eine Darstellung belegt, ergänzt oder widerlegt. Quellennachweise können auf Archivdokumente, Regestenwerke, gedruckte Editionen oder Sekundärliteratur verweisen.",
@@ -89,9 +73,7 @@
       "guidelines": "Für jede Quelle wird eine Annotation vergeben; zusammengesetzte Fundstellen bilden eine Einheit.",
       "key": "curial_unit_of_transmission",
       "name": "Kuriale Überlieferungseinheit",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#CurialUnitOfTransmission"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#CurialUnitOfTransmission"]
     },
     {
       "description": "Eine ausdrücklich genannte Annahme einer angebotenen oder verfügbaren Pfründe.",
@@ -121,9 +103,7 @@
       "guidelines": "Das Sterbesignal markieren; die Vakanz getrennt annotieren. Das Regestdatum ist nicht automatisch das Todesdatum; quond. allein gehört zum Verstorbenenstatus.",
       "key": "death",
       "name": "Tod",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#vacancy-by-death"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#vacancy-by-death"]
     },
     {
       "description": "Eine Befreiung von einer sonst geltenden kirchenrechtlichen Regel.",
@@ -134,9 +114,7 @@
       "guidelines": "Die Dispensformel markieren, ohne die erlaubte Handlung als ausgeführt anzusehen. Benannte Hindernisse und Inkompatibilität getrennt annotieren.",
       "key": "dispensation",
       "name": "Dispens",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#DispensationEvent"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#DispensationEvent"]
     },
     {
       "description": "Ein ausdrücklich genannter Verwaltungsakt der Briefexpedition.",
@@ -157,9 +135,7 @@
       "guidelines": "Das Streitgeschehen markieren; Parteien und Verfahrensrollen getrennt annotieren. Daraus kein Urteil oder Ergebnis ableiten.",
       "key": "litigation",
       "name": "Rechtsstreit",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#LitigationEvent"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#LitigationEvent"]
     },
     {
       "description": "Ein Bittgesuch um eine Gunst oder Entscheidung, auch im Namen eines anderen Akteurs.",
@@ -169,9 +145,7 @@
       "guidelines": "Das Bittsignal markieren; Bittsteller und Mandat getrennt halten. Ein in eine Mandatsformel eingeschobenes Bittgesuch erhält keine überlappende Mandatsspanne.",
       "key": "petition",
       "name": "Bittgesuch",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#petitioner"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#petitioner"]
     },
     {
       "description": "Ein Auftrag einer Autorität zur Provision auf ein Amt oder eine Pfründe.",
@@ -181,9 +155,7 @@
       "guidelines": "Die Mandats- und Provisionssignale markieren; Ausführung, Einsetzung und Besitz sind damit nicht belegt. Bei einem eingeschobenen Bittgesuch getrennte Signalspannen wählen, die dessen Annotation nicht überlappen.",
       "key": "provision_mandate",
       "name": "Provisionsmandat",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#ProvisionEvent"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#ProvisionEvent"]
     },
     {
       "description": "Eine Provision unter der Bedingung, dass keiner der gegnerischen Streitenden ein Recht auf die umstrittene Pfründe hat.",
@@ -193,9 +165,7 @@
       "guidelines": "Die zusammengehörige Formel prov. si neutri markieren. Weder die Erfüllung der Bedingung noch die Ausführung der Provision unterstellen.",
       "key": "provision_si_neutri",
       "name": "Provision si neutri",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#ProvisionEvent"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#ProvisionEvent"]
     },
     {
       "description": "Eine ausdrücklich als erneut bezeichnete Provision auf eine Pfründe.",
@@ -205,9 +175,7 @@
       "guidelines": "Die Formel nova prov. markieren; ihre Nennung allein belegt weder Bittgesuch noch Mandat, Bewilligung oder Einsetzung.",
       "key": "renewed_provision",
       "name": "Erneute Provision",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#ProvisionEvent"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#ProvisionEvent"]
     },
     {
       "description": "Ein in der Quelle genannter Verzicht auf ein Amt, eine Pfründe oder ein zugehöriges Recht.",
@@ -218,9 +186,7 @@
       "guidelines": "Das Verzichtssignal getrennt von der Vakanz markieren. Den im jeweiligen Hinweis genannten vollzogenen oder künftigen Charakter bewahren; kein Ausführungsdatum ergänzen.",
       "key": "resignation",
       "name": "Resignation",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#vacancy-by-resignation"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#vacancy-by-resignation"]
     },
     {
       "description": "Ein ausdrücklich genannter akademischer Grad oder eine akademische Qualifikation einer Person.",
@@ -242,9 +208,7 @@
       "guidelines": "Die Besitzformel markieren; Bitte, Verleihung oder Expektanz allein belegen keinen Besitz. Bei ausdrücklich unrechtmäßigem Besitz das spezifische Label Unrechtmäßiger Pfründenbesitz verwenden; Jahreswerte nicht in die Besitzspanne ziehen.",
       "key": "benefice_holding",
       "name": "Pfründenbesitz",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#BeneficeHoldingState"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#BeneficeHoldingState"]
     },
     {
       "description": "Eine ausdrücklich genannte kirchenrechtliche Unvereinbarkeit von Pfründen.",
@@ -286,9 +250,7 @@
       "guidelines": "Die Expektanzformel markieren; sie belegt weder Annahme noch tatsächlichen Besitz. Ein benanntes Annahmesignal erhält eine getrennte Spanne.",
       "key": "expectative_entitlement",
       "name": "Expektanzberechtigung",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#BeneficeExpectancyState"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#BeneficeExpectancyState"]
     },
     {
       "description": "Eine in der Quelle ausdrücklich behauptete adlige Abstammung.",
@@ -309,9 +271,7 @@
       "guidelines": "Bei künftiger Vakanz dieses spezifische Label statt Vakanz verwenden; vacat. anhand des Kontexts deuten. Ein getrennt genanntes Verzichtssignal nicht in dieselbe Spanne aufnehmen; keine bereits eingetretene Vakanz behaupten.",
       "key": "prospective_vacancy",
       "name": "Künftige Vakanz",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#VacancyEvent"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#VacancyEvent"]
     },
     {
       "description": "Ein ausdrücklich als unrechtmäßig bezeichneter Pfründenbesitz einschließlich der Besetzung durch einen Eindringling.",
@@ -333,9 +293,7 @@
       "guidelines": "Das Vakanzsignal getrennt von Tod oder Resignation markieren. Bei ausdrücklich künftiger Vakanz Künftige Vakanz bevorzugen; überlappende Annotationen beider Labels sind ausgeschlossen.",
       "key": "vacancy",
       "name": "Vakanz",
-      "ontology_terms": [
-        "https://hisqu.de/rgo#VacancyEvent"
-      ]
+      "ontology_terms": ["https://hisqu.de/rgo#VacancyEvent"]
     }
   ],
   "name": "RG core labels (v1)"

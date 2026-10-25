@@ -6,18 +6,14 @@
     "corpus": {
       "selector": {
         "kind": "source_scope",
-        "scope": {
-          "corpus": "bound"
-        },
+        "scope": {"corpus": "bound"},
         "version": 1
       },
       "source": "selector"
     },
     "properties": {
       "selector": {
-        "item": {
-          "role": "term_properties"
-        },
+        "item": {"role": "term_properties"},
         "kind": "item",
         "version": 1
       },
@@ -26,19 +22,12 @@
     "terms": {
       "selector": {
         "annotation_properties": [],
-        "annotation_properties_from": {
-          "role": "term_properties"
-        },
+        "annotation_properties_from": {"role": "term_properties"},
         "filter": "all",
         "kind": "ontology_terms",
         "modules": [],
         "render": "term_cards",
-        "term_kinds": [
-          "class",
-          "object_property",
-          "datatype_property",
-          "annotation_property"
-        ],
+        "term_kinds": ["class", "object_property", "datatype_property", "annotation_property"],
         "version": 3
       },
       "source": "selector"
@@ -48,9 +37,7 @@
   "kind": "tool",
   "limits": null,
   "name": "Check trigger coverage",
-  "parameters": {
-    "maximum_examples": 3
-  },
+  "parameters": {"maximum_examples": 3},
   "propose": null,
   "requirements": [],
   "tool": "01a15806-d722-75c5-a78e-28c0aa64b7bf@51c2c88772b21baa840247a002627aa00e9abf5d"

@@ -8,8 +8,7 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, StringConstraints, model_validator
 
 from dmw.content.process.definition_values import DefinitionModel
-from dmw.kernel.digests import sha256_digest
-from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
+from dmw.kernel.json_forms import JcsDigest, jcs_digest
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     SegmentRefText,
@@ -21,7 +20,8 @@ from dmw.kernel.refs import SegmentRef
 BATCH_PLAN_SCHEMA = "dmw-batch-plan/1"
 ABOX_BATCH_SCHEMA = "dmw-abox-batch/1"
 Nonnegative = Annotated[int, Field(ge=0)]
-Digest = Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
+ByteDigest = Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
+"""`sha256:` of bytes: here the frozen source scope's listing (`source_scope@1`)."""
 
 
 class BatchParameters(DefinitionModel):
@@ -87,11 +87,11 @@ class BatchPlanContent(DefinitionModel):
     unplannable: tuple[UnplannableVita, ...]
     sources: tuple[BatchSource, ...]
     source_refs: tuple[str, ...]
-    scope_digest: Digest
+    scope_digest: ByteDigest
     estimator: Literal["chars_div_4@1"]
     planner: Literal["plan_batches@1"]
     parameters: BatchParameters
-    plan_digest: Digest
+    plan_digest: JcsDigest
     model: CollectionVersionRefText
     corpus_version: CollectionVersionRefText | None = None
     workflow: VersionRefText | None
@@ -135,8 +135,8 @@ class BatchPlanContent(DefinitionModel):
         for unit_value in plain["units"]:
             for vita_value in unit_value["vitae"]:
                 vita_value.pop("head_role")
-        # The batch plan's own form (`BatchPlan.canonical_json`), frozen with it (Q-133).
-        if sha256_digest(legacy_sorted_compact_ascii_json_bytes(plain)) != self.plan_digest:
+        # The batch plan's own value (`BatchPlan.plain_value`).
+        if jcs_digest(plain) != self.plan_digest:
             message = "plan digest does not match its canonical plan"
             raise ValueError(message)
         return self
@@ -145,13 +145,13 @@ class BatchPlanContent(DefinitionModel):
 class AboxBatchContent(DefinitionModel):
     format: Literal["dmw-abox-batch/1"]
     vita: VersionRefText
-    plan_digest: Digest
+    plan_digest: JcsDigest
     required_units: tuple[str, ...]
     part_outputs: tuple[ThreadEntryRefText, ...]
     complete: bool
     missing_units: tuple[str, ...]
     membership: tuple[tuple[ThreadEntryRefText, ...], ...]
-    digest: Digest
+    digest: JcsDigest
     assembly_tool: Literal["assemble_vita_abox@1"]
 
     @model_validator(mode="after")

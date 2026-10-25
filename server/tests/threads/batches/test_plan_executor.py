@@ -10,11 +10,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.public.process import ArtifactContent, BatchPlanContent, PromptContent, StepContent
-from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import AgentSessionKey, ThreadId
-from dmw.kernel.json_forms import compact_json_text
-from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
+from dmw.kernel.json_forms import compact_json_text, jcs_digest
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.batches import BatchRequest, BatchSettings, HumanStepHandling, PerItemChangeSets
 from dmw.threads.batches.domain.source import PlanBatchSource
@@ -58,7 +56,7 @@ async def planned(
     for unit in plain["units"]:
         for vita in unit["vitae"]:
             vita.pop("head_role")
-    raw["plan_digest"] = sha256_digest(legacy_sorted_compact_ascii_json_bytes(plain))
+    raw["plan_digest"] = jcs_digest(plain)
     plan = BatchPlanContent.model_validate(raw)
     proposal = Proposal(world)
     prompt = await proposal.add(

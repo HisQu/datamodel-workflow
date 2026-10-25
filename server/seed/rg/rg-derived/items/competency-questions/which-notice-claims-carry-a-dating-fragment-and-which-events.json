@@ -6,10 +6,5 @@
   "item_id": "01a15914-ff9f-767a-9573-ea8f8976952c",
   "question": "Which notice claims carry a dating fragment, and which events do those claims assert?",
   "sparql": null,
-  "tags": [
-    "dating",
-    "modelling",
-    "provenance",
-    "query-pending"
-  ]
+  "tags": ["dating", "modelling", "provenance", "query-pending"]
 }

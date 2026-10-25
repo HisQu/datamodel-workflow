@@ -8,18 +8,13 @@
   "steps": [
     {
       "input_bindings": {
-        "instance_data": {
-          "from_step": "@fork_point",
-          "part": "result"
-        }
+        "instance_data": {"from_step": "@fork_point", "part": "result"}
       },
       "key": "correct",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@48667d5699891a8389d46e6349a251f7dac570d3"
+      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@28b6a8e87f6a5c06571b425f72c2a2ca9cfa46c4"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

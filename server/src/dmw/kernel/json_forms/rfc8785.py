@@ -1,21 +1,34 @@
-"""The JSON Canonicalization Scheme (RFC 8785) for the digests both peers compute.
+"""The JSON Canonicalization Scheme (RFC 8785): the input of every digest over a JSON value.
 
 Sorted keys, no whitespace, non-ASCII characters as they are, and numbers written as
 ECMAScript writes them, so the connector's `JSON.stringify`-based form gives the same
 bytes: `1.0` is `1`, `1e-05` is `0.00001`, `1e+21` is `1e+21`.
+
+A digest over a JSON value names its form in its prefix (Q-133): `sha256-jcs:` and the
+hexadecimal SHA-256 of the RFC 8785 bytes. `sha256:` names the SHA-256 of bytes as they are
+(a file, a text, an N-Quads package), so the two never compare equal. Another form would get
+another prefix; a stored digest with a prefix its field does not name is refused
+(`JcsDigest`).
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from decimal import Decimal
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Annotated, Final
 
-from dmw.kernel.digests import sha256_digest
+from pydantic import StringConstraints
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
+
+JCS_DIGEST_PREFIX: Final = "sha256-jcs:"
+JCS_DIGEST_PATTERN: Final = r"^sha256-jcs:[0-9a-f]{64}$"
+
+JcsDigest = Annotated[str, StringConstraints(pattern=JCS_DIGEST_PATTERN)]
+"""A digest over a JSON value: `sha256-jcs:` and 64 lowercase hexadecimal digits."""
 
 _LARGEST_PLAIN_EXPONENT: Final = 21
 _SMALLEST_PLAIN_EXPONENT: Final = -6
@@ -47,8 +60,8 @@ def jcs_text(value: JsonValue) -> str:
 
 
 def jcs_digest(value: JsonValue) -> str:
-    """`sha256:` and the hexadecimal SHA-256 of the UTF-8 bytes of `jcs_text(value)`."""
-    return sha256_digest(jcs_text(value).encode("utf-8"))
+    """`sha256-jcs:` and the hexadecimal SHA-256 of the UTF-8 bytes of `jcs_text(value)`."""
+    return JCS_DIGEST_PREFIX + hashlib.sha256(jcs_text(value).encode("utf-8")).hexdigest()
 
 
 def ecmascript_number_text(number: float) -> str:

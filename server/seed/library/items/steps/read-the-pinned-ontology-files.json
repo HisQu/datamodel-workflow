@@ -3,17 +3,12 @@
   "format": "dmw-step/2",
   "input_slots": {
     "manifest": {
-      "accepts": [
-        "text"
-      ],
+      "accepts": ["text"],
       "required": true
     }
   },
   "inputs": {
-    "manifest": {
-      "input": "manifest",
-      "source": "input"
-    }
+    "manifest": {"input": "manifest", "source": "input"}
   },
   "item_id": "01a15b43-5293-75c7-aaba-5d82f2e42b36",
   "kind": "tool",

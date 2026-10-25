@@ -16,7 +16,7 @@
         "workflow": null
       },
       "name": "RG core labels (v1)",
-      "reference": "01a15806-d722-75c5-a78e-28c64e2dc86f@49166722b5a4d04aaa862e8c893e3fd587bffc3e"
+      "reference": "01a15806-d722-75c5-a78e-28c64e2dc86f@0ce198ccb30c492d9acc30329ee92055d2602eb2"
     },
     "01a15806-d722-75c5-a78e-28c778ca98ac": {
       "exported_from": {
@@ -33,7 +33,7 @@
         "workflow": null
       },
       "name": "Annotation guideline",
-      "reference": "01a15806-d722-75c5-a78e-28c778ca98ac@72fbf3b3093ee9c842a59a0b985934e9cb9ca421"
+      "reference": "01a15806-d722-75c5-a78e-28c778ca98ac@7c7afc17bbe2a22c43211d854e9120a47ca6982d"
     },
     "01a15806-d722-75c5-a78e-28c8d9a4f8ba": {
       "exported_from": {
@@ -67,7 +67,7 @@
         "workflow": null
       },
       "name": "RG abbreviations",
-      "reference": "01a15806-d722-75c5-a78e-28c9948827b1@736f0beadeddc0da387e5455fb2d34d5fdca0188"
+      "reference": "01a15806-d722-75c5-a78e-28c9948827b1@feb92cc581312404665b33f7f3c91055537a9c25"
     },
     "01a15813-fcfe-71bb-91fa-90466cbea31c": {
       "exported_from": {
@@ -118,7 +118,7 @@
         "workflow": null
       },
       "name": "Term properties",
-      "reference": "01a158b0-3cd3-70b5-975c-0f5b1c20c838@6554576c7951962ffd092a2bc83103be54fdca7a"
+      "reference": "01a158b0-3cd3-70b5-975c-0f5b1c20c838@e237062ce1183f38ac956e64b30da19b92cc2265"
     },
     "01a158b2-20e4-71fc-bd55-4139207cdec3": {
       "exported_from": {
@@ -135,7 +135,7 @@
         "workflow": null
       },
       "name": "Corpus description",
-      "reference": "01a158b2-20e4-71fc-bd55-4139207cdec3@e93d94ceed494a62ff68c88a97dc14d6d6d22b99"
+      "reference": "01a158b2-20e4-71fc-bd55-4139207cdec3@4297297f708c970e39337de1b82f1c0ea25c40f7"
     },
     "01a158c8-088b-739e-9a96-da7135ceabc4": {
       "exported_from": {
@@ -152,7 +152,7 @@
         "workflow": null
       },
       "name": "Annotations of 10300058",
-      "reference": "01a158c8-088b-739e-9a96-da7135ceabc4@3e956f4e4dae525590e9902326b5a0356a80c0f3"
+      "reference": "01a158c8-088b-739e-9a96-da7135ceabc4@631ea46858740f78dd755b3fb436967a3b3c2d1d"
     },
     "01a158e2-12df-7654-a0b9-a8537f281223": {
       "exported_from": {
@@ -169,7 +169,7 @@
         "workflow": null
       },
       "name": "Annotations of 10500240",
-      "reference": "01a158e2-12df-7654-a0b9-a8537f281223@d54b44a86496222ec0d15e751694d6c9df9f82d7"
+      "reference": "01a158e2-12df-7654-a0b9-a8537f281223@7432c5d50e7204199ec3cebda398e54d0ae07c8a"
     },
     "01a158e3-7313-7135-acd1-afebea5ce84e": {
       "exported_from": {
@@ -186,7 +186,7 @@
         "workflow": null
       },
       "name": "Annotations of 10700441",
-      "reference": "01a158e3-7313-7135-acd1-afebea5ce84e@fc5eda32d0bd9ea6a8aaadb7a3577c136bdf5e72"
+      "reference": "01a158e3-7313-7135-acd1-afebea5ce84e@08b68c23d8cfd1a204adf0f2aa48816b847588f1"
     },
     "01a158e4-3391-71e0-b25f-7bdf4acfe89b": {
       "exported_from": {
@@ -203,7 +203,7 @@
         "workflow": null
       },
       "name": "Annotations of 10905046",
-      "reference": "01a158e4-3391-71e0-b25f-7bdf4acfe89b@e22187893275157bc4fe7147664700775ba53257"
+      "reference": "01a158e4-3391-71e0-b25f-7bdf4acfe89b@20d72d51698ffc9b3914aff8fbbe4493b7c9c50a"
     },
     "01a158e4-8b48-7344-8c09-037d18764b34": {
       "exported_from": {
@@ -220,7 +220,7 @@
         "workflow": null
       },
       "name": "Reference vocabularies",
-      "reference": "01a158e4-8b48-7344-8c09-037d18764b34@582392095bfde4611a55731b7ba510029db5106d"
+      "reference": "01a158e4-8b48-7344-8c09-037d18764b34@5e9b96582d1167508b768c7c83c52ce0bfcb4824"
     },
     "01a158f0-2f76-7784-a947-d46c3eccb8e2": {
       "exported_from": {
@@ -237,7 +237,7 @@
         "workflow": null
       },
       "name": "Which petitions were made on behalf of someone other than the petitioner, and by whom?",
-      "reference": "01a158f0-2f76-7784-a947-d46c3eccb8e2@9e80c110fb5949bb0b0614859b38ba3204a155b6"
+      "reference": "01a158f0-2f76-7784-a947-d46c3eccb8e2@d4c74f12ff06cfb9b9fbede783154bd4a6f5c40c"
     },
     "01a15914-ff9f-767a-9573-ea8f8976952c": {
       "exported_from": {
@@ -254,7 +254,7 @@
         "workflow": null
       },
       "name": "Which notice claims carry a dating fragment, and which events do those claims assert?",
-      "reference": "01a15914-ff9f-767a-9573-ea8f8976952c@e8436296cad9226e0521ca649a4fb46ac2b74fd1"
+      "reference": "01a15914-ff9f-767a-9573-ea8f8976952c@051bac6204eb5870429d60ef167053b12777347b"
     },
     "01a15917-81ad-7228-ba0e-48a3e54141e0": {
       "exported_from": {
@@ -271,7 +271,7 @@
         "workflow": null
       },
       "name": "Which source-stated academic qualifications, birth impediments and benefice holdings are asserted, and which exact register fragments support them?",
-      "reference": "01a15917-81ad-7228-ba0e-48a3e54141e0@b645029be6e4aa4f9c942706ba030c7a049bceac"
+      "reference": "01a15917-81ad-7228-ba0e-48a3e54141e0@41750537123a2ee935e2877b3688171bbb7b05e4"
     },
     "01a1591f-6210-7059-a644-888df8cd248a": {
       "exported_from": {
@@ -288,7 +288,7 @@
         "workflow": null
       },
       "name": "Can a regest distinguish an existing vacancy from a prospective vacancy while preserving each notice's exact wording, dating evidence and separate archival witness?",
-      "reference": "01a1591f-6210-7059-a644-888df8cd248a@c9c86923f89bcf1b4cf7c2342096ed989b6b7a92"
+      "reference": "01a1591f-6210-7059-a644-888df8cd248a@4ba40f4de5a933115934b06688ab4f013041c479"
     },
     "01a1592a-fc1a-760f-ae03-84aeded54c2f": {
       "exported_from": {
@@ -305,7 +305,7 @@
         "workflow": null
       },
       "name": "Can the same structural element preserve benefice acceptance and expectative entitlement in separate source-supported claims?",
-      "reference": "01a1592a-fc1a-760f-ae03-84aeded54c2f@d01e84f40ffb9768ea93b72a3b305769af098bbe"
+      "reference": "01a1592a-fc1a-760f-ae03-84aeded54c2f@b7ad1679016c6edc094837f1f295fb94925f10e9"
     },
     "01a1592a-fc1b-721f-a2f1-2193fdafac63": {
       "exported_from": {
@@ -322,7 +322,7 @@
         "workflow": null
       },
       "name": "Can a regest retain separate dating fragments and archival witnesses for a conditional provision and a letter expedition?",
-      "reference": "01a1592a-fc1b-721f-a2f1-2193fdafac63@4e059c3e7512148aba0feeeeda3060e3745eeb4c"
+      "reference": "01a1592a-fc1b-721f-a2f1-2193fdafac63@527f8227d98c6d3b28837025a6b4218bfd83e259"
     },
     "01a159cd-064d-702c-94da-f28cd0a4cc88": {
       "exported_from": {

@@ -1,14 +1,10 @@
 {
   "example_answer": "Fabelwerk AG, 2025: the carrying amount of capitalised development costs in the notes continues the 2024 note; the research expense and the passage on the workforce are new in the model.",
-  "expected_result": {
-    "kind": "at_least_one_solution"
-  },
+  "expected_result": {"kind": "at_least_one_solution"},
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a15428-d273-755f-879e-96e636813511",
   "question": "Which disclosures of a year continue a disclosure of the previous year, and which are new?",
   "sparql": "PREFIX ia: <http://example.invalid/intangibles#>\nSELECT ?company ?d ?earlier WHERE {\n  ?d ia:inReport ?report . ?report ia:reportingEntity ?company ; ia:fiscalYear 2025 .\n  OPTIONAL { ?d ia:continuesFrom ?earlier }\n}\n",
-  "tags": [
-    "cross-year"
-  ]
+  "tags": ["cross-year"]
 }

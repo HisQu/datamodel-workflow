@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal
 from pydantic import Field, JsonValue, StringConstraints
 
 from dmw.content.public.process import AnnotationDestination, ValueKind
+from dmw.kernel.json_forms import JcsDigest
 from dmw.threads.domain.capability_basis import TurnCapabilityBasis
 from dmw.threads.domain.values import (
     CollectionVersionRefText,
@@ -174,7 +175,7 @@ class TurnRequestedPayload(ThreadsModel):
     """Message entries this turn hands over."""
     based_on_entry: EntryNumber
     input: tuple[InputBlock, ...]
-    input_digest: Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
+    input_digest: JcsDigest
     versions_used: VersionsUsed
     route: TurnRoute
     permission_profile: LocalName
@@ -287,8 +288,8 @@ class ToolValueOutput(ThreadsModel):
     output_kind: Literal["value"]
     value_kind: ValueKind
     value: JsonValue
-    digest: Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
-    """`sha256:` of the RFC 8785 form of `value`."""
+    digest: JcsDigest
+    """`sha256-jcs:` of `value` (its RFC 8785 form)."""
 
 
 type StructuredOutput = Annotated[

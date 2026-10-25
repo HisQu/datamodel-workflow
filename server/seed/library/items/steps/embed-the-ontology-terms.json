@@ -9,11 +9,7 @@
         "scope": {
           "terms": {
             "modules": [],
-            "term_kinds": [
-              "class",
-              "object_property",
-              "datatype_property"
-            ]
+            "term_kinds": ["class", "object_property", "datatype_property"]
           }
         },
         "version": 1
@@ -25,9 +21,7 @@
   "kind": "tool",
   "limits": null,
   "name": "Embed the ontology terms",
-  "parameters": {
-    "expand_abbreviations": false
-  },
+  "parameters": {"expand_abbreviations": false},
   "propose": null,
   "requirements": [],
   "tool": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@e897034634636154a5795c5bd7ceb8ccea2b3fde"

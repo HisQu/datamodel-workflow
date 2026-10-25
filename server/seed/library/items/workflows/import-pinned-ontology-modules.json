@@ -2,14 +2,8 @@
   "derived_from": null,
   "description": "Add another team's ontology files from a clone in the workspace, unchanged and pinned by commit and SHA-256, as module items for curator review; the same Workflow repins them.",
   "exports": {
-    "proposal": {
-      "from_step": "propose_modules",
-      "part": "result"
-    },
-    "report": {
-      "from_step": "read_files",
-      "part": "report"
-    }
+    "proposal": {"from_step": "propose_modules", "part": "result"},
+    "report": {"from_step": "read_files", "part": "report"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a15b43-5293-75c7-aaba-5d84084f72a8",
@@ -20,42 +14,28 @@
       "key": "name_manifest",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d81af3b6eb5@29447a68dc359dbd31bc1594c017e2e0dd3ce38b"
+      "step": "01a15b43-5293-75c7-aaba-5d81af3b6eb5@20d197e410d9ac0f78be4a12b52428c458898e96"
     },
     {
       "input_bindings": {
-        "manifest": {
-          "from_step": "name_manifest",
-          "part": "comment"
-        }
+        "manifest": {"from_step": "name_manifest", "part": "comment"}
       },
       "key": "read_files",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@7b51b85d2b5c182d5e75ce17012a13b4677c5d20"
+      "step": "01a15b43-5293-75c7-aaba-5d82f2e42b36@87d93ce94687b12b009565427ead936d076d5791"
     },
     {
       "input_bindings": {
-        "modules": {
-          "from_step": "read_files",
-          "part": "modules"
-        },
-        "pins": {
-          "from_step": "read_files",
-          "part": "pins"
-        },
-        "report": {
-          "from_step": "read_files",
-          "part": "report"
-        }
+        "modules": {"from_step": "read_files", "part": "modules"},
+        "pins": {"from_step": "read_files", "part": "pins"},
+        "report": {"from_step": "read_files", "part": "report"}
       },
       "key": "propose_modules",
       "role": "main",
       "start": "automatic",
-      "step": "01a15b43-5293-75c7-aaba-5d83a5cf7d81@77b08c8c4b4f99ec2b1a1a7babc0ff7c3332ee10"
+      "step": "01a15b43-5293-75c7-aaba-5d83a5cf7d81@6a2ab5c2e7e2fd4f608c71c7cfb227a21f116dc6"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

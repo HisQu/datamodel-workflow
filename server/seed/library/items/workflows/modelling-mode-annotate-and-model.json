@@ -9,147 +9,97 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@290b1e379737cc44cf07cdd7a96e94a3a967cd76"
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@e9b606417848cf70ec3440a08811cd7b3f913ed0"
     },
     {
       "input_bindings": {
-        "expanded": {
-          "from_step": "prepare_subject",
-          "part": "expanded"
-        }
+        "expanded": {"from_step": "prepare_subject", "part": "expanded"}
       },
       "key": "annotate",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@3daf5073f0dc3b247142637352ac4b5c5c80fc32"
+      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@bf25b4981849da354b2a034e3959f3ea2ac8edb7"
     },
     {
       "input_bindings": {
-        "annotations": {
-          "from_step": "annotate",
-          "part": "result"
-        }
+        "annotations": {"from_step": "annotate", "part": "result"}
       },
       "key": "review_annotations",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b7e115c966@e8c411cb937c23ae1af44454ee726762553b3e92"
+      "step": "01a15806-d722-75c5-a78e-28b7e115c966@4b6c0fa37805455750a33f8879cab890a2d0f8c4"
     },
     {
       "input_bindings": {
-        "annotations": {
-          "from_step": "review_annotations",
-          "part": "result"
-        }
+        "annotations": {"from_step": "review_annotations", "part": "result"}
       },
       "key": "find_term_candidates",
       "role": "main",
       "start": "automatic",
-      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@4a581f939572b872e542eeaf0a2b74e6b5fa4903"
+      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@4f3ea9387b7965f1dbede14fe12ab2e8f658ff20"
     },
     {
       "key": "equivalent_terms",
       "role": "input",
-      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@6bf1d1a16d004029ece4012e21b852266256a89f"
+      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@bad0ae1649909ca40ae6f84f99505151257b3474"
     },
     {
       "key": "similar_examples",
       "role": "input",
-      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@c2f1bcd4a723bfb3eef0a8749cb9871d1fae8f02"
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@19506e76bb9dadf524981d804e112f41d9aa73bd"
     },
     {
       "input_bindings": {
-        "annotations": {
-          "from_step": "review_annotations",
-          "part": "result"
-        },
-        "candidates": {
-          "from_step": "find_term_candidates",
-          "part": "candidates"
-        },
-        "review_comment": {
-          "from_step": "review_annotations",
-          "part": "comment"
-        }
+        "annotations": {"from_step": "review_annotations", "part": "result"},
+        "candidates": {"from_step": "find_term_candidates", "part": "candidates"},
+        "review_comment": {"from_step": "review_annotations", "part": "comment"}
       },
       "key": "plan",
       "role": "main",
       "start": "on_request",
-      "step": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd@c123ce0805b9d309b5122789378bfba847c99f5f"
+      "step": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd@52a1764fe09dd8dacd5f47f884486df57a800bcf"
     },
     {
       "input_bindings": {
-        "annotations": {
-          "from_step": "review_annotations",
-          "part": "result"
-        },
-        "candidates": {
-          "from_step": "find_term_candidates",
-          "part": "candidates"
-        },
-        "equivalents": {
-          "from_step": "equivalent_terms",
-          "part": "candidates"
-        },
-        "plan": {
-          "from_step": "plan",
-          "part": "answer"
-        },
-        "review_comment": {
-          "from_step": "review_annotations",
-          "part": "comment"
-        },
-        "similar": {
-          "from_step": "similar_examples",
-          "part": "examples"
-        }
+        "annotations": {"from_step": "review_annotations", "part": "result"},
+        "candidates": {"from_step": "find_term_candidates", "part": "candidates"},
+        "equivalents": {"from_step": "equivalent_terms", "part": "candidates"},
+        "plan": {"from_step": "plan", "part": "answer"},
+        "review_comment": {"from_step": "review_annotations", "part": "comment"},
+        "similar": {"from_step": "similar_examples", "part": "examples"}
       },
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@deafea9388e99ce2c0ed728130404bf5bc13ee96"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@02ef82dbba7d005dde46ba464da17de2aa3ea939"
     },
     {
       "input_bindings": {
-        "change_set": {
-          "from_step": "propose",
-          "part": "result"
-        }
+        "change_set": {"from_step": "propose", "part": "result"}
       },
       "key": "check",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b99d10f224@08ca54ad9ad2330ef8997e319741ea0c7bf64b72"
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@7edc4d34c2f107e232cc3f5097681d76aa4fb2bb"
     },
     {
       "input_bindings": {
-        "annotations": {
-          "from_step": "review_annotations",
-          "part": "result"
-        },
-        "change_set": {
-          "from_step": "propose",
-          "part": "result"
-        },
-        "report": {
-          "from_step": "check",
-          "part": "report"
-        }
+        "annotations": {"from_step": "review_annotations", "part": "result"},
+        "change_set": {"from_step": "propose", "part": "result"},
+        "report": {"from_step": "check", "part": "report"}
       },
       "key": "assess",
       "role": "main",
       "start": "on_request",
-      "step": "01a15be0-160c-76ad-bcb2-a7ae9e7d5beb@21975cc160fea803559df5020286474a32c03a8d"
+      "step": "01a15be0-160c-76ad-bcb2-a7ae9e7d5beb@4b4212d119311075ec9360a1dc293007cc84d5ec"
     },
     {
       "input_bindings": {},
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@581c1345d5fff95a709ee9dac2d9816523a2c3ae"
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@989c894e6c9c1944e9484a228277f12079005248"
     }
   ],
-  "structure": {
-    "kind": "sequence"
-  }
+  "structure": {"kind": "sequence"}
 }

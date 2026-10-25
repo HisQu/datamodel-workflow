@@ -8,9 +8,7 @@
         "include_examples": "all",
         "include_guidelines": true,
         "kind": "label_list",
-        "label_list": {
-          "item": "01a15428-d258-7f1f-82d9-fe68c25c7312"
-        },
+        "label_list": {"item": "01a15428-d258-7f1f-82d9-fe68c25c7312"},
         "version": 1
       },
       "source": "selector"
@@ -26,9 +24,7 @@
         "kind": "ontology_terms",
         "modules": [],
         "render": "term_cards",
-        "term_kinds": [
-          "class"
-        ],
+        "term_kinds": ["class"],
         "version": 2
       },
       "source": "selector"
@@ -44,9 +40,7 @@
   },
   "propose": {
     "as": {
-      "item": {
-        "item": "01a155ea-395a-7d83-a736-ae61f0575f4c"
-      },
+      "item": {"item": "01a155ea-395a-7d83-a736-ae61f0575f4c"},
       "kind": "artifact",
       "name": "Annotation guideline"
     },

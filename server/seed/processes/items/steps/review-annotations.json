@@ -3,9 +3,7 @@
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
-      "accepts": [
-        "annotations"
-      ],
+      "accepts": ["annotations"],
       "required": true
     }
   },
@@ -13,9 +11,5 @@
   "item_id": "01a153ae-35c1-736a-b530-cd91ae14f74f",
   "kind": "human",
   "name": "Review the annotations",
-  "response": {
-    "comment": "optional",
-    "input": "annotations",
-    "kind": "review_output"
-  }
+  "response": {"comment": "optional", "input": "annotations", "kind": "review_output"}
 }

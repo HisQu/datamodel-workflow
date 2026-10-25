@@ -16,9 +16,7 @@
       "selector": {
         "examples": {
           "source": "tags",
-          "tags": [
-            "modelling"
-          ]
+          "tags": ["modelling"]
         },
         "include_notes": false,
         "kind": "few_shot_examples",
@@ -37,10 +35,7 @@
   },
   "limits": null,
   "name": "Rank the examples by lexical similarity",
-  "parameters": {
-    "depth": 100,
-    "exclude_exact": true
-  },
+  "parameters": {"depth": 100, "exclude_exact": true},
   "propose": null,
   "requirements": [],
   "tool": "01a159ea-48b7-716d-9e8f-6f6e2c5dd0fb@3cbbd2c08130409edb553f4496c6573f7d751fe1"

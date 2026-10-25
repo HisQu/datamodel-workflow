@@ -3,22 +3,15 @@
   "format": "dmw-step/2",
   "input_slots": {
     "annotations": {
-      "accepts": [
-        "annotations"
-      ],
+      "accepts": ["annotations"],
       "required": true
     }
   },
   "inputs": {
-    "annotations": {
-      "input": "annotations",
-      "source": "input"
-    },
+    "annotations": {"input": "annotations", "source": "input"},
     "properties": {
       "selector": {
-        "item": {
-          "role": "term_properties"
-        },
+        "item": {"role": "term_properties"},
         "kind": "item",
         "version": 1
       },
@@ -26,9 +19,7 @@
     },
     "references": {
       "selector": {
-        "item": {
-          "role": "reference_vocabularies"
-        },
+        "item": {"role": "reference_vocabularies"},
         "kind": "item",
         "version": 1
       },
@@ -37,19 +28,12 @@
     "terms": {
       "selector": {
         "annotation_properties": [],
-        "annotation_properties_from": {
-          "role": "term_properties"
-        },
+        "annotation_properties_from": {"role": "term_properties"},
         "filter": "all",
         "kind": "ontology_terms",
         "modules": [],
         "render": "term_cards",
-        "term_kinds": [
-          "class",
-          "object_property",
-          "datatype_property",
-          "annotation_property"
-        ],
+        "term_kinds": ["class", "object_property", "datatype_property", "annotation_property"],
         "version": 3
       },
       "source": "selector"
@@ -59,9 +43,7 @@
   "kind": "tool",
   "limits": null,
   "name": "Find term candidates",
-  "parameters": {
-    "shortlist": true
-  },
+  "parameters": {"shortlist": true},
   "propose": null,
   "requirements": [],
   "tool": "01a158e4-8b47-72f1-84eb-f0010f55c401@38c050fb51a0fe5abb67b18394f18c9ecd2fc0b8"

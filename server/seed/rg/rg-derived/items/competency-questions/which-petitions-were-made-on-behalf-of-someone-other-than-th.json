@@ -6,9 +6,5 @@
   "item_id": "01a158f0-2f76-7784-a947-d46c3eccb8e2",
   "question": "Which petitions were made on behalf of someone other than the petitioner, and by whom?",
   "sparql": null,
-  "tags": [
-    "modelling",
-    "petition",
-    "query-pending"
-  ]
+  "tags": ["modelling", "petition", "query-pending"]
 }

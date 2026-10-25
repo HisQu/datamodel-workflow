@@ -25,7 +25,7 @@
     "covered_message_authors": ["01a15f73-9643-74b2-916c-260e1c3c0e05"],
     "finished_at": "2026-10-19T09:30:15.123456Z",
     "host": "01a15f73-9643-74b2-916c-260e1c3c0e05",
-    "input_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "input_digest": "sha256-jcs:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "input_entries": [],
     "kind": "agent_turn",
     "prompt": "01a15f73-9643-74b2-916c-2615e2c6e203@5555555555555555555555555555555555555555",

@@ -29,11 +29,7 @@
   "name": "Convert the source",
   "parameters": {},
   "propose": {
-    "as": {
-      "corpus": "bound",
-      "kind": "corpus",
-      "mode": "replace_all"
-    },
+    "as": {"corpus": "bound", "kind": "corpus", "mode": "replace_all"},
     "output": "corpus",
     "title": "Update the corpus from the source"
   },

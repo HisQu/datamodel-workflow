@@ -3,24 +3,14 @@
   "format": "dmw-step/2",
   "input_slots": {
     "index": {
-      "accepts": [
-        "derived"
-      ],
+      "accepts": ["derived"],
       "required": true
     }
   },
   "inputs": {
-    "index": {
-      "input": "index",
-      "source": "input"
-    },
+    "index": {"input": "index", "source": "input"},
     "query": {
-      "selector": {
-        "kind": "subject_text",
-        "render": "plain",
-        "scope": "selection",
-        "version": 1
-      },
+      "selector": {"kind": "subject_text", "render": "plain", "scope": "selection", "version": 1},
       "source": "selector"
     }
   },
@@ -28,10 +18,7 @@
   "kind": "tool",
   "limits": null,
   "name": "Rank the terms by vector similarity",
-  "parameters": {
-    "depth": 20,
-    "exclude_exact": false
-  },
+  "parameters": {"depth": 20, "exclude_exact": false},
   "propose": null,
   "requirements": [],
   "tool": "01a159ea-48b7-716d-9e8f-6f6d38bc98d0@f4cef7ff0209e382711573882b5739ef1b58d8ed"

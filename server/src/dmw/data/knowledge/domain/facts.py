@@ -16,6 +16,7 @@ from pydantic import Field, StringConstraints, model_validator
 from dmw.data.knowledge.domain.result_keys import ResultKey, ResultKeyText
 from dmw.data.knowledge.domain.values import KeyName, KnowledgeModel, ShortText
 from dmw.kernel.ids import ChangeSetId, ThreadId
+from dmw.kernel.json_forms import JcsDigest
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     ConnectorIdText,
@@ -128,7 +129,7 @@ class AgentGeneration(KnowledgeModel):
     references_read: tuple[str, ...]
     """Every version reference the turn's selectors and tools read, sorted."""
     input_entries: tuple[EntryNumber, ...]
-    input_digest: Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
+    input_digest: JcsDigest
     route: RecordedRoute
     ran: RecordedAgent | None
     host: UserIdText
