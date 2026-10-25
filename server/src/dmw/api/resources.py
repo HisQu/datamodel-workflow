@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from starlette.requests import HTTPConnection
 
     from dmw.accounts import AccountsModule
+    from dmw.api.companion_proposals import CompanionProposals
     from dmw.api.git_access import AccountsGitAccess
     from dmw.api.threads_ports import AccountsSessionTokens
     from dmw.api.workspace_notifier import WorkspaceNotifier
@@ -40,6 +41,8 @@ class ApplicationResources:
     """Git tokens and push rights for DMW's Git host (ADR-0022); `None` where there is none."""
     workspace_notifier: WorkspaceNotifier | None = None
     """Tells connectors about hosted workspaces (M3-11); `None` where there is none."""
+    companion_proposals: CompanionProposals | None = None
+    """Companion saves as proposals (companion-proposals.md); `None` where there is none."""
 
 
 def application_resources(request: Request) -> ApplicationResources:

@@ -183,6 +183,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
                 client_id=app.client_id,
                 scopes=app.scopes,
                 roles=app.roles,
+                service_token_sha256=app.service_token_sha256,
             )
             for app in settings.companion_identity.apps
         ),

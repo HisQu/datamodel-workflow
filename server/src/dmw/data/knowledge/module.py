@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.data.knowledge.connected_apps.repository import ADMISSIONS_COLLECTION, AdmissionRepository
+from dmw.data.knowledge.connected_apps.service import ConnectedApps
 from dmw.data.knowledge.exporters.directory import DirectoryExporter
 from dmw.data.knowledge.exporters.graph_store import GraphStoreExporter
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
@@ -37,6 +39,7 @@ class KnowledgeData:
     extractions: Extractions
     datasets: Datasets
     exports: Exports
+    connected_apps: ConnectedApps
     queries: KnowledgeQueries
     iris: KnowledgeIris
     mapping: ProvenanceMapping
@@ -48,6 +51,7 @@ class KnowledgeData:
     async def recover(self) -> None:
         """Create the indexes, and fail the exports a stopped server left open."""
         await self.records.ensure_ready()
+        await self.connected_apps.recover()
         await self.exports.recover()
 
 
@@ -89,6 +93,11 @@ def build_knowledge_data(
         extractions=extractions,
         datasets=datasets,
         exports=Exports(context, datasets, _exporters(settings.exports)),
+        connected_apps=ConnectedApps(
+            context,
+            datasets,
+            AdmissionRepository(connection.document_collection(ADMISSIONS_COLLECTION)),
+        ),
         queries=KnowledgeQueries(context, extractions),
         iris=iris,
         mapping=mapping,

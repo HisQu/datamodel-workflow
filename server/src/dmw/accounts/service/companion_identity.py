@@ -6,6 +6,8 @@ and which DMW account an edit there belongs to.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import secrets
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
@@ -52,6 +54,8 @@ class CompanionApp:
     client_id: str
     scopes: tuple[str, ...]
     roles: tuple[str, ...]
+    service_token_sha256: str
+    """Empty: the app cannot submit proposals."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +118,22 @@ class CompanionIdentityService:
         if found is None:
             raise not_found(ResourceKindName.COMPANION_APP, "No companion app has this ID.")
         return found
+
+    def authenticate_app(self, app_id: CompanionAppId, token: str) -> CompanionApp:
+        """The app whose save gateway presented `token`, or `AUTHENTICATION_REQUIRED`. The
+        token names no person: the actor is resolved separately (`resolve_actor`)."""
+        app = next((app for app in self._apps if app.app_id == app_id), None)
+        presented = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        if (
+            app is None
+            or not app.service_token_sha256
+            or not hmac.compare_digest(presented, app.service_token_sha256)
+        ):
+            raise DmwError(
+                ErrorCode.AUTHENTICATION_REQUIRED,
+                "Send the companion app's service token as 'Authorization: Bearer <token>'.",
+            )
+        return app
 
     async def link_for_login(self, app_id: CompanionAppId, user: User) -> CompanionActorLink:
         """The account's live link in the app, made on its first sign-in. The account must

@@ -26,7 +26,27 @@ class SolutionTable:
     """More solutions existed than the limit allowed."""
 
 
+@dataclass(frozen=True, slots=True)
+class ScratchUpdateResult:
+    """A diff in the marker graph, evaluated without touching the knowledge store."""
+
+    additions: tuple[Quad, ...]
+    deletions: tuple[Quad, ...]
+    another_graph_changed: bool
+    blank_node_appeared: bool
+
+
 class KnowledgeGraphStore(Protocol):
+    async def scratch_update(
+        self, base: Sequence[Quad], graph: Iri, updates: Sequence[str]
+    ) -> ScratchUpdateResult:
+        """Flatten `base` into `graph` in a fresh memory store and evaluate the updates.
+
+        Network and graph-management operations are refused. Only plain DMW values
+        escape the scratch store, which never accesses the persistent store.
+        """
+        ...
+
     async def replace_graphs(self, graphs: Mapping[Iri, Sequence[Quad]]) -> None:
         """Make each named graph hold exactly these quads, atomically per call."""
         ...

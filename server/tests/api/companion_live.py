@@ -44,6 +44,7 @@ app_id = "researchspace"
 client_id = "{CLIENT_ID}"
 scopes = ["openid", "profile"]
 roles = ["dmw-editor"]
+service_token_sha256 = "c85524cb98bce24bc79f93d3a88a6b02f9fb2a7157895b0586d1592ddca98a97"
 
 [accounts.session_cookie]
 name = "dmw_session"

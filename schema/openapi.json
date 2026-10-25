@@ -22374,6 +22374,119 @@
         }
       }
     },
+    "/api/companion-apps/{app_id}/captures": {
+      "post": {
+        "tags": [
+          "companion apps"
+        ],
+        "summary": "Record a companion app's save as a proposal (service token)",
+        "operationId": "record_capture_api_companion_apps__app_id__captures_post",
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "App Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptureBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureRecordedBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`authentication_required`: no or a wrong token.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`: the person is not linked, not active or not a member.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`capture_conflict`: same capture ID, other bytes.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`companion_edit_unsupported` with its reason, or `companion_publication_unknown`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/id/{iri_path}": {
       "get": {
         "tags": [
@@ -25811,6 +25924,129 @@
           "capabilities"
         ],
         "title": "CapabilityVocabularyBody"
+      },
+      "CaptureActor": {
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Issuer"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Subject"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "issuer",
+          "subject"
+        ],
+        "title": "CaptureActor"
+      },
+      "CaptureBody": {
+        "properties": {
+          "schema": {
+            "type": "string",
+            "const": "dmw-companion-capture/1",
+            "title": "Schema"
+          },
+          "capture_id": {
+            "type": "string",
+            "title": "Capture Id"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/CaptureActor"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Captured At"
+          },
+          "marker_graph": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Marker Graph"
+          },
+          "repository": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Repository"
+          },
+          "updates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Updates"
+          },
+          "software": {
+            "type": "string",
+            "pattern": "^dmw-rs-gateway/[^\\s]+$",
+            "title": "Software"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema",
+          "capture_id",
+          "actor",
+          "captured_at",
+          "marker_graph",
+          "repository",
+          "updates",
+          "software",
+          "page"
+        ],
+        "title": "CaptureBody",
+        "description": "JSON represents a timestamp as text and an ordered tuple as an array."
+      },
+      "CaptureRecordedBody": {
+        "properties": {
+          "proposal_id": {
+            "type": "string",
+            "title": "Proposal Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "route": {
+            "type": "string",
+            "title": "Route"
+          },
+          "delivered": {
+            "type": "boolean",
+            "title": "Delivered"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "proposal_id",
+          "state",
+          "route",
+          "delivered"
+        ],
+        "title": "CaptureRecordedBody",
+        "description": "What the gateway passes back to the browser."
       },
       "CarriedForwardGeneration": {
         "properties": {
@@ -37038,6 +37274,9 @@
               "resource_not_found",
               "resource_already_exists",
               "invalid_value",
+              "capture_conflict",
+              "companion_edit_unsupported",
+              "companion_publication_unknown",
               "authentication_required",
               "invalid_credentials",
               "account_disabled",

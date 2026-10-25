@@ -520,3 +520,16 @@ The acceptance check is **not passed yet**: it names results, so module D must r
 results as dependents and apply `carry_forward` (proposed `carried_forward` revisions, IRIs
 kept) and `withdraw` (Q-78 (b), provisional). The port is `DependentSource` in `dmw.content`;
 the handoff is with the orchestrator for module D's owner.
+
+## As built: lane R, M3-7, M3-14 and M3-6 forms (2026-10-21)
+
+Built provisionally, awaiting acceptance (who may submit from a companion app). Design and
+facts: [companion-proposals.md](../components/companion-proposals.md) (CP-1 to CP-12 and As
+built). ResearchSpace saves pass through a DMW-owned gateway and become durable, attributable
+proposals against the publication the editor saw. Instance corrections become the historian's
+answer in "Correct knowledge data" (lane X). Model edits become a historian-authored module B
+change set with a modelling Thread. Published graphs are write-protected at the store. Forms
+come only from reviewed SHACL shapes, with a coverage manifest. Open:
+- reviewed RG shapes for FCO/RGO forms (RG modellers, lane X);
+- (module B idempotency for change sets: done in c13f2462, used by CP-12);
+- the live ResearchSpace round trip, and the rework of the opt-in ResearchSpace test.

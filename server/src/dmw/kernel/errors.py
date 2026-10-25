@@ -99,6 +99,17 @@ class ErrorCode(Enum):
     INVALID_VALUE = ErrorCodeSpecification(
         "invalid_value", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid value"
     )
+    CAPTURE_CONFLICT = ErrorCodeSpecification(
+        "capture_conflict", HTTPStatus.CONFLICT, "Capture conflict"
+    )
+    COMPANION_EDIT_UNSUPPORTED = ErrorCodeSpecification(
+        "companion_edit_unsupported", HTTPStatus.UNPROCESSABLE_CONTENT, "Companion edit unsupported"
+    )
+    COMPANION_PUBLICATION_UNKNOWN = ErrorCodeSpecification(
+        "companion_publication_unknown",
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        "Companion publication unknown",
+    )
     # Accounts and projects (module A).
     AUTHENTICATION_REQUIRED = ErrorCodeSpecification(
         "authentication_required", HTTPStatus.UNAUTHORIZED, "Authentication required"

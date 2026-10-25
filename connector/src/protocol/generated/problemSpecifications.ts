@@ -59,6 +59,18 @@ export const problemCodeSpecifications = {
     "status": 422,
     "title": "Invalid value"
   },
+  "capture_conflict": {
+    "status": 409,
+    "title": "Capture conflict"
+  },
+  "companion_edit_unsupported": {
+    "status": 422,
+    "title": "Companion edit unsupported"
+  },
+  "companion_publication_unknown": {
+    "status": 422,
+    "title": "Companion publication unknown"
+  },
   "authentication_required": {
     "status": 401,
     "title": "Authentication required"

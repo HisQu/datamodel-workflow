@@ -249,6 +249,9 @@ class CompanionAppSettings(SettingsSection):
     roles: tuple[str, ...]
     """Released as the `roles` claim: what the app's interface lets any DMW account do. They
     open screens only; DMW decides every save (ADR-0024)."""
+    service_token_sha256: str = Field(pattern=r"^([0-9a-f]{64})?$")
+    """SHA-256 of the token the app's save gateway presents (companion-proposals.md CP-2).
+    Empty: the app cannot submit proposals."""
 
 
 class CompanionIdentitySettings(SettingsSection):
@@ -767,6 +770,20 @@ class ExportSettings(SettingsSection):
         return self
 
 
+class CompanionAppDataSettings(SettingsSection):
+    """What module D needs to turn one companion app's saves into proposals
+    (companion-proposals.md CP-2). Its identity settings are under accounts."""
+
+    app_id: str = Field(pattern=r"^[a-z][a-z0-9_]{0,62}$")
+    export_target: str
+    """The export target the app reads; a save's publication must have a receipt there."""
+    correction_workflow: str
+    """`<item>@<commit>` of the library Workflow "Correct knowledge data"; empty keeps
+    admitted corrections waiting for delivery."""
+    correction_step: str
+    """The key of its `review_output` step."""
+
+
 class DataSettings(SettingsSection):
     """Knowledge data (module D)."""
 
@@ -774,6 +791,20 @@ class DataSettings(SettingsSection):
     knowledge: KnowledgeSettings
     identifiers: IdentifierSettings
     exports: ExportSettings
+    companion_apps: tuple[CompanionAppDataSettings, ...]
+
+    @model_validator(mode="after")
+    def _companion_apps_name_export_targets(self) -> Self:
+        targets = {target.id for target in self.exports.targets}
+        ids = [app.app_id for app in self.companion_apps]
+        if len(set(ids)) != len(ids):
+            message = "companion app ids must be unique"
+            raise ValueError(message)
+        unknown = [app.app_id for app in self.companion_apps if app.export_target not in targets]
+        if unknown:
+            message = f"companion apps name unknown export targets: {', '.join(unknown)}"
+            raise ValueError(message)
+        return self
 
 
 class DmwSettings(BaseSettings):

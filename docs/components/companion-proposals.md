@@ -234,3 +234,87 @@ shapes" left `main` in M3-12, phase 3. Real FCO/RGO forms therefore wait for rev
 shapes of the factoid, participation and source patterns. That is the RG project's
 modelling work (owner: lane X and the RG modellers, for example through the library Workflow
 "Draft shapes"), not this generator's. Fixture shapes test the generator.
+
+## CP-12 · A captured model edit (M3-14, Q-121)
+
+A capture classified `modelling` (CP-5) changes no data result. The API composition
+delivers it through public ports, keyed by the capture ID so a retry adds nothing:
+
+1. **The module.** The quads' graph is a release model graph, which is an item-version IRI
+   (ID-3). D's IRI resolver gives the ontology module item and the commit the editor saw.
+   The quads of more than one module are `mixed_edit` (MVP 3).
+2. **The modelling Thread.** Module C starts a Thread in the publication's project, hosted
+   by the historian and titled after the term. It has no Workflow: provisional, until the
+   library has one for this (lane X). Its first message holds the evidence: the page, the
+   base publication, and the added and removed statements as Turtle.
+3. **The change set.** Module B's `propose_change_set` opens a change set with one
+   `PatchRdfItem` (`based_on` = the commit from step 1, added and removed Turtle). The
+   historian is its author, and its `ChangeSetOrigin` is that message entry. Its checks run
+   as for any change set: term alignment, shapes and competency questions (R-1 to R-3
+   unchanged). An unaligned label fails the AL checks until it is aligned.
+4. **The admission** becomes `routed_to_modelling`, with the change set ID. A refusal by
+   module B (the term changed since the publication, or the module is not in the project)
+   is a delivery failure with B's error code. It is not retried automatically.
+5. **Crash safety.** Module B's `propose_change_set` takes a project- and caller-scoped
+   `client_key` (c13f2462): a repeat with the same key returns the change set the first call
+   opened.
+   - The admission stores the key `companion:{app_id}:{capture_id}` before it becomes
+     `modelling_opening`.
+   - The first call and every recovery use that key, with the same project, historian and
+     payload. Recovery retries automatically, records the returned change set ID and marks
+     the admission routed.
+   - An admission recorded without a key (before this change) stays on the manual path: it
+     becomes a delivery failure `possible_duplicate`, so no unkeyed call is ever repeated.
+
+The historian needs `propose_change` in the project, checked again at delivery. No
+approval or merge right is granted.
+
+## As built (2026-10-21)
+
+Built provisionally, awaiting acceptance where it decides who may submit (an active,
+linked account with `propose_change` in the publication's project). Commits:
+`674fa552` (gateway, store policy), `477e1331` (DMW's ResearchSpace fork, no token proxy),
+`4cfa4d39` (forms) and the M3-7/M3-14 server commit that carries this section.
+
+- **Gateway and store (CP-1, CP-3, CP-7).**
+  - `rs-gateway` (12 MiB) is the only browser entry.
+  - QLever's gateway tells the publisher token from the app token, which ResearchSpace
+    sends through the fork's bearer-token repository.
+  - Live on the pinned stack: an app write to a DMW graph gets 403, an app write to its own
+    graph 200, `GRAPH ?g` deletes 403, and a write without a token 401. ResearchSpace loads
+    its 73,366 configuration quads, and the SSO historian reads pages and text search.
+- **Module D (CP-4, CP-5).** `connected_apps`:
+  - the capture and envelope models and the scratch update behind the store port;
+  - classification before mapping, and corrected statements in the recorded form;
+  - idempotent admission with an explicit state machine (`recorded`, `delivered`,
+    `delivery_failed`, `modelling_opening`, `routed_to_modelling`).
+- **Composition (CP-2).**
+  - `api/companion_proposals.py` and `POST /api/companion-apps/{app_id}/captures`.
+  - Module A authenticates the app by the SHA-256 of its service token and resolves the
+    person.
+  - Corrections are delivered through lane X's library Workflow "Correct knowledge data"
+    (step `correct`, input bound to `@fork_point`, `3e36fb2a`): a fork at the base result
+    and the historian's answer.
+  - Agent results fork at their completed turn. The fork requests the human step
+    explicitly.
+  - An outbox sweep delivers recorded admissions.
+- **Modelling (CP-12).** A historian-hosted Thread with the evidence, then a module B
+  change set with one `PatchRdfItem`, authored by the historian, with origin = that Thread
+  entry. Keyed `modelling_opening` admissions retry automatically; legacy unkeyed ones
+  require a manual duplicate check.
+- **Tests.** `tests/data/knowledge/connected_apps/`, `tests/api/test_companion_captures.py`,
+  `tests/data/knowledge/connected_apps/test_modelling_delivery.py`, `tests/accounts/test_companion_identity.py`,
+  `tools/researchspace-config/tests/` (gateway, store policy, identity, forms).
+
+**Findings and departures.**
+- **AL checks.** A label change on an existing model class passes the real term-alignment
+  checks: they concern new terms. M3-14's "fails AL checks until aligned" holds only for a
+  new term. A capture that adds a new class plus its label is `mixed_edit`. ResearchSpace
+  has no form that creates classes (model pages are read-only), so new terms go through
+  DMW's modelling surface. Which module receives a new term is the RG modellers' decision.
+- **Module B idempotency** came with c13f2462; CP-12 step 5 now retries automatically.
+- **Real FCO/RGO forms** wait for reviewed RG shapes (CP-11).
+- **Not yet run:** the live round trip with real ResearchSpace and a DMW server. It needs a
+  release with reviewed shapes, so that a generated form exists. The opt-in
+  `tests/data/knowledge/test_real_researchspace.py` still uses the removed local admin and
+  token proxy, and must be reworked to sign in through DMW.

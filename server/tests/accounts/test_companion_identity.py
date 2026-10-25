@@ -46,12 +46,14 @@ app_id = "researchspace"
 client_id = "{CLIENT_ID}"
 scopes = ["openid", "profile"]
 roles = ["dmw-editor"]
+service_token_sha256 = "c85524cb98bce24bc79f93d3a88a6b02f9fb2a7157895b0586d1592ddca98a97"
 
 [[accounts.companion_identity.apps]]
 app_id = "other_app"
 client_id = "fictional-other"
 scopes = ["openid"]
 roles = []
+service_token_sha256 = ""
 """
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -297,3 +299,21 @@ async def test_disabling_revokes_engine_sessions_and_a_failure_is_retried(
 
     await accounts.users.disable(principal_of(administrator), hugo.id)
     assert engine.revoked == [hanna_link.app_subject, hugo_link.app_subject]
+
+
+async def test_only_the_configured_service_token_authenticates_an_app(
+    accounts: AccountsModule,
+) -> None:
+    identity = accounts.companion_identity
+
+    assert (
+        identity.authenticate_app(RESEARCHSPACE, "fictional-service-token").app_id == RESEARCHSPACE
+    )
+    for app_id, token in (
+        (RESEARCHSPACE, "wrong-token"),
+        (OTHER_APP, ""),  # configured without a token: it cannot submit
+        (CompanionAppId("unknown_app"), "fictional-service-token"),
+    ):
+        with pytest.raises(DmwError) as refused:
+            identity.authenticate_app(app_id, token)
+        assert refused.value.code is ErrorCode.AUTHENTICATION_REQUIRED

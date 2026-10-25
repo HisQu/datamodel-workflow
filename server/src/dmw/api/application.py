@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 from fastapi import FastAPI
 
 from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
+from dmw.api.companion_proposals import CompanionProposals, run_companion_deliveries
 from dmw.api.companion_revocations import run_companion_revocation_retries
 from dmw.api.content_ports import AccountsProjectCurators
 from dmw.api.git_access import AccountsGitAccess
@@ -28,6 +29,7 @@ from dmw.api.release_sources import ContentReleaseSources
 from dmw.api.request_context import RequestContextMiddleware
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
+from dmw.api.routes.companion_apps import companion_apps_router
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
 from dmw.api.routes.connectors.source_inputs import source_input_router
 from dmw.api.routes.connectors.tool_uploads import tool_upload_router
@@ -203,12 +205,21 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 accounts=accounts,
                 access=git_access,
             )
+            companion_proposals = CompanionProposals(
+                accounts=accounts,
+                content=content,
+                knowledge=data.knowledge,
+                threads=threads,
+                apps=settings.data.companion_apps,
+                now=clock.now,
+            )
             stop = asyncio.Event()
             background = asyncio.create_task(
                 run_threads_in_background(threads, data.knowledge, stop)
             )
             hosts = asyncio.create_task(server_keys.run(stop))
             revocations = asyncio.create_task(run_companion_revocation_retries(accounts, stop))
+            deliveries = asyncio.create_task(run_companion_deliveries(companion_proposals, stop))
             workspaces = asyncio.create_task(run_workspace_sweeps(workspace_notifier, stop))
             mirrors = asyncio.create_task(
                 run_mirrors_in_background(
@@ -229,6 +240,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                         server_keys=server_keys,
                         git_access=git_access,
                         workspace_notifier=workspace_notifier,
+                        companion_proposals=companion_proposals,
                     )
                 }
             finally:
@@ -236,6 +248,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 await background
                 await hosts
                 await revocations
+                await deliveries
                 await workspaces
                 await mirrors
                 await server_keys.close()
@@ -271,6 +284,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
         *THREADS_ROUTERS,
         *DATA_ROUTERS,
         *SERVER_KEYS_ROUTERS,
+        companion_apps_router,
     ):
         application.include_router(router, prefix=API_PATH_PREFIX)
     # The IRI resolver keeps its own path, whatever the public IRI base is (ADR-0012).

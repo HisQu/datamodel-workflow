@@ -19,6 +19,12 @@ this package exports.
 from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import CheckLimits
 from dmw.data.curation_kinds import DATA_CURATABLE_ITEM_KINDS, KNOWLEDGE_DATA_CURATION_KIND
+from dmw.data.knowledge.connected_apps import (
+    Admission,
+    AdmissionState,
+    CompanionCapture,
+    CompanionProposal,
+)
 from dmw.data.knowledge.graphs.identifiers import (
     AgentIri,
     CollectionVersionIri,
@@ -77,12 +83,16 @@ from dmw.data.native_threads import NativeComponentUnavailableError, NativeThrea
 __all__ = [
     "DATA_CURATABLE_ITEM_KINDS",
     "KNOWLEDGE_DATA_CURATION_KIND",
+    "Admission",
+    "AdmissionState",
     "AgentGeneration",
     "AgentIri",
     "CarriedAnchor",
     "CarriedForwardGeneration",
     "CheckLimits",
     "CollectionVersionIri",
+    "CompanionCapture",
+    "CompanionProposal",
     "CurationDecision",
     "CurationDecisionId",
     "CurationDecisionIri",

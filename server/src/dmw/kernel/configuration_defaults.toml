@@ -491,6 +491,11 @@ maximum_annotations_per_submission = 2000
 
 # Knowledge data (module D). See docs/components/checks.md.
 [data]
+# Companion apps whose saves become proposals (companion-proposals.md): each names its app_id
+# (as under accounts.companion_identity), the export target it reads, and the library
+# Workflow "Correct knowledge data" as correction_workflow (<item>@<commit>, empty: admitted
+# corrections wait) with the key of its review_output step as correction_step.
+companion_apps = []
 
 [data.checks]
 # The SHACL engine: pyshacl_oxigraph, pyshacl_rdflib (pure Python) or rudof (Rust, with
