@@ -210,7 +210,11 @@ class ToolProposals:
         connection = await self._content.source_connections.connection_for(
             version.collection_id, corpus_id
         )
-        old = None if connection is None else connection.last_imported
+        old = (
+            None
+            if connection is None or connection.imported_selection is not None
+            else connection.last_imported
+        )
         return SourceVersionChange(
             source_id=str(version.collection_id),
             old=None if old is None else str(old),

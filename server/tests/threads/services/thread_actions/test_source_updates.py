@@ -5,11 +5,13 @@ All Git content, documents, identities and database records are fictional.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
 import pytest_asyncio
 
+from dmw.content.git_host.connection_records import read_connections, write_connections
 from dmw.content.public.corpus import SourceVersionChange
 from dmw.content.public.git_host import UpdatePolicy, UpdateRequestState
 from dmw.kernel.ids import ThreadId
@@ -41,6 +43,9 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from pathlib import Path
 
+    from dmw.content.public.git_host import ConnectionView
+    from tests.threads.support import FakeConnectorSocket
+
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 
@@ -60,16 +65,44 @@ async def world(tmp_path: Path) -> AsyncIterator[World]:
             await built.check_engine.stop()
 
 
+async def _import_baseline(
+    world: World,
+    socket: FakeConnectorSocket,
+    initial: ConnectionView,
+    version: CollectionVersionRef,
+    *,
+    partial: bool,
+) -> object:
+    start = await import_a(world, socket, initial, version)
+    if partial:
+        # Spec: a sample must not become the old commit of a full import.
+        directory = world.content.hosting.directory_of(version.collection_id)
+        data = read_connections(directory)
+        write_connections(
+            directory,
+            replace(
+                data,
+                connections=tuple(replace(c, imported_selection=("1",)) for c in data.connections),
+            ),
+        )
+    return start
+
+
+@pytest.mark.parametrize("partial_baseline", [False, True])
 async def test_upstream_b_imported_a_event_runs_once_with_server_provenance(
     world: World,
     tmp_path: Path,
+    *,
+    partial_baseline: bool,
 ) -> None:
     upstream, version_a = await source(world, tmp_path)
     pipeline = await converter_workflow(world)
     initial = await connect(world, version_a, pipeline)
     assert initial.connection.requests[0].new_commit == version_a.commit
     async with connected(world, features=FEATURES) as socket:
-        first_start = await import_a(world, socket, initial, version_a)
+        first_start = await _import_baseline(
+            world, socket, initial, version_a, partial=partial_baseline
+        )
         corpus_id = initial.connection.corpus_id
         latest_corpus = await world.content.corpora.latest_version(corpus_id)
         latest_content = await world.content.project_content.latest_version(world.project_id)
@@ -85,7 +118,7 @@ async def test_upstream_b_imported_a_event_runs_once_with_server_provenance(
         current = await connection_view(world, initial)
         (request,) = current.connection.requests
         assert request.state is UpdateRequestState.STARTED
-        assert request.old_commit == version_a.commit
+        assert request.old_commit == (None if partial_baseline else version_a.commit)
         assert request.new_commit == commit_b
         assert request.thread is not None
         loaded = await world.threads.runner.load(ThreadId.parse(request.thread))
@@ -105,7 +138,7 @@ async def test_upstream_b_imported_a_event_runs_once_with_server_provenance(
         assert provenance is not None
         assert provenance.source_version == SourceVersionChange(
             source_id=str(version_a.collection_id),
-            old=str(version_a.commit),
+            old=None if partial_baseline else str(version_a.commit),
             new=str(commit_b),
         )
         entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
