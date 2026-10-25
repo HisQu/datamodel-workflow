@@ -31,7 +31,7 @@ from dmw.content.process.steps import HumanStepDefinition, StepContent, TextResp
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.tools import ToolContent, ToolRuntime
 from dmw.content.process.value_kinds import ValueKind
-from dmw.threads.preparation.catalogue import ThreadsStepCatalogue
+from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import definitions_of, layer_items
 from tests.seed.seed_files import content_defaults, declared_item_id
 

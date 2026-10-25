@@ -31,11 +31,11 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.persistence.entries import stored_entry
 from dmw.threads.persistence.turns import StoredTurn
-from dmw.threads.preparation.batch_catalogue import ASSEMBLE_VITA, PLAN_BATCHES
-from dmw.threads.preparation.catalogue import ThreadsStepCatalogue
+from dmw.threads.preparation.step_catalogue.batch_catalogue import ASSEMBLE_VITA, PLAN_BATCHES
+from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from dmw.threads.protocol.tool_turns import ToolValue
-from dmw.threads.service.batch_tools import BatchTools
-from dmw.threads.service.turn_results import EMPTY_USAGE
+from dmw.threads.services.batch_tools import BatchTools
+from dmw.threads.services.turn_results import EMPTY_USAGE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.test_process_item_checks import _paths, _step, _tool_step
 from tests.threads.hub_support import connected

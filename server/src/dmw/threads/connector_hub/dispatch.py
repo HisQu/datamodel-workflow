@@ -31,7 +31,8 @@ from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnEv
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import ThreadStateChanged
-from dmw.threads.persistence.hosting import StoredAgentSession
+from dmw.threads.frozen_scopes.versions import SOURCE_VERSION_FORMAT
+from dmw.threads.persistence.sessions_offers import StoredAgentSession
 from dmw.threads.protocol.tool_turns import (
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
@@ -55,7 +56,6 @@ from dmw.threads.protocol.turns import (
     TurnStart,
 )
 from dmw.threads.protocol.values import format_timestamp
-from dmw.threads.source_inputs.versions import SOURCE_VERSION_FORMAT
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -69,7 +69,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ParticipantDirectory, SessionTokens, ToolUploadTokens
-    from dmw.threads.service.turn_results import TurnResults
+    from dmw.threads.services.turn_results import TurnResults
 
 
 class LibraryToolFileView(Protocol):

@@ -2,7 +2,7 @@
 
 Status: proposed design for [ADR-0023](../adr/0023-server-side-api-key-routes.md); the lean
 slice is built provisionally, awaiting acceptance · Owner: module C
-(`dmw.threads.server_host`) for server keys, grants, the GTA client and the server host;
+(`dmw.threads.server_keys`) for server keys, grants, the GTA client and the server host;
 module A keeps who may manage them (`Action.MANAGE_SERVER_KEYS`) · Container: DMW server ·
 Language: Python
 
@@ -256,7 +256,7 @@ the matching change once this is accepted.
 
 Built 2026-10-21, provisionally, awaiting acceptance of ADR-0023.
 
-- **Server:** `dmw.threads.server_host`: `grants.py` (states, pure admission, budget
+- **Server:** `dmw.threads.server_keys`: `grants.py` (states, pure admission, budget
   arithmetic), `vault.py` (AES-GCM, KEK files), `device_keys.py` (Ed25519), `records.py`
   (`threads_server_keys`, `threads_server_key_grants`), `gta_client.py` (the sidecar,
   idle stop), `report.py`, `host.py` (in-process socket, signed authentication, hello,

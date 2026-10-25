@@ -30,10 +30,10 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.service.hosting import Hosting
-    from dmw.threads.service.presence import ConnectorPresence
-    from dmw.threads.service.runner import Runner
-    from dmw.threads.service.turn_results import TurnResults
+    from dmw.threads.services.presence import ConnectorPresence
+    from dmw.threads.services.runner import Runner
+    from dmw.threads.services.thread_control import Hosting
+    from dmw.threads.services.turn_results import TurnResults
 
 _SENT_STATES: Final = (TurnState.DISPATCHED, TurnState.RUNNING, TurnState.CANCELLING)
 

@@ -1,0 +1,72 @@
+"""What the Thread services share, wired once by the module."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol
+
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from datetime import datetime, timedelta
+
+    from dmw.content import ContentModule
+    from dmw.kernel.ids import ThreadId
+    from dmw.threads.domain.settings import AnsweringPolicy
+    from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.protocol.server_messages import AgentSessionCloseReason
+    from dmw.threads.screening import SecretScreening
+    from dmw.threads.services.log import ThreadLog
+    from dmw.threads.services.outlines import OutlineReader
+    from dmw.threads.services.presence import ConnectorPresence
+    from dmw.threads.services.runner import Runner
+    from dmw.threads.services.turn_results import TurnResults
+
+
+class HubControl(Protocol):
+    """What the services ask of the connector hub."""
+
+    async def dispatch_thread(self, thread_id: ThreadId) -> None: ...
+
+    async def cancel_turn(self, turn: TurnRecord) -> None: ...
+
+    async def close_thread_sessions(
+        self, thread_id: ThreadId, reason: AgentSessionCloseReason
+    ) -> None:
+        """Close the Thread's agent sessions on its connectors and revoke their tokens."""
+        ...
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ThreadsPolicy:
+    agent_mention: str
+    default_answering_policy: AnsweringPolicy
+    default_history_preamble: str
+    maximum_message_characters: int
+    maximum_entries_per_page: int
+    host_offer_lifetime: timedelta
+    default_reply_tools: tuple[str, ...]
+    """The DMW tools a new Thread's reply turns may call (memory.md MEM-3)."""
+
+
+@dataclass(slots=True, kw_only=True)
+class ServiceContext:
+    storage: ThreadsStorage
+    log: ThreadLog
+    runner: Runner
+    results: TurnResults
+    outlines: OutlineReader
+    content: ContentModule
+    screening: SecretScreening
+    presence: ConnectorPresence
+    policy: ThreadsPolicy
+    now: Callable[[], datetime]
+    hub: HubControl | None = None
+    """Connected after the hub is built."""
+
+    def require_hub(self) -> HubControl:
+        if self.hub is None:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "The connector hub is not connected yet.")
+        return self.hub

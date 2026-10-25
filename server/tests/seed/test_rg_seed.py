@@ -39,7 +39,7 @@ from dmw.seeding import read_process_seed
 from dmw.seeding.saved_runs import SavedRun
 from dmw.threads import RecordedThread
 from dmw.threads.domain.recording_mapping import entries_as_recorded, require_recorded_digests
-from dmw.threads.preparation.catalogue import ThreadsStepCatalogue
+from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import definitions_of, loaded_items
 from tests.seed.seed_files import content_defaults
 

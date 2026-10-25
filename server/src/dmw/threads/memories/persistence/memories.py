@@ -17,7 +17,7 @@ from dmw.kernel.ids import MemoryId, ProjectId, TurnId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection, TextIndexDefinition
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import ThreadEntryRef
-from dmw.threads.memories.domain.records import (
+from dmw.threads.memories.domain.memory import (
     Memory,
     MemoryOrigin,
     MemoryScope,

@@ -30,7 +30,8 @@ from dmw.threads.events import (
     ThreadStateChanged,
     TurnProgressed,
 )
-from dmw.threads.knowledge_handoff.service import KnowledgeHandoff
+from dmw.threads.frozen_scopes.service import SourceInputs
+from dmw.threads.knowledge_recording.service import KnowledgeHandoff
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.memories import MEMORY_REPLY_TOOLS, ThreadMemories, build_thread_memories
 from dmw.threads.persistence.storage import ThreadsStorage
@@ -40,29 +41,28 @@ from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
 from dmw.threads.preparation.turn_builder import PreparationPolicy, TurnBuilder
 from dmw.threads.screening import SecretScreening
-from dmw.threads.service.annotation_proposals import ContentAnnotationProposals
-from dmw.threads.service.builtin_tools import BuiltinToolRunner
-from dmw.threads.service.context import ServiceContext, ThreadsPolicy
-from dmw.threads.service.conversation import Conversation
-from dmw.threads.service.hosting import Hosting
-from dmw.threads.service.imports import ThreadImports
-from dmw.threads.service.log import ThreadLog
-from dmw.threads.service.memory_cleanup_tools import MemoryCleanupTools
-from dmw.threads.service.offers import Offers
-from dmw.threads.service.outlines import OutlineReader
-from dmw.threads.service.presence import ConnectorPresence
-from dmw.threads.service.reads import ThreadReads
-from dmw.threads.service.route_options import RouteOptions
-from dmw.threads.service.runner import Runner, RunnerParts
-from dmw.threads.service.sessions import SessionPolicy
-from dmw.threads.service.source_updates import SourceUpdates
-from dmw.threads.service.thread_starts import ThreadStarts
-from dmw.threads.service.tool_proposals import ToolProposals
-from dmw.threads.service.tool_support import ToolSupport
-from dmw.threads.service.tool_turn_results import ToolTurnResults
-from dmw.threads.service.tool_uploads import ToolUploads
-from dmw.threads.service.turn_results import TurnResults, turn_finished_key
-from dmw.threads.source_inputs.service import SourceInputs
+from dmw.threads.services.annotation_proposals import ContentAnnotationProposals
+from dmw.threads.services.builtin_tools import BuiltinToolRunner
+from dmw.threads.services.conversation import Conversation
+from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
+from dmw.threads.services.imports import ThreadImports
+from dmw.threads.services.log import ThreadLog
+from dmw.threads.services.mcp_tool_calls import ToolSupport
+from dmw.threads.services.memory_cleanup_tools import MemoryCleanupTools
+from dmw.threads.services.offers import Offers
+from dmw.threads.services.outlines import OutlineReader
+from dmw.threads.services.presence import ConnectorPresence
+from dmw.threads.services.reads import ThreadReads
+from dmw.threads.services.route_options import RouteOptions
+from dmw.threads.services.runner import Runner, RunnerParts
+from dmw.threads.services.sessions import SessionPolicy
+from dmw.threads.services.source_updates import SourceUpdates
+from dmw.threads.services.thread_control import Hosting
+from dmw.threads.services.thread_starts import ThreadStarts
+from dmw.threads.services.tool_proposals import ToolProposals
+from dmw.threads.services.tool_turn_results import ToolTurnResults
+from dmw.threads.services.tool_uploads import ToolUploads
+from dmw.threads.services.turn_results import TurnResults, turn_finished_key
 from dmw.threads.workflow_saving.service import WorkflowSaving
 
 if TYPE_CHECKING:
@@ -73,7 +73,7 @@ if TYPE_CHECKING:
     from dmw.kernel.config import ThreadsSettings
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
-    from dmw.threads.knowledge_handoff.service import KnowledgeDataIntake
+    from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
     from dmw.threads.ports import (
         ConnectorIdentity,
         MemoryCleanupPermission,

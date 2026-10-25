@@ -1,0 +1,254 @@
+"""The step catalogue: what steps may name, declared where it is implemented (W-12,
+processes.md P-3, P-6).
+
+Module B checks definitions against this through its `StepCatalogue` port and never
+imports module C. Selector versions and their value renderings come from the renderers
+in `rendering.py` and `selector_values.py`, compaction methods from `compaction.py`, the
+DMW tools from `DMW_TOOLS`, which the MCP endpoint implements one by one (a test holds the
+two lists together), and built-in tools from `BUILTIN_TOOLS`, which `builtin_tools.py`
+runs.
+"""
+
+from __future__ import annotations
+
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content import (
+    AgentStepDefinition,
+    BuiltinToolRef,
+    CatalogueBuiltinTool,
+    CatalogueSelectorVersion,
+    CatalogueTool,
+    ModelUse,
+    SelectorKind,
+    StepCatalogueListing,
+    ToolInput,
+    ToolInterface,
+    ToolResource,
+    ValueKind,
+)
+from dmw.threads.preparation.compaction import COMPACTION_CATALOGUE, compaction_parameter_problems
+from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_DESCRIPTIONS, BATCH_TOOLS
+from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
+    CLEANUP_TOOLS,
+    cleanup_interface,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from pydantic import JsonValue
+
+DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
+    {
+        tool.name: tool
+        for tool in (
+            CatalogueTool("read_source_text", submits=None, resource=ToolResource.CORPUS),
+            CatalogueTool("search_corpus", submits=None, resource=ToolResource.CORPUS),
+            CatalogueTool("search_ontology_terms", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool("read_ontology_slice", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool("read_term_cards", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool("find_term_usage", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool("read_competency_questions", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool(
+                "search_reference_vocabularies",
+                submits=None,
+                resource=ToolResource.REFERENCE_VOCABULARIES,
+            ),
+            CatalogueTool(
+                "read_reference_concept", submits=None, resource=ToolResource.REFERENCE_VOCABULARIES
+            ),
+            CatalogueTool(
+                "search_dmw_vocabulary", submits=None, resource=ToolResource.PROCESS_ITEMS
+            ),
+            CatalogueTool("read_dmw_term", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("search_threads", submits=None, resource=ToolResource.THREAD_HISTORY),
+            CatalogueTool(
+                "read_thread_entries", submits=None, resource=ToolResource.THREAD_HISTORY
+            ),
+            CatalogueTool("search_memories", submits=None, resource=ToolResource.THREAD_HISTORY),
+            CatalogueTool("read_memories", submits=None, resource=ToolResource.THREAD_HISTORY),
+            CatalogueTool(
+                "save_memory", submits=None, resource=ToolResource.THREAD_HISTORY, writes=True
+            ),
+            CatalogueTool("list_skills", submits=None, resource=ToolResource.SKILLS),
+            CatalogueTool("read_skill", submits=None, resource=ToolResource.SKILLS),
+            CatalogueTool("read_skill_file", submits=None, resource=ToolResource.SKILLS),
+            CatalogueTool("list_process_items", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("find_process_items", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("item_usages", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("read_process_graph", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("read_process_item", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("validate_definition", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool(
+                "propose_change_set",
+                submits=ValueKind.CHANGE_SET,
+                resource=ToolResource.CHANGE_SETS,
+                writes=True,
+            ),
+            CatalogueTool("run_checks", submits=None, resource=ToolResource.CHANGE_SETS),
+            CatalogueTool("read_change_set", submits=None, resource=ToolResource.CHANGE_SETS),
+            CatalogueTool(
+                "resubmit_change_set",
+                submits=None,
+                resource=ToolResource.CHANGE_SETS,
+                writes=True,
+            ),
+            CatalogueTool(
+                "submit_annotations",
+                submits=ValueKind.ANNOTATIONS,
+                resource=ToolResource.STEP_OUTPUT,
+                writes=True,
+            ),
+            CatalogueTool(
+                "submit_instance_data",
+                submits=ValueKind.INSTANCE_DATA,
+                resource=ToolResource.STEP_OUTPUT,
+                writes=True,
+            ),
+            CatalogueTool(
+                "propose_term_candidates",
+                submits=None,
+                resource=ToolResource.CHANGE_SETS,
+                writes=True,
+            ),
+        )
+    }
+)
+"""The MCP endpoint's tools (mcp-endpoint.md, Tools; processes.md, Provided interface)."""
+
+SKILL_TOOLS: Final = tuple(
+    name for name, tool in DMW_TOOLS.items() if tool.resource is ToolResource.SKILLS
+)
+"""Always on for a step with skills (processes.md P-10, delivery 2); each call is still
+checked against the turn's skills."""
+
+
+def step_dmw_tools(step: AgentStepDefinition) -> list[str]:
+    """The DMW tools a turn of `step` may call: the ones it names, and the skill tools if
+    it uses skills."""
+    tools = dict.fromkeys(step.tools.dmw)
+    if "list_process_items" in tools:
+        # Existing authoring steps gain discovery under the same read-project grant.
+        tools.update(dict.fromkeys(("find_process_items", "item_usages", "read_process_graph")))
+    if step.skills:
+        tools.update(dict.fromkeys(SKILL_TOOLS))
+    return list(tools)
+
+
+SELECTOR_VERSIONS: Final[Mapping[SelectorKind, frozenset[int]]] = MappingProxyType(
+    {
+        SelectorKind.SUBJECT_TEXT: frozenset({1}),
+        SelectorKind.LABEL_LIST: frozenset({1}),
+        SelectorKind.ONTOLOGY_TERMS: frozenset({1, 2, 3}),
+        SelectorKind.COMPETENCY_QUESTIONS: frozenset({1}),
+        SelectorKind.ITEM: frozenset({1}),
+        SelectorKind.FEW_SHOT_EXAMPLES: frozenset({1}),
+        SelectorKind.SOURCE_SCOPE: frozenset({1}),
+        SelectorKind.SOURCE_VERSION: frozenset({1}),
+        SelectorKind.EARLIER_RESULTS: frozenset({1}),
+    }
+)
+"""The versions `rendering.py` and `few_shot_examples.py` render as text."""
+
+SELECTOR_VALUE_KINDS: Final[Mapping[tuple[SelectorKind, int], ValueKind]] = MappingProxyType(
+    {
+        (SelectorKind.SUBJECT_TEXT, 1): ValueKind.TEXT_UNITS,
+        (SelectorKind.SOURCE_SCOPE, 1): ValueKind.TEXT_UNITS,
+        (SelectorKind.SOURCE_VERSION, 1): ValueKind.SOURCE_VERSION,
+        (SelectorKind.LABEL_LIST, 1): ValueKind.ITEM,
+        (SelectorKind.ONTOLOGY_TERMS, 2): ValueKind.TERM_CARDS,
+        (SelectorKind.ONTOLOGY_TERMS, 3): ValueKind.TERM_CARDS,
+        (SelectorKind.ITEM, 1): ValueKind.ITEM,
+        (SelectorKind.FEW_SHOT_EXAMPLES, 1): ValueKind.TEXT_UNITS,
+    }
+)
+"""The value each selector version renders for a tool input (`selector_values.py`)."""
+
+RUN_CHECKS: Final = BuiltinToolRef(name="run_checks", version=1)
+CHECKED_CHANGE_SET_INPUT: Final = "change_set"
+CHECK_REPORT_OUTPUT: Final = "report"
+
+BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
+    {
+        RUN_CHECKS: ToolInterface(
+            inputs=MappingProxyType(
+                {
+                    CHECKED_CHANGE_SET_INPUT: ToolInput(
+                        accepts=(ValueKind.CHANGE_SET,),
+                        required=True,
+                        description="The change set whose head is checked.",
+                    )
+                }
+            ),
+            parameters=MappingProxyType({}),
+            outputs=MappingProxyType({CHECK_REPORT_OUTPUT: ValueKind.CHECK_REPORT}),
+            model_use=ModelUse.NONE,
+            limits=None,
+        ),
+        **BATCH_TOOLS,
+        **{reference: cleanup_interface(tool) for reference, tool in CLEANUP_TOOLS.items()},
+    }
+)
+"""Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
+classes over a change-set head, through D's check contract; and the four stateless steps of
+the memory cleanup (memory.md MEM-6)."""
+
+BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyType(
+    {
+        RUN_CHECKS: "Run the project's checks (shapes, competency questions, consistency and "
+        "unsatisfiable classes) on a change set's head, and report the results.",
+        **BATCH_DESCRIPTIONS,
+        **{reference: tool.description for reference, tool in CLEANUP_TOOLS.items()},
+    }
+)
+
+
+@final
+class ThreadsStepCatalogue:
+    """`StepCatalogue` of module C."""
+
+    __slots__ = ()
+
+    def tool(self, name: str) -> CatalogueTool | None:
+        return DMW_TOOLS.get(name)
+
+    def selector_versions(self, kind: SelectorKind) -> frozenset[int]:
+        return SELECTOR_VERSIONS.get(kind, frozenset())
+
+    def selector_value_kind(self, kind: SelectorKind, version: int) -> ValueKind | None:
+        return SELECTOR_VALUE_KINDS.get((kind, version))
+
+    def builtin_tool(self, reference: BuiltinToolRef) -> ToolInterface | None:
+        return BUILTIN_TOOLS.get(reference)
+
+    def compaction_parameter_problems(
+        self,
+        method: str,
+        version: int,
+        parameters: Mapping[str, JsonValue],
+        placeholder_names: frozenset[str],
+    ) -> Sequence[str] | None:
+        return compaction_parameter_problems(method, version, parameters, placeholder_names)
+
+    def listing(self) -> StepCatalogueListing:
+        return StepCatalogueListing(
+            dmw_tools=tuple(DMW_TOOLS.values()),
+            selector_versions=tuple(
+                CatalogueSelectorVersion(
+                    kind=kind, version=version, value_kind=SELECTOR_VALUE_KINDS.get((kind, version))
+                )
+                for kind, versions in SELECTOR_VERSIONS.items()
+                for version in sorted(versions)
+            ),
+            compaction_methods=COMPACTION_CATALOGUE,
+            builtin_tools=tuple(
+                CatalogueBuiltinTool(
+                    reference=reference,
+                    description=BUILTIN_TOOL_DESCRIPTIONS[reference],
+                    interface=interface,
+                )
+                for reference, interface in BUILTIN_TOOLS.items()
+            ),
+        )

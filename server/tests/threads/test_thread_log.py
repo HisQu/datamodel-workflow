@@ -13,7 +13,7 @@ from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.threads.domain.entries import MessagePayload, user_author
 from dmw.threads.persistence.storage import ThreadsStorage
-from dmw.threads.service.log import EntryDraft, ThreadLog
+from dmw.threads.services.log import EntryDraft, ThreadLog
 
 if TYPE_CHECKING:
     from dmw.kernel.config import DmwSettings

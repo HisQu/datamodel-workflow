@@ -5,7 +5,7 @@ from __future__ import annotations
 from contextlib import closing
 from typing import TYPE_CHECKING
 
-from dmw.threads.source_inputs.manifests import ManifestBuilder, open_manifest
+from dmw.threads.frozen_scopes.manifests import ManifestBuilder, open_manifest
 
 if TYPE_CHECKING:
     from pathlib import Path

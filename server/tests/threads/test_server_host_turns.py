@@ -20,8 +20,8 @@ from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.turns import InputBlock, InputPurpose, TurnStart
-from dmw.threads.server_host.grants import GrantKind, GrantState, KeyState, TurnParties
-from dmw.threads.server_host.records import (
+from dmw.threads.server_keys.grants import GrantKind, GrantState, KeyState, TurnParties
+from dmw.threads.server_keys.records import (
     GrantRecords,
     ServerKeyRecords,
     StoredGrant,
@@ -29,8 +29,8 @@ from dmw.threads.server_host.records import (
     StoredServerKey,
     StoredUsage,
 )
-from dmw.threads.server_host.turns import ServerTurnRunner, TurnPolicy
-from dmw.threads.server_host.vault import KeyVault, server_key_associated_data
+from dmw.threads.server_keys.turns import ServerTurnRunner, TurnPolicy
+from dmw.threads.server_keys.vault import KeyVault, server_key_associated_data
 from tests.content.mongo_support import (
     THREADS_TEST_DATABASE_PREFIX,
     drop_test_database,

@@ -44,7 +44,7 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolTurnRequestedPayload,
     ToolVersionsUsed,
 )
-from dmw.threads.preparation.catalogue import BUILTIN_TOOLS
+from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from dmw.threads.preparation.turn_inputs import InputContext, missing_input, slot_value
 from dmw.threads.protocol.tool_turns import (
     ToolModelIdentity,

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.threads.memories.domain.records import Memory
+    from dmw.threads.memories.domain.memory import Memory
 
 _NEVER: Final = datetime.min.replace(tzinfo=UTC)
 

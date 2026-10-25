@@ -12,7 +12,7 @@ from dmw.threads.domain.entries import MessagePayload, user_author
 from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.live.messages import ServerToBrowserMessage
-from dmw.threads.service.log import EntryDraft, ThreadLog
+from dmw.threads.services.log import EntryDraft, ThreadLog
 
 if TYPE_CHECKING:
     from dmw.threads import LoadedThread

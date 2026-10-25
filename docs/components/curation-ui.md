@@ -508,7 +508,7 @@ request or decide in bulk are provisional too.
   `version_bump`.
 - **MCP:** `propose_term_candidates` (`dmw.api.mcp.tools.curation`): `tool_run` with the entry
   of the `match_equivalent_terms` result, else `agent_turn`. It is not yet in the endpoint's
-  registry: the step catalogue (`dmw.threads.preparation.catalogue`, the engine lane's) must
+  registry: the step catalogue (`dmw.threads.preparation.step_catalogue.catalogue`, the engine lane's) must
   list it in the same commit, and a test holds the two together.
 - **Web app:** `/reviews/<change set>?unit=<unit key>` (a query parameter, not a path segment:
   unit keys hold IRIs). `outline/` (`reviewOutline.ts`: groups, order, filters, the

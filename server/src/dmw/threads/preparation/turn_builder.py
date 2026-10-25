@@ -37,10 +37,10 @@ from dmw.threads.domain.turn_entries import (
     TurnSkill,
     VersionsUsed,
 )
-from dmw.threads.preparation.catalogue import step_dmw_tools
 from dmw.threads.preparation.compaction import compact
 from dmw.threads.preparation.few_shot_examples import Ranking
 from dmw.threads.preparation.preamble import history_preamble, pending_messages_block
+from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
 from dmw.threads.preparation.turn_inputs import (
     InputContext,
     expected_output,

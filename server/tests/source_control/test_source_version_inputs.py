@@ -16,7 +16,7 @@ from dmw.content.git_host.source_versions import SourceVersionReads
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
-from dmw.threads.source_inputs.versions import (
+from dmw.threads.frozen_scopes.versions import (
     SourceTreeEntry,
     freeze_source_version,
     listing_line,

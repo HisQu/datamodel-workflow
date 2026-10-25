@@ -6,12 +6,12 @@ import asyncio
 from typing import TYPE_CHECKING, final
 
 from dmw.threads.persistence.entries import EntryRepository
-from dmw.threads.persistence.hosting import (
+from dmw.threads.persistence.imports import ImportRepository
+from dmw.threads.persistence.sessions_offers import (
     AgentSessionRepository,
     ConnectorReportRepository,
     HostOfferRepository,
 )
-from dmw.threads.persistence.imports import ImportRepository
 from dmw.threads.persistence.threads import ThreadRepository
 from dmw.threads.persistence.turns import TurnRepository
 

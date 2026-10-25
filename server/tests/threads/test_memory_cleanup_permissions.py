@@ -13,7 +13,7 @@ import pytest
 from dmw.threads import MemoryScope, build_threads_module
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
-from dmw.threads.preparation.memory_cleanup_catalogue import CLEANUP_TOOLS
+from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import CLEANUP_TOOLS
 from tests.threads.process_support import Proposal, tool_step, use, workflow
 from tests.threads.support import FakeParticipants
 from tests.threads.test_memories import _draft, _passage, _save, _thread
@@ -21,7 +21,7 @@ from tests.threads.test_memory_cleanup_tools import CleanupPermission
 from tests.threads.test_tool_turns import _entries, _start
 
 if TYPE_CHECKING:
-    from dmw.threads.preparation.memory_cleanup_catalogue import CleanupTool
+    from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import CleanupTool
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]

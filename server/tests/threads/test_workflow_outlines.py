@@ -14,7 +14,7 @@ from dmw.content import (
     WorkspaceFileResponse,
 )
 from dmw.kernel.refs import VersionRef
-from dmw.threads.service.outlines import _outline_step
+from dmw.threads.services.outlines import _outline_step
 
 
 def _human_step(key: str, response: TextResponse | WorkspaceFileResponse) -> FlatStep:

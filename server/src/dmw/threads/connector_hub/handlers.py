@@ -57,10 +57,10 @@ if TYPE_CHECKING:
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
     from dmw.threads.protocol.connector_messages import ConnectorToServerMessage
     from dmw.threads.protocol.values import Problem
-    from dmw.threads.service.hosting import Hosting
-    from dmw.threads.service.runner import Runner
-    from dmw.threads.service.tool_turn_results import ToolTurnResults
-    from dmw.threads.service.turn_results import TurnResults
+    from dmw.threads.services.runner import Runner
+    from dmw.threads.services.thread_control import Hosting
+    from dmw.threads.services.tool_turn_results import ToolTurnResults
+    from dmw.threads.services.turn_results import TurnResults
 
 _logger: Final = logging.getLogger(__name__)
 _OPEN_STATES: Final = (TurnState.DISPATCHED, TurnState.RUNNING, TurnState.CANCELLING)

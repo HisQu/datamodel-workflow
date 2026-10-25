@@ -72,23 +72,24 @@ Owner: DMW server.
     - **`batches/`** Batch runs: one Workflow over many documents or segments, one child Thread each, on the starter's own connector (FR-WF-5, UC-8, C-3; workflows.md, As built: batch runs).
       - **`domain/`** Batch runs, domain layer: identity, states, scheduling and progress, with no storage.
       - **`persistence/`** Batch runs, persistence layer: the stored batches, chunks and items.
-      - **`service/`** Batch runs, service layer: planning, the scheduler, chunk and item control.
-    - **`batching/`** Batch planning and vita assembly for extraction runs (workflows.md W-14): pure, deterministic functions. The runner that executes a plan unit by unit, and the built-in tool steps that call these, are engine work that follows.
+      - **`services/`** Batch runs, service layer: planning, the scheduler, chunk and item control.
     - **`capabilities/`** What a route and model can do: matching, resolution, overrides and route checks.
     - **`connector_hub/`** The connector hub: the server's end of the connector protocol (connector-protocol.md).
     - **`domain/`** Threads' domain layer: entries, paths, lifecycles and the runner's decisions, with no storage.
-    - **`knowledge_handoff/`** Handing Thread outputs that are data to module D: which entries hold them and the facts recorded for each (knowledge-data.md K-1, K-2).
+    - **`extraction_planning/`** Batch planning and vita assembly for extraction runs (workflows.md W-14): pure, deterministic functions. The runner that executes a plan unit by unit, and the built-in tool steps that call these, are engine work that follows.
+    - **`frozen_scopes/`** Frozen source manifests and bounded turn-scoped delivery.
+    - **`knowledge_recording/`** Handing Thread outputs that are data to module D: which entries hold them and the facts recorded for each (knowledge-data.md K-1, K-2).
     - **`live/`** Live updates to the browser: the hub, the message shapes and the project feed.
     - **`memories/`** Memories: notes and verbatim Thread passages kept at hand (C-C2, memory.md).
       - **`domain/`** Memories, domain layer: records, sources and states, with no storage.
       - **`persistence/`** Memories, persistence layer: the stored memories and project policies.
-      - **`service/`** Memories, service layer: saving, reading and cleaning up memories.
+      - **`services/`** Memories, service layer: saving, reading and cleaning up memories.
     - **`persistence/`** Threads' persistence layer: the stored threads, entries and turns.
     - **`preparation/`** Turn preparation: the catalogue, preamble and context an agent turn is built from.
+      - **`step_catalogue/`** The step catalogue: what a step may name, with the built-in batch and memory clean-up tool interfaces (W-12, W-14, processes.md P-3).
     - **`protocol/`** The connector protocol `dmw-connector/1`: the Pydantic models every message is checked against, their JSON Schema export, and frame decoding (connector-protocol.md, ADR-0011).
-    - **`server_host/`** Server hosts: model turns on administrator-held API keys (ADR-0023, provider-routes.md).
-    - **`service/`** Threads' service layer: the use cases that start, run and answer Threads.
-    - **`source_inputs/`** Frozen source manifests and bounded turn-scoped delivery.
+    - **`server_keys/`** Server hosts: model turns on administrator-held API keys (ADR-0023, provider-routes.md).
+    - **`services/`** Threads' service layer: the use cases that start, run and answer Threads.
     - **`workflow_saving/`** Save as Workflow: a Thread path proposed as a Workflow (reviews.md R-8, FR-WF-3).
 
 ### Web app: `frontend/src/`

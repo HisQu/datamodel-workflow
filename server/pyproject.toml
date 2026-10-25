@@ -258,22 +258,22 @@ name = "Threads (C): sub-packages import only layers below them, down to the con
 type = "layers"
 containers = ["dmw.threads"]
 layers = [
-    "server_host",
+    "server_keys",
     "module",
-    "batches | connector_hub | knowledge_handoff | live | memories | workflow_saving",
-    "service",
+    "batches | connector_hub | knowledge_recording | live | memories | workflow_saving",
+    "services",
     "preparation",
-    "source_inputs",
-    "batching | capabilities | persistence",
+    "frozen_scopes",
+    "capabilities | extraction_planning | persistence",
     "domain | events",
     "connector_ownership | ports | protocol | screening",
 ]
 ignore_imports = [
     # Thread listings are built as live-update messages; ThreadListing belongs in domain.
-    "dmw.threads.service.listings -> dmw.threads.live.messages",
-    "dmw.threads.service.reads -> dmw.threads.live.messages",
+    "dmw.threads.services.listings -> dmw.threads.live.messages",
+    "dmw.threads.services.reads -> dmw.threads.live.messages",
     # The memory clean-up tools call the memories use case; it needs a port in service.
-    "dmw.threads.service.memory_cleanup_tools -> dmw.threads.memories",
+    "dmw.threads.services.memory_cleanup_tools -> dmw.threads.memories",
 ]
 
 [[tool.importlinter.contracts]]
@@ -329,8 +329,8 @@ forbidden_modules = ["cryptography"]
 allow_indirect_imports = true
 ignore_imports = [
     "dmw.accounts.adapters.ed25519_signatures -> cryptography",
-    "dmw.threads.server_host.vault -> cryptography",
-    "dmw.threads.server_host.device_keys -> cryptography",
+    "dmw.threads.server_keys.vault -> cryptography",
+    "dmw.threads.server_keys.device_keys -> cryptography",
 ]
 
 [[tool.importlinter.contracts]]
@@ -352,7 +352,7 @@ type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["sqlite3"]
 allow_indirect_imports = true
-ignore_imports = ["dmw.content.search.sqlite_corpus_search -> sqlite3", "dmw.threads.source_inputs.manifests -> sqlite3"]
+ignore_imports = ["dmw.content.search.sqlite_corpus_search -> sqlite3", "dmw.threads.frozen_scopes.manifests -> sqlite3"]
 
 [[tool.importlinter.contracts]]
 id = "re2-behind-boundary-patterns"

@@ -12,8 +12,8 @@ import pytest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads import MemoryScope, MemoryState
 from dmw.threads.memories import MEMORY_REPLY_TOOLS
-from dmw.threads.preparation.catalogue import BUILTIN_TOOLS, ThreadsStepCatalogue
-from dmw.threads.preparation.memory_cleanup_catalogue import (
+from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS, ThreadsStepCatalogue
+from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
     CLEANUP_TOOLS,
     EXPIRE_MEMORY_PROPOSALS,
     FLAG_UNUSED_MEMORIES,
@@ -21,7 +21,7 @@ from dmw.threads.preparation.memory_cleanup_catalogue import (
     REPORT_OUTPUT,
     RETIRE_STALE_MEMORIES,
 )
-from dmw.threads.service.memory_cleanup_tools import MemoryCleanupTools
+from dmw.threads.services.memory_cleanup_tools import MemoryCleanupTools
 from tests.content.test_process_item_checks import _paths, _step, _tool_step
 from tests.threads.test_memories import _draft, _passage, _save, _thread
 
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
     from dmw.content import BuiltinToolRef
     from dmw.kernel.ids import ProjectId, UserId
-    from dmw.threads.preparation.memory_cleanup_catalogue import CleanupTool
+    from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import CleanupTool
     from tests.threads.support import World
 
 

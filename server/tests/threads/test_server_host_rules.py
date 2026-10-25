@@ -13,7 +13,7 @@ import pytest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.protocol.turns import PayerKind
-from dmw.threads.server_host.grants import (
+from dmw.threads.server_keys.grants import (
     GRANT_STATE_MACHINE,
     TOTAL_PERIOD,
     Budget,
@@ -33,7 +33,7 @@ from dmw.threads.server_host.grants import (
     payer_candidates,
     reservation_fits,
 )
-from dmw.threads.server_host.vault import (
+from dmw.threads.server_keys.vault import (
     KeyVault,
     device_key_associated_data,
     server_key_associated_data,

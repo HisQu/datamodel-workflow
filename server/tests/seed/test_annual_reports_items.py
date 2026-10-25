@@ -30,7 +30,7 @@ from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.workflows import StepUse, WorkflowContent, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.threads.preparation.catalogue import ThreadsStepCatalogue
+from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import (
     CHECKLIST_ITEM_ID,
     GLOSSARY_ITEM_ID,

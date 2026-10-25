@@ -13,7 +13,7 @@ from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.preparation.rendering import subject_text
 from dmw.threads.preparation.selector_reads import SelectorReader
 from dmw.threads.preparation.selector_values import SelectorValueReader
-from dmw.threads.service.tool_support import AnnotationDraft, _anchor
+from dmw.threads.services.mcp_tool_calls import AnnotationDraft, _anchor
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:

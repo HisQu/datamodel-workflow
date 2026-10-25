@@ -21,8 +21,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
-from dmw.threads.source_inputs.models import FrozenScope
-from dmw.threads.source_inputs.service import SourceInputs
+from dmw.threads.frozen_scopes.models import FrozenScope
+from dmw.threads.frozen_scopes.service import SourceInputs
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, expand_tool, tool_step, use, workflow

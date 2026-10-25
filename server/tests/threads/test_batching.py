@@ -9,7 +9,8 @@ from typing import Final
 
 import pytest
 
-from dmw.threads.batching import (
+from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
+from dmw.threads.extraction_planning import (
     PartOutput,
     PlanBudget,
     PlanSegment,
@@ -18,7 +19,6 @@ from dmw.threads.batching import (
     assemble_vita,
     plan_batches,
 )
-from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
 
 DOCUMENT: Final = "0192f0c1-0000-7000-8000-000000000001@" + "a" * 40
 BUDGET: Final = PlanBudget(

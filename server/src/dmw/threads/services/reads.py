@@ -1,0 +1,332 @@
+"""Reading Threads: one Thread's state, its path in pages, a project's Threads, search,
+and the facts provenance is built from (threads.md T-13, T-14, T-15)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
+from dmw.kernel.refs import ThreadEntryRef
+from dmw.threads.domain.entries import MessagePayload, UserAuthor
+from dmw.threads.domain.turn_entries import (
+    StepOutputPayload,
+    ToolCallPayload,
+    TurnFinishedPayload,
+    TurnRequestedPayload,
+)
+from dmw.threads.services.listings import listings_of
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from datetime import datetime
+
+    from dmw.kernel.ids import ProjectId
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.recordings import ImportedExample
+    from dmw.threads.live.messages import ThreadListing
+    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.protocol.capabilities import CapabilityReport
+    from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.runner import LoadedThread
+
+SNIPPET_CHARACTERS: Final = 160
+SEARCH_LIMIT_MAXIMUM: Final = 100
+
+
+@dataclass(frozen=True, slots=True)
+class ThreadOverview:
+    loaded: LoadedThread
+    connector_online: bool
+    open_turn: TurnRecord | None
+    agent_mention: str
+    """`[threads] agent_mention`: text that addresses the agent (T-6, Q-64)."""
+    imported_example: ImportedExample | None = None
+    """Set when the Thread was imported as a saved example run, not run here."""
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectorStatus:
+    """Presence and the latest capability report of one connector (GET /connectors)."""
+
+    online: bool
+    last_seen_at: datetime | None
+    """While online, its last message; else when its last connection ended (Q-57)."""
+    report: CapabilityReport | None
+    report_received_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class SearchHit:
+    entry: ThreadEntryRef | None
+    """`None` when the Thread's title matched."""
+    thread_id: ThreadId
+    thread_title: str
+    author_user_id: str | None
+    at: str
+    snippet: str
+
+
+@dataclass(frozen=True, slots=True)
+class ThreadSearchPage:
+    hits: tuple[SearchHit, ...]
+    next_offset: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class TurnProvenance:
+    """The recorded facts of one turn, for module D's PROV-O (FR-DATA-3). Never from model
+    text: only entries, versions, route, agent, host and connector."""
+
+    turn_id: str
+    thread_id: str
+    request: ThreadEntry
+    result: ThreadEntry | None
+    tool_calls: tuple[ThreadEntry, ...]
+    outputs: tuple[ThreadEntry, ...]
+    covered_message_authors: tuple[str, ...]
+    references_read: tuple[str, ...]
+    host: str
+    connector_id: str | None
+
+
+@final
+class ThreadReads:
+    __slots__ = ("_context",)
+
+    def __init__(self, context: ServiceContext) -> None:
+        self._context = context
+
+    async def overview(self, thread_id: ThreadId) -> ThreadOverview:
+        loaded = await self._context.runner.load(thread_id)
+        attached = loaded.view.attached_connector
+        open_turn = (
+            await self._context.storage.turns.find(TurnId.parse(loaded.view.open_turn.turn_id))
+            if loaded.view.open_turn is not None
+            else None
+        )
+        return ThreadOverview(
+            loaded=loaded,
+            connector_online=(
+                attached is not None
+                and self._context.presence.is_online(ConnectorId.parse(attached))
+            ),
+            open_turn=open_turn,
+            agent_mention=self._context.policy.agent_mention,
+            imported_example=await self._context.storage.imports.find(thread_id),
+        )
+
+    async def connector_status(self, connector_id: ConnectorId) -> ConnectorStatus:
+        stored = await self._context.storage.reports.find(connector_id)
+        presence = self._context.presence
+        online = presence.is_online(connector_id)
+        return ConnectorStatus(
+            online=online,
+            last_seen_at=(
+                presence.last_seen_at(connector_id)
+                if online
+                else stored.last_seen_at
+                if stored is not None
+                else None
+            ),
+            report=stored.capability_report() if stored is not None else None,
+            report_received_at=stored.received_at if stored is not None else None,
+        )
+
+    async def record(self, thread_id: ThreadId) -> ThreadRecord:
+        thread = await self._context.storage.threads.find(thread_id)
+        if thread is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No Thread has this ID.",
+                details={"resource_kind": "thread", "thread_id": str(thread_id)},
+            )
+        return thread
+
+    async def entries(self, thread_id: ThreadId, *, after: int, limit: int) -> list[ThreadEntry]:
+        """A page of the path after entry `after`."""
+        page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
+        return await self._context.log.read_path(
+            await self.record(thread_id), after=max(after, 0), limit=page
+        )
+
+    async def list_threads(self, project_id: ProjectId, *, limit: int) -> list[ThreadListing]:
+        """The project's Threads, most recently active first, as the list shows them."""
+        storage = self._context.storage
+        page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
+        return await listings_of(
+            storage, await storage.threads.list_of_project(project_id, limit=page)
+        )
+
+    async def listing(self, thread_id: ThreadId) -> ThreadListing | None:
+        """One Thread's list line; `None` while its start is still being written."""
+        record = await self._context.storage.threads.find(thread_id)
+        if record is None:
+            return None
+        (listed,) = await listings_of(self._context.storage, [record])
+        return listed
+
+    async def forks_of(self, thread_id: ThreadId) -> list[ThreadListing]:
+        storage = self._context.storage
+        return await listings_of(storage, await storage.threads.list_forks_of(thread_id))
+
+    async def search(
+        self, project_ids: Sequence[ProjectId], query: str, *, limit: int
+    ) -> list[SearchHit]:
+        return list((await self.search_page(project_ids, query, limit=limit)).hits)
+
+    async def search_page(
+        self,
+        project_ids: Sequence[ProjectId],
+        query: str,
+        *,
+        limit: int,
+        offset: int = 0,
+        exclude_thread: ThreadId | None = None,
+    ) -> ThreadSearchPage:
+        """Titles, then owning entries, each once, with one bounded lookahead.
+
+        Text-score ties use the stored ID. New writes may change subsequent search pages;
+        exact entry reads always name immutable references.
+        """
+        if not query.strip() or len(query) > SNIPPET_CHARACTERS * 3:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A search query has 1 to 480 characters.",
+                details={"field": "query"},
+            )
+        if offset < 0:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A search page starts at offset 0 or later.",
+                details={"field": "offset"},
+            )
+        if not project_ids:
+            return ThreadSearchPage((), None)
+        bounded = min(max(limit, 1), SEARCH_LIMIT_MAXIMUM)
+        storage = self._context.storage
+        title_count = await storage.threads.count_title_matches(
+            project_ids, query, exclude_thread=exclude_thread
+        )
+        titles = (
+            (
+                await storage.threads.search_titles(
+                    project_ids,
+                    query,
+                    limit=bounded + 1,
+                    offset=offset,
+                    exclude_thread=exclude_thread,
+                )
+            )
+            if offset < title_count
+            else []
+        )
+        hits = [
+            SearchHit(
+                entry=None,
+                thread_id=thread.thread_id,
+                thread_title=thread.title,
+                author_user_id=None,
+                at=thread.created_at.isoformat(),
+                snippet=thread.title,
+            )
+            for thread in titles
+        ]
+        titles_by_id = {thread.thread_id: thread.title for thread in titles}
+        remaining = bounded + 1 - len(hits)
+        matches = (
+            await storage.entries.search(
+                project_ids,
+                query,
+                limit=remaining,
+                offset=max(offset - title_count, 0),
+                exclude_thread=exclude_thread,
+            )
+            if remaining > 0
+            else []
+        )
+        for stored in matches:
+            thread_id = ThreadId(stored.thread_id)
+            if thread_id not in titles_by_id:
+                record = await storage.threads.find(thread_id)
+                titles_by_id[thread_id] = record.title if record is not None else ""
+            author = stored.author.get("user_id")
+            hits.append(
+                SearchHit(
+                    entry=ThreadEntryRef(thread_id=thread_id, entry_number=stored.number),
+                    thread_id=thread_id,
+                    thread_title=titles_by_id[thread_id],
+                    author_user_id=author if isinstance(author, str) else None,
+                    at=stored.at.isoformat(),
+                    snippet=_snippet(stored.search_text or "", query),
+                )
+            )
+        return ThreadSearchPage(
+            tuple(hits[:bounded]), offset + bounded if len(hits) > bounded else None
+        )
+
+    async def turn_provenance(self, turn_id: TurnId) -> TurnProvenance:
+        storage = self._context.storage
+        turn = await storage.turns.find(turn_id)
+        if turn is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No turn has this ID.",
+                details={"resource_kind": "turn", "turn_id": str(turn_id)},
+            )
+        loaded = await self._context.runner.load(turn.thread_id)
+        request = next(entry for entry in loaded.path if entry.number == turn.request_entry)
+        own = [entry for entry in loaded.path if _turn_of(entry) == str(turn_id)]
+        result = next((e for e in own if isinstance(e.payload, TurnFinishedPayload)), None)
+        tool_calls = tuple(e for e in own if isinstance(e.payload, ToolCallPayload))
+        outputs = tuple(e for e in own if isinstance(e.payload, StepOutputPayload))
+        payload = request.payload
+        covered = payload.covers if isinstance(payload, TurnRequestedPayload) else ()
+        authors = tuple(
+            entry.author.user_id
+            for entry in loaded.path
+            if entry.number in covered
+            and isinstance(entry.payload, MessagePayload)
+            and isinstance(entry.author, UserAuthor)
+        )
+        references: set[str] = set()
+        if isinstance(payload, TurnRequestedPayload):
+            for use in payload.versions_used.placeholders:
+                references.update(use.references_read)
+        for call in tool_calls:
+            if isinstance(call.payload, ToolCallPayload):
+                references.update(call.payload.references_read)
+        return TurnProvenance(
+            turn_id=str(turn_id),
+            thread_id=str(turn.thread_id),
+            request=request,
+            result=result,
+            tool_calls=tool_calls,
+            outputs=outputs,
+            covered_message_authors=authors,
+            references_read=tuple(sorted(references)),
+            host=str(turn.host),
+            connector_id=str(turn.connector_id) if turn.connector_id is not None else None,
+        )
+
+
+def _turn_of(entry: ThreadEntry) -> str | None:
+    payload = entry.payload
+    if isinstance(payload, TurnFinishedPayload | ToolCallPayload | StepOutputPayload):
+        return payload.turn_id
+    return None
+
+
+def _snippet(text: str, query: str) -> str:
+    folded = text.casefold()
+    positions = [folded.find(word.casefold()) for word in query.split()]
+    found = [position for position in positions if position >= 0]
+    start = max(min(found) - SNIPPET_CHARACTERS // 3, 0) if found else 0
+    snippet = text[start : start + SNIPPET_CHARACTERS]
+    return (
+        ("…" if start > 0 else "")
+        + snippet
+        + ("…" if start + SNIPPET_CHARACTERS < len(text) else "")
+    )

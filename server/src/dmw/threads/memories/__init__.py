@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.threads.memories.domain.index import MEMORY_REPLY_TOOLS
-from dmw.threads.memories.domain.records import (
+from dmw.threads.memories.domain.memory import (
     AgentMemoryPolicy,
     Memory,
     MemoryScope,
@@ -23,14 +23,14 @@ from dmw.threads.memories.domain.records import (
 )
 from dmw.threads.memories.domain.states import MemoryEvent, MemoryState
 from dmw.threads.memories.persistence.storage import MemoryStorage
-from dmw.threads.memories.service.cleanup import CleanupReport, MemoryCleanup
-from dmw.threads.memories.service.memories import (
+from dmw.threads.memories.services.cleanup import CleanupReport, MemoryCleanup
+from dmw.threads.memories.services.memories import (
     Memories,
     MemoryActor,
     MemoryDraft,
     MemoryReading,
 )
-from dmw.threads.memories.service.sources import MemorySources, ResolvedSource, SourceDraft
+from dmw.threads.memories.services.sources import MemorySources, ResolvedSource, SourceDraft
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from dmw.kernel.config import MemorySettings
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.screening import SecretScreening
-    from dmw.threads.service.reads import ThreadReads
+    from dmw.threads.services.reads import ThreadReads
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

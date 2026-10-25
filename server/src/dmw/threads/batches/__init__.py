@@ -28,21 +28,21 @@ from dmw.threads.batches.persistence.batches import BatchRecord
 from dmw.threads.batches.persistence.chunks import ChunkRecord, ChunkState
 from dmw.threads.batches.persistence.items import BatchItemRecord, StoredAttempt
 from dmw.threads.batches.persistence.storage import BatchStorage
-from dmw.threads.batches.service.chunks import ChunkProposals
-from dmw.threads.batches.service.controls import BatchControls
-from dmw.threads.batches.service.items import BatchItems
-from dmw.threads.batches.service.planning import BatchPlanning, BatchRequest
-from dmw.threads.batches.service.reads import BatchListing, BatchReads, BatchView
-from dmw.threads.batches.service.route_budget import RouteBudget, UnlimitedRouteBudget
-from dmw.threads.batches.service.scheduler import BatchScheduler
+from dmw.threads.batches.services.chunks import ChunkProposals
+from dmw.threads.batches.services.controls import BatchControls
+from dmw.threads.batches.services.items import BatchItems
+from dmw.threads.batches.services.planning import BatchPlanning, BatchRequest
+from dmw.threads.batches.services.reads import BatchListing, BatchReads, BatchView
+from dmw.threads.batches.services.route_budget import RouteBudget, UnlimitedRouteBudget
+from dmw.threads.batches.services.scheduler import BatchScheduler
 
 if TYPE_CHECKING:
     from dmw.kernel.config import BatchRunSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
-    from dmw.threads.service.context import ServiceContext
-    from dmw.threads.service.conversation import Conversation
-    from dmw.threads.service.hosting import Hosting
-    from dmw.threads.service.thread_starts import ThreadStarts
+    from dmw.threads.services.conversation import Conversation
+    from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_control import Hosting
+    from dmw.threads.services.thread_starts import ThreadStarts
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

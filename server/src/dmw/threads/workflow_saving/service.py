@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ChangeSetView, ItemEdit, StepDefinition
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
-    from dmw.threads.service.context import ServiceContext
+    from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.workflow_saving.planning import PickedEntry, WorkflowPick
 
 

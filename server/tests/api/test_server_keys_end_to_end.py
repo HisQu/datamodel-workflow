@@ -29,8 +29,8 @@ import uvicorn
 from dmw.api.application import create_app
 from dmw.api.mcp import endpoint as mcp_endpoint
 from dmw.kernel.json_forms import compact_json_text
-from dmw.threads.server_host.gta_client import GtaGateway
-from dmw.threads.server_host.host import InProcessSocket
+from dmw.threads.server_keys.gta_client import GtaGateway
+from dmw.threads.server_keys.server_host import InProcessSocket
 from tests.api.fake_provider import ANSWER, FakeProvider
 from tests.api.threads_setup import EMAIL, SERVER_ORIGIN, build_api_world
 from tests.conftest import TEST_MONGO_URL
@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from starlette.responses import Response
 
     from dmw.kernel.config import DmwSettings
-    from dmw.threads.server_host.gta_client import _Running
+    from dmw.threads.server_keys.gta_client import _Running
 
 pytestmark = pytest.mark.mongo_integration
 

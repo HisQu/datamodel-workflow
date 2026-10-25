@@ -10,7 +10,7 @@ import pytest
 from dmw.kernel.events import EventBus
 from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.persistence.threads import ThreadRepository
-from dmw.threads.service.log import ThreadLog
+from dmw.threads.services.log import ThreadLog
 from tests.threads.test_thread_log import _free_thread, _message
 
 if TYPE_CHECKING:

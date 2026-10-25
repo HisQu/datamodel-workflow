@@ -15,7 +15,7 @@ from dmw.content.process.definition_files import (
 from dmw.content.process.definition_rules import DefinitionContext, definition_problems
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path, item_path
 from dmw.kernel.ids import ItemId
-from dmw.threads.preparation.catalogue import ThreadsStepCatalogue
+from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 
 ITEM_ID: Final = ItemId.parse("0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8f01")
 LIMITS: Final = DefinitionLimits(

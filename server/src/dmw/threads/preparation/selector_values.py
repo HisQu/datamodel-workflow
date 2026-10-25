@@ -39,10 +39,10 @@ from dmw.content import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef
-from dmw.threads.preparation.catalogue import SELECTOR_VALUE_KINDS
 from dmw.threads.preparation.few_shot_examples import FewShotExampleReader, example_units
 from dmw.threads.preparation.rendering import filtered_terms, text_unit
 from dmw.threads.preparation.selector_reads import SelectorReader
+from dmw.threads.preparation.step_catalogue.catalogue import SELECTOR_VALUE_KINDS
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -50,8 +50,8 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule, Segment, Selector
     from dmw.kernel.refs import SegmentStep
     from dmw.threads.domain.settings import ThreadBindings
+    from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.preparation.selector_reads import Subject
-    from dmw.threads.source_inputs.service import SourceInputs
 
 
 @dataclass(frozen=True, slots=True)

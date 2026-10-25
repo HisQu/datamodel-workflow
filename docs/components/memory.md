@@ -269,8 +269,8 @@ can copy and change it:
   order from the catalogue (**Run cleanup now**), with the configured defaults. Not built
   yet: a start permission on Workflows, a scheduled start, and one human step per owner.
 - **Built-in tools.** Each tool step names one built-in tool of the step catalogue
-  (processes.md P-3), implemented in `threads/preparation/memory_cleanup_catalogue.py` and
-  run by `threads/service/memory_cleanup_tools.py`. Each has one integer parameter, the
+  (processes.md P-3), implemented in `threads/preparation/step_catalogue/memory_cleanup_catalogue.py` and
+  run by `threads/services/memory_cleanup_tools.py`. Each has one integer parameter, the
   period in days (1 to 3650, default as MEM-9), no inputs and one `text` output `report`,
   a sentence with the count:
 

@@ -27,7 +27,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.kernel.ids import ItemId, ThreadId
 from dmw.kernel.refs import GitObjectId, ThreadEntryRef, VersionRef
-from dmw.threads.preparation.catalogue import ThreadsStepCatalogue
+from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.content.fictional_definitions import REVIEW_STEP
 
 if TYPE_CHECKING:

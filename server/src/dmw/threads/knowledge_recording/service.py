@@ -1,0 +1,152 @@
+"""Handing Thread outputs that are data to module D (knowledge-data.md K-2).
+
+Module C may call D; D never calls C (architecture §4.3). On every appended entry the
+handoff checks whether it completes an output that is data; if so it folds the log into
+D's `ExtractionFacts` and records them. A failure is a `problem` entry in the Thread
+naming the output, never silent (NFR-5); `facts_at` lets a participant record it again.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, Protocol, final
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import TurnId
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.threads.domain.entries import (
+    SYSTEM_AUTHOR,
+    EntryKind,
+    ProblemConcern,
+    ProblemPayload,
+)
+from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, RecordedProblem
+from dmw.threads.knowledge_recording.facts import (
+    AgentOutput,
+    HumanOutput,
+    agent_facts,
+    data_output_at,
+    human_facts,
+    reviewed_output_of,
+)
+from dmw.threads.services.log import EntryDraft
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.data import ExtractionFacts, ExtractionRecord, RecordedExtraction
+    from dmw.kernel.ids import ThreadId
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.events import ThreadEntryAppended
+    from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.reads import ThreadReads
+
+PROBLEM_KEY_PREFIX: Final = "knowledge-data:"
+_COMPLETING_KINDS: Final = frozenset({EntryKind.TURN_FINISHED, EntryKind.HUMAN_INPUT})
+"""Entries that can complete an output that is data (K-1)."""
+
+
+class KnowledgeDataIntake(Protocol):
+    """Module D's extraction results (`KnowledgeData.extractions`)."""
+
+    async def record(self, facts: ExtractionFacts) -> RecordedExtraction: ...
+
+    async def view(self, source: ThreadEntryRef) -> ExtractionRecord: ...
+
+
+@final
+class KnowledgeHandoff:
+    __slots__ = ("_context", "_intake", "_reads")
+
+    def __init__(
+        self, context: ServiceContext, reads: ThreadReads, intake: KnowledgeDataIntake
+    ) -> None:
+        self._context = context
+        self._reads = reads
+        self._intake = intake
+
+    async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
+        """Record the output an entry completes; a failure becomes a `problem` entry. An
+        imported example's output is not data of this project."""
+        if event.imported_example:
+            return
+        stored = await self._context.storage.entries.find(event.thread_id, event.number)
+        if stored is None or stored.entry().kind not in _COMPLETING_KINDS:
+            return
+        try:
+            facts = await self.facts_at(event.thread_id, event.number)
+            if facts is not None:
+                await self._intake.record(facts)
+        except DmwError as error:
+            await self._append_problem(event.thread_id, event.number, error)
+
+    async def facts_at(self, thread_id: ThreadId, number: int) -> ExtractionFacts | None:
+        """The facts of the output that is data at entry `number` on the Thread's path, or
+        `None` if that entry completes none."""
+        loaded = await self._context.runner.load(thread_id)
+        output = data_output_at(loaded.path, number)
+        if output is None:
+            return None
+        label_list = (
+            await self._context.content.process_items.open_label_list(
+                VersionRef.parse(output.annotations.label_list)
+            )
+            if isinstance(output.annotations, AnnotationSet)
+            else None
+        )
+        project_id = str(loaded.thread.project_id)
+        if isinstance(output, AgentOutput):
+            provenance = await self._reads.turn_provenance(TurnId.parse(str(output.turn_id)))
+            return agent_facts(output, provenance, project_id=project_id, label_list=label_list)
+        return human_facts(
+            output,
+            loaded.path,
+            project_id=project_id,
+            label_list=label_list,
+            entity_root=await self._entity_root(output, loaded.path),
+        )
+
+    async def _entity_root(self, output: HumanOutput, path: Sequence[ThreadEntry]) -> str | None:
+        """Whose individuals a reviewed ABox keeps (Q-118 (b)): those of the lineage's first
+        result. Edits of a recorded result follow it back; of an unrecorded one, start there."""
+        if not isinstance(output.annotations, InstanceDataSet):
+            return None
+        reviewed = reviewed_output_of(output, path)
+        if reviewed is None:
+            return None
+        try:
+            record = await self._intake.view(ThreadEntryRef.parse(reviewed))
+        except DmwError:
+            return reviewed
+        instance = record.facts.instance_data
+        return instance.entity_root or str(record.facts.source) if instance else reviewed
+
+    async def require_facts_at(self, thread_id: ThreadId, number: int) -> ExtractionFacts:
+        facts = await self.facts_at(thread_id, number)
+        if facts is None:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "This entry completes no output that is data: a completed annotation step, "
+                "its final submission, or a reviewed annotation set.",
+                details={"thread_id": str(thread_id), "entry": number},
+            )
+        return facts
+
+    async def _append_problem(self, thread_id: ThreadId, number: int, error: DmwError) -> None:
+        thread = await self._context.storage.threads.find(thread_id)
+        if thread is None:
+            return
+        await self._context.log.append(
+            thread,
+            EntryDraft(
+                author=SYSTEM_AUTHOR,
+                payload=ProblemPayload(
+                    kind="problem",
+                    problem=RecordedProblem.of(error),
+                    concerns=ProblemConcern(
+                        candidate=f"knowledge_data:{number}", step_key=None, thread_id=None
+                    ),
+                ),
+                idempotency_key=f"{PROBLEM_KEY_PREFIX}{thread_id}#{number}",
+            ),
+            expected_last=None,
+        )

@@ -73,7 +73,7 @@ keeps the recorded facts and graphs unchanged (Q-43, Q-75).
 ### K-2 · How a Thread output reaches module D
 
 Module C may call D; D never calls C (architecture §4.3). Module C's knowledge handoff
-(`dmw.threads.knowledge_handoff`) listens to `ThreadEntryAppended`. For an entry from K-1
+(`dmw.threads.knowledge_recording`) listens to `ThreadEntryAppended`. For an entry from K-1
 it folds the log into D's `ExtractionFacts` (the facts of T-14) and calls
 `knowledge.extractions.record(facts)`. A failure appends a `problem` entry to the Thread
 naming the output entry (NFR-5); `POST /threads/{t}/entries/{n}/knowledge-data` records it
@@ -545,7 +545,7 @@ against real QLever and NRESE).
   `provenance-mapping.toml`, IRIs, the assertion, provenance and package builders),
   `store/` (port and the Oxigraph adapter), `exporters/` (port, Graph Store, directory),
   `records/` (MongoDB) and `services/`; `KnowledgeData` in `knowledge/module.py`. Module C's
-  side is `dmw.threads.knowledge_handoff` (the fold from the log in `facts.py`, the event
+  side is `dmw.threads.knowledge_recording` (the fold from the log in `facts.py`, the event
   subscriber in `service.py`). Routes: `dmw.api.routes.data`.
 - **Curation decisions** live inside the extraction record, appended by the same write
   that moves its state, so a decision and its state never part. There is no separate
@@ -574,7 +574,7 @@ against real QLever and NRESE).
 ## As built in M3-4 (2026-10-21)
 
 Instance data, K-9. Server: `content/services/instance_data.py` (the term and shapes gate,
-module B), `threads/service/instance_data_submission.py` and `span_anchoring.py` (evidence),
+module B), `threads/services/instance_data_submission.py` and `span_anchoring.py` (evidence),
 the MCP tool `submit_instance_data`, `ValueKind.INSTANCE_DATA`, `InstanceDataOutput` in step
 definitions, `data/knowledge/graphs/instance_assertions.py` and `ntriples.py` (graph),
 `ExtractionFacts.instance_data`. The kernel `Literal` gained an optional language tag, which

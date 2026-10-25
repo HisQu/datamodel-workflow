@@ -8,9 +8,9 @@ import pytest
 
 from dmw.content import ValueKind
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
-from dmw.threads.preparation.catalogue import BUILTIN_TOOLS
+from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
-from dmw.threads.service.builtin_call_lines import BUILTIN_CALL_LINES, builtin_call_line
+from dmw.threads.services.builtin_call_lines import BUILTIN_CALL_LINES, builtin_call_line
 
 if TYPE_CHECKING:
     from pydantic import JsonValue

@@ -17,7 +17,7 @@ from dmw.threads.memories.domain.index import (
     index_heading,
     memory_index_lines,
 )
-from dmw.threads.memories.domain.records import (
+from dmw.threads.memories.domain.memory import (
     Memory,
     MemoryOrigin,
     MemoryScope,

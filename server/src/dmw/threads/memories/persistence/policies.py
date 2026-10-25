@@ -11,7 +11,7 @@ from pydantic import Field
 
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.threads.memories.domain.records import AgentMemoryPolicy, ProjectMemoryPolicy
+from dmw.threads.memories.domain.memory import AgentMemoryPolicy, ProjectMemoryPolicy
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId

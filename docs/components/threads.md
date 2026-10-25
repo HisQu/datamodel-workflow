@@ -302,7 +302,7 @@ and result entries, Workflow, step and prompt versions, bindings, every `Version
 `SegmentRef` read by selectors and tools, route, agent, model, host and connector, the
 authors of the covered messages, times, the output entry, and the review decisions once
 M5 adds them. Module D builds PROV-O from this in M6, never from model text.
-Built in M6: `dmw.threads.knowledge_handoff` folds the log into module D's
+Built in M6: `dmw.threads.knowledge_recording` folds the log into module D's
 `ExtractionFacts` for every completed annotation output and reviewed annotation set
 ([knowledge-data.md K-2](knowledge-data.md#k-2--how-a-thread-output-reaches-module-d)).
 

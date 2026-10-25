@@ -77,7 +77,9 @@ from dmw.threads.domain.turn_entries import (
     ToolValueOutput,
     TurnSkill,
 )
-from dmw.threads.knowledge_handoff.service import KnowledgeDataIntake, KnowledgeHandoff
+from dmw.threads.frozen_scopes.models import TextPage, TextRead, UnitPage
+from dmw.threads.frozen_scopes.versions import FrozenSourceVersion, SourceTreePage
+from dmw.threads.knowledge_recording.service import KnowledgeDataIntake, KnowledgeHandoff
 from dmw.threads.live.hub import BrowserSocket, LiveConnection
 from dmw.threads.live.messages import (
     BrowserToServerMessage,
@@ -107,7 +109,7 @@ from dmw.threads.memories import (
     ThreadMemories,
 )
 from dmw.threads.module import ThreadsModule, build_threads_module
-from dmw.threads.persistence.hosting import StoredHostOffer
+from dmw.threads.persistence.sessions_offers import StoredHostOffer
 from dmw.threads.persistence.threads import ThreadRecord
 from dmw.threads.persistence.turns import TurnRecord
 from dmw.threads.ports import (
@@ -119,7 +121,7 @@ from dmw.threads.ports import (
     ToolUploadGrant,
     ToolUploadTokens,
 )
-from dmw.threads.preparation.catalogue import DMW_TOOLS, ThreadsStepCatalogue
+from dmw.threads.preparation.step_catalogue.catalogue import DMW_TOOLS, ThreadsStepCatalogue
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.schema_export import write_connector_protocol_schemas
 from dmw.threads.protocol.turns import (
@@ -138,7 +140,7 @@ from dmw.threads.protocol.workspace_messages import (
     WorkspaceMount,
     WorkspaceSourceMoved,
 )
-from dmw.threads.server_host import (
+from dmw.threads.server_keys import (
     ApiKind,
     GrantEvent,
     GrantKind,
@@ -150,23 +152,21 @@ from dmw.threads.server_host import (
     StoredGrant,
     StoredServerKey,
 )
-from dmw.threads.server_host import Budget as GrantBudget
-from dmw.threads.service.imports import RecordingProvenance, ThreadImportRequest, ThreadImports
-from dmw.threads.service.instance_data_submission import EvidenceDraft, StatementDraft
-from dmw.threads.service.offers import OpenHostOffer
-from dmw.threads.service.presence import ConnectorPresence, OnlineConnector
-from dmw.threads.service.reads import (
+from dmw.threads.server_keys import Budget as GrantBudget
+from dmw.threads.services.imports import RecordingProvenance, ThreadImportRequest, ThreadImports
+from dmw.threads.services.instance_data_submission import EvidenceDraft, StatementDraft
+from dmw.threads.services.mcp_tool_calls import ActiveTurn, AnnotationDraft, ToolCallRecord
+from dmw.threads.services.offers import OpenHostOffer
+from dmw.threads.services.presence import ConnectorPresence, OnlineConnector
+from dmw.threads.services.reads import (
     ConnectorStatus,
     SearchHit,
     ThreadOverview,
     TurnProvenance,
 )
-from dmw.threads.service.route_options import RouteOption, RouteOptionListing, TurnFit
-from dmw.threads.service.runner import LoadedThread
-from dmw.threads.service.tool_support import ActiveTurn, AnnotationDraft, ToolCallRecord
-from dmw.threads.service.tool_uploads import StoredUpload, ToolUploads
-from dmw.threads.source_inputs.models import TextPage, TextRead, UnitPage
-from dmw.threads.source_inputs.versions import FrozenSourceVersion, SourceTreePage
+from dmw.threads.services.route_options import RouteOption, RouteOptionListing, TurnFit
+from dmw.threads.services.runner import LoadedThread
+from dmw.threads.services.tool_uploads import StoredUpload, ToolUploads
 from dmw.threads.workflow_saving.planning import WorkflowPick
 from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, WorkflowSaving
 

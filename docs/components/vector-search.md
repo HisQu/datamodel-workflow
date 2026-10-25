@@ -124,7 +124,7 @@ record small. Shape (b)'s explicit turn-membership authorization is retained at 
 boundary. Inline JSON and re-resolving a live scope per page were rejected because they
 respectively defeat bounded consumption and frozen membership.
 
-Local departures: delivery resolution lives in `threads/source_inputs` using module B's
+Local departures: delivery resolution lives in `threads/frozen_scopes` using module B's
 public reads, rather than extending B's existing in-memory batch resolver; this keeps
 the batch contract and concurrent corpus change-set work intact. The scope-unit limit
 is `[threads.tools] maximum_scope_units` (200000), rather than `[content]`. A unit is at

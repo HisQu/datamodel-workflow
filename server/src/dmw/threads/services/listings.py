@@ -1,0 +1,55 @@
+"""Threads as their project's list shows them (Q-61): one line per Thread from the stored
+projection and the open turns' records, read in one query each, never by folding a log.
+
+The projection's status fields are current after every entry that can change them
+(`persistence/threads.py`), and its newest entry number after every append.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dmw.kernel.ids import TurnId
+from dmw.threads.live.messages import ListedOpenTurn, ThreadListing
+
+if TYPE_CHECKING:
+    import uuid
+    from collections.abc import Mapping, Sequence
+
+    from dmw.threads.domain.lifecycles import TurnState
+    from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.persistence.threads import ThreadRecord
+
+
+async def listings_of(
+    storage: ThreadsStorage, records: Sequence[ThreadRecord]
+) -> list[ThreadListing]:
+    """The list lines of `records`, in their order."""
+    open_turns = [TurnId(record.open_turn_id) for record in records if record.open_turn_id]
+    states = {turn.turn_id.value: turn.state for turn in await storage.turns.find_many(open_turns)}
+    return [thread_listing(record, states) for record in records]
+
+
+def thread_listing(
+    record: ThreadRecord, turn_states: Mapping[uuid.UUID, TurnState]
+) -> ThreadListing:
+    open_turn = record.open_turn_id
+    return ThreadListing(
+        thread_id=str(record.thread_id),
+        project_id=str(record.project_id),
+        title=record.title,
+        subject=record.subject,
+        parent=str(record.parent) if record.parent is not None else None,
+        state=record.state,
+        host=str(record.host),
+        last_entry_number=record.last_entry_number,
+        last_entry_at=record.last_entry_at,
+        open_turn=(
+            ListedOpenTurn(turn_id=str(open_turn), state=turn_states.get(open_turn))
+            if open_turn is not None
+            else None
+        ),
+        open_human_step_entry=record.open_human_step_entry,
+        last_turn_failed=record.last_turn_failed,
+        workflow_step_failed=record.workflow_step_failed,
+    )
