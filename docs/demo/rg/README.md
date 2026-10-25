@@ -176,7 +176,7 @@ The default seed source stays historical for existing recordings.
 
 Disk synchronisation was **off for this disposable test baseline**; production
 defaults are unchanged. Source and patched commit plus XML/JSON digests are in
-the [baseline manifest](../../research/rgdata-baseline-manifest-2026-10-20.json).
+the [baseline manifest](../../research/records/rgdata-baseline-manifest-2026-10-20.json).
 The [proposal](../../research/rgdata-proposal-2026-10-20.md) records comparison
 counts, corrections and the unresolved duplicate IDs.
 
@@ -269,7 +269,7 @@ is 600 seconds; it will not be raised if a request times out.
 
 These measurements extend the existing [corpus import-speed roadmap item](../../roadmap-inputs.md)
 (`docs/roadmap-inputs.md:54`); disk synchronisation is off in this run. Machine-readable
-[chunk timings](../../research/rg-baseline-chunk-timings-2026-10-20.jsonl) preserve
+[chunk timings](../../research/records/rg-baseline-chunk-timings-2026-10-20.jsonl) preserve
 completion times in UTC. They contain counts/timings only, with no corpus text.
 
 Cheap source inspection confirms whole-corpus work on each request:

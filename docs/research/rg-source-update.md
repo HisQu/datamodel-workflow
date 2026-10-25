@@ -121,7 +121,7 @@ adds `source_commit`, and retains per-file byte counts, digests and output count
 The preparation cache includes revision, input digests and converter version.
 `prepare` prefers unified XML; older XML schemas fall back to the clone's JSON.
 
-Proposed upstream change: [rgdata-unified-xml-json.patch](rgdata-unified-xml-json.patch),
+Proposed upstream change: [rgdata-unified-xml-json.patch](records/rgdata-unified-xml-json.patch),
 based on the pinned commit above. It teaches the upstream reader the unified
 schema and adds `rgdata export json-lines`, preserving duplicate-ID occurrences.
 The patch includes a fictional regression test, applies cleanly, and is **not

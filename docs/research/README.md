@@ -18,6 +18,7 @@ research/
   literature/gemini/       seven completed supplementary audits
   wiki/research/           fourteen report notes with audit/source provenance
   tools/                    adapted OWL-RS retrieval and note tools
+  records/                  dated measurement records and a proposed patch for the RG data (records, not knowledge)
   corpus/<area>/           ignored PDFs and extracted text
   corpus/gemini-rpc/       ignored public-share payloads and retrieval status
 ```

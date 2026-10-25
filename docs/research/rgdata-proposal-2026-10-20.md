@@ -62,7 +62,7 @@ No segmentation is inferred from dashes. Strict parsing refuses damaged XML.
 `manifest.json` keeps the XML source revision, patched code revision, all ten
 XML/JSON SHA-256 digests, error-list digest, applied correction IDs and collision
 sidecar digest. The text-free snapshot is
-[rgdata-baseline-manifest-2026-10-20.json](rgdata-baseline-manifest-2026-10-20.json).
+[rgdata-baseline-manifest-2026-10-20.json](records/rgdata-baseline-manifest-2026-10-20.json).
 
 `setup_env.bat` now installs the local package. `run_converters.bat` leaves the
 manifested plain JSON intact and writes abbreviation derivatives to
@@ -311,7 +311,7 @@ is 600 seconds; it will not be raised if a request times out.
 
 These measurements extend the existing [corpus import-speed roadmap item](../roadmap-inputs.md)
 (`docs/roadmap-inputs.md:54`); disk synchronisation is off in this run. Machine-readable
-[chunk timings](rg-baseline-chunk-timings-2026-10-20.jsonl) preserve
+[chunk timings](records/rg-baseline-chunk-timings-2026-10-20.jsonl) preserve
 completion times in UTC. They contain counts/timings only, with no corpus text.
 
 Cheap source inspection confirms whole-corpus work on each request:
