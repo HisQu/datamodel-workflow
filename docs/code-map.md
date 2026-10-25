@@ -67,7 +67,7 @@ Owner: DMW server.
       - **`shacl/`** The SHACL engines behind the shapes check (checks.md, SHACL engines).
     - **`knowledge/`** Knowledge data's companion capture contracts.
       - **`companion_admissions/`** Companion captures and durable proposal admission (CP-2 to CP-5).
-      - **`domain/`** Knowledge data's typed domain values: extraction results and their curation, recorded facts, lineages, datasets and exports. Despite the name, not the Datamodel.
+      - **`domain/`** Knowledge data's typed domain values: extraction results and their curation, recorded facts, lineages, datasets and exports. Not the Datamodel.
       - **`exporters/`** Forward export of dataset versions (K-7): the `DatasetExporter` port, with adapters for a directory of files and a SPARQL Graph Store endpoint.
       - **`graphs/`** The RDF graphs of knowledge data as pure functions of recorded facts: assertion, provenance, release and package graphs, and the IRIs DMW issues (K-3 to K-5, K-9, K-10).
       - **`persistence/`** Knowledge data's app records in MongoDB: extraction results, datasets, dataset versions and exports, over the kernel's `DocumentCollection` port.
