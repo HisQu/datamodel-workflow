@@ -355,110 +355,119 @@ async def build_world(
 ) -> World:
     check_engine = build_check_engine(settings.data.checks)
     check_engine.start()
-    content = build_content_module_from_parts(
-        settings.content,
-        provider=version_store_provider(settings.content.repositories_root_directory),
-        records=InMemoryContentRecords(),
-        check_engine=check_engine,
-        step_catalogue=ThreadsStepCatalogue(),
-        corpus_search=SqliteCorpusSearch(settings.content.search_index_directory),
-        iri_base=settings.data.identifiers.iri_base,
-        project_curators=FixedProjectCurators(),
-        now=lambda: datetime.now(UTC),
-    )
-    project_id = ProjectId.generate()
-    host = UserId.generate()
-    corpus = await content.corpora.create_corpus(
-        project_id=project_id,
-        name="Fictional register",
-        segmentation=REGISTER_SEGMENTATION,
-        actor=host,
-    )
-    imported = await content.corpora.import_documents(
-        corpus_id=corpus.record.collection_id,
-        request=CorpusImportRequest(
-            records=REGISTER_RECORDS[:1], mode=ImportMode.UPSERT, segmentation=None
-        ),
-        expected_version=None,
-        actor=host,
-    )
-    document = (
-        await content.corpora.open_document_in_version(imported.version, imported.added_item_ids[0])
-    ).reference
-    change_sets = content.project_change_sets
-    view = await change_sets.propose_change_set(
-        project_id=project_id,
-        title="Add the fictional annotation Workflow",
-        edits=[CreateItem(ANNOTATION_PROMPT), CreateItem(LABELS)],
-        actor=host,
-    )
-    label_list = _new(view, ProjectItemKind.LABEL_LIST).split("@")[0]
-    view = await change_sets.commit_item_edits(
-        view.record.change_set_id,
-        expected_head=view.diff.head,
-        edits=[
-            CreateItem(
-                annotation_step(
-                    _new(view, ProjectItemKind.PROMPT), label_list, required=step_required
-                )
+    # Stop the engine if setup fails: callers start their teardown only after this returns.
+    try:
+        content = build_content_module_from_parts(
+            settings.content,
+            provider=version_store_provider(settings.content.repositories_root_directory),
+            records=InMemoryContentRecords(),
+            check_engine=check_engine,
+            step_catalogue=ThreadsStepCatalogue(),
+            corpus_search=SqliteCorpusSearch(settings.content.search_index_directory),
+            iri_base=settings.data.identifiers.iri_base,
+            project_curators=FixedProjectCurators(),
+            now=lambda: datetime.now(UTC),
+        )
+        project_id = ProjectId.generate()
+        host = UserId.generate()
+        corpus = await content.corpora.create_corpus(
+            project_id=project_id,
+            name="Fictional register",
+            segmentation=REGISTER_SEGMENTATION,
+            actor=host,
+        )
+        imported = await content.corpora.import_documents(
+            corpus_id=corpus.record.collection_id,
+            request=CorpusImportRequest(
+                records=REGISTER_RECORDS[:1], mode=ImportMode.UPSERT, segmentation=None
+            ),
+            expected_version=None,
+            actor=host,
+        )
+        document = (
+            await content.corpora.open_document_in_version(
+                imported.version, imported.added_item_ids[0]
             )
-        ],
-        actor=host,
-    )
-    view = await change_sets.commit_item_edits(
-        view.record.change_set_id,
-        expected_head=view.diff.head,
-        edits=[CreateItem(one_step_workflow(_new(view, ProjectItemKind.STEP), start="automatic"))],
-        actor=host,
-    )
-    content_version = CollectionVersionRef(
-        collection_id=view.record.collection_id, commit=view.diff.head
-    )
-    events = EventBus()
-    clock = FakeClock()
-    identity = FakeIdentity()
-    tokens = FakeTokens()
-    upload_tokens = FakeUploadTokens()
-    knowledge = FakeKnowledgeIntake()
-    connector_id = ConnectorId.generate()
-    identity.connectors[connector_id] = host
-    threads = build_threads_module(
-        connection,
-        settings.threads,
-        content=content,
-        events=events,
-        identity=identity,
-        tokens=tokens,
-        upload_tokens=upload_tokens,
-        participants=FakeParticipants(),
-        knowledge=knowledge,
-        now=clock.now,
-        server_version="0.1.0-test",
-    )
-    await threads.ensure_storage_ready()
-    return World(
-        threads=threads,
-        content=content,
-        events=events,
-        clock=clock,
-        identity=identity,
-        tokens=tokens,
-        upload_tokens=upload_tokens,
-        knowledge=knowledge,
-        project_id=project_id,
-        host=host,
-        connector_id=connector_id,
-        bindings=ThreadBindings(
-            content_version=str(content_version),
-            corpus_version=str(imported.version),
-            subject=str(document),
-        ),
-        workflow=VersionRef.parse(_new(view, ProjectItemKind.WORKFLOW)),
-        document=document,
-        check_engine=check_engine,
-        connection=connection,
-        dmw_settings=settings,
-    )
+        ).reference
+        change_sets = content.project_change_sets
+        view = await change_sets.propose_change_set(
+            project_id=project_id,
+            title="Add the fictional annotation Workflow",
+            edits=[CreateItem(ANNOTATION_PROMPT), CreateItem(LABELS)],
+            actor=host,
+        )
+        label_list = _new(view, ProjectItemKind.LABEL_LIST).split("@")[0]
+        view = await change_sets.commit_item_edits(
+            view.record.change_set_id,
+            expected_head=view.diff.head,
+            edits=[
+                CreateItem(
+                    annotation_step(
+                        _new(view, ProjectItemKind.PROMPT), label_list, required=step_required
+                    )
+                )
+            ],
+            actor=host,
+        )
+        view = await change_sets.commit_item_edits(
+            view.record.change_set_id,
+            expected_head=view.diff.head,
+            edits=[
+                CreateItem(one_step_workflow(_new(view, ProjectItemKind.STEP), start="automatic"))
+            ],
+            actor=host,
+        )
+        content_version = CollectionVersionRef(
+            collection_id=view.record.collection_id, commit=view.diff.head
+        )
+        events = EventBus()
+        clock = FakeClock()
+        identity = FakeIdentity()
+        tokens = FakeTokens()
+        upload_tokens = FakeUploadTokens()
+        knowledge = FakeKnowledgeIntake()
+        connector_id = ConnectorId.generate()
+        identity.connectors[connector_id] = host
+        threads = build_threads_module(
+            connection,
+            settings.threads,
+            content=content,
+            events=events,
+            identity=identity,
+            tokens=tokens,
+            upload_tokens=upload_tokens,
+            participants=FakeParticipants(),
+            knowledge=knowledge,
+            now=clock.now,
+            server_version="0.1.0-test",
+        )
+        await threads.ensure_storage_ready()
+        return World(
+            threads=threads,
+            content=content,
+            events=events,
+            clock=clock,
+            identity=identity,
+            tokens=tokens,
+            upload_tokens=upload_tokens,
+            knowledge=knowledge,
+            project_id=project_id,
+            host=host,
+            connector_id=connector_id,
+            bindings=ThreadBindings(
+                content_version=str(content_version),
+                corpus_version=str(imported.version),
+                subject=str(document),
+            ),
+            workflow=VersionRef.parse(_new(view, ProjectItemKind.WORKFLOW)),
+            document=document,
+            check_engine=check_engine,
+            connection=connection,
+            dmw_settings=settings,
+        )
+    except BaseException:
+        await check_engine.stop()
+        raise
 
 
 def threads_settings_toml() -> str:
