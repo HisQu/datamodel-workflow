@@ -1,0 +1,49 @@
+"""Settings of the server process itself: HTTP, MongoDB and logging."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Final
+
+from pydantic import Field, PositiveInt, SecretStr, field_validator
+
+from dmw.kernel.config.section import SettingsSection
+
+_MONGO_URL_SCHEMES: Final = ("mongodb://", "mongodb+srv://")
+
+
+class ServerSettings(SettingsSection):
+    host: str = Field(min_length=1)
+    port: int = Field(ge=1, le=65535)
+    api_documentation: bool
+    """Serve /api/docs, /api/redoc and /api/openapi.json. Off where DMW is hosted."""
+    trusted_proxy_addresses: tuple[str, ...]
+    """Proxies whose `X-Forwarded-For` names the client address (uvicorn's
+    `forwarded_allow_ips`): addresses or networks; none by default. `*` trusts every peer,
+    so any client can name any address; the server warns at startup."""
+
+
+class MongoSettings(SettingsSection):
+    connection_url: SecretStr
+    database_name: str = Field(min_length=1, max_length=63, pattern=r"^[A-Za-z0-9_-]+$")
+    server_selection_timeout_milliseconds: PositiveInt
+    connect_timeout_milliseconds: PositiveInt
+
+    @field_validator("connection_url", mode="after")
+    @classmethod
+    def _connection_url_uses_mongo_scheme(cls, connection_url: SecretStr) -> SecretStr:
+        if not connection_url.get_secret_value().startswith(_MONGO_URL_SCHEMES):
+            message = "must start with mongodb:// or mongodb+srv://"
+            raise ValueError(message)
+        return connection_url
+
+
+class LogLevel(StrEnum):
+    DEBUG = "debug"
+    INFO = "info"
+    WARNING = "warning"
+    ERROR = "error"
+
+
+class LoggingSettings(SettingsSection):
+    level: LogLevel

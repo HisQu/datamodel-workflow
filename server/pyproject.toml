@@ -112,6 +112,7 @@ ignore = [
 runtime-evaluated-base-classes = [
     "pydantic.BaseModel",
     "pydantic_settings.BaseSettings",
+    "dmw.kernel.config.section.SettingsSection",
     "dmw.kernel.persistence.stored_documents.StoredDocument",
     "dmw.content.domain.item_values.ContentModel",
     "dmw.content.process.definition_values.DefinitionModel",

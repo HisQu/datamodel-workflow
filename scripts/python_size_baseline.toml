@@ -4,11 +4,6 @@
 # Each entry says why the file is still long and where it goes.
 
 [[files]]
-path = "server/src/dmw/kernel/config.py"
-lines = 995
-reason = "One settings class per module, 47 in all; becomes a kernel/config/ package (code-structure-2026-10-25 section 7.2, move 4)."
-
-[[files]]
 path = "server/src/dmw/content/__init__.py"
 lines = 906
 reason = "The one door of content: it re-exports 406 names because content-internals-private allows only the package root (Q-132)."
