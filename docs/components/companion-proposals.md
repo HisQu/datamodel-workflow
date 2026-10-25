@@ -343,3 +343,17 @@ their existing interpretation; no stored records are migrated. Server regression
 published corrections on A and carried B, including moved evidence, lineage acceptance,
 idempotent retries, ordinary fork inputs, and old review records. ResearchSpace itself
 is not exercised by these regressions.
+
+## As built: semantic refusal on correction delivery (2026-10-25)
+
+The correction adapter submits through C's checked human-output admission (ADR-0025).
+Model-term and SHACL violations, changed model/source versions, and quotes or offsets
+that do not match the frozen source are refused as `output_invalid`, with checker
+findings. The review remains unanswered. The proposal remains durable and reports
+`delivery_failed`, `delivered: false`, and delivery failure `output_invalid`; no
+extraction is created for that answer. It is not retried by the delivery sweep.
+
+Valid corrections, including corrections of a published carried revision, are
+delivered and can be accepted in the existing lineage. The checked output is kept
+with the human entry. As for agent submissions, retaining B's full check report is
+after-demo work (threads.md, "Checks on human structured answers").

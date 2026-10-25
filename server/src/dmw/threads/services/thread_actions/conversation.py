@@ -32,6 +32,7 @@ from dmw.threads.protocol.turns import (
     TurnKind,
     TurnOutcome,
 )
+from dmw.threads.services.output_checks.human import check_human_output
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
@@ -273,6 +274,8 @@ class Conversation:
                 details={"field": "workspace_file"},
             )
         _check_response(request.payload, comment=comment, choice=choice, result=result)
+        if result is not None:
+            result = await check_human_output(context.content, result)
         for text in (comment, choice):
             if text is not None:
                 context.screening.reject_secrets(text, field="answer")
@@ -385,13 +388,19 @@ def _check_response(
         if choice not in keys:
             problems.append("The choice is none of the step's options.")
     if kind == "review_output":
-        reviewed = next((item.value for item in request.inputs if item.value is not None), None)
+        reviewed = next(
+            (item.value for item in request.inputs if item.slot == response.get("input")), None
+        )
         if result is None:
             problems.append("A review answer confirms or edits the reviewed result.")
-        elif reviewed is not None and (
+        elif reviewed is None:
+            problems.append("The review input has no structured result to confirm or edit.")
+        elif (
             result.output_kind != reviewed.output_kind
             or getattr(result, "document", None) != getattr(reviewed, "document", None)
             or getattr(result, "label_list", None) != getattr(reviewed, "label_list", None)
+            or getattr(result, "model", None) != getattr(reviewed, "model", None)
+            or getattr(result, "documents", None) != getattr(reviewed, "documents", None)
         ):
             problems.append("The edited result must keep the reviewed result's kind and versions.")
         if response.get("comment") == "required" and not (comment and comment.strip()):

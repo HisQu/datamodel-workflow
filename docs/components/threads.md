@@ -748,3 +748,23 @@ The import's provenance names the source and the old and new commits (old: the c
 last merged import from this source), and merging it marks the new commit imported.
 Not built: server-side preparation without any host's PC (Q-124's decision points there;
 ADR-0022 proposes bounded server jobs and leaves the runtime seam to a spec change).
+
+## As built: checks on human structured answers (2026-10-25)
+
+Module C checks a human answer before appending it (T-8). A review keeps the input
+slot's output kind, document versions, label-list version and instance-data model
+version; a review without that structured input is refused. Instance data runs
+through B's existing instance-data checker: model terms,
+triples and the pinned version's SHACL shapes. Evidence must match the quoted text
+and half-open code-point offsets in its frozen document and segment. Annotation
+edits use the existing annotation checker and the same exact-span check.
+
+A refusal is `output_invalid`, with indexed `problems`; no answer is appended and
+the human step remains waiting. Successful instance statements retain B's canonical
+triples. An unchanged confirmation passes the same checks. A carried correction
+uses the document and model of the explicit frozen review input, not historical
+Thread bindings or the project's latest versions.
+
+B returns a check report, but agent submissions currently retain only the checked
+output, not that report. Human answers follow the same storage contract. Durable
+report retention for both paths remains after-demo work; no new storage is added.

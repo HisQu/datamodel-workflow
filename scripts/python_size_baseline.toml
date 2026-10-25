@@ -15,7 +15,7 @@ reason = "Over the limit when the ratchet was added; split by check family when 
 
 [[files]]
 path = "server/tests/api/routes/test_companion_captures.py"
-lines = 557
+lines = 533
 reason = "Over the limit when the ratchet was added; split by capture kind when next changed."
 
 [[files]]

@@ -1,0 +1,178 @@
+"""Spec: ADR-0025 and the human-checks brief gate human edits like agent output.
+
+Invalid edits leave the step waiting; a confirmed result can still be accepted.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from functools import partial
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.kernel.ids import ThreadId, UserId
+from dmw.kernel.refs import VersionRef
+from dmw.threads import TurnKind
+from tests.api.companion_captures_setup import NAME
+from tests.api.routes.data.test_instance_data_routes import _ok
+from tests.api.test_extraction_workflow import _extractions
+from tests.support import at, each
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from tests.api.companion_captures_setup import CaptureWorld
+
+pytestmark = pytest.mark.mongo_integration
+pytest_plugins = ("tests.api.routes.test_companion_captures",)
+
+
+def _review(world: CaptureWorld) -> tuple[str, int, dict[str, JsonValue]]:
+    api = world.api
+    portal = api.client.portal
+    assert portal is not None
+    source, _ = str(world.base["source"]).split("#")
+    actor = UserId.parse(
+        str(
+            at(
+                _ok(api.client.get("/api/accounts/sessions/current", headers=api.headers)),
+                "user",
+                "id",
+            )
+        )
+    )
+    loaded = portal.call(
+        partial(
+            world.resources.threads.starts.fork,
+            ThreadId.parse(source),
+            at_entry=int(str(at(world.base, "facts", "generation", "result_entry"))),
+            title="Fictional human check",
+            bindings=None,
+            workflow=VersionRef.parse(world.app_settings.correction_workflow),
+            continue_with_step="correct",
+            actor=actor,
+            client_key="human-check-review",
+        )
+    )
+    request = portal.call(
+        partial(
+            world.resources.threads.conversation.request_turn,
+            loaded.thread.thread_id,
+            turn_kind=TurnKind.STEP,
+            step_key="correct",
+            step=None,
+            input_entries={},
+            client_key="human-check-request",
+            actor=actor,
+        )
+    )
+    result = request.payload.model_dump(mode="json")["inputs"]
+    assert isinstance(result, list)
+    value = at(result[0], "value")
+    assert isinstance(value, dict)
+    return str(loaded.thread.thread_id), request.number, value
+
+
+def _refuse_edit(
+    world: CaptureWorld,
+    thread: str,
+    request: int,
+    result: dict[str, JsonValue],
+    *,
+    defect: str,
+    finding: str,
+) -> None:
+    """Spec: human-checks requires model, SHACL and exact frozen-source evidence checks."""
+    statements = result["statements"]
+    assert isinstance(statements, list)
+    statement = statements[1]
+    assert isinstance(statement, dict)
+    evidence = at(statement, "evidence", 0)
+    assert isinstance(evidence, dict)
+    if defect == "triple":
+        statement["triples"] = ['<urn:dmw:entity:ortwin> <urn:invented> "x" .']
+    elif defect == "shacl":
+        result["statements"] = statements[:1]
+    elif defect == "quote":
+        evidence["quote"] = "Absent fictional quote"
+    elif defect == "offset":
+        evidence["start"] = int(str(evidence["start"])) + 1
+    elif defect == "source":
+        evidence["segment"] = str(evidence["segment"]).replace("#head", "#missing")
+    else:
+        result["model"] = str(result["model"]).split("@")[0] + "@" + "f" * 40
+    response = world.api.client.post(
+        f"/api/threads/{thread}/human-inputs",
+        headers=world.api.headers,
+        json={"answers_entry": request, "result": result, "client_request_id": "bad-edit"},
+    )
+    assert response.status_code == 422, response.text
+    body = response.json()
+    assert body["code"] == "output_invalid", (defect, body)
+    assert finding.lower() in str(body["details"]["problems"]).lower()
+    entries = _ok(world.api.client.get(f"/api/threads/{thread}/entries", headers=world.api.headers))
+    assert not any(
+        at(entry, "payload", "kind") == "human_input" for entry in each(entries, "entries")
+    )
+
+
+def test_invalid_edits_leave_review_waiting_and_unchanged_confirmation_is_accepted(
+    world: CaptureWorld,
+) -> None:
+    """Spec: human-checks keeps confirmation of an unchanged valid output working."""
+    thread, request, result = _review(world)
+    for defect, finding in (
+        ("triple", "no property"),
+        ("shacl", "A person needs a name"),
+        ("quote", "quote"),
+        ("offset", "offset"),
+        ("model", "versions"),
+        ("source", "document"),
+    ):
+        _refuse_edit(world, thread, request, deepcopy(result), defect=defect, finding=finding)
+    response = _ok(
+        world.api.client.post(
+            f"/api/threads/{thread}/human-inputs",
+            headers=world.api.headers,
+            json={"answers_entry": request, "result": result, "client_request_id": "confirm"},
+        ),
+        201,
+    )
+    assert at(response, "payload", "result") == result
+    accepted = _ok(
+        world.api.client.post(
+            f"/api/knowledge-data/extractions/{thread}/{response['number']}/decisions",
+            headers=world.api.headers,
+            json={"kind": "accept", "comment": "Fictional unchanged output checked."},
+        )
+    )
+    assert accepted["state"] == "accepted"
+
+
+def test_second_historians_invalid_deletion_is_an_attributed_delivery_failure(
+    world: CaptureWorld,
+) -> None:
+    """Spec: ADR-0025 checks corrections; deleting a required name fails SHACL."""
+    first = world.edit("Adela Fictional")
+    world.post(first)
+    deletion = world.edit("unused", person=world.historians[1]).model_copy(
+        update={
+            "updates": (
+                f"DELETE DATA {{ GRAPH <{world.marker}> {{ "
+                f'<{world.entity}> <{NAME}> "Ortwin Fabelmann" . }} }}',
+            )
+        }
+    )
+    response = world.post(deletion)
+    assert response["proposal_id"] != world.admission(first).proposal.proposal_id
+    admission = world.admission(deletion)
+    assert response["state"] == "delivery_failed"
+    assert response["delivered"] is False
+    assert admission.delivery_failure == "output_invalid"
+    assert admission.answer_ref is None
+    envelope = admission.proposal
+    assert envelope.human_binding.user_id == world.historians[1].user_id
+    assert not envelope.additions
+    assert len(envelope.deletions) == 1
+    assert len(_extractions(world.api)) == 2
