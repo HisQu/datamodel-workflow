@@ -322,3 +322,24 @@ linked account with `propose_change` in the publication's project). Commits:
   through the union, a release carries no shapes, labels are read at start, and there is
   no read of a lineage's proposals. The opt-in `test_real_researchspace.py` now signs in
   through DMW.
+
+## As built: correction of a carried revision (2026-10-25)
+
+Built provisionally, awaiting acceptance: this extends the review-provenance contract
+(demo-correction owner decision, 2026-10-25). A companion correction forks with an
+explicit `correction_base`: the published result key (including `/r<n>`) and its frozen
+instance-data output. `@fork_point` then shows that revision's document, model and
+evidence, rather than the original Thread output. The inherited Thread history and
+bindings remain historical; the frozen review input defines what is corrected.
+
+Agent-produced results fork at the original turn's completed boundary, including when
+the published member is carried forward. The human review records the published result
+key as `reviewed_output`; entity-root resolution and provenance follow that exact key.
+Acceptance therefore checks the carried head of the existing lineage (CP-6), rather than
+its older original result. Delivery and retries keep their existing keys.
+
+The new fork field is optional and omitted when absent. Old logs and ordinary forks keep
+their existing interpretation; no stored records are migrated. Server regressions cover
+published corrections on A and carried B, including moved evidence, lineage acceptance,
+idempotent retries, ordinary fork inputs, and old review records. ResearchSpace itself
+is not exercised by these regressions.

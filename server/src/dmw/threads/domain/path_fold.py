@@ -179,6 +179,13 @@ class _Fold:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A fork point lies inside an open turn.")
         same_workflow = payload.workflow == header.workflow
         fork_point = self.results_by_entry.get(ThreadEntryRef.parse(payload.parent).entry_number)
+        if payload.correction_base is not None:
+            fork_point = PartOutput(
+                entry=entry.number,
+                kind=ValueKind.INSTANCE_DATA,
+                text=None,
+                structured=payload.correction_base.output,
+            )
         if fork_point is not None:
             self.outputs[(FORK_POINT_STEP, OutputPartName.RESULT)] = fork_point
         else:

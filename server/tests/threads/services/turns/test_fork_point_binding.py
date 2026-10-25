@@ -10,7 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from dmw.content.public.process import FORK_POINT_STEP, OutputPartName, WorkflowContent
-from dmw.threads.domain.entries import HumanInputPayload
+from dmw.threads.domain.entries import CorrectionBase, HumanInputPayload, ThreadEntry
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import InstanceDataSet, InstanceEvidence, InstanceStatement
 from tests.threads.log_builder import OUTLINE, WORKFLOW, LogBuilder
@@ -55,6 +55,11 @@ def test_a_fork_binds_the_result_at_its_parent_entry_not_the_latest_of_the_step(
     _reviewed(log, "Adelheid")
     fork = LogBuilder(first=log.first + len(log.entries))
     fork.forked(f"{log.thread_id}#{first}")
+    # Old fork records omit the additive correction base and keep the same bytes.
+    stored = fork.entries[0].model_dump(mode="json")
+    assert "correction_base" not in stored["payload"]
+    fork.entries[0] = ThreadEntry.model_validate(stored)
+    assert fork.entries[0].model_dump(mode="json") == stored
 
     view = fold_path([*log.entries[:first], *fork.entries], None, first_own_number=fork.first)
 
@@ -62,6 +67,40 @@ def test_a_fork_binds_the_result_at_its_parent_entry_not_the_latest_of_the_step(
     assert bound.entry == first
     assert isinstance(bound.structured, InstanceDataSet)
     assert '"Ada"' in bound.structured.statements[0].triples[0]
+
+
+def test_a_correction_fork_binds_the_frozen_revision_output() -> None:
+    """Spec: demo-correction decision freezes the published revision as review input."""
+    log = LogBuilder().started(workflow=False)
+    first = _reviewed(log, "Ada")
+    fork = LogBuilder(first=first + 1).forked(f"{log.thread_id}#{first}")
+    version_b = DOCUMENT.split("@")[0] + "@" + "b" * 40
+    output = _instance_data("Adelheid")
+    evidence = (
+        output.statements[0]
+        .evidence[0]
+        .model_copy(update={"segment": f"{version_b}#head", "start": 4, "end": 7})
+    )
+    output = output.model_copy(
+        update={
+            "document": version_b,
+            "statements": (output.statements[0].model_copy(update={"evidence": (evidence,)}),),
+        }
+    )
+    stored = fork.entries[0].model_dump(mode="json")
+    stored["payload"]["correction_base"] = CorrectionBase(
+        result_ref=f"{log.thread_id}#{first}/r2", output=output
+    ).model_dump(mode="json")
+    fork.entries[0] = ThreadEntry.model_validate(stored)
+
+    view = fold_path([*log.entries, *fork.entries], None, first_own_number=fork.first)
+
+    bound = view.outputs[(FORK_POINT_STEP, OutputPartName.RESULT)]
+    assert bound.entry == fork.first
+    assert isinstance(bound.structured, InstanceDataSet)
+    assert bound.structured.document == version_b
+    assert bound.structured.statements[0].evidence == (evidence,)
+    assert '"Adelheid"' in bound.structured.statements[0].triples[0]
 
 
 def test_a_fork_at_an_entry_without_a_result_binds_nothing() -> None:

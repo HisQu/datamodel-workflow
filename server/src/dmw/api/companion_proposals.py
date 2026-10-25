@@ -29,9 +29,8 @@ from dmw.kernel.rdf import Literal, canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads import (
+    CorrectionBase,
     InstanceDataSet,
-    InstanceEvidence,
-    InstanceStatement,
     ThreadBindings,
     TurnKind,
 )
@@ -274,11 +273,28 @@ class CompanionProposals:
             )
         base = ResultKey.parse(proposal.base_results[0].result_ref)
         facts = (await self._knowledge.extractions.view(base)).facts
+        original = (
+            (await self._knowledge.extractions.view(facts.source)).facts if base.revision else facts
+        )
+        instance = facts.instance_data
+        if instance is None:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "An instance correction has no instance data.")
+        review_base = CorrectionBase(
+            result_ref=str(base),
+            output=InstanceDataSet.model_validate(
+                {
+                    "output_kind": "instance_data",
+                    "document": facts.document,
+                    "documents": facts.documents,
+                    **instance.model_dump(exclude={"entity_root"}),
+                }
+            ),
+        )
         # An agent's step_output is inside its turn. The completed turn exposes the
         # same result, with the original output entry retained for review provenance.
         at_entry = (
-            facts.generation.result_entry
-            if facts.generation.kind == "agent_turn"
+            original.generation.result_entry
+            if original.generation.kind == "agent_turn"
             else base.entry_number
         )
         key = proposal.delegation_ref
@@ -291,6 +307,7 @@ class CompanionProposals:
             continue_with_step=settings.correction_step,
             actor=actor,
             client_key=f"{_FORK_KEY_PREFIX}{key}",
+            correction_base=review_base,
         )
         step = loaded.view.open_human_step
         if step is None:
@@ -320,27 +337,7 @@ class CompanionProposals:
             answers_entry=step.request_entry,
             comment=None,
             choice=None,
-            result=InstanceDataSet(
-                output_kind="instance_data",
-                document=corrected.document,
-                model=corrected.model,
-                statements=tuple(
-                    InstanceStatement(
-                        triples=statement.triples,
-                        evidence=tuple(
-                            InstanceEvidence(
-                                segment=evidence.segment,
-                                start=evidence.start,
-                                end=evidence.end,
-                                quote=evidence.quote,
-                            )
-                            for evidence in statement.evidence
-                        ),
-                        note=statement.note,
-                    )
-                    for statement in corrected.statements
-                ),
-            ),
+            result=InstanceDataSet.model_validate(corrected.model_dump()),
             client_key=f"{_ANSWER_KEY_PREFIX}{key}",
             actor=actor,
         )

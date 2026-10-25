@@ -28,6 +28,7 @@ from dmw.threads.services.turns.outlines import current_workflow
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import UserId
+    from dmw.threads.domain.entries import CorrectionBase
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
@@ -129,6 +130,7 @@ class ThreadStarts:
         actor: UserId,
         client_key: str | None,
         offer_entry: int | None = None,
+        correction_base: CorrectionBase | None = None,
     ) -> LoadedThread:
         context = self._context
         source = await context.runner.load(thread_id)
@@ -181,6 +183,7 @@ class ThreadStarts:
                     settings=point.settings,
                     continue_with_step=continue_with_step,
                     offer_entry=offer_entry,
+                    correction_base=correction_base,
                 ),
                 idempotency_key=FORK_ORIGIN_KEY,
                 search_text=title,

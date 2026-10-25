@@ -358,6 +358,16 @@ the decision rights below, awaiting acceptance.
   what each says, the passage that says it, the triples on request. The fuller ABox view
   (abox-view.md) reuses this body.
 
+**As built: review of a carried revision (2026-10-25).** Built provisionally, awaiting
+acceptance: the demo-correction owner decision extends `HumanGeneration.reviewed_output`
+from an output-entry reference to a result key, including `/r<n>`. Existing entry
+references remain valid and serialize unchanged. A correction fork freezes the published
+revision's output and key in its optional `correction_base`; its human review uses that
+key for entity-root resolution, `prov:used`, `prov:wasRevisionOf` and K-9b's base-chain
+check. The original Thread history is retained. Ordinary forks omit the new field and
+keep their existing behavior. No migration or rewriting of old review records is needed
+([companion-proposals.md](companion-proposals.md#as-built-correction-of-a-carried-revision-2026-10-25)).
+
 ### K-10 · Releases for a viewer: model graphs, source graphs and the export guard (M3-5, Q-126)
 
 A dataset version holds, besides its members' graphs and its metadata graph, the graphs a

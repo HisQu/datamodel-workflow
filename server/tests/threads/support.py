@@ -37,7 +37,7 @@ from dmw.kernel.ids import (
     generate_uuid7,
 )
 from dmw.kernel.json_forms import compact_json_text
-from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import (
     AgentRoute,
     AnsweringPolicy,
@@ -74,7 +74,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
-    from dmw.data import EmbeddedCheckEngine
+    from dmw.data import EmbeddedCheckEngine, ResultReference
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads import ThreadsModule
@@ -219,9 +219,9 @@ class FakeKnowledgeIntake:
             created=True,
         )
 
-    async def view(self, source: ThreadEntryRef) -> ExtractionRecord:
+    async def view(self, source: ResultReference) -> ExtractionRecord:
         for facts in self.recorded:
-            if facts.source == source:
+            if str(facts.key) == str(source):
                 return (await self.record(facts)).record
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,

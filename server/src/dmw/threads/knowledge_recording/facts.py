@@ -25,6 +25,7 @@ from dmw.data import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.entries import (
+    ForkOriginPayload,
     HumanInputPayload,
     HumanStepRequestedPayload,
     UserAuthor,
@@ -279,7 +280,7 @@ class _Content:
 
 
 def reviewed_output_of(output: HumanOutput, path: Sequence[ThreadEntry]) -> str | None:
-    """The output entry a review step showed, as `<thread>#<n>`."""
+    """The exact result a review step showed, including a carried revision."""
     request = output.request.payload
     if not isinstance(request, HumanStepRequestedPayload):
         return None
@@ -288,6 +289,10 @@ def reviewed_output_of(output: HumanOutput, path: Sequence[ThreadEntry]) -> str 
         (item.from_entry for item in request.inputs if item.slot == reviewed_slot), None
     )
     reviewed = next((entry for entry in path if entry.number == reviewed_number), None)
+    if reviewed is not None and isinstance(reviewed.payload, ForkOriginPayload):
+        base = reviewed.payload.correction_base
+        if base is not None:
+            return base.result_ref
     return f"{reviewed.thread_id}#{reviewed.number}" if reviewed is not None else None
 
 

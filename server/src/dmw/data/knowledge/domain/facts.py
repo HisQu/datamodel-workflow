@@ -151,8 +151,8 @@ class HumanGeneration(KnowledgeModel):
     step_key: KeyName
     step: VersionRefText
     reviewer: UserIdText
-    reviewed_output: ThreadEntryRefText | None
-    """The output entry the step showed, in the Thread that owns it."""
+    reviewed_output: ResultKeyText | None
+    """The exact result the step showed; older records name its original output entry."""
 
 
 class CarriedForwardGeneration(KnowledgeModel):

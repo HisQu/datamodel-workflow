@@ -52,6 +52,7 @@ from dmw.threads.domain.capability_basis import (
 )
 from dmw.threads.domain.entries import (
     AgentMention,
+    CorrectionBase,
     EntryMention,
     Mention,
     ThreadEntry,
@@ -217,6 +218,7 @@ __all__ = [
     "ConnectorPresence",
     "ConnectorSocket",
     "ConnectorStatus",
+    "CorrectionBase",
     "EntryMention",
     "EvidenceDraft",
     "FrozenSourceVersion",

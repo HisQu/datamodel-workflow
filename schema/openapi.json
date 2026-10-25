@@ -3504,6 +3504,17 @@
         "title": "CorpusVersionBody",
         "type": "object"
       },
+      "CorrectionBase": {
+        "additionalProperties": false,
+        "description": "The exact published result and frozen output a correction reviews.",
+        "properties": {
+          "output": {"$ref": "#/components/schemas/InstanceDataSet"},
+          "result_ref": {"title": "Result Ref", "type": "string"}
+        },
+        "required": ["result_ref", "output"],
+        "title": "CorrectionBase",
+        "type": "object"
+      },
       "CreateItemBody": {
         "additionalProperties": false,
         "properties": {
@@ -5153,6 +5164,13 @@
             "description": "With another Workflow version: the step key to go on with.",
             "title": "Continue With Step"
           },
+          "correction_base": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CorrectionBase"},
+              {"type": "null"}
+            ],
+            "description": "Explicit review base; absent in ordinary forks and older logs."
+          },
           "kind": {"const": "fork_origin", "title": "Kind", "type": "string"},
           "offer_entry": {
             "anyOf": [
@@ -5685,7 +5703,7 @@
               {"type": "string"},
               {"type": "null"}
             ],
-            "description": "The output entry the step showed, in the Thread that owns it.",
+            "description": "The exact result the step showed; older records name its original output entry.",
             "title": "Reviewed Output"
           },
           "reviewer": {"title": "Reviewer", "type": "string"},
