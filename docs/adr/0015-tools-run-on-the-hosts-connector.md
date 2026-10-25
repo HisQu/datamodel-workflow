@@ -49,3 +49,32 @@ Option 1 for item tools; vetted built-in tools (the checks) run on the server.
   Review by curators is the real boundary, as stated in the design.
 - A tool-building Thread cannot test its tool before a curator merges it, until the WASM
   runtime exists (Q-82).
+
+## Amendment 1 (2026-10-25): the server may run reviewed source converters
+
+- Status: accepted in principle 2026-10-25 by Johannes ([verbatim](../sources/johannes-intent-2026-10-25.md)): "sure we
+  can also run reviewed ones, that is the whole point of the tool stuff. And for the server we only allow people we
+  trust to actually build the account there and have tooling there, so make sure security is still guarded." The
+  guards below are built provisionally, awaiting acceptance.
+- Context: "Update the source" converts a hosted source with a reviewed converter (Q-124). On a host's connector it
+  waits while that person is offline. The server is "one more host" with the connector protocol in-process (D-1 as
+  revised), so it can run the same tool turn.
+
+The server's in-process host may run an item tool only when every guard holds:
+
+1. **Deterministic converters only.** The tool declares no model calls and no network; a tool with a model route never
+   runs on the server (C-3 stands).
+2. **Reviewed and signed.** The exact version is reachable from project content's `main` and carries signed reviews,
+   the same bar as auto-approval.
+3. **Opt-in per project, off by default.** A server administrator enables server-run converters per project and per
+   tool; the grant names the tool and is recorded with who granted it.
+4. **Trusted accounts only.** Only accounts an administrator approved for tooling may set up a source connection that
+   uses a server-run converter.
+5. **The same restricted runtime as on a connector:** run folder only, input given as a folder the server's Git host
+   prepares, no child processes, no sockets beyond the loopback the runtime offers, empty environment, no keys, heap
+   and time limits, an output cap. Limits fit the server's memory budget (C-2); a run that exceeds them fails and is
+   recorded.
+6. **The same records:** a tool run is a turn with journal, at-most-once rule and provenance, so a server run is as
+   reviewable as a connector run.
+
+Everything else in this ADR stands: model-calling tools and agent turns run on users' PCs.
