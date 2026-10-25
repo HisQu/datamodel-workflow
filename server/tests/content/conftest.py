@@ -57,15 +57,17 @@ async def content_module(
 ) -> AsyncIterator[ContentModule]:
     check_engine = build_check_engine(settings.data.checks)
     check_engine.start()
-    yield build_content_module_from_parts(
-        settings.content,
-        provider=version_store_provider(settings.content.repositories_root_directory),
-        records=content_records,
-        check_engine=check_engine,
-        step_catalogue=ThreadsStepCatalogue(),
-        corpus_search=SqliteCorpusSearch(settings.content.search_index_directory),
-        iri_base=settings.data.identifiers.iri_base,
-        project_curators=FixedProjectCurators(),
-        now=lambda: datetime.now(UTC),
-    )
-    await check_engine.stop()
+    try:
+        yield build_content_module_from_parts(
+            settings.content,
+            provider=version_store_provider(settings.content.repositories_root_directory),
+            records=content_records,
+            check_engine=check_engine,
+            step_catalogue=ThreadsStepCatalogue(),
+            corpus_search=SqliteCorpusSearch(settings.content.search_index_directory),
+            iri_base=settings.data.identifiers.iri_base,
+            project_curators=FixedProjectCurators(),
+            now=lambda: datetime.now(UTC),
+        )
+    finally:
+        await check_engine.stop()
