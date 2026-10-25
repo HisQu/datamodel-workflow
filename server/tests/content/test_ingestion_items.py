@@ -4,7 +4,6 @@ asks for one, and tool steps that propose a corpus import into the Thread's corp
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -14,6 +13,7 @@ from dmw.content.process.steps import HumanStepDefinition, StepContent
 from dmw.content.process.tools import ToolRuntime, parse_tool, serialise_tool
 from dmw.content.process.values import ValueKind, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import compact_json_text
 from tests.content.test_process_item_checks import _reference, _Repository, _step, _tool_step
 
 if TYPE_CHECKING:
@@ -54,7 +54,7 @@ def _problems_of(text: str) -> str:
     with pytest.raises(DmwError) as raised:
         parse_tool(text.encode())
     assert raised.value.code is ErrorCode.STORED_CONTENT_INVALID
-    return json.dumps(dict(raised.value.details))
+    return compact_json_text(dict(raised.value.details))
 
 
 def test_a_python_tool_round_trips_with_its_pinned_environment() -> None:

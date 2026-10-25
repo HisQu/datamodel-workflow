@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -19,6 +18,7 @@ import pytest
 from dmw.content import ChangeSetState, DocumentChangeKind, ImportMode, StepContent
 from dmw.content.process.tools import parse_tool
 from dmw.kernel.ids import ChangeSetId, TurnId
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload, ProblemPayload
@@ -86,7 +86,7 @@ FICTIONAL_FILE: Final[JsonValue] = {
     "size_bytes": 20,
 }
 IMPORTED_DOCUMENTS: Final = b"".join(
-    json.dumps(record, ensure_ascii=False).encode() + b"\n"
+    compact_json_text(record).encode() + b"\n"
     for record in (
         {"key": "2/1", "text": "Gerold Erdacht cler. Sonstwo dioc.", "metadata": {"page": "1"}},
         {"key": "2/2", "text": "Hiltrud Fabula monial. Nirg.", "metadata": {"page": "2"}},

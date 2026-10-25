@@ -15,7 +15,6 @@ its reduction ladder, level 0 first; compaction picks a level (W-9).
 from __future__ import annotations
 
 import hashlib
-import json
 from typing import TYPE_CHECKING, Final
 
 from dmw.content import (
@@ -26,6 +25,7 @@ from dmw.content import (
     SubjectRendering,
     ValueKind,
 )
+from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import SegmentPath, SegmentStep
 from dmw.threads.domain.turn_entries import ChangeSetResult, InstanceDataSet, ToolValueOutput
 
@@ -224,7 +224,7 @@ def item_text(item: ItemValue) -> str:
         for field in ("content", "text", "body", "turtle"):
             if isinstance(content.get(field), str):
                 return str(content[field])
-    return json.dumps(content, ensure_ascii=False, indent=2, sort_keys=True)
+    return readable_json_text(content)
 
 
 def structured_output_text(output: StructuredOutput) -> str:
@@ -242,7 +242,7 @@ def structured_output_text(output: StructuredOutput) -> str:
             )
         if isinstance(output.value, str):
             return output.value
-        return json.dumps(output.value, ensure_ascii=False, indent=2, sort_keys=True)
+        return readable_json_text(output.value)
     if isinstance(output, InstanceDataSet):
         lines = [f"Instance data about document {output.document} against model {output.model}:"]
         for number, statement in enumerate(output.statements, start=1):

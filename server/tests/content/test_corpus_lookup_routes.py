@@ -4,13 +4,13 @@ together with a JSON Lines file as one version. Fictional people and texts only.
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING, Final
 
 import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from dmw.kernel.json_forms import compact_json_text
 from tests.api.account_signup import verify_and_approve
 from tests.content.fictional_corpora import (
     FLAT_SEGMENTATION,
@@ -126,7 +126,8 @@ def _import_json_lines(
         f"/api/corpora/{corpus_id}/imports/json-lines",
         params=parameters,
         content="".join(
-            json.dumps({"key": key, "text": text}) + "\n" for key, text in texts_by_key.items()
+            compact_json_text({"key": key, "text": text}) + "\n"
+            for key, text in texts_by_key.items()
         ),
         headers={**headers, "Content-Type": "application/x-ndjson"},
     )

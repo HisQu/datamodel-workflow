@@ -8,6 +8,7 @@ import {
   type SegmentationConfigurationInput,
 } from "../../../api/content/corporaApi";
 import { isJsonObject } from "../../../api/http/jsonDecoding";
+import { readableJsonText } from "../../../shared/formatting/readableJson";
 
 /**
  * What one import does: create the corpus if asked, then import the JSON Lines file, with a
@@ -35,9 +36,9 @@ export async function runCorpusImport(target: ImportTarget, file: Blob, mode: Im
   return { corpusId: corpus.corpusId, result };
 }
 
-/** The segmentation as editable text, two-space indented. */
+/** The segmentation as editable text, in the readable layout. */
 export function segmentationText(segmentation: SegmentationConfigurationInput): string {
-  return JSON.stringify(segmentation, null, 2);
+  return readableJsonText(segmentation);
 }
 
 /** Read the segmentation text the user typed; `null` if it is not a JSON object. */

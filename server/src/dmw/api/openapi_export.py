@@ -7,13 +7,13 @@ without starting it, so no database or port is needed.
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 from typing import Final
 
 from dmw.api.application import create_app
 from dmw.kernel.config import load_settings
+from dmw.kernel.json_forms import readable_json_bytes
 
 EXIT_CODE_USAGE: Final = 2
 
@@ -21,9 +21,7 @@ EXIT_CODE_USAGE: Final = 2
 def export_openapi_document(output_file: Path) -> None:
     document = create_app(load_settings(local_configuration_file=None)).openapi()
     output_file.parent.mkdir(parents=True, exist_ok=True)
-    output_file.write_text(
-        json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
-    )
+    output_file.write_bytes(readable_json_bytes(document))
 
 
 def main() -> int:

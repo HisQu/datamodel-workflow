@@ -100,6 +100,11 @@ FRONTEND_SCRIPTS: Final = (
     "frontend/scripts/generate-live-types.mjs",
     "frontend/scripts/generate-live-validators.mjs",
 )
+# The readable JSON layout the generators write embedded schemas in (Q-133).
+GENERATOR_MODULES: Final = (
+    "connector/src/storage/readableJson.ts",
+    "frontend/src/shared/formatting/readableJson.ts",
+)
 
 
 class GenerationError(Exception):
@@ -154,7 +159,9 @@ def unlink_directory(link: Path) -> None:
 
 
 def copy_inputs(repository: Path, scratch: Path) -> None:
-    for relative in (CONNECTOR_SCRIPT, CONNECTOR_CONFIGURATION_SCHEMA, *FRONTEND_SCRIPTS):
+    for relative in (
+        CONNECTOR_SCRIPT, CONNECTOR_CONFIGURATION_SCHEMA, *FRONTEND_SCRIPTS, *GENERATOR_MODULES
+    ):
         destination = scratch / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(repository / relative, destination)

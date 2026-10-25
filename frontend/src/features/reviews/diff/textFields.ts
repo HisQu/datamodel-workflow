@@ -1,5 +1,6 @@
 import type { JsonObject } from "../../../api/http/jsonDecoding";
 import type { ItemChange, ItemKind } from "../../../api/content/reviewDecoders";
+import { readableJsonText } from "../../../shared/formatting/readableJson";
 
 /**
  * The text fields a review shows as a line diff, per item kind: what people write and
@@ -20,12 +21,13 @@ export function changedTextFields(item: ItemChange): readonly string[] {
   return (REVIEWED_TEXT_FIELDS[item.kind] ?? []).filter((field) => changed.has(field));
 }
 
-/** A field as text: a string as it is, any other JSON (an artifact's JSON content) indented,
+/** A field as text: a string as it is, any other JSON (an artifact's JSON content) in the
+ * readable layout,
  * and nothing when the version or the field is missing. */
 export function definitionFieldText(definition: JsonObject | null, field: string): string {
   const value = definition?.[field];
   if (value === undefined || value === null) {
     return "";
   }
-  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  return typeof value === "string" ? value : readableJsonText(value);
 }

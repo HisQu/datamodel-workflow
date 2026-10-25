@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
-import json
-
 from dmw.api.routes.server_keys.bodies import (
     GrantBody,
     ServerKeyBody,
     ServerKeyRequestBody,
     ServerKeysOverviewBody,
 )
+from dmw.kernel.json_forms import compact_json_text
 
 SECRET_FIELDS = ("api_key", "sealed", "ciphertext", "nonce", "device_key", "private")
 
 
 def test_response_bodies_have_no_field_that_could_hold_a_key() -> None:
     for body in (ServerKeysOverviewBody, ServerKeyBody, GrantBody):
-        schema = json.dumps(body.model_json_schema(mode="serialization"))
+        schema = compact_json_text(body.model_json_schema(mode="serialization"))
         assert not [field for field in SECRET_FIELDS if f'"{field}"' in schema], body.__name__
 
 

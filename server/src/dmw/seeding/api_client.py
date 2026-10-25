@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final, Protocol
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding.failures import SeedingFailedError
 
 if TYPE_CHECKING:
@@ -341,7 +342,7 @@ class DmwApiClient:
             method=method,
             path=f"{API_PATH_PREFIX}{path}",
             query=query or {},
-            body=json.dumps(json_body).encode() if json_body is not None else None,
+            body=compact_json_text(json_body).encode() if json_body is not None else None,
             content_type=JSON_MEDIA_TYPE if json_body is not None else None,
             bearer_token=self._bearer_token,
         )

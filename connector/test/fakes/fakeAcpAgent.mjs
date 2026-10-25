@@ -20,7 +20,7 @@ const sessions = new Map();
 
 function remember(key, value) {
   record[key] = value;
-  if (recordFile) fs.writeFileSync(recordFile, JSON.stringify(record, null, 2));
+  if (recordFile) fs.writeFileSync(recordFile, JSON.stringify(record));
 }
 
 const modelOption = {

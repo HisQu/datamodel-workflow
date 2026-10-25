@@ -1,33 +1,18 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:dmw:schema:thread-live:1:browser-to-server",
-  "title": "BrowserToServerMessage",
-  "description": "Any message a browser sends on GET /threads/live.",
   "$defs": {
     "Subscribe": {
       "additionalProperties": false,
       "properties": {
-        "type": {
-          "const": "subscribe",
-          "title": "Type",
-          "type": "string"
-        },
-        "thread_id": {
-          "title": "Thread Id",
-          "type": "string"
-        },
         "after_entry": {
           "description": "The last entry number the browser has; 0 for none.",
           "minimum": 0,
           "title": "After Entry",
           "type": "integer"
-        }
+        },
+        "thread_id": {"title": "Thread Id", "type": "string"},
+        "type": {"const": "subscribe", "title": "Type", "type": "string"}
       },
-      "required": [
-        "type",
-        "thread_id",
-        "after_entry"
-      ],
+      "required": ["type", "thread_id", "after_entry"],
       "title": "Subscribe",
       "type": "object"
     },
@@ -35,84 +20,49 @@
       "additionalProperties": false,
       "description": "Follow a project's Thread list: the list first, then each changed line.",
       "properties": {
-        "type": {
-          "const": "subscribe_project",
-          "title": "Type",
-          "type": "string"
-        },
-        "project_id": {
-          "title": "Project Id",
-          "type": "string"
-        },
         "limit": {
           "description": "How many of the most recently active Threads the first list holds.",
           "maximum": 200,
           "minimum": 1,
           "title": "Limit",
           "type": "integer"
-        }
+        },
+        "project_id": {"title": "Project Id", "type": "string"},
+        "type": {"const": "subscribe_project", "title": "Type", "type": "string"}
       },
-      "required": [
-        "type",
-        "project_id",
-        "limit"
-      ],
+      "required": ["type", "project_id", "limit"],
       "title": "SubscribeProject",
       "type": "object"
     },
     "Unsubscribe": {
       "additionalProperties": false,
       "properties": {
-        "type": {
-          "const": "unsubscribe",
-          "title": "Type",
-          "type": "string"
-        },
-        "thread_id": {
-          "title": "Thread Id",
-          "type": "string"
-        }
+        "thread_id": {"title": "Thread Id", "type": "string"},
+        "type": {"const": "unsubscribe", "title": "Type", "type": "string"}
       },
-      "required": [
-        "type",
-        "thread_id"
-      ],
+      "required": ["type", "thread_id"],
       "title": "Unsubscribe",
       "type": "object"
     },
     "UnsubscribeProject": {
       "additionalProperties": false,
       "properties": {
-        "type": {
-          "const": "unsubscribe_project",
-          "title": "Type",
-          "type": "string"
-        },
-        "project_id": {
-          "title": "Project Id",
-          "type": "string"
-        }
+        "project_id": {"title": "Project Id", "type": "string"},
+        "type": {"const": "unsubscribe_project", "title": "Type", "type": "string"}
       },
-      "required": [
-        "type",
-        "project_id"
-      ],
+      "required": ["type", "project_id"],
       "title": "UnsubscribeProject",
       "type": "object"
     }
   },
+  "$id": "urn:dmw:schema:thread-live:1:browser-to-server",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Any message a browser sends on GET /threads/live.",
   "oneOf": [
-    {
-      "$ref": "#/$defs/Subscribe"
-    },
-    {
-      "$ref": "#/$defs/Unsubscribe"
-    },
-    {
-      "$ref": "#/$defs/SubscribeProject"
-    },
-    {
-      "$ref": "#/$defs/UnsubscribeProject"
-    }
-  ]
+    {"$ref": "#/$defs/Subscribe"},
+    {"$ref": "#/$defs/Unsubscribe"},
+    {"$ref": "#/$defs/SubscribeProject"},
+    {"$ref": "#/$defs/UnsubscribeProject"}
+  ],
+  "title": "BrowserToServerMessage"
 }

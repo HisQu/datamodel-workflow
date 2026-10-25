@@ -18,6 +18,7 @@ import pygit2
 
 from dmw.content.hosting.model import MirrorIn
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import readable_json_bytes
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -76,9 +77,7 @@ def write_host_state(directory: Path, state: HostState) -> None:
         if state.last_fetched_at is None
         else state.last_fetched_at.isoformat(),
     }
-    (directory / HOST_STATE_FILE_NAME).write_text(
-        json.dumps(document, indent=2) + "\n", encoding="utf-8", newline="\n"
-    )
+    (directory / HOST_STATE_FILE_NAME).write_bytes(readable_json_bytes(document))
 
 
 def check_mirror_settings(mirror: MirrorIn, *, allow_local: bool) -> None:

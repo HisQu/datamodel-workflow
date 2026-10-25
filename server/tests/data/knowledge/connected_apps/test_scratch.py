@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING
 
 import pytest
@@ -14,6 +13,7 @@ from dmw.data.knowledge.connected_apps.translation import classify, map_edit
 from dmw.data.knowledge.store.oxigraph_store import OxigraphKnowledgeStore
 from dmw.data.knowledge.store.ports import ScratchUpdateResult
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import OWL, RDF_TYPE, RDFS, XSD_NON_NEGATIVE_INTEGER
 from tests.data.knowledge.connected_apps.support import capture
@@ -117,7 +117,7 @@ def test_capture_has_exact_schema_strict_fields_and_canonical_digest() -> None:
     fields = edit.model_dump(mode="json")
     fields["unknown"] = "rejected"
     with pytest.raises(ValidationError):
-        CompanionCapture.model_validate_json(json.dumps(fields))
+        CompanionCapture.model_validate_json(compact_json_text(fields))
 
 
 def test_triple_held_in_two_results_is_ambiguous() -> None:

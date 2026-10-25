@@ -13,7 +13,6 @@ own items, history or recorded revisions, so they import on a fresh server.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -35,6 +34,7 @@ from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_SCHEMA,
     UpstreamModules,
 )
+from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import read_process_seed
 from dmw.seeding.saved_runs import SavedRun
 from dmw.threads import RecordedThread
@@ -268,7 +268,7 @@ def test_every_item_version_a_saved_run_names_is_in_a_seed() -> None:
                 replayed |= {(item.item_id, _blob(item.file)) for item in items if item.file}
         named |= {
             (item_id, version)
-            for item_id, version in VERSION_REFERENCE.findall(json.dumps(run.thread))
+            for item_id, version in VERSION_REFERENCE.findall(compact_json_text(run.thread))
             if item_id in item_ids
         }
 

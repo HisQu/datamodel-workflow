@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import ErrorCode
+from dmw.kernel.json_forms import readable_json_bytes
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -31,9 +31,5 @@ def write_error_codes_schema(schema_root: Path) -> Path:
     """Write the registry alongside the socket protocol schemas."""
     schema_root.mkdir(parents=True, exist_ok=True)
     path = schema_root / "error-codes.schema.json"
-    path.write_text(
-        json.dumps(error_codes_schema(), indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-        newline="\n",
-    )
+    path.write_bytes(readable_json_bytes(error_codes_schema()))
     return path

@@ -47,6 +47,7 @@ from dmw.content import (
 )
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
+from dmw.kernel.json_forms import readable_json_bytes
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.seeding.change_set_history import (
     HISTORY_SUFFIX,
@@ -378,4 +379,4 @@ def _read_provenance(seed_directory: Path) -> dict[str, JsonValue]:
 def _write_provenance(seed_directory: Path, items: Mapping[str, JsonValue]) -> None:
     document: JsonValue = {"format": PROVENANCE_FORMAT, "items": dict(items)}
     seed_directory.mkdir(parents=True, exist_ok=True)
-    (seed_directory / PROVENANCE_FILE).write_bytes(canonical_json_bytes(document))
+    (seed_directory / PROVENANCE_FILE).write_bytes(readable_json_bytes(document))

@@ -40,6 +40,7 @@ from dmw.kernel.ids import (
     UserId,
     generate_uuid7,
 )
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads import (
     AgentRoute,
@@ -263,7 +264,7 @@ class FakeConnectorSocket:
         message_id = str(generate_uuid7())
         self.inbound.put_nowait(
             TextFrame(
-                json.dumps(
+                compact_json_text(
                     {
                         "protocol": "dmw-connector/1",
                         "message_id": message_id,

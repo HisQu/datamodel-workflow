@@ -18,6 +18,7 @@ from pydantic import TypeAdapter
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.values import SourceSpan, TextUnit, ValueKind, value_problems
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.json_forms import compact_json_text
 from tests.seed.seed_files import (
     SKOS,
     TERM_CARD_MODULE,
@@ -48,7 +49,7 @@ def _run_tool(tool_file: str, request: object, folder: Path) -> dict[str, JsonVa
         pytest.skip("Node is not installed")
     (folder / "dmw-tool-sdk.mjs").write_text(FAKE_SDK, encoding="utf-8")
     (folder / tool_file).write_bytes(seed_file(f"tools/{tool_file}"))
-    (folder / "request.json").write_text(json.dumps(request), encoding="utf-8")
+    (folder / "request.json").write_text(compact_json_text(request), encoding="utf-8")
     completed = subprocess.run(  # noqa: S603 - Node on a checked-in seed tool, in a test folder
         [node, tool_file], cwd=folder, capture_output=True, text=True, check=False, timeout=60
     )

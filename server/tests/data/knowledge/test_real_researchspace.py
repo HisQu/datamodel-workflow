@@ -24,6 +24,7 @@ from pydantic import SecretStr
 
 from dmw.data.knowledge.exporters.graph_store import GraphStoreExporter
 from dmw.kernel.config import GraphStoreTargetSettings
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.rdf import Iri, Literal, Quad, canonical_n_quads, canonical_trig
 from tests.data.knowledge.test_real_exchange import release_package
 
@@ -223,7 +224,7 @@ async def test_real_researchspace_release(tmp_path: Path) -> None:
                 request(
                     RS + "/rest/data/rdf/utils/getLabelsForRdfValue"
                     "?repository=default&preferredLanguage=en",
-                    json.dumps([iri]).encode(),
+                    compact_json_text([iri]).encode(),
                     "application/json",
                 )
             )
@@ -299,7 +300,7 @@ async def test_real_researchspace_release(tmp_path: Path) -> None:
             "dmw-rs-qlever-proxy",
         )
         print(  # noqa: T201 - opt-in acceptance evidence
-            json.dumps(
+            compact_json_text(
                 {
                     "graphs": len(receipts),
                     "quads": sum(r.triples for r in receipts),

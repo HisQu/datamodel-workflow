@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Final, override
 import uvicorn
 
 from dmw.api.application import create_app
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -98,7 +99,7 @@ class Browser:
     def post_json(self, url: str, body: dict[str, object]) -> tuple[int, str, bytes]:
         request = urllib.request.Request(  # noqa: S310
             url,
-            data=json.dumps(body).encode(),
+            data=compact_json_text(body).encode(),
             headers={"Content-Type": "application/json"},
             method="POST",
         )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canonicalJson, fieldDiff, sameValue } from "./fieldDiff";
+import { fieldDiff, sameValue } from "./fieldDiff";
 
 describe("fieldDiff", () => {
   it("lists changed, added and removed leaves with dotted paths", () => {
@@ -37,13 +37,5 @@ describe("fieldDiff", () => {
   it("finds nothing between equal definitions written in another member order", () => {
     expect(fieldDiff({ a: 1, b: { c: [1, 2] } }, { b: { c: [1, 2] }, a: 1 })).toEqual([]);
     expect(sameValue({ a: undefined, b: 1 }, { b: 1 })).toBe(true);
-  });
-});
-
-describe("canonicalJson", () => {
-  it("sorts members at every depth and drops undefined ones", () => {
-    expect(canonicalJson({ b: 1, a: { d: undefined, c: [{ z: 1, y: 2 }] } })).toBe(
-      '{\n  "a": {\n    "c": [\n      {\n        "y": 2,\n        "z": 1\n      }\n    ]\n  },\n  "b": 1\n}',
-    );
   });
 });

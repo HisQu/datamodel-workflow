@@ -30,6 +30,7 @@ from dmw.api.request_body import bounded_body
 from dmw.api.resources import resources_of
 from dmw.kernel.errors import DmwError, ErrorCode, problem_details_for
 from dmw.kernel.ids import AgentSessionKey, RequestId, ThreadId
+from dmw.kernel.json_forms import compact_json_text
 from dmw.threads import ToolCallRecord
 
 if TYPE_CHECKING:
@@ -285,7 +286,7 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
     if failure is not None or output is None:
         return _tool_error(request_id, failure or DmwError(ErrorCode.INTERNAL_ERROR, "No result."))
     structured = output.model_dump(mode="json")
-    text = json.dumps(structured, ensure_ascii=False)
+    text = compact_json_text(structured)
     limit = resources.threads.settings.mcp_endpoint.maximum_tool_result_characters
     if len(text) > limit:
         return _tool_error(
@@ -327,7 +328,7 @@ def _tool_error(request_id: object, error: DmwError) -> Response:
     return _rpc_result(
         request_id,
         {
-            "content": [{"type": "text", "text": json.dumps({"problem": problem})}],
+            "content": [{"type": "text", "text": compact_json_text({"problem": problem})}],
             "structuredContent": {"problem": problem},
             "isError": True,
         },

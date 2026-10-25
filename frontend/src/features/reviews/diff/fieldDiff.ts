@@ -118,23 +118,3 @@ export function sameValue(left: unknown, right: unknown): boolean {
   }
   return false;
 }
-
-/** JSON with sorted object members and two-space indentation, as the stored files are written. */
-export function canonicalJson(value: unknown): string {
-  return JSON.stringify(sortMembers(value), null, 2);
-}
-
-function sortMembers(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(sortMembers);
-  }
-  if (isPlainObject(value)) {
-    return Object.fromEntries(
-      Object.keys(value)
-        .filter((key) => value[key] !== undefined)
-        .sort()
-        .map((key) => [key, sortMembers(value[key])]),
-    );
-  }
-  return value;
-}

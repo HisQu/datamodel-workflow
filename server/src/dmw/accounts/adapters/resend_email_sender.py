@@ -14,6 +14,7 @@ import urllib.request
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from dmw.accounts.email.messages import RenderedEmail
@@ -39,7 +40,7 @@ class ResendEmailSender:
         await asyncio.to_thread(self._post, email)
 
     def _post(self, email: RenderedEmail) -> None:
-        body = json.dumps(
+        body = compact_json_text(
             {
                 "from": self._settings.from_address,
                 "to": [email.to],

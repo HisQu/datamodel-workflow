@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { builtInToolName } from "../../../api/content/processDefinitions";
 import type { CheckRun, CheckStatus } from "../../../api/content/reviewDecoders";
 import type { ToolTurnFinishedPayload, ToolTurnRequestedPayload, ToolValueOutput } from "../../../api/threads/liveMessages";
+import { readableJsonText } from "../../../shared/formatting/readableJson";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
@@ -67,7 +68,7 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
           {Object.keys(payload.run.parameters).length === 0 ? null : (
             <div>
               <p className="app-text-muted text-[11px] font-semibold">{t("threads.toolTurn.parameters")}</p>
-              <pre className="app-code-panel mt-1 max-h-40 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{JSON.stringify(payload.run.parameters, null, 2)}</pre>
+              <pre className="app-code-panel mt-1 max-h-40 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{readableJsonText(payload.run.parameters, { sortKeys: false })}</pre>
             </div>
           )}
           <ul className="space-y-1">
@@ -207,7 +208,7 @@ export function ToolValueBody({ part, output }: { part: string; output: ToolValu
       <ToolValuePreview output={output} />
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.toolTurn.value")}</summary>
-        <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{JSON.stringify(output.value, null, 2)}</pre>
+        <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{readableJsonText(output.value, { sortKeys: false })}</pre>
         <p className="app-text-muted mt-1 break-all font-mono text-[10px]">{output.digest}</p>
       </details>
     </div>

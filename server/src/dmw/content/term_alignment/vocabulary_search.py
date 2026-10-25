@@ -10,13 +10,13 @@ search never puts more into an agent's context than the caller allowed.
 
 from __future__ import annotations
 
-import json
 import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.term_alignment.vocabulary_index import local_name
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -110,7 +110,7 @@ def search_vocabularies(
     used = 0
     for _, match in window:
         card = reference_card(match)
-        size = len(json.dumps(card, ensure_ascii=False))
+        size = len(compact_json_text(card))
         if cards and used + size > search.maximum_characters:
             break
         cards.append(card)

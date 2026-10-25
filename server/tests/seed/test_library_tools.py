@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.values import ValueKind, value_problems
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -87,7 +88,7 @@ def _scoped(units: list[dict[str, JsonValue]]) -> dict[str, JsonValue]:
 
 def _run(tool_file: str, request: object, folder: Path) -> dict[str, JsonValue]:
     (folder / tool_file).write_bytes((TOOLS / tool_file).read_bytes())
-    (folder / "request.json").write_text(json.dumps(request), encoding="utf-8")
+    (folder / "request.json").write_text(compact_json_text(request), encoding="utf-8")
     if tool_file.endswith(".mjs"):
         node = shutil.which("node")
         if node is None:

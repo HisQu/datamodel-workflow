@@ -12,7 +12,6 @@ of a commit without committing (P-12); `render_skill` gives a skill's Agent Skil
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
@@ -49,6 +48,7 @@ from dmw.content.services.project_libraries import (
 )
 from dmw.content.services.tool_libraries import ToolLibraryVersion, tool_library_of
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -424,7 +424,7 @@ def _workflow_entries(
 def _artifact_text(artifact: ArtifactContent) -> str:
     if artifact.media_type is ArtifactMediaType.MARKDOWN and isinstance(artifact.content, str):
         return artifact.content
-    return json.dumps(artifact.content, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+    return readable_json_text(artifact.content) + "\n"
 
 
 def _wrong_kind(reference: VersionRef, kind: ProjectItemKind) -> DmwError:

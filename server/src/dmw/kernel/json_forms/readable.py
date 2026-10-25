@@ -17,26 +17,24 @@ written as Python's `json` writes them, so a float stays a float when read back.
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Final
-
-if TYPE_CHECKING:
-    from pydantic import JsonValue
+from typing import Final
 
 READABLE_JSON_WIDTH: Final = 100
 _INDENT: Final = "  "
 
 
-def readable_json_text(value: JsonValue, *, sort_keys: bool = True) -> str:
-    """The readable text of `value`, without a trailing newline."""
+def readable_json_text(value: object, *, sort_keys: bool = True) -> str:
+    """The readable text of `value`, without a trailing newline. `value` is what `json.dumps`
+    takes; anything JSON has no form for raises `TypeError`."""
     return _text(value, sort_keys=sort_keys, depth=0, taken=0)
 
 
-def readable_json_bytes(value: JsonValue) -> bytes:
+def readable_json_bytes(value: object) -> bytes:
     """A stored JSON file: the readable text with sorted keys and one newline, as UTF-8."""
     return f"{readable_json_text(value)}\n".encode()
 
 
-def _text(value: JsonValue, *, sort_keys: bool, depth: int, taken: int) -> str:
+def _text(value: object, *, sort_keys: bool, depth: int, taken: int) -> str:
     """`taken`: the columns the value's first and last lines share with its indent, key and
     comma."""
     if isinstance(value, dict):
@@ -61,7 +59,7 @@ def _text(value: JsonValue, *, sort_keys: bool, depth: int, taken: int) -> str:
 
 def _container(
     brackets: tuple[str, str],
-    members: list[tuple[str, JsonValue]],
+    members: list[tuple[str, object]],
     *,
     sort_keys: bool,
     depth: int,
@@ -85,9 +83,9 @@ def _container(
     return f"{opening}\n{body}\n{_INDENT * depth}{closing}"
 
 
-def _is_scalar(value: JsonValue) -> bool:
+def _is_scalar(value: object) -> bool:
     return not isinstance(value, dict | list | tuple)
 
 
-def _scalar(value: JsonValue) -> str:
+def _scalar(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False)

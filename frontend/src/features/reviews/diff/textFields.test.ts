@@ -23,9 +23,9 @@ describe("changedTextFields", () => {
 });
 
 describe("definitionFieldText", () => {
-  it("reads strings as they are, other JSON indented, and missing versions as empty", () => {
+  it("reads strings as they are, other JSON in the readable layout, and missing versions as empty", () => {
     expect(definitionFieldText({ text: "Mark the offices." }, "text")).toBe("Mark the offices.");
-    expect(definitionFieldText({ content: { labels: ["Office"] } }, "content")).toBe('{\n  "labels": [\n    "Office"\n  ]\n}');
+    expect(definitionFieldText({ content: { labels: ["Office"] } }, "content")).toBe('{\n  "labels": ["Office"]\n}');
     expect(definitionFieldText(null, "text")).toBe("");
   });
 });

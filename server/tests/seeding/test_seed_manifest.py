@@ -4,13 +4,13 @@ corpus whose text is prepared outside it. Pure; fictional seed files."""
 
 from __future__ import annotations
 
-import json
 import shutil
 from pathlib import Path
 from typing import Final
 
 import pytest
 
+from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import SeedingFailedError, read_process_seed
 from dmw.seeding.saved_runs import SavedRun
 
@@ -35,7 +35,7 @@ def test_the_folders_seed_json_names_load_as_one_layer(tmp_path: Path) -> None:
             "separate/items/artifacts/abbreviations.json": ARTIFACT,
         },
     )
-    (seed / "seed.json").write_text(json.dumps({"items": ["items", "separate/items"]}))
+    (seed / "seed.json").write_text(compact_json_text({"items": ["items", "separate/items"]}))
 
     loaded = read_process_seed(seed)
 
@@ -54,7 +54,7 @@ def test_an_item_id_twice_in_the_layer_is_refused(tmp_path: Path) -> None:
             "separate/items/prompts/copy.md": PROMPT,
         },
     )
-    (seed / "seed.json").write_text(json.dumps({"items": ["items", "separate/items"]}))
+    (seed / "seed.json").write_text(compact_json_text({"items": ["items", "separate/items"]}))
 
     with pytest.raises(SeedingFailedError, match="same item ID"):
         read_process_seed(seed)
@@ -96,8 +96,8 @@ def test_saved_runs_load_in_file_name_order_and_a_bad_one_is_refused(tmp_path: P
             "change_sets": [],
             "thread": {"title": title},
         }
-        (runs / name).write_text(json.dumps(run))
-    (seed / "seed.json").write_text(json.dumps({"saved_runs": "runs"}))
+        (runs / name).write_text(compact_json_text(run))
+    (seed / "seed.json").write_text(compact_json_text({"saved_runs": "runs"}))
 
     loaded = read_process_seed(seed)
 

@@ -20,6 +20,8 @@ from dmw.data import (
 )
 from dmw.data.knowledge.graphs.packages import extraction_graphs, package_quads
 from dmw.data.knowledge.records.extractions_mongo import _document
+from dmw.kernel.json_forms import compact_json_text
+from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
 from dmw.kernel.rdf import canonical_n_quads
 
 
@@ -82,12 +84,10 @@ def test_revision_zero_bytes_match_head_before_m3_3() -> None:
         recorded_at=facts.recorded_at,
         decisions=(decision,),
     )
-    stored = json.dumps(
-        _document(record).to_document(),
-        sort_keys=True,
-        default=str,
-        separators=(",", ":"),
-    ).encode()
+    # The golden digest's form: values JSON has no form for as text, then the frozen
+    # sorted compact form (Q-133).
+    plain = json.loads(compact_json_text(_document(record).to_document(), default=str))
+    stored = legacy_sorted_compact_ascii_json_bytes(plain)
     assert (
         hashlib.sha256(stored).hexdigest()
         == "684bad1747845112fb1186190e4e4ae937b341f966392388fde436fae18ca4d3"

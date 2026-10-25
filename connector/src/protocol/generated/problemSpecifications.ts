@@ -3,396 +3,105 @@
 import type { ProblemCode } from "../messages.js";
 
 export const problemCodeSpecifications = {
-  "internal_error": {
-    "status": 500,
-    "title": "Internal error"
-  },
-  "configuration_invalid": {
-    "status": 500,
-    "title": "Invalid configuration"
-  },
-  "dependency_unavailable": {
-    "status": 503,
-    "title": "Dependency unavailable"
-  },
-  "invalid_identifier": {
-    "status": 400,
-    "title": "Invalid identifier"
-  },
-  "invalid_version_reference": {
-    "status": 400,
-    "title": "Invalid version reference"
-  },
-  "illegal_state_transition": {
-    "status": 409,
-    "title": "Illegal state transition"
-  },
-  "state_machine_definition_invalid": {
-    "status": 500,
-    "title": "Invalid state machine definition"
-  },
-  "request_validation_failed": {
-    "status": 422,
-    "title": "Request validation failed"
-  },
-  "malformed_request": {
-    "status": 400,
-    "title": "Malformed request"
-  },
-  "route_not_found": {
-    "status": 404,
-    "title": "Route not found"
-  },
-  "method_not_allowed": {
-    "status": 405,
-    "title": "Method not allowed"
-  },
-  "resource_not_found": {
-    "status": 404,
-    "title": "Resource not found"
-  },
-  "resource_already_exists": {
-    "status": 409,
-    "title": "Resource already exists"
-  },
-  "invalid_value": {
-    "status": 422,
-    "title": "Invalid value"
-  },
-  "capture_conflict": {
-    "status": 409,
-    "title": "Capture conflict"
-  },
-  "companion_edit_unsupported": {
-    "status": 422,
-    "title": "Companion edit unsupported"
-  },
-  "companion_publication_unknown": {
-    "status": 422,
-    "title": "Companion publication unknown"
-  },
-  "authentication_required": {
-    "status": 401,
-    "title": "Authentication required"
-  },
-  "invalid_credentials": {
-    "status": 401,
-    "title": "Invalid credentials"
-  },
-  "account_disabled": {
-    "status": 403,
-    "title": "Account disabled"
-  },
-  "permission_denied": {
-    "status": 403,
-    "title": "Permission denied"
-  },
-  "csrf_token_invalid": {
-    "status": 403,
-    "title": "CSRF token missing or invalid"
-  },
-  "last_project_administrator": {
-    "status": 409,
-    "title": "Last project administrator"
-  },
-  "first_administrator_setup_closed": {
-    "status": 409,
-    "title": "First-administrator setup closed"
-  },
-  "account_pending": {
-    "status": 403,
-    "title": "Account not active yet"
-  },
-  "self_registration_closed": {
-    "status": 403,
-    "title": "Self-registration closed"
-  },
-  "email_link_invalid": {
-    "status": 400,
-    "title": "Email link invalid"
-  },
-  "project_creation_not_allowed": {
-    "status": 403,
-    "title": "Project creation not allowed"
-  },
-  "project_limit_reached": {
-    "status": 409,
-    "title": "Project limit reached"
-  },
-  "content_version_conflict": {
-    "status": 409,
-    "title": "Content version conflict"
-  },
-  "change_set_merge_conflict": {
-    "status": 409,
-    "title": "Change set merge conflict"
-  },
-  "corpus_import_invalid": {
-    "status": 422,
-    "title": "Invalid corpus import"
-  },
+  "account_disabled": {"status": 403, "title": "Account disabled"},
+  "account_pending": {"status": 403, "title": "Account not active yet"},
+  "agent_failed": {"status": 502, "title": "Agent failed"},
+  "agent_session_unavailable": {"status": 409, "title": "Agent session unavailable"},
+  "agent_unavailable": {"status": 503, "title": "Agent unavailable"},
+  "authentication_required": {"status": 401, "title": "Authentication required"},
+  "capability_mismatch": {"status": 422, "title": "Capability mismatch"},
+  "capture_conflict": {"status": 409, "title": "Capture conflict"},
+  "change_set_merge_conflict": {"status": 409, "title": "Change set merge conflict"},
+  "companion_edit_unsupported": {"status": 422, "title": "Companion edit unsupported"},
+  "companion_publication_unknown": {"status": 422, "title": "Companion publication unknown"},
+  "configuration_invalid": {"status": 500, "title": "Invalid configuration"},
+  "connector_busy": {"status": 503, "title": "Connector busy"},
+  "connector_limit_reached": {"status": 409, "title": "Connector limit reached"},
+  "connector_lost": {"status": 503, "title": "Connector lost"},
+  "connector_offline": {"status": 409, "title": "Connector offline"},
+  "connector_revoked": {"status": 403, "title": "Connector revoked"},
+  "content_limit_exceeded": {"status": 413, "title": "Content limit exceeded"},
+  "content_store_failed": {"status": 500, "title": "Content store failed"},
+  "content_version_conflict": {"status": 409, "title": "Content version conflict"},
+  "context_limit_exceeded": {"status": 422, "title": "Context limit exceeded"},
+  "corpus_import_invalid": {"status": 422, "title": "Invalid corpus import"},
+  "correction_base_stale": {"status": 409, "title": "Correction base stale"},
+  "csrf_token_invalid": {"status": 403, "title": "CSRF token missing or invalid"},
+  "dataset_member_invalid": {"status": 422, "title": "Invalid dataset member"},
+  "dataset_version_conflict": {"status": 409, "title": "Dataset version conflict"},
+  "definition_invalid": {"status": 422, "title": "Invalid definition"},
+  "dependency_unavailable": {"status": 503, "title": "Dependency unavailable"},
+  "email_link_invalid": {"status": 400, "title": "Email link invalid"},
+  "export_interrupted": {"status": 500, "title": "Export interrupted"},
+  "export_target_changed": {"status": 409, "title": "Export target changed"},
+  "export_target_failed": {"status": 502, "title": "Export target failed"},
+  "first_administrator_setup_closed": {"status": 409, "title": "First-administrator setup closed"},
+  "idempotency_key_conflict": {"status": 409, "title": "Idempotency key conflict"},
+  "illegal_state_transition": {"status": 409, "title": "Illegal state transition"},
+  "internal_error": {"status": 500, "title": "Internal error"},
+  "invalid_credentials": {"status": 401, "title": "Invalid credentials"},
+  "invalid_fork_point": {"status": 409, "title": "Invalid fork point"},
+  "invalid_identifier": {"status": 400, "title": "Invalid identifier"},
+  "invalid_value": {"status": 422, "title": "Invalid value"},
+  "invalid_version_reference": {"status": 400, "title": "Invalid version reference"},
+  "item_retired": {"status": 422, "title": "Item retired"},
+  "item_tools_denied": {"status": 403, "title": "Item tools denied"},
+  "item_withdrawn": {"status": 422, "title": "Item withdrawn"},
+  "last_project_administrator": {"status": 409, "title": "Last project administrator"},
+  "malformed_request": {"status": 400, "title": "Malformed request"},
+  "merge_blocked_by_inconsistency": {"status": 409, "title": "Merge blocked by inconsistency"},
+  "message_type_unsupported": {"status": 400, "title": "Message type unsupported"},
+  "method_not_allowed": {"status": 405, "title": "Method not allowed"},
+  "model_unavailable": {"status": 422, "title": "Model unavailable"},
+  "no_active_turn": {"status": 409, "title": "No active turn"},
+  "output_invalid": {"status": 422, "title": "Invalid output"},
+  "permission_answer_impossible": {"status": 502, "title": "Permission answer impossible"},
+  "permission_denied": {"status": 403, "title": "Permission denied"},
+  "permission_profile_unknown": {"status": 422, "title": "Unknown permission profile"},
+  "project_creation_not_allowed": {"status": 403, "title": "Project creation not allowed"},
+  "project_limit_reached": {"status": 409, "title": "Project limit reached"},
+  "protocol_message_invalid": {"status": 400, "title": "Invalid protocol message"},
+  "protocol_version_unsupported": {"status": 426, "title": "Protocol version unsupported"},
+  "provider_authentication_failed": {"status": 502, "title": "Provider authentication failed"},
+  "provider_insufficient_credits": {"status": 402, "title": "Provider credit exhausted"},
+  "provider_rate_limited": {"status": 429, "title": "Provider rate limited"},
+  "provider_request_failed": {"status": 502, "title": "Provider request failed"},
+  "rate_limited": {"status": 429, "title": "Rate limited"},
+  "rdf_syntax_invalid": {"status": 422, "title": "Invalid RDF"},
+  "request_validation_failed": {"status": 422, "title": "Request validation failed"},
+  "resource_already_exists": {"status": 409, "title": "Resource already exists"},
+  "resource_not_found": {"status": 404, "title": "Resource not found"},
+  "review_acknowledgement_required": {"status": 409, "title": "Review acknowledgement required"},
+  "review_approvals_missing": {"status": 409, "title": "Review approvals missing"},
+  "review_decision_stale": {"status": 409, "title": "Review decision stale"},
+  "route_not_found": {"status": 404, "title": "Route not found"},
+  "secret_detected": {"status": 422, "title": "Secret detected"},
   "segmentation_configuration_invalid": {
     "status": 422,
     "title": "Invalid segmentation configuration"
   },
-  "rdf_syntax_invalid": {
-    "status": 422,
-    "title": "Invalid RDF"
-  },
-  "content_limit_exceeded": {
-    "status": 413,
-    "title": "Content limit exceeded"
-  },
-  "stored_content_invalid": {
-    "status": 500,
-    "title": "Stored content invalid"
-  },
-  "content_store_failed": {
-    "status": 500,
-    "title": "Content store failed"
-  },
-  "review_decision_stale": {
-    "status": 409,
-    "title": "Review decision stale"
-  },
-  "review_approvals_missing": {
-    "status": 409,
-    "title": "Review approvals missing"
-  },
-  "review_acknowledgement_required": {
-    "status": 409,
-    "title": "Review acknowledgement required"
-  },
-  "merge_blocked_by_inconsistency": {
-    "status": 409,
-    "title": "Merge blocked by inconsistency"
-  },
-  "definition_invalid": {
-    "status": 422,
-    "title": "Invalid definition"
-  },
-  "connector_limit_reached": {
-    "status": 409,
-    "title": "Connector limit reached"
-  },
-  "thread_log_conflict": {
-    "status": 409,
-    "title": "Thread log conflict"
-  },
-  "idempotency_key_conflict": {
-    "status": 409,
-    "title": "Idempotency key conflict"
-  },
-  "thread_not_live": {
-    "status": 409,
-    "title": "Thread not live"
-  },
-  "thread_busy": {
-    "status": 409,
-    "title": "Thread busy"
-  },
-  "invalid_fork_point": {
-    "status": 409,
-    "title": "Invalid fork point"
-  },
-  "capability_mismatch": {
-    "status": 422,
-    "title": "Capability mismatch"
-  },
-  "context_limit_exceeded": {
-    "status": 422,
-    "title": "Context limit exceeded"
-  },
-  "secret_detected": {
-    "status": 422,
-    "title": "Secret detected"
-  },
-  "output_invalid": {
-    "status": 422,
-    "title": "Invalid output"
-  },
-  "thread_log_invalid": {
-    "status": 500,
-    "title": "Invalid Thread log"
-  },
-  "protocol_message_invalid": {
-    "status": 400,
-    "title": "Invalid protocol message"
-  },
-  "message_type_unsupported": {
-    "status": 400,
-    "title": "Message type unsupported"
-  },
-  "protocol_version_unsupported": {
-    "status": 426,
-    "title": "Protocol version unsupported"
-  },
-  "connector_revoked": {
-    "status": 403,
-    "title": "Connector revoked"
-  },
-  "connector_offline": {
-    "status": 409,
-    "title": "Connector offline"
-  },
-  "connector_lost": {
-    "status": 503,
-    "title": "Connector lost"
-  },
-  "connector_busy": {
-    "status": 503,
-    "title": "Connector busy"
-  },
-  "agent_unavailable": {
-    "status": 503,
-    "title": "Agent unavailable"
-  },
-  "model_unavailable": {
-    "status": 422,
-    "title": "Model unavailable"
-  },
-  "permission_profile_unknown": {
-    "status": 422,
-    "title": "Unknown permission profile"
-  },
-  "skill_server_unavailable": {
-    "status": 503,
-    "title": "Skill server unavailable"
-  },
-  "agent_session_unavailable": {
-    "status": 409,
-    "title": "Agent session unavailable"
-  },
-  "turn_input_digest_mismatch": {
-    "status": 400,
-    "title": "Turn input digest mismatch"
-  },
-  "agent_failed": {
-    "status": 502,
-    "title": "Agent failed"
-  },
-  "turn_interrupted": {
-    "status": 503,
-    "title": "Turn interrupted"
-  },
-  "turn_timed_out": {
-    "status": 504,
-    "title": "Turn timed out"
-  },
-  "permission_answer_impossible": {
-    "status": 502,
-    "title": "Permission answer impossible"
-  },
-  "provider_authentication_failed": {
-    "status": 502,
-    "title": "Provider authentication failed"
-  },
-  "provider_rate_limited": {
-    "status": 429,
-    "title": "Provider rate limited"
-  },
-  "provider_insufficient_credits": {
-    "status": 402,
-    "title": "Provider credit exhausted"
-  },
-  "provider_request_failed": {
-    "status": 502,
-    "title": "Provider request failed"
-  },
-  "item_retired": {
-    "status": 422,
-    "title": "Item retired"
-  },
-  "item_withdrawn": {
-    "status": 422,
-    "title": "Item withdrawn"
-  },
-  "tool_not_reviewed": {
-    "status": 422,
-    "title": "Tool not reviewed"
-  },
-  "tool_runtime_unavailable": {
-    "status": 422,
-    "title": "Tool runtime unavailable"
-  },
-  "tool_timed_out": {
-    "status": 504,
-    "title": "Tool timed out"
-  },
-  "tool_failed": {
-    "status": 502,
-    "title": "Tool failed"
-  },
-  "tool_output_too_large": {
-    "status": 422,
-    "title": "Tool output too large"
-  },
-  "item_tools_denied": {
-    "status": 403,
-    "title": "Item tools denied"
-  },
-  "tool_consent_required": {
-    "status": 403,
-    "title": "Approve this tool on the host's PC"
-  },
-  "workspace_access_denied": {
-    "status": 403,
-    "title": "Workspace access denied"
-  },
-  "tool_input_unavailable": {
-    "status": 422,
-    "title": "Tool input unavailable"
-  },
-  "tool_environment_failed": {
-    "status": 502,
-    "title": "Tool environment failed"
-  },
-  "tool_output_upload_failed": {
-    "status": 502,
-    "title": "Tool output upload failed"
-  },
-  "no_active_turn": {
-    "status": 409,
-    "title": "No active turn"
-  },
-  "tool_not_allowed": {
-    "status": 403,
-    "title": "Tool not allowed"
-  },
-  "tool_call_limit_exceeded": {
-    "status": 429,
-    "title": "Tool call limit exceeded"
-  },
-  "rate_limited": {
-    "status": 429,
-    "title": "Rate limited"
-  },
-  "dataset_version_conflict": {
-    "status": 409,
-    "title": "Dataset version conflict"
-  },
-  "dataset_member_invalid": {
-    "status": 422,
-    "title": "Invalid dataset member"
-  },
-  "export_target_failed": {
-    "status": 502,
-    "title": "Export target failed"
-  },
-  "correction_base_stale": {
-    "status": 409,
-    "title": "Correction base stale"
-  },
-  "export_target_changed": {
-    "status": 409,
-    "title": "Export target changed"
-  },
-  "export_interrupted": {
-    "status": 500,
-    "title": "Export interrupted"
-  },
-  "stored_data_invalid": {
-    "status": 500,
-    "title": "Stored data invalid"
-  }
+  "self_registration_closed": {"status": 403, "title": "Self-registration closed"},
+  "skill_server_unavailable": {"status": 503, "title": "Skill server unavailable"},
+  "state_machine_definition_invalid": {"status": 500, "title": "Invalid state machine definition"},
+  "stored_content_invalid": {"status": 500, "title": "Stored content invalid"},
+  "stored_data_invalid": {"status": 500, "title": "Stored data invalid"},
+  "thread_busy": {"status": 409, "title": "Thread busy"},
+  "thread_log_conflict": {"status": 409, "title": "Thread log conflict"},
+  "thread_log_invalid": {"status": 500, "title": "Invalid Thread log"},
+  "thread_not_live": {"status": 409, "title": "Thread not live"},
+  "tool_call_limit_exceeded": {"status": 429, "title": "Tool call limit exceeded"},
+  "tool_consent_required": {"status": 403, "title": "Approve this tool on the host's PC"},
+  "tool_environment_failed": {"status": 502, "title": "Tool environment failed"},
+  "tool_failed": {"status": 502, "title": "Tool failed"},
+  "tool_input_unavailable": {"status": 422, "title": "Tool input unavailable"},
+  "tool_not_allowed": {"status": 403, "title": "Tool not allowed"},
+  "tool_not_reviewed": {"status": 422, "title": "Tool not reviewed"},
+  "tool_output_too_large": {"status": 422, "title": "Tool output too large"},
+  "tool_output_upload_failed": {"status": 502, "title": "Tool output upload failed"},
+  "tool_runtime_unavailable": {"status": 422, "title": "Tool runtime unavailable"},
+  "tool_timed_out": {"status": 504, "title": "Tool timed out"},
+  "turn_input_digest_mismatch": {"status": 400, "title": "Turn input digest mismatch"},
+  "turn_interrupted": {"status": 503, "title": "Turn interrupted"},
+  "turn_timed_out": {"status": 504, "title": "Turn timed out"},
+  "workspace_access_denied": {"status": 403, "title": "Workspace access denied"}
 } as const satisfies Readonly<Record<ProblemCode, { readonly status: number; readonly title: string }>>;

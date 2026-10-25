@@ -13,11 +13,11 @@ password is asked for, or read from standard input with `--password-stdin`.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding.api_client import DmwApiClient
 from dmw.seeding.command import DEFAULT_SERVER_ORIGIN, EXIT_CODE_FAILED, read_password
 from dmw.seeding.failures import SeedingFailedError
@@ -42,7 +42,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return EXIT_CODE_FAILED
     value = run.model_dump(mode="json")
     options.to.parent.mkdir(parents=True, exist_ok=True)
-    options.to.write_bytes(json.dumps(value, ensure_ascii=False, indent=1).encode() + b"\n")
+    options.to.write_bytes(readable_json_bytes(value))
     sys.stdout.write(
         f"Saved {options.thread} to {options.to}: {len(run.change_sets)} change sets, "
         f"documents {', '.join(run.corpus_keys) or 'none'}, recorded with {run.provenance.model}\n"

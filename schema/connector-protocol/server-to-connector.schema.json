@@ -1,70 +1,53 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:dmw:schema:connector-protocol:1:server-to-connector",
-  "title": "ServerToConnectorMessage",
-  "description": "Any message the DMW server sends to a connector (dmw-connector/1).",
   "$defs": {
     "AgentRoute": {
       "description": "Run through an agent the user is logged into (ACP).",
       "properties": {
-        "kind": {
-          "const": "agent",
-          "title": "Kind",
-          "type": "string"
-        },
         "agent_id": {
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
           "title": "Agent Id",
           "type": "string"
         },
+        "kind": {"const": "agent", "title": "Kind", "type": "string"},
         "model_id": {
           "anyOf": [
-            {
-              "maxLength": 200,
-              "minLength": 1,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+            {"maxLength": 200, "minLength": 1, "type": "string"},
+            {"type": "null"}
           ],
           "description": "`null` keeps the agent's default model.",
           "title": "Model Id"
         }
       },
-      "required": [
-        "kind",
-        "agent_id",
-        "model_id"
-      ],
+      "required": ["kind", "agent_id", "model_id"],
       "title": "AgentRoute",
       "type": "object"
     },
     "AgentSessionClose": {
       "properties": {
+        "reason": {"$ref": "#/$defs/AgentSessionCloseReason"},
         "session_key": {
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "title": "Session Key",
           "type": "string"
-        },
-        "reason": {
-          "$ref": "#/$defs/AgentSessionCloseReason"
         }
       },
-      "required": [
-        "session_key",
-        "reason"
-      ],
+      "required": ["session_key", "reason"],
       "title": "AgentSessionClose",
       "type": "object"
     },
     "AgentSessionCloseMessage": {
       "description": "Reliable: re-sent until `agent_session.closed`.",
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -72,45 +55,18 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/AgentSessionClose"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "agent_session.close",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/AgentSessionClose"
-        }
+        "type": {"const": "agent_session.close", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "AgentSessionCloseMessage",
       "type": "object"
     },
@@ -127,66 +83,41 @@
       "type": "string"
     },
     "AgentSessionMode": {
-      "enum": [
-        "continue",
-        "fresh",
-        "isolated"
-      ],
+      "enum": ["continue", "fresh", "isolated"],
       "title": "AgentSessionMode",
       "type": "string"
     },
     "AgentSessionRequest": {
       "properties": {
-        "mode": {
-          "$ref": "#/$defs/AgentSessionMode"
-        },
         "key": {
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "title": "Key",
           "type": "string"
-        }
+        },
+        "mode": {"$ref": "#/$defs/AgentSessionMode"}
       },
-      "required": [
-        "mode",
-        "key"
-      ],
+      "required": ["mode", "key"],
       "title": "AgentSessionRequest",
       "type": "object"
     },
     "AgentSetupKind": {
       "description": "Whose configuration an agent turn starts with (agent-profiles.md AP-1).",
-      "enum": [
-        "extend",
-        "dmw_only"
-      ],
+      "enum": ["extend", "dmw_only"],
       "title": "AgentSetupKind",
       "type": "string"
     },
     "ApiKeyRoute": {
       "description": "Run through an OpenAI-compatible API with a key kept on the PC.",
       "properties": {
-        "kind": {
-          "const": "api_key",
-          "title": "Kind",
-          "type": "string"
-        },
+        "kind": {"const": "api_key", "title": "Kind", "type": "string"},
+        "model_id": {"maxLength": 200, "minLength": 1, "title": "Model Id", "type": "string"},
         "route_id": {
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
           "title": "Route Id",
           "type": "string"
-        },
-        "model_id": {
-          "maxLength": 200,
-          "minLength": 1,
-          "title": "Model Id",
-          "type": "string"
         }
       },
-      "required": [
-        "kind",
-        "route_id",
-        "model_id"
-      ],
+      "required": ["kind", "route_id", "model_id"],
       "title": "ApiKeyRoute",
       "type": "object"
     },
@@ -198,47 +129,41 @@
           "title": "Nonce",
           "type": "string"
         },
+        "protocol_versions": {
+          "items": {"minimum": 1, "type": "integer"},
+          "minItems": 1,
+          "title": "Protocol Versions",
+          "type": "array"
+        },
         "server_origin": {
-          "examples": [
-            "https://dmw.example.invalid"
-          ],
+          "examples": ["https://dmw.example.invalid"],
           "pattern": "^(https|http)://[a-z0-9.-]+(:[0-9]{1,5})?$",
           "title": "Server Origin",
           "type": "string"
         },
         "server_time": {
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Server Time",
           "type": "string"
-        },
-        "protocol_versions": {
-          "items": {
-            "minimum": 1,
-            "type": "integer"
-          },
-          "minItems": 1,
-          "title": "Protocol Versions",
-          "type": "array"
         }
       },
-      "required": [
-        "nonce",
-        "server_origin",
-        "server_time",
-        "protocol_versions"
-      ],
+      "required": ["nonce", "server_origin", "server_time", "protocol_versions"],
       "title": "AuthChallenge",
       "type": "object"
     },
     "AuthChallengeMessage": {
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -246,54 +171,33 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/AuthChallenge"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "auth.challenge",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/AuthChallenge"
-        }
+        "type": {"const": "auth.challenge", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "AuthChallengeMessage",
       "type": "object"
     },
     "CapabilitiesChangedAckMessage": {
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -301,45 +205,18 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/EmptyPayload"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "capabilities.changed.ack",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/EmptyPayload"
-        }
+        "type": {"const": "capabilities.changed.ack", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "CapabilitiesChangedAckMessage",
       "type": "object"
     },
@@ -347,30 +224,29 @@
       "properties": {
         "agent_id": {
           "anyOf": [
-            {
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+            {"pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "type": "string"},
+            {"type": "null"}
           ],
           "description": "`null`: refresh every agent.",
           "title": "Agent Id"
         }
       },
-      "required": [
-        "agent_id"
-      ],
+      "required": ["agent_id"],
       "title": "CapabilitiesRefresh",
       "type": "object"
     },
     "CapabilitiesRefreshMessage": {
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -378,87 +254,53 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/CapabilitiesRefresh"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "capabilities.refresh",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/CapabilitiesRefresh"
-        }
+        "type": {"const": "capabilities.refresh", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "CapabilitiesRefreshMessage",
       "type": "object"
     },
     "ClosingReason": {
-      "enum": [
-        "server_shutdown",
-        "replaced"
-      ],
+      "enum": ["server_shutdown", "replaced"],
       "title": "ClosingReason",
       "type": "string"
     },
     "ConnectionClosing": {
       "properties": {
-        "reason": {
-          "$ref": "#/$defs/ClosingReason"
-        },
+        "reason": {"$ref": "#/$defs/ClosingReason"},
         "reconnect_after_seconds": {
           "anyOf": [
-            {
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
+            {"minimum": 0, "type": "integer"},
+            {"type": "null"}
           ],
           "title": "Reconnect After Seconds"
         }
       },
-      "required": [
-        "reason",
-        "reconnect_after_seconds"
-      ],
+      "required": ["reason", "reconnect_after_seconds"],
       "title": "ConnectionClosing",
       "type": "object"
     },
     "ConnectionClosingMessage": {
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -466,54 +308,33 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/ConnectionClosing"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "connection.closing",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/ConnectionClosing"
-        }
+        "type": {"const": "connection.closing", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "ConnectionClosingMessage",
       "type": "object"
     },
     "ConnectionRejectedMessage": {
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -521,57 +342,26 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/ConnectionRejectedPayload"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "connection.rejected",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/ConnectionRejectedPayload"
-        }
+        "type": {"const": "connection.rejected", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "ConnectionRejectedMessage",
       "type": "object"
     },
     "ConnectionRejectedPayload": {
       "properties": {
-        "problem": {
-          "$ref": "#/$defs/Problem"
-        }
+        "problem": {"$ref": "#/$defs/Problem"}
       },
-      "required": [
-        "problem"
-      ],
+      "required": ["problem"],
       "title": "ConnectionRejectedPayload",
       "type": "object"
     },
@@ -582,50 +372,37 @@
           "title": "Connection Id",
           "type": "string"
         },
-        "protocol_version": {
-          "minimum": 1,
-          "title": "Protocol Version",
-          "type": "integer"
-        },
-        "user_id": {
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "title": "User Id",
-          "type": "string"
+        "features": {
+          "items": {"pattern": "^[a-z][a-z0-9_]{0,62}(/[1-9][0-9]{0,5})?$", "type": "string"},
+          "title": "Features",
+          "type": "array"
         },
         "heartbeat_interval_seconds": {
           "minimum": 1,
           "title": "Heartbeat Interval Seconds",
           "type": "integer"
         },
-        "missed_heartbeats_before_offline": {
-          "minimum": 1,
-          "title": "Missed Heartbeats Before Offline",
-          "type": "integer"
-        },
-        "maximum_frame_bytes": {
-          "minimum": 1,
-          "title": "Maximum Frame Bytes",
-          "type": "integer"
-        },
+        "maximum_frame_bytes": {"minimum": 1, "title": "Maximum Frame Bytes", "type": "integer"},
         "mcp_endpoint_url": {
           "pattern": "^https?://\\S+$",
           "title": "Mcp Endpoint Url",
           "type": "string"
         },
-        "features": {
-          "items": {
-            "pattern": "^[a-z][a-z0-9_]{0,62}(/[1-9][0-9]{0,5})?$",
-            "type": "string"
-          },
-          "title": "Features",
-          "type": "array"
+        "missed_heartbeats_before_offline": {
+          "minimum": 1,
+          "title": "Missed Heartbeats Before Offline",
+          "type": "integer"
         },
+        "protocol_version": {"minimum": 1, "title": "Protocol Version", "type": "integer"},
         "server_time": {
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Server Time",
+          "type": "string"
+        },
+        "user_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "User Id",
           "type": "string"
         }
       },
@@ -645,10 +422,16 @@
     },
     "ConnectionWelcomeMessage": {
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -656,54 +439,33 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/ConnectionWelcome"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "connection.welcome",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/ConnectionWelcome"
-        }
+        "type": {"const": "connection.welcome", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "ConnectionWelcomeMessage",
       "type": "object"
     },
     "ConnectorHelloAckMessage": {
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -711,55 +473,34 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/EmptyPayload"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "connector.hello.ack",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/EmptyPayload"
-        }
+        "type": {"const": "connector.hello.ack", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "ConnectorHelloAckMessage",
       "type": "object"
     },
     "ConnectorRevokedMessage": {
       "description": "Then close 4403; the connector stops.",
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -767,45 +508,18 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/EmptyPayload"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "connector.revoked",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/EmptyPayload"
-        }
+        "type": {"const": "connector.revoked", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "ConnectorRevokedMessage",
       "type": "object"
     },
@@ -818,10 +532,16 @@
     "ErrorMessage": {
       "description": "A non-fatal problem with the message `in_reply_to`; the connection stays open.\nSent in both directions.",
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -829,71 +549,46 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/ProblemPayload"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "error",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/ProblemPayload"
-        }
+        "type": {"const": "error", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "ErrorMessage",
       "type": "object"
     },
     "HeartbeatAck": {
       "properties": {
         "server_time": {
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Server Time",
           "type": "string"
         }
       },
-      "required": [
-        "server_time"
-      ],
+      "required": ["server_time"],
       "title": "HeartbeatAck",
       "type": "object"
     },
     "HeartbeatAckMessage": {
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -901,62 +596,27 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/HeartbeatAck"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "heartbeat.ack",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/HeartbeatAck"
-        }
+        "type": {"const": "heartbeat.ack", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "HeartbeatAckMessage",
       "type": "object"
     },
     "InputBlock": {
       "properties": {
-        "purpose": {
-          "$ref": "#/$defs/InputPurpose"
-        },
-        "text": {
-          "title": "Text",
-          "type": "string"
-        }
+        "purpose": {"$ref": "#/$defs/InputPurpose"},
+        "text": {"title": "Text", "type": "string"}
       },
-      "required": [
-        "purpose",
-        "text"
-      ],
+      "required": ["purpose", "text"],
       "title": "InputBlock",
       "type": "object"
     },
@@ -976,67 +636,27 @@
     "McpAccess": {
       "description": "The MCP endpoint and the token scoped to this agent session; the only secret the\nserver ever sends.",
       "properties": {
-        "url": {
-          "pattern": "^https?://\\S+$",
-          "title": "Url",
-          "type": "string"
-        },
-        "token": {
-          "pattern": "^dmwm_[A-Za-z0-9_-]+$",
-          "title": "Token",
-          "type": "string"
-        },
         "expires_at": {
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Expires At",
           "type": "string"
-        }
+        },
+        "token": {"pattern": "^dmwm_[A-Za-z0-9_-]+$", "title": "Token", "type": "string"},
+        "url": {"pattern": "^https?://\\S+$", "title": "Url", "type": "string"}
       },
-      "required": [
-        "url",
-        "token",
-        "expires_at"
-      ],
+      "required": ["url", "token", "expires_at"],
       "title": "McpAccess",
       "type": "object"
     },
     "MountPolicy": {
-      "enum": [
-        "automatic",
-        "on_demand"
-      ],
+      "enum": ["automatic", "on_demand"],
       "title": "MountPolicy",
       "type": "string"
     },
     "Problem": {
       "description": "The kernel's problem details (RFC 9457) on this socket: `request_id` is the\n`message_id` the problem is about, and `instance` is\n`urn:dmw:connector-message:<message id>`.",
       "properties": {
-        "type": {
-          "pattern": "^urn:dmw:error:[a-z_]+$",
-          "title": "Type",
-          "type": "string"
-        },
-        "title": {
-          "title": "Title",
-          "type": "string"
-        },
-        "status": {
-          "maximum": 599,
-          "minimum": 400,
-          "title": "Status",
-          "type": "integer"
-        },
-        "detail": {
-          "title": "Detail",
-          "type": "string"
-        },
-        "instance": {
-          "title": "Instance",
-          "type": "string"
-        },
         "code": {
           "enum": [
             "internal_error",
@@ -1141,18 +761,21 @@
           "title": "Code",
           "type": "string"
         },
+        "detail": {"title": "Detail", "type": "string"},
+        "details": {
+          "additionalProperties": {"$ref": "#/$defs/JsonValue"},
+          "title": "Details",
+          "type": "object"
+        },
+        "instance": {"title": "Instance", "type": "string"},
         "request_id": {
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "title": "Request Id",
           "type": "string"
         },
-        "details": {
-          "additionalProperties": {
-            "$ref": "#/$defs/JsonValue"
-          },
-          "title": "Details",
-          "type": "object"
-        }
+        "status": {"maximum": 599, "minimum": 400, "title": "Status", "type": "integer"},
+        "title": {"title": "Title", "type": "string"},
+        "type": {"pattern": "^urn:dmw:error:[a-z_]+$", "title": "Type", "type": "string"}
       },
       "required": [
         "type",
@@ -1169,33 +792,19 @@
     },
     "ProblemPayload": {
       "properties": {
-        "problem": {
-          "$ref": "#/$defs/Problem"
-        }
+        "problem": {"$ref": "#/$defs/Problem"}
       },
-      "required": [
-        "problem"
-      ],
+      "required": ["problem"],
       "title": "ProblemPayload",
       "type": "object"
     },
     "ToolFile": {
       "description": "The pinned, reviewed tool version: its file, byte for byte.",
       "properties": {
-        "ref": {
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$",
-          "title": "Ref",
-          "type": "string"
-        },
         "blob_id": {
           "description": "The Git blob ID of `text`'s UTF-8 bytes; the connector checks it before running.",
           "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
           "title": "Blob Id",
-          "type": "string"
-        },
-        "name": {
-          "pattern": "^[a-z][a-z0-9_]{0,62}$",
-          "title": "Name",
           "type": "string"
         },
         "file_name": {
@@ -1204,82 +813,58 @@
           "title": "File Name",
           "type": "string"
         },
-        "text": {
-          "title": "Text",
+        "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"},
+        "ref": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Ref",
           "type": "string"
-        }
+        },
+        "text": {"title": "Text", "type": "string"}
       },
-      "required": [
-        "ref",
-        "blob_id",
-        "name",
-        "file_name",
-        "text"
-      ],
+      "required": ["ref", "blob_id", "name", "file_name", "text"],
       "title": "ToolFile",
       "type": "object"
     },
     "ToolLibrary": {
       "description": "The library version a tool version comes from, with every tool file it holds, so\nthe PC owner can approve them in one decision (connector.md TA-2). The connector checks\neach file against its blob ID and reads each one's details from the file itself.",
       "properties": {
+        "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"},
         "project_id": {
           "description": "The library's project: what the PC owner names in an automatic-approval rule.",
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "title": "Project Id",
           "type": "string"
         },
-        "name": {
-          "maxLength": 200,
-          "minLength": 1,
-          "title": "Name",
-          "type": "string"
+        "tools": {
+          "items": {"$ref": "#/$defs/ToolLibraryTool"},
+          "maxItems": 200,
+          "title": "Tools",
+          "type": "array"
         },
         "version": {
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$",
           "title": "Version",
           "type": "string"
-        },
-        "tools": {
-          "items": {
-            "$ref": "#/$defs/ToolLibraryTool"
-          },
-          "maxItems": 200,
-          "title": "Tools",
-          "type": "array"
         }
       },
-      "required": [
-        "project_id",
-        "name",
-        "version",
-        "tools"
-      ],
+      "required": ["project_id", "name", "version", "tools"],
       "title": "ToolLibrary",
       "type": "object"
     },
     "ToolLibraryTool": {
       "description": "One tool file of a library version, with who wrote and reviewed it.",
       "properties": {
-        "tool": {
-          "$ref": "#/$defs/ToolFile"
-        },
-        "provenance": {
-          "$ref": "#/$defs/ToolProvenance"
-        }
+        "provenance": {"$ref": "#/$defs/ToolProvenance"},
+        "tool": {"$ref": "#/$defs/ToolFile"}
       },
-      "required": [
-        "tool",
-        "provenance"
-      ],
+      "required": ["tool", "provenance"],
       "title": "ToolLibraryTool",
       "type": "object"
     },
     "ToolModelIdentity": {
       "description": "The model an embedding tool uses, as its reviewed header names it (vector-search.md\nV-4). The connector hands it to the tool in `request.json`; the tool loads exactly\nthis checkpoint from `model_folder()`.",
       "properties": {
-        "location": {
-          "$ref": "#/$defs/ToolModelLocation"
-        },
+        "dimension": {"maximum": 65536, "minimum": 1, "title": "Dimension", "type": "integer"},
         "id": {
           "maxLength": 200,
           "minLength": 1,
@@ -1287,90 +872,63 @@
           "title": "Id",
           "type": "string"
         },
+        "location": {"$ref": "#/$defs/ToolModelLocation"},
         "revision": {
           "description": "The checkpoint's full commit ID.",
           "pattern": "^[0-9a-f]{40}$",
           "title": "Revision",
           "type": "string"
-        },
-        "dimension": {
-          "maximum": 65536,
-          "minimum": 1,
-          "title": "Dimension",
-          "type": "integer"
         }
       },
-      "required": [
-        "location",
-        "id",
-        "revision",
-        "dimension"
-      ],
+      "required": ["location", "id", "revision", "dimension"],
       "title": "ToolModelIdentity",
       "type": "object"
     },
     "ToolModelLocation": {
-      "enum": [
-        "local",
-        "api"
-      ],
+      "enum": ["local", "api"],
       "title": "ToolModelLocation",
       "type": "string"
     },
     "ToolModelUse": {
-      "enum": [
-        "none",
-        "embedding"
-      ],
+      "enum": ["none", "embedding"],
       "title": "ToolModelUse",
       "type": "string"
     },
     "ToolOutputDeclaration": {
       "properties": {
-        "kind": {
-          "$ref": "#/$defs/ValueKind"
-        },
+        "kind": {"$ref": "#/$defs/ValueKind"},
         "upload": {
           "anyOf": [
-            {
-              "$ref": "#/$defs/ToolOutputUploadDeclaration"
-            },
-            {
-              "type": "null"
-            }
+            {"$ref": "#/$defs/ToolOutputUploadDeclaration"},
+            {"type": "null"}
           ],
           "default": null,
           "description": "Set for kinds whose bulk travels by upload (`corpus_import`)."
         }
       },
-      "required": [
-        "kind"
-      ],
+      "required": ["kind"],
       "title": "ToolOutputDeclaration",
       "type": "object"
     },
     "ToolOutputUpload": {
       "description": "A turn-scoped connector data URL and its credential (uploads or source reads).",
       "properties": {
-        "url": {
-          "description": "Upload base (`PUT <url>/<output>`) or source read base (`GET` pages, `POST` misses).",
-          "maxLength": 2000,
-          "minLength": 1,
-          "title": "Url",
-          "type": "string"
-        },
         "token": {
           "description": "A bearer grant for one turn and connector; revoked when the turn is recorded.\nNever logged.",
           "maxLength": 500,
           "minLength": 1,
           "title": "Token",
           "type": "string"
+        },
+        "url": {
+          "description": "Upload base (`PUT <url>/<output>`) or source read base (`GET` pages, `POST` misses).",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
         }
       },
-      "required": [
-        "url",
-        "token"
-      ],
+      "required": ["url", "token"],
       "title": "ToolOutputUpload",
       "type": "object"
     },
@@ -1383,22 +941,10 @@
           "title": "Field",
           "type": "string"
         },
-        "media_type": {
-          "pattern": "^[a-z]+/[a-z0-9.+-]+$",
-          "title": "Media Type",
-          "type": "string"
-        },
-        "maximum_bytes": {
-          "minimum": 1,
-          "title": "Maximum Bytes",
-          "type": "integer"
-        }
+        "maximum_bytes": {"minimum": 1, "title": "Maximum Bytes", "type": "integer"},
+        "media_type": {"pattern": "^[a-z]+/[a-z0-9.+-]+$", "title": "Media Type", "type": "string"}
       },
-      "required": [
-        "field",
-        "media_type",
-        "maximum_bytes"
-      ],
+      "required": ["field", "media_type", "maximum_bytes"],
       "title": "ToolOutputUploadDeclaration",
       "type": "object"
     },
@@ -1407,44 +953,25 @@
       "properties": {
         "author": {
           "anyOf": [
-            {
-              "maxLength": 200,
-              "minLength": 1,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+            {"maxLength": 200, "minLength": 1, "type": "string"},
+            {"type": "null"}
           ],
           "description": "Who opened the change set that merged the version; `None` when it reached `main`\nwithout one (seeded content).",
           "title": "Author"
         },
         "reviewers": {
           "description": "Who approved the merged head; empty when nobody did.",
-          "items": {
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
-          },
+          "items": {"maxLength": 200, "minLength": 1, "type": "string"},
           "title": "Reviewers",
           "type": "array"
         }
       },
-      "required": [
-        "author",
-        "reviewers"
-      ],
+      "required": ["author", "reviewers"],
       "title": "ToolProvenance",
       "type": "object"
     },
     "ToolRunLimits": {
       "properties": {
-        "timeout_seconds": {
-          "description": "Wall time; the process tree is killed when it passes (`tool_timed_out`).",
-          "minimum": 1,
-          "title": "Timeout Seconds",
-          "type": "integer"
-        },
         "memory_megabytes": {
           "description": "The heap limit (`--max-old-space-size`).",
           "minimum": 16,
@@ -1456,78 +983,62 @@
           "minimum": 1,
           "title": "Output Megabytes",
           "type": "integer"
+        },
+        "timeout_seconds": {
+          "description": "Wall time; the process tree is killed when it passes (`tool_timed_out`).",
+          "minimum": 1,
+          "title": "Timeout Seconds",
+          "type": "integer"
         }
       },
-      "required": [
-        "timeout_seconds",
-        "memory_megabytes",
-        "output_megabytes"
-      ],
+      "required": ["timeout_seconds", "memory_megabytes", "output_megabytes"],
       "title": "ToolRunLimits",
       "type": "object"
     },
     "ToolRunRequest": {
       "description": "Everything the run folder's `request.json` is made from.",
       "properties": {
-        "tool": {
-          "$ref": "#/$defs/ToolFile"
-        },
-        "runtime": {
-          "$ref": "#/$defs/ToolRuntimeKind"
-        },
-        "model_use": {
-          "$ref": "#/$defs/ToolModelUse"
-        },
-        "model": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ToolModelIdentity"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The model of an embedding tool; absent for `model_use = \"none\"`."
-        },
-        "parameters": {
-          "description": "Every declared parameter, defaults filled in.",
-          "patternProperties": {
-            "^[a-z][a-z0-9_]{0,62}$": {
-              "$ref": "#/$defs/JsonValue"
-            }
-          },
-          "title": "Parameters",
-          "type": "object"
-        },
         "inputs": {
           "patternProperties": {
-            "^[a-z][a-z0-9_]{0,62}$": {
-              "$ref": "#/$defs/ToolValue"
-            }
+            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/ToolValue"}
           },
           "title": "Inputs",
           "type": "object"
         },
+        "limits": {"$ref": "#/$defs/ToolRunLimits"},
+        "model": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolModelIdentity"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The model of an embedding tool; absent for `model_use = \"none\"`."
+        },
+        "model_use": {"$ref": "#/$defs/ToolModelUse"},
         "outputs": {
           "description": "The declared outputs; the result must hold exactly these.",
           "patternProperties": {
-            "^[a-z][a-z0-9_]{0,62}$": {
-              "$ref": "#/$defs/ToolOutputDeclaration"
-            }
+            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/ToolOutputDeclaration"}
           },
           "title": "Outputs",
           "type": "object"
         },
-        "limits": {
-          "$ref": "#/$defs/ToolRunLimits"
+        "parameters": {
+          "description": "Every declared parameter, defaults filled in.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/JsonValue"}
+          },
+          "title": "Parameters",
+          "type": "object"
         },
         "run_digest": {
           "description": "The server's part of the memo key (P-6), `tool_run_digest`: equal digests and\nequal runtime identities give equal recorded outputs. The connector adds its runtime\nidentity to its memo key.",
           "pattern": "^sha256:[0-9a-f]{64}$",
           "title": "Run Digest",
           "type": "string"
-        }
+        },
+        "runtime": {"$ref": "#/$defs/ToolRuntimeKind"},
+        "tool": {"$ref": "#/$defs/ToolFile"}
       },
       "required": [
         "tool",
@@ -1543,82 +1054,28 @@
       "type": "object"
     },
     "ToolRuntimeKind": {
-      "enum": [
-        "node",
-        "python"
-      ],
+      "enum": ["node", "python"],
       "title": "ToolRuntimeKind",
       "type": "string"
     },
     "ToolRuntimeRoute": {
       "description": "Run an item tool in a runtime of the connector, not through an agent.",
       "properties": {
-        "kind": {
-          "const": "tool_runtime",
-          "title": "Kind",
-          "type": "string"
-        },
-        "runtime": {
-          "$ref": "#/$defs/ToolRuntimeKind"
-        }
+        "kind": {"const": "tool_runtime", "title": "Kind", "type": "string"},
+        "runtime": {"$ref": "#/$defs/ToolRuntimeKind"}
       },
-      "required": [
-        "kind",
-        "runtime"
-      ],
+      "required": ["kind", "runtime"],
       "title": "ToolRuntimeRoute",
       "type": "object"
     },
     "ToolTurnStart": {
       "description": "The `turn.start` payload of a tool turn.",
       "properties": {
-        "turn_id": {
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "title": "Turn Id",
-          "type": "string"
-        },
-        "attempt": {
-          "minimum": 1,
-          "title": "Attempt",
-          "type": "integer"
-        },
-        "thread_id": {
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "title": "Thread Id",
-          "type": "string"
-        },
-        "project_id": {
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "title": "Project Id",
-          "type": "string"
-        },
-        "request_entry_number": {
-          "minimum": 1,
-          "title": "Request Entry Number",
-          "type": "integer"
-        },
+        "attempt": {"minimum": 1, "title": "Attempt", "type": "integer"},
         "based_on_entry_number": {
           "minimum": 1,
           "title": "Based On Entry Number",
           "type": "integer"
-        },
-        "step_key": {
-          "description": "A tool turn is always a Workflow step.",
-          "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
-          "title": "Step Key",
-          "type": "string"
-        },
-        "route": {
-          "$ref": "#/$defs/ToolRuntimeRoute"
-        },
-        "permission_profile": {
-          "description": "Its `item_tools` setting decides whether reviewed item tools run at all (P-5).",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
-          "title": "Permission Profile",
-          "type": "string"
-        },
-        "tool": {
-          "$ref": "#/$defs/ToolRunRequest"
         },
         "input_digest": {
           "description": "`sha256:` of the RFC 8785 (JCS) form of `tool`; the connector checks it before use.",
@@ -1626,52 +1083,66 @@
           "title": "Input Digest",
           "type": "string"
         },
+        "library": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolLibrary"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The pinned library version the tool version comes from; absent for a project's own\ntool. Outside `tool`, like `provenance`."
+        },
         "output_upload": {
           "anyOf": [
-            {
-              "$ref": "#/$defs/ToolOutputUpload"
-            },
-            {
-              "type": "null"
-            }
+            {"$ref": "#/$defs/ToolOutputUpload"},
+            {"type": "null"}
           ],
           "default": null
         },
-        "source_read": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ToolOutputUpload"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Turn-scoped authenticated source input reads: GET pages and POST missing units.\nThe credential stays in the connector and is revoked with the turn's upload grant."
+        "permission_profile": {
+          "description": "Its `item_tools` setting decides whether reviewed item tools run at all (P-5).",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Permission Profile",
+          "type": "string"
+        },
+        "project_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Id",
+          "type": "string"
         },
         "provenance": {
           "anyOf": [
-            {
-              "$ref": "#/$defs/ToolProvenance"
-            },
-            {
-              "type": "null"
-            }
+            {"$ref": "#/$defs/ToolProvenance"},
+            {"type": "null"}
           ],
           "default": null,
           "description": "Who wrote and reviewed the tool version, for the PC owner's consent; outside `tool`,\nas display names may change. `None` from a server that does not send it."
         },
-        "library": {
+        "request_entry_number": {"minimum": 1, "title": "Request Entry Number", "type": "integer"},
+        "route": {"$ref": "#/$defs/ToolRuntimeRoute"},
+        "source_read": {
           "anyOf": [
-            {
-              "$ref": "#/$defs/ToolLibrary"
-            },
-            {
-              "type": "null"
-            }
+            {"$ref": "#/$defs/ToolOutputUpload"},
+            {"type": "null"}
           ],
           "default": null,
-          "description": "The pinned library version the tool version comes from; absent for a project's own\ntool. Outside `tool`, like `provenance`."
+          "description": "Turn-scoped authenticated source input reads: GET pages and POST missing units.\nThe credential stays in the connector and is revoked with the turn's upload grant."
+        },
+        "step_key": {
+          "description": "A tool turn is always a Workflow step.",
+          "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+          "title": "Step Key",
+          "type": "string"
+        },
+        "thread_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Thread Id",
+          "type": "string"
+        },
+        "tool": {"$ref": "#/$defs/ToolRunRequest"},
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
         }
       },
       "required": [
@@ -1693,52 +1164,45 @@
     "ToolValue": {
       "description": "One input or output value of a kind (processes.md P-2).",
       "properties": {
-        "kind": {
-          "$ref": "#/$defs/ValueKind"
-        },
-        "value": {
-          "$ref": "#/$defs/JsonValue"
-        },
         "digest": {
           "description": "`sha256:` of the RFC 8785 (JCS) form of `value`.",
           "pattern": "^sha256:[0-9a-f]{64}$",
           "title": "Digest",
           "type": "string"
-        }
+        },
+        "kind": {"$ref": "#/$defs/ValueKind"},
+        "value": {"$ref": "#/$defs/JsonValue"}
       },
-      "required": [
-        "kind",
-        "value",
-        "digest"
-      ],
+      "required": ["kind", "value", "digest"],
       "title": "ToolValue",
       "type": "object"
     },
     "TurnCancel": {
       "properties": {
+        "reason": {"$ref": "#/$defs/TurnCancelReason"},
         "turn_id": {
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "title": "Turn Id",
           "type": "string"
-        },
-        "reason": {
-          "$ref": "#/$defs/TurnCancelReason"
         }
       },
-      "required": [
-        "turn_id",
-        "reason"
-      ],
+      "required": ["turn_id", "reason"],
       "title": "TurnCancel",
       "type": "object"
     },
     "TurnCancelMessage": {
       "description": "Reliable: re-sent until `turn.cancel.ack`.",
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -1746,85 +1210,56 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/TurnCancel"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "turn.cancel",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/TurnCancel"
-        }
+        "type": {"const": "turn.cancel", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "TurnCancelMessage",
       "type": "object"
     },
     "TurnCancelReason": {
-      "enum": [
-        "participant",
-        "thread_closed",
-        "host_changed",
-        "timeout"
-      ],
+      "enum": ["participant", "thread_closed", "host_changed", "timeout"],
       "title": "TurnCancelReason",
       "type": "string"
     },
     "TurnFinishedAck": {
       "properties": {
-        "turn_id": {
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "title": "Turn Id",
-          "type": "string"
-        },
         "entry_number": {
           "description": "The number of the `turn_finished` entry.",
           "minimum": 1,
           "title": "Entry Number",
           "type": "integer"
+        },
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
         }
       },
-      "required": [
-        "turn_id",
-        "entry_number"
-      ],
+      "required": ["turn_id", "entry_number"],
       "title": "TurnFinishedAck",
       "type": "object"
     },
     "TurnFinishedAckMessage": {
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -1832,91 +1267,73 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/TurnFinishedAck"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "turn.finished.ack",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/TurnFinishedAck"
-        }
+        "type": {"const": "turn.finished.ack", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "TurnFinishedAckMessage",
       "type": "object"
     },
     "TurnKind": {
-      "enum": [
-        "reply",
-        "step"
-      ],
+      "enum": ["reply", "step"],
       "title": "TurnKind",
       "type": "string"
     },
     "TurnLimits": {
       "properties": {
-        "timeout_seconds": {
-          "minimum": 1,
-          "title": "Timeout Seconds",
-          "type": "integer"
-        },
-        "maximum_tool_rounds": {
-          "minimum": 1,
-          "title": "Maximum Tool Rounds",
-          "type": "integer"
-        }
+        "maximum_tool_rounds": {"minimum": 1, "title": "Maximum Tool Rounds", "type": "integer"},
+        "timeout_seconds": {"minimum": 1, "title": "Timeout Seconds", "type": "integer"}
       },
-      "required": [
-        "timeout_seconds",
-        "maximum_tool_rounds"
-      ],
+      "required": ["timeout_seconds", "maximum_tool_rounds"],
       "title": "TurnLimits",
       "type": "object"
     },
     "TurnStart": {
       "properties": {
-        "turn_id": {
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "title": "Turn Id",
-          "type": "string"
+        "agent_session": {"$ref": "#/$defs/AgentSessionRequest"},
+        "agent_setup": {
+          "$ref": "#/$defs/AgentSetupKind",
+          "default": "extend",
+          "description": "`dmw_only` when the turn must not use the user's own setup (AP-6): evaluation and\nbatch steps, the Thread setting, or \"Try with DMW only\". `extend` runs with the\nagent's configured profile."
         },
-        "attempt": {
+        "attempt": {"minimum": 1, "title": "Attempt", "type": "integer"},
+        "based_on_entry_number": {
+          "description": "The last entry its input reflects.",
           "minimum": 1,
-          "title": "Attempt",
+          "title": "Based On Entry Number",
           "type": "integer"
         },
-        "thread_id": {
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "title": "Thread Id",
+        "input": {
+          "items": {"$ref": "#/$defs/InputBlock"},
+          "title": "Input",
+          "type": "array"
+        },
+        "input_digest": {
+          "description": "`sha256:` of the canonical JSON of `input`; the connector checks it before use.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Input Digest",
+          "type": "string"
+        },
+        "kind": {"$ref": "#/$defs/TurnKind"},
+        "limits": {"$ref": "#/$defs/TurnLimits"},
+        "mcp": {
+          "anyOf": [
+            {"$ref": "#/$defs/McpAccess"},
+            {"type": "null"}
+          ],
+          "description": "Present for `fresh` and `isolated` sessions."
+        },
+        "permission_profile": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Permission Profile",
           "type": "string"
         },
         "project_id": {
@@ -1930,80 +1347,30 @@
           "title": "Request Entry Number",
           "type": "integer"
         },
-        "based_on_entry_number": {
-          "description": "The last entry its input reflects.",
-          "minimum": 1,
-          "title": "Based On Entry Number",
-          "type": "integer"
-        },
-        "kind": {
-          "$ref": "#/$defs/TurnKind"
-        },
-        "step_key": {
-          "anyOf": [
-            {
-              "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Step Key"
-        },
         "route": {
           "oneOf": [
-            {
-              "$ref": "#/$defs/AgentRoute"
-            },
-            {
-              "$ref": "#/$defs/ApiKeyRoute"
-            }
+            {"$ref": "#/$defs/AgentRoute"},
+            {"$ref": "#/$defs/ApiKeyRoute"}
           ],
           "title": "Route"
         },
-        "permission_profile": {
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
-          "title": "Permission Profile",
-          "type": "string"
-        },
-        "agent_session": {
-          "$ref": "#/$defs/AgentSessionRequest"
-        },
-        "input": {
-          "items": {
-            "$ref": "#/$defs/InputBlock"
-          },
-          "title": "Input",
-          "type": "array"
-        },
-        "input_digest": {
-          "description": "`sha256:` of the canonical JSON of `input`; the connector checks it before use.",
-          "pattern": "^sha256:[0-9a-f]{64}$",
-          "title": "Input Digest",
-          "type": "string"
-        },
-        "tools": {
-          "$ref": "#/$defs/TurnTools"
-        },
-        "limits": {
-          "$ref": "#/$defs/TurnLimits"
-        },
-        "mcp": {
+        "step_key": {
           "anyOf": [
-            {
-              "$ref": "#/$defs/McpAccess"
-            },
-            {
-              "type": "null"
-            }
+            {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
+            {"type": "null"}
           ],
-          "description": "Present for `fresh` and `isolated` sessions."
+          "title": "Step Key"
         },
-        "agent_setup": {
-          "$ref": "#/$defs/AgentSetupKind",
-          "default": "extend",
-          "description": "`dmw_only` when the turn must not use the user's own setup (AP-6): evaluation and\nbatch steps, the Thread setting, or \"Try with DMW only\". `extend` runs with the\nagent's configured profile."
+        "thread_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Thread Id",
+          "type": "string"
+        },
+        "tools": {"$ref": "#/$defs/TurnTools"},
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
         }
       },
       "required": [
@@ -2030,10 +1397,16 @@
     "TurnStartMessage": {
       "description": "Reliable: re-sent until `turn.accepted`, `turn.rejected` or `turn.status`.",
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -2041,88 +1414,46 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {
+          "oneOf": [
+            {"$ref": "#/$defs/TurnStart"},
+            {"$ref": "#/$defs/ToolTurnStart"}
+          ],
+          "title": "Payload"
+        },
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "turn.start",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/TurnStart"
-            },
-            {
-              "$ref": "#/$defs/ToolTurnStart"
-            }
-          ],
-          "title": "Payload"
-        }
+        "type": {"const": "turn.start", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "TurnStartMessage",
       "type": "object"
     },
     "TurnTools": {
       "properties": {
+        "agent_skills": {
+          "items": {"pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "type": "string"},
+          "title": "Agent Skills",
+          "type": "array"
+        },
         "dmw": {
-          "items": {
-            "pattern": "^[a-z][a-z0-9_]{0,62}$",
-            "type": "string"
-          },
+          "items": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
           "title": "Dmw",
           "type": "array"
         },
         "skill_servers": {
-          "items": {
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
-            "type": "string"
-          },
+          "items": {"pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "type": "string"},
           "title": "Skill Servers",
-          "type": "array"
-        },
-        "agent_skills": {
-          "items": {
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
-            "type": "string"
-          },
-          "title": "Agent Skills",
           "type": "array"
         }
       },
-      "required": [
-        "dmw",
-        "skill_servers",
-        "agent_skills"
-      ],
+      "required": ["dmw", "skill_servers", "agent_skills"],
       "title": "TurnTools",
       "type": "object"
     },
@@ -2149,24 +1480,30 @@
     "WorkspaceChanged": {
       "description": "The workspace as it is now. Sent after connecting and whenever it changes.",
       "properties": {
+        "clone_path": {"pattern": "^/git/\\S+\\.git$", "title": "Clone Path", "type": "string"},
+        "device_branch": {
+          "description": "Where a diverged PC saves, `users/<user id>/devices/<connector id>`.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Device Branch",
+          "type": "string"
+        },
+        "git_token": {"maxLength": 500, "minLength": 1, "title": "Git Token", "type": "string"},
+        "mounts": {
+          "items": {"$ref": "#/$defs/WorkspaceMount"},
+          "title": "Mounts",
+          "type": "array"
+        },
         "project_id": {
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "title": "Project Id",
           "type": "string"
         },
-        "workspace_id": {
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "title": "Workspace Id",
-          "type": "string"
-        },
-        "revision": {
-          "minimum": 0,
-          "title": "Revision",
-          "type": "integer"
-        },
-        "clone_path": {
-          "pattern": "^/git/\\S+\\.git$",
-          "title": "Clone Path",
+        "revision": {"minimum": 0, "title": "Revision", "type": "integer"},
+        "token_expires_at": {
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Token Expires At",
           "type": "string"
         },
         "user_branch": {
@@ -2176,33 +1513,10 @@
           "title": "User Branch",
           "type": "string"
         },
-        "device_branch": {
-          "description": "Where a diverged PC saves, `users/<user id>/devices/<connector id>`.",
-          "maxLength": 200,
-          "minLength": 1,
-          "title": "Device Branch",
+        "workspace_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Workspace Id",
           "type": "string"
-        },
-        "git_token": {
-          "maxLength": 500,
-          "minLength": 1,
-          "title": "Git Token",
-          "type": "string"
-        },
-        "token_expires_at": {
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
-          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
-          "title": "Token Expires At",
-          "type": "string"
-        },
-        "mounts": {
-          "items": {
-            "$ref": "#/$defs/WorkspaceMount"
-          },
-          "title": "Mounts",
-          "type": "array"
         }
       },
       "required": [
@@ -2222,10 +1536,16 @@
     "WorkspaceChangedMessage": {
       "description": "Feature `workspaces/1`.",
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -2233,54 +1553,30 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/WorkspaceChanged"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "workspace.changed",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/WorkspaceChanged"
-        }
+        "type": {"const": "workspace.changed", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "WorkspaceChangedMessage",
       "type": "object"
     },
     "WorkspaceMount": {
       "properties": {
-        "source_id": {
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "title": "Source Id",
-          "type": "string"
+        "head": {
+          "anyOf": [
+            {"pattern": "^[0-9a-f]{40}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "description": "The source's current `main`.",
+          "title": "Head"
         },
         "name": {
           "description": "The folder name of the mount below the workspace's `sources` folder.",
@@ -2290,45 +1586,25 @@
         },
         "pinned": {
           "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{40}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+            {"pattern": "^[0-9a-f]{40}$", "type": "string"},
+            {"type": "null"}
           ],
           "title": "Pinned"
         },
-        "head": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{40}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The source's current `main`.",
-          "title": "Head"
-        },
-        "policy": {
-          "$ref": "#/$defs/MountPolicy"
-        },
-        "update_available": {
-          "title": "Update Available",
-          "type": "boolean"
-        },
+        "policy": {"$ref": "#/$defs/MountPolicy"},
         "selection": {
           "description": "Paths to materialise. Empty: nothing, the source stays on the server.",
-          "items": {
-            "type": "string"
-          },
+          "items": {"type": "string"},
           "maxItems": 1000,
           "title": "Selection",
           "type": "array"
-        }
+        },
+        "source_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "update_available": {"title": "Update Available", "type": "boolean"}
       },
       "required": [
         "source_id",
@@ -2345,54 +1621,43 @@
     "WorkspaceSourceMoved": {
       "description": "A mounted source's pin moved (`automatic`) or has a newer commit (`on_demand`).",
       "properties": {
-        "workspace_id": {
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "title": "Workspace Id",
-          "type": "string"
+        "new": {"pattern": "^[0-9a-f]{40}$", "title": "New", "type": "string"},
+        "old": {
+          "anyOf": [
+            {"pattern": "^[0-9a-f]{40}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Old"
         },
+        "policy": {"$ref": "#/$defs/MountPolicy"},
         "source_id": {
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "title": "Source Id",
           "type": "string"
         },
-        "old": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{40}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Old"
-        },
-        "new": {
-          "pattern": "^[0-9a-f]{40}$",
-          "title": "New",
+        "workspace_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Workspace Id",
           "type": "string"
-        },
-        "policy": {
-          "$ref": "#/$defs/MountPolicy"
         }
       },
-      "required": [
-        "workspace_id",
-        "source_id",
-        "old",
-        "new",
-        "policy"
-      ],
+      "required": ["workspace_id", "source_id", "old", "new", "policy"],
       "title": "WorkspaceSourceMoved",
       "type": "object"
     },
     "WorkspaceSourceMovedMessage": {
       "description": "Feature `workspaces/1`.",
       "properties": {
-        "protocol": {
-          "const": "dmw-connector/1",
-          "title": "Protocol",
-          "type": "string"
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
         },
         "message_id": {
           "description": "Unique per sender; logged; the `request_id` of problems about this message.",
@@ -2400,97 +1665,42 @@
           "title": "Message Id",
           "type": "string"
         },
+        "payload": {"$ref": "#/$defs/WorkspaceSourceMoved"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
         "sent_at": {
           "description": "The sender's clock; informational.",
-          "examples": [
-            "2026-10-19T12:00:00.000Z"
-          ],
+          "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Sent At",
           "type": "string"
         },
-        "in_reply_to": {
-          "anyOf": [
-            {
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The message this one answers.",
-          "title": "In Reply To"
-        },
-        "type": {
-          "const": "workspace.source_moved",
-          "title": "Type",
-          "type": "string"
-        },
-        "payload": {
-          "$ref": "#/$defs/WorkspaceSourceMoved"
-        }
+        "type": {"const": "workspace.source_moved", "title": "Type", "type": "string"}
       },
-      "required": [
-        "protocol",
-        "message_id",
-        "sent_at",
-        "in_reply_to",
-        "type",
-        "payload"
-      ],
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
       "title": "WorkspaceSourceMovedMessage",
       "type": "object"
     }
   },
+  "$id": "urn:dmw:schema:connector-protocol:1:server-to-connector",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Any message the DMW server sends to a connector (dmw-connector/1).",
   "oneOf": [
-    {
-      "$ref": "#/$defs/AuthChallengeMessage"
-    },
-    {
-      "$ref": "#/$defs/ConnectionWelcomeMessage"
-    },
-    {
-      "$ref": "#/$defs/ConnectionRejectedMessage"
-    },
-    {
-      "$ref": "#/$defs/ConnectionClosingMessage"
-    },
-    {
-      "$ref": "#/$defs/ConnectorHelloAckMessage"
-    },
-    {
-      "$ref": "#/$defs/CapabilitiesChangedAckMessage"
-    },
-    {
-      "$ref": "#/$defs/CapabilitiesRefreshMessage"
-    },
-    {
-      "$ref": "#/$defs/TurnStartMessage"
-    },
-    {
-      "$ref": "#/$defs/TurnCancelMessage"
-    },
-    {
-      "$ref": "#/$defs/TurnFinishedAckMessage"
-    },
-    {
-      "$ref": "#/$defs/AgentSessionCloseMessage"
-    },
-    {
-      "$ref": "#/$defs/WorkspaceChangedMessage"
-    },
-    {
-      "$ref": "#/$defs/WorkspaceSourceMovedMessage"
-    },
-    {
-      "$ref": "#/$defs/HeartbeatAckMessage"
-    },
-    {
-      "$ref": "#/$defs/ConnectorRevokedMessage"
-    },
-    {
-      "$ref": "#/$defs/ErrorMessage"
-    }
-  ]
+    {"$ref": "#/$defs/AuthChallengeMessage"},
+    {"$ref": "#/$defs/ConnectionWelcomeMessage"},
+    {"$ref": "#/$defs/ConnectionRejectedMessage"},
+    {"$ref": "#/$defs/ConnectionClosingMessage"},
+    {"$ref": "#/$defs/ConnectorHelloAckMessage"},
+    {"$ref": "#/$defs/CapabilitiesChangedAckMessage"},
+    {"$ref": "#/$defs/CapabilitiesRefreshMessage"},
+    {"$ref": "#/$defs/TurnStartMessage"},
+    {"$ref": "#/$defs/TurnCancelMessage"},
+    {"$ref": "#/$defs/TurnFinishedAckMessage"},
+    {"$ref": "#/$defs/AgentSessionCloseMessage"},
+    {"$ref": "#/$defs/WorkspaceChangedMessage"},
+    {"$ref": "#/$defs/WorkspaceSourceMovedMessage"},
+    {"$ref": "#/$defs/HeartbeatAckMessage"},
+    {"$ref": "#/$defs/ConnectorRevokedMessage"},
+    {"$ref": "#/$defs/ErrorMessage"}
+  ],
+  "title": "ServerToConnectorMessage"
 }

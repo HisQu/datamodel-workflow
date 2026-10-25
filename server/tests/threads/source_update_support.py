@@ -13,6 +13,7 @@ from dmw.content.hosting.model import MirrorIn
 from dmw.content.process.tools import parse_tool
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ConnectorId, ThreadId, TurnId
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
@@ -42,7 +43,7 @@ async def source(world: World, tmp_path: Path) -> tuple[Path, CollectionVersionR
     upstream = new_local_repository(tmp_path / "upstream")
     (upstream / "rg_json").mkdir()
     (upstream / "README.md").write_text("Fictional unselected file.\n", encoding="utf-8")
-    (upstream / "rg_json/rg1.json").write_text(json.dumps(ENTRIES_A), encoding="utf-8")
+    (upstream / "rg_json/rg1.json").write_text(compact_json_text(ENTRIES_A), encoding="utf-8")
     assert git("add", "-A", cwd=upstream).returncode == 0
     assert git("commit", "-q", "-m", "Fictional A", cwd=upstream).returncode == 0
     hosted = await world.content.hosting.create(
@@ -61,7 +62,7 @@ async def source(world: World, tmp_path: Path) -> tuple[Path, CollectionVersionR
 
 
 async def advance(world: World, upstream: Path, version: CollectionVersionRef) -> GitObjectId:
-    commit = commit_file(upstream, "rg_json/rg1.json", json.dumps(ENTRIES_B).encode())
+    commit = commit_file(upstream, "rg_json/rg1.json", compact_json_text(ENTRIES_B).encode())
     fetched = await world.content.hosting.fetch_mirror(version.collection_id)
     ((_branch, old, new),) = fetched.moved
     assert old == version.commit
@@ -187,7 +188,8 @@ async def convert(
     entries = json.loads(await reads.blob(frozen, files["rg_json/rg1.json"]))
     assert isinstance(entries, dict)
     documents = b"".join(
-        json.dumps({"key": key, "text": text}).encode() + b"\n" for key, text in entries.items()
+        compact_json_text({"key": key, "text": text}).encode() + b"\n"
+        for key, text in entries.items()
     )
 
     async def chunks() -> AsyncIterator[bytes]:

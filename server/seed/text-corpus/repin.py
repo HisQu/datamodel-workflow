@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.definition_files import serialise_definition
 from dmw.kernel.errors import DmwError
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -67,7 +68,7 @@ def rules_artifact() -> bytes:
     """The artifact file *Segmentation rules*, holding the converter's default rules."""
     content = json.loads(RULES_FILE.read_text(encoding="utf-8"))
     stored = REPIN.parse_definition(
-        json.dumps(
+        compact_json_text(
             {
                 "content": content,
                 "derived_from": [],

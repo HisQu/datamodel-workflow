@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.hosting.model import RefOrigin, RefUpdated
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId, generate_uuid7
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
@@ -157,7 +158,7 @@ class RefEventLog:
                     cursor=self._count,
                 )
                 events.append(event)
-                lines.append(json.dumps(_encode(event), separators=(",", ":")))
+                lines.append(compact_json_text(_encode(event)))
             with self._path.open("a", encoding="utf-8", newline="\n") as log:
                 log.write("\n".join(lines) + "\n")
                 log.flush()

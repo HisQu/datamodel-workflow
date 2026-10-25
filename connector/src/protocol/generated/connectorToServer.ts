@@ -16,55 +16,58 @@ export type ConnectorToServerMessage =
   | AgentSessionClosedMessage
   | HeartbeatMessage
   | ErrorMessage;
-export type Protocol = "dmw-connector/1";
-/**
- * Unique per sender; logged; the `request_id` of problems about this message.
- */
-export type MessageId = string;
-/**
- * The sender's clock; informational.
- */
-export type SentAt = string;
 /**
  * The message this one answers.
  */
 export type InReplyTo = string | null;
-export type Type = "auth.response";
-export type ConnectorId = string;
 /**
- * Ed25519 over `dmw-connector-auth/1\n<server origin>\n<connector id>\n<nonce>`.
+ * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type Signature = string;
+export type MessageId = string;
+export type ConnectorId = string;
 export type ConnectorVersion = string;
+export type Features = string[];
 /**
  * @minItems 1
  */
 export type ProtocolVersions = [number, ...number[]];
-export type Features = string[];
-export type Protocol1 = "dmw-connector/1";
 /**
- * Unique per sender; logged; the `request_id` of problems about this message.
+ * Ed25519 over `dmw-connector-auth/1\n<server origin>\n<connector id>\n<nonce>`.
  */
-export type MessageId1 = string;
+export type Signature = string;
+export type Protocol = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt1 = string;
+export type SentAt = string;
+export type Type = "auth.response";
 /**
  * The message this one answers.
  */
 export type InReplyTo1 = string | null;
-export type Type1 = "connector.hello";
-export type ConnectorVersion1 = string;
-export type Os = string;
-export type Arch = string;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId1 = string;
+export type LiveAgentSessions = string[];
+export type PendingResultTurnIds = string[];
+export type AcpProtocolVersion = number | null;
+export type Package = string;
+export type Version = string | null;
 export type AgentId = string;
-export type AgentStatus = "ready" | "not_installed" | "not_logged_in" | "failed";
-export type Type2 = string;
-export type Title = string;
-export type Status = number;
-export type Detail = string;
-export type Instance = string;
+export type Name = string;
+export type Title = string | null;
+export type Version1 = string | null;
+export type Http = boolean;
+export type Sse = boolean;
+export type Stdio = boolean;
+export type DisplayName = string;
+export type ModelId = string;
+export type Models = OfferedModel[];
+/**
+ * When the model list was seen, in the most recent session; `null` before any.
+ */
+export type ModelsObservedAt = string | null;
 export type Code =
   | "internal_error"
   | "configuration_invalid"
@@ -164,205 +167,192 @@ export type Code =
   | "export_target_changed"
   | "export_interrupted"
   | "stored_data_invalid";
-export type RequestId = string;
+export type Detail = string;
 export type JsonValue = unknown;
-export type Name = string;
-export type Title1 = string | null;
-export type Version = string | null;
-export type Package = string;
-export type Version1 = string | null;
-export type AcpProtocolVersion = number | null;
-export type Image = boolean;
-export type Audio = boolean;
-export type EmbeddedContext = boolean;
-export type Http = boolean;
-export type Sse = boolean;
-export type Stdio = boolean;
-export type ModelId = string;
-export type DisplayName = string;
-export type Models = OfferedModel[];
-/**
- * When the model list was seen, in the most recent session; `null` before any.
- */
-export type ModelsObservedAt = string | null;
+export type Instance = string;
+export type RequestId = string;
+export type Status = number;
+export type Title1 = string;
+export type Type1 = string;
 /**
  * Whether the agent runs with a profile of its own (CN-3) or the user's normal one.
  */
 export type AgentProfileKind = "dedicated" | "user";
+export type Audio = boolean;
+export type EmbeddedContext = boolean;
+export type Image = boolean;
 /**
  * How the connector runs the agent (ADR-0019's agent-runtime port).
  */
 export type AgentRuntime = "acp";
+export type AgentStatus = "ready" | "not_installed" | "not_logged_in" | "failed";
 export type Agents = AgentReport[];
-export type RouteId = string;
-export type ApiRouteStatus = "ready" | "failed";
-export type BaseUrlHost = string;
-export type KeyPresent = boolean;
-export type Models1 = OfferedModel[];
-export type ModelListSource = "configured" | "provider_list";
-export type ModelsObservedAt1 = string | null;
 /**
  * The provider of an API-key route; GTA calls its newest native API (ADR-0020).
  */
 export type ApiKind = "openai" | "anthropic" | "gemini" | "openai_compatible";
-/**
- * What GTA last saw of a route's key and account (`routes.status`, ADR-0020).
- */
-export type ProviderRouteState =
-  "ok" | "invalid_key" | "insufficient_credits" | "rate_limited" | "unavailable";
+export type BaseUrlHost = string;
+export type KeyPresent = boolean;
+export type Models1 = OfferedModel[];
+export type ModelsObservedAt1 = string | null;
+export type ModelListSource = "configured" | "provider_list";
 export type ObservedAt = string;
 /**
  * The provider's wait, for `rate_limited` and some `insufficient_credits`.
  */
 export type RetryAfterSeconds = number | null;
+/**
+ * What GTA last saw of a route's key and account (`routes.status`, ADR-0020).
+ */
+export type ProviderRouteState =
+  "ok" | "invalid_key" | "insufficient_credits" | "rate_limited" | "unavailable";
+export type RouteId = string;
+export type ApiRouteStatus = "ready" | "failed";
 export type ApiRoutes = ApiRouteReport[];
-export type Name1 = string;
-export type HasWorkspace = boolean;
-export type AccessSetting = "allow" | "deny";
-export type SkillServers = string[];
-/**
- * `none` from connectors that predate it.
- */
-export type ItemToolsWorkspace = "none" | "read" | "read_write";
-export type PermissionProfiles = ProfileReport[];
-export type SkillServers1 = string[];
-export type MaximumConcurrentTurns = number;
-export type RouteKind = "agent" | "api_key";
-export type RouteId1 = string;
-/**
- * `null`: the route as a whole, so every model of it and the agent's default model.
- */
-export type ModelId1 = string | null;
-export type Key = string;
-export type FactValue = boolean | number | string;
-/**
- * Where a fact the connector reports comes from (capabilities.md CAP-1). The server
- * adds the project's and the installation's overrides.
- */
-export type FactSource = "reported" | "probed" | "observed" | "override_host";
-export type ObservedAt1 = string;
+export type Url = string;
+export type ConnectorVersion1 = string;
 /**
  * Which response field, probe or turn said so, such as
  * `anthropic_models: capabilities.image_input.supported`. Never a key or a path.
  */
 export type Evidence = string;
+export type Key = string;
+export type ObservedAt1 = string;
+/**
+ * Where a fact the connector reports comes from (capabilities.md CAP-1). The server
+ * adds the project's and the installation's overrides.
+ */
+export type FactSource = "reported" | "probed" | "observed" | "override_host";
+/**
+ * `null`: the route as a whole, so every model of it and the agent's default model.
+ */
+export type ModelId1 = string | null;
+export type RouteId1 = string;
+export type RouteKind = "agent" | "api_key";
+export type FactValue = boolean | number | string;
 /**
  * Empty from connectors that predate capability facts.
  *
  * @maxItems 20000
  */
 export type Facts = CapabilityFact[];
-export type Version2 = string | null;
-/**
- * The Git commit GTA was installed from; `null` when its metadata names none.
- */
-export type Revision = string | null;
 export type ContractVersion = string;
 /**
  * `sha256:` of the lock file: every package, its version and its hashes.
  */
 export type EnvironmentDigest = string;
-export type Url = string;
-export type TurnId = string;
+/**
+ * The Git commit GTA was installed from; `null` when its metadata names none.
+ */
+export type Revision = string | null;
+export type Version2 = string | null;
+export type MaximumConcurrentTurns = number;
+export type AccessSetting = "allow" | "deny";
+export type HasWorkspace = boolean;
+/**
+ * `none` from connectors that predate it.
+ */
+export type ItemToolsWorkspace = "none" | "read" | "read_write";
+export type Name1 = string;
+export type SkillServers = string[];
+export type PermissionProfiles = ProfileReport[];
+export type Arch = string;
+export type Os = string;
+export type SkillServers1 = string[];
 /**
  * A turn the connector holds and has not delivered (connector.md, States).
  */
 export type RunningTurnState = "accepted" | "running" | "cancelling" | "finishing";
+export type TurnId = string;
 export type RunningTurns = RunningTurn[];
-export type LiveAgentSessions = string[];
-export type PendingResultTurnIds = string[];
-export type Protocol2 = "dmw-connector/1";
-/**
- * Unique per sender; logged; the `request_id` of problems about this message.
- */
-export type MessageId2 = string;
+export type Protocol1 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt2 = string;
+export type SentAt1 = string;
+export type Type2 = "connector.hello";
 /**
  * The message this one answers.
  */
 export type InReplyTo2 = string | null;
-export type Type3 = "capabilities.changed";
-export type Protocol3 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type MessageId3 = string;
+export type MessageId2 = string;
+export type Protocol2 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt3 = string;
+export type SentAt2 = string;
+export type Type3 = "capabilities.changed";
 /**
  * The message this one answers.
  */
 export type InReplyTo3 = string | null;
-export type Type4 = "turn.accepted";
-export type TurnId1 = string;
-export type Attempt = number;
-export type Protocol4 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type MessageId4 = string;
+export type MessageId3 = string;
+export type Attempt = number;
+export type TurnId1 = string;
+export type Protocol3 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt4 = string;
+export type SentAt3 = string;
+export type Type4 = "turn.accepted";
 /**
  * The message this one answers.
  */
 export type InReplyTo4 = string | null;
-export type Type5 = "turn.rejected";
-export type TurnId2 = string;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId4 = string;
 export type Attempt1 = number;
 export type Retriable = boolean;
-export type Protocol5 = "dmw-connector/1";
+export type TurnId2 = string;
+export type Protocol4 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt4 = string;
+export type Type5 = "turn.rejected";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo5 = string | null;
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId5 = string;
 /**
- * The sender's clock; informational.
- */
-export type SentAt5 = string;
-/**
- * The message this one answers.
- */
-export type InReplyTo5 = string | null;
-export type Type6 = "turn.status";
-export type TurnId3 = string;
-/**
  * The connector's answer to a repeated `turn.start`.
  */
 export type ReportedTurnState =
   "accepted" | "running" | "cancelling" | "finishing" | "delivered" | "unknown";
-export type Protocol6 = "dmw-connector/1";
-/**
- * Unique per sender; logged; the `request_id` of problems about this message.
- */
-export type MessageId6 = string;
+export type TurnId3 = string;
+export type Protocol5 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt6 = string;
+export type SentAt5 = string;
+export type Type6 = "turn.status";
 /**
  * The message this one answers.
  */
 export type InReplyTo6 = string | null;
-export type Type7 = "turn.progress";
-export type TurnId4 = string;
 /**
- * Increases per turn; the hub drops anything not newer than what it has.
+ * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type ProgressSequence = number;
+export type MessageId6 = string;
 export type Kind = "message_delta";
 export type MessageIndex = number;
 export type Text = string;
 export type Kind1 = "tool_call";
-export type ToolCallId = string;
+export type ToolCallStatus = "pending" | "in_progress" | "completed" | "failed";
 export type Title2 = string;
+export type ToolCallId = string;
 /**
  * ACP's tool kinds.
  */
@@ -377,56 +367,115 @@ export type ToolKind =
   | "fetch"
   | "switch_mode"
   | "other";
-export type ToolCallStatus = "pending" | "in_progress" | "completed" | "failed";
-export type Kind2 = "plan";
 export type Content = string;
 export type PlanEntryPriority = "high" | "medium" | "low";
 export type PlanEntryStatus = "pending" | "in_progress" | "completed";
 export type Entries = PlanEntry[];
+export type Kind2 = "plan";
 export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent)[];
-export type Protocol7 = "dmw-connector/1";
 /**
- * Unique per sender; logged; the `request_id` of problems about this message.
+ * Increases per turn; the hub drops anything not newer than what it has.
  */
-export type MessageId7 = string;
+export type ProgressSequence = number;
+export type TurnId4 = string;
+export type Protocol6 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt7 = string;
+export type SentAt6 = string;
+export type Type7 = "turn.progress";
 /**
  * The message this one answers.
  */
 export type InReplyTo7 = string | null;
-export type Type8 = "turn.finished";
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId7 = string;
 export type Payload = TurnFinished | ToolTurnFinished;
-export type TurnId5 = string;
-export type Attempt2 = number;
-export type TurnOutcome = "completed" | "failed" | "cancelled";
-export type StopReason = "end_turn" | "max_tokens" | "max_turn_requests" | "refusal" | "cancelled";
+export type ModelId2 = string | null;
+export type Name2 = string;
+export type Version3 = string | null;
+export type AgentCompactedContext = boolean;
 /**
  * Every agent message of the turn, in order; the last is the answer.
  */
 export type AgentMessages = string[];
-export type ToolCallId1 = string;
-export type Title3 = string;
+/**
+ * The DMW instructions file in the session folder; `null` in a named workspace, where
+ * the connector writes nothing (AP-2).
+ */
+export type InstructionsSha256 = string | null;
+export type Name3 = string;
+export type Sha256 = string;
+export type Version4 = string;
+export type Skills = DmwSkillRecord[];
+/**
+ * How DMW's skills reached the agent (processes.md P-10).
+ */
+export type SkillDelivery = "mcp" | "folder";
+export type Bytes = number;
+export type Scope = "user";
+export type Sha2561 = string;
+export type InstructionFiles = PersonalInstructionFile[];
+/**
+ * `false` when it was not ticked (or the user switched it off) and so did not load.
+ */
+export type Loaded = boolean;
+export type Name4 = string;
+export type McpServers = PersonalServer[];
+export type MemoryUse = "on" | "off";
+/**
+ * Always off in DMW turns (AP-4).
+ */
+export type MemoryWrite = "off";
+export type Loaded1 = boolean;
+export type Name5 = string;
+export type Version5 = string | null;
+export type Plugins = PersonalPlugin[];
+export type Name6 = string;
+/**
+ * Of the skill's `SKILL.md`.
+ */
+export type Sha2562 = string;
+export type Skills1 = PersonalSkill[];
+/**
+ * Whose configuration an agent turn starts with (agent-profiles.md AP-1).
+ */
+export type AgentSetupKind = "extend" | "dmw_only";
+/**
+ * Over both layers: "same setup?" between two runs is digest equality.
+ */
+export type SetupDigest = string;
+export type Attempt2 = number;
+export type FinishedAt = string;
 export type Locations = string[];
+export type Title3 = string;
+export type ToolCallId1 = string;
 export type LocalToolCalls = LocalToolCall[];
+export type TurnOutcome = "completed" | "failed" | "cancelled";
+/**
+ * Whether a provider may have been reached, and so may have charged (T-11).
+ */
+export type ProviderContact = "none" | "possible" | "confirmed";
+export type SessionUse = "continued" | "fresh" | "isolated";
+export type StartedAt = string;
+export type StopReason = "end_turn" | "max_tokens" | "max_turn_requests" | "refusal" | "cancelled";
+export type TurnId5 = string;
 export type AgentName = string | null;
 export type AgentVersion = string | null;
-export type Provider = string | null;
-export type ModelId2 = string | null;
-export type InputTokens = number | null;
-export type OutputTokens = number | null;
-export type CachedInputTokens = number | null;
-export type ReasoningTokens = number | null;
-export type Amount = number;
-export type Currency = string;
-export type UsageSource = "provider_reported" | "agent_reported";
 /**
  * Input tokens written to the provider's prompt cache; optional, added after the first
  * connectors.
  */
 export type CacheWriteInputTokens = number | null;
+export type CachedInputTokens = number | null;
+export type Amount = number;
+export type Currency = string;
+export type InputTokens = number | null;
+export type ModelId3 = string | null;
+export type OutputTokens = number | null;
+export type GrantId = string;
 /**
  * Whose key-use grant paid for a turn on a server key (ADR-0023).
  */
@@ -435,102 +484,36 @@ export type PayerKind = "own" | "host" | "pool";
  * The user whose grant paid; `null` for the pool.
  */
 export type UserId = string | null;
-export type GrantId = string;
+export type Provider = string | null;
+export type ReasoningTokens = number | null;
+export type UsageSource = "provider_reported" | "agent_reported";
 export type Records = UsageRecord[];
+export type CacheWriteInputTokens1 = number | null;
+export type CachedInputTokens1 = number | null;
 export type InputTokens1 = number | null;
 export type OutputTokens1 = number | null;
-export type CachedInputTokens1 = number | null;
 export type ReasoningTokens1 = number | null;
-export type CacheWriteInputTokens1 = number | null;
-export type Name2 = string;
-export type Version3 = string | null;
-export type ModelId3 = string | null;
-export type SessionUse = "continued" | "fresh" | "isolated";
-export type AgentCompactedContext = boolean;
-/**
- * Whether a provider may have been reached, and so may have charged (T-11).
- */
-export type ProviderContact = "none" | "possible" | "confirmed";
-export type StartedAt = string;
-export type FinishedAt = string;
-/**
- * Whose configuration an agent turn starts with (agent-profiles.md AP-1).
- */
-export type AgentSetupKind = "extend" | "dmw_only";
-export type Scope = "user";
-export type Sha256 = string;
-export type Bytes = number;
-export type InstructionFiles = PersonalInstructionFile[];
-export type Name3 = string;
-/**
- * Of the skill's `SKILL.md`.
- */
-export type Sha2561 = string;
-export type Skills = PersonalSkill[];
-export type Name4 = string;
-/**
- * `false` when it was not ticked (or the user switched it off) and so did not load.
- */
-export type Loaded = boolean;
-export type McpServers = PersonalServer[];
-export type Name5 = string;
-export type Version4 = string | null;
-export type Loaded1 = boolean;
-export type Plugins = PersonalPlugin[];
-export type MemoryUse = "on" | "off";
-/**
- * Always off in DMW turns (AP-4).
- */
-export type MemoryWrite = "off";
-/**
- * The DMW instructions file in the session folder; `null` in a named workspace, where
- * the connector writes nothing (AP-2).
- */
-export type InstructionsSha256 = string | null;
-export type Name6 = string;
-export type Version5 = string;
-export type Sha2562 = string;
-export type Skills1 = DmwSkillRecord[];
-/**
- * How DMW's skills reached the agent (processes.md P-10).
- */
-export type SkillDelivery = "mcp" | "folder";
-/**
- * Over both layers: "same setup?" between two runs is digest equality.
- */
-export type SetupDigest = string;
-export type TurnId6 = string;
 export type Attempt3 = number;
-export type ToolRuntimeKind = "node" | "python";
+export type FinishedAt1 = string;
 /**
- * For Node, `process.version` without the `v`: `24.3.0`; for Python, the
- * interpreter's version: `3.13.5`.
+ * `none` for a tool that calls no model.
  */
-export type RuntimeVersion = string;
+export type ProviderContact1 = "none" | "possible" | "confirmed";
+export type StartedAt1 = string;
 /**
- * The version of the SDK the run folder held (`dmw-tool-sdk.mjs`, `dmw_tool_sdk.py`).
+ * Relative to the profile's workspace, with `/`.
  */
-export type SdkVersion = string;
-/**
- * A Python tool's installed environment: `sha256:` of its lock file (every package
- * with its version and hashes). `None` for Node, which installs nothing.
- */
-export type EnvironmentDigest1 = string | null;
-export type ToolModelLocation = "local" | "api";
-export type Id = string;
-/**
- * The checkpoint's full commit ID.
- */
-export type Revision1 = string;
-export type Dimension = number;
-/**
- * Echoes the request's, so the server checks the memo key it recorded.
- */
-export type RunDigest = string;
+export type Path = string;
+export type Sha2563 = string;
+export type SizeBytes = number;
 /**
  * The outputs came from the connector's memo; nothing ran.
  */
 export type Memoized = boolean;
+/**
+ * `sha256:` of the RFC 8785 (JCS) form of `value`.
+ */
+export type Digest = string;
 export type ValueKind =
   | "text"
   | "choice"
@@ -547,195 +530,182 @@ export type ValueKind =
   | "corpus_import"
   | "source_version";
 /**
- * `sha256:` of the RFC 8785 (JCS) form of `value`.
+ * Echoes the request's, so the server checks the memo key it recorded.
  */
-export type Digest = string;
+export type RunDigest = string;
 /**
- * Relative to the profile's workspace, with `/`.
+ * A Python tool's installed environment: `sha256:` of its lock file (every package
+ * with its version and hashes). `None` for Node, which installs nothing.
  */
-export type Path = string;
-export type Sha2563 = string;
-export type SizeBytes = number;
+export type EnvironmentDigest1 = string | null;
+export type Dimension = number;
+export type Id = string;
+export type ToolModelLocation = "local" | "api";
 /**
- * `none` for a tool that calls no model.
+ * The checkpoint's full commit ID.
  */
-export type ProviderContact1 = "none" | "possible" | "confirmed";
-export type StartedAt1 = string;
-export type FinishedAt1 = string;
-export type Protocol8 = "dmw-connector/1";
+export type Revision1 = string;
+export type ToolRuntimeKind = "node" | "python";
 /**
- * Unique per sender; logged; the `request_id` of problems about this message.
+ * For Node, `process.version` without the `v`: `24.3.0`; for Python, the
+ * interpreter's version: `3.13.5`.
  */
-export type MessageId8 = string;
+export type RuntimeVersion = string;
+/**
+ * The version of the SDK the run folder held (`dmw-tool-sdk.mjs`, `dmw_tool_sdk.py`).
+ */
+export type SdkVersion = string;
+export type TurnId6 = string;
+export type Protocol7 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt8 = string;
+export type SentAt7 = string;
+export type Type8 = "turn.finished";
 /**
  * The message this one answers.
  */
 export type InReplyTo8 = string | null;
-export type Type9 = "turn.cancel.ack";
-export type TurnId7 = string;
-export type CancelAcknowledgement = "cancelling" | "already_finished" | "unknown";
-export type Protocol9 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type MessageId9 = string;
+export type MessageId8 = string;
+export type CancelAcknowledgement = "cancelling" | "already_finished" | "unknown";
+export type TurnId7 = string;
+export type Protocol8 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt9 = string;
+export type SentAt8 = string;
+export type Type9 = "turn.cancel.ack";
 /**
  * The message this one answers.
  */
 export type InReplyTo9 = string | null;
-export type Type10 = "agent_session.closed";
-export type SessionKey = string;
-export type AgentSessionClosedReason = "closed_by_server" | "agent_exited" | "connector_restarted";
-export type Protocol10 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type MessageId10 = string;
+export type MessageId9 = string;
+export type AgentSessionClosedReason = "closed_by_server" | "agent_exited" | "connector_restarted";
+export type SessionKey = string;
+export type Protocol9 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt10 = string;
+export type SentAt9 = string;
+export type Type10 = "agent_session.closed";
 /**
  * The message this one answers.
  */
 export type InReplyTo10 = string | null;
-export type Type11 = "heartbeat";
-export type RunningTurnIds = string[];
-export type FreeTurnSlots = number;
-export type Protocol11 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type MessageId11 = string;
+export type MessageId10 = string;
+export type FreeTurnSlots = number;
+export type RunningTurnIds = string[];
+export type Protocol10 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt11 = string;
+export type SentAt10 = string;
+export type Type11 = "heartbeat";
 /**
  * The message this one answers.
  */
 export type InReplyTo11 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId11 = string;
+export type Protocol11 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt11 = string;
 export type Type12 = "error";
 
 export interface AuthResponseMessage {
-  protocol: Protocol;
-  message_id: MessageId;
-  sent_at: SentAt;
   in_reply_to: InReplyTo;
-  type: Type;
+  message_id: MessageId;
   payload: AuthResponse;
+  protocol: Protocol;
+  sent_at: SentAt;
+  type: Type;
 }
 export interface AuthResponse {
   connector_id: ConnectorId;
-  signature: Signature;
   connector_version: ConnectorVersion;
-  protocol_versions: ProtocolVersions;
   features: Features;
+  protocol_versions: ProtocolVersions;
+  signature: Signature;
 }
 /**
  * Reliable: re-sent until `connector.hello.ack`.
  */
 export interface ConnectorHelloMessage {
-  protocol: Protocol1;
-  message_id: MessageId1;
-  sent_at: SentAt1;
   in_reply_to: InReplyTo1;
-  type: Type1;
+  message_id: MessageId1;
   payload: ConnectorHello;
+  protocol: Protocol1;
+  sent_at: SentAt1;
+  type: Type2;
 }
 export interface ConnectorHello {
-  report: CapabilityReport;
-  running_turns: RunningTurns;
   live_agent_sessions: LiveAgentSessions;
   pending_result_turn_ids: PendingResultTurnIds;
+  report: CapabilityReport;
+  running_turns: RunningTurns;
 }
 export interface CapabilityReport {
-  connector_version: ConnectorVersion1;
-  platform: Platform;
   agents: Agents;
   api_routes: ApiRoutes;
-  permission_profiles: PermissionProfiles;
-  skill_servers: SkillServers1;
-  maximum_concurrent_turns: MaximumConcurrentTurns;
+  /**
+   * The connector's local tool approval page; `null` when it serves none or predates it.
+   */
+  approval_page?: ApprovalPageReport | null;
+  connector_version: ConnectorVersion1;
   facts?: Facts;
   /**
    * The GTA sidecar of the API-key routes; `null` before it first started.
    */
   gta?: GtaComponent | null;
-  /**
-   * The connector's local tool approval page; `null` when it serves none or predates it.
-   */
-  approval_page?: ApprovalPageReport | null;
-}
-/**
- * Operating system and architecture, as Node names them (`win32`, `x64`).
- */
-export interface Platform {
-  os: Os;
-  arch: Arch;
+  maximum_concurrent_turns: MaximumConcurrentTurns;
+  permission_profiles: PermissionProfiles;
+  platform: Platform;
+  skill_servers: SkillServers1;
 }
 /**
  * One configured agent. Facts the connector could not observe are `null`.
  */
 export interface AgentReport {
-  agent_id: AgentId;
-  status: AgentStatus;
-  problem: Problem | null;
-  agent_info: AgentInfo | null;
-  adapter: AdapterInfo | null;
   acp_protocol_version: AcpProtocolVersion;
-  prompt_capabilities: PromptCapabilities | null;
+  adapter: AdapterInfo | null;
+  agent_id: AgentId;
+  agent_info: AgentInfo | null;
   mcp_transports: McpTransports | null;
   models: Models;
   models_observed_at: ModelsObservedAt;
+  problem: Problem | null;
   profile_kind: AgentProfileKind;
+  prompt_capabilities: PromptCapabilities | null;
   runtime?: AgentRuntime;
-}
-/**
- * The kernel's problem details (RFC 9457) on this socket: `request_id` is the
- * `message_id` the problem is about, and `instance` is
- * `urn:dmw:connector-message:<message id>`.
- */
-export interface Problem {
-  type: Type2;
-  title: Title;
-  status: Status;
-  detail: Detail;
-  instance: Instance;
-  code: Code;
-  request_id: RequestId;
-  details: Details;
-}
-export interface Details {
-  [k: string]: JsonValue | undefined;
-}
-/**
- * What the agent said about itself in ACP `initialize`.
- */
-export interface AgentInfo {
-  name: Name;
-  title: Title1;
-  version: Version;
+  status: AgentStatus;
 }
 /**
  * The ACP adapter package that runs the agent.
  */
 export interface AdapterInfo {
   package: Package;
-  version: Version1;
+  version: Version;
 }
-export interface PromptCapabilities {
-  image: Image;
-  audio: Audio;
-  embedded_context: EmbeddedContext;
+/**
+ * What the agent said about itself in ACP `initialize`.
+ */
+export interface AgentInfo {
+  name: Name;
+  title: Title;
+  version: Version1;
 }
 export interface McpTransports {
   http: Http;
@@ -743,73 +713,57 @@ export interface McpTransports {
   stdio: Stdio;
 }
 export interface OfferedModel {
-  model_id: ModelId;
   display_name: DisplayName;
+  model_id: ModelId;
+}
+/**
+ * The kernel's problem details (RFC 9457) on this socket: `request_id` is the
+ * `message_id` the problem is about, and `instance` is
+ * `urn:dmw:connector-message:<message id>`.
+ */
+export interface Problem {
+  code: Code;
+  detail: Detail;
+  details: Details;
+  instance: Instance;
+  request_id: RequestId;
+  status: Status;
+  title: Title1;
+  type: Type1;
+}
+export interface Details {
+  [k: string]: JsonValue | undefined;
+}
+export interface PromptCapabilities {
+  audio: Audio;
+  embedded_context: EmbeddedContext;
+  image: Image;
 }
 /**
  * One configured API-key route. Whether the key is present, never the key.
  */
 export interface ApiRouteReport {
-  route_id: RouteId;
-  status: ApiRouteStatus;
-  problem: Problem | null;
-  base_url_host: BaseUrlHost;
-  key_present: KeyPresent;
-  models: Models1;
-  models_source: ModelListSource;
-  models_observed_at: ModelsObservedAt1;
   /**
    * `null` from connectors that predate it.
    */
   api?: ApiKind | null;
+  base_url_host: BaseUrlHost;
+  key_present: KeyPresent;
+  models: Models1;
+  models_observed_at: ModelsObservedAt1;
+  models_source: ModelListSource;
+  problem: Problem | null;
   /**
    * `null` until a call, discovery or probe has shown the route's state.
    */
   provider_status?: ProviderRouteStatus | null;
+  route_id: RouteId;
+  status: ApiRouteStatus;
 }
 export interface ProviderRouteStatus {
-  state: ProviderRouteState;
   observed_at: ObservedAt;
   retry_after_seconds: RetryAfterSeconds;
-}
-/**
- * A permission profile by name and access levels (connector.md CN-8).
- */
-export interface ProfileReport {
-  name: Name1;
-  has_workspace: HasWorkspace;
-  read: AccessSetting;
-  write: AccessSetting;
-  execute: AccessSetting;
-  fetch: AccessSetting;
-  skill_servers: SkillServers;
-  item_tools_workspace?: ItemToolsWorkspace;
-}
-export interface CapabilityFact {
-  subject: FactSubject;
-  key: Key;
-  value: FactValue;
-  source: FactSource;
-  observed_at: ObservedAt1;
-  evidence: Evidence;
-}
-/**
- * What a fact is about: one configured route and, optionally, one model of it.
- */
-export interface FactSubject {
-  route_kind: RouteKind;
-  route_id: RouteId1;
-  model_id: ModelId1;
-}
-/**
- * The pinned GTA that calls the providers of API-key routes (ADR-0020): its version,
- * Git commit and the digest of its locked environment, so a turn names what ran it.
- */
-export interface GtaComponent {
-  version: Version2;
-  revision: Revision;
-  contract_version: ContractVersion;
-  environment_digest: EnvironmentDigest;
+  state: ProviderRouteState;
 }
 /**
  * Where the PC owner approves tool versions on this PC (connector.md TA-1, TA-4): the
@@ -819,78 +773,124 @@ export interface GtaComponent {
 export interface ApprovalPageReport {
   url: Url;
 }
+export interface CapabilityFact {
+  evidence: Evidence;
+  key: Key;
+  observed_at: ObservedAt1;
+  source: FactSource;
+  subject: FactSubject;
+  value: FactValue;
+}
+/**
+ * What a fact is about: one configured route and, optionally, one model of it.
+ */
+export interface FactSubject {
+  model_id: ModelId1;
+  route_id: RouteId1;
+  route_kind: RouteKind;
+}
+/**
+ * The pinned GTA that calls the providers of API-key routes (ADR-0020): its version,
+ * Git commit and the digest of its locked environment, so a turn names what ran it.
+ */
+export interface GtaComponent {
+  contract_version: ContractVersion;
+  environment_digest: EnvironmentDigest;
+  revision: Revision;
+  version: Version2;
+}
+/**
+ * A permission profile by name and access levels (connector.md CN-8).
+ */
+export interface ProfileReport {
+  execute: AccessSetting;
+  fetch: AccessSetting;
+  has_workspace: HasWorkspace;
+  item_tools_workspace?: ItemToolsWorkspace;
+  name: Name1;
+  read: AccessSetting;
+  skill_servers: SkillServers;
+  write: AccessSetting;
+}
+/**
+ * Operating system and architecture, as Node names them (`win32`, `x64`).
+ */
+export interface Platform {
+  arch: Arch;
+  os: Os;
+}
 export interface RunningTurn {
-  turn_id: TurnId;
   state: RunningTurnState;
+  turn_id: TurnId;
 }
 export interface CapabilitiesChangedMessage {
-  protocol: Protocol2;
-  message_id: MessageId2;
-  sent_at: SentAt2;
   in_reply_to: InReplyTo2;
-  type: Type3;
+  message_id: MessageId2;
   payload: CapabilitiesChanged;
+  protocol: Protocol2;
+  sent_at: SentAt2;
+  type: Type3;
 }
 export interface CapabilitiesChanged {
   report: CapabilityReport;
 }
 export interface TurnAcceptedMessage {
-  protocol: Protocol3;
-  message_id: MessageId3;
-  sent_at: SentAt3;
   in_reply_to: InReplyTo3;
-  type: Type4;
+  message_id: MessageId3;
   payload: TurnAccepted;
+  protocol: Protocol3;
+  sent_at: SentAt3;
+  type: Type4;
 }
 export interface TurnAccepted {
-  turn_id: TurnId1;
   attempt: Attempt;
+  turn_id: TurnId1;
 }
 export interface TurnRejectedMessage {
-  protocol: Protocol4;
-  message_id: MessageId4;
-  sent_at: SentAt4;
   in_reply_to: InReplyTo4;
-  type: Type5;
+  message_id: MessageId4;
   payload: TurnRejected;
+  protocol: Protocol4;
+  sent_at: SentAt4;
+  type: Type5;
 }
 /**
  * Nothing was contacted. `retriable`: the same turn may be sent again unchanged, as
  * the next attempt.
  */
 export interface TurnRejected {
-  turn_id: TurnId2;
   attempt: Attempt1;
-  retriable: Retriable;
   problem: Problem;
+  retriable: Retriable;
+  turn_id: TurnId2;
 }
 export interface TurnStatusMessage {
-  protocol: Protocol5;
-  message_id: MessageId5;
-  sent_at: SentAt5;
   in_reply_to: InReplyTo5;
-  type: Type6;
+  message_id: MessageId5;
   payload: TurnStatus;
+  protocol: Protocol5;
+  sent_at: SentAt5;
+  type: Type6;
 }
 export interface TurnStatus {
-  turn_id: TurnId3;
   state: ReportedTurnState;
+  turn_id: TurnId3;
 }
 /**
  * Lossy: never repeated.
  */
 export interface TurnProgressMessage {
-  protocol: Protocol6;
-  message_id: MessageId6;
-  sent_at: SentAt6;
   in_reply_to: InReplyTo6;
-  type: Type7;
+  message_id: MessageId6;
   payload: TurnProgress;
+  protocol: Protocol6;
+  sent_at: SentAt6;
+  type: Type7;
 }
 export interface TurnProgress {
-  turn_id: TurnId4;
-  progress_sequence: ProgressSequence;
   events: Events;
+  progress_sequence: ProgressSequence;
+  turn_id: TurnId4;
 }
 export interface MessageDeltaEvent {
   kind: Kind;
@@ -899,14 +899,14 @@ export interface MessageDeltaEvent {
 }
 export interface ToolCallEvent {
   kind: Kind1;
-  tool_call_id: ToolCallId;
-  title: Title2;
-  tool_kind: ToolKind;
   status: ToolCallStatus;
+  title: Title2;
+  tool_call_id: ToolCallId;
+  tool_kind: ToolKind;
 }
 export interface PlanEvent {
-  kind: Kind2;
   entries: Entries;
+  kind: Kind2;
 }
 export interface PlanEntry {
   content: Content;
@@ -917,46 +917,117 @@ export interface PlanEntry {
  * Reliable: re-sent until `turn.finished.ack`; idempotent by `turn_id`.
  */
 export interface TurnFinishedMessage {
-  protocol: Protocol7;
-  message_id: MessageId7;
-  sent_at: SentAt7;
   in_reply_to: InReplyTo7;
-  type: Type8;
+  message_id: MessageId7;
   payload: Payload;
+  protocol: Protocol7;
+  sent_at: SentAt7;
+  type: Type8;
 }
 export interface TurnFinished {
-  turn_id: TurnId5;
-  attempt: Attempt2;
-  outcome: TurnOutcome;
-  stop_reason: StopReason | null;
-  agent_messages: AgentMessages;
-  local_tool_calls: LocalToolCalls;
-  usage: TurnUsage;
   agent: AgentRan;
-  session_use: SessionUse;
   agent_compacted_context: AgentCompactedContext;
-  provider_contact: ProviderContact;
-  /**
-   * Required when `outcome` is `failed`.
-   */
-  problem: Problem | null;
-  started_at: StartedAt;
-  finished_at: FinishedAt;
+  agent_messages: AgentMessages;
   /**
    * Agent turns: the setup the agent ran with (AP-3). Absent on API-key turns.
    */
   agent_setup?: AgentSetupRecord | null;
+  attempt: Attempt2;
+  finished_at: FinishedAt;
+  local_tool_calls: LocalToolCalls;
+  outcome: TurnOutcome;
+  /**
+   * Required when `outcome` is `failed`.
+   */
+  problem: Problem | null;
+  provider_contact: ProviderContact;
+  session_use: SessionUse;
+  started_at: StartedAt;
+  stop_reason: StopReason | null;
+  turn_id: TurnId5;
+  usage: TurnUsage;
+}
+/**
+ * What actually ran.
+ */
+export interface AgentRan {
+  /**
+   * API-key turns: the GTA that called the provider (ADR-0020).
+   */
+  gta?: GtaComponent | null;
+  model_id: ModelId2;
+  name: Name2;
+  version: Version3;
+}
+/**
+ * What an agent turn ran with (agent-profiles.md AP-3), written by the connector.
+ */
+export interface AgentSetupRecord {
+  dmw_layer: DmwLayerRecord;
+  /**
+   * `null` for `dmw_only`, and for an agent whose setup the connector cannot inspect.
+   */
+  personal_layer: PersonalLayerRecord | null;
+  setup: AgentSetupKind;
+  setup_digest: SetupDigest;
+}
+export interface DmwLayerRecord {
+  instructions_sha256: InstructionsSha256;
+  skills: Skills;
+  skills_offered_by: SkillDelivery;
+}
+export interface DmwSkillRecord {
+  name: Name3;
+  sha256: Sha256;
+  version: Version4;
+}
+/**
+ * The user's own setup in an `extend` turn, by names, counts and digests; never
+ * content, paths or configuration values (agent-profiles.md AP-3).
+ */
+export interface PersonalLayerRecord {
+  hooks: Hooks;
+  instruction_files: InstructionFiles;
+  mcp_servers: McpServers;
+  memory_read: MemoryUse;
+  memory_write: MemoryWrite;
+  plugins: Plugins;
+  skills: Skills1;
+}
+/**
+ * Hooks per event.
+ */
+export interface Hooks {
+  [k: string]: number | undefined;
+}
+export interface PersonalInstructionFile {
+  bytes: Bytes;
+  scope: Scope;
+  sha256: Sha2561;
+}
+export interface PersonalServer {
+  loaded: Loaded;
+  name: Name4;
+}
+export interface PersonalPlugin {
+  loaded: Loaded1;
+  name: Name5;
+  version: Version5;
+}
+export interface PersonalSkill {
+  name: Name6;
+  sha256: Sha2562;
 }
 /**
  * A tool call the agent made on the PC. `locations` are workspace-relative; anything
  * outside is `<outside workspace>`. No content.
  */
 export interface LocalToolCall {
-  tool_call_id: ToolCallId1;
-  title: Title3;
-  tool_kind: ToolKind;
-  status: ToolCallStatus;
   locations: Locations;
+  status: ToolCallStatus;
+  title: Title3;
+  tool_call_id: ToolCallId1;
+  tool_kind: ToolKind;
 }
 export interface TurnUsage {
   records: Records;
@@ -966,110 +1037,39 @@ export interface TurnUsage {
  * One provider exchange. Unknown values are `null`, never `0` (threads.md T-12).
  */
 export interface UsageRecord {
-  route_kind: RouteKind;
   agent_name: AgentName;
   agent_version: AgentVersion;
-  provider: Provider;
-  model_id: ModelId2;
-  input_tokens: InputTokens;
-  output_tokens: OutputTokens;
-  cached_input_tokens: CachedInputTokens;
-  reasoning_tokens: ReasoningTokens;
-  cost: UsageCost | null;
-  source: UsageSource;
   cache_write_input_tokens?: CacheWriteInputTokens;
+  cached_input_tokens: CachedInputTokens;
+  cost: UsageCost | null;
+  input_tokens: InputTokens;
+  model_id: ModelId3;
+  output_tokens: OutputTokens;
   /**
    * Server keys: whose grant paid. Absent on a connector, where the PC's owner pays.
    */
   payer?: UsagePayer | null;
+  provider: Provider;
+  reasoning_tokens: ReasoningTokens;
+  route_kind: RouteKind;
+  source: UsageSource;
 }
 export interface UsageCost {
   amount: Amount;
   currency: Currency;
 }
 export interface UsagePayer {
+  grant_id: GrantId;
   kind: PayerKind;
   user_id: UserId;
-  grant_id: GrantId;
 }
 export interface UsageTotals {
+  cache_write_input_tokens?: CacheWriteInputTokens1;
+  cached_input_tokens: CachedInputTokens1;
+  cost: UsageCost | null;
   input_tokens: InputTokens1;
   output_tokens: OutputTokens1;
-  cached_input_tokens: CachedInputTokens1;
   reasoning_tokens: ReasoningTokens1;
-  cost: UsageCost | null;
-  cache_write_input_tokens?: CacheWriteInputTokens1;
-}
-/**
- * What actually ran.
- */
-export interface AgentRan {
-  name: Name2;
-  version: Version3;
-  model_id: ModelId3;
-  /**
-   * API-key turns: the GTA that called the provider (ADR-0020).
-   */
-  gta?: GtaComponent | null;
-}
-/**
- * What an agent turn ran with (agent-profiles.md AP-3), written by the connector.
- */
-export interface AgentSetupRecord {
-  setup: AgentSetupKind;
-  /**
-   * `null` for `dmw_only`, and for an agent whose setup the connector cannot inspect.
-   */
-  personal_layer: PersonalLayerRecord | null;
-  dmw_layer: DmwLayerRecord;
-  setup_digest: SetupDigest;
-}
-/**
- * The user's own setup in an `extend` turn, by names, counts and digests; never
- * content, paths or configuration values (agent-profiles.md AP-3).
- */
-export interface PersonalLayerRecord {
-  instruction_files: InstructionFiles;
-  skills: Skills;
-  mcp_servers: McpServers;
-  plugins: Plugins;
-  hooks: Hooks;
-  memory_read: MemoryUse;
-  memory_write: MemoryWrite;
-}
-export interface PersonalInstructionFile {
-  scope: Scope;
-  sha256: Sha256;
-  bytes: Bytes;
-}
-export interface PersonalSkill {
-  name: Name3;
-  sha256: Sha2561;
-}
-export interface PersonalServer {
-  name: Name4;
-  loaded: Loaded;
-}
-export interface PersonalPlugin {
-  name: Name5;
-  version: Version4;
-  loaded: Loaded1;
-}
-/**
- * Hooks per event.
- */
-export interface Hooks {
-  [k: string]: number | undefined;
-}
-export interface DmwLayerRecord {
-  instructions_sha256: InstructionsSha256;
-  skills: Skills1;
-  skills_offered_by: SkillDelivery;
-}
-export interface DmwSkillRecord {
-  name: Name6;
-  version: Version5;
-  sha256: Sha2562;
 }
 /**
  * The `turn.finished` payload of a tool turn. A failure names its problem:
@@ -1077,68 +1077,22 @@ export interface DmwSkillRecord {
  * `tool_output_too_large`.
  */
 export interface ToolTurnFinished {
-  turn_id: TurnId6;
   attempt: Attempt3;
-  outcome: TurnOutcome;
-  tool_run: ToolRunReport;
-  provider_contact: ProviderContact1;
-  problem: Problem | null;
-  started_at: StartedAt1;
   finished_at: FinishedAt1;
+  outcome: TurnOutcome;
+  problem: Problem | null;
+  provider_contact: ProviderContact1;
+  started_at: StartedAt1;
+  tool_run: ToolRunReport;
+  turn_id: TurnId6;
 }
 export interface ToolRunReport {
-  runtime: ToolRuntimeIdentity;
-  run_digest: RunDigest;
+  input_files?: InputFiles;
   memoized: Memoized;
   outputs: Outputs;
+  run_digest: RunDigest;
+  runtime: ToolRuntimeIdentity;
   usage: TurnUsage1;
-  input_files?: InputFiles;
-}
-export interface ToolRuntimeIdentity {
-  runtime: ToolRuntimeKind;
-  runtime_version: RuntimeVersion;
-  sdk_version: SdkVersion;
-  environment_digest?: EnvironmentDigest1;
-  /**
-   * An embedding tool's model: the checkpoint the connector found in its model folder at
-   * admission and handed to the tool. The server checks it against the request's.
-   */
-  model?: ToolModelIdentity | null;
-}
-/**
- * The model an embedding tool uses, as its reviewed header names it (vector-search.md
- * V-4). The connector hands it to the tool in `request.json`; the tool loads exactly
- * this checkpoint from `model_folder()`.
- */
-export interface ToolModelIdentity {
-  location: ToolModelLocation;
-  id: Id;
-  revision: Revision1;
-  dimension: Dimension;
-}
-/**
- * Every declared output when `completed`; empty otherwise.
- */
-export interface Outputs {
-  [k: string]: ToolValue | undefined;
-}
-/**
- * One input or output value of a kind (processes.md P-2).
- *
- * This interface was referenced by `Outputs`'s JSON-Schema definition
- * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
- */
-export interface ToolValue {
-  kind: ValueKind;
-  value: JsonValue;
-  digest: Digest;
-}
-/**
- * Model calls through the loopback endpoint; no records for `model_use = "none"`.
- */
-export interface TurnUsage1 {
-  records: Records;
-  total: UsageTotals;
 }
 /**
  * Per `workspace_file` input, the file the connector read for it.
@@ -1157,56 +1111,102 @@ export interface ToolInputFileReport {
   sha256: Sha2563;
   size_bytes: SizeBytes;
 }
+/**
+ * Every declared output when `completed`; empty otherwise.
+ */
+export interface Outputs {
+  [k: string]: ToolValue | undefined;
+}
+/**
+ * One input or output value of a kind (processes.md P-2).
+ *
+ * This interface was referenced by `Outputs`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ */
+export interface ToolValue {
+  digest: Digest;
+  kind: ValueKind;
+  value: JsonValue;
+}
+export interface ToolRuntimeIdentity {
+  environment_digest?: EnvironmentDigest1;
+  /**
+   * An embedding tool's model: the checkpoint the connector found in its model folder at
+   * admission and handed to the tool. The server checks it against the request's.
+   */
+  model?: ToolModelIdentity | null;
+  runtime: ToolRuntimeKind;
+  runtime_version: RuntimeVersion;
+  sdk_version: SdkVersion;
+}
+/**
+ * The model an embedding tool uses, as its reviewed header names it (vector-search.md
+ * V-4). The connector hands it to the tool in `request.json`; the tool loads exactly
+ * this checkpoint from `model_folder()`.
+ */
+export interface ToolModelIdentity {
+  dimension: Dimension;
+  id: Id;
+  location: ToolModelLocation;
+  revision: Revision1;
+}
+/**
+ * Model calls through the loopback endpoint; no records for `model_use = "none"`.
+ */
+export interface TurnUsage1 {
+  records: Records;
+  total: UsageTotals;
+}
 export interface TurnCancelAckMessage {
-  protocol: Protocol8;
-  message_id: MessageId8;
-  sent_at: SentAt8;
   in_reply_to: InReplyTo8;
-  type: Type9;
+  message_id: MessageId8;
   payload: TurnCancelAck;
+  protocol: Protocol8;
+  sent_at: SentAt8;
+  type: Type9;
 }
 export interface TurnCancelAck {
-  turn_id: TurnId7;
   state: CancelAcknowledgement;
+  turn_id: TurnId7;
 }
 export interface AgentSessionClosedMessage {
-  protocol: Protocol9;
-  message_id: MessageId9;
-  sent_at: SentAt9;
   in_reply_to: InReplyTo9;
-  type: Type10;
+  message_id: MessageId9;
   payload: AgentSessionClosed;
+  protocol: Protocol9;
+  sent_at: SentAt9;
+  type: Type10;
 }
 export interface AgentSessionClosed {
-  session_key: SessionKey;
   reason: AgentSessionClosedReason;
+  session_key: SessionKey;
 }
 /**
  * Lossy: never repeated.
  */
 export interface HeartbeatMessage {
-  protocol: Protocol10;
-  message_id: MessageId10;
-  sent_at: SentAt10;
   in_reply_to: InReplyTo10;
-  type: Type11;
+  message_id: MessageId10;
   payload: Heartbeat;
+  protocol: Protocol10;
+  sent_at: SentAt10;
+  type: Type11;
 }
 export interface Heartbeat {
-  running_turn_ids: RunningTurnIds;
   free_turn_slots: FreeTurnSlots;
+  running_turn_ids: RunningTurnIds;
 }
 /**
  * A non-fatal problem with the message `in_reply_to`; the connection stays open.
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  protocol: Protocol11;
-  message_id: MessageId11;
-  sent_at: SentAt11;
   in_reply_to: InReplyTo11;
-  type: Type12;
+  message_id: MessageId11;
   payload: ProblemPayload;
+  protocol: Protocol11;
+  sent_at: SentAt11;
+  type: Type12;
 }
 export interface ProblemPayload {
   problem: Problem;

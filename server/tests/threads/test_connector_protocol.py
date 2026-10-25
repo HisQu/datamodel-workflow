@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.kernel.errors import ErrorCode
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.threads.connector_hub.protocol.codec import (
     CONNECTOR_TO_SERVER_ADAPTER,
@@ -188,7 +189,7 @@ def test_unknown_message_type_is_rejected_without_closing() -> None:
     example = _example(EXAMPLES_DIRECTORY / "heartbeat.json")
     example["type"] = "fictional.unknown"
 
-    decoded = decode_connector_frame(json.dumps(example))
+    decoded = decode_connector_frame(compact_json_text(example))
 
     assert isinstance(decoded, RejectedMessage)
     assert decoded.error.code is ErrorCode.MESSAGE_TYPE_UNSUPPORTED
@@ -211,11 +212,11 @@ def test_payload_that_breaks_its_schema_is_invalid_and_its_values_are_not_echoed
     payload["outcome"] = "failed"  # a failed turn must name its problem
     payload["agent_messages"] = ["fictional secret answer"]
 
-    decoded = decode_connector_frame(json.dumps(example))
+    decoded = decode_connector_frame(compact_json_text(example))
 
     assert isinstance(decoded, RejectedMessage)
     assert decoded.error.code is ErrorCode.PROTOCOL_MESSAGE_INVALID
-    assert "fictional secret answer" not in json.dumps(dict(decoded.error.details))
+    assert "fictional secret answer" not in compact_json_text(dict(decoded.error.details))
 
 
 @pytest.mark.parametrize("frame", ["not json", "[]", '{"type": "heartbeat"}'])

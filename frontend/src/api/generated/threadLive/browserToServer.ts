@@ -5,41 +5,41 @@
  */
 export type BrowserToServerMessage =
   Subscribe | Unsubscribe | SubscribeProject | UnsubscribeProject;
-export type Type = "subscribe";
-export type ThreadId = string;
 /**
  * The last entry number the browser has; 0 for none.
  */
 export type AfterEntry = number;
-export type Type1 = "unsubscribe";
+export type ThreadId = string;
+export type Type = "subscribe";
 export type ThreadId1 = string;
-export type Type2 = "subscribe_project";
-export type ProjectId = string;
+export type Type1 = "unsubscribe";
 /**
  * How many of the most recently active Threads the first list holds.
  */
 export type Limit = number;
-export type Type3 = "unsubscribe_project";
+export type ProjectId = string;
+export type Type2 = "subscribe_project";
 export type ProjectId1 = string;
+export type Type3 = "unsubscribe_project";
 
 export interface Subscribe {
-  type: Type;
-  thread_id: ThreadId;
   after_entry: AfterEntry;
+  thread_id: ThreadId;
+  type: Type;
 }
 export interface Unsubscribe {
-  type: Type1;
   thread_id: ThreadId1;
+  type: Type1;
 }
 /**
  * Follow a project's Thread list: the list first, then each changed line.
  */
 export interface SubscribeProject {
-  type: Type2;
-  project_id: ProjectId;
   limit: Limit;
+  project_id: ProjectId;
+  type: Type2;
 }
 export interface UnsubscribeProject {
-  type: Type3;
   project_id: ProjectId1;
+  type: Type3;
 }

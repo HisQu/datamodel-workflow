@@ -19,6 +19,7 @@ from dmw.accounts.email.outbox import EmailOutbox
 from dmw.accounts.email.templates import render_email
 from dmw.kernel.config import EmailSenderKind, EmailSettings
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -137,7 +138,7 @@ async def test_resend_adapter_posts_one_email_with_the_key_in_the_header_only(
     assert body["from"] == "DMW <dmw@example.invalid>"
     assert body["to"] == ["kim.mail@example.org"]
     assert body["subject"] == "Confirm your email address · DMW Test"
-    assert FICTIONAL_KEY not in json.dumps(body)
+    assert FICTIONAL_KEY not in compact_json_text(body)
 
 
 @pytest.mark.asyncio
@@ -150,7 +151,7 @@ async def test_resend_refusal_is_dependency_unavailable_without_the_key(
     assert raised.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
     assert raised.value.details["status"] == HTTPStatus.UNPROCESSABLE_ENTITY
     assert FICTIONAL_KEY not in str(raised.value)
-    assert FICTIONAL_KEY not in json.dumps(dict(raised.value.details))
+    assert FICTIONAL_KEY not in compact_json_text(dict(raised.value.details))
 
 
 @pytest.mark.asyncio
@@ -158,14 +159,14 @@ async def test_resend_refusal_is_dependency_unavailable_without_the_key(
 async def test_resend_refusal_names_what_resend_says_but_never_the_key(
     resend_stand_in: _ResendStandIn,
 ) -> None:
-    resend_stand_in.answer = json.dumps(
+    resend_stand_in.answer = compact_json_text(
         {"statusCode": 403, "message": f"The domain is not verified ({FICTIONAL_KEY})"}
     ).encode()
     with pytest.raises(DmwError) as raised:
         await _resend(resend_stand_in).send(_rendered())
     assert "HTTP 403: The domain is not verified" in raised.value.message
     assert FICTIONAL_KEY not in raised.value.message
-    assert FICTIONAL_KEY not in json.dumps(dict(raised.value.details))
+    assert FICTIONAL_KEY not in compact_json_text(dict(raised.value.details))
 
 
 class _FailingSender:

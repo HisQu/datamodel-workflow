@@ -12,7 +12,6 @@ Run alone: `python -m tests.data.knowledge.graph_store_stand_in --port 7878 [--t
 from __future__ import annotations
 
 import argparse
-import json
 import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -20,6 +19,8 @@ from typing import TYPE_CHECKING, Final, override
 from urllib.parse import parse_qs, urlsplit
 
 import pyoxigraph
+
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from types import TracebackType
@@ -88,9 +89,9 @@ class _Handler(BaseHTTPRequestHandler):
                 {name: str(solution[name]) for name in variables if solution[name] is not None}
                 for solution in answer
             ]
-            body = json.dumps({"variables": variables, "rows": rows}).encode()
+            body = compact_json_text({"variables": variables, "rows": rows}).encode()
         else:
-            body = json.dumps({"boolean": bool(answer)}).encode()
+            body = compact_json_text({"boolean": bool(answer)}).encode()
         self._answer(HTTPStatus.OK, body, "application/json")
 
     def _authorised(self) -> bool:

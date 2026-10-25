@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -13,6 +12,9 @@ import pytest
 from dmw.content import ArtifactContent, BatchPlanContent, PromptContent, StepContent
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import AgentSessionKey, ThreadId
+from dmw.kernel.json_forms import compact_json_text
+from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
+from dmw.kernel.rdf import sha256_digest
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.batches import BatchRequest, BatchSettings, HumanStepHandling, PerItemChangeSets
 from dmw.threads.batches.domain.source import PlanBatchSource
@@ -52,16 +54,11 @@ async def planned(
     raw["budget"]["context_tokens"] += budget
     raw["budget"]["earlier_context_tokens"] = budget
     plain = {key: raw[key] for key in ("format", "budget", "units", "unplannable")}
-    plain = json.loads(json.dumps(plain))
+    plain = json.loads(compact_json_text(plain))
     for unit in plain["units"]:
         for vita in unit["vitae"]:
             vita.pop("head_role")
-    raw["plan_digest"] = (
-        "sha256:"
-        + hashlib.sha256(
-            json.dumps(plain, sort_keys=True, separators=(",", ":")).encode()
-        ).hexdigest()
-    )
+    raw["plan_digest"] = sha256_digest(legacy_sorted_compact_ascii_json_bytes(plain))
     plan = BatchPlanContent.model_validate(raw)
     proposal = Proposal(world)
     prompt = await proposal.add(

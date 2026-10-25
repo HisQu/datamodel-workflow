@@ -4,7 +4,7 @@ import type { ApiSchema } from "../../../api/apiSchema";
 import type { ListedProjectItem } from "../../../api/content/authoring/processAuthoringApi";
 import { decodeSelector, type ItemSelector, type Selector } from "../../../api/content/authoring/selectorDecoders";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import { canonicalJson } from "../../reviews/diff/fieldDiff";
+import { readableJsonText } from "../../../shared/formatting/readableJson";
 import { itemsOfKind, listedItem, type AuthoringOptions } from "../draft/authoringOptions";
 import { itemSelectorOf, selectedItemId } from "./selectorChoices";
 import { CONTROL_ROW_CLASS, WIDE_CONTROL_ROW_CLASS } from "../shared/authoringStyles";
@@ -170,7 +170,7 @@ function groupedByKind(items: readonly ListedProjectItem[]): readonly (readonly 
 function RawSelector({ selector, onChange, label }: { selector: Selector; onChange: (next: Selector) => void; label: string }) {
   const { t } = useTranslation();
   const id = useId();
-  const [text, setText] = useState(() => canonicalJson(selector));
+  const [text, setText] = useState(() => readableJsonText(selector));
   const [invalid, setInvalid] = useState(false);
   return (
     <div className="space-y-1">

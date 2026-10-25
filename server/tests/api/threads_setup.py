@@ -5,7 +5,6 @@ connector speaking `dmw-connector/1` over the test client's WebSocket, and a Thr
 from __future__ import annotations
 
 import base64
-import json
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
@@ -13,6 +12,7 @@ from typing import TYPE_CHECKING, Final
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from dmw.kernel.ids import generate_uuid7
+from dmw.kernel.json_forms import compact_json_text
 from tests.content.mongo_support import SETUP_TOKEN
 from tests.threads.fictional_threads import (
     ANNOTATION_PROMPT,
@@ -83,7 +83,7 @@ def _new(view: dict[str, JsonValue], kind: str) -> str:
 
 
 def message(message_type: str, payload: dict[str, JsonValue]) -> str:
-    return json.dumps(
+    return compact_json_text(
         {
             "protocol": "dmw-connector/1",
             "message_id": str(generate_uuid7()),

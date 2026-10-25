@@ -20,72 +20,61 @@ export type ServerToConnectorMessage =
   | HeartbeatAckMessage
   | ConnectorRevokedMessage
   | ErrorMessage;
-export type Protocol = "dmw-connector/1";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo = string | null;
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId = string;
 /**
- * The sender's clock; informational.
- */
-export type SentAt = string;
-/**
- * The message this one answers.
- */
-export type InReplyTo = string | null;
-export type Type = "auth.challenge";
-/**
  * 32 fresh random bytes.
  */
 export type Nonce = string;
-export type ServerOrigin = string;
-export type ServerTime = string;
 /**
  * @minItems 1
  */
 export type ProtocolVersions = [number, ...number[]];
-export type Protocol1 = "dmw-connector/1";
-/**
- * Unique per sender; logged; the `request_id` of problems about this message.
- */
-export type MessageId1 = string;
+export type ServerOrigin = string;
+export type ServerTime = string;
+export type Protocol = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt1 = string;
+export type SentAt = string;
+export type Type = "auth.challenge";
 /**
  * The message this one answers.
  */
 export type InReplyTo1 = string | null;
-export type Type1 = "connection.welcome";
-export type ConnectionId = string;
-export type ProtocolVersion = number;
-export type UserId = string;
-export type HeartbeatIntervalSeconds = number;
-export type MissedHeartbeatsBeforeOffline = number;
-export type MaximumFrameBytes = number;
-export type McpEndpointUrl = string;
-export type Features = string[];
-export type ServerTime1 = string;
-export type Protocol2 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type MessageId2 = string;
+export type MessageId1 = string;
+export type ConnectionId = string;
+export type Features = string[];
+export type HeartbeatIntervalSeconds = number;
+export type MaximumFrameBytes = number;
+export type McpEndpointUrl = string;
+export type MissedHeartbeatsBeforeOffline = number;
+export type ProtocolVersion = number;
+export type ServerTime1 = string;
+export type UserId = string;
+export type Protocol1 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt2 = string;
+export type SentAt1 = string;
+export type Type1 = "connection.welcome";
 /**
  * The message this one answers.
  */
 export type InReplyTo2 = string | null;
-export type Type2 = "connection.rejected";
-export type Type3 = string;
-export type Title = string;
-export type Status = number;
-export type Detail = string;
-export type Instance = string;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId2 = string;
 export type Code =
   | "internal_error"
   | "configuration_invalid"
@@ -185,116 +174,107 @@ export type Code =
   | "export_target_changed"
   | "export_interrupted"
   | "stored_data_invalid";
-export type RequestId = string;
+export type Detail = string;
 /**
  * This interface was referenced by `Parameters`'s JSON-Schema definition
  * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
  */
 export type JsonValue = unknown;
-export type Protocol3 = "dmw-connector/1";
-/**
- * Unique per sender; logged; the `request_id` of problems about this message.
- */
-export type MessageId3 = string;
+export type Instance = string;
+export type RequestId = string;
+export type Status = number;
+export type Title = string;
+export type Type2 = string;
+export type Protocol2 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt3 = string;
+export type SentAt2 = string;
+export type Type3 = "connection.rejected";
 /**
  * The message this one answers.
  */
 export type InReplyTo3 = string | null;
-export type Type4 = "connection.closing";
-export type ClosingReason = "server_shutdown" | "replaced";
-export type ReconnectAfterSeconds = number | null;
-export type Protocol4 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type MessageId4 = string;
+export type MessageId3 = string;
+export type ClosingReason = "server_shutdown" | "replaced";
+export type ReconnectAfterSeconds = number | null;
+export type Protocol3 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt4 = string;
+export type SentAt3 = string;
+export type Type4 = "connection.closing";
 /**
  * The message this one answers.
  */
 export type InReplyTo4 = string | null;
-export type Type5 = "connector.hello.ack";
-export type Protocol5 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type MessageId5 = string;
+export type MessageId4 = string;
+export type Protocol4 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt5 = string;
+export type SentAt4 = string;
+export type Type5 = "connector.hello.ack";
 /**
  * The message this one answers.
  */
 export type InReplyTo5 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId5 = string;
+export type Protocol5 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt5 = string;
 export type Type6 = "capabilities.changed.ack";
-export type Protocol6 = "dmw-connector/1";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo6 = string | null;
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId6 = string;
 /**
- * The sender's clock; informational.
- */
-export type SentAt6 = string;
-/**
- * The message this one answers.
- */
-export type InReplyTo6 = string | null;
-export type Type7 = "capabilities.refresh";
-/**
  * `null`: refresh every agent.
  */
 export type AgentId = string | null;
-export type Protocol7 = "dmw-connector/1";
-/**
- * Unique per sender; logged; the `request_id` of problems about this message.
- */
-export type MessageId7 = string;
+export type Protocol6 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt7 = string;
+export type SentAt6 = string;
+export type Type7 = "capabilities.refresh";
 /**
  * The message this one answers.
  */
 export type InReplyTo7 = string | null;
-export type Type8 = "turn.start";
-export type Payload = TurnStart | ToolTurnStart;
-export type TurnId = string;
-export type Attempt = number;
-export type ThreadId = string;
-export type ProjectId = string;
 /**
- * The `turn_requested` entry this turn is.
+ * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type RequestEntryNumber = number;
+export type MessageId7 = string;
+export type Payload = TurnStart | ToolTurnStart;
+export type Key = string;
+export type AgentSessionMode = "continue" | "fresh" | "isolated";
+/**
+ * `dmw_only` when the turn must not use the user's own setup (AP-6): evaluation and
+ * batch steps, the Thread setting, or "Try with DMW only". `extend` runs with the
+ * agent's configured profile.
+ */
+export type AgentSetupKind = "extend" | "dmw_only";
+export type Attempt = number;
 /**
  * The last entry its input reflects.
  */
 export type BasedOnEntryNumber = number;
-export type TurnKind = "reply" | "step";
-export type StepKey = string | null;
-export type Route = AgentRoute | ApiKeyRoute;
-export type Kind = "agent";
-export type AgentId1 = string;
-/**
- * `null` keeps the agent's default model.
- */
-export type ModelId = string | null;
-export type Kind1 = "api_key";
-export type RouteId = string;
-export type ModelId1 = string;
-export type PermissionProfile = string;
-export type AgentSessionMode = "continue" | "fresh" | "isolated";
-export type Key = string;
 /**
  * Why a block is in the frozen input (threads.md T-4).
  */
@@ -306,56 +286,97 @@ export type Input = InputBlock[];
  * `sha256:` of the canonical JSON of `input`; the connector checks it before use.
  */
 export type InputDigest = string;
+export type TurnKind = "reply" | "step";
+export type MaximumToolRounds = number;
+export type TimeoutSeconds = number;
+export type ExpiresAt = string;
+export type Token = string;
+export type Url = string;
+export type PermissionProfile = string;
+export type ProjectId = string;
+/**
+ * The `turn_requested` entry this turn is.
+ */
+export type RequestEntryNumber = number;
+export type Route = AgentRoute | ApiKeyRoute;
+export type AgentId1 = string;
+export type Kind = "agent";
+/**
+ * `null` keeps the agent's default model.
+ */
+export type ModelId = string | null;
+export type Kind1 = "api_key";
+export type ModelId1 = string;
+export type RouteId = string;
+export type StepKey = string | null;
+export type ThreadId = string;
+export type AgentSkills = string[];
 export type Dmw = string[];
 export type SkillServers = string[];
-export type AgentSkills = string[];
-export type TimeoutSeconds = number;
-export type MaximumToolRounds = number;
-export type Url = string;
-export type Token = string;
-export type ExpiresAt = string;
-/**
- * `dmw_only` when the turn must not use the user's own setup (AP-6): evaluation and
- * batch steps, the Thread setting, or "Try with DMW only". `extend` runs with the
- * agent's configured profile.
- */
-export type AgentSetupKind = "extend" | "dmw_only";
-export type TurnId1 = string;
+export type TurnId = string;
 export type Attempt1 = number;
-export type ThreadId1 = string;
-export type ProjectId1 = string;
-export type RequestEntryNumber1 = number;
 export type BasedOnEntryNumber1 = number;
 /**
- * A tool turn is always a Workflow step.
+ * `sha256:` of the RFC 8785 (JCS) form of `tool`; the connector checks it before use.
  */
-export type StepKey1 = string;
-export type Kind2 = "tool_runtime";
-export type ToolRuntimeKind = "node" | "python";
+export type InputDigest1 = string;
+export type Name = string;
 /**
- * Its `item_tools` setting decides whether reviewed item tools run at all (P-5).
+ * The library's project: what the PC owner names in an automatic-approval rule.
  */
-export type PermissionProfile1 = string;
-export type Ref = string;
+export type ProjectId1 = string;
+/**
+ * Who opened the change set that merged the version; `None` when it reached `main`
+ * without one (seeded content).
+ */
+export type Author = string | null;
+/**
+ * Who approved the merged head; empty when nobody did.
+ */
+export type Reviewers = string[];
 /**
  * The Git blob ID of `text`'s UTF-8 bytes; the connector checks it before running.
  */
 export type BlobId = string;
-export type Name = string;
 /**
  * The name the file gets in the run folder: `<tool name>` and its runtime's suffix
  * (`.mjs`, `.py`).
  */
 export type FileName = string;
+export type Name1 = string;
+export type Ref = string;
 export type Text1 = string;
-export type ToolModelUse = "none" | "embedding";
-export type ToolModelLocation = "local" | "api";
-export type Id = string;
 /**
- * The checkpoint's full commit ID.
+ * @maxItems 200
  */
-export type Revision = string;
-export type Dimension = number;
+export type Tools = ToolLibraryTool[];
+export type Version = string;
+/**
+ * A bearer grant for one turn and connector; revoked when the turn is recorded.
+ * Never logged.
+ */
+export type Token1 = string;
+/**
+ * Upload base (`PUT <url>/<output>`) or source read base (`GET` pages, `POST` misses).
+ */
+export type Url1 = string;
+/**
+ * Its `item_tools` setting decides whether reviewed item tools run at all (P-5).
+ */
+export type PermissionProfile1 = string;
+export type ProjectId2 = string;
+export type RequestEntryNumber1 = number;
+export type Kind2 = "tool_runtime";
+export type ToolRuntimeKind = "node" | "python";
+/**
+ * A tool turn is always a Workflow step.
+ */
+export type StepKey1 = string;
+export type ThreadId1 = string;
+/**
+ * `sha256:` of the RFC 8785 (JCS) form of `value`.
+ */
+export type Digest = string;
 export type ValueKind =
   | "text"
   | "choice"
@@ -372,22 +393,6 @@ export type ValueKind =
   | "corpus_import"
   | "source_version";
 /**
- * `sha256:` of the RFC 8785 (JCS) form of `value`.
- */
-export type Digest = string;
-/**
- * The value's field that names the file: the tool writes `{"file": <path under
- * out/>}` there, and the connector replaces it with `{sha256, size_bytes}` once the
- * server has the bytes.
- */
-export type Field = string;
-export type MediaType = string;
-export type MaximumBytes = number;
-/**
- * Wall time; the process tree is killed when it passes (`tool_timed_out`).
- */
-export type TimeoutSeconds1 = number;
-/**
  * The heap limit (`--max-old-space-size`).
  */
 export type MemoryMegabytes = number;
@@ -396,93 +401,81 @@ export type MemoryMegabytes = number;
  */
 export type OutputMegabytes = number;
 /**
+ * Wall time; the process tree is killed when it passes (`tool_timed_out`).
+ */
+export type TimeoutSeconds1 = number;
+export type Dimension = number;
+export type Id = string;
+export type ToolModelLocation = "local" | "api";
+/**
+ * The checkpoint's full commit ID.
+ */
+export type Revision = string;
+export type ToolModelUse = "none" | "embedding";
+/**
+ * The value's field that names the file: the tool writes `{"file": <path under
+ * out/>}` there, and the connector replaces it with `{sha256, size_bytes}` once the
+ * server has the bytes.
+ */
+export type Field = string;
+export type MaximumBytes = number;
+export type MediaType = string;
+/**
  * The server's part of the memo key (P-6), `tool_run_digest`: equal digests and
  * equal runtime identities give equal recorded outputs. The connector adds its runtime
  * identity to its memo key.
  */
 export type RunDigest = string;
-/**
- * `sha256:` of the RFC 8785 (JCS) form of `tool`; the connector checks it before use.
- */
-export type InputDigest1 = string;
-/**
- * Upload base (`PUT <url>/<output>`) or source read base (`GET` pages, `POST` misses).
- */
-export type Url1 = string;
-/**
- * A bearer grant for one turn and connector; revoked when the turn is recorded.
- * Never logged.
- */
-export type Token1 = string;
-/**
- * Who opened the change set that merged the version; `None` when it reached `main`
- * without one (seeded content).
- */
-export type Author = string | null;
-/**
- * Who approved the merged head; empty when nobody did.
- */
-export type Reviewers = string[];
-/**
- * The library's project: what the PC owner names in an automatic-approval rule.
- */
-export type ProjectId2 = string;
-export type Name1 = string;
-export type Version = string;
-/**
- * @maxItems 200
- */
-export type Tools = ToolLibraryTool[];
-export type Protocol8 = "dmw-connector/1";
-/**
- * Unique per sender; logged; the `request_id` of problems about this message.
- */
-export type MessageId8 = string;
+export type TurnId1 = string;
+export type Protocol7 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt8 = string;
+export type SentAt7 = string;
+export type Type8 = "turn.start";
 /**
  * The message this one answers.
  */
 export type InReplyTo8 = string | null;
-export type Type9 = "turn.cancel";
-export type TurnId2 = string;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId8 = string;
 export type TurnCancelReason = "participant" | "thread_closed" | "host_changed" | "timeout";
-export type Protocol9 = "dmw-connector/1";
+export type TurnId2 = string;
+export type Protocol8 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt8 = string;
+export type Type9 = "turn.cancel";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo9 = string | null;
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId9 = string;
 /**
- * The sender's clock; informational.
- */
-export type SentAt9 = string;
-/**
- * The message this one answers.
- */
-export type InReplyTo9 = string | null;
-export type Type10 = "turn.finished.ack";
-export type TurnId3 = string;
-/**
  * The number of the `turn_finished` entry.
  */
 export type EntryNumber = number;
-export type Protocol10 = "dmw-connector/1";
-/**
- * Unique per sender; logged; the `request_id` of problems about this message.
- */
-export type MessageId10 = string;
+export type TurnId3 = string;
+export type Protocol9 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt10 = string;
+export type SentAt9 = string;
+export type Type10 = "turn.finished.ack";
 /**
  * The message this one answers.
  */
 export type InReplyTo10 = string | null;
-export type Type11 = "agent_session.close";
-export type SessionKey = string;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId10 = string;
 export type AgentSessionCloseReason =
   | "thread_saved"
   | "thread_closed"
@@ -490,155 +483,162 @@ export type AgentSessionCloseReason =
   | "settings_changed"
   | "reset"
   | "token_expiring";
-export type Protocol11 = "dmw-connector/1";
-/**
- * Unique per sender; logged; the `request_id` of problems about this message.
- */
-export type MessageId11 = string;
+export type SessionKey = string;
+export type Protocol10 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt11 = string;
+export type SentAt10 = string;
+export type Type11 = "agent_session.close";
 /**
  * The message this one answers.
  */
 export type InReplyTo11 = string | null;
-export type Type12 = "workspace.changed";
-export type ProjectId3 = string;
-export type WorkspaceId = string;
-export type Revision1 = number;
-export type ClonePath = string;
 /**
- * The user's own branch, `users/<user id>/work`.
+ * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type UserBranch = string;
+export type MessageId11 = string;
+export type ClonePath = string;
 /**
  * Where a diverged PC saves, `users/<user id>/devices/<connector id>`.
  */
 export type DeviceBranch = string;
 export type GitToken = string;
-export type TokenExpiresAt = string;
-export type SourceId = string;
+/**
+ * The source's current `main`.
+ */
+export type Head = string | null;
 /**
  * The folder name of the mount below the workspace's `sources` folder.
  */
 export type Name2 = string;
 export type Pinned = string | null;
-/**
- * The source's current `main`.
- */
-export type Head = string | null;
 export type MountPolicy = "automatic" | "on_demand";
-export type UpdateAvailable = boolean;
 /**
  * Paths to materialise. Empty: nothing, the source stays on the server.
  *
  * @maxItems 1000
  */
 export type Selection = string[];
+export type SourceId = string;
+export type UpdateAvailable = boolean;
 export type Mounts = WorkspaceMount[];
-export type Protocol12 = "dmw-connector/1";
+export type ProjectId3 = string;
+export type Revision1 = number;
+export type TokenExpiresAt = string;
 /**
- * Unique per sender; logged; the `request_id` of problems about this message.
+ * The user's own branch, `users/<user id>/work`.
  */
-export type MessageId12 = string;
+export type UserBranch = string;
+export type WorkspaceId = string;
+export type Protocol11 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt12 = string;
+export type SentAt11 = string;
+export type Type12 = "workspace.changed";
 /**
  * The message this one answers.
  */
 export type InReplyTo12 = string | null;
-export type Type13 = "workspace.source_moved";
-export type WorkspaceId1 = string;
-export type SourceId1 = string;
-export type Old = string | null;
-export type New = string;
-export type Protocol13 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type MessageId13 = string;
+export type MessageId12 = string;
+export type New = string;
+export type Old = string | null;
+export type SourceId1 = string;
+export type WorkspaceId1 = string;
+export type Protocol12 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt13 = string;
+export type SentAt12 = string;
+export type Type13 = "workspace.source_moved";
 /**
  * The message this one answers.
  */
 export type InReplyTo13 = string | null;
-export type Type14 = "heartbeat.ack";
-export type ServerTime2 = string;
-export type Protocol14 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type MessageId14 = string;
+export type MessageId13 = string;
+export type ServerTime2 = string;
+export type Protocol13 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt14 = string;
+export type SentAt13 = string;
+export type Type14 = "heartbeat.ack";
 /**
  * The message this one answers.
  */
 export type InReplyTo14 = string | null;
-export type Type15 = "connector.revoked";
-export type Protocol15 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
-export type MessageId15 = string;
+export type MessageId14 = string;
+export type Protocol14 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
-export type SentAt15 = string;
+export type SentAt14 = string;
+export type Type15 = "connector.revoked";
 /**
  * The message this one answers.
  */
 export type InReplyTo15 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId15 = string;
+export type Protocol15 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt15 = string;
 export type Type16 = "error";
 
 export interface AuthChallengeMessage {
-  protocol: Protocol;
-  message_id: MessageId;
-  sent_at: SentAt;
   in_reply_to: InReplyTo;
-  type: Type;
+  message_id: MessageId;
   payload: AuthChallenge;
+  protocol: Protocol;
+  sent_at: SentAt;
+  type: Type;
 }
 export interface AuthChallenge {
   nonce: Nonce;
+  protocol_versions: ProtocolVersions;
   server_origin: ServerOrigin;
   server_time: ServerTime;
-  protocol_versions: ProtocolVersions;
 }
 export interface ConnectionWelcomeMessage {
-  protocol: Protocol1;
-  message_id: MessageId1;
-  sent_at: SentAt1;
   in_reply_to: InReplyTo1;
-  type: Type1;
+  message_id: MessageId1;
   payload: ConnectionWelcome;
+  protocol: Protocol1;
+  sent_at: SentAt1;
+  type: Type1;
 }
 export interface ConnectionWelcome {
   connection_id: ConnectionId;
-  protocol_version: ProtocolVersion;
-  user_id: UserId;
+  features: Features;
   heartbeat_interval_seconds: HeartbeatIntervalSeconds;
-  missed_heartbeats_before_offline: MissedHeartbeatsBeforeOffline;
   maximum_frame_bytes: MaximumFrameBytes;
   mcp_endpoint_url: McpEndpointUrl;
-  features: Features;
+  missed_heartbeats_before_offline: MissedHeartbeatsBeforeOffline;
+  protocol_version: ProtocolVersion;
   server_time: ServerTime1;
+  user_id: UserId;
 }
 export interface ConnectionRejectedMessage {
-  protocol: Protocol2;
-  message_id: MessageId2;
-  sent_at: SentAt2;
   in_reply_to: InReplyTo2;
-  type: Type2;
+  message_id: MessageId2;
   payload: ConnectionRejectedPayload;
+  protocol: Protocol2;
+  sent_at: SentAt2;
+  type: Type3;
 }
 export interface ConnectionRejectedPayload {
   problem: Problem;
@@ -649,57 +649,57 @@ export interface ConnectionRejectedPayload {
  * `urn:dmw:connector-message:<message id>`.
  */
 export interface Problem {
-  type: Type3;
-  title: Title;
-  status: Status;
-  detail: Detail;
-  instance: Instance;
   code: Code;
-  request_id: RequestId;
+  detail: Detail;
   details: Details;
+  instance: Instance;
+  request_id: RequestId;
+  status: Status;
+  title: Title;
+  type: Type2;
 }
 export interface Details {
   [k: string]: JsonValue | undefined;
 }
 export interface ConnectionClosingMessage {
-  protocol: Protocol3;
-  message_id: MessageId3;
-  sent_at: SentAt3;
   in_reply_to: InReplyTo3;
-  type: Type4;
+  message_id: MessageId3;
   payload: ConnectionClosing;
+  protocol: Protocol3;
+  sent_at: SentAt3;
+  type: Type4;
 }
 export interface ConnectionClosing {
   reason: ClosingReason;
   reconnect_after_seconds: ReconnectAfterSeconds;
 }
 export interface ConnectorHelloAckMessage {
-  protocol: Protocol4;
-  message_id: MessageId4;
-  sent_at: SentAt4;
   in_reply_to: InReplyTo4;
-  type: Type5;
+  message_id: MessageId4;
   payload: EmptyPayload;
+  protocol: Protocol4;
+  sent_at: SentAt4;
+  type: Type5;
 }
 /**
  * The payload of messages that carry nothing but their type: `{}`.
  */
 export interface EmptyPayload {}
 export interface CapabilitiesChangedAckMessage {
-  protocol: Protocol5;
-  message_id: MessageId5;
-  sent_at: SentAt5;
   in_reply_to: InReplyTo5;
-  type: Type6;
+  message_id: MessageId5;
   payload: EmptyPayload;
+  protocol: Protocol5;
+  sent_at: SentAt5;
+  type: Type6;
 }
 export interface CapabilitiesRefreshMessage {
-  protocol: Protocol6;
-  message_id: MessageId6;
-  sent_at: SentAt6;
   in_reply_to: InReplyTo6;
-  type: Type7;
+  message_id: MessageId6;
   payload: CapabilitiesRefresh;
+  protocol: Protocol6;
+  sent_at: SentAt6;
+  type: Type7;
 }
 export interface CapabilitiesRefresh {
   agent_id: AgentId;
@@ -708,41 +708,62 @@ export interface CapabilitiesRefresh {
  * Reliable: re-sent until `turn.accepted`, `turn.rejected` or `turn.status`.
  */
 export interface TurnStartMessage {
-  protocol: Protocol7;
-  message_id: MessageId7;
-  sent_at: SentAt7;
   in_reply_to: InReplyTo7;
-  type: Type8;
+  message_id: MessageId7;
   payload: Payload;
+  protocol: Protocol7;
+  sent_at: SentAt7;
+  type: Type8;
 }
 export interface TurnStart {
-  turn_id: TurnId;
-  attempt: Attempt;
-  thread_id: ThreadId;
-  project_id: ProjectId;
-  request_entry_number: RequestEntryNumber;
-  based_on_entry_number: BasedOnEntryNumber;
-  kind: TurnKind;
-  step_key: StepKey;
-  route: Route;
-  permission_profile: PermissionProfile;
   agent_session: AgentSessionRequest;
+  agent_setup?: AgentSetupKind;
+  attempt: Attempt;
+  based_on_entry_number: BasedOnEntryNumber;
   input: Input;
   input_digest: InputDigest;
-  tools: TurnTools;
+  kind: TurnKind;
   limits: TurnLimits;
   /**
    * Present for `fresh` and `isolated` sessions.
    */
   mcp: McpAccess | null;
-  agent_setup?: AgentSetupKind;
+  permission_profile: PermissionProfile;
+  project_id: ProjectId;
+  request_entry_number: RequestEntryNumber;
+  route: Route;
+  step_key: StepKey;
+  thread_id: ThreadId;
+  tools: TurnTools;
+  turn_id: TurnId;
+}
+export interface AgentSessionRequest {
+  key: Key;
+  mode: AgentSessionMode;
+}
+export interface InputBlock {
+  purpose: InputPurpose;
+  text: Text;
+}
+export interface TurnLimits {
+  maximum_tool_rounds: MaximumToolRounds;
+  timeout_seconds: TimeoutSeconds;
+}
+/**
+ * The MCP endpoint and the token scoped to this agent session; the only secret the
+ * server ever sends.
+ */
+export interface McpAccess {
+  expires_at: ExpiresAt;
+  token: Token;
+  url: Url;
 }
 /**
  * Run through an agent the user is logged into (ACP).
  */
 export interface AgentRoute {
-  kind: Kind;
   agent_id: AgentId1;
+  kind: Kind;
   model_id: ModelId;
 }
 /**
@@ -750,66 +771,88 @@ export interface AgentRoute {
  */
 export interface ApiKeyRoute {
   kind: Kind1;
-  route_id: RouteId;
   model_id: ModelId1;
-}
-export interface AgentSessionRequest {
-  mode: AgentSessionMode;
-  key: Key;
-}
-export interface InputBlock {
-  purpose: InputPurpose;
-  text: Text;
+  route_id: RouteId;
 }
 export interface TurnTools {
+  agent_skills: AgentSkills;
   dmw: Dmw;
   skill_servers: SkillServers;
-  agent_skills: AgentSkills;
-}
-export interface TurnLimits {
-  timeout_seconds: TimeoutSeconds;
-  maximum_tool_rounds: MaximumToolRounds;
-}
-/**
- * The MCP endpoint and the token scoped to this agent session; the only secret the
- * server ever sends.
- */
-export interface McpAccess {
-  url: Url;
-  token: Token;
-  expires_at: ExpiresAt;
 }
 /**
  * The `turn.start` payload of a tool turn.
  */
 export interface ToolTurnStart {
-  turn_id: TurnId1;
   attempt: Attempt1;
-  thread_id: ThreadId1;
-  project_id: ProjectId1;
-  request_entry_number: RequestEntryNumber1;
   based_on_entry_number: BasedOnEntryNumber1;
-  step_key: StepKey1;
-  route: ToolRuntimeRoute;
-  permission_profile: PermissionProfile1;
-  tool: ToolRunRequest;
   input_digest: InputDigest1;
-  output_upload?: ToolOutputUpload | null;
-  /**
-   * Turn-scoped authenticated source input reads: GET pages and POST missing units.
-   * The credential stays in the connector and is revoked with the turn's upload grant.
-   */
-  source_read?: ToolOutputUpload | null;
-  /**
-   * Who wrote and reviewed the tool version, for the PC owner's consent; outside `tool`,
-   * as display names may change. `None` from a server that does not send it.
-   */
-  provenance?: ToolProvenance | null;
   /**
    * The pinned library version the tool version comes from; absent for a project's own
    * tool. Outside `tool`, like `provenance`.
    */
   library?: ToolLibrary | null;
+  output_upload?: ToolOutputUpload | null;
+  permission_profile: PermissionProfile1;
+  project_id: ProjectId2;
+  /**
+   * Who wrote and reviewed the tool version, for the PC owner's consent; outside `tool`,
+   * as display names may change. `None` from a server that does not send it.
+   */
+  provenance?: ToolProvenance | null;
+  request_entry_number: RequestEntryNumber1;
+  route: ToolRuntimeRoute;
+  /**
+   * Turn-scoped authenticated source input reads: GET pages and POST missing units.
+   * The credential stays in the connector and is revoked with the turn's upload grant.
+   */
+  source_read?: ToolOutputUpload | null;
+  step_key: StepKey1;
+  thread_id: ThreadId1;
+  tool: ToolRunRequest;
+  turn_id: TurnId1;
+}
+/**
+ * The library version a tool version comes from, with every tool file it holds, so
+ * the PC owner can approve them in one decision (connector.md TA-2). The connector checks
+ * each file against its blob ID and reads each one's details from the file itself.
+ */
+export interface ToolLibrary {
+  name: Name;
+  project_id: ProjectId1;
+  tools: Tools;
+  version: Version;
+}
+/**
+ * One tool file of a library version, with who wrote and reviewed it.
+ */
+export interface ToolLibraryTool {
+  provenance: ToolProvenance;
+  tool: ToolFile;
+}
+/**
+ * Who wrote and who reviewed the tool version, by display name, for the PC owner's
+ * consent before the version first runs on their PC (security review H-1).
+ */
+export interface ToolProvenance {
+  author: Author;
+  reviewers: Reviewers;
+}
+/**
+ * The pinned, reviewed tool version: its file, byte for byte.
+ */
+export interface ToolFile {
+  blob_id: BlobId;
+  file_name: FileName;
+  name: Name1;
+  ref: Ref;
+  text: Text1;
+}
+/**
+ * A turn-scoped connector data URL and its credential (uploads or source reads).
+ */
+export interface ToolOutputUpload {
+  token: Token1;
+  url: Url1;
 }
 /**
  * Run an item tool in a runtime of the connector, not through an agent.
@@ -822,45 +865,18 @@ export interface ToolRuntimeRoute {
  * Everything the run folder's `request.json` is made from.
  */
 export interface ToolRunRequest {
-  tool: ToolFile;
-  runtime: ToolRuntimeKind;
-  model_use: ToolModelUse;
+  inputs: Inputs;
+  limits: ToolRunLimits;
   /**
    * The model of an embedding tool; absent for `model_use = "none"`.
    */
   model?: ToolModelIdentity | null;
-  parameters: Parameters;
-  inputs: Inputs;
+  model_use: ToolModelUse;
   outputs: Outputs;
-  limits: ToolRunLimits;
+  parameters: Parameters;
   run_digest: RunDigest;
-}
-/**
- * The pinned, reviewed tool version: its file, byte for byte.
- */
-export interface ToolFile {
-  ref: Ref;
-  blob_id: BlobId;
-  name: Name;
-  file_name: FileName;
-  text: Text1;
-}
-/**
- * The model an embedding tool uses, as its reviewed header names it (vector-search.md
- * V-4). The connector hands it to the tool in `request.json`; the tool loads exactly
- * this checkpoint from `model_folder()`.
- */
-export interface ToolModelIdentity {
-  location: ToolModelLocation;
-  id: Id;
-  revision: Revision;
-  dimension: Dimension;
-}
-/**
- * Every declared parameter, defaults filled in.
- */
-export interface Parameters {
-  [k: string]: JsonValue | undefined;
+  runtime: ToolRuntimeKind;
+  tool: ToolFile;
 }
 export interface Inputs {
   [k: string]: ToolValue | undefined;
@@ -872,9 +888,25 @@ export interface Inputs {
  * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
  */
 export interface ToolValue {
+  digest: Digest;
   kind: ValueKind;
   value: JsonValue;
-  digest: Digest;
+}
+export interface ToolRunLimits {
+  memory_megabytes: MemoryMegabytes;
+  output_megabytes: OutputMegabytes;
+  timeout_seconds: TimeoutSeconds1;
+}
+/**
+ * The model an embedding tool uses, as its reviewed header names it (vector-search.md
+ * V-4). The connector hands it to the tool in `request.json`; the tool loads exactly
+ * this checkpoint from `model_folder()`.
+ */
+export interface ToolModelIdentity {
+  dimension: Dimension;
+  id: Id;
+  location: ToolModelLocation;
+  revision: Revision;
 }
 /**
  * The declared outputs; the result must hold exactly these.
@@ -898,151 +930,119 @@ export interface ToolOutputDeclaration {
  */
 export interface ToolOutputUploadDeclaration {
   field: Field;
-  media_type: MediaType;
   maximum_bytes: MaximumBytes;
-}
-export interface ToolRunLimits {
-  timeout_seconds: TimeoutSeconds1;
-  memory_megabytes: MemoryMegabytes;
-  output_megabytes: OutputMegabytes;
+  media_type: MediaType;
 }
 /**
- * A turn-scoped connector data URL and its credential (uploads or source reads).
+ * Every declared parameter, defaults filled in.
  */
-export interface ToolOutputUpload {
-  url: Url1;
-  token: Token1;
-}
-/**
- * Who wrote and who reviewed the tool version, by display name, for the PC owner's
- * consent before the version first runs on their PC (security review H-1).
- */
-export interface ToolProvenance {
-  author: Author;
-  reviewers: Reviewers;
-}
-/**
- * The library version a tool version comes from, with every tool file it holds, so
- * the PC owner can approve them in one decision (connector.md TA-2). The connector checks
- * each file against its blob ID and reads each one's details from the file itself.
- */
-export interface ToolLibrary {
-  project_id: ProjectId2;
-  name: Name1;
-  version: Version;
-  tools: Tools;
-}
-/**
- * One tool file of a library version, with who wrote and reviewed it.
- */
-export interface ToolLibraryTool {
-  tool: ToolFile;
-  provenance: ToolProvenance;
+export interface Parameters {
+  [k: string]: JsonValue | undefined;
 }
 /**
  * Reliable: re-sent until `turn.cancel.ack`.
  */
 export interface TurnCancelMessage {
-  protocol: Protocol8;
-  message_id: MessageId8;
-  sent_at: SentAt8;
   in_reply_to: InReplyTo8;
-  type: Type9;
+  message_id: MessageId8;
   payload: TurnCancel;
+  protocol: Protocol8;
+  sent_at: SentAt8;
+  type: Type9;
 }
 export interface TurnCancel {
-  turn_id: TurnId2;
   reason: TurnCancelReason;
+  turn_id: TurnId2;
 }
 export interface TurnFinishedAckMessage {
-  protocol: Protocol9;
-  message_id: MessageId9;
-  sent_at: SentAt9;
   in_reply_to: InReplyTo9;
-  type: Type10;
+  message_id: MessageId9;
   payload: TurnFinishedAck;
+  protocol: Protocol9;
+  sent_at: SentAt9;
+  type: Type10;
 }
 export interface TurnFinishedAck {
-  turn_id: TurnId3;
   entry_number: EntryNumber;
+  turn_id: TurnId3;
 }
 /**
  * Reliable: re-sent until `agent_session.closed`.
  */
 export interface AgentSessionCloseMessage {
-  protocol: Protocol10;
-  message_id: MessageId10;
-  sent_at: SentAt10;
   in_reply_to: InReplyTo10;
-  type: Type11;
+  message_id: MessageId10;
   payload: AgentSessionClose;
+  protocol: Protocol10;
+  sent_at: SentAt10;
+  type: Type11;
 }
 export interface AgentSessionClose {
-  session_key: SessionKey;
   reason: AgentSessionCloseReason;
+  session_key: SessionKey;
 }
 /**
  * Feature `workspaces/1`.
  */
 export interface WorkspaceChangedMessage {
-  protocol: Protocol11;
-  message_id: MessageId11;
-  sent_at: SentAt11;
   in_reply_to: InReplyTo11;
-  type: Type12;
+  message_id: MessageId11;
   payload: WorkspaceChanged;
+  protocol: Protocol11;
+  sent_at: SentAt11;
+  type: Type12;
 }
 /**
  * The workspace as it is now. Sent after connecting and whenever it changes.
  */
 export interface WorkspaceChanged {
-  project_id: ProjectId3;
-  workspace_id: WorkspaceId;
-  revision: Revision1;
   clone_path: ClonePath;
-  user_branch: UserBranch;
   device_branch: DeviceBranch;
   git_token: GitToken;
-  token_expires_at: TokenExpiresAt;
   mounts: Mounts;
+  project_id: ProjectId3;
+  revision: Revision1;
+  token_expires_at: TokenExpiresAt;
+  user_branch: UserBranch;
+  workspace_id: WorkspaceId;
 }
 export interface WorkspaceMount {
-  source_id: SourceId;
+  head: Head;
   name: Name2;
   pinned: Pinned;
-  head: Head;
   policy: MountPolicy;
-  update_available: UpdateAvailable;
   selection: Selection;
+  source_id: SourceId;
+  update_available: UpdateAvailable;
 }
 /**
  * Feature `workspaces/1`.
  */
 export interface WorkspaceSourceMovedMessage {
-  protocol: Protocol12;
-  message_id: MessageId12;
-  sent_at: SentAt12;
   in_reply_to: InReplyTo12;
-  type: Type13;
+  message_id: MessageId12;
   payload: WorkspaceSourceMoved;
+  protocol: Protocol12;
+  sent_at: SentAt12;
+  type: Type13;
 }
 /**
  * A mounted source's pin moved (`automatic`) or has a newer commit (`on_demand`).
  */
 export interface WorkspaceSourceMoved {
-  workspace_id: WorkspaceId1;
-  source_id: SourceId1;
-  old: Old;
   new: New;
+  old: Old;
   policy: MountPolicy;
+  source_id: SourceId1;
+  workspace_id: WorkspaceId1;
 }
 export interface HeartbeatAckMessage {
-  protocol: Protocol13;
-  message_id: MessageId13;
-  sent_at: SentAt13;
   in_reply_to: InReplyTo13;
-  type: Type14;
+  message_id: MessageId13;
   payload: HeartbeatAck;
+  protocol: Protocol13;
+  sent_at: SentAt13;
+  type: Type14;
 }
 export interface HeartbeatAck {
   server_time: ServerTime2;
@@ -1051,24 +1051,24 @@ export interface HeartbeatAck {
  * Then close 4403; the connector stops.
  */
 export interface ConnectorRevokedMessage {
-  protocol: Protocol14;
-  message_id: MessageId14;
-  sent_at: SentAt14;
   in_reply_to: InReplyTo14;
-  type: Type15;
+  message_id: MessageId14;
   payload: EmptyPayload;
+  protocol: Protocol14;
+  sent_at: SentAt14;
+  type: Type15;
 }
 /**
  * A non-fatal problem with the message `in_reply_to`; the connection stays open.
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  protocol: Protocol15;
-  message_id: MessageId15;
-  sent_at: SentAt15;
   in_reply_to: InReplyTo15;
-  type: Type16;
+  message_id: MessageId15;
   payload: ProblemPayload;
+  protocol: Protocol15;
+  sent_at: SentAt15;
+  type: Type16;
 }
 export interface ProblemPayload {
   problem: Problem;

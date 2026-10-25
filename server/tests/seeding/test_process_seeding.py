@@ -14,6 +14,7 @@ import pygit2
 import pytest
 
 from dmw.api.routes.content.item_usage_bodies import ItemUsageBody
+from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import (
     DmwApiClient,
     SeedingFailedError,
@@ -92,7 +93,7 @@ def test_a_definition_the_server_would_rewrite_is_refused_before_merging(
     shutil.copytree(SEED_DIRECTORY / "items", copy / "items")
     shutil.copytree(SEED_DIRECTORY / "corpus", copy / "corpus")
     workflow = copy / "items" / "workflows" / "improve-this-process.json"
-    workflow.write_text(json.dumps(json.loads(workflow.read_bytes()), indent=4), "utf-8")
+    workflow.write_text(compact_json_text(json.loads(workflow.read_bytes())), "utf-8")
 
     with pytest.raises(SeedingFailedError, match=r"improve-this-process\.json"):
         _seed(client, read_process_seed(copy))

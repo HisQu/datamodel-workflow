@@ -37,6 +37,7 @@ from dmw.content.process.workflows import StepUse, WorkflowContent, WorkflowRole
 from dmw.kernel.config import shipped_capability_vocabulary
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -103,7 +104,7 @@ def _stored_problems(work: Callable[[], object]) -> str:
     with pytest.raises(DmwError) as raised:
         work()
     assert raised.value.code is ErrorCode.STORED_CONTENT_INVALID
-    return json.dumps(dict(raised.value.details))
+    return compact_json_text(dict(raised.value.details))
 
 
 # ------------------------------------------------------------------ tools
@@ -313,7 +314,7 @@ def _step_version_1(**changes: JsonValue) -> dict[str, JsonValue]:
 
 
 def test_a_version_1_step_is_read_as_version_2_with_the_same_capabilities() -> None:
-    content = parse_definition(json.dumps(_step_version_1()).encode()).content
+    content = parse_definition(compact_json_text(_step_version_1()).encode()).content
 
     assert isinstance(content, StepContent)
     step = content.definition
@@ -345,7 +346,7 @@ def test_a_version_1_annotation_step_keeps_its_destination_knowledge_data() -> N
         },
         output={"kind": "annotations", "label_list_placeholder": "labels", "required": True},
     )
-    content = parse_definition(json.dumps(fields).encode()).content
+    content = parse_definition(compact_json_text(fields).encode()).content
 
     assert isinstance(content, StepContent)
     assert isinstance(content.definition, AgentStepDefinition)
@@ -365,7 +366,7 @@ def test_a_version_1_workflow_is_read_as_version_2_with_every_step_main() -> Non
         ],
         "derived_from": None,
     }
-    content = parse_definition(json.dumps(fields).encode()).content
+    content = parse_definition(compact_json_text(fields).encode()).content
 
     assert isinstance(content, WorkflowContent)
     assert content.exports == {}

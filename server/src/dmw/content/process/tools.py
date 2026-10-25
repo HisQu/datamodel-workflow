@@ -19,7 +19,6 @@ form, so equal content gives equal bytes; any valid TOML header is read.
 
 from __future__ import annotations
 
-import json
 import re
 import tomllib
 from dataclasses import dataclass
@@ -46,6 +45,7 @@ from dmw.content.process.values import ValueKind, tool_value_kinds
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -424,7 +424,7 @@ def _toml_value(value: JsonValue) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, str):
-        return json.dumps(value, ensure_ascii=False)
+        return compact_json_text(value)
     if isinstance(value, int | float):
         return repr(value)
     message = "a tool header holds only strings, booleans, numbers and arrays"

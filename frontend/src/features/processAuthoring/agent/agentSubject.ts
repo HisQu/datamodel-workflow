@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { ItemKind } from "../../../api/content/reviewDecoders";
-import { canonicalJson } from "../../reviews/diff/fieldDiff";
+import { readableJsonText } from "../../../shared/formatting/readableJson";
 
 /**
  * What "Ask the agent" is about (AU-2): a stored item at its exact version, or a form's
@@ -24,5 +24,5 @@ export function firstMessageOf(subject: AgentSubject, t: TFunction): string {
   if (subject.kind === "item") {
     return t("authoring.ask.aboutItem", { kind, name: subject.name, reference: subject.reference });
   }
-  return t("authoring.ask.aboutDraft", { kind, name: subject.name.trim() || "—", draft: canonicalJson(subject.draft) });
+  return t("authoring.ask.aboutDraft", { kind, name: subject.name.trim() || "—", draft: readableJsonText(subject.draft) });
 }

@@ -5,12 +5,13 @@ library only; it is loaded from the repository's `scripts/` folder."""
 from __future__ import annotations
 
 import importlib.util
-import json
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
+
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -87,7 +88,7 @@ def repository(tmp_path: Path) -> Path:
     _write(tmp_path, "docs/architecture.md", ARCHITECTURE)
     _write(tmp_path, "server/pyproject.toml", CONTRACTS)
     for package in ("frontend", "connector"):
-        _write(tmp_path, f"{package}/layers.json", json.dumps(LAYERS))
+        _write(tmp_path, f"{package}/layers.json", compact_json_text(LAYERS))
     _write(tmp_path, "server/src/dmw/__init__.py", '"""DMW v2 server."""\n')
     _write(
         tmp_path,

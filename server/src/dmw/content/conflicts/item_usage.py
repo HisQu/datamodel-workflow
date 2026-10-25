@@ -9,7 +9,6 @@ version uses, a Workflow what its pinned step versions use.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -32,6 +31,7 @@ from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files, read_item_version
 from dmw.content.rdf.terms import Iri
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -142,7 +142,7 @@ class _PinnedReader:
                 text = (
                     artifact_content
                     if isinstance(artifact_content, str)
-                    else json.dumps(artifact_content, ensure_ascii=False)
+                    else compact_json_text(artifact_content)
                 )
                 return self._named_in(text), {}
             case _:

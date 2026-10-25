@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, UserId
+from dmw.kernel.json_forms import readable_json_bytes
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
@@ -176,5 +177,5 @@ def write_connections(directory: Path, data: ConnectionsFile) -> None:
     }
     path = directory / CONNECTIONS_FILE_NAME
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8", newline="\n")
+    temporary.write_bytes(readable_json_bytes(document))
     temporary.replace(path)

@@ -35,4 +35,17 @@ export default tseslint.config(
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },
+  {
+    // JSON that people read is written in the readable layout (Q-133), never with JSON.stringify's indent.
+    files: ["**/*.ts", "scripts/**/*.mjs", "tool-sdk/**/*.mjs"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name='JSON'][callee.property.name='stringify'][arguments.length>=3]",
+          message: "Write JSON for people with readableJsonText (src/storage/readableJson.ts, Q-133), not JSON.stringify's indent.",
+        },
+      ],
+    },
+  },
 );

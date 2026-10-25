@@ -11,7 +11,6 @@ reach its MCP endpoint.
 from __future__ import annotations
 
 import base64
-import json
 import logging
 import os
 import secrets
@@ -29,6 +28,7 @@ import uvicorn
 
 from dmw.api.application import create_app
 from dmw.api.mcp import endpoint as mcp_endpoint
+from dmw.kernel.json_forms import compact_json_text
 from dmw.threads.server_host.gta_client import GtaGateway
 from dmw.threads.server_host.host import InProcessSocket
 from tests.api.fake_provider import ANSWER, FakeProvider
@@ -128,12 +128,12 @@ def _settings(tmp_path: Path, port: int) -> DmwSettings:
         extra_configuration=f"""
         [threads]
         default_maximum_tool_rounds = {MAXIMUM_TOOL_ROUNDS}
-        capability_overrides_file = {json.dumps(overrides.as_posix())}
+        capability_overrides_file = {compact_json_text(overrides.as_posix())}
         [threads.connector_hub]
         public_origin = "{SERVER_ORIGIN}"
         [threads.server_keys]
-        key_encryption_key_file = {json.dumps(kek.as_posix())}
-        gta_cache_directory = {json.dumps((tmp_path / "gta-cache").as_posix())}
+        key_encryption_key_file = {compact_json_text(kek.as_posix())}
+        gta_cache_directory = {compact_json_text((tmp_path / "gta-cache").as_posix())}
         mcp_url = "http://127.0.0.1:{port}/api/mcp"
         idle_stop_seconds = 30
         """,
@@ -163,7 +163,7 @@ def capture(monkeypatch: pytest.MonkeyPatch) -> Iterator[Capture]:
         original_deliver(self, text)
 
     def dispatch(running: _Running, message: dict[str, JsonValue]) -> None:
-        captured.add(json.dumps(message))
+        captured.add(compact_json_text(message))
         original_dispatch(running, message)
 
     async def handle_post(request: Request) -> Response:
@@ -452,7 +452,7 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
                 # Ciphertext is the one place the key may be, sealed.
                 document.pop("sealed", None)
                 document.pop("device_key", None)
-                capture.add(json.dumps(document, default=str))
+                capture.add(compact_json_text(document, default=str))
     seen = "\n".join(capture.texts)
     for observed in (
         '"tools/call"',

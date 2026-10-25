@@ -17,6 +17,7 @@ import logging
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.ids import ConnectorId, generate_uuid7
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub.protocol.turns import TurnStart
 from dmw.threads.connector_hub.protocol.values import format_timestamp
@@ -246,7 +247,7 @@ class ServerHost:
 
     async def _send(self, message_type: str, payload: dict[str, JsonValue]) -> None:
         self._socket.deliver(
-            json.dumps(
+            compact_json_text(
                 {
                     "protocol": PROTOCOL,
                     "message_id": str(generate_uuid7()),

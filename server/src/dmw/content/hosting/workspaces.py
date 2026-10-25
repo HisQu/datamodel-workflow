@@ -23,6 +23,7 @@ from dmw.content.model.collections import CollectionKind
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
+from dmw.kernel.json_forms import readable_json_bytes
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
@@ -319,7 +320,7 @@ def _write(directory: Path, state: _State) -> None:
     }
     path = directory / WORKSPACE_FILE_NAME
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8", newline="\n")
+    temporary.write_bytes(readable_json_bytes(document))
     temporary.replace(path)
 
 

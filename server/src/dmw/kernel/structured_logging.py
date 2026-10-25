@@ -13,13 +13,14 @@ never put them in a log message.
 
 from __future__ import annotations
 
-import json
 import logging
 import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final, override
+
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -99,7 +100,7 @@ class JsonLogFormatter(logging.Formatter):
             entry["fields"] = redact(fields)
         if record.exc_info is not None and record.exc_info[0] is not None:
             entry["exception"] = self.formatException(record.exc_info)
-        return json.dumps(entry, ensure_ascii=False, default=str)
+        return compact_json_text(entry, default=str)
 
 
 def configure_logging(settings: LoggingSettings) -> None:

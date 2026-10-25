@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { canonicalJson } from "../../reviews/diff/fieldDiff";
+import { readableJsonText } from "../../../shared/formatting/readableJson";
 
 /** Content of a schema without a table editor: JSON, taken over only while it parses. */
 export default function JsonContentEditor({ value, onChange }: { value: unknown; onChange: (value: unknown) => void }) {
   const { t } = useTranslation();
-  const [text, setText] = useState(() => canonicalJson(value));
+  const [text, setText] = useState(() => readableJsonText(value));
   const [invalid, setInvalid] = useState(false);
   return (
     <div className="space-y-1">

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.ports import EngineConsentRequest, EngineLoginRequest
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -125,7 +126,7 @@ class HydraEngine:
         url = f"{self._admin_url}{_ADMIN_PATH}{path}?{urllib.parse.urlencode(query)}"
         request = urllib.request.Request(  # noqa: S310 - the URL is configured http(s)
             url,
-            data=json.dumps(body).encode("utf-8") if body is not None else None,
+            data=compact_json_text(body).encode() if body is not None else None,
             method=method,
             headers={"Content-Type": "application/json", "Accept": "application/json"},
         )

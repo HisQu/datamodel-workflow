@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { validateDefinition, type DefinitionProblem, type ProcessContentBody } from "../../../api/content/authoring/processAuthoringApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { toUiError, type UiError } from "../../../errors/uiError";
-import { canonicalJson } from "../../reviews/diff/fieldDiff";
+import { readableJsonText } from "../../../shared/formatting/readableJson";
 
 /** How long a draft must stay unchanged before the server checks it (AU-3). */
 export const CHECK_DELAY_MILLISECONDS = 400;
@@ -19,7 +19,7 @@ export type DefinitionCheck =
  * JSON, so a new object with the same definition starts no request.
  */
 export function useDefinitionCheck(projectId: string, content: ProcessContentBody, itemId: string | null): DefinitionCheck {
-  const key = useMemo(() => canonicalJson({ content, itemId }), [content, itemId]);
+  const key = useMemo(() => readableJsonText({ content, itemId }), [content, itemId]);
   const [result, setResult] = useState<{ readonly key: string; readonly check: DefinitionCheck } | null>(null);
   const [request, setRequest] = useState({ key, content, itemId });
   // A new definition replaces the pending request; render-time adjustment, not an effect.

@@ -86,6 +86,7 @@ select = [
     "SLF",   # private member access
     "T20",   # print
     "TC",    # type-checking imports
+    "TID251", # banned APIs: json.dumps outside the kernel's JSON forms (Q-133)
     "TRY",   # exception handling
     "UP",
     "W",
@@ -100,6 +101,12 @@ ignore = [
     "S101",    # assert is how pytest checks
     "PLR0913", # test functions take many fixtures
 ]
+# The one place that calls json.dumps: every other module writes JSON through it (Q-133).
+"src/dmw/kernel/json_forms/*.py" = ["TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"json.dumps".msg = "Use dmw.kernel.json_forms (Q-133): readable_json_bytes/readable_json_text for what people read, jcs_digest/jcs_text for digests, compact_json_text for transport."
+"json.dump".msg = "Use dmw.kernel.json_forms (Q-133): write readable_json_bytes for files people read, compact_json_text for transport."
 
 [tool.ruff.lint.flake8-type-checking]
 runtime-evaluated-base-classes = [

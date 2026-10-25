@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-import json
 import re
 import unicodedata
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -64,7 +65,7 @@ def rank_items(
         score = (
             4 * len(wanted & tokens(item.name))
             + 2 * len(wanted & tokens(item.description))
-            + len(wanted & tokens(json.dumps(item.details, ensure_ascii=False)))
+            + len(wanted & tokens(compact_json_text(item.details)))
         ) / len(wanted)
         if normalise(query) == normalise(item.name):
             score += 4

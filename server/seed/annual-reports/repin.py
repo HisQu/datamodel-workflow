@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import re
 import sys
 import tomllib
@@ -42,6 +41,7 @@ from dmw.content.process.definition_files import (
     serialise_definition,
 )
 from dmw.kernel.errors import DmwError
+from dmw.kernel.json_forms import compact_json_text
 
 SEED_DIRECTORY: Final = Path(__file__).resolve().parent
 STARTER_DIRECTORY: Final = SEED_DIRECTORY / "items"
@@ -144,7 +144,7 @@ def source_list_artifact() -> bytes:
         "name": "Annual report sources",
         "schema": "dmw-annual-reports/1",
     }
-    stored = parse_definition(json.dumps(draft, ensure_ascii=False).encode())
+    stored = parse_definition(compact_json_text(draft).encode())
     return serialise_definition(stored.item_id, stored.content, LIMITS)
 
 

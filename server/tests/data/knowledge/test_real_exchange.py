@@ -25,6 +25,7 @@ from dmw.data.knowledge.exporters.graph_store import GraphStoreExporter
 from dmw.data.knowledge.graphs.packages import serialise_package
 from dmw.kernel.config import GraphStoreTargetSettings
 from dmw.kernel.ids import ProjectId
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.content.mongo_support import (
     KNOWLEDGE_TEST_DATABASE_PREFIX,
@@ -270,7 +271,7 @@ async def test_nrese_isolated_reasoning_contract() -> None:
         "inputs": inputs,
     }
     result = request_json(
-        url + "/api/v1/draft-check", json.dumps(payload).encode(), "application/json"
+        url + "/api/v1/draft-check", compact_json_text(payload).encode(), "application/json"
     )
     assert result["terminal_status"] == "completed", result
     assert result["complete"] is True

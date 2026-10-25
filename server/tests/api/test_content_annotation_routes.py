@@ -4,13 +4,13 @@ and its artifact are named after the document's key, not its ID. Fictional texts
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING
 
 import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from dmw.kernel.json_forms import compact_json_text
 from tests.api.test_knowledge_data_routes import _annotated
 from tests.api.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
@@ -68,7 +68,7 @@ def test_an_annotation_change_set_names_the_document_by_its_key(api_world: ApiWo
         f"/api/content/change-sets/{at(proposed[0], 'change_set_id')}", headers=world.headers
     )
     assert view.status_code == 200, view.text
-    assert '"Annotations of 1/1"' in json.dumps(view.json(), ensure_ascii=False)
+    assert '"Annotations of 1/1"' in compact_json_text(view.json())
 
 
 def test_segment_annotation_artifact_keeps_subject_provenance_and_document_offsets(

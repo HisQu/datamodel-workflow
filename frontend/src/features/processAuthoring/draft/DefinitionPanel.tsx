@@ -4,7 +4,8 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { classNames } from "../../../ui/styles/classNames";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import FieldChangeList from "../../reviews/diff/FieldChangeList";
-import { canonicalJson, fieldDiff } from "../../reviews/diff/fieldDiff";
+import { readableJsonText } from "../../../shared/formatting/readableJson";
+import { fieldDiff } from "../../reviews/diff/fieldDiff";
 import type { DefinitionCheck } from "./useDefinitionCheck";
 
 type PanelView = "file" | "changes";
@@ -24,7 +25,7 @@ interface DefinitionPanelProps {
 export default function DefinitionPanel({ content, base, check }: DefinitionPanelProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<PanelView>("file");
-  const text = useMemo(() => canonicalJson(content), [content]);
+  const text = useMemo(() => readableJsonText(content), [content]);
   const changes = useMemo(() => (base === null ? null : fieldDiff(base, content)), [base, content]);
   return (
     <aside className="space-y-3" aria-label={t("authoring.definition.label")}>

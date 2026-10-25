@@ -1,6 +1,7 @@
 import { requestJson } from "../http/httpClient";
 import { isJsonObject, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
+import { readableJsonText } from "../../shared/formatting/readableJson";
 
 /**
  * One project item at one exact version (`GET /content/items/{version ref}`): an ontology
@@ -33,7 +34,7 @@ export function getItemVersion(reference: string, signal?: AbortSignal): Promise
         itemId: itemReference.split("@")[0] ?? itemReference,
         kind: readOneOf(item, "kind", ITEM_KINDS),
         name: readString(item, "name"),
-        text: rdf !== null ? readString(rdf, "turtle") : JSON.stringify(content, null, 2),
+        text: rdf !== null ? readString(rdf, "turtle") : readableJsonText(content),
         textIsTurtle: rdf !== null,
         definition: isJsonObject(item["definition"]) ? item["definition"] : null,
       };

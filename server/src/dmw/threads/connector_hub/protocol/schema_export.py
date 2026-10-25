@@ -7,9 +7,9 @@ the committed files differ from a fresh export.
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.json_forms import readable_json_bytes
 from dmw.threads.connector_hub.protocol.codec import (
     CONNECTOR_TO_SERVER_ADAPTER,
     SERVER_TO_CONNECTOR_ADAPTER,
@@ -77,8 +77,8 @@ def connector_protocol_schemas() -> dict[str, dict[str, object]]:
 
 
 def schema_file_text(schema: dict[str, object]) -> str:
-    """The exact bytes of a schema file: two-space indent, UTF-8, one trailing newline."""
-    return json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
+    """The exact text of a schema file: the readable layout (Q-133)."""
+    return readable_json_bytes(schema).decode()
 
 
 def write_connector_protocol_schemas(schema_root: Path) -> list[Path]:

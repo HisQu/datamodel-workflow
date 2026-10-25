@@ -14,6 +14,8 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING, Final, override
 
+from dmw.kernel.json_forms import compact_json_text
+
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
@@ -22,7 +24,7 @@ ANSWER: Final = "A fictional answer from the server key."
 
 
 def _chunk(model: str, delta: dict[str, JsonValue], finish: str | None = None) -> str:
-    return json.dumps(
+    return compact_json_text(
         {
             "id": "chunk",
             "object": "chat.completion.chunk",
@@ -34,7 +36,7 @@ def _chunk(model: str, delta: dict[str, JsonValue], finish: str | None = None) -
 
 
 def _usage(model: str) -> str:
-    return json.dumps(
+    return compact_json_text(
         {
             "id": "chunk",
             "object": "chat.completion.chunk",
@@ -57,7 +59,7 @@ class FakeProvider:
                 del format, args
 
             def _json(self, status: int, body: dict[str, JsonValue]) -> None:
-                data = json.dumps(body).encode()
+                data = compact_json_text(body).encode()
                 self.send_response(status)
                 self.send_header("content-type", "application/json")
                 self.send_header("content-length", str(len(data)))

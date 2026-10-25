@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from dmw.content import canonical_json_bytes
+from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.saved_runs import ReplayedChangeSet, recorded_change_set
 
@@ -125,7 +125,7 @@ def export_history(  # noqa: PLR0913 - the source, then what to keep
 
 
 def history_bytes(history: ChangeSetHistory) -> bytes:
-    return canonical_json_bytes(history.model_dump(mode="json"))
+    return readable_json_bytes(history.model_dump(mode="json"))
 
 
 def recorded_titles(histories: Iterable[ChangeSetHistory]) -> frozenset[str]:
