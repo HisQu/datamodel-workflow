@@ -117,3 +117,37 @@ deletion/retention duties and general instance migration remain out of scope.
 Acceptance must settle the external-evidence policy and a complete savepoint
 migration/identity contract. Imported seed history never satisfies local approval
 rules merely because it was restored.
+
+## Verification and practical limits
+
+The disposable MongoDB used port 27078 with owner label `dmw.owner=seed-format`.
+The broad seeding, seed, content, accounts and source-control run passed 719 tests.
+Later runs passed 121 seeding/seed tests and 131 account tests, plus focused tests
+for the final account changes. The final seeding suite passed 48 tests and the
+source-update suite passed four tests. The source-update regression
+checks both the request and the resulting tool import's `old` commit for full and
+partial baselines. Replay regressions first failed without their fixes and then
+passed, including exact final file bytes and an unchanged head on retry.
+
+The real A sample also loaded through the in-process application: 361 documents,
+one merged source provenance record, and a later connection reporting A as a
+partial sample with an update available. Two compatible saved runs imported;
+six were explicitly omitted, as the compatibility report predicts. No historical
+review was added to the existing seeds. The sample proof passed its assertions;
+its temporary-directory cleanup hit a Windows Git-pack lock. Subsequent explicit
+removal was blocked by automatic approval review; the owner was given the path.
+
+312 existing seed files are byte-identical to the assigned base; only the two
+existing manifest envelopes changed. All four repin checks, server static/import checks, size,
+code-map, core-boundary and generated-output checks passed. The RG tool suite
+passed 48 tests. Frontend typecheck, lint, 578 tests, maintainability, translations
+and production build passed. Test workers were bounded to four after the existing
+live-validator subprocess exceeded its unchanged five-second test budget under
+the default concurrent run; the isolated test passed in 812 ms.
+
+Full `just verify`, live ACP turns, a real browser walkthrough and a full 72,070
+document seed import were not run for this package. Its source reconstruction
+converted the full A input, but only the 361-document sample was loaded in the
+real-RG proof. The final source request still transfers the complete payload and
+holds it in memory; only validation/planning is batched. Large-archive streaming
+belongs to the future savepoint work, and no throughput claim is made here.
