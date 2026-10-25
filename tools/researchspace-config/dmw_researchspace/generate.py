@@ -15,6 +15,7 @@ from rdflib import OWL, RDF, RDFS, SH, Dataset, Graph, Literal, Namespace, URIRe
 from dmw_researchspace.finder import FINDER, FINDER_LINK, finder_page
 from dmw_researchspace.forms import ClassShape, compile_shape, form_page, iri, text
 from dmw_researchspace.forms import identifier as identifier
+from dmw_researchspace.release_scope import ReleaseScope, release_scope
 
 PLATFORM = Namespace("http://www.researchspace.org/resource/system/")
 CONFIG = Namespace("http://www.researchspace.org/pattern/system/resource_configuration/")
@@ -30,13 +31,40 @@ def write_template(output: Path, resource: str, content: str) -> None:
 
 def resource_page(
     labels: list[str],
+    scope: ReleaseScope,
     type_iri: str | None = None,
     *,
     model_graphs: list[str] | None = None,
     dmw_origin: str | None = None,
 ) -> str:
     path = "|".join(f"<{iri(p)}>" for p in labels)
-    label_query = html.escape(f"SELECT ?label WHERE {{ ?? {path} ?label }}", quote=True)
+    label_query = html.escape(
+        "SELECT DISTINCT ?label WHERE { " + scope.pattern(f"?? {path} ?label") + " }",
+        quote=True,
+    )
+    values_query = html.escape(
+        "SELECT ?property ?value ?graph ?propertyLabel ?valueLabel WHERE { "
+        + scope.pattern("?? ?property ?value", "?graph")
+        + " OPTIONAL { "
+        + scope.pattern(f"?property {path} ?propertyName", "?propertyLabelGraph")
+        + " } OPTIONAL { "
+        + scope.pattern(f"?value {path} ?valueName", "?valueLabelGraph")
+        + " } BIND(COALESCE(?propertyName, STR(?property)) AS ?propertyLabel) "
+        + "BIND(COALESCE(?valueName, STR(?value)) AS ?valueLabel) "
+        + " }",
+        quote=True,
+    )
+    provenance = ""
+    if model_graphs is None:
+        line = (
+            "{{#each bindings}}<p>Provenance: {{who.value}} · Thread result "
+            '<a href="{{result.value}}">{{result.value}}</a> · {{when.value}}</p>'
+            "{{/each}}"
+        )
+        provenance = (
+            f"<semantic-query query='{html.escape(scope.provenance_query(), quote=True)}' "
+            f"template='{html.escape(line, quote=True)}'></semantic-query>"
+        )
     form = ""
     if type_iri is not None:
         form = (
@@ -66,12 +94,17 @@ def resource_page(
         )
     return f"""<div class="page__body">
 {FINDER_LINK}
-<h1><mp-label iri="[[this]]"></mp-label></h1>
+<h1><semantic-query query='{label_query}'
+ template='{{{{#each bindings}}}}{{{{label.value}}}} {{{{/each}}}}'></semantic-query></h1>
 <code>[[this]]</code>
 {backlinks}
 <semantic-table query='{label_query}'></semantic-table>
-<semantic-table query='SELECT ?property ?value ?graph WHERE {{
- GRAPH ?graph {{ ?? ?property ?value }} }}'></semantic-table>
+<semantic-table query='{values_query}' tuple-template='{{{{> value}}}}'>
+ <template id="value"><p>
+ <semantic-link iri="{{{{property.value}}}}">{{{{propertyLabel.value}}}}</semantic-link>:
+ {{{{valueLabel.value}}}} <code>{{{{graph.value}}}}</code></p></template>
+</semantic-table>
+{provenance}
 {form}
 </div>"""
 
@@ -137,6 +170,12 @@ def generate(
                 if class_iri in shapes:
                     raise ValueError(f"Several reviewed shapes target class {class_iri}")
                 shapes[class_iri] = compile_shape(shape_graph, shape_node, name, model)
+    scope = release_scope(data, publication)
+    for name in scope.graphs:
+        iri(name)
+    for name in model_graphs + shapes_graphs:
+        if name not in scope.graphs:
+            raise ValueError(f"Configured model/shapes graph is not listed in the release: {name}")
     coverage: list[dict[str, object]] = []
     output.mkdir(parents=True, exist_ok=True)
     previous = output / "manifest.json"
@@ -152,7 +191,7 @@ def generate(
         "preferredLabels = " + ",".join(f"<{p}>" for p in labels) + "\n", encoding="utf-8"
     )
     configurations = Dataset()
-    write_template(output, FINDER, finder_page(labels))
+    write_template(output, FINDER, finder_page(labels, scope))
 
     def model_page(term: str) -> str:
         # Ontology terms can have external namespaces. Their DMW resource is the
@@ -162,7 +201,7 @@ def generate(
             for name in model_graphs
             if any(data.graph(URIRef(name)).triples((URIRef(term), None, None)))
         ]
-        return resource_page(labels, model_graphs=sources)
+        return resource_page(labels, scope, model_graphs=sources)
 
     for type_iri in sorted(classes):
         key = identifier(type_iri)
@@ -190,7 +229,7 @@ def generate(
             (
                 config_iri,
                 CONFIG.resource_label_sparql_pattern,
-                Literal("?item " + "|".join(f"<{p}>" for p in labels) + " ?label ."),
+                Literal(scope.pattern("?item " + "|".join(f"<{p}>" for p in labels) + " ?label .")),
             )
         )
         graph.add((config_iri, CONFIG.resource_card_icon, Literal("description")))
@@ -232,13 +271,13 @@ def generate(
         if shape is not None:
             form_iri = BASE + "forms/" + key
             graph.add((config_iri, CONFIG.resource_form, URIRef(form_iri)))
-            write_template(output, form_iri, form_page(shape, publication))
+            write_template(output, form_iri, form_page(shape, publication, scope, labels))
         # A class is a model term: its page always stays read-only.
         write_template(output, type_iri, model_page(type_iri))
         write_template(
             output,
             "Template:" + type_iri,
-            resource_page(labels, type_iri if shape else None, dmw_origin=dmw_origin),
+            resource_page(labels, scope, type_iri if shape else None, dmw_origin=dmw_origin),
         )
     terms = {str(s) for s in model.subjects() if isinstance(s, URIRef)}
     for term in sorted(terms - classes):
@@ -269,6 +308,8 @@ def generate(
                 "model_graphs": model_graphs,
                 "shapes_graphs": shapes_graphs,
                 "publication": publication,
+                "release_graphs": list(scope.graphs),
+                "missing_provenance_graphs": scope.missing_provenance(data),
                 "classes": len(classes),
                 "model_terms": len(terms),
             },

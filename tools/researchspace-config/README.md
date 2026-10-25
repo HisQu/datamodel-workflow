@@ -35,6 +35,25 @@ publication marker (CP-1/CP-2), not a direct write destination. Classes without 
 shapes have no form and show "Correct in DMW" linking to the subject's `/id` IRI.
 Optional `--dmw-origin` replaces that link's HTTP(S) origin while keeping its path.
 
+Q-137 (a), M3-9-G1/C15: `--publication` also selects the immutable release to read.
+Its named metadata graph must list its members with `dcterms:hasPart`. Every generated
+page, form read and resource suggestion, label path and Finder query reads only those
+named graphs. Model and shapes graphs must be listed too; missing membership fails
+generation rather than falling back to QLever's union default graph. Ontology module
+graphs remain available for labels. Form saves still use the same publication marker.
+To read an older release, generate and install its configuration with that release's
+`--publication`; DMW and the target retain the full history. One installed configuration
+selects one release; generation does not delete or rewrite any published data graph.
+
+Individual pages show a short PROV-O line with the associated people/software, the
+Thread result link and recorded generation time, alongside "Open in DMW". The assertion
+and provenance graph must both be members of the selected release. The exporter already
+lists both for each result (`server/src/dmw/data/knowledge/graphs/packages.py`).
+`manifest.json` records `release_graphs` and `missing_provenance_graphs`; check the latter
+when an input contains a result's `prov:has_provenance` link but omits that graph from the
+release. The generator never changes the exporter or reads unlisted provenance to display
+it. An input without provenance records cannot supply who, which result or when.
+
 `coverage.json` records the installed package version, publication and, per class,
 the shape/graph, editable paths (kind, datatype/class/choices, min/max, label), read-only
 paths/reasons and route (`dmw-companion-proposal/1` or `dmw`). Unbounded maxima are
@@ -89,8 +108,8 @@ Generated resource pages and correction forms have a **Search resources** link t
 `label_predicates` and model predicates declared below `rdfs:label`, including mention
 surface forms, through QLever's text index. Results link to the resource and show its
 matching model label. Enter a word or word prefix; ResearchSpace adds the prefix match.
-This does not change which published graphs ordinary pages can read (M3-9-G1/C15
-remains open).
+Both the search's label join and its result table use only the selected release's members
+(Q-137 (a), M3-9-G1/C15 resolved).
 
 Generate before `just rs-up` when starting a fresh stack. After generating a changed
 `preferredLabels` list while the stack is running, run **`just rs-restart`**, then wait
@@ -129,6 +148,12 @@ concurrent editors require another measurement. Named graphs are the exchange co
 ## Verification
 
 `just check-tools` includes lint, format, strict types and fictional generator tests.
+The offline release-scope tests execute generated SPARQL against a union-enabled RDF
+dataset containing two releases: superseded dates and labels disappear from current
+reads, older configurations still read them, ontology labels remain visible, Finder and
+form suggestions stay scoped, and form persistence keeps its publication target.
+They also check listed and unlisted provenance. They do not start the stack or exercise
+QLever's text index; the rehearsal verifies rendering and the live text search after merge.
 The opt-in acceptance runs on the stack `just rs-up` started; it never starts or stops
 Docker:
 

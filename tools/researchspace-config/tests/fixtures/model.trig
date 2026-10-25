@@ -1,6 +1,10 @@
 @prefix ex: <http://127.0.0.1:8000/id/fictional/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
+<http://127.0.0.1:8000/id/fictional/publication/v1> {
+ <http://127.0.0.1:8000/id/fictional/publication/v1>
+ <http://purl.org/dc/terms/hasPart> ex:model, ex:shapes .
+}
 ex:model {
  ex:Person a owl:Class ; rdfs:label "Fictional person" .
  ex:Dataset a owl:Class ; rdfs:label "Fictional dataset" .

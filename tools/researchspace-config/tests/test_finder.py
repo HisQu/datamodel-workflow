@@ -14,6 +14,8 @@ def test_finder_uses_model_labels_and_links_from_resource_pages(tmp_path: Path) 
     # Spec: M3-9-C13 includes mention surface forms in model-driven resource search.
     release = tmp_path / "release.trig"
     release.write_text("""@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+<urn:fictional:publication> { <urn:fictional:publication>
+ <http://purl.org/dc/terms/hasPart> <urn:fictional:model>, <urn:fictional:data> . }
 <urn:fictional:model> {
  <urn:fictional:Mention> a <http://www.w3.org/2002/07/owl#Class> .
  <urn:fictional:surface> rdfs:subPropertyOf rdfs:label .
