@@ -309,11 +309,8 @@ def gate(arguments: argparse.Namespace) -> int:
     ]
     pytest += arguments.tests or []
     exclusions = [*OPT_IN_EXCLUSIONS]
-    # An exclusion for a moved or deleted test would silently exclude nothing.
-    stale = [path for path in exclusions if not (ROOT / "server" / path).is_file()]
-    if stale:
-        message = "opt-in exclusions name missing test files: " + ", ".join(stale)
-        raise GateError(message)
+    if stale := [path for path in exclusions if not (ROOT / "server" / path).is_file()]:
+        raise GateError("opt-in exclusions name missing test files: " + ", ".join(stale))
     if arguments.only_mongo:
         exclusions.append(EXCHANGE_TEST)
     pytest += [f"--ignore={name}" for name in exclusions]
