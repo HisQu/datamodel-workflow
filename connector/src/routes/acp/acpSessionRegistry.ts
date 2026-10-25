@@ -47,7 +47,7 @@ export class AcpSessionRegistry implements SessionDirectory {
     this.sessions.set(session.key, session);
     void session.connection.exited().then(() => {
       if (this.closing.has(session.key) || this.sessions.get(session.key) !== session) return;
-      this.forget(session);
+      void this.forget(session);
       this.onSessionLost(session.key, "agent_exited");
     });
   }
@@ -79,7 +79,7 @@ export class AcpSessionRegistry implements SessionDirectory {
       await session.connection.closeSession(session.acpSessionId).catch(() => undefined);
       await session.connection.terminate();
     } finally {
-      this.forget(session);
+      await this.forget(session);
       this.closing.delete(sessionKey);
     }
     return true;
@@ -93,7 +93,7 @@ export class AcpSessionRegistry implements SessionDirectory {
     try {
       await session.connection.terminate();
     } finally {
-      this.forget(session);
+      await this.forget(session);
       this.closing.delete(sessionKey);
     }
     this.onSessionLost(sessionKey, "agent_exited");
@@ -103,8 +103,8 @@ export class AcpSessionRegistry implements SessionDirectory {
     await Promise.all(this.liveSessionKeys().map((key) => this.close(key)));
   }
 
-  private forget(session: AcpLiveSession): void {
+  private async forget(session: AcpLiveSession): Promise<void> {
     this.sessions.delete(session.key);
-    void releaseWorkingFolder(session.workingFolder);
+    await releaseWorkingFolder(session.workingFolder);
   }
 }

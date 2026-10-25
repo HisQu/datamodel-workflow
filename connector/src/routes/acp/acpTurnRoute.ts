@@ -6,6 +6,7 @@ import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { Logger } from "../../logging/logger.js";
 import type { AgentRoute, UsageRecord } from "../../protocol/messages.js";
 import { createProblem, type ProblemDetails } from "../../protocol/problems.js";
+import { WorkingFolderInUseError } from "../../workspaces/workingFolders.js";
 import { stopReasonOf, type TurnExecution, type TurnRoute } from "../turnRoute.js";
 import { answerFor, decidePermission, isMcpToolApproval, type PermissionContext } from "./permissionAnswers.js";
 import {
@@ -68,6 +69,8 @@ export class AcpTurnRoute implements TurnRoute {
       } else if (error instanceof AgentNotInstalledError) {
         this.dependencies.agentObservations.observeStatus(route.agent_id, "not_installed", error.message);
         this.fail(execution, "agent_unavailable", "The agent adapter is not installed.");
+      } else if (error instanceof WorkingFolderInUseError) {
+        this.fail(execution, "agent_session_unavailable", error.message);
       } else {
         this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: turn.turn_id, agent_id: route.agent_id });
         this.fail(execution, "agent_failed", "The agent could not open a session.");

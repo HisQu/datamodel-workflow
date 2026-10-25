@@ -503,19 +503,26 @@ profiles and never replaying a call; it is Python and is not carried.
 
 ## As built: ACP working folders (2026-10-25)
 
-`workspaces/workingFolders.ts` creates a random folder under `session-folders/`
-for each ACP session without a named workspace. Session release deletes that folder;
-connector startup removes leftovers. Neither path removes the harness's per-folder
-state from its profile. With the user's own profile (`extend`), harness transcript
-entries can therefore remain after the working folder is gone.
+`workspaces/workingFolders.ts` creates each temporary ACP session folder empty at a
+deterministic path under `session-folders/`, keyed by Thread and agent. Before opening
+the session it removes leftovers at that path; if removal fails, opening fails. Session
+release deletes the folder, and startup removes leftovers. This preserves CN-8's new,
+empty folder per session while reusing its path, so harness profile entries accumulate
+per Thread and agent rather than per session. Named workspaces are unchanged.
 
-The proposed stable folder per Thread and agent is not built: CN-8 requires a new
-empty folder per session, deleted afterwards (also CN-5 step 3 and AP-2's As built
-description). Changing that lifetime needs a spec decision first. A stable path would
-limit profile entries to one per Thread and agent rather than one per session, but
-would not erase transcripts from the user's home. Any later cleanup must leave the
-user's profile untouched and restrict harness-state deletion to DMW-owned profiles.
-The proposed default-on setting and fictional-home regression tests remain unbuilt.
+Folder names use `config/paths.ts`'s character allow-list, bounded readable prefixes,
+and a digest of both opaque IDs to separate sanitized and case aliases. Admission
+protects a live session key, not every session of a Thread. The working-folder owner
+therefore reserves the path through opening, the live session, and asynchronous
+deletion. A second session for that Thread and agent is refused with
+`agent_session_unavailable` and a message asking to close the existing session first.
+Startup cleanup skips reserved paths. Continued turns keep their existing session.
+
+No harness profile state is deleted, including from the user's own home (`extend`).
+Dedicated DMW-profile transcript cleanup is not built. Fictional-home tests cover
+empty starts despite leftovers, path reuse, Thread and agent isolation, concurrent
+session refusal, deletion races, and preserving user-home transcripts. No live turns
+were run for this change. CN-8's wording is unchanged.
 
 ## As built: providers and capability facts
 

@@ -54,7 +54,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
   const adapter = resolveAdapter(agent);
   if (adapter.kind === "not_installed") throw new AgentNotInstalledError(adapter.reason);
 
-  const workingFolder = prepareWorkingFolder(profile, configuration, dependencies.dataDirectory);
+  const workingFolder = await prepareWorkingFolder(profile, configuration, dependencies.dataDirectory, turn.thread_id, agentId);
   let connection: AcpAgentConnection | null = null;
   try {
     const setup = effectiveAgentSetup(agent, turn.agent_setup);
