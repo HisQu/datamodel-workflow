@@ -136,4 +136,4 @@ Start a DMW server whose `[accounts.companion_identity]` names `http://127.0.0.1
 `dmw-editor`. Hydra sends browsers to `DMW_ORIGIN` (default `http://localhost:8086`)
 `/api/accounts/companion/...`. Opt-in test against the real Hydra:
 `DMW_TEST_HYDRA=1 DMW_TEST_MONGO_URL=... uv run --directory server pytest
-tests/api/test_companion_sign_in_live.py`.
+tests/api/routes/test_companion_sign_in_live.py`.
