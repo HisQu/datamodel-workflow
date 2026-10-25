@@ -45,6 +45,7 @@
     "newVersion": "New version",
     "noAccepted": "No accepted results yet. Accept results first.",
     "noVersions": "No version yet.",
+    "oneRevision": "Selecting a revision replaces the selected revision of that lineage.",
     "replaces": "Replaces earlier result: {{sources}}",
     "save": "Save for the next version",
     "version": "Version {{number}}",

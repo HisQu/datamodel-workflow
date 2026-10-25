@@ -2,6 +2,7 @@ import { getExtraction, listExtractions } from "../../../api/knowledgeData/knowl
 import type { Extraction, ExtractionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
 
 export interface AcceptedChoice extends ExtractionSummary {
+  readonly lineage: string;
   readonly defaultIncluded: boolean;
   readonly replaces: readonly string[];
 }
@@ -18,7 +19,7 @@ export function acceptedChoices(summaries: readonly ExtractionSummary[], details
   return summaries.map((summary, index) => {
     const detail = details[index];
     const head = detail === undefined ? undefined : headOf(detail);
-    return { ...summary, defaultIncluded: head === null || head === summary.source,
+    return { ...summary, lineage: head ?? family(summary.source), defaultIncluded: head === null || head === summary.source,
       replaces: [...new Set([...(detail?.superseded ?? []), ...details.filter((other) => other.source !== summary.source && headOf(other) === summary.source).map((other) => other.source)])] };
   });
 }

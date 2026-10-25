@@ -82,7 +82,7 @@
       "title": "The request was not accepted"
     },
     "dataset_member_invalid": {
-      "message": "Only accepted extraction results of this project can be part of a dataset version.",
+      "message": "Choose one revision per lineage, using only accepted results of this project.",
       "title": "Not a member"
     },
     "dataset_version_conflict": {

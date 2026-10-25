@@ -45,6 +45,7 @@
     "newVersion": "Neue Version",
     "noAccepted": "Noch keine angenommenen Ergebnisse. Nimm zuerst Ergebnisse an.",
     "noVersions": "Noch keine Version.",
+    "oneRevision": "Die Auswahl einer Revision ersetzt die bisher gewählte Revision derselben Versionslinie.",
     "replaces": "Ersetzt das frühere Ergebnis: {{sources}}",
     "save": "Für die nächste Version speichern",
     "version": "Version {{number}}",

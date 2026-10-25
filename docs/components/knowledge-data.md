@@ -352,7 +352,8 @@ the decision rights below, awaiting acceptance.
     rebase. Rejecting is always possible.
   - *Known limit.* The check and the writes are separate operations, so two curators acting
     in one lineage at the same moment can both pass. The writes are conditional per result,
-    so no result gets two decisions.
+    so no result gets two decisions. Serialising acceptance within a lineage remains work
+    after the demo; release membership validation does not resolve this race.
 - **Review.** `GET /knowledge-data/extractions/{t}/{n}` returns `instance_statements` (the
   triples with the stable IRIs and the evidence). The web app's extraction page lists them:
   what each says, the passage that says it, the triples on request. The fuller ABox view
@@ -637,3 +638,21 @@ texts and the shared member-name display.
 Tests: `test_lineages.py`, `test_superseding.py`, `test_instance_data_routes.py`,
 `test_extraction_workflow.py`, and `LineageNotice.test.ts` cover the merge rules,
 serialization, permissions, inbox, newer-proposal notice and merge confirmation.
+
+### As built: release lineage validation (2026-10-25)
+
+Module D's `services/datasets.py` enforces ADR-0025's one-revision-per-lineage rule
+when creating a version. `dataset_member_invalid` reports one `multiple_revisions`
+problem per conflicting lineage, with its selected `members` and current
+`accepted_head`, even when that head is not selected. This includes carried revisions
+of annotations whose original result has no indexed lineage. An older accepted revision
+alone is valid: the curator chooses which state to release. Existing datasets and frozen
+versions are unchanged; their package reads do not revalidate current membership.
+
+The web version form still defaults to accepted heads. Selecting another revision
+replaces the selection from that lineage, and server refusals show the conflicting
+members and current head. English and German text explains the selection rule.
+Tests in `test_lineages.py`, `acceptedResults.test.ts` and `NewVersionForm.test.ts`
+cover conflicting lineages, carried results, head and older-state releases, unchanged
+earlier package bytes, manual selection, and server error display. Concurrent acceptance
+within a lineage remains the separate K-9b limit above, to address after the demo.

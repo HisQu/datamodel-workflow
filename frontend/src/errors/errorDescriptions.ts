@@ -92,6 +92,7 @@ export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "
 const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<DescribedProblemCode>([
   "invalid_value",
   "request_validation_failed",
+  "dataset_member_invalid",
   "corpus_import_invalid",
   "segmentation_configuration_invalid",
   "content_limit_exceeded",

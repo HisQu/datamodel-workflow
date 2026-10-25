@@ -82,7 +82,7 @@
       "title": "Die Anfrage wurde nicht angenommen"
     },
     "dataset_member_invalid": {
-      "message": "Nur angenommene Extraktionsergebnisse dieses Projekts können Teil einer Datensatzversion sein.",
+      "message": "Wählen Sie je Versionslinie eine Revision aus den akzeptierten Ergebnissen dieses Projekts.",
       "title": "Kein zulässiger Bestandteil"
     },
     "dataset_version_conflict": {
