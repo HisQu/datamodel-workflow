@@ -14,11 +14,6 @@ lines = 692
 reason = "The local setup command line with every subcommand; split by subcommand when next changed."
 
 [[files]]
-path = "server/src/dmw/threads/server_keys/service.py"
-lines = 590
-reason = "Over the limit when the ratchet was added; split by use case when next changed."
-
-[[files]]
 path = "server/tests/content/test_process_item_checks.py"
 lines = 573
 reason = "Over the limit when the ratchet was added; split by check family when next changed."
@@ -32,11 +27,6 @@ reason = "Over the limit when the ratchet was added; split by capture kind when 
 path = "server/tests/threads/test_batch_runs.py"
 lines = 529
 reason = "Over the limit when the ratchet was added; split by batch phase when next changed."
-
-[[files]]
-path = "server/src/dmw/threads/server_keys/turns.py"
-lines = 527
-reason = "Over the limit when the ratchet was added; split by turn phase when next changed."
 
 [[files]]
 path = "server/src/dmw/content/services/project_change_sets.py"

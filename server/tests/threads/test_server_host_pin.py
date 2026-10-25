@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from dmw.threads.server_keys.service import gta_command
+from dmw.threads.server_keys.hosts import gta_command
 from tests.support import at, settings_with_local_configuration
 
 CONNECTOR_CONFIGURATION_SCHEMA = (

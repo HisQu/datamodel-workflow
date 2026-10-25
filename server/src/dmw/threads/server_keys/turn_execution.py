@@ -1,0 +1,203 @@
+"""What one server-key turn produced: progress events, usage records and its outcome."""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Protocol
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.protocol.codec import problem_about_message
+from dmw.threads.protocol.turns import (
+    AgentRan,
+    AgentSessionMode,
+    ApiKeyRoute,
+    MessageDeltaEvent,
+    ProgressEvent,
+    ProviderContact,
+    RouteKind,
+    SessionUse,
+    StopReason,
+    ToolCallEvent,
+    ToolCallStatus,
+    ToolKind,
+    TurnFinished,
+    TurnOutcome,
+    TurnUsage,
+    UsagePayer,
+    UsageRecord,
+    UsageSource,
+    UsageTotals,
+)
+from dmw.threads.protocol.values import format_timestamp
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from pydantic import JsonValue
+
+    from dmw.threads.protocol.turns import TurnStart
+
+
+class TurnChannel(Protocol):
+    """How a turn speaks to the hub: one connector message at a time."""
+
+    async def send(self, message_type: str, payload: dict[str, JsonValue]) -> None: ...
+
+
+@dataclass(slots=True)
+class _Execution:
+    """What one turn produced so far: messages, usage, progress and its outcome."""
+
+    turn: TurnStart
+    channel: TurnChannel
+    provider: str
+    """The API host, as usage records name it."""
+    payer: UsagePayer
+    outcome: TurnOutcome = TurnOutcome.FAILED
+    stop_reason: StopReason | None = None
+    problem: DmwError | None = None
+    provider_contact: ProviderContact = ProviderContact.NONE
+    agent_messages: list[str] = field(default_factory=list)
+    usage: list[UsageRecord] = field(default_factory=list)
+    _sequence: int = 0
+    _message_index: int = 0
+    _after_tool: bool = False
+    _pending: set[asyncio.Task[None]] = field(default_factory=set)
+
+    def on_notification(self, method: str, params: dict[str, JsonValue]) -> None:
+        event = _progress_event(method, params, self._message_index)
+        if event is None:
+            return
+        if isinstance(event, MessageDeltaEvent) and self._after_tool:
+            self._message_index += 1
+            event = event.model_copy(update={"message_index": self._message_index})
+        self._after_tool = isinstance(event, ToolCallEvent)
+        self._sequence += 1
+        task = asyncio.ensure_future(
+            self.channel.send(
+                "turn.progress",
+                {
+                    "turn_id": self.turn.turn_id,
+                    "progress_sequence": self._sequence,
+                    "events": [event.model_dump(mode="json")],
+                },
+            )
+        )
+        self._pending.add(task)
+        task.add_done_callback(self._pending.discard)
+
+    def record_usage(self, reported: JsonValue) -> None:
+        if not isinstance(reported, list):
+            return
+        assert isinstance(self.turn.route, ApiKeyRoute)  # noqa: S101 - admitted
+        for usage in reported:
+            counts = usage if isinstance(usage, dict) else {}
+            self.usage.append(
+                UsageRecord(
+                    route_kind=RouteKind.API_KEY,
+                    agent_name=None,
+                    agent_version=None,
+                    provider=self.provider,
+                    model_id=self.turn.route.model_id,
+                    input_tokens=_count(counts, "input_tokens"),
+                    output_tokens=_count(counts, "output_tokens"),
+                    cached_input_tokens=_count(counts, "cached_input_tokens"),
+                    reasoning_tokens=_count(counts, "reasoning_tokens"),
+                    cache_write_input_tokens=_count(counts, "cache_write_input_tokens"),
+                    cost=None,
+                    source=UsageSource.PROVIDER_REPORTED,
+                    payer=self.payer,
+                )
+            )
+        if self.usage:
+            self.provider_contact = ProviderContact.CONFIRMED
+
+    def fail(self, error: DmwError) -> None:
+        self.outcome, self.problem = TurnOutcome.FAILED, error
+
+    def complete(self, messages: list[dict[str, JsonValue]], stop_reason: StopReason) -> None:
+        self.outcome, self.stop_reason = TurnOutcome.COMPLETED, stop_reason
+        self.agent_messages = [
+            str(message["content"])
+            for message in messages
+            if message.get("role") == "assistant" and message.get("content")
+        ]
+
+    def finished(
+        self, route_id: str, message_id: str, started_at: datetime, finished_at: datetime
+    ) -> TurnFinished:
+        assert isinstance(self.turn.route, ApiKeyRoute)  # noqa: S101 - admitted
+        if self.outcome is TurnOutcome.FAILED and self.problem is None:
+            self.problem = DmwError(ErrorCode.AGENT_FAILED, "The turn ended without a result.")
+        mode = self.turn.agent_session.mode
+        return TurnFinished(
+            turn_id=self.turn.turn_id,
+            attempt=self.turn.attempt,
+            outcome=self.outcome,
+            stop_reason=self.stop_reason,
+            agent_messages=self.agent_messages,
+            local_tool_calls=[],
+            usage=TurnUsage(records=self.usage, total=_totals(self.usage)),
+            agent=AgentRan(name=route_id, version=None, model_id=self.turn.route.model_id),
+            session_use=SessionUse.CONTINUED
+            if mode is AgentSessionMode.CONTINUE
+            else SessionUse(mode.value),
+            agent_compacted_context=False,
+            provider_contact=self.provider_contact,
+            problem=problem_about_message(self.problem, message_id=message_id)
+            if self.outcome is TurnOutcome.FAILED and self.problem is not None
+            else None,
+            started_at=format_timestamp(started_at),
+            finished_at=format_timestamp(finished_at),
+        )
+
+
+def _progress_event(
+    method: str, params: dict[str, JsonValue], message_index: int
+) -> ProgressEvent | None:
+    if method == "completion.tool_result":
+        return ToolCallEvent(
+            kind="tool_call",
+            tool_call_id=str(params.get("tool_call_id")),
+            title=str(params.get("name")),
+            tool_kind=ToolKind.OTHER,
+            status=ToolCallStatus.FAILED if params.get("is_error") else ToolCallStatus.COMPLETED,
+        )
+    event = params.get("event")
+    if method != "completion.event" or not isinstance(event, dict):
+        return None
+    if event.get("type") == "text_delta" and isinstance(event.get("text"), str):
+        return MessageDeltaEvent(
+            kind="message_delta", message_index=message_index, text=str(event["text"])
+        )
+    call = event.get("call")
+    if event.get("type") == "tool_call" and isinstance(call, dict):
+        return ToolCallEvent(
+            kind="tool_call",
+            tool_call_id=str(call.get("id")),
+            title=str(call.get("name")),
+            tool_kind=ToolKind.OTHER,
+            status=ToolCallStatus.IN_PROGRESS,
+        )
+    return None
+
+
+def _count(counts: dict[str, JsonValue], name: str) -> int | None:
+    value = counts.get(name)
+    return value if isinstance(value, int) and value >= 0 else None
+
+
+def _totals(records: list[UsageRecord]) -> UsageTotals:
+    def total(name: str) -> int | None:
+        values = [getattr(record, name) for record in records]
+        return sum(values) if values and all(value is not None for value in values) else None
+
+    return UsageTotals(
+        input_tokens=total("input_tokens"),
+        output_tokens=total("output_tokens"),
+        cached_input_tokens=total("cached_input_tokens"),
+        reasoning_tokens=total("reasoning_tokens"),
+        cost=None,
+        cache_write_input_tokens=total("cache_write_input_tokens"),
+    )
