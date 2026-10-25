@@ -2,3 +2,5 @@
 *.png binary
 *.jpg binary
 *.svg text eol=lf
+# A versioned writer output: preserve line endings inside ontology annotation literals.
+/server/seed/rg/rg-derived/items/artifacts/annotation-guideline.md -text
