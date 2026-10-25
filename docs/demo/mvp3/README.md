@@ -235,15 +235,17 @@ Scratch evidence and reusable scripts remain at
 `correction-thread-answer.json`, `correction-proposed.json`,
 `correction-accepted.json`, `version-3-exports.json`,
 `researchspace-release-read.json`, `researchspace-search.json`, `final-integrity.json`.
-The retained sample is `rg-import/sample.jsonl`; source/mirror repositories and
-tool/browser caches remain useful for lane reproduction.
+The retained sample is `rg-import/sample.jsonl`. The rehearsal's scripts, release files
+and fixture files remain beside the receipts (4.3 MB in all).
 
-Cleanup details are recorded in scratch `cleanup.json`. Reclaimed space: **0 bytes**.
-Automatic approval review rejected removal of the finished
-`rg-import/conversion-dbd5f97525459ca5` directory with “blocked by policy”. It remains
-in owned scratch; deletion was not retried through another shell or transport.
-The owned DMW server, Vite server, connector and Chromium were stopped by their
-recorded PIDs or normal shutdown. No DMW/web/connector process is intentionally
-left running. Mongo database `dmw_m39_click` remains for the lane to drop. The
-ResearchSpace stack remains up for the lane's `just rs-down`; no container,
-volume, image or shared checkout was deleted. No docs verification step was needed.
+Cleanup. The DMW server, the Vite server, the connectors and Chromium were stopped by
+their recorded PIDs. Afterwards the lane did the rest:
+- removed the scratch RG_data clone, the server's repositories, both connector data
+  folders, the browser's `node_modules` and the finished conversion cache (1.46 GB,
+  logical size);
+- deleted the rehearsal's connector key for `http://localhost:8086` from the keychain
+  (`dmw-connector forget`);
+- stopped the stack with `just rs-down`;
+- dropped the test MongoDB with its container.
+
+No shared checkout, image or other owner's resource was touched.
