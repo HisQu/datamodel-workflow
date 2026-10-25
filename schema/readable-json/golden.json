@@ -1,0 +1,91 @@
+{
+  "cases": [
+    {"expected": "\"text\"", "input": "\"text\"", "name": "a scalar at the top", "sort_keys": true},
+    {
+      "expected": "{\n  \"list\": [],\n  \"nested\": [\n    [],\n    {}\n  ],\n  \"object\": {}\n}",
+      "input": "{\"list\": [], \"object\": {}, \"nested\": [[], {}]}",
+      "name": "empty containers stay on one line",
+      "sort_keys": true
+    },
+    {
+      "expected": "[1, -2, 0.5, -2.25, 1e+300, true, false, null, \"a\"]",
+      "input": "[1, -2, 0.5, -2.25, 1e+300, true, false, null, \"a\"]",
+      "name": "a container of scalars fits on one line",
+      "sort_keys": true
+    },
+    {
+      "expected": "{\n  \"name\": \"Fictional\",\n  \"pages\": [1, 2, 3],\n  \"size\": {\"height\": 2, \"width\": 3}\n}",
+      "input": "{\"name\": \"Fictional\", \"pages\": [1, 2, 3], \"size\": {\"height\": 2, \"width\": 3}}",
+      "name": "only innermost containers are joined",
+      "sort_keys": true
+    },
+    {
+      "expected": "[\n  [1, 2],\n  [3, 4],\n  []\n]",
+      "input": "[[1, 2], [3, 4], []]",
+      "name": "an array of arrays",
+      "sort_keys": true
+    },
+    {
+      "expected": "[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", 1]",
+      "input": "[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", 1]",
+      "name": "exactly 100 columns fits",
+      "sort_keys": true
+    },
+    {
+      "expected": "[\n  \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  1\n]",
+      "input": "[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", 1]",
+      "name": "101 columns does not fit",
+      "sort_keys": true
+    },
+    {
+      "expected": "{\n  \"key\": [\n    \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"\n  ],\n  \"other\": 1\n}",
+      "input": "{\"key\": [\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"], \"other\": 1}",
+      "name": "indent, key and comma count towards the width",
+      "sort_keys": true
+    },
+    {
+      "expected": "{\n  \"other\": 1,\n  \"z\": [\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"]\n}",
+      "input": "{\"other\": 1, \"z\": [\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"]}",
+      "name": "the same line without the comma fits",
+      "sort_keys": true
+    },
+    {
+      "expected": "[\"Grüße\", \"line\\nbreak\", \"a \\\"quote\\\"\", \"\\u0001\", \"𝄞\"]",
+      "input": "[\"Gr\\u00fc\\u00dfe\", \"line\\nbreak\", \"a \\\"quote\\\"\", \"\\u0001\", \"\\ud834\\udd1e\"]",
+      "name": "text as it is, escapes only where JSON needs them",
+      "sort_keys": true
+    },
+    {
+      "expected": "[\"𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞\"]",
+      "input": "[\"\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\"]",
+      "name": "columns are code points, not UTF-16 units: 100 fits",
+      "sort_keys": true
+    },
+    {
+      "expected": "[\n  \"𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞\"\n]",
+      "input": "[\"\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\\ud834\\udd1e\"]",
+      "name": "columns are code points: 101 breaks",
+      "sort_keys": true
+    },
+    {
+      "expected": "{\"\": 5, \"B\": 3, \"a\": 4, \"～\": 1, \"😀\": 2}",
+      "input": "{\"\\uff5e\": 1, \"\\ud83d\\ude00\": 2, \"B\": 3, \"a\": 4, \"\": 5}",
+      "name": "keys sort by code point",
+      "sort_keys": true
+    },
+    {
+      "expected": "{\n  \"b\": 1,\n  \"a\": {\"d\": 2, \"c\": 3}\n}",
+      "input": "{\"b\": 1, \"a\": {\"d\": 2, \"c\": 3}}",
+      "name": "unsorted keep their order",
+      "sort_keys": false
+    },
+    {
+      "expected": "{\n  \"a\": {\n    \"b\": {\n      \"c\": [\n        {\n          \"d\": [1, 2]\n        },\n        \"e\"\n      ]\n    }\n  }\n}",
+      "input": "{\"a\": {\"b\": {\"c\": [{\"d\": [1, 2]}, \"e\"]}}}",
+      "name": "deep nesting",
+      "sort_keys": true
+    }
+  ],
+  "format": "dmw-readable-json-golden/1",
+  "width": 100
+}

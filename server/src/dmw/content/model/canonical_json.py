@@ -1,18 +1,15 @@
-"""The one byte form of every JSON file DMW writes into a repository (D-4).
+"""The byte form of every JSON file DMW writes into a content repository (D-4).
 
 UTF-8, sorted keys, two-space indent, non-ASCII characters as they are, one trailing
 newline. So equal content always gives equal bytes and the same blob ID.
+
+The blob ID is the item's version, which pins name, so this form is frozen
+(`legacy_sorted_indent_json_bytes`, Q-133) until a versioned migration moves item files
+to the readable layout. Other JSON files use `dmw.kernel.json_forms.readable_json_bytes`.
 """
 
 from __future__ import annotations
 
-import json
-from typing import TYPE_CHECKING
+from dmw.kernel.json_forms.stored_forms import legacy_sorted_indent_json_bytes
 
-if TYPE_CHECKING:
-    from pydantic import JsonValue
-
-
-def canonical_json_bytes(value: JsonValue) -> bytes:
-    text = json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
-    return f"{text}\n".encode()
+canonical_json_bytes = legacy_sorted_indent_json_bytes
