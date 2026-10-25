@@ -11,7 +11,7 @@ import pytest
 
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
-from tests.api.test_instance_data_routes import (
+from tests.api.routes.data.test_instance_data_routes import (
     MODEL,
     PREFIX_LINES,
     _ok,
@@ -20,8 +20,8 @@ from tests.api.test_instance_data_routes import (
     _statement,
     api_world,
 )
-from tests.api.test_knowledge_data_routes import _member
-from tests.api.test_threads_routes import _rpc, _started_turn, _tool
+from tests.api.routes.data.test_knowledge_data_routes import _member
+from tests.api.routes.threads.test_threads_routes import _rpc, _started_turn, _tool
 from tests.api.threads_setup import SERVER_ORIGIN, SUBPROTOCOL, message, receive_until
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 from tests.support import at, each

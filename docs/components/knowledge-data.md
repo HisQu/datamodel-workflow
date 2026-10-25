@@ -582,7 +582,7 @@ only instance data uses. Departures from the plan: the evidence pattern is DMW's
 (Web Annotation targets, K-3), because M3-12 wrote no FCO factoid pattern down; mapping an
 extraction to FCO's `Factoid`/source pattern is a later mapping version. Tests:
 `tests/content/test_instance_data_check.py`, `tests/data/knowledge/test_instance_data_graphs.py`,
-`tests/api/test_instance_data_routes.py` (MongoDB; Thread, MCP, record, route, IRI).
+`tests/api/routes/data/test_instance_data_routes.py` (MongoDB; Thread, MCP, record, route, IRI).
 
 ## As built in M3-5 (2026-10-21)
 

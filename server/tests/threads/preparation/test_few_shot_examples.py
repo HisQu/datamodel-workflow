@@ -1,0 +1,227 @@
+"""`few_shot_examples@1` (vector-search.md V-7, Q-69): tagged examples become `text_units`
+for a similarity tool; the ranking that tool records fills an agent step's prompt with
+those examples, best first, at the exact versions ranked; a ranking naming anything but
+a few-shot example of the project is refused. The rendering ladder drops notes, then
+examples from the end. Fictional data only."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content import FewShotExampleContent, PromptContent, StepContent
+from dmw.content.process.tools import parse_tool
+from dmw.kernel.refs import VersionRef
+from dmw.threads.domain.entries import ProblemPayload
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.preparation.few_shot_examples import (
+    NO_EXAMPLES,
+    FewShotExample,
+    example_levels,
+)
+from dmw.threads.protocol.tool_turns import ToolRunRequest
+from tests.content.test_process_item_formats import TOOL_FILE
+from tests.support import at
+from tests.threads.hub_support import connected
+from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
+from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from dmw.content import ItemContent
+    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.threads import LoadedThread
+    from tests.threads.support import World
+
+TURTLE: Final = "@prefix ex: <http://example.invalid/few-shot#> .\nex:{name} a ex:Petition .\n"
+
+
+def _example(name: str, tags: tuple[str, ...], notes: str = "") -> FewShotExampleContent:
+    return FewShotExampleContent(
+        kind="few_shot_example",
+        name=name,
+        input_text=f"{name}: a fictional petition from Sonstwo.",
+        source=None,
+        output_turtle=TURTLE.format(name=name),
+        notes=notes,
+        tags=tags,
+    )
+
+
+def _examples_selector(examples: JsonValue, maximum: int = 5) -> JsonValue:
+    return {
+        "source": "selector",
+        "selector": {
+            "kind": "few_shot_examples",
+            "version": 1,
+            "examples": examples,
+            "maximum_examples": maximum,
+            "include_notes": True,
+        },
+    }
+
+
+def _ranking_tool() -> ItemContent:
+    """A fictional similarity tool: candidate units in, a ranking out."""
+    text = TOOL_FILE.replace('name = "expand_abbreviations"', 'name = "rank_examples"')
+    text = text.replace(
+        '// [outputs.expanded]\n// kind = "text_units"',
+        '// [outputs.ranking]\n// kind = "item_refs"',
+    )
+    return parse_tool(text.encode()).content
+
+
+def _modelling_step(prompt: str) -> StepContent:
+    definition: JsonValue = {
+        "kind": "agent",
+        "name": "Model the entry",
+        "description": "",
+        "prompt": prompt,
+        "placeholders": {
+            "examples": _examples_selector({"source": "ranking", "input": "similar"}, 2),
+        },
+        "inputs": {"similar": {"accepts": ["item_refs"], "required": True}},
+        "skills": [],
+        "tools": {"dmw": [], "item_tools": [], "skill_servers": []},
+        "output": {"kind": "text"},
+        "session": {"mode": "thread"},
+        "context_compaction": {"method": "none", "version": 1, "parameters": {}},
+        "requirements": [],
+        "limits": None,
+    }
+    return StepContent.model_validate({"kind": "step", "definition": definition})
+
+
+async def _start(world: World, pipeline: str, version: CollectionVersionRef) -> LoadedThread:
+    return await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Choose similar examples",
+        workflow=VersionRef.parse(pipeline),
+        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key="few-shot",
+    )
+
+
+def test_the_ladder_drops_notes_then_examples_from_the_end() -> None:
+    reference = VersionRef.parse(f"0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a@{'1' * 40}")
+    examples = (
+        FewShotExample(reference, _example("First", (), notes="Keep the date.")),
+        FewShotExample(reference, _example("Second", ())),
+    )
+
+    levels = example_levels(examples, include_notes=True)
+
+    assert len(levels) == 4
+    assert levels[0].startswith("--- EXAMPLE 1: First ---\n\n[SOURCE TEXT]\nFirst: a fictional")
+    assert "[EXPECTED OUTPUT]\nTurtle:\n```ttl\n@prefix ex:" in levels[0]
+    assert "[NOTES]\nKeep the date." in levels[0]
+    assert "--- END EXAMPLE 2 ---" in levels[0]
+    assert "[NOTES]" not in levels[1]
+    assert "EXAMPLE 2" in levels[1]
+    assert "EXAMPLE 2" not in levels[2]
+    assert levels[3] == NO_EXAMPLES
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_tagged_examples_are_ranked_and_the_ranking_fills_the_prompt(
+    processes_world: World,
+) -> None:
+    world = processes_world
+    proposal = Proposal(world)
+    first = await proposal.add(_example("First", ("modelling",), notes="Mind the date."))
+    second = await proposal.add(_example("Second", ("modelling", "people")))
+    await proposal.add(_example("Untagged", ("annotation",)))
+    tool = await proposal.add(_ranking_tool())
+    rank = await proposal.add(
+        tool_step(
+            tool,
+            inputs={"units": _examples_selector({"source": "tags", "tags": ["modelling"]})},
+        )
+    )
+    prompt = await proposal.add(
+        PromptContent(kind="prompt", name="Model", text="Model it like these:\n{examples}")
+    )
+    model = await proposal.add(_modelling_step(prompt))
+    pipeline = await proposal.add(
+        workflow(
+            [
+                use("rank", rank),
+                use("model", model, {"similar": {"from_step": "rank", "part": "ranking"}}),
+            ]
+        )
+    )
+    loaded = await _start(world, pipeline, await proposal.merge())
+
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+        units = ToolRunRequest.model_validate(at(start, "tool")).inputs["units"]
+        assert units.kind.value == "text_units"
+        assert [at(unit, "unit") for unit in units.value] == [first, second]  # type: ignore[union-attr]
+        ranking: JsonValue = [{"ref": second, "score": 0.91}, {"ref": first, "score": 0.42}]
+        await _finish(socket, start, {"ranking": _value("item_refs", ranking)})
+        await asyncio.sleep(0.5)
+
+    loaded = await world.threads.runner.load(loaded.thread.thread_id)
+    tool_request = next(
+        e.payload for e in loaded.path if isinstance(e.payload, ToolTurnRequestedPayload)
+    )
+    assert tool_request.versions_used.inputs[0].references_read == (first, second)
+    request = next(e.payload for e in loaded.path if isinstance(e.payload, TurnRequestedPayload))
+    text = next(block.text for block in request.input if block.purpose == "step_prompt")
+    assert text.index("EXAMPLE 1: Second") < text.index("EXAMPLE 2: First")
+    assert "[NOTES]\nMind the date." in text
+    assert "Untagged" not in text
+    (examples_use,) = request.versions_used.placeholders
+    assert examples_use.selector_kind == "few_shot_examples"
+    assert examples_use.references_read == (second, first)
+    assert examples_use.input_entry is not None
+    assert examples_use.input_entry in request.versions_used.input_entries
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_a_ranking_naming_no_few_shot_example_is_refused(processes_world: World) -> None:
+    world = processes_world
+    proposal = Proposal(world)
+    await proposal.add(_example("First", ("modelling",)))
+    tool = await proposal.add(_ranking_tool())
+    rank = await proposal.add(
+        tool_step(
+            tool,
+            inputs={"units": _examples_selector({"source": "tags", "tags": ["modelling"]})},
+        )
+    )
+    prompt = await proposal.add(PromptContent(kind="prompt", name="Model", text="{examples}"))
+    model = await proposal.add(_modelling_step(prompt))
+    pipeline = await proposal.add(
+        workflow(
+            [
+                use("rank", rank),
+                use("model", model, {"similar": {"from_step": "rank", "part": "ranking"}}),
+            ]
+        )
+    )
+    loaded = await _start(world, pipeline, await proposal.merge())
+
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+        ranking: JsonValue = [{"ref": tool, "score": 0.9}]
+        await _finish(socket, start, {"ranking": _value("item_refs", ranking)})
+        await asyncio.sleep(0.5)
+
+    loaded = await world.threads.runner.load(loaded.thread.thread_id)
+    problems = [e.payload for e in loaded.path if isinstance(e.payload, ProblemPayload)]
+    assert [problem.problem.code for problem in problems] == ["resource_not_found"]
+    assert problems[0].concerns.step_key == "model"
+    assert not any(isinstance(e.payload, TurnRequestedPayload) for e in loaded.path)

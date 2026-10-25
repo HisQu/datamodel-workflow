@@ -1,0 +1,241 @@
+"""Instance data end to end with every module real (M3-4, knowledge-data.md K-9): a fake
+connector submits an ABox for the invented entry through the MCP endpoint; invented model
+terms, a missing quote and a shapes violation are refused with every problem listed;
+the valid submission becomes a proposed result whose individuals have stable IRIs, each
+statement tracing to its exact span; a reviewer of the project accepts it.
+Fictional people, devices and texts only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+from fastapi.testclient import TestClient
+
+from dmw.api.application import create_app
+from dmw.content import OntologyModuleContent, ShapesContent
+from dmw.kernel.checks import InferenceMode
+from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
+from tests.api.threads_setup import (
+    SERVER_ORIGIN,
+    ApiWorld,
+    build_api_world,
+    connected_connector,
+    message,
+    receive_until,
+)
+from tests.content.mongo_support import (
+    KNOWLEDGE_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
+from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
+from tests.support import at, each
+from tests.threads.fictional_threads import finished_payload
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from httpx2 import Response
+    from pydantic import JsonValue
+
+pytestmark = pytest.mark.mongo_integration
+
+IRI_BASE: Final = "http://dmw.example.invalid/id"
+EX: Final = FICTIONAL_NAMESPACE
+MODEL: Final = (
+    OntologyModuleContent(
+        kind="ontology_module",
+        name="Fictional register model",
+        turtle=PREFIXES
+        + """
+ex:Person a owl:Class ; rdfs:label "Person"@en .
+ex:Monastery a owl:Class ; rdfs:label "Monastery"@en .
+ex:livesIn a owl:ObjectProperty ; rdfs:domain ex:Person ; rdfs:range ex:Monastery .
+ex:name a owl:DatatypeProperty ; rdfs:domain ex:Person .
+""",
+    ),
+    ShapesContent(
+        kind="shapes",
+        name="Persons have names",
+        turtle=PREFIXES
+        + """
+ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;
+    sh:property [ sh:path ex:name ; sh:minCount 1 ; sh:message "A person needs a name." ] .
+""",
+        inference=InferenceMode.NONE,
+    ),
+)
+PREFIX_LINES: Final = f"@prefix ex: <{EX}> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+
+
+@pytest.fixture
+def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
+    settings = mongo_test_settings(
+        tmp_path,
+        database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
+        extra_configuration=(
+            "[threads]\n"
+            f'[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
+            f'[data.identifiers]\niri_base = "{IRI_BASE}"\n'
+        ),
+    )
+    try:
+        with TestClient(create_app(settings)) as client:
+            yield build_api_world(client, model=MODEL)
+    finally:
+        drop_test_database(settings)
+
+
+def _ok(response: Response, status: int = 200) -> dict[str, JsonValue]:
+    assert response.status_code == status, response.text
+    body = response.json()
+    assert isinstance(body, dict)
+    return body
+
+
+def _statement(turtle: str, path: str, quote: str) -> dict[str, JsonValue]:
+    return {"turtle": turtle, "evidence": [{"segment_path": path, "quote": quote}]}
+
+
+def _problems(result: dict[str, JsonValue]) -> str:
+    assert result["isError"] is True, result
+    return str(at(result, "structuredContent", "problem", "details", "problems"))
+
+
+def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
+    api_world: ApiWorld,
+) -> None:
+    world = api_world
+    client = world.client
+    with connected_connector(world) as connector:
+        start = _started_turn(world, connector)
+        token = str(at(start, "mcp", "token"))
+        connector.send_text(
+            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
+        )
+        refused = _tool(
+            world,
+            token,
+            "submit_instance_data",
+            {
+                "prefixes": PREFIX_LINES,
+                "statements": [
+                    _statement('entity:x ex:invented "y" .', "head", "Not in the text"),
+                    _statement("_:b a ex:Person .", "head", "cleric"),
+                ],
+            },
+        )
+        problems = _problems(refused)
+        assert "no property of the bound model" in problems
+        assert "Blank nodes are not allowed" in problems
+        assert "Evidence: The quote does not occur" in problems
+        nameless = _tool(
+            world,
+            token,
+            "submit_instance_data",
+            {
+                "prefixes": PREFIX_LINES,
+                "statements": [
+                    _statement("entity:ortwin a ex:Person .", "head", "Ortwin Fabelmann")
+                ],
+            },
+        )
+        assert "A person needs a name." in _problems(nameless)
+        submitted = _tool(
+            world,
+            token,
+            "submit_instance_data",
+            {
+                "prefixes": PREFIX_LINES,
+                "statements": [
+                    _statement(
+                        'entity:ortwin a ex:Person ; ex:name "Ortwin Fabelmann" .',
+                        "head",
+                        "Ortwin Fabelmann",
+                    ),
+                    _statement(
+                        "entity:ortwin ex:livesIn entity:sonstwo . entity:sonstwo a ex:Monastery .",
+                        "subentry.1",
+                        "Sonstwo",
+                    ),
+                ],
+            },
+        )
+        assert submitted["isError"] is False, submitted
+        connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))
+        receive_until(connector, "turn.finished.ack")
+
+    listed = _ok(
+        client.get(
+            f"/api/projects/{world.project_id}/knowledge-data/extractions", headers=world.headers
+        )
+    )
+    (summary,) = each(listed, "items")
+    assert (at(summary, "kind"), at(summary, "statements"), at(summary, "state")) == (
+        "instance_data",
+        2,
+        "proposed",
+    )
+    thread_id, entry = str(at(summary, "source")).split("#")
+    path = f"/api/knowledge-data/extractions/{thread_id}/{entry}"
+    extraction = _ok(client.get(path, headers=world.headers))
+    first, second = each(extraction, "instance_statements")
+    ortwin = f"<{IRI_BASE}/extractions/{thread_id}/{entry}/entities/ortwin>"
+    assert any(str(line).startswith(ortwin) for line in each(first, "triples"))
+    assert str(at(first, "evidence", 0, "quote")) == "Ortwin Fabelmann"
+    assert str(at(second, "evidence", 0, "segment")).endswith("#subentry.1")
+    assignments = _ok_list(
+        client.get(f"/api/projects/{world.project_id}/curators", headers=world.headers)
+    )
+    for assignment in assignments:
+        if at(assignment, "item_kind") == "knowledge_data":
+            response = client.delete(
+                f"/api/projects/{world.project_id}/curators/{at(assignment, 'id')}",
+                headers=world.headers,
+            )
+            assert response.status_code == 204
+    # Producing-step curators do not decide on project knowledge data.
+    assert at(_ok(client.get(path, headers=world.headers)), "can_decide") is False
+    assert (
+        client.post(f"{path}/decisions", headers=world.headers, json={"kind": "accept"}).status_code
+        == 403
+    )
+    administrator = str(
+        at(_ok(client.get("/api/accounts/sessions/current", headers=world.headers)), "user", "id")
+    )
+    _ok(
+        client.post(
+            f"/api/projects/{world.project_id}/curators",
+            headers=world.headers,
+            json={
+                "user_id": administrator,
+                "item_kind": "knowledge_data",
+                "item_id": world.project_id,
+            },
+        ),
+        201,
+    )
+    assert at(_ok(client.get(path, headers=world.headers)), "can_decide") is True
+    inbox = _ok(
+        client.get(f"/api/projects/{world.project_id}/reviews/inbox", headers=world.headers)
+    )
+    assert at(inbox, "knowledge_data", "waiting_for_me", 0, "source") == at(summary, "source")
+    # The individual's IRI resolves like every IRI DMW issues (K-4).
+    entity_path = f"/id/extractions/{thread_id}/{entry}/entities/ortwin"
+    assert client.get(entity_path, headers=world.headers).status_code == 200
+
+    accepted = _ok(
+        client.post(
+            f"{path}/decisions", headers=world.headers, json={"kind": "accept", "comment": ""}
+        )
+    )
+    assert at(accepted, "state") == "accepted"
+
+
+def _ok_list(response: Response) -> list[JsonValue]:
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert isinstance(body, list)
+    return body

@@ -738,13 +738,13 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   `maximum_concurrency` (16), `maximum_automatic_attempts` (3),
   `rate_limit_backoff_seconds` (60), `pause_after_consecutive_failures` (3).
 - **Tests.**
-  - `tests/threads/test_batch_rules.py`: state machines, rounds, item rules, keys, ETA.
-  - `tests/threads/test_batch_runs.py`: the concurrency limit; a server restart mid-batch
+  - `tests/threads/batches/test_batch_rules.py`: state machines, rounds, item rules, keys, ETA.
+  - `tests/threads/batches/test_batch_runs.py`: the concurrency limit; a server restart mid-batch
     with no turn sent twice; a start cut off before its Thread was linked; an offline
     connector past the host grace; a failed item and its retry; chunked change sets;
     queued and skipped human steps; the failure breaker; two days offline with a call in
     flight and a restarted connector; a spent route budget that holds the batch.
-  - `tests/content/test_source_scopes.py`, `tests/api/test_batch_routes.py` and
+  - `tests/content/test_source_scopes.py`, `tests/api/routes/threads/test_batch_routes.py` and
     `frontend/src/features/batches/scopeForm.test.ts`.
 - **Live check (2026-10-20, disposable stack, Codex).** The setup:
   - "Annotate a document" from the text-corpus starter, over the 18 scenes of *Julius
@@ -1066,7 +1066,7 @@ Files: `threads/batches/domain/source.py`, `batches/service/plan_sources.py` and
 `plan_execution.py`, batch planning/persistence/scheduler, `preparation/earlier_results.py`,
 Thread bindings and selector catalogue, batch routes and bodies, and frontend batch views
 and selector compatibility. `content/services/project_content.py` checks exact merged
-item versions. Fictional integration tests in `tests/threads/test_plan_executor.py`
+item versions. Fictional integration tests in `tests/threads/batches/test_plan_executor.py`
 cover a three-vita split/grouped plan, dependency ordering, frozen/rendered context,
 human-reviewed context, predecessor failure, budget refusal before a turn, partial and
 complete assemblies, conditional manifest-write conflicts, confirmed plan-review sources,

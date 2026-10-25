@@ -19,12 +19,12 @@ lines = 573
 reason = "Over the limit when the ratchet was added; split by check family when next changed."
 
 [[files]]
-path = "server/tests/api/test_companion_captures.py"
+path = "server/tests/api/routes/test_companion_captures.py"
 lines = 561
 reason = "Over the limit when the ratchet was added; split by capture kind when next changed."
 
 [[files]]
-path = "server/tests/threads/test_batch_runs.py"
+path = "server/tests/threads/batches/test_batch_runs.py"
 lines = 529
 reason = "Over the limit when the ratchet was added; split by batch phase when next changed."
 

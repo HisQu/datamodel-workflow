@@ -1,6 +1,6 @@
 """Sign-in for companion apps (ADR-0024): pseudonymous subjects, the login and consent
 bridge against a fake engine, account state, tombstones and engine revocation. The real
-Hydra round trip is the opt-in test in `tests/api/test_companion_sign_in_live.py`."""
+Hydra round trip is the opt-in test in `tests/api/routes/test_companion_sign_in_live.py`."""
 
 from __future__ import annotations
 

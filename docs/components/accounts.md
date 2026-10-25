@@ -390,7 +390,7 @@ existing permission check, not beside it:
   it contains `create_project`.
 - **Tests:** `tests/accounts/test_project_creation.py` (several projects, switched off,
   limit, the creator's roles and curations, `creator_curates = false`), the `can` table,
-  and `tests/api/test_accounts_routes.py`.
+  and `tests/api/routes/accounts/test_accounts_routes.py`.
 
 J-2 (`use_personal_skills_in_shared_threads`) is not built; it is defined when SK-4 is.
 
@@ -544,7 +544,7 @@ proposals of a disabled account at once. (c) Key rotation and restore of Hydra,
 back-channel logout. (d) Nonce (ResearchSpace sends none).
 
 Tests: `tests/accounts/test_companion_identity.py` (fake engine: links, bridge, disable,
-retry), `tests/api/test_companion_sign_in_live.py` (opt-in, real Hydra, a real DMW server:
+retry), `tests/api/routes/test_companion_sign_in_live.py` (opt-in, real Hydra, a real DMW server:
 two historians, distinct stable subjects, no email or name, code replay, wrong secret and
 redirect, anonymous redirect, disabled account), `tools/researchspace-config/tests/
 test_identity.py`.

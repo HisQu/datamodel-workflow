@@ -20,8 +20,8 @@ from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
 from tests.source_control.live_git import commit_file, git, new_local_repository
 from tests.support import at
 from tests.threads.process_support import Proposal, tool_step, use, workflow
-from tests.threads.test_ingestion_turns import PYTHON_RUNTIME, PYTHON_TOOL_FILE
-from tests.threads.test_tool_turns import _finish, _value
+from tests.threads.services.tool_turns.test_ingestion_turns import PYTHON_RUNTIME, PYTHON_TOOL_FILE
+from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

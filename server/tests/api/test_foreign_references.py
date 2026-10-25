@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
-from tests.api.test_threads_routes import _problem_code, _started_turn, _tool
+from tests.api.routes.threads.test_threads_routes import _problem_code, _started_turn, _tool
 from tests.api.threads_setup import (
     ENTRY,
     SEGMENTATION,
