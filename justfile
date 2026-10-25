@@ -204,7 +204,7 @@ nrese-down:
     docker volume rm dmw-exchange_nrese-data
 
 # Run every test and check, as CI does.
-check: check-core-boundary check-python-size check-distribution check-server check-web check-connector check-tools
+check: check-core-boundary check-python-size check-distribution check-server check-web check-connector check-tools check-generated
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
@@ -279,6 +279,10 @@ check-tools:
     uv run --directory tools/nrese-check-ab --project ../../server ruff format --check
     uv run --directory tools/nrese-check-ab --project ../../server mypy
     uv run --directory tools/nrese-check-ab --project ../../server pytest
+
+# Run every offline generator into a temp folder and fail if a committed generated file differs (GTA is left out: it needs SSH).
+check-generated:
+    python scripts/check_generated.py
 
 # Delete the local database and data; keeps configuration, images and caches.
 [confirm("Delete DMW's local database, content repositories and connector data? [y/N]")]
