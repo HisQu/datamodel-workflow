@@ -1,12 +1,13 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { createDatasetVersion, listExtractions } from "../../../api/knowledgeData/knowledgeDataApi";
+import { createDatasetVersion } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Dataset } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import { loadAcceptedChoices } from "./acceptedResults";
 
 /**
  * The next version of a dataset (K-5): exactly the accepted results picked here, with the
@@ -14,9 +15,9 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
  */
 export default function NewVersionForm({ dataset, onCreated }: { dataset: Dataset; onCreated: () => void }) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => listExtractions(dataset.projectId, "accepted", signal), [dataset.projectId]);
+  const load = useCallback((signal: AbortSignal) => loadAcceptedChoices(dataset.projectId, signal), [dataset.projectId]);
   const accepted = useLoad(load);
-  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  const [overrides, setOverrides] = useState<ReadonlyMap<string, boolean>>(new Map());
   const submission = useSubmission();
 
   if (accepted.state.status === "loading") {
@@ -29,15 +30,9 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
   if (results.length === 0) {
     return <p className="app-text-muted text-sm">{t("data.dataset.noAccepted")}</p>;
   }
-  const members = results.map((result) => result.source).filter((source) => !excluded.has(source));
+  const members = results.filter((result) => overrides.get(result.source) ?? result.defaultIncluded).map((result) => result.source);
   const toggle = (source: string, included: boolean) => {
-    const next = new Set(excluded);
-    if (included) {
-      next.delete(source);
-    } else {
-      next.add(source);
-    }
-    setExcluded(next);
+    setOverrides(new Map(overrides).set(source, included));
   };
 
   return (
@@ -46,10 +41,12 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
         {results.map((result) => (
           <li key={result.source}>
             <label className="flex items-start gap-2">
-              <input type="checkbox" checked={!excluded.has(result.source)} onChange={(event) => { toggle(result.source, event.target.checked); }} />
+              <input type="checkbox" checked={overrides.get(result.source) ?? result.defaultIncluded} onChange={(event) => { toggle(result.source, event.target.checked); }} />
               <span>
                 {t("data.index.statements", { count: result.statements })}
                 <span className="app-text-muted block break-all font-mono text-xs">{result.source}</span>
+                {result.replaces.length > 0 ? <span className="app-text-muted block text-xs">{t("data.dataset.replaces", { sources: result.replaces.join(", ") })}</span> : null}
+                {!result.defaultIncluded ? <span className="app-text-muted block text-xs">{t("data.dataset.earlierRevision")}</span> : null}
               </span>
             </label>
           </li>
