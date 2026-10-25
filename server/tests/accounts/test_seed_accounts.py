@@ -14,6 +14,7 @@ from dmw.accounts import (
     DisplayName,
     EmailTemplate,
     InvitationTerms,
+    Password,
     PasswordCredentials,
     SessionTransport,
     build_accounts_module,
@@ -35,11 +36,13 @@ from tests.accounts.support import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule
+    from dmw.accounts import AccountsModule, Principal, User
     from dmw.kernel.config import DmwSettings
     from tests.accounts.support import ControlledClock
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+OWNER_PASSWORD = Password("the placeholder owner's fictional passphrase")
 
 
 async def test_seed_actors_match_verified_accounts_and_invite_unknown_people(
@@ -189,31 +192,98 @@ async def test_invitation_acceptance_claims_the_seed_account_without_creating_an
         assert len(await accounts.users.list_users(admin)) == 2
 
 
-async def test_normal_signup_claims_a_passwordless_seed_actor_and_requires_verification(
-    tmp_path: Path,
-    clock: ControlledClock,
-) -> None:
-    async with signup_accounts(tmp_path, clock) as accounts:
-        admin = principal_of(await set_up_administrator(accounts))
-        actor = await accounts.seed_accounts.resolve(
-            admin,
-            email=email("signup.actor"),
-            display_name=DisplayName("Historical actor"),
-            source_email_verified=True,
-        )
-        assert actor is not None
-        await register(accounts, actor.email, "Actual account owner")
-        verified = await accounts.registration.confirm_verification(
+async def _placeholder_in(accounts: AccountsModule, admin: Principal, state: str) -> User:
+    """A seed placeholder, moved the way an installation can move it before its owner signs up:
+    approved unverified on a no-mail install, or verified by its owner's verification link."""
+    actor = await accounts.seed_accounts.resolve(
+        admin,
+        email=email("placeholder.actor"),
+        display_name=DisplayName("Historical actor"),
+        source_email_verified=True,
+    )
+    assert actor is not None
+    if state == "approved_unverified":
+        actor = await accounts.users.approve(admin, actor.id)
+    elif state == "verified":
+        await accounts.registration.request_verification(actor.email, CLIENT_ADDRESS)
+        actor = await accounts.registration.confirm_verification(
             token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
         )
-        assert verified.id == actor.id
-        assert verified.state is AccountState.PENDING_APPROVAL
-        assert not verified.invited
-        await accounts.users.approve(admin, verified.id)
+    return actor
+
+
+@pytest.mark.parametrize(
+    ("self_registration", "state", "expected_state"),
+    [
+        ("with_approval", "pending", AccountState.PENDING_VERIFICATION),
+        ("with_approval", "approved_unverified", AccountState.ACTIVE),
+        ("with_approval", "verified", AccountState.PENDING_APPROVAL),
+        ("open", "verified", AccountState.ACTIVE),
+    ],
+)
+async def test_signup_never_takes_over_a_seed_placeholder_but_a_reset_link_proves_it(
+    tmp_path: Path,
+    clock: ControlledClock,
+    *,
+    self_registration: str,
+    state: str,
+    expected_state: AccountState,
+) -> None:
+    """Spec: review of 36e1f832: proof first, then the credential. A stranger signing up with
+    a placeholder's email gets no access and changes nothing; only the reset link mailed to
+    that address sets a password, clears the placeholder and verifies the email."""
+    async with signup_accounts(tmp_path, clock, self_registration=self_registration) as accounts:
+        admin = principal_of(await set_up_administrator(accounts))
+        actor = await _placeholder_in(accounts, admin, state)
+        assert actor.state is expected_state
+        await register(accounts, actor.email, "A stranger")
+        (unchanged,) = [u for u in await accounts.users.list_users(admin) if u.id == actor.id]
+        assert unchanged == actor
+        with pytest.raises(DmwError) as login:
+            await accounts.sessions.log_in_with_password(
+                PasswordCredentials(email=actor.email, password=PASSWORD),
+                SessionTransport.BEARER,
+                client_address=CLIENT_ADDRESS,
+            )
+        assert login.value.code is ErrorCode.INVALID_CREDENTIALS
+
+        reset = await last_email(accounts, EmailTemplate.PASSWORD_RESET)
+        assert reset.to == actor.email.normalised
+        await accounts.password_resets.confirm(token_in(reset), OWNER_PASSWORD)
+        (owned,) = [u for u in await accounts.users.list_users(admin) if u.id == actor.id]
+        assert not owned.invited
+        assert owned.email_verified
+        assert owned.display_name == actor.display_name
+        if owned.state is AccountState.PENDING_APPROVAL:
+            owned = await accounts.users.approve(admin, owned.id)
         session = await accounts.sessions.log_in_with_password(
-            PasswordCredentials(email=actor.email, password=PASSWORD),
+            PasswordCredentials(email=actor.email, password=OWNER_PASSWORD),
             SessionTransport.BEARER,
             client_address=CLIENT_ADDRESS,
         )
         assert session.user.id == actor.id
         assert len(await accounts.users.list_users(admin)) == 2
+
+
+async def test_invitations_claim_only_an_unverified_pending_placeholder(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    """Spec: review of 36e1f832: an invitation token proves nothing about the email, so it
+    cannot take over a placeholder that was approved meanwhile."""
+    async with signup_accounts(tmp_path, clock) as accounts:
+        admin = principal_of(await set_up_administrator(accounts))
+        terms = InvitationTerms(
+            email=email("placeholder.actor"), account_role=AccountRole.MEMBER, membership=None
+        )
+        issued = await accounts.invitations.invite(admin, terms)
+        actor = await _placeholder_in(accounts, admin, "approved_unverified")
+        with pytest.raises(DmwError) as accepted:
+            await accounts.invitations.accept(
+                issued.acceptance_token, password=PASSWORD, display_name=DisplayName("A stranger")
+            )
+        assert accepted.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+        with pytest.raises(DmwError) as invited:
+            await accounts.invitations.invite(admin, terms)
+        assert invited.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+        (unchanged,) = [u for u in await accounts.users.list_users(admin) if u.id == actor.id]
+        assert unchanged == actor

@@ -12284,6 +12284,8 @@ export interface components {
             email: string;
             /** Id */
             id: string;
+            /** Invited */
+            invited: boolean;
             state: components["schemas"]["AccountState"];
         };
         /** UserMention */

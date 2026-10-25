@@ -6,18 +6,15 @@ session of the account, and, since the link proves the email, verifies it too.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.email_tokens import EmailTokenPurpose
-from dmw.accounts.domain.users import AccountState
-from dmw.accounts.email.messages import EmailTemplate
-from dmw.accounts.services.registration import account_email
+from dmw.accounts.domain.users import RESETTABLE_STATES
 from dmw.accounts.services.shared_lookups import existing_user
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.credentials import Password, PasswordPolicy, SecretToken
     from dmw.accounts.domain.values import EmailAddress
-    from dmw.accounts.email.outbox import EmailOutbox
     from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.ports import PasswordHasher
     from dmw.accounts.services.connector_pairing import ConnectorPairingService
@@ -26,11 +23,6 @@ if TYPE_CHECKING:
     from dmw.accounts.services.request_throttle import ClientAddress, RequestThrottle
     from dmw.accounts.services.sessions import SessionService
 
-RESETTABLE_STATES: Final = frozenset(
-    {AccountState.ACTIVE, AccountState.PENDING_VERIFICATION, AccountState.PENDING_APPROVAL}
-)
-"""Disabled and rejected accounts get no link: a new password would not let them in."""
-
 
 @final
 class PasswordResetService:
@@ -38,7 +30,6 @@ class PasswordResetService:
         "_connectors",
         "_hasher",
         "_issuer",
-        "_outbox",
         "_policy",
         "_registration",
         "_sessions",
@@ -53,7 +44,6 @@ class PasswordResetService:
         hasher: PasswordHasher,
         policy: PasswordPolicy,
         issuer: EmailTokenIssuer,
-        outbox: EmailOutbox,
         throttle: RequestThrottle,
         sessions: SessionService,
         registration: RegistrationService,
@@ -64,7 +54,6 @@ class PasswordResetService:
         self._hasher = hasher
         self._policy = policy
         self._issuer = issuer
-        self._outbox = outbox
         self._throttle = throttle
         self._sessions = sessions
         self._registration = registration
@@ -75,8 +64,7 @@ class PasswordResetService:
         user = await self._users.find_by_email(email)
         if user is None or user.state not in RESETTABLE_STATES:
             return
-        link = await self._issuer.issue_link(user.id, EmailTokenPurpose.RESET_PASSWORD)
-        self._outbox.submit(account_email(user, EmailTemplate.PASSWORD_RESET, link))
+        await self._registration.send_password_reset(user)
 
     async def confirm(self, token: SecretToken, new_password: Password) -> None:
         """Set the new password with a reset link, once, and end every session and

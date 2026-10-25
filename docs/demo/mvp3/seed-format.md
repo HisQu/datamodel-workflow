@@ -87,8 +87,13 @@ from local decisions and curator coverage.
 
 Restoration creates no password, session, invitation token, verification mail or
 other secret. Unknown actors become passwordless pending invited members without
-project memberships or curator powers. A later normal signup or invitation can
-claim that same account ID. Existing credentials and restrictive states survive.
+project memberships or curator powers. Administrators see them as `invited` in
+the user list. A sign-up never claims one: signing up with its email mails a
+password-reset link to that address instead, and confirming the link proves the
+email before it sets the password and clears `invited`. An invitation is accepted
+into the same account ID only while the placeholder still awaits verification;
+that account must then verify its email. Existing credentials and restrictive
+states survive.
 
 Existing emails are never duplicated. Verified ownership on both sides can match
 an existing account. Other existing emails remain unmatched external attribution;

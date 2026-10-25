@@ -164,6 +164,8 @@ def test_reviews_round_trip_match_verified_accounts_and_invite_reviewers(
         )
         assert invited["state"] == "pending_verification"
         assert invited["account_role"] == "member"
+        assert invited["invited"] is True
+        assert [_object(a)["invited"] for a in accounts].count(True) == 1
         local = _object(other.json("GET", f"/content/change-sets/{replay.change_set_id}/review"))
         decisions = local["decisions"]
         assert isinstance(decisions, list)

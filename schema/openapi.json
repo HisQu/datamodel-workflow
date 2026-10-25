@@ -14980,9 +14980,18 @@
           "display_name": {"title": "Display Name", "type": "string"},
           "email": {"title": "Email", "type": "string"},
           "id": {"title": "Id", "type": "string"},
+          "invited": {"title": "Invited", "type": "boolean"},
           "state": {"$ref": "#/components/schemas/AccountState"}
         },
-        "required": ["id", "email", "display_name", "account_role", "state", "created_at"],
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "account_role",
+          "state",
+          "created_at",
+          "invited"
+        ],
         "title": "UserBody",
         "type": "object"
       },

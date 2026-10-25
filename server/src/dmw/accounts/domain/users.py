@@ -75,6 +75,9 @@ PENDING_ACCOUNT_STATES: Final = frozenset(
     {AccountState.PENDING_VERIFICATION, AccountState.PENDING_APPROVAL}
 )
 
+RESETTABLE_STATES: Final = frozenset({AccountState.ACTIVE, *PENDING_ACCOUNT_STATES})
+"""Disabled and rejected accounts get no reset link: a new password would not let them in."""
+
 
 class MessageLocale(StrEnum):
     """The language of the mails a user gets. English is the fallback."""

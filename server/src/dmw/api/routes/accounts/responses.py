@@ -48,6 +48,8 @@ class UserBody(ResponseBody):
     account_role: AccountRole
     state: AccountState
     created_at: datetime
+    invited: bool
+    """A seed's passwordless placeholder for a historical actor, not a real sign-up."""
 
     @classmethod
     def of(cls, user: User) -> UserBody:
@@ -58,6 +60,7 @@ class UserBody(ResponseBody):
             account_role=user.account_role,
             state=user.state,
             created_at=user.created_at,
+            invited=user.invited,
         )
 
 

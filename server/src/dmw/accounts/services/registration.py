@@ -5,7 +5,8 @@
 
 No answer reveals whether an email has an account: registering with a taken email sends
 its owner an "account exists" mail and answers like a new registration, after hashing the
-password all the same, so it also takes as long.
+password all the same, so it also takes as long. A seed's passwordless placeholder gets a
+password-reset link instead; a sign-up never sets its password or name.
 """
 
 from __future__ import annotations
@@ -14,7 +15,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.email_tokens import EmailTokenPurpose
-from dmw.accounts.domain.users import AccountEvent, AccountRole, AccountState, User
+from dmw.accounts.domain.users import (
+    RESETTABLE_STATES,
+    AccountEvent,
+    AccountRole,
+    AccountState,
+    User,
+)
 from dmw.accounts.email.messages import EmailTemplate, OutgoingEmail
 from dmw.accounts.services.email_links import APP_START_PAGE, SIGN_IN_PAGE
 from dmw.accounts.services.shared_lookups import apply_account_event, existing_user
@@ -131,13 +138,6 @@ class RegistrationService:
             return
         existing = await self._users.find_by_email(registration.email)
         if existing is not None:
-            if existing.invited:
-                claimed = await self._users.claim_invited(
-                    existing.id, password_hash=password_hash, display_name=registration.display_name
-                )
-                if claimed is not None:
-                    await self.account_registered(claimed)
-                    return
             await self._answer_existing(existing)
 
     async def account_registered(self, user: User) -> None:
@@ -195,8 +195,18 @@ class RegistrationService:
             self._mail(verified, EmailTemplate.AWAITING_APPROVAL, APP_START_PAGE)
         return verified
 
+    async def send_password_reset(self, user: User) -> None:
+        """Mail a reset link; confirming it proves the email before it sets a password."""
+        link = await self._issuer.issue_link(user.id, EmailTokenPurpose.RESET_PASSWORD)
+        self._outbox.submit(account_email(user, EmailTemplate.PASSWORD_RESET, link))
+
     async def _answer_existing(self, user: User) -> None:
-        if user.state is AccountState.PENDING_VERIFICATION:
+        if user.invited:
+            # A seed's passwordless placeholder is never claimed by a sign-up: its owner
+            # proves the email with a reset link first, which then sets the password.
+            if user.state in RESETTABLE_STATES:
+                await self.send_password_reset(user)
+        elif user.state is AccountState.PENDING_VERIFICATION:
             await self._send_verification(user)
         elif user.state in {AccountState.ACTIVE, AccountState.PENDING_APPROVAL}:
             self._mail(user, EmailTemplate.ACCOUNT_EXISTS, SIGN_IN_PAGE)

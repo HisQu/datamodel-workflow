@@ -174,7 +174,8 @@ class UserRepository:
         display_name: DisplayName,
         account_role: AccountRole | None = None,
     ) -> User | None:
-        """A normal signup/invitation supplies the first credential, retaining the ID."""
+        """Invitation acceptance supplies the first credential, retaining the ID. Only an
+        unverified pending placeholder: the account still has to verify its email."""
         values: Document = {
             "password_hash": password_hash.encoded,
             "display_name": display_name.text,
@@ -187,13 +188,7 @@ class UserRepository:
                 "_id": user_id.value,
                 "invited": True,
                 "password_hash": None,
-                "state": {
-                    "$in": [
-                        AccountState.PENDING_VERIFICATION.value,
-                        AccountState.PENDING_APPROVAL.value,
-                        AccountState.ACTIVE.value,
-                    ]
-                },
+                "state": AccountState.PENDING_VERIFICATION.value,
             },
             {"$set": values},
         )

@@ -267,7 +267,6 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             hasher=hasher,
             policy=policy,
             issuer=issuer,
-            outbox=outbox,
             throttle=throttle,
             sessions=sessions,
             registration=registration,
