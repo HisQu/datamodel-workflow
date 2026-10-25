@@ -13,8 +13,8 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field, StringConstraints, model_validator
 
-from dmw.data.knowledge.model.result_keys import ResultKey, ResultKeyText
-from dmw.data.knowledge.model.values import KeyName, KnowledgeModel, ShortText
+from dmw.data.knowledge.domain.result_keys import ResultKey, ResultKeyText
+from dmw.data.knowledge.domain.values import KeyName, KnowledgeModel, ShortText
 from dmw.kernel.ids import ChangeSetId, ThreadId
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,

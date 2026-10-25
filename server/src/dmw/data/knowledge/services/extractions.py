@@ -6,33 +6,33 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.data.knowledge.domain.curation import (
+    CurationDecision,
+    CurationDecisionKind,
+    CurationState,
+    ExtractionRecord,
+)
+from dmw.data.knowledge.domain.lineages import (
+    accepted_head,
+    lineage_of,
+    proposals_to_supersede,
+    stale_correction,
+)
+from dmw.data.knowledge.domain.result_keys import ResultKey, ResultReference
+from dmw.data.knowledge.domain.source_updates import CarriedAnchor, carried_facts
+from dmw.data.knowledge.domain.values import CurationDecisionId
 from dmw.data.knowledge.graphs.packages import (
     ExtractionGraphs,
     PackageFormat,
     extraction_graphs,
     serialise_package,
 )
-from dmw.data.knowledge.model.curation import (
-    CurationDecision,
-    CurationDecisionKind,
-    CurationState,
-    ExtractionRecord,
-)
-from dmw.data.knowledge.model.lineages import (
-    accepted_head,
-    lineage_of,
-    proposals_to_supersede,
-    stale_correction,
-)
-from dmw.data.knowledge.model.result_keys import ResultKey, ResultReference
-from dmw.data.knowledge.model.source_updates import CarriedAnchor, carried_facts
-from dmw.data.knowledge.model.values import CurationDecisionId
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.data.knowledge.model.facts import CarriedForwardGeneration, ExtractionFacts
+    from dmw.data.knowledge.domain.facts import CarriedForwardGeneration, ExtractionFacts
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.rdf import Iri, Quad

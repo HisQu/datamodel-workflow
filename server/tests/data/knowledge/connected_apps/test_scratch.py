@@ -8,8 +8,8 @@ import pytest
 import pytest_asyncio
 from pydantic import ValidationError
 
-from dmw.data.knowledge.connected_apps.models import CompanionCapture, payload_digest
-from dmw.data.knowledge.connected_apps.translation import classify, map_edit
+from dmw.data.knowledge.companion_admissions.models import CompanionCapture, payload_digest
+from dmw.data.knowledge.companion_admissions.translation import classify, map_edit
 from dmw.data.knowledge.store.oxigraph_store import OxigraphKnowledgeStore
 from dmw.data.knowledge.store.ports import ScratchUpdateResult
 from dmw.kernel.errors import DmwError, ErrorCode

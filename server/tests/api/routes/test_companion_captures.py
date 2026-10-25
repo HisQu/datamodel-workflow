@@ -20,8 +20,8 @@ from dmw.content import (
     ProjectItemKind,
 )
 from dmw.data import AdmissionState
-from dmw.data.knowledge.connected_apps.repository import ADMISSIONS_COLLECTION
-from dmw.data.knowledge.connected_apps.service import ConnectedApps
+from dmw.data.knowledge.companion_admissions.repository import ADMISSIONS_COLLECTION
+from dmw.data.knowledge.companion_admissions.service import ConnectedApps
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf import Iri, Literal, Quad, canonical_n_triples

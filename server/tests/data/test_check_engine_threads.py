@@ -27,7 +27,7 @@ from dmw.data import (
     open_data_module,
 )
 from dmw.data.checks.competency_questions import run_competency_question_check
-from dmw.data.native_threads import native_thread_name_prefix
+from dmw.data.native_workers import native_thread_name_prefix
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckRequest,

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.data import Admission, AdmissionState, DatasetId
-from dmw.data.knowledge.connected_apps.translation import map_edit
+from dmw.data.knowledge.companion_admissions.translation import map_edit
 from dmw.data.knowledge.store.ports import ScratchUpdateResult
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri, Literal, Quad

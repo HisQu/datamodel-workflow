@@ -16,7 +16,7 @@ from dmw.data import (
     RecordedStatement,
     SourceDocument,
 )
-from dmw.data.knowledge.connected_apps.models import CaptureActor, CompanionCapture
+from dmw.data.knowledge.companion_admissions.models import CaptureActor, CompanionCapture
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import OWL, RDF_TYPE, RDFS

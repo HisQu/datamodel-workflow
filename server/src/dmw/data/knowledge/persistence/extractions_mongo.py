@@ -14,16 +14,16 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field, JsonValue
 
-from dmw.data.knowledge.model.curation import (
+from dmw.data.knowledge.domain.curation import (
     CURATION_STATE_MACHINE,
     CurationDecision,
     CurationState,
     ExtractionRecord,
     GraphDigests,
 )
-from dmw.data.knowledge.model.facts import ExtractionFacts
-from dmw.data.knowledge.model.lineages import lineage_of
-from dmw.data.knowledge.records.stored_values import stored_value
+from dmw.data.knowledge.domain.facts import ExtractionFacts
+from dmw.data.knowledge.domain.lineages import lineage_of
+from dmw.data.knowledge.persistence.stored_values import stored_value
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
@@ -31,7 +31,7 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.data.knowledge.model.result_keys import ResultReference
+    from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 

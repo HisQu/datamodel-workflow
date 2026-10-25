@@ -27,7 +27,7 @@ from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable
 from dmw.data.checks.outcomes import CheckCannotRun, RunBudget, cannot_run_result
 from dmw.data.checks.shacl.validators import library_versions, shacl_validator
 from dmw.data.checks.shapes import run_shapes_check
-from dmw.data.native_threads import NativeThreads, forget_frame_locals
+from dmw.data.native_workers import NativeThreads, forget_frame_locals
 from dmw.kernel.checks import (
     CONSISTENCY_CHECK_ID,
     UNSATISFIABLE_CLASSES_CHECK_ID,
@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.data.checks.shacl.validators import ShaclValidator
-    from dmw.data.native_threads import NativeThreadsState
+    from dmw.data.native_workers import NativeThreadsState
     from dmw.kernel.checks import CheckRequest, CheckResult
     from dmw.kernel.config import ShaclEngineName
 

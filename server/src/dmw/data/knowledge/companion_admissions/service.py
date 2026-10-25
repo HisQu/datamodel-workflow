@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.data.knowledge.connected_apps.models import (
+from dmw.data.knowledge.companion_admissions.models import (
     Admission,
     AdmissionEvent,
     AdmissionState,
@@ -18,17 +18,17 @@ from dmw.data.knowledge.connected_apps.models import (
     payload_digest,
     updates_digest,
 )
-from dmw.data.knowledge.connected_apps.repository import AdmissionRepository, same_capture
-from dmw.data.knowledge.connected_apps.translation import (
+from dmw.data.knowledge.companion_admissions.repository import AdmissionRepository, same_capture
+from dmw.data.knowledge.companion_admissions.translation import (
     classify,
     corrected_statements,
     entity_identifiers,
     map_edit,
 )
+from dmw.data.knowledge.domain.curation import CurationState
+from dmw.data.knowledge.domain.exports import ExportState
+from dmw.data.knowledge.domain.values import DatasetId
 from dmw.data.knowledge.graphs.identifiers import DatasetIri, KnowledgeIris
-from dmw.data.knowledge.model.curation import CurationState
-from dmw.data.knowledge.model.exports import ExportState
-from dmw.data.knowledge.model.values import DatasetId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.rdf import Iri
@@ -37,8 +37,8 @@ from dmw.kernel.refs import ThreadEntryRef, VersionRef
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from dmw.data.knowledge.model.datasets import DatasetVersion
-    from dmw.data.knowledge.model.exports import ExportRecord
+    from dmw.data.knowledge.domain.datasets import DatasetVersion
+    from dmw.data.knowledge.domain.exports import ExportRecord
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.data.knowledge.services.datasets import Datasets
     from dmw.kernel.ids import UserId

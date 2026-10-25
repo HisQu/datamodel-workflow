@@ -12,8 +12,8 @@ import pyoxigraph
 import pytest
 
 from dmw.data import ExtractionFacts, KnowledgeIris, load_provenance_mapping
+from dmw.data.knowledge.domain.datasets import DatasetMetadata, DatasetRelease
 from dmw.data.knowledge.graphs.packages import extraction_graphs, package_quads
-from dmw.data.knowledge.model.datasets import DatasetMetadata, DatasetRelease
 from dmw.kernel.ids import UserId
 from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
 from dmw.kernel.rdf_vocabularies import OA, PROV, RDF_TYPE, XSD_NON_NEGATIVE_INTEGER

@@ -30,9 +30,9 @@ from dmw.kernel.rdf_vocabularies import (
 from dmw.kernel.refs import SegmentRef, ThreadEntryRef
 
 if TYPE_CHECKING:
+    from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
-    from dmw.data.knowledge.model.facts import ExtractionFacts
     from dmw.kernel.rdf import Term
 
 

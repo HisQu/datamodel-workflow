@@ -9,8 +9,8 @@ from typing import Annotated, Final, Literal
 
 from pydantic import AfterValidator, AwareDatetime, ConfigDict, Field, StringConstraints
 
-from dmw.data.knowledge.model.facts import AbsoluteIri, RecordedEvidence, RecordedStatement
-from dmw.data.knowledge.model.values import (
+from dmw.data.knowledge.domain.facts import AbsoluteIri, RecordedEvidence, RecordedStatement
+from dmw.data.knowledge.domain.values import (
     DatasetIdText,
     Digest,
     ExportIdText,

@@ -550,7 +550,7 @@ against real QLever and NRESE).
 - **Curation decisions** live inside the extraction record, appended by the same write
   that moves its state, so a decision and its state never part. There is no separate
   collection.
-- **Native threads:** the check engine's thread owner became `dmw.data.native_threads`
+- **Native threads:** the check engine's thread owner became `dmw.data.native_workers`
   (`NativeThreads`, one per component), shared by the check engine and the knowledge store.
 - **Reference text types** (`VersionRefText` and the others) moved to
   `dmw.kernel.reference_texts`, used by modules B, C and D alike.

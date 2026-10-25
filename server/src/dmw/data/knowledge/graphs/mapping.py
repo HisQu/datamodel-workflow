@@ -11,8 +11,8 @@ from typing import Annotated, Final
 
 from pydantic import StringConstraints, ValidationError
 
-from dmw.data.knowledge.model.facts import AbsoluteIri
-from dmw.data.knowledge.model.values import KnowledgeModel
+from dmw.data.knowledge.domain.facts import AbsoluteIri
+from dmw.data.knowledge.domain.values import KnowledgeModel
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import jcs_digest
 

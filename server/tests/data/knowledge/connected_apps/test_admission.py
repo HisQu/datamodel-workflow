@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.data import DatasetId
-from dmw.data.knowledge.connected_apps import AdmissionState
-from dmw.data.knowledge.connected_apps.models import (
+from dmw.data.knowledge.companion_admissions import AdmissionState
+from dmw.data.knowledge.companion_admissions.models import (
     CompanionProposal,
     payload_digest,
 )
@@ -33,7 +33,7 @@ from tests.data.knowledge.connected_apps.support import (
 
 if TYPE_CHECKING:
     from dmw.data import KnowledgeData
-    from dmw.data.knowledge.connected_apps import Admission, CompanionCapture
+    from dmw.data.knowledge.companion_admissions import Admission, CompanionCapture
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 

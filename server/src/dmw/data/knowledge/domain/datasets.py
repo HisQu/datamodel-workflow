@@ -7,15 +7,15 @@ from typing import Annotated, Final
 
 from pydantic import Field, StringConstraints
 
-from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
-from dmw.data.knowledge.model.curation import CurationDecision
-from dmw.data.knowledge.model.result_keys import ResultKeyText
-from dmw.data.knowledge.model.values import (
+from dmw.data.knowledge.domain.curation import CurationDecision
+from dmw.data.knowledge.domain.result_keys import ResultKeyText
+from dmw.data.knowledge.domain.values import (
     CurationDecisionIdText,
     DatasetIdText,
     Digest,
     KnowledgeModel,
 )
+from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     ProjectIdText,

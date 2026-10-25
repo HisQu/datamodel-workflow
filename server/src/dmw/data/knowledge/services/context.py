@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.data.knowledge.records.datasets_mongo import (
+from dmw.data.knowledge.persistence.datasets_mongo import (
     DATASET_VERSIONS_COLLECTION_NAME,
     DATASETS_COLLECTION_NAME,
     EXPORTS_COLLECTION_NAME,
@@ -13,7 +13,7 @@ from dmw.data.knowledge.records.datasets_mongo import (
     MongoDatasetVersionRecords,
     MongoExportRecords,
 )
-from dmw.data.knowledge.records.extractions_mongo import (
+from dmw.data.knowledge.persistence.extractions_mongo import (
     EXTRACTIONS_COLLECTION_NAME,
     MongoExtractionRecords,
 )

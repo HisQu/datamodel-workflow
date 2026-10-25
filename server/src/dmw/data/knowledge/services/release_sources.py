@@ -11,19 +11,19 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol, final
 
+from dmw.data.knowledge.domain.datasets import ReleaseContext
 from dmw.data.knowledge.graphs.release_graphs import (
     ModelModule,
     SourceDocument,
     release_context_quads,
 )
-from dmw.data.knowledge.model.datasets import ReleaseContext
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
-    from dmw.data.knowledge.model.facts import ExtractionFacts
     from dmw.kernel.rdf import Iri, Quad
 
 

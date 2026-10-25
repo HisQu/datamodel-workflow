@@ -6,22 +6,22 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.data.knowledge.exporters.ports import ExportPackage
-from dmw.data.knowledge.graphs.packages import (
-    PackageFormat,
-    package_quads,
-    serialise_package,
-)
-from dmw.data.knowledge.model.curation import CurationState
-from dmw.data.knowledge.model.datasets import (
+from dmw.data.knowledge.domain.curation import CurationState
+from dmw.data.knowledge.domain.datasets import (
     DatasetMember,
     DatasetRecord,
     DatasetRelease,
     DatasetVersion,
     ReleaseContext,
 )
-from dmw.data.knowledge.model.result_keys import ResultKey, ResultReference
-from dmw.data.knowledge.model.values import DatasetId
+from dmw.data.knowledge.domain.result_keys import ResultKey, ResultReference
+from dmw.data.knowledge.domain.values import DatasetId
+from dmw.data.knowledge.exporters.ports import ExportPackage
+from dmw.data.knowledge.graphs.packages import (
+    PackageFormat,
+    package_quads,
+    serialise_package,
+)
 from dmw.data.knowledge.services.release_sources import build_context, context_of
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -32,8 +32,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.data.knowledge.model.curation import CurationDecision, ExtractionRecord
-    from dmw.data.knowledge.model.datasets import DatasetMetadata
+    from dmw.data.knowledge.domain.curation import CurationDecision, ExtractionRecord
+    from dmw.data.knowledge.domain.datasets import DatasetMetadata
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.rdf import Quad

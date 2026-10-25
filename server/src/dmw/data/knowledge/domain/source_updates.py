@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.data.knowledge.model.facts import (
+from dmw.data.knowledge.domain.facts import (
     CarriedForwardGeneration,
     ExtractionFacts,
     RecordedAnnotation,

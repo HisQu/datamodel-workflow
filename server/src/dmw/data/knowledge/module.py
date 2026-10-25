@@ -5,8 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.data.knowledge.connected_apps.repository import ADMISSIONS_COLLECTION, AdmissionRepository
-from dmw.data.knowledge.connected_apps.service import ConnectedApps
+from dmw.data.knowledge.companion_admissions.repository import (
+    ADMISSIONS_COLLECTION,
+    AdmissionRepository,
+)
+from dmw.data.knowledge.companion_admissions.service import ConnectedApps
 from dmw.data.knowledge.exporters.directory import DirectoryExporter
 from dmw.data.knowledge.exporters.graph_store import GraphStoreExporter
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris

@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.data.knowledge.model.exports import (
+from dmw.data.knowledge.domain.exports import (
     ExportEvent,
     ExportProblem,
     ExportRecord,
     ExportState,
 )
-from dmw.data.knowledge.model.values import DatasetId, ExportId
+from dmw.data.knowledge.domain.values import DatasetId, ExportId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri
 
@@ -19,9 +19,9 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.data.knowledge.domain.datasets import DatasetVersion
+    from dmw.data.knowledge.domain.exports import GraphReceipt
     from dmw.data.knowledge.exporters.ports import DatasetExporter
-    from dmw.data.knowledge.model.datasets import DatasetVersion
-    from dmw.data.knowledge.model.exports import GraphReceipt
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.data.knowledge.services.datasets import Datasets
     from dmw.kernel.ids import UserId

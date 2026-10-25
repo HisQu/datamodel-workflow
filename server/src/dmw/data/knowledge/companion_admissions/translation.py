@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Never
 
-from dmw.data.knowledge.connected_apps.models import (
+from dmw.data.knowledge.companion_admissions.models import (
     CorrectedStatements,
     ProposalRoute,
     UnsupportedReason,
@@ -22,8 +22,8 @@ from dmw.kernel.refs import ThreadEntryRef
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from dmw.data.knowledge.domain.facts import ExtractionFacts, RecordedStatement
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
-    from dmw.data.knowledge.model.facts import ExtractionFacts, RecordedStatement
     from dmw.data.knowledge.store.ports import ScratchUpdateResult
 
 type Triple = tuple[Iri, Iri, Term]

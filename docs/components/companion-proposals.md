@@ -167,7 +167,7 @@ These need changes in `data/knowledge/services/` (lane X), proposed in CP-9.
 | RS gateway process and its compose service | `tools/researchspace-config/stack/gateway.py`, `compose.researchspace.yml` | lane R |
 | Store write policy | `tools/researchspace-config/stack/store.py` | lane R |
 | Capture route and composition | `server/src/dmw/api/routes/companion_apps/`, `server/src/dmw/api/companion_proposals.py` | lane R |
-| Envelope, admission records, scratch translation, classification | `server/src/dmw/data/knowledge/connected_apps/` | lane R (was lane K) |
+| Envelope, admission records, scratch translation, classification | `server/src/dmw/data/knowledge/companion_admissions/` | lane R (was lane K) |
 | App service token | `[accounts.companion_identity.apps]` `service_token_sha256`, module A | lane R |
 | Workflow "Correct knowledge data" | `server/seed/library/` | lane X (draft from lane R) |
 | Stale-base check on acceptance, rebase action, pending markers | `server/src/dmw/data/knowledge/services/` | lane X (proposal from lane R) |
@@ -283,7 +283,7 @@ linked account with `propose_change` in the publication's project). Commits:
   - Live on the pinned stack: an app write to a DMW graph gets 403, an app write to its own
     graph 200, `GRAPH ?g` deletes 403, and a write without a token 401. ResearchSpace loads
     its 73,366 configuration quads, and the SSO historian reads pages and text search.
-- **Module D (CP-4, CP-5).** `connected_apps`:
+- **Module D (CP-4, CP-5).** `data/knowledge/companion_admissions/`:
   - the capture and envelope models and the scratch update behind the store port;
   - classification before mapping, and corrected statements in the recorded form;
   - idempotent admission with an explicit state machine (`recorded`, `delivered`,

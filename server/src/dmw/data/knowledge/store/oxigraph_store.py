@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Final, final
 import pyoxigraph
 
 from dmw.data.knowledge.store.ports import ScratchUpdateResult, SolutionTable
-from dmw.data.native_threads import NativeThreads
+from dmw.data.native_workers import NativeThreads
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import (
     XSD_STRING,
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
-    from dmw.data.native_threads import NativeThreadsState
+    from dmw.data.native_workers import NativeThreadsState
 
 KNOWLEDGE_STORE_COMPONENT: Final = "knowledge-store"
 _SERVICE_PATTERN: Final = re.compile(r"\bSERVICE\b", re.IGNORECASE)

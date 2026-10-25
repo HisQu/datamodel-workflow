@@ -19,12 +19,43 @@ this package exports.
 from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import CheckLimits
 from dmw.data.curation_kinds import DATA_CURATABLE_ITEM_KINDS, KNOWLEDGE_DATA_CURATION_KIND
-from dmw.data.knowledge.connected_apps import (
+from dmw.data.knowledge.companion_admissions import (
     Admission,
     AdmissionState,
     CompanionCapture,
     CompanionProposal,
 )
+from dmw.data.knowledge.domain.curation import (
+    CurationDecision,
+    CurationDecisionKind,
+    CurationState,
+    ExtractionRecord,
+    GraphDigests,
+)
+from dmw.data.knowledge.domain.datasets import (
+    DatasetMember,
+    DatasetMetadata,
+    DatasetRecord,
+    DatasetRelease,
+    DatasetVersion,
+)
+from dmw.data.knowledge.domain.exports import ExportRecord, ExportState, GraphReceipt
+from dmw.data.knowledge.domain.facts import (
+    AgentGeneration,
+    CarriedForwardGeneration,
+    ExtractionFacts,
+    HumanGeneration,
+    InstanceDataFacts,
+    LabelFacts,
+    RecordedAgent,
+    RecordedAnnotation,
+    RecordedEvidence,
+    RecordedRoute,
+    RecordedStatement,
+)
+from dmw.data.knowledge.domain.result_keys import ResultKey, ResultKeyText, ResultReference
+from dmw.data.knowledge.domain.source_updates import CarriedAnchor, evidence_spans
+from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId, ExportId
 from dmw.data.knowledge.graphs.identifiers import (
     AgentIri,
     CollectionVersionIri,
@@ -42,43 +73,12 @@ from dmw.data.knowledge.graphs.instance_assertions import named_triples
 from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance_mapping
 from dmw.data.knowledge.graphs.packages import PackageFormat
 from dmw.data.knowledge.graphs.release_graphs import ModelModule, SourceDocument, SourceSegment
-from dmw.data.knowledge.model.curation import (
-    CurationDecision,
-    CurationDecisionKind,
-    CurationState,
-    ExtractionRecord,
-    GraphDigests,
-)
-from dmw.data.knowledge.model.datasets import (
-    DatasetMember,
-    DatasetMetadata,
-    DatasetRecord,
-    DatasetRelease,
-    DatasetVersion,
-)
-from dmw.data.knowledge.model.exports import ExportRecord, ExportState, GraphReceipt
-from dmw.data.knowledge.model.facts import (
-    AgentGeneration,
-    CarriedForwardGeneration,
-    ExtractionFacts,
-    HumanGeneration,
-    InstanceDataFacts,
-    LabelFacts,
-    RecordedAgent,
-    RecordedAnnotation,
-    RecordedEvidence,
-    RecordedRoute,
-    RecordedStatement,
-)
-from dmw.data.knowledge.model.result_keys import ResultKey, ResultKeyText, ResultReference
-from dmw.data.knowledge.model.source_updates import CarriedAnchor, evidence_spans
-from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId, ExportId
 from dmw.data.knowledge.module import KnowledgeData
 from dmw.data.knowledge.services.datasets import DatasetView
 from dmw.data.knowledge.services.extractions import RecordedExtraction
 from dmw.data.knowledge.store.ports import SolutionTable
 from dmw.data.module import DataModule, build_check_engine, open_data_module
-from dmw.data.native_threads import NativeComponentUnavailableError, NativeThreadsState
+from dmw.data.native_workers import NativeComponentUnavailableError, NativeThreadsState
 
 __all__ = [
     "DATA_CURATABLE_ITEM_KINDS",

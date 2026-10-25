@@ -14,20 +14,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.data.knowledge.model.facts import (
+from dmw.data.knowledge.domain.facts import (
     AgentGeneration,
     CarriedForwardGeneration,
     HumanGeneration,
 )
-from dmw.data.knowledge.model.result_keys import ResultKey
+from dmw.data.knowledge.domain.result_keys import ResultKey
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import DCTERMS, PROV, RDF_TYPE, date_time_literal
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 
 if TYPE_CHECKING:
+    from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
-    from dmw.data.knowledge.model.facts import ExtractionFacts
     from dmw.kernel.rdf import Term
 
 

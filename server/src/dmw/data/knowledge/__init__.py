@@ -1,6 +1,6 @@
 """Knowledge data's companion capture contracts."""
 
-from dmw.data.knowledge.connected_apps import (
+from dmw.data.knowledge.companion_admissions import (
     Admission,
     AdmissionState,
     CompanionCapture,

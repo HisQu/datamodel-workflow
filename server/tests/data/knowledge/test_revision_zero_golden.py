@@ -19,7 +19,7 @@ from dmw.data import (
     load_provenance_mapping,
 )
 from dmw.data.knowledge.graphs.packages import extraction_graphs, package_quads
-from dmw.data.knowledge.records.extractions_mongo import _document
+from dmw.data.knowledge.persistence.extractions_mongo import _document
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
 from dmw.kernel.rdf import canonical_n_quads

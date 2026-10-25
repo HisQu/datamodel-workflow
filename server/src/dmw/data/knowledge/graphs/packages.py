@@ -11,13 +11,13 @@ from dataclasses import dataclass
 from enum import StrEnum, unique
 from typing import TYPE_CHECKING
 
+from dmw.data.knowledge.domain.curation import GraphDigests
+from dmw.data.knowledge.domain.datasets import licence_iri
+from dmw.data.knowledge.domain.result_keys import ResultKey
+from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId
 from dmw.data.knowledge.graphs.assertions import assertion_quads
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
 from dmw.data.knowledge.graphs.provenance import provenance_quads
-from dmw.data.knowledge.model.curation import GraphDigests
-from dmw.data.knowledge.model.datasets import licence_iri
-from dmw.data.knowledge.model.result_keys import ResultKey
-from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf import (
@@ -32,9 +32,9 @@ from dmw.kernel.rdf_vocabularies import DCAT, DCTERMS, PROV, RDF_TYPE, date_time
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.data.knowledge.domain.datasets import DatasetRelease
+    from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
-    from dmw.data.knowledge.model.datasets import DatasetRelease
-    from dmw.data.knowledge.model.facts import ExtractionFacts
 
 
 @unique

@@ -1,7 +1,7 @@
 """Superseding is explicit; old decisions retain their serialized fields."""
 
 from dmw.data import CurationDecision, CurationDecisionKind, CurationState
-from dmw.data.knowledge.model.curation import CURATION_STATE_MACHINE
+from dmw.data.knowledge.domain.curation import CURATION_STATE_MACHINE
 from dmw.kernel.ids import generate_uuid7
 from tests.data.knowledge import fictional_facts as fictional
 

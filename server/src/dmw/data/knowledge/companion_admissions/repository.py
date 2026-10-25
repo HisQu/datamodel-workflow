@@ -6,13 +6,13 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import Field, JsonValue
 
-from dmw.data.knowledge.connected_apps.models import (
+from dmw.data.knowledge.companion_admissions.models import (
     ADMISSION_STATE_MACHINE,
     Admission,
     AdmissionEvent,
     AdmissionState,
 )
-from dmw.data.knowledge.records.stored_values import stored_value
+from dmw.data.knowledge.persistence.stored_values import stored_value
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument

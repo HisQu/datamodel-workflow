@@ -12,14 +12,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.data.knowledge.model.curation import CurationState
-from dmw.data.knowledge.model.facts import CarriedForwardGeneration, HumanGeneration
+from dmw.data.knowledge.domain.curation import CurationState
+from dmw.data.knowledge.domain.facts import CarriedForwardGeneration, HumanGeneration
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.data.knowledge.model.curation import ExtractionRecord
-    from dmw.data.knowledge.model.facts import ExtractionFacts
+    from dmw.data.knowledge.domain.curation import ExtractionRecord
+    from dmw.data.knowledge.domain.facts import ExtractionFacts
 
 
 def lineage_of(facts: ExtractionFacts) -> str | None:

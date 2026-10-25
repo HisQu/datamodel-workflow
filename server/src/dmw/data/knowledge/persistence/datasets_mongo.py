@@ -16,16 +16,16 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field, JsonValue
 
-from dmw.data.knowledge.model.datasets import DatasetMetadata, DatasetRecord, DatasetVersion
-from dmw.data.knowledge.model.exports import EXPORT_STATE_MACHINE, ExportRecord, ExportState
-from dmw.data.knowledge.records.stored_values import stored_value
+from dmw.data.knowledge.domain.datasets import DatasetMetadata, DatasetRecord, DatasetVersion
+from dmw.data.knowledge.domain.exports import EXPORT_STATE_MACHINE, ExportRecord, ExportState
+from dmw.data.knowledge.persistence.stored_values import stored_value
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
-    from dmw.data.knowledge.model.exports import ExportEvent
-    from dmw.data.knowledge.model.values import DatasetId, ExportId
+    from dmw.data.knowledge.domain.exports import ExportEvent
+    from dmw.data.knowledge.domain.values import DatasetId, ExportId
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 

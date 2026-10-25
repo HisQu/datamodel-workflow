@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.data.knowledge.model.exports import ExportTargetKind, GraphReceipt
+    from dmw.data.knowledge.domain.exports import ExportTargetKind, GraphReceipt
     from dmw.kernel.rdf import Iri, Quad
 
 

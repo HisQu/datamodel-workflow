@@ -60,11 +60,11 @@ Owner: DMW server.
     - **`checks/`** The embedded check engine: shapes, competency question and consistency checks on native libraries, behind the kernel's `CheckEngine` (checks.md).
       - **`shacl/`** The SHACL engines behind the shapes check (checks.md, SHACL engines).
     - **`knowledge/`** Knowledge data's companion capture contracts.
-      - **`connected_apps/`** Companion captures and durable proposal admission (CP-2 to CP-5).
+      - **`companion_admissions/`** Companion captures and durable proposal admission (CP-2 to CP-5).
+      - **`domain/`** Knowledge data's typed domain values: extraction results and their curation, recorded facts, lineages, datasets and exports. Despite the name, not the Datamodel.
       - **`exporters/`** Forward export of dataset versions (K-7): the `DatasetExporter` port, with adapters for a directory of files and a SPARQL Graph Store endpoint.
       - **`graphs/`** The RDF graphs of knowledge data as pure functions of recorded facts: assertion, provenance, release and package graphs, and the IRIs DMW issues (K-3 to K-5, K-9, K-10).
-      - **`model/`** Knowledge data's typed domain values: extraction results and their curation, recorded facts, lineages, datasets and exports. Despite the name, not the Datamodel.
-      - **`records/`** Knowledge data's app records in MongoDB: extraction results, datasets, dataset versions and exports, over the kernel's `DocumentCollection` port.
+      - **`persistence/`** Knowledge data's app records in MongoDB: extraction results, datasets, dataset versions and exports, over the kernel's `DocumentCollection` port.
       - **`services/`** Use cases of knowledge data: recording and curating extraction results, datasets and their versions, exports, and read-only SPARQL queries (knowledge-data.md).
       - **`store/`** The knowledge store (K-6): the `KnowledgeGraphStore` port for extraction results' named graphs, and its adapter on pyoxigraph's on-disk store.
   - **`kernel/`** Shared kernel: configuration, the error model, identifiers and version references, state machines, structured logging and the persistence port. *Owner: Shared kernel.*

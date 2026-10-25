@@ -12,7 +12,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.data.knowledge.model.values import KnowledgeModel
+    from dmw.data.knowledge.domain.values import KnowledgeModel
 
 
 def stored_value[ModelT: KnowledgeModel](

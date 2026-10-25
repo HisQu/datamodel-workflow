@@ -9,9 +9,9 @@ from typing import Annotated, Final, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
-from dmw.data.knowledge.model.facts import ExtractionFacts
-from dmw.data.knowledge.model.result_keys import ResultKeyText
-from dmw.data.knowledge.model.values import CurationDecisionIdText, Digest, KnowledgeModel
+from dmw.data.knowledge.domain.facts import ExtractionFacts
+from dmw.data.knowledge.domain.result_keys import ResultKeyText
+from dmw.data.knowledge.domain.values import CurationDecisionIdText, Digest, KnowledgeModel
 from dmw.kernel.reference_texts import UserIdText
 from dmw.kernel.state_machine import StateMachine, Transition
 
