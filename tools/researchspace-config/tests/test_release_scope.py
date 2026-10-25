@@ -148,6 +148,7 @@ def test_generated_reads_follow_release_membership(
     assert len(data.graph(URIRef(EX + "old"))) > 0
     manifest = json.loads((output / "manifest.json").read_text())
     assert EX + "outside" not in manifest["release_graphs"]
+    assert manifest["separately_supplied_shapes_graphs"] == []
 
 
 def test_provenance_is_joined_only_from_listed_graphs(
@@ -178,7 +179,7 @@ def test_provenance_is_joined_only_from_listed_graphs(
     assert report["missing_provenance_graphs"] == [EX + "current-prov"]
 
 
-def test_missing_release_membership_is_refused(
+def test_missing_release_or_model_membership_is_refused(
     release: tuple[Path, Path, Dataset], tmp_path: Path
 ) -> None:
     # Spec: Q-137 (a) gives no permission to fall back to the union graph.
@@ -187,5 +188,58 @@ def test_missing_release_membership_is_refused(
         generate(source, config, tmp_path / "out", [EX + "model"], EX + "absent")
     data.graph(URIRef(EX + "v2")).remove((URIRef(EX + "v2"), DCTERMS.hasPart, URIRef(EX + "model")))
     data.serialize(source, format="trig")
-    with pytest.raises(ValueError, match="not listed"):
+    with pytest.raises(ValueError, match="model graph is not listed"):
         generate(source, config, tmp_path / "out", [EX + "model"], EX + "v2")
+
+
+@pytest.mark.parametrize(
+    "shapes_iri",
+    [EX + "id/items/shapes/versions/1", "urn:dmw:test:FIXTURE:shapes"],
+)
+def test_separate_shapes_are_reported_without_widening_value_reads(
+    release: tuple[Path, Path, Dataset], tmp_path: Path, shapes_iri: str
+) -> None:
+    # Spec: orchestrator review permits separate item-version/fixture shapes as configuration,
+    # while Q-137 (a) still scopes every displayed value to the release's named members.
+    source, config, data = release
+    separate = data.graph(URIRef(shapes_iri))
+    separate += data.graph(URIRef(EX + "shapes"))
+    data.graph(URIRef(EX + "v2")).remove(
+        (URIRef(EX + "v2"), DCTERMS.hasPart, URIRef(EX + "shapes"))
+    )
+    separate.parse(
+        data=f'<{EX}person> <{EX}date> "Outside date" ; <{EX}surface> "Outside label" . '
+        f'<{EX}fixture-only> a <{EX}Person> ; <{RDFS}label> "Outside person" .',
+        format="turtle",
+    )
+    data.serialize(source, format="trig")
+    output = tmp_path / "out"
+    generate(source, config, output, [EX + "model"], EX + "v2", [shapes_iri])
+    manifest = json.loads((output / "manifest.json").read_text())
+    coverage = json.loads((output / "coverage.json").read_text())
+    assert manifest["shapes_graphs"] == [shapes_iri]
+    assert manifest["separately_supplied_shapes_graphs"] == [shapes_iri]
+    assert coverage["separately_supplied_shapes_graphs"] == [shapes_iri]
+    assert coverage["classes"][0]["shapes_graph"] == shapes_iri
+    assert shapes_iri not in manifest["release_graphs"]
+    individual = page(output, "Template:" + EX + "Person")
+    values = next(q for q in queries(individual) if "?property ?value ?graph" in q)
+    assert {str(row.value) for row in rows(data, values) if str(row.property) == EX + "date"} == {
+        "1431-03-08"
+    }
+    labels = next(q for q in queries(individual) if "?label" in q)
+    assert {str(row.label) for row in rows(data, labels)} == {"Current name"}
+    fields = json.loads(
+        html.unescape(
+            re.findall(
+                "fields='([^']*)'", page(output, BASE + "forms/" + identifier(EX + "Person"))
+            )[0]
+        )
+    )
+    date = next(field for field in fields if field["label"] == EX + "date")
+    assert {
+        str(row.value)
+        for row in rows(data, date["selectPattern"].replace("$subject", f"<{EX}person>"))
+    } == {"1431-03-08"}
+    finder = next(q for q in queries(page(output, BASE + "Finder")) if "?__token__" not in q)
+    assert EX + "fixture-only" not in {str(row.subject) for row in rows(data, finder)}

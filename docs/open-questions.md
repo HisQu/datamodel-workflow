@@ -1608,6 +1608,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Proposal:** (a).
 - **Status:** decided 2026-10-25: (a), built in `3a1508a5`.
 - **As built:** generated pages, form reads and suggestions, label paths and Finder use only the named graphs listed by the configured release's `dcterms:hasPart`. Generating for an older release keeps it readable; DMW and the target retain history. Form saves keep their publication target. Individual pages show who, which Thread result and when from release-listed PROV-O graphs. The exporter already lists each result's provenance graph; omitted membership is reported in the generated manifest rather than changing the exporter. M3-9-G1/C15 are resolved; live rendering remains for the rehearsal after merge.
+- **Shapes configuration:** ontology modules must be release members; shapes may be supplied separately by item-version IRI or a clearly labelled fixture IRI until M3-9-G2 lands. Manifest and coverage output record those IRIs in `separately_supplied_shapes_graphs`. Separate shapes configure forms without widening value reads.
 
 ### Q-138 · Review provenance of seeded items
 

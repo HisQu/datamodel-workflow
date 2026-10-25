@@ -38,12 +38,19 @@ Optional `--dmw-origin` replaces that link's HTTP(S) origin while keeping its pa
 Q-137 (a), M3-9-G1/C15: `--publication` also selects the immutable release to read.
 Its named metadata graph must list its members with `dcterms:hasPart`. Every generated
 page, form read and resource suggestion, label path and Finder query reads only those
-named graphs. Model and shapes graphs must be listed too; missing membership fails
+named graphs. Ontology model graphs must be listed too; missing membership fails
 generation rather than falling back to QLever's union default graph. Ontology module
 graphs remain available for labels. Form saves still use the same publication marker.
 To read an older release, generate and install its configuration with that release's
 `--publication`; DMW and the target retain the full history. One installed configuration
 selects one release; generation does not delete or rewrite any published data graph.
+
+Shapes are generator configuration and may be supplied separately while K-10 releases
+carry no shapes (M3-9-G2). Name each with its item-version IRI, or a clearly labelled
+fixture IRI such as `urn:dmw:m39:FIXTURE:shapes`. Both `manifest.json` and `coverage.json`
+record the unlisted IRIs in `separately_supplied_shapes_graphs`; listed shapes need no
+exception and leave that list empty. Supplying shapes never adds their graph to value,
+label or Finder reads. Shape field labels and help still configure the generated form.
 
 Individual pages show a short PROV-O line with the associated people/software, the
 Thread result link and recorded generation time, alongside "Open in DMW". The assertion
@@ -152,7 +159,8 @@ The offline release-scope tests execute generated SPARQL against a union-enabled
 dataset containing two releases: superseded dates and labels disappear from current
 reads, older configurations still read them, ontology labels remain visible, Finder and
 form suggestions stay scoped, and form persistence keeps its publication target.
-They also check listed and unlisted provenance. They do not start the stack or exercise
+They also check listed and unlisted provenance, and separately supplied shapes without
+leaking those graphs' data into value reads. They do not start the stack or exercise
 QLever's text index; the rehearsal verifies rendering and the live text search after merge.
 The opt-in acceptance runs on the stack `just rs-up` started; it never starts or stops
 Docker:

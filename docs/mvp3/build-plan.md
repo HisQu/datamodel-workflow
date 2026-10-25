@@ -605,10 +605,13 @@ Hydra and rs-gateway call):
   pages show associated agents, the Thread result and recorded time from release-listed
   PROV-O graphs. The exporter already includes each result's provenance graph; the
   manifest reports missing provenance membership without changing the exporter.
-  Lane R's 220 package tests pass, including generated queries executed against two
+  Lane R's 222 package tests pass, including generated queries executed against two
   fictional releases in a union-enabled store. No rehearsal stack was started; live
-  rendering and QLever text search remain for verification after merge. Unlisted model
-  or shapes inputs now fail generation; M3-9-G2 remains with lane X.
+  rendering and QLever text search remain for verification after merge. Ontology model
+  graphs must be listed. Shapes are generator configuration and may be supplied separately
+  by item-version IRI or a clearly labelled fixture IRI until M3-9-G2 lands with lane X.
+  The manifest and coverage report list their IRIs in `separately_supplied_shapes_graphs`;
+  their data never widens the release-scoped reads. The round-trip helper stays unchanged.
 - **M3-9-G2 · A release carries no shapes.** Forms need reviewed shapes, but K-10 releases
   carry ontology modules only. The test adds the project's shapes item, named by its
   item-version IRI, to the generator's input. Proposal: K-10 adds the reviewed shapes graphs

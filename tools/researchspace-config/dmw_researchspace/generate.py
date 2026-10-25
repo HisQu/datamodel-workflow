@@ -173,9 +173,10 @@ def generate(
     scope = release_scope(data, publication)
     for name in scope.graphs:
         iri(name)
-    for name in model_graphs + shapes_graphs:
+    for name in model_graphs:
         if name not in scope.graphs:
-            raise ValueError(f"Configured model/shapes graph is not listed in the release: {name}")
+            raise ValueError(f"Configured model graph is not listed in the release: {name}")
+    separately_supplied_shapes_graphs = [name for name in shapes_graphs if name not in scope.graphs]
     coverage: list[dict[str, object]] = []
     output.mkdir(parents=True, exist_ok=True)
     previous = output / "manifest.json"
@@ -307,6 +308,7 @@ def generate(
                 "generated_templates": generated,
                 "model_graphs": model_graphs,
                 "shapes_graphs": shapes_graphs,
+                "separately_supplied_shapes_graphs": separately_supplied_shapes_graphs,
                 "publication": publication,
                 "release_graphs": list(scope.graphs),
                 "missing_provenance_graphs": scope.missing_provenance(data),
@@ -323,6 +325,7 @@ def generate(
             {
                 "generator_version": version("dmw-researchspace-config"),
                 "publication": publication,
+                "separately_supplied_shapes_graphs": separately_supplied_shapes_graphs,
                 "classes": coverage,
             },
             indent=2,

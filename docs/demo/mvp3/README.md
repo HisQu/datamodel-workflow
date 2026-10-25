@@ -224,12 +224,14 @@ downloaded again: both original SHA-256 digests remain unchanged.
 **As built, 2026-10-25 (C15/G1).** The generator also shows a short provenance line
 (who, which Thread result, when) on individual pages beside "Open in DMW", using only
 release-listed PROV-O graphs. The exporter already lists each result's provenance graph;
-the generated manifest reports omitted membership. All 220 package tests pass, including
+the generated manifest reports omitted membership. All 222 package tests pass, including
 current versus older release reads, ontology labels, Finder, form reads and save targets,
 and listed versus unlisted provenance. The rehearsal stack was left untouched; verify
-rendering and the QLever text match after merge. Inputs must list their model and shapes
-graphs in the release; the round-trip helper's appended, unlisted shapes remain G2's
-handoff to lane X.
+rendering and the QLever text match after merge. Ontology model graphs must be release
+members. Shapes may be separate generator configuration, named by their item-version IRI
+or a clearly labelled fixture IRI, while G2 remains with lane X. The manifest and coverage
+report record their IRIs in `separately_supplied_shapes_graphs`; value reads still exclude
+those graphs. The round-trip helper and the demo's labelled fixture input remain supported.
 
 Unresolved rows are findings and proposals. The companion/hosting
 authorization defaults remain built provisionally, awaiting acceptance under the
