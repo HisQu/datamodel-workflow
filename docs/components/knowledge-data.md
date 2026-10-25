@@ -433,6 +433,13 @@ registered after B and D exist. `model/result_keys.py` owns revision identity;
 service records the new proposal; graph builders and the `/id` resolver support its
 revision. Extraction API routes use `?revision=n`, preserving revision-zero paths.
 
+**As built M3-9-C6 (2026-10-25).** Bulk carry-forward skips a whole result when an
+affected span is changed/removed or has a conflicting decision. Every bulk-recorded
+carry-forward decision therefore has its completed revision. Manual per-span decisions
+remain staged until all affected spans carry forward. Revision identity is the original
+result plus corpus change set; a retry's timestamp, note or curator does not create
+another revision. The first revision's provenance is retained.
+
 ## States and lifecycle
 
 ```mermaid

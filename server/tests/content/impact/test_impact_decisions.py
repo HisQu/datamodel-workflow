@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -13,7 +14,6 @@ from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
 from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
-from dmw.content.public.project import CreateItem, FewShotExampleContent, FewShotExampleVersion
 from dmw.content.public.reviews import (
     ImpactAcknowledgement,
     ImpactAcknowledgementRecord,
@@ -229,6 +229,34 @@ async def test_bulk_carries_exactly_easy_findings_once_and_reports_decisions(
     assert len((await content_module.impact.report(change_set)).findings) == 4
 
 
+async def test_concurrent_carry_forward_reports_a_domain_conflict(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: C6 concurrent bulk submissions succeed or conflict; never an internal error."""
+    view, source = await _proposal(content_module)
+    await _merge(content_module, view)
+    entered, release = asyncio.Event(), asyncio.Event()
+
+    async def apply(decisions: Sequence[ImpactDecision]) -> None:
+        source.applied.append(tuple(decisions))
+        entered.set()
+        await asyncio.wait_for(release.wait(), timeout=5)
+
+    monkeypatch.setattr(source, "apply", apply)
+    first = asyncio.create_task(
+        content_module.impact.carry_forward_easy(view.record.change_set_id, ACTOR)
+    )
+    await asyncio.wait_for(entered.wait(), timeout=5)
+    try:
+        with pytest.raises(DmwError) as conflict:
+            await content_module.impact.carry_forward_easy(view.record.change_set_id, ACTOR)
+        assert conflict.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+    finally:
+        release.set()
+        outcome = await first
+    assert {d.identifier for d in outcome} == {"unchanged", "moved"}
+
+
 async def test_invalid_or_repeated_decisions_change_nothing_else(
     content_module: ContentModule,
 ) -> None:
@@ -292,67 +320,6 @@ async def test_moved_segment_keeps_its_path_at_the_new_document_version(
     assert decision.impact is AnchorImpact.MOVED
     assert decision.new_anchor == str(SegmentRef(new_document, SegmentPath.parse("subentry.1")))
     assert decision.new_span == (0, 2)
-
-
-async def test_few_shots_propose_one_change_set_with_new_segment_versions(
-    content_module: ContentModule,
-    content_records: InMemoryContentRecords,
-) -> None:
-    view, source = await _proposal(content_module)
-    source.dependents = []
-    anchor = next(d.old_reference for d in view.documents if d.key == "changes")
-    assert anchor is not None
-    old_source = str(SegmentRef(anchor, SegmentPath.parse("subentry.2")))
-    initial = await content_module.project_change_sets.propose_change_set(
-        project_id=PROJECT,
-        title="Fictional examples",
-        actor=ACTOR,
-        edits=[
-            CreateItem(
-                FewShotExampleContent(
-                    kind="few_shot_example",
-                    name=f"Fictional example {i}",
-                    input_text="Unchanged.",
-                    source=old_source,
-                    output_turtle="",
-                    notes="",
-                    tags=(),
-                )
-            )
-            for i in range(2)
-        ],
-    )
-    await content_module.change_sets.merge_change_set(
-        initial.record.change_set_id,
-        reviewed_head=initial.diff.head,
-        actor=ACTOR,
-        reason="Fixture.",
-    )
-    await _merge(content_module, view)
-    decisions = await content_module.impact.carry_forward_easy(view.record.change_set_id, ACTOR)
-    assert len(decisions) == 2
-    collection = await content_module.project_content.project_content(PROJECT)
-    proposals = await content_records.change_sets.list_for_collection(
-        collection.collection_id, state=ChangeSetState.OPEN, limit=10
-    )
-    assert len(proposals) == 1
-    proposed = await content_module.project_change_sets.change_set_view(proposals[0].change_set_id)
-    assert len(proposed.diff.items) == 2
-    new_document = next(d.new_reference for d in view.documents if d.key == "changes")
-    assert new_document is not None
-    new_source = str(SegmentRef(new_document, SegmentPath.parse("subentry.2")))
-    for item in proposed.diff.items:
-        assert item.new is not None
-        example = await content_module.project_content.open_item(item.new)
-        assert isinstance(example, FewShotExampleVersion)
-        assert example.content.source == new_source
-    # Main still holds the reviewed old examples until a curator merges the proposal.
-    for decision in decisions:
-        old = next(item.old for item in proposed.diff.items if str(item.old) == decision.identifier)
-        assert old is not None
-        example = await content_module.project_content.open_item(old)
-        assert isinstance(example, FewShotExampleVersion)
-        assert example.content.source == old_source
 
 
 @pytest.mark.mongo_integration

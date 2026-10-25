@@ -79,6 +79,7 @@ class ImpactFindingBody(_Body):
     impact: AnchorImpact
     new_span: tuple[int, int] | None
     decision: ImpactDecisionBody | None
+    bulk_carry_forward_eligible: bool
 
 
 class ImpactReportBody(_Body):
@@ -91,6 +92,10 @@ class ImpactReportBody(_Body):
 
     @classmethod
     def of(cls, report: ImpactReport) -> Self:
+        eligible = {
+            (f.dependent.module, f.dependent.kind, f.dependent.identifier)
+            for f in report.bulk_carry_forward
+        }
         return cls(
             change_set_id=str(report.change_set_id),
             head=str(report.head),
@@ -107,6 +112,12 @@ class ImpactReportBody(_Body):
                     impact=finding.impact,
                     new_span=finding.new_span,
                     decision=ImpactDecisionBody.of(finding.decision) if finding.decision else None,
+                    bulk_carry_forward_eligible=(
+                        finding.dependent.module,
+                        finding.dependent.kind,
+                        finding.dependent.identifier,
+                    )
+                    in eligible,
                 )
                 for finding in report.findings
             ],

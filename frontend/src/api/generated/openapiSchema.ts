@@ -6904,6 +6904,8 @@ export interface components {
         ImpactFindingBody: {
             /** Anchor */
             anchor: string;
+            /** Bulk Carry Forward Eligible */
+            bulk_carry_forward_eligible: boolean;
             decision: components["schemas"]["ImpactDecisionBody"] | null;
             /** Identifier */
             identifier: string;

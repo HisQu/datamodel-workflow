@@ -430,3 +430,31 @@ Built provisionally, awaiting acceptance. A corpus change set's impact report
 joins its review: changed or removed anchors at the reviewed head need an
 `impact_acknowledgement` with a note, recorded with the merge. After the merge, curators decide
 per finding, with one bulk decision for the unchanged and moved ones.
+
+### As built: browser corpus review (M3-9-C6, 2026-10-25)
+
+The import proposal page shows the impact report, explicit acknowledgement, merge and
+bulk carry-forward. An empty result means no accepted saved-run evidence was found on
+changed documents; it does not establish that expected saved runs exist.
+
+These existing synchronous routes have a ten-minute browser deadline and elapsed-time
+feedback. A submitted mutation stays disabled across reloads. After an uncertain answer,
+the browser reads the proposal and impact state; it never automatically sends the mutation
+again. Completion is shown only when the server confirms the merge or every originally
+selected bulk finding has a carry-forward decision. This is not durable progress across
+server restarts.
+
+The bulk path skips entire mixed result groups and lists them for individual attention.
+Every decision **the bulk path records** has its completed carried revision/proposal.
+Manual per-anchor decisions retain their staged semantics: a result revision is made only
+when all affected spans carry forward. Apply precedes recording; result retries use the
+original result and corpus change set as their identity.
+
+The first few-shot carry covers all eligible examples in one keyed proposal. Its author
+remains the requesting curator. The same curator can resume it after interruption; a later
+request from another curator reports the existing proposal as a conflict. Simultaneous
+first requests by different curators on separate server instances can still reserve two
+proposals because existing keys are scoped to author. The running content module refuses
+concurrent manual/bulk decisions on the same corpus change set with HTTP 409; its guard
+covers selection, application and recording and releases on failure. It is not a distributed
+lease. No new deduplication records or cross-author uniqueness was added.

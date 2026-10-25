@@ -5999,6 +5999,10 @@
         "additionalProperties": false,
         "properties": {
           "anchor": {"title": "Anchor", "type": "string"},
+          "bulk_carry_forward_eligible": {
+            "title": "Bulk Carry Forward Eligible",
+            "type": "boolean"
+          },
           "decision": {
             "anyOf": [
               {"$ref": "#/components/schemas/ImpactDecisionBody"},
@@ -6040,7 +6044,8 @@
           "quote",
           "impact",
           "new_span",
-          "decision"
+          "decision",
+          "bulk_carry_forward_eligible"
         ],
         "title": "ImpactFindingBody",
         "type": "object"

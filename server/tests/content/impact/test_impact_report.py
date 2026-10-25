@@ -11,6 +11,7 @@ from dmw.content.domain.project_items import FewShotExampleVersion
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.content.public.project import FewShotExampleContent
 from dmw.content.services.corpus.impact import Dependent, FewShotDependents
+from dmw.content.versioning.pygit2_store import Pygit2VersionStore
 from dmw.kernel.anchor_impact import AnchorImpact
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, SegmentPath, SegmentRef, VersionRef
@@ -162,7 +163,7 @@ async def test_few_shot_examples_that_name_a_changed_document_are_its_dependents
         VersionRef(ItemId.generate(), GitObjectId.parse("5" * 40)): _example(str(other_document)),
         VersionRef(ItemId.generate(), GitObjectId.parse("6" * 40)): _example(None),
     }
-    source = FewShotDependents(_FakeProjectContent(examples), None)  # type: ignore[arg-type]
+    source = FewShotDependents(_FakeProjectContent(examples), None, None)  # type: ignore[arg-type]
 
     found = await source.dependents_of(PROJECT, frozenset({old_document}))
 
@@ -170,3 +171,53 @@ async def test_few_shot_examples_that_name_a_changed_document_are_its_dependents
     assert {(d.module, d.kind, d.quote) for d in found} == {
         ("content", "few_shot_example", "Granted.")
     }
+
+
+async def test_impact_scan_does_not_read_bodies_of_unreferenced_import_documents(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: M3-9-C6 needs a full-corpus scan bounded by metadata and affected anchors."""
+    overview = await content_module.corpora.create_corpus(
+        project_id=PROJECT,
+        name="Fictional large import",
+        actor=ACTOR,
+        segmentation=REGISTER_SEGMENTATION,
+    )
+    corpus_id = overview.record.collection_id
+    await content_module.corpora.import_documents(
+        corpus_id=corpus_id,
+        actor=ACTOR,
+        expected_version=None,
+        request=CorpusImportRequest(
+            (CorpusImportRecord(key="old", text="Before."),), ImportMode.UPSERT, None
+        ),
+    )
+    view = await content_module.corpus_change_sets.propose_import(
+        corpus_id=corpus_id,
+        actor=ACTOR,
+        title="Fictional replacement",
+        request=CorpusImportRequest(
+            tuple(CorpusImportRecord(key=f"new-{i}", text=f"Fictional {i}.") for i in range(1001)),
+            ImportMode.REPLACE_ALL,
+            None,
+        ),
+        origin=ChangeSetOrigin(()),
+        provenance=PROVENANCE,
+    )
+    assert view is not None
+    reads = 0
+    original = Pygit2VersionStore.read_blob
+
+    def counted(store: Pygit2VersionStore, blob: GitObjectId) -> bytes | None:
+        nonlocal reads
+        reads += 1
+        return original(store, blob)
+
+    monkeypatch.setattr(Pygit2VersionStore, "read_blob", counted)
+    source = _FakeSource()
+    content_module.impact.add_source(source)
+    report = await content_module.impact.report(view.record.change_set_id)
+    assert report.documents_changed == 1, "additions cannot invalidate existing anchors"
+    assert len(source.asked_about) == 1
+    assert report.findings == ()
+    assert reads <= 3, "only the review's first row and two manifests need bodies"

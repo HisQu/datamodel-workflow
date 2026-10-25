@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content.impact.model import ImpactDecision
+    from dmw.content.persistence.ports import ChangeSetRecords
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ProjectId
@@ -29,15 +30,17 @@ class FewShotDependents:
     """Few-shot examples whose `source` names a segment or a document (reviews.md R-6):
     module B's dependents. The example's input text is the quote."""
 
-    __slots__ = ("_project_change_sets", "_project_content")
+    __slots__ = ("_project_change_sets", "_project_content", "_records")
 
     def __init__(
         self,
         project_content: ProjectContentService,
         project_change_sets: ProjectChangeSetService,
+        records: ChangeSetRecords,
     ) -> None:
         self._project_content = project_content
         self._project_change_sets = project_change_sets
+        self._records = records
 
     async def dependents_of(
         self, project_id: ProjectId, documents: frozenset[VersionRef]
@@ -91,12 +94,40 @@ class FewShotDependents:
                 )
             )
         if edits and project_id is not None and actor is not None:
-            await self._project_change_sets.propose_change_set(
+            key = f"impact:{decisions[0].change_set_id}:few-shot"
+            project_collection = await self._project_content.project_content(project_id)
+            existing = await self._records.find_by_client_key(
+                project_collection.collection_id, None, key
+            )
+            if existing is not None and existing.opened_by != actor:
+                raise DmwError(
+                    ErrorCode.RESOURCE_ALREADY_EXISTS,
+                    "Another curator already proposed these carried examples.",
+                    details={"change_set_id": str(existing.change_set_id)},
+                )
+            proposal = await self._project_change_sets.propose_change_set(
                 project_id=project_id,
                 title="Carry forward few-shot examples after a corpus update",
                 edits=edits,
                 actor=actor,
+                client_key=key,
             )
+            # A retry may contain only decisions whose inserts did not finish.
+            # Resume the same complete proposal; never record an example it lacks.
+            proposed = {str(item.old): item.new for item in proposal.diff.items}
+            for decision in decisions:
+                if decision.decision is not ImpactDecisionKind.CARRY_FORWARD:
+                    continue
+                new = proposed.get(decision.identifier)
+                proposed_item = None if new is None else await self._project_content.open_item(new)
+                if (
+                    not isinstance(proposed_item, FewShotExampleVersion)
+                    or proposed_item.content.source != decision.new_anchor
+                ):
+                    raise DmwError(
+                        ErrorCode.RESOURCE_ALREADY_EXISTS,
+                        "The existing carry-forward proposal does not include this example.",
+                    )
 
 
 def _parse_source(source: str | None) -> SegmentRef | VersionRef | None:

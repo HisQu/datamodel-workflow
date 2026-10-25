@@ -14,9 +14,11 @@ applies its own decisions through its dependent source.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import replace
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, final
 
+from dmw.content.corpus.tree_layout import DOCUMENTS_DIRECTORY, item_id_of_document_path
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.impact.few_shot import FewShotDependents
 from dmw.content.impact.model import (
@@ -31,21 +33,16 @@ from dmw.content.impact.model import (
     ImpactReport,
 )
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.corpus.corpus_change_set_reads import (
-    DocumentChangeKind,
-    document_changes,
-    document_pair,
-)
+from dmw.content.services.corpus.corpus_change_set_reads import document_pair
 from dmw.kernel.anchor_impact import AnchorImpact, AnchorOutcome, classify_anchor
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
     from dmw.content.domain.documents import DocumentVersion
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.corpus.corpus_change_set_reads import CorpusDocumentChange
     from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
     from dmw.kernel.ids import ChangeSetId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -59,18 +56,17 @@ __all__ = [
     "ImpactReportService",
 ]
 
-_PAGE: Final = 500
-
 
 @final
 class ImpactReportService:
-    __slots__ = ("_change_sets", "_context", "_owners", "_sources")
+    __slots__ = ("_change_sets", "_context", "_deciding", "_owners", "_sources")
 
     def __init__(self, context: ContentContext, change_sets: CorpusChangeSetService) -> None:
         self._context = context
         self._change_sets = change_sets
         self._sources: list[DependentSource] = []
         self._owners: dict[str, DependentSource] = {}
+        self._deciding: set[ChangeSetId] = set()
 
     def add_source(self, source: DependentSource) -> None:
         """Register a module's dependents, at composition (before any report)."""
@@ -85,18 +81,19 @@ class ImpactReportService:
         )
         head = view.head
 
-        def changed_documents() -> list[CorpusDocumentChange]:
+        def changed_documents() -> frozenset[VersionRef]:
             store = self._context.open_store(record.collection_id)
-            documents: list[CorpusDocumentChange] = []
-            offset: int | None = 0
-            while offset is not None:
-                page = document_changes(store, record.base_commit, head, offset=offset, limit=_PAGE)
-                documents += [d for d in page.documents if d.change is not DocumentChangeKind.ADDED]
-                offset = page.next_offset
-            return documents
+            # Impact needs old identities, not review rows. Scan the tree diff once and
+            # open bodies only when classifying actual dependents below. In particular,
+            # additions have no old anchors, even in a full-corpus replacement import.
+            return frozenset(
+                VersionRef(item_id_of_document_path(change.path), change.old_blob)
+                for change in store.changed_files(record.base_commit, head)
+                if change.path.text.startswith(f"{DOCUMENTS_DIRECTORY.text}/")
+                and change.old_blob is not None
+            )
 
-        changed = await in_worker_thread(changed_documents)
-        old_versions = frozenset(d.old_reference for d in changed if d.old_reference is not None)
+        old_versions = await in_worker_thread(changed_documents)
         dependents: list[Dependent] = []
         for source in self._sources:
             found = await source.dependents_of(corpus.project_id, old_versions)
@@ -150,7 +147,7 @@ class ImpactReportService:
                         decision,
                     )
                 )
-        return ImpactReport(change_set_id, head, len(changed), tuple(findings))
+        return ImpactReport(change_set_id, head, len(old_versions), tuple(findings))
 
     async def check_merge(
         self,
@@ -199,6 +196,29 @@ class ImpactReportService:
 
         Curators decide through the API; built provisionally, awaiting acceptance.
         """
+        with self._exclusive_decision(change_set_id):
+            return await self._decide(change_set_id, decisions, actor)
+
+    @contextmanager
+    def _exclusive_decision(self, change_set_id: ChangeSetId) -> Iterator[None]:
+        """Serialize selection, application and recording on this module's event loop.
+
+        Manual and bulk writes share the guard. This is not a cross-process lease.
+        """
+        if change_set_id in self._deciding:
+            raise DmwError(
+                ErrorCode.RESOURCE_ALREADY_EXISTS,
+                "Another impact decision is in progress for this corpus update.",
+            )
+        self._deciding.add(change_set_id)
+        try:
+            yield
+        finally:
+            self._deciding.remove(change_set_id)
+
+    async def _decide(
+        self, change_set_id: ChangeSetId, decisions: Sequence[ImpactDecisionRequest], actor: UserId
+    ) -> tuple[ImpactDecision, ...]:
         report = await self._merged_report(change_set_id)
         selected: list[tuple[ImpactFinding, ImpactDecisionRequest]] = []
         seen: set[tuple[str, str, str]] = set()
@@ -225,14 +245,24 @@ class ImpactReportService:
     async def carry_forward_easy(
         self, change_set_id: ChangeSetId, actor: UserId
     ) -> tuple[ImpactDecision, ...]:
-        """The one bulk curator decision; built provisionally, awaiting acceptance."""
+        """Bulk decisions imply completed revisions; mixed result groups are skipped.
+
+        Manual per-anchor decisions keep their staged semantics: their owner's revision
+        follows only when every affected anchor has a carry-forward decision.
+        Built provisionally, awaiting acceptance.
+        """
+        with self._exclusive_decision(change_set_id):
+            return await self._carry_forward_easy(change_set_id, actor)
+
+    async def _carry_forward_easy(
+        self, change_set_id: ChangeSetId, actor: UserId
+    ) -> tuple[ImpactDecision, ...]:
         report = await self._merged_report(change_set_id)
         return await self._record_decisions(
             report,
             [
                 (f, ImpactDecisionRequest(f.dependent.identifier, ImpactDecisionKind.CARRY_FORWARD))
-                for f in report.findings
-                if f.impact.carries_forward and f.decision is None
+                for f in report.bulk_carry_forward
             ],
             actor,
         )
@@ -249,6 +279,30 @@ class ImpactReportService:
         selected: Sequence[tuple[ImpactFinding, ImpactDecisionRequest]],
         actor: UserId,
     ) -> tuple[ImpactDecision, ...]:
+        # The first few-shot carry proposes every eligible example together. A retry
+        # after partial inserts must resume that same complete proposal.
+        if any(
+            f.dependent.module == "content"
+            and f.dependent.kind == "few_shot_example"
+            and request.decision is ImpactDecisionKind.CARRY_FORWARD
+            for f, request in selected
+        ):
+            selected_ids = {f.dependent.identifier for f, _ in selected}
+            selected = [
+                *selected,
+                *(
+                    (
+                        f,
+                        ImpactDecisionRequest(
+                            f.dependent.identifier, ImpactDecisionKind.CARRY_FORWARD
+                        ),
+                    )
+                    for f in report.bulk_carry_forward
+                    if f.dependent.module == "content"
+                    and f.dependent.kind == "few_shot_example"
+                    and f.dependent.identifier not in selected_ids
+                ),
+            ]
         record, _ = await self._change_sets.corpus_change_set(report.change_set_id)
 
         def prepare() -> tuple[ImpactDecision, ...]:
@@ -292,10 +346,15 @@ class ImpactReportService:
             return tuple(recorded)
 
         recorded = await in_worker_thread(prepare)
-        for decision in recorded:
-            await self._context.records.impact_decisions.insert(decision)
         for module in dict.fromkeys(d.module for d in recorded):
-            await self._owners[module].apply([d for d in recorded if d.module == module])
+            owned = [d for d in recorded if d.module == module]
+            # Bulk records imply completed revisions. Manual decisions may stage
+            # individual anchors until their owner has a complete revision group.
+            # Owners use the source update's natural key, so a retry after an
+            # interrupted apply (or a partial insert) reuses the existing revision.
+            await self._owners[module].apply(owned)
+            for decision in owned:
+                await self._context.records.impact_decisions.insert(decision)
         return recorded
 
 

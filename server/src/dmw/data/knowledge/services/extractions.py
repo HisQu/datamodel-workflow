@@ -12,6 +12,7 @@ from dmw.data.knowledge.domain.curation import (
     CurationState,
     ExtractionRecord,
 )
+from dmw.data.knowledge.domain.facts import CarriedForwardGeneration
 from dmw.data.knowledge.domain.lineages import (
     accepted_head,
     lineage_of,
@@ -32,7 +33,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.data.knowledge.domain.facts import CarriedForwardGeneration, ExtractionFacts
+    from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.rdf import Iri, Quad
@@ -114,7 +115,14 @@ class Extractions:
                         raise
                     # A concurrent carry-forward took this number. Read it, then retry.
                     continue
-            if existing.facts.generation == meta:
+            generation = existing.facts.generation
+            if (
+                isinstance(generation, CarriedForwardGeneration)
+                and generation.revises == meta.revises
+                and generation.change_set_id == meta.change_set_id
+            ):
+                # The update and original result identify the revision. A retry's
+                # clock/curator/note must not create a second carried proposal.
                 return RecordedExtraction(existing, created=False)
             revision += 1
 

@@ -1,17 +1,16 @@
 import { Fragment, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
-import { getImportProposal, mergeImportProposal, scrapImportProposal, type ImportProposal, type ImportedDocument } from "../../api/content/importProposalsApi";
+import { getImportProposal, type ImportProposal, type ImportedDocument } from "../../api/content/importProposalsApi";
 import { appPaths, entryNumberOfFragment } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../shared/formatting/relativeTimes";
 import { useLoad } from "../../shared/loading/useLoad";
-import { useSubmission } from "../../shared/state/useSubmission";
-import AppButton from "../../ui/buttons/AppButton";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
-import { FORM_CONTROL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../../ui/styles/formStyles";
+import AppButton from "../../ui/buttons/AppButton";
 import { ChangeCountsLine, ChangePageControls } from "./ChangePageControls";
 import SegmentChangeList from "./SegmentChangeList";
+import CorpusImpactReview from "./CorpusImpactReview";
 import ReviewStateBadge from "../reviews/list/ReviewStateBadge";
 import { useMemberNames } from "../threads/data/useMemberNames";
 
@@ -39,7 +38,7 @@ export default function ImportProposalPage() {
       <ImportProposalHeader value={value} />
       <ProvenanceCard value={value} />
       <DocumentsTable key={value.head} value={value} />
-      {value.mayReview && (value.changeSet.state === "open" || value.changeSet.state === "sent_back") ? <CuratorDecision value={value} onDecided={reload} /> : null}
+      <CorpusImpactReview key={value.head} value={value} onDecided={reload} />
     </div>
   );
 }
@@ -184,36 +183,4 @@ function pagesOf(document: ImportedDocument): string {
     return "";
   }
   return printed === "" ? `PDF ${physical}` : `${printed} (PDF ${physical})`;
-}
-
-function CuratorDecision({ value, onDecided }: { value: ImportProposal; onDecided: () => void }) {
-  const { t } = useTranslation();
-  const [reason, setReason] = useState("");
-  const { state, submit } = useSubmission();
-  const sending = state.status === "submitting";
-  const decide = (action: "merge" | "scrap") => {
-    submit(async () => {
-      const id = value.changeSet.changeSetId;
-      await (action === "merge" ? mergeImportProposal(id, value.head, reason.trim()) : scrapImportProposal(id, reason.trim()));
-      onDecided();
-    });
-  };
-  return (
-    <section className="app-card space-y-2 p-3" aria-labelledby="import-decision">
-      <h3 id="import-decision" className="app-title text-base font-semibold">{t("importProposals.page.decision")}</h3>
-      <label className="block text-sm">
-        <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("importProposals.page.reason")}</span>
-        <textarea className={FORM_CONTROL_CLASS} rows={2} value={reason} onChange={(event) => { setReason(event.target.value); }} />
-      </label>
-      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-      <div className="flex gap-2">
-        <AppButton variant="primary" size="sm" disabled={reason.trim() === "" || sending || value.corpusMoved} onClick={() => { decide("merge"); }}>
-          {t("importProposals.page.merge")}
-        </AppButton>
-        <AppButton variant="secondary" size="sm" disabled={reason.trim() === "" || sending} onClick={() => { decide("scrap"); }}>
-          {t("importProposals.page.scrap")}
-        </AppButton>
-      </div>
-    </section>
-  );
 }

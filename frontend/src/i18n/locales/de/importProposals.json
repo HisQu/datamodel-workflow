@@ -5,6 +5,38 @@
     "removed": "entfernt",
     "unchanged": "unchanged"
   },
+  "impact": {
+    "absent": "Auf den geänderten Dokumenten wurden keine Belege akzeptierter gespeicherter Durchläufe gefunden. Dies bestätigt nicht, dass erwartete Durchläufe vorhanden sind; ein leerer Bericht ist kein Beispiel für eine Übernahme.",
+    "acknowledge": "Ich habe die geänderten und entfernten Anker geprüft und bestätige ihre Auswirkungen.",
+    "acknowledgementNote": "Bestätigung der Auswirkungen: Was muss als Nächstes geprüft werden?",
+    "carried": "Übernahme abgeschlossen: {{count}} Entscheidungen angewendet. Übernommene Revisionen sind Vorschläge zur Prüfung.",
+    "carry": "Unveränderte und verschobene Anker übernehmen ({{count}})",
+    "checkState": "Serverstatus prüfen",
+    "decisions": {
+      "carry_forward": "übernommen",
+      "keep_historical": "historisch beibehalten",
+      "re_review": "erneut prüfen",
+      "re_run": "erneut ausführen",
+      "withdraw": "zurückgezogen"
+    },
+    "findings": "Alle abhängigen Anker ({{count}})",
+    "mergeConfirmed": "Der Server bestätigt, dass dieser Import übernommen wurde.",
+    "merged": "Import übernommen.",
+    "needsAttention": "Benötigt eine einzelne Prüfung; dieser Anker kann nicht gesammelt übernommen werden.",
+    "notResubmitted": "Die Anfrage wurde einmal gesendet und nicht wiederholt. Der Server arbeitet möglicherweise noch; prüfen Sie unten seinen Status.",
+    "outcomes": {
+      "changed": "geändert",
+      "moved": "verschoben",
+      "removed": "entfernt",
+      "unchanged": "unverändert"
+    },
+    "recorded": "{{count}} Übernahmeentscheidungen erfasst; {{remaining}} geeignete Anker verbleiben.",
+    "stale": "Der Auswirkungsbericht gehört zu einem anderen Vorschlagsstand. Laden Sie diese Prüfung vor der Übernahme neu.",
+    "stillOpen": "Laut letzter Abfrage ist der Änderungssatz noch offen. Dies bestätigt nicht, dass eine laufende Anfrage beendet wurde.",
+    "summary": "{{documents}} geänderte oder entfernte Dokumente. Beleganker gespeicherter Durchläufe: {{changed}} geändert, {{unchanged}} unverändert, {{moved}} verschoben, {{removed}} entfernt.",
+    "title": "Auswirkungen auf gespeicherte Durchläufe und andere Abhängigkeiten",
+    "working": "In Bearbeitung ({{seconds}} s vergangen). Lassen Sie diese Prüfung geöffnet."
+  },
   "list": {"title": "Korpusimporte"},
   "page": {
     "addedText_one": "{{count}} character inserted",

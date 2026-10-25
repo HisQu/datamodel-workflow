@@ -263,7 +263,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     )
     corpus_change_sets = CorpusChangeSetService(context, change_sets)
     impact = ImpactReportService(context, corpus_change_sets)
-    impact.add_source(FewShotDependents(project_content, project_change_sets))
+    impact.add_source(FewShotDependents(project_content, project_change_sets, records.change_sets))
     corpus_change_sets.check_impact_on_merge(impact.check_merge)
     hosting = GitRepositoryHost(
         provider=provider,

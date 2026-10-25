@@ -45,6 +45,7 @@ class KnowledgeImpact:
                 identifier=f"{record.facts.key}~{index}",
                 anchor=SegmentRef.parse(span.segment),
                 quote=span.quote,
+                revision_group=str(record.facts.key),
             )
             for record in await self._knowledge.extractions.impact_candidates(project_id)
             for index, span in enumerate(evidence_spans(record.facts))

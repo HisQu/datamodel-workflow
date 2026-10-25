@@ -3,6 +3,7 @@ import { enumMembers } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readNullableInteger, readObject, readOneOf, readString, readStringRecord } from "../http/jsonDecoding";
 import { readChangeSetSummary, type ChangeSetState, type ChangeSetSummary } from "./reviewDecoders";
+import { corpusReviewRequest } from "./corpusReviewRequest";
 
 /**
  * Corpus imports a Workflow proposed (content.md Q-30, processes.md P-7): a change set of a
@@ -128,11 +129,11 @@ export function getImportProposal(changeSetId: string, signal?: AbortSignal, off
 }
 
 /** Merge exactly the head the curator saw: the new corpus version. */
-export function mergeImportProposal(changeSetId: string, reviewedHead: string, reason: string): Promise<ImportProposal> {
-  return requestJson({
+export function mergeImportProposal(changeSetId: string, reviewedHead: string, reason: string, acknowledgement: string | null = null): Promise<ImportProposal> {
+  return corpusReviewRequest({
     method: "POST",
     path: `/content/corpus-change-sets/${encodeURIComponent(changeSetId)}/merge`,
-    body: jsonBody({ reviewed_head: reviewedHead, reason } satisfies ApiSchema<"CorpusMergeBody">),
+    body: jsonBody({ reviewed_head: reviewedHead, reason, impact_acknowledgement: acknowledgement === null ? null : { note: acknowledgement } } satisfies ApiSchema<"CorpusMergeBody">),
     decodeResponse: readImportProposal,
   });
 }

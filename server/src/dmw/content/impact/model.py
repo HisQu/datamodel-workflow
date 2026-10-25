@@ -27,6 +27,8 @@ class Dependent:
     identifier: str
     anchor: SegmentRef | VersionRef
     quote: str | None
+    revision_group: str | None = None
+    """Anchors that must all carry before their owning module can make a revision."""
 
 
 class ImpactDecisionKind(StrEnum):
@@ -121,6 +123,29 @@ class ImpactReport:
     head: GitObjectId
     documents_changed: int
     findings: tuple[ImpactFinding, ...]
+
+    @property
+    def bulk_carry_forward(self) -> tuple[ImpactFinding, ...]:
+        """Only complete easy groups. Manual per-anchor decisions can remain staged."""
+        blocked = {
+            (f.dependent.module, f.dependent.kind, f.dependent.revision_group)
+            for f in self.findings
+            if f.dependent.revision_group is not None
+            and (
+                not f.impact.carries_forward
+                or (
+                    f.decision is not None
+                    and f.decision.decision is not ImpactDecisionKind.CARRY_FORWARD
+                )
+            )
+        }
+        return tuple(
+            f
+            for f in self.findings
+            if f.impact.carries_forward
+            and f.decision is None
+            and (f.dependent.module, f.dependent.kind, f.dependent.revision_group) not in blocked
+        )
 
     @property
     def counts(self) -> dict[AnchorImpact, int]:

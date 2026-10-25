@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+import asyncio
 from typing import TYPE_CHECKING
 
 import pytest
-import pytest_asyncio
 
 from dmw.api.knowledge_impact import KnowledgeImpact
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
@@ -32,51 +31,29 @@ from dmw.data import (
     ResultKey,
     evidence_spans,
     named_triples,
-    open_data_module,
 )
 from dmw.kernel.anchor_impact import AnchorImpact
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
-from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.rdf import Literal
 from dmw.kernel.rdf_vocabularies import DCTERMS, PROV
 from dmw.kernel.refs import SegmentRef
 from tests.content.corpus.test_corpus_segment_changes import NEW_TEXT, OLD_TEXT, PROVENANCE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
-from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
-    mongo_test_settings,
-)
 from tests.data.knowledge import fictional_facts as fictional
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
-    from pathlib import Path
+    from collections.abc import Mapping
 
     from dmw.content import ContentModule
     from dmw.content.public.services import CorpusChangeSetView
     from dmw.data import ExtractionFacts, KnowledgeData
+    from dmw.data.knowledge.services.extractions import Extractions, RecordedExtraction
     from dmw.kernel.refs import VersionRef
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 ACTOR = UserId.generate()
 PROJECT = ProjectId.parse(fictional.PROJECT)
-
-
-@pytest_asyncio.fixture
-async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
-    settings = mongo_test_settings(tmp_path, database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX)
-    try:
-        async with (
-            open_mongo_database_connection(settings.mongo) as connection,
-            open_data_module(
-                settings.data, connection, now=lambda: datetime.now(UTC), store_directory=None
-            ) as data,
-        ):
-            yield data.knowledge
-    finally:
-        drop_test_database(settings)
 
 
 async def _sources(
@@ -213,7 +190,14 @@ async def test_real_impact_bulk_revisions_withdrawal_and_immutable_release(
         reason="Inspected.",
         impact_acknowledgement=ImpactAcknowledgement("Review changed evidence next."),
     )
-    await content.impact.carry_forward_easy(view.record.change_set_id, ACTOR)
+    bulk = await content.impact.carry_forward_easy(view.record.change_set_id, ACTOR)
+    assert not any(d.identifier.startswith(str(mixed.key)) for d in bulk)
+    mixed_findings = [
+        f
+        for f in (await content.impact.report(view.record.change_set_id)).findings
+        if f.dependent.identifier.startswith(str(mixed.key))
+    ]
+    assert all(f.decision is None for f in mixed_findings)
     revised = await knowledge.extractions.view(ResultKey(easy.source.thread_id, 17, 1))
     assert revised.state is CurationState.PROPOSED
     assert revised.facts.generation.kind == "carried_forward"
@@ -327,3 +311,100 @@ async def test_moved_quote_offsets_provenance_and_revision_lineage(
         await knowledge.extractions.decide(
             second.record.facts.key, kind=CurationDecisionKind.ACCEPT, comment="", curator=ACTOR
         )
+
+
+async def test_interrupted_carry_forward_repeats_without_missing_or_duplicate_revisions(
+    content_module: ContentModule, knowledge: KnowledgeData, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: C6 records applied revisions only; repeating interrupted work converges."""
+    view, old, _ = await _sources(content_module)
+    facts = [await _facts(content_module, old, "subentry.2", "Unchanged.", i) for i in (17, 27)]
+    for fact in facts:
+        await _accept(knowledge, fact)
+    content_module.impact.add_source(KnowledgeImpact(knowledge, content_module))
+    await content_module.corpus_change_sets.merge(
+        view.record.change_set_id, reviewed_head=view.head, actor=ACTOR, reason="Inspected."
+    )
+    original = type(knowledge.extractions).carry_forward
+    interrupted = False
+
+    async def interrupt_after_revision(
+        service: Extractions,
+        result_key: str,
+        anchors: Mapping[int, CarriedAnchor],
+        meta: CarriedForwardGeneration,
+    ) -> RecordedExtraction:
+        nonlocal interrupted
+        result = await original(service, result_key, anchors, meta)
+        if not interrupted:
+            interrupted = True
+            message = "Injected interruption after the first carried revision"
+            raise RuntimeError(message)
+        return result
+
+    monkeypatch.setattr(type(knowledge.extractions), "carry_forward", interrupt_after_revision)
+    with pytest.raises(RuntimeError, match="Injected interruption"):
+        await content_module.impact.carry_forward_easy(view.record.change_set_id, ACTOR)
+    report = await content_module.impact.report(view.record.change_set_id)
+    assert all(f.decision is None for f in report.findings), (
+        "unfinished applications are not recorded"
+    )
+    await content_module.impact.carry_forward_easy(view.record.change_set_id, ACTOR)
+    proposed = await knowledge.extractions.list_of_project(PROJECT, state=CurationState.PROPOSED)
+    assert {str(r.facts.key) for r in proposed} == {
+        str(ResultKey(f.source.thread_id, f.source.entry_number, 1)) for f in facts
+    }
+    report = await content_module.impact.report(view.record.change_set_id)
+    assert len(report.findings) == 2
+    assert all(f.decision is not None for f in report.findings)
+
+
+async def test_manual_per_anchor_carries_remain_staged_until_complete(
+    content_module: ContentModule, knowledge: KnowledgeData
+) -> None:
+    """Spec: K-11 manual decisions stage individual spans; C6's bulk guarantee is narrower."""
+    view, old, _ = await _sources(content_module)
+    first = await _facts(content_module, old, "subentry.2", "Unchanged.", 17)
+    facts = first.model_copy(update={"annotations": (first.annotations[0], first.annotations[0])})
+    await _accept(knowledge, facts)
+    content_module.impact.add_source(KnowledgeImpact(knowledge, content_module))
+    await content_module.corpus_change_sets.merge(
+        view.record.change_set_id, reviewed_head=view.head, actor=ACTOR, reason="Inspected."
+    )
+    for span in (0, 1):
+        await content_module.impact.decide(
+            view.record.change_set_id,
+            [ImpactDecisionRequest(f"{facts.key}~{span}", ImpactDecisionKind.CARRY_FORWARD)],
+            ACTOR,
+        )
+        proposed = await knowledge.extractions.list_of_project(
+            PROJECT, state=CurationState.PROPOSED
+        )
+        assert len(proposed) == span
+
+
+async def test_concurrent_bulk_calls_converge_on_one_real_result_revision(
+    content_module: ContentModule, knowledge: KnowledgeData
+) -> None:
+    """Spec: C6 concurrent requests may conflict, but cannot duplicate a carried revision."""
+    view, old, _ = await _sources(content_module)
+    facts = await _facts(content_module, old, "subentry.2", "Unchanged.", 17)
+    await _accept(knowledge, facts)
+    content_module.impact.add_source(KnowledgeImpact(knowledge, content_module))
+    await content_module.corpus_change_sets.merge(
+        view.record.change_set_id, reviewed_head=view.head, actor=ACTOR, reason="Inspected."
+    )
+    outcomes = await asyncio.gather(
+        content_module.impact.carry_forward_easy(view.record.change_set_id, ACTOR),
+        content_module.impact.carry_forward_easy(view.record.change_set_id, ACTOR),
+        return_exceptions=True,
+    )
+    assert any(isinstance(outcome, tuple) for outcome in outcomes)
+    for outcome in outcomes:
+        if isinstance(outcome, BaseException):
+            assert isinstance(outcome, DmwError)
+            assert outcome.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+    revisions = await knowledge.extractions.list_of_project(PROJECT, state=CurationState.PROPOSED)
+    assert [str(revision.facts.key) for revision in revisions] == [
+        str(ResultKey(facts.source.thread_id, 17, 1))
+    ]

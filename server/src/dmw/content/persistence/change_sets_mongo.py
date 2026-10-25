@@ -130,15 +130,12 @@ class MongoChangeSetRecords:
         return None if document is None else _change_set_record(document)
 
     async def find_by_client_key(
-        self, collection_id: CollectionId, actor: UserId, client_key: str
+        self, collection_id: CollectionId, actor: UserId | None, client_key: str
     ) -> ChangeSetRecord | None:
-        document = await self._collection.find_one(
-            {
-                "collection_id": collection_id.value,
-                "opened_by": actor.value,
-                "client_key": client_key,
-            }
-        )
+        query: Document = {"collection_id": collection_id.value, "client_key": client_key}
+        if actor is not None:
+            query["opened_by"] = actor.value
+        document = await self._collection.find_one(query)
         return None if document is None else _change_set_record(document)
 
     async def list_for_collection(

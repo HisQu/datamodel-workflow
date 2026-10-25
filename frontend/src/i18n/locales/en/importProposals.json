@@ -5,6 +5,38 @@
     "removed": "removed",
     "unchanged": "unchanged"
   },
+  "impact": {
+    "absent": "No accepted saved-run evidence was found on the changed documents. This does not verify that expected saved runs exist; an empty report is not a carry-forward example.",
+    "acknowledge": "I have reviewed the changed and removed anchors and acknowledge their impact.",
+    "acknowledgementNote": "Impact acknowledgement: what needs review next",
+    "carried": "Carry-forward completed: {{count}} decisions applied. Carried revisions are proposals for review.",
+    "carry": "Carry forward unchanged and moved anchors ({{count}})",
+    "checkState": "Check server state",
+    "decisions": {
+      "carry_forward": "carried forward",
+      "keep_historical": "kept historical",
+      "re_review": "review again",
+      "re_run": "run again",
+      "withdraw": "withdrawn"
+    },
+    "findings": "All dependent anchors ({{count}})",
+    "mergeConfirmed": "The server confirms that this import is merged.",
+    "merged": "Import merged.",
+    "needsAttention": "Needs individual attention; this anchor is not eligible for bulk carry-forward.",
+    "notResubmitted": "The request was sent once. It has not been sent again. The server may still be working; check its state below.",
+    "outcomes": {
+      "changed": "changed",
+      "moved": "moved",
+      "removed": "removed",
+      "unchanged": "unchanged"
+    },
+    "recorded": "{{count}} carry-forward decisions recorded; {{remaining}} eligible anchors remain.",
+    "stale": "The impact report belongs to another proposal head. Reload this review before merging.",
+    "stillOpen": "The latest change-set read is still open. This does not confirm that a pending request has stopped.",
+    "summary": "{{documents}} changed or removed documents. Saved-run evidence anchors: {{changed}} changed, {{unchanged}} unchanged, {{moved}} moved, {{removed}} removed.",
+    "title": "Impact on saved runs and other dependents",
+    "working": "Working ({{seconds}} s elapsed). Keep this review open."
+  },
   "list": {"title": "Corpus imports"},
   "page": {
     "addedText_one": "{{count}} character inserted",
