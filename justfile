@@ -187,6 +187,10 @@ rs-up:
 rs-down:
     docker compose -f compose.researchspace.yml down --volumes --remove-orphans
 
+# Reload generated preferredLabels without restarting QLever, Hydra or the save gateway.
+rs-restart:
+    docker compose -f compose.researchspace.yml restart researchspace
+
 # Disposable real export targets (not part of check). Down removes their data.
 qlever-up:
     docker compose -f compose.exchange.yml up --detach qlever

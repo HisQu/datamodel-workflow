@@ -21,6 +21,14 @@ editable. Complex paths, `sh:node`, `sh:qualifiedValueShape`, logical constraint
 `sh:sparql` are read-only with reasons. Ambiguous multiple shapes for one class are
 refused rather than selecting one silently. New pattern nodes are not created.
 
+Custom literal datatypes such as EDTF use a text control over their lexical value.
+Both deletion and insertion reconstruct the literal with SPARQL `STRDT`, retaining
+the reviewed datatype. Lexical constraints remain server-validated. `rdf:langString`
+is read-only because this control cannot preserve language tags; literal `xsd:anyURI`
+is read-only because ResearchSpace treats it as an IRI. Custom typed choice fields
+are read-only with an explanation rather than passing an unknown XSD datatype to
+ResearchSpace's validator.
+
 Every form requires `--publication`, the dataset version IRI, and persists exactly
 `{"type": "sparql", "targetGraphIri": "<publication IRI>"}`. This is the gateway's
 publication marker (CP-1/CP-2), not a direct write destination. Classes without reviewed
@@ -76,6 +84,21 @@ namespaces.
 
 ## Search and indexing
 
+Generated resource pages and correction forms have a **Search resources** link to
+`http://www.researchspace.org/resource/dmw/Finder`. It searches all configured
+`label_predicates` and model predicates declared below `rdfs:label`, including mention
+surface forms, through QLever's text index. Results link to the resource and show its
+matching model label. Enter a word or word prefix; ResearchSpace adds the prefix match.
+This does not change which published graphs ordinary pages can read (M3-9-G1/C15
+remains open).
+
+Generate before `just rs-up` when starting a fresh stack. After generating a changed
+`preferredLabels` list while the stack is running, run **`just rs-restart`**, then wait
+for ResearchSpace to finish starting. It restarts only the `researchspace` service;
+QLever, Hydra and the save gateway keep running. Install the generated configuration
+graphs with `dmw_researchspace.install` as above. Templates are read from the mounted
+folder; label preferences are read at ResearchSpace startup (M3-9-G3).
+
 `dmw_researchspace/search/manifest.json` inventories every `bds:search` in the pinned
 v4.1.0 WAR: **30 occurrences in 22 files** (26 in HTML, four in LDP configurations).
 The trial's 38 is not the count in that release artifact. These overrides replace
@@ -125,6 +148,12 @@ stack's QLever and checks that the configuration persists. The MVP 3 round trip
 stack and its volumes.
 
 ## Sign-in through DMW (M3-8, ADR-0024)
+
+The gateway retains a requested `/resource/` page, including its query parameters,
+through the first OIDC sign-in. A ten-minute, HttpOnly, SameSite=Lax cookie scoped to
+the callback and keyed by OIDC state keeps simultaneous sign-ins separate. A successful
+callback restores only a local resource path and clears the cookie. Errors retain the
+upstream redirect; external or malformed return targets are ignored (M3-9-C11).
 
 `just rs-up` also starts Ory Hydra (v2.3.0, with PostgreSQL 17) and signs ResearchSpace in
 through DMW's accounts. `python -m dmw_researchspace.identity prepare <output>` writes
