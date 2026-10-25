@@ -13,7 +13,8 @@ from collections import deque
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.hosting.mirror import (
+from dmw.content.domain.collections import CollectionKind, CollectionRecord
+from dmw.content.git_host.mirror import (
     MIRROR_TRACKING_PREFIX,
     HostState,
     check_mirror_settings,
@@ -21,7 +22,7 @@ from dmw.content.hosting.mirror import (
     read_host_state,
     write_host_state,
 )
-from dmw.content.hosting.model import (
+from dmw.content.git_host.model import (
     MirrorFetchResult,
     MirrorStatus,
     PushResult,
@@ -30,9 +31,8 @@ from dmw.content.hosting.model import (
     RefOutcome,
     RefUpdateRequest,
 )
-from dmw.content.hosting.push_policy import decide_push
-from dmw.content.hosting.ref_events import RefEventContext, ref_event_context
-from dmw.content.model.collections import CollectionKind, CollectionRecord
+from dmw.content.git_host.push_policy import decide_push
+from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
 from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.content.versioning.repository_layout import branch_reference, repository_directory
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -44,9 +44,9 @@ if TYPE_CHECKING:
     from datetime import datetime
     from pathlib import Path
 
-    from dmw.content.hosting.model import MirrorIn, Pusher, RefUpdated, TransferRecord
-    from dmw.content.hosting.ref_events import RefEventLogs
-    from dmw.content.records.ports import ContentRecords
+    from dmw.content.git_host.model import MirrorIn, Pusher, RefUpdated, TransferRecord
+    from dmw.content.git_host.ref_events import RefEventLogs
+    from dmw.content.persistence.ports import ContentRecords
     from dmw.content.versioning.ports import VersionStore, VersionStoreProvider
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId

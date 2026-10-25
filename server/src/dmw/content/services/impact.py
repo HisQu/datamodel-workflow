@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.impact.few_shot import FewShotDependents
 from dmw.content.impact.model import (
     Dependent,
@@ -29,7 +30,6 @@ from dmw.content.impact.model import (
     ImpactFinding,
     ImpactReport,
 )
-from dmw.content.model.change_sets import ChangeSetState
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.corpus_change_set_reads import (
     DocumentChangeKind,
@@ -43,7 +43,7 @@ from dmw.kernel.refs import SegmentRef, VersionRef
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content.model.documents import DocumentVersion
+    from dmw.content.domain.documents import DocumentVersion
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus_change_set_reads import CorpusDocumentChange
     from dmw.content.services.corpus_change_sets import CorpusChangeSetService

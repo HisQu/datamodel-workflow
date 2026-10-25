@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.model.collections import CollectionKind, CollectionRecord
-from dmw.content.model.project_items import ProjectItemEntry, ProjectItemListing
+from dmw.content.domain.collections import CollectionKind, CollectionRecord
+from dmw.content.domain.project_items import ProjectItemEntry, ProjectItemListing
 from dmw.content.project.item_files import display_name
 from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, item_location_of_path, item_paths
 from dmw.content.project.project_repository import (
@@ -25,7 +25,7 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
 
-    from dmw.content.model.project_items import ProjectItemVersion
+    from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.project.project_repository import StoredItemFile
     from dmw.content.services.context import ContentContext

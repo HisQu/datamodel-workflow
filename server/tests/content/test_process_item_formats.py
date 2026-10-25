@@ -32,7 +32,7 @@ from dmw.content.process.tools import (
     parse_tool,
     serialise_tool,
 )
-from dmw.content.process.values import ValueKind, value_problems
+from dmw.content.process.value_kinds import ValueKind, value_problems
 from dmw.content.process.workflows import StepUse, WorkflowContent, WorkflowRole
 from dmw.kernel.config import shipped_capability_vocabulary
 from dmw.kernel.errors import DmwError, ErrorCode

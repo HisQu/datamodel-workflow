@@ -23,10 +23,10 @@ if TYPE_CHECKING:
         IssueId,
         IssueState,
     )
+    from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState
+    from dmw.content.domain.collections import CollectionKind, CollectionRecord
+    from dmw.content.domain.project_items import CheckRun
     from dmw.content.impact.model import ImpactRecord
-    from dmw.content.model.change_sets import ChangeSetRecord, ChangeSetState
-    from dmw.content.model.collections import CollectionKind, CollectionRecord
-    from dmw.content.model.project_items import CheckRun
     from dmw.content.reviews.marks import ReviewMark
     from dmw.content.reviews.model import ReviewDecision
     from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId

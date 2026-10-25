@@ -15,19 +15,19 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING
 
-from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.bindings import ModuleKind
-from dmw.content.process.definition_checks import (
-    DefinitionContext,
-    EditedDefinition,
-    ResolvedItem,
-    require_valid_definitions,
-)
 from dmw.content.process.definition_files import (
     PROCESS_CONTENT_TYPES,
     is_definition_file,
     parse_definition,
+)
+from dmw.content.process.definition_rules import (
+    DefinitionContext,
+    EditedDefinition,
+    ResolvedItem,
+    require_valid_definitions,
 )
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.vocabulary_types import class_parents

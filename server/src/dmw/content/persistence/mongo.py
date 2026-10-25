@@ -13,43 +13,46 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.records.candidates_mongo import (
+from dmw.content.persistence.candidates_mongo import (
     TERM_CANDIDATES_COLLECTION_NAME,
     MongoTermCandidateRecords,
 )
-from dmw.content.records.change_sets_mongo import (
+from dmw.content.persistence.change_sets_mongo import (
     CHANGE_SETS_COLLECTION_NAME,
     MongoChangeSetRecords,
 )
-from dmw.content.records.check_runs_mongo import CHECK_RUNS_COLLECTION_NAME, MongoCheckRunRecords
-from dmw.content.records.collections_mongo import (
+from dmw.content.persistence.check_runs_mongo import (
+    CHECK_RUNS_COLLECTION_NAME,
+    MongoCheckRunRecords,
+)
+from dmw.content.persistence.collections_mongo import (
     COLLECTIONS_COLLECTION_NAME,
     MongoCollectionRecords,
 )
-from dmw.content.records.conflict_checks_mongo import (
+from dmw.content.persistence.conflict_checks_mongo import (
     CONFLICT_CHECKS_COLLECTION_NAME,
     MongoConflictCheckRecords,
 )
-from dmw.content.records.discussions_mongo import (
+from dmw.content.persistence.discussions_mongo import (
     COMMENTS_COLLECTION_NAME,
     ISSUES_COLLECTION_NAME,
     MongoCommentRecords,
     MongoIssueRecords,
 )
-from dmw.content.records.impact_decisions_mongo import (
+from dmw.content.persistence.impact_decisions_mongo import (
     IMPACT_DECISIONS_COLLECTION_NAME,
     MongoImpactDecisionRecords,
 )
-from dmw.content.records.item_locations_mongo import MongoItemLocations
-from dmw.content.records.review_decisions_mongo import (
+from dmw.content.persistence.item_locations_mongo import MongoItemLocations
+from dmw.content.persistence.review_decisions_mongo import (
     REVIEW_DECISIONS_COLLECTION_NAME,
     MongoReviewDecisionRecords,
 )
-from dmw.content.records.review_marks_mongo import (
+from dmw.content.persistence.review_marks_mongo import (
     REVIEW_MARKS_COLLECTION_NAME,
     MongoReviewMarkRecords,
 )
-from dmw.content.records.review_requests_mongo import (
+from dmw.content.persistence.review_requests_mongo import (
     REVIEW_REQUESTS_COLLECTION_NAME,
     MongoReviewRequestRecords,
 )

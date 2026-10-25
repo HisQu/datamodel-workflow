@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.conflicts.model import FindingItem
 from dmw.content.conflicts.sparql_terms import sparql_terms
-from dmw.content.model.project_items import (
+from dmw.content.domain.project_items import (
     CompetencyQuestionVersion,
     FewShotExampleVersion,
     ProcessItemVersion,
@@ -37,7 +37,7 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
-    from dmw.content.model.project_items import ProjectItemVersion
+    from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.rdf.canonical_graphs import CanonicalGraph

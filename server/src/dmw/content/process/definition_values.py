@@ -10,7 +10,7 @@ from typing import Annotated, Final
 
 from pydantic import Field, StringConstraints
 
-from dmw.content.model.item_values import ContentModel, ItemName
+from dmw.content.domain.item_values import ContentModel, ItemName
 from dmw.kernel.ids import ItemId
 from dmw.kernel.reference_texts import ItemIdText, ThreadEntryRefText, VersionRefText
 from dmw.kernel.refs import VersionRef

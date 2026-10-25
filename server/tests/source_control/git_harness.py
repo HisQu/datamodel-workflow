@@ -6,9 +6,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from dmw.content.hosting.host import GitRepositoryHost
-from dmw.content.hosting.ref_events import RefEventLogs
-from dmw.content.model.collections import CollectionRecord
+from dmw.content.domain.collections import CollectionRecord
+from dmw.content.git_host.host import GitRepositoryHost
+from dmw.content.git_host.ref_events import RefEventLogs
 from dmw.content.versioning.ports import (
     CommitDescription,
     NewCommit,
@@ -25,7 +25,7 @@ from tests.content.support import MAIN_BRANCH_NAME, TEST_COMMITTER
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.content.model.collections import CollectionKind
+    from dmw.content.domain.collections import CollectionKind
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import GitObjectId

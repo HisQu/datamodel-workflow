@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
 from dmw.content import CorpusImportRecord, CorpusImportRequest, ImportMode
-from dmw.content.model.change_sets import ChangeSetOrigin
+from dmw.content.domain.change_sets import ChangeSetOrigin
 from dmw.kernel.ids import CollectionId, UserId
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.mongo_support import drop_test_database, mongo_test_settings

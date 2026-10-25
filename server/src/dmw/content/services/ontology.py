@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.conflicts.item_usage import connected_item_usages
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
 from dmw.content.ontology.model_graph import ModuleGraph, model_graph
 from dmw.content.ontology.reads import matching_terms, ontology_slice
 from dmw.content.ontology.term_cards import TermRelations, term_card_values, term_relations

@@ -10,7 +10,7 @@ from pydantic import Field
 
 from dmw.content.process.definition_values import DefinitionModel, KeyName
 from dmw.content.process.selectors import Selector
-from dmw.content.process.values import ValueKind
+from dmw.content.process.value_kinds import ValueKind
 
 
 class InputSlot(DefinitionModel):

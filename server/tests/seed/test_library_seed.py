@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content import BINDINGS_SCHEMA, ArtifactContent, FloatingItemSelector
-from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import ModuleKind, ProjectBindings
 from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (

@@ -11,14 +11,14 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from dmw.content.model.boundary_patterns import EncodedText, compile_boundary_pattern
-from dmw.content.model.documents import Segment
+from dmw.content.domain.boundary_patterns import EncodedText, compile_boundary_pattern
+from dmw.content.domain.documents import Segment
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.content.model.boundary_patterns import BoundaryPattern
-    from dmw.content.model.segmentation import SegmentationConfiguration, SplitRule
+    from dmw.content.domain.boundary_patterns import BoundaryPattern
+    from dmw.content.domain.segmentation import SegmentationConfiguration, SplitRule
 
 
 @dataclass(frozen=True, slots=True)

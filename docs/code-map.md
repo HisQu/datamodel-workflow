@@ -37,16 +37,16 @@ Owner: DMW server.
     - **`conflicts/`** The conflict check: which connected items a model change affects, and how much (reviews.md R-5, FR-VERSION-5, requirements §6.10).
     - **`corpus/`** Corpus repositories: import input and planning, segmentation, file formats and tree layout, source scopes and segment comparisons (D-3, D-4, D-6, D-7).
     - **`discussions/`** Comments and issues on any item (reviews.md R-7, FR-VERSION-6).
-    - **`hosting/`** DMW's Git host: smart HTTP, push policy, pull mirrors and the `RepositoryHost` port.
+    - **`domain/`** Module B's typed domain values: collections, corpus documents and segments, segmentation, project items and change sets. Despite the name, not the Datamodel (a project's ontology modules and catalogues).
+    - **`git_host/`** DMW's Git host: smart HTTP, push policy, pull mirrors and the `RepositoryHost` port.
     - **`impact/`** Impact classifications, recorded decisions and module-owned revisions.
-    - **`model/`** Module B's typed domain values: collections, corpus documents and segments, segmentation, project items and change sets. Despite the name, not the Datamodel (a project's ontology modules and catalogues).
     - **`ontology/`** Reads over the model graph: ontology terms, their cards and details.
+    - **`persistence/`** Project content's app records, the part kept in MongoDB rather than Git: their ports, and adapters over the kernel's `DocumentCollection` port.
     - **`process/`** Process definitions: prompts, label lists, steps and Workflows (workflows.md).
       - **`discovery/`** Versioned lexical discovery and reverse references for reuse before authoring.
       - **`graph/`** The process graph: the DMW process vocabulary and the graph of a content version (process-governance.md PG-1, PG-2).
     - **`project/`** A project's content repository: item kinds and their files, item edits and diffs, RDF patches, competency question imports and the check requests of a model version (D-8 to D-13).
     - **`rdf/`** RDF for project content: DMW's own terms and triples, canonical graphs and Turtle, the triple-level diff, and the `RdfSyntax` port on pyoxigraph (D-9, D-12).
-    - **`records/`** Project content's app records, the part kept in MongoDB rather than Git: their ports, and adapters over the kernel's `DocumentCollection` port.
     - **`reviews/`** Review decisions and the review rules (reviews.md R-1 to R-4, R-9).
     - **`search/`** Full-text search over corpus versions, behind the `CorpusSearch` port.
     - **`services/`** Use cases of project content (module B): corpora, change sets, reviews, checks, process items and ontology reads, assembled by `build_content_module`.

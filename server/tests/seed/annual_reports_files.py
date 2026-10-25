@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Final
 import pygit2
 import pyoxigraph
 
-from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.kernel.refs import VersionRef
 from tests.seed.seed_files import (
     DIRECTORY_KINDS,

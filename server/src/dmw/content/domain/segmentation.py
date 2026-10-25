@@ -24,7 +24,7 @@ from pydantic import (
     model_validator,
 )
 
-from dmw.content.model.boundary_patterns import compile_boundary_pattern
+from dmw.content.domain.boundary_patterns import compile_boundary_pattern
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:

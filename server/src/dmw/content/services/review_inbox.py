@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.model.change_sets import ChangeSetState
+from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.reviews.inbox import InboxInputs, ReviewInbox, review_inbox
 from dmw.content.reviews.model import ReviewListView
 

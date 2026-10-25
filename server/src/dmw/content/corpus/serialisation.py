@@ -17,9 +17,9 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from dmw.content.model.canonical_json import canonical_json_bytes
-from dmw.content.model.documents import CorpusDocument, Segment
-from dmw.content.model.segmentation import SegmentationConfiguration
+from dmw.content.domain.canonical_json import canonical_json_bytes
+from dmw.content.domain.documents import CorpusDocument, Segment
+from dmw.content.domain.segmentation import SegmentationConfiguration
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
 

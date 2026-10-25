@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.discovery.ranking import rank_items
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode

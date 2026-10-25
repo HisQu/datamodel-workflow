@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content import CollectionKind, UpdatePolicy, UpdateRequestState
-from dmw.content.hosting.model import MirrorIn
+from dmw.content.git_host.model import MirrorIn
 from dmw.content.process.tools import parse_tool
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ConnectorId, ThreadId, TurnId

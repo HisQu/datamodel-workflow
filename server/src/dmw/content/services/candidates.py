@@ -54,7 +54,7 @@ if TYPE_CHECKING:
         ResolutionRequest,
         TermCandidate,
     )
-    from dmw.content.model.project_items import ChangeSetView
+    from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
     from dmw.content.services.context import ContentContext
     from dmw.content.services.ontology import OntologyService

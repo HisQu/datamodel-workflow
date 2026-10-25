@@ -7,12 +7,12 @@ import json
 from typing import Final
 
 from dmw.content import CapabilityOverridesContent
-from dmw.content.process.definition_checks import DefinitionContext, definition_problems
 from dmw.content.process.definition_files import (
     DefinitionLimits,
     parse_definition,
     serialise_definition,
 )
+from dmw.content.process.definition_rules import DefinitionContext, definition_problems
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path, item_path
 from dmw.kernel.ids import ItemId
 from dmw.threads.preparation.catalogue import ThreadsStepCatalogue

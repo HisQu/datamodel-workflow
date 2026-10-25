@@ -64,7 +64,7 @@ lines = 512
 reason = "Over the limit when the ratchet was added; split when next changed."
 
 [[files]]
-path = "server/src/dmw/content/process/definition_checks.py"
+path = "server/src/dmw/content/process/definition_rules.py"
 lines = 510
 reason = "Over the limit when the ratchet was added; split by check family when next changed."
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.content.model.change_sets import (
+from dmw.content.domain.change_sets import (
     CHANGE_SET_STATE_MACHINE,
     STATES_THAT_TAKE_COMMITS,
     ChangeSetEvent,
@@ -45,7 +45,7 @@ from dmw.kernel.ids import ChangeSetId
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content.model.corpus_imports import CorpusImportProvenance
+    from dmw.content.domain.corpus_imports import CorpusImportProvenance
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import TreeChange, VersionStore
     from dmw.kernel.ids import CollectionId, UserId

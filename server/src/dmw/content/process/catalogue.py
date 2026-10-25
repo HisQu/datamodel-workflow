@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from dmw.content.process.selectors import SelectorKind
     from dmw.content.process.tool_steps import BuiltinToolRef
     from dmw.content.process.tools import ToolInterface
-    from dmw.content.process.values import ValueKind
+    from dmw.content.process.value_kinds import ValueKind
 
 
 class ToolResource(StrEnum):

@@ -20,8 +20,8 @@ from dmw.content.corpus.input_segments import input_segment_trees
 from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
 from dmw.content.corpus.serialisation import CorpusManifest, serialise_document, serialise_manifest
 from dmw.content.corpus.tree_layout import CORPUS_MANIFEST_PATH, document_path
-from dmw.content.model.documents import CorpusDocument
-from dmw.content.model.segmentation import SegmentSource
+from dmw.content.domain.documents import CorpusDocument
+from dmw.content.domain.segmentation import SegmentSource
 from dmw.content.versioning.ports import RemoveFile, WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
     from dmw.content.corpus.import_input import CorpusImportRecord
     from dmw.content.corpus.segmenter import PreparedSegmentation
-    from dmw.content.model.segmentation import SegmentationConfiguration
+    from dmw.content.domain.segmentation import SegmentationConfiguration
     from dmw.content.versioning.ports import TreeChange
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import GitObjectId

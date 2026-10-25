@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from dmw.content.hosting.pkt_line import FLUSH, parse_push_commands, refusal_report
+from dmw.content.git_host.pkt_line import FLUSH, parse_push_commands, refusal_report
 from dmw.kernel.errors import DmwError, ErrorCode
 
 ZERO = "0" * 40

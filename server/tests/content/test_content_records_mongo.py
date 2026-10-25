@@ -21,7 +21,7 @@ from dmw.content import (
     ImportMode,
     build_content_module,
 )
-from dmw.content.records.mongo import MongoContentRecords
+from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.data import build_check_engine
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId

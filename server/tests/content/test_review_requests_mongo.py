@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content import ReviewRequest, ReviewRequestId, ReviewRequestState
-from dmw.content.records.mongo import MongoContentRecords
+from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.content.reviews.requests import ReviewRequestEvent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, UserId

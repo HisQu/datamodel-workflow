@@ -24,8 +24,8 @@ from dmw.content.conflicts.model import (
     TermChange,
     TermChangeKind,
 )
+from dmw.content.persistence.record_support import require_inserted
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.records.record_support import require_inserted
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument

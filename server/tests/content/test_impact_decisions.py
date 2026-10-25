@@ -26,7 +26,7 @@ from dmw.content import (
     ImpactDecisionRequest,
     ImportMode,
 )
-from dmw.content.records.mongo import MongoContentRecords
+from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.content.services.impact import Dependent
 from dmw.kernel.anchor_impact import AnchorImpact
 from dmw.kernel.errors import DmwError, ErrorCode

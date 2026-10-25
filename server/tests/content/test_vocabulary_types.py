@@ -10,15 +10,15 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from pydantic import ValidationError
 
-from dmw.content.process.definition_checks import (
-    DefinitionContext,
-    ResolvedItem,
-    definition_problems,
-)
 from dmw.content.process.definition_files import (
     DefinitionLimits,
     parse_definition,
     serialise_definition,
+)
+from dmw.content.process.definition_rules import (
+    DefinitionContext,
+    ResolvedItem,
+    definition_problems,
 )
 from dmw.content.process.graph.item_triples import content_digest
 from dmw.content.process.vocabulary_types import class_parents

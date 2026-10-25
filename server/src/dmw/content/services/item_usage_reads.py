@@ -16,7 +16,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from dmw.content.conflicts.item_usage import finding_item_of
-from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_values import PinnedItemSelector, RoleItemSelector
 from dmw.content.process.selectors import item_selectors_of
 from dmw.content.process.skills import BundledArtifact, SkillContent

@@ -15,7 +15,7 @@ from dmw.kernel.state_machine import StateMachine, Transition
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from dmw.content.model.corpus_imports import CorpusImportProvenance
+    from dmw.content.domain.corpus_imports import CorpusImportProvenance
     from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
     from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 

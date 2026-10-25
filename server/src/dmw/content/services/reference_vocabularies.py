@@ -13,7 +13,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.term_alignments import bound_vocabularies
 from dmw.content.term_alignment.vocabulary_index import vocabulary_index

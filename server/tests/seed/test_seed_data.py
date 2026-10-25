@@ -15,7 +15,7 @@ import pytest
 
 from dmw.content.corpus.import_input import ImportLimits, parse_json_lines
 from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
-from dmw.content.model.segmentation import SegmentationConfiguration
+from dmw.content.domain.segmentation import SegmentationConfiguration
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import CheckLimits
@@ -33,7 +33,7 @@ from dmw.kernel.config import ShaclEngineName
 from tests.seed.seed_files import CORPUS_DIRECTORY, ONTOLOGY_MODULE_FILE, items_of, seed_file
 
 if TYPE_CHECKING:
-    from dmw.content.model.documents import Segment
+    from dmw.content.domain.documents import Segment
 
 CHECK_LIMITS: Final = CheckLimits(
     maximum_input_triples=10_000,

@@ -15,13 +15,13 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content.hosting.host import GitRepositoryHost
+    from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.versioning.ports import TreeEntry
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 

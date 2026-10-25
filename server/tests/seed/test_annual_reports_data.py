@@ -18,7 +18,7 @@ import pytest
 from dmw.content.corpus.import_input import CorpusImportRecord, ImportLimits, parse_json_lines
 from dmw.content.corpus.input_segments import InputSegment, input_segment_trees
 from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
-from dmw.content.model.segmentation import SegmentationConfiguration, SegmentSource
+from dmw.content.domain.segmentation import SegmentationConfiguration, SegmentSource
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.data.checks.engine import EmbeddedCheckEngine
 from dmw.data.checks.outcomes import CheckLimits
@@ -57,7 +57,7 @@ from tests.seed.annual_reports_files import (
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content.model.documents import Segment
+    from dmw.content.domain.documents import Segment
 
 CHECK_LIMITS: Final = CheckLimits(
     maximum_input_triples=10_000,

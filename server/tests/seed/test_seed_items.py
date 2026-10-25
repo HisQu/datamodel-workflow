@@ -13,8 +13,8 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING
 
-from dmw.content.model.project_items import ProcessItemVersion
-from dmw.content.process.definition_checks import (
+from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.definition_rules import (
     DefinitionContext,
     EditedDefinition,
     ResolvedItem,

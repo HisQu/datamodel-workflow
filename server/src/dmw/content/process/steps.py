@@ -43,7 +43,7 @@ from dmw.content.process.step_inputs import (
     SelectorSource,
 )
 from dmw.content.process.tool_steps import ToolStepDefinition
-from dmw.content.process.values import ValueKind
+from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.vocabulary_types import ProjectTypes
 from dmw.content.project.item_kinds import ProjectItemKind
 

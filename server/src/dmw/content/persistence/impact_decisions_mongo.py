@@ -14,7 +14,7 @@ from dmw.content.impact.model import (
     ImpactDecisionKind,
     ImpactRecord,
 )
-from dmw.content.records.record_support import require_inserted
+from dmw.content.persistence.record_support import require_inserted
 from dmw.kernel.anchor_impact import AnchorImpact
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection

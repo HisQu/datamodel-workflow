@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.candidates.model import CandidateState
-from dmw.content.model.change_sets import ChangeSetState
+from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.project.item_kinds import ItemLocation
 from dmw.content.reviews.model import (
     MergeAcknowledgement,
@@ -38,7 +38,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
-    from dmw.content.model.change_sets import ChangeSetRecord
+    from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.reviews.model import AcknowledgementRequest, OpenFindings, ReleaseNote
     from dmw.content.services.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext

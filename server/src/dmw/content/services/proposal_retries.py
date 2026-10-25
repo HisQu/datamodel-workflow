@@ -10,7 +10,7 @@ import asyncio
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from dmw.content.model.change_sets import ChangeSetRecord, ChangeSetState
+from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.ports import ReferenceUpdate
 from dmw.content.versioning.repository_layout import change_set_branch_reference
@@ -18,7 +18,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 
 if TYPE_CHECKING:
-    from dmw.content.model.change_sets import ChangeSetOrigin
+    from dmw.content.domain.change_sets import ChangeSetOrigin
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import CollectionId, UserId
     from dmw.kernel.refs import GitObjectId

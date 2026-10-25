@@ -29,7 +29,7 @@ from pydantic import (
     ValidationError,
 )
 
-from dmw.content.model.segmentation import SegmentationConfiguration
+from dmw.content.domain.segmentation import SegmentationConfiguration
 from dmw.content.process.definition_values import DefinitionModel, VersionRefText
 from dmw.content.project.item_kinds import ProjectItemKind
 

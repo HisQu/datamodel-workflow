@@ -30,9 +30,9 @@ from dmw.content.corpus.segment_changes import (
     segment_text,
     text_replacement,
 )
-from dmw.content.model.change_sets import CHANGE_SET_STATE_MACHINE, ChangeSetEvent, ChangeSetState
-from dmw.content.model.collections import CollectionKind
-from dmw.content.model.segmentation import check_segmentation_limits
+from dmw.content.domain.change_sets import CHANGE_SET_STATE_MACHINE, ChangeSetEvent, ChangeSetState
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.domain.segmentation import check_segmentation_limits
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.corpus_change_set_reads import (
     CorpusDocumentChange,
@@ -56,11 +56,11 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from dmw.content.corpus.import_planning import CorpusImportPlan, CorpusImportRequest
+    from dmw.content.domain.change_sets import ChangeSetOrigin, ChangeSetRecord
+    from dmw.content.domain.collections import CollectionRecord
+    from dmw.content.domain.corpus_imports import CorpusImportProvenance
+    from dmw.content.domain.documents import DocumentVersion
     from dmw.content.impact.model import ImpactAcknowledgement
-    from dmw.content.model.change_sets import ChangeSetOrigin, ChangeSetRecord
-    from dmw.content.model.collections import CollectionRecord
-    from dmw.content.model.corpus_imports import CorpusImportProvenance
-    from dmw.content.model.documents import DocumentVersion
     from dmw.content.services.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore

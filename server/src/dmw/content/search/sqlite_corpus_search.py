@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
     from pathlib import Path
 
-    from dmw.content.model.documents import CorpusDocument, Segment
+    from dmw.content.domain.documents import CorpusDocument, Segment
     from dmw.content.search.ports import IndexedDocument
     from dmw.kernel.refs import CollectionVersionRef, SegmentStep
 

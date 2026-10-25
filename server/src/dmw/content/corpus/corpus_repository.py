@@ -26,7 +26,7 @@ from dmw.content.corpus.tree_layout import (
     document_path,
     item_id_of_document_path,
 )
-from dmw.content.model.documents import (
+from dmw.content.domain.documents import (
     DocumentListing,
     DocumentListingEntry,
     DocumentVersion,
@@ -41,8 +41,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from dmw.content.corpus.import_planning import CorpusImportPlan
-    from dmw.content.model.documents import CorpusDocument
-    from dmw.content.model.segmentation import SegmentationConfiguration
+    from dmw.content.domain.documents import CorpusDocument
+    from dmw.content.domain.segmentation import SegmentationConfiguration
     from dmw.content.versioning.ports import (
         CommitDescription,
         ReferenceName,

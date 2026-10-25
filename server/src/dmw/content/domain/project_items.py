@@ -11,7 +11,7 @@ from dmw.kernel.ids import TypedIdentifier
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from dmw.content.model.change_sets import ChangeSetRecord
+    from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.item_contents import (
         CompetencyQuestionContent,

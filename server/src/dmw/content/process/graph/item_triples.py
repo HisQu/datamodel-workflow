@@ -41,7 +41,7 @@ from dmw.content.process.steps import (
 )
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
-from dmw.content.process.values import ValueKind
+from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflows import FORK_POINT_STEP, StepUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.digests import sha256_digest
@@ -65,7 +65,7 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
-    from dmw.content.model.project_items import ProcessItemVersion
+    from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.definition_values import ItemSelector
     from dmw.content.process.selectors import Selector

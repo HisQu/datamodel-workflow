@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Final
 
 import pygit2
 
-from dmw.content.hosting.model import MirrorIn
+from dmw.content.git_host.model import MirrorIn
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_bytes
 

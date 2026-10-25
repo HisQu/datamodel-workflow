@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.content.model.project_items import FieldDiff, ItemDiff, ListedTripleDiff
+from dmw.content.domain.project_items import FieldDiff, ItemDiff, ListedTripleDiff
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.steps import StepContent
 from dmw.content.project.competency_question_files import parse_competency_question

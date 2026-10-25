@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
     from dmw.content.conflicts.findings import CheckRegression
     from dmw.content.conflicts.model import FindingItem
-    from dmw.content.model.project_items import CheckRun
+    from dmw.content.domain.project_items import CheckRun
     from dmw.content.ontology.model_graph import ModelGraph
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.context import ContentContext

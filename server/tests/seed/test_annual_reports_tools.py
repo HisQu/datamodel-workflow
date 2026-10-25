@@ -19,7 +19,7 @@ import pytest
 from pydantic import TypeAdapter
 
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
-from dmw.content.process.values import TextUnit
+from dmw.content.process.value_kinds import TextUnit
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.json_forms import compact_json_text
 from tests.seed.annual_reports_files import (

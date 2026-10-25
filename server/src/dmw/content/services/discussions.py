@@ -22,7 +22,7 @@ from dmw.content.discussions.model import (
     IssueState,
     SubjectKind,
 )
-from dmw.content.model.project_items import ListedTripleDiff
+from dmw.content.domain.project_items import ListedTripleDiff
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ItemId
 from dmw.kernel.refs import CollectionVersionRef
@@ -30,7 +30,7 @@ from dmw.kernel.refs import CollectionVersionRef
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content.model.project_items import ChangeSetView
+    from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ProjectId, UserId
 

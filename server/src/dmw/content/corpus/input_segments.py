@@ -28,8 +28,8 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.content.model.documents import Segment
-from dmw.content.model.segmentation import SegmentSource, SegmentTypeName
+from dmw.content.domain.documents import Segment
+from dmw.content.domain.segmentation import SegmentSource, SegmentTypeName
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentPath, SegmentStep
 
@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.corpus.import_input import CorpusImportRecord
-    from dmw.content.model.segmentation import SegmentationConfiguration
+    from dmw.content.domain.segmentation import SegmentationConfiguration
 
 _REPORTED_PROBLEMS_MAXIMUM: Final = 20
 

@@ -18,9 +18,9 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.definition_checks import (
+from dmw.content.process.definition_rules import (
     DefinitionContext,
     EditedDefinition,
     ResolvedItem,

@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tools import ToolInterface
-    from dmw.content.process.values import ValueKind
+    from dmw.content.process.value_kinds import ValueKind
     from dmw.content.process.workflows import StepStart
 
 KEY_SEPARATOR: Final = "."

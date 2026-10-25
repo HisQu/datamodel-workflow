@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field
 
-from dmw.content.records.record_support import require_inserted
+from dmw.content.persistence.record_support import require_inserted
 from dmw.content.reviews.requests import (
     RequestStateChange,
     ReviewRequest,

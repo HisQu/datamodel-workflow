@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import ValidationError
 
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
 from dmw.content.ontology.model_graph import ModuleGraph, model_graph
 from dmw.content.process.artifacts import parse_artifact
 from dmw.content.process.reference_vocabularies import (

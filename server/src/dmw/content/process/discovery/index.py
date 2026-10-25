@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from threading import Lock
 from typing import TYPE_CHECKING
 
-from dmw.content.model.project_items import (
+from dmw.content.domain.project_items import (
     CompetencyQuestionVersion,
     ProcessItemVersion,
     RdfItemVersion,

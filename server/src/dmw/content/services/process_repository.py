@@ -7,15 +7,15 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import TypeAdapter, ValidationError
 
-from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import ModuleKind
-from dmw.content.process.definition_checks import (
+from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES
+from dmw.content.process.definition_rules import (
     DefinitionContext,
     DefinitionProblem,
     ResolvedItem,
     definition_problems,
 )
-from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES
 from dmw.content.process.vocabulary_types import class_parents
 from dmw.content.project.item_contents import ItemContent
 from dmw.content.project.item_kinds import item_paths

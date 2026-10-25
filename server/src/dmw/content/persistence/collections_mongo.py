@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field
 
-from dmw.content.model.collections import CollectionKind, CollectionRecord
-from dmw.content.records.record_support import require_inserted
+from dmw.content.domain.collections import CollectionKind, CollectionRecord
+from dmw.content.persistence.record_support import require_inserted
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument

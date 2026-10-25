@@ -15,7 +15,7 @@ from dmw.content import (
     UpdatePolicy,
     UpdateRequestState,
 )
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.source_control.git_harness import GitHostHarness, GitUpstream

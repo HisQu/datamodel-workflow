@@ -135,7 +135,7 @@ def _library_process_graph() -> Case:
     it, with DMW's process vocabulary as the model."""
     if str(SERVER) not in sys.path:
         sys.path.insert(0, str(SERVER))
-    from dmw.content.model.project_items import ProcessItemVersion  # noqa: PLC0415
+    from dmw.content.domain.project_items import ProcessItemVersion  # noqa: PLC0415
     from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS  # noqa: PLC0415
     from dmw.content.process.graph.process_graph import (  # noqa: PLC0415
         ProcessGraphInput,

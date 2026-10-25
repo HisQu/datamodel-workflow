@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Protocol
 
 from dmw.content.corpus.import_indexes import CorpusImportIndexes
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.discovery.index import ProcessIndexes
 from dmw.content.process.graph.cache import ProcessGraphCache
 from dmw.content.services.check_result_cache import CheckResultCache
@@ -19,12 +19,12 @@ if TYPE_CHECKING:
 
     from dmw.content.conflicts.model import ConflictRules
     from dmw.content.corpus.import_input import ImportLimits
-    from dmw.content.model.collections import CollectionRecord
-    from dmw.content.model.segmentation import SegmentationLimits
+    from dmw.content.domain.collections import CollectionRecord
+    from dmw.content.domain.segmentation import SegmentationLimits
+    from dmw.content.persistence.ports import ContentRecords
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
-    from dmw.content.records.ports import ContentRecords
     from dmw.content.search.ports import CorpusSearch
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
     from dmw.kernel.checks import CheckEngine

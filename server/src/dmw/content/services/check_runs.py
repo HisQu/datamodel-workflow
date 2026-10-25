@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.model.project_items import CheckRun, CheckRunId
+from dmw.content.domain.project_items import CheckRun, CheckRunId
 from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import change_context
 from dmw.content.project.check_requests import (

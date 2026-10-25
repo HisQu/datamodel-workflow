@@ -7,7 +7,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.model.change_sets import ChangeSetEvent
+from dmw.content.domain.change_sets import ChangeSetEvent
 from dmw.kernel.ids import TypedIdentifier
 
 if TYPE_CHECKING:
@@ -15,8 +15,8 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.content.conflicts.model import ConflictCheckId, ConflictCheckRun, ConflictLevel
-    from dmw.content.model.change_sets import ChangeSetRecord
-    from dmw.content.model.project_items import ChangeSetView, CheckRunId
+    from dmw.content.domain.change_sets import ChangeSetRecord
+    from dmw.content.domain.project_items import ChangeSetView, CheckRunId
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.kernel.checks import CheckStatus
     from dmw.kernel.ids import ChangeSetId, UserId

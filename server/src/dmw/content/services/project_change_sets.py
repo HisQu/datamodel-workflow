@@ -12,9 +12,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.model.change_sets import ChangeSetState
-from dmw.content.model.collections import CollectionKind
-from dmw.content.model.project_items import ChangeSetDiff, ChangeSetView
+from dmw.content.domain.change_sets import ChangeSetState
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView
 from dmw.content.process.skills import parse_skill
 from dmw.content.project.item_diffs import diff_items
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
@@ -48,9 +48,9 @@ if TYPE_CHECKING:
 
     from dmw.content.conflicts.conflict_checker import ConflictChecker
     from dmw.content.conflicts.model import ConflictCheckRun
-    from dmw.content.model.change_sets import ChangeSetOrigin, ChangeSetRecord
-    from dmw.content.model.collections import CollectionRecord
-    from dmw.content.model.project_items import CheckRun
+    from dmw.content.domain.change_sets import ChangeSetOrigin, ChangeSetRecord
+    from dmw.content.domain.collections import CollectionRecord
+    from dmw.content.domain.project_items import CheckRun
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.project.item_edits import PlannedItemEdits
     from dmw.content.project.item_kinds import ItemLocation

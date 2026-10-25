@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content.hosting.model import RefOrigin
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.git_host.model import RefOrigin
 from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.kernel.ids import ProjectId, UserId
 from tests.source_control.contract import CONTRACT_CHECKS

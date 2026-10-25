@@ -15,9 +15,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content.model.change_sets import ChangeSetState
-from dmw.content.model.collections import CollectionKind
-from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.domain.change_sets import ChangeSetState
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
@@ -54,10 +54,10 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content.model.change_sets import ChangeSetRecord
+    from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.process.catalogue import StepCatalogueListing
-    from dmw.content.process.definition_checks import DefinitionProblem
     from dmw.content.process.definition_files import ProcessContent
+    from dmw.content.process.definition_rules import DefinitionProblem
     from dmw.content.process.flattening import FlatWorkflow
     from dmw.content.process.skill_rendering import RenderedSkill
     from dmw.content.project.item_contents import AnyItemContent

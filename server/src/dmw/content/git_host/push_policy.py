@@ -19,13 +19,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.hosting.model import PushRule, PushVerdict
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.git_host.model import PushRule, PushVerdict
 from dmw.content.versioning.ports import ReferenceName
 from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
-    from dmw.content.hosting.model import Pusher, RefUpdateRequest
+    from dmw.content.git_host.model import Pusher, RefUpdateRequest
 
 HEADS_PREFIX: Final = "refs/heads/"
 PROPOSALS_DIRECTORY: Final = "proposals"

@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.process.definition_checks import definition_problems
+from dmw.content.process.definition_rules import definition_problems
 from dmw.content.process.steps import HumanStepDefinition, StepContent
 from dmw.content.process.tools import ToolRuntime, parse_tool, serialise_tool
-from dmw.content.process.values import ValueKind, value_problems
+from dmw.content.process.value_kinds import ValueKind, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import compact_json_text
 from tests.content.test_process_item_checks import _reference, _Repository, _step, _tool_step

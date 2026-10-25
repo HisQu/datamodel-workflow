@@ -19,7 +19,8 @@ from dataclasses import replace
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.hosting.connection_records import (
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.git_host.connection_records import (
     CONNECTIONS_FILE_NAME,
     ConnectionsFile,
     ConnectionState,
@@ -32,14 +33,13 @@ from dmw.content.hosting.connection_records import (
     read_connections,
     write_connections,
 )
-from dmw.content.model.collections import CollectionKind
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
 
 if TYPE_CHECKING:
-    from dmw.content.hosting.host import GitRepositoryHost
-    from dmw.content.hosting.model import RefUpdated
+    from dmw.content.git_host.host import GitRepositoryHost
+    from dmw.content.git_host.model import RefUpdated
     from dmw.kernel.ids import UserId
     from dmw.kernel.refs import GitObjectId
 

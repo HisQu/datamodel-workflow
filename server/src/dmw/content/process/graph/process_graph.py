@@ -28,7 +28,7 @@ from dmw.kernel.rdf_vocabularies import RDF_TYPE
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
-    from dmw.content.model.project_items import ProcessItemVersion
+    from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.instance_iris import InstanceIris

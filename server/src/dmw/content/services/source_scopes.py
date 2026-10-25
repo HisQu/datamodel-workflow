@@ -29,14 +29,14 @@ from dmw.content.corpus.source_scopes import (
     scope_digest,
     segment_units,
 )
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:
     from dmw.content.corpus.source_scopes import ScopeUnit, SourceScope
-    from dmw.content.model.documents import CorpusDocument
+    from dmw.content.domain.documents import CorpusDocument
     from dmw.content.services.context import ContentContext
     from dmw.kernel.refs import CollectionVersionRef
 

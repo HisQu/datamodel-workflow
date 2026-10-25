@@ -22,7 +22,7 @@ from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
 
-    from dmw.content.model.documents import CorpusDocument, Segment
+    from dmw.content.domain.documents import CorpusDocument, Segment
     from dmw.kernel.refs import CollectionVersionRef, SegmentStep
 
 MAXIMUM_LISTED_REFERENCES: Final = 5000

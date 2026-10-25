@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.process.definition_checks import (
+from dmw.content.process.definition_rules import (
     DefinitionContext,
     ResolvedItem,
     definition_problems,
@@ -19,7 +19,7 @@ from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skills import SkillContent
 from dmw.content.process.steps import StepContent
 from dmw.content.process.tools import parse_tool
-from dmw.content.process.values import ValueKind
+from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflows import WorkflowContent, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode

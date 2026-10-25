@@ -34,7 +34,7 @@ from dmw.content.process.tool_steps import (
     CorpusProposalTarget,
 )
 from dmw.content.process.tools import ToolContent, parameter_value_problem
-from dmw.content.process.values import OUTPUT_DESTINATIONS, OutputDestination, ValueKind
+from dmw.content.process.value_kinds import OUTPUT_DESTINATIONS, OutputDestination, ValueKind
 from dmw.content.project.item_kinds import ProjectItemKind
 
 if TYPE_CHECKING:

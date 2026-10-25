@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING, Protocol
 
 import pytest
 
-from dmw.content.hosting.model import (
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.git_host.model import (
     MirrorIn,
     MirrorStatus,
     Pusher,
@@ -21,14 +22,13 @@ from dmw.content.hosting.model import (
     RefOrigin,
     RefUpdateRequest,
 )
-from dmw.content.model.collections import CollectionKind
 from dmw.content.versioning.ports import ReferenceName
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
-    from dmw.content.hosting.ports import RepositoryHost
+    from dmw.content.git_host.ports import RepositoryHost
 
 
 class Upstream(Protocol):

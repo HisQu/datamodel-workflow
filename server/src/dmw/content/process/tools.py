@@ -41,7 +41,7 @@ from pydantic import (
 from dmw.content.process.definition_values import DefinitionModel, KeyName
 from dmw.content.process.lifecycle import LIFECYCLE_FIELD, OptionalLifecycle
 from dmw.content.process.tool_environments import PythonEnvironment, python_environment_problems
-from dmw.content.process.values import ValueKind, tool_value_kinds
+from dmw.content.process.value_kinds import ValueKind, tool_value_kinds
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId

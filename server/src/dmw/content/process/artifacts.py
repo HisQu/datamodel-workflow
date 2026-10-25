@@ -39,8 +39,8 @@ from pydantic import (
     model_validator,
 )
 
-from dmw.content.model.canonical_json import canonical_json_bytes
-from dmw.content.model.item_values import ItemName
+from dmw.content.domain.canonical_json import canonical_json_bytes
+from dmw.content.domain.item_values import ItemName
 from dmw.content.process.batch_artifacts import (
     ABOX_BATCH_SCHEMA,
     BATCH_PLAN_SCHEMA,

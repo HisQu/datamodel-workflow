@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.content.hosting.model import MirrorIn, Pusher
-from dmw.content.hosting.source_versions import SourceVersionReads
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.git_host.model import MirrorIn, Pusher
+from dmw.content.git_host.source_versions import SourceVersionReads
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId

@@ -87,46 +87,8 @@ from dmw.content.discussions.model import (
     IssueState,
     SubjectKind,
 )
-from dmw.content.hosting.connections import (
-    ConnectionState,
-    ConnectionView,
-    RequestProgress,
-    SourceConnection,
-    SourceConnectionService,
-    UpdatePolicy,
-    UpdateRequest,
-    UpdateRequestState,
-)
-from dmw.content.hosting.host import GitRepositoryHost
-from dmw.content.hosting.model import (
-    MirrorFetchResult,
-    MirrorIn,
-    MirrorStatus,
-    Pusher,
-    RefOrigin,
-    RefUpdated,
-)
-from dmw.content.hosting.smart_http import GitHttpAnswer, GitHttpRequest, GitSmartHttp
-from dmw.content.hosting.source_versions import SourceVersionReads, SourceVersionTree
-from dmw.content.hosting.workspaces import (
-    MountedSource,
-    MountPolicy,
-    SourceMount,
-    SourceMoved,
-    WorkspaceService,
-    WorkspaceView,
-    device_branch,
-    user_branch,
-)
-from dmw.content.impact.model import (
-    ImpactAcknowledgement,
-    ImpactAcknowledgementRecord,
-    ImpactDecision,
-    ImpactDecisionKind,
-    ImpactDecisionRequest,
-)
-from dmw.content.model.canonical_json import canonical_json_bytes
-from dmw.content.model.change_sets import (
+from dmw.content.domain.canonical_json import canonical_json_bytes
+from dmw.content.domain.change_sets import (
     CHANGE_SET_STATE_MACHINE,
     ChangeSetEvent,
     ChangeSetHistoryEntry,
@@ -135,19 +97,19 @@ from dmw.content.model.change_sets import (
     ChangeSetRecord,
     ChangeSetState,
 )
-from dmw.content.model.collections import (
+from dmw.content.domain.collections import (
     CollectionKind,
     CollectionRecord,
     CollectionVersion,
     CorpusImportResult,
 )
-from dmw.content.model.corpus_imports import (
+from dmw.content.domain.corpus_imports import (
     CORPUS_CURATION_KIND,
     CorpusImportProvenance,
     ImportedSourceFile,
     SourceVersionChange,
 )
-from dmw.content.model.documents import (
+from dmw.content.domain.documents import (
     CorpusDocument,
     CorpusSearchHit,
     CorpusSearchResult,
@@ -157,8 +119,8 @@ from dmw.content.model.documents import (
     Segment,
     SegmentVersion,
 )
-from dmw.content.model.item_values import ITEM_NAME_MAXIMUM_LENGTH, fitted_name
-from dmw.content.model.project_items import (
+from dmw.content.domain.item_values import ITEM_NAME_MAXIMUM_LENGTH, fitted_name
+from dmw.content.domain.project_items import (
     ChangeSetDiff,
     ChangeSetView,
     CheckRun,
@@ -174,11 +136,49 @@ from dmw.content.model.project_items import (
     ProjectItemVersion,
     RdfItemVersion,
 )
-from dmw.content.model.segmentation import (
+from dmw.content.domain.segmentation import (
     SEGMENTATION_FORMAT,
     SegmentationConfiguration,
     SegmentSource,
     SplitRule,
+)
+from dmw.content.git_host.host import GitRepositoryHost
+from dmw.content.git_host.model import (
+    MirrorFetchResult,
+    MirrorIn,
+    MirrorStatus,
+    Pusher,
+    RefOrigin,
+    RefUpdated,
+)
+from dmw.content.git_host.smart_http import GitHttpAnswer, GitHttpRequest, GitSmartHttp
+from dmw.content.git_host.source_connections import (
+    ConnectionState,
+    ConnectionView,
+    RequestProgress,
+    SourceConnection,
+    SourceConnectionService,
+    UpdatePolicy,
+    UpdateRequest,
+    UpdateRequestState,
+)
+from dmw.content.git_host.source_versions import SourceVersionReads, SourceVersionTree
+from dmw.content.git_host.workspaces import (
+    MountedSource,
+    MountPolicy,
+    SourceMount,
+    SourceMoved,
+    WorkspaceService,
+    WorkspaceView,
+    device_branch,
+    user_branch,
+)
+from dmw.content.impact.model import (
+    ImpactAcknowledgement,
+    ImpactAcknowledgementRecord,
+    ImpactDecision,
+    ImpactDecisionKind,
+    ImpactDecisionRequest,
 )
 from dmw.content.ontology.model_graph import OntologyTerm, TermLabel
 from dmw.content.ontology.reads import SliceContent
@@ -217,8 +217,8 @@ from dmw.content.process.catalogue import (
     StepCatalogueListing,
     ToolResource,
 )
-from dmw.content.process.definition_checks import DefinitionProblem
 from dmw.content.process.definition_files import ProcessContent
+from dmw.content.process.definition_rules import DefinitionProblem
 from dmw.content.process.definition_values import (
     FloatingItemSelector,
     ItemSelector,
@@ -323,7 +323,7 @@ from dmw.content.process.tools import (
     ToolRuntime,
     parameter_value_problem,
 )
-from dmw.content.process.values import (
+from dmw.content.process.value_kinds import (
     OUTPUT_DESTINATIONS,
     UPLOADED_VALUE_KINDS,
     CorpusImportValue,

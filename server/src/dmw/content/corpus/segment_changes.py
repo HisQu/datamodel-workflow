@@ -18,7 +18,7 @@ from dmw.kernel.refs import SegmentPath, SegmentRef
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from dmw.content.model.documents import DocumentVersion, Segment
+    from dmw.content.domain.documents import DocumentVersion, Segment
     from dmw.kernel.refs import SegmentStep, VersionRef
 
 

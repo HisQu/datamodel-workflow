@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
-from dmw.content.model.canonical_json import canonical_json_bytes
+from dmw.content.domain.canonical_json import canonical_json_bytes
 from dmw.content.process.artifacts import (
     ARTIFACT_FORMAT,
     ArtifactContent,

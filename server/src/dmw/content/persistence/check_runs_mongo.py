@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field
 
-from dmw.content.model.project_items import CheckRun, CheckRunId
+from dmw.content.domain.project_items import CheckRun, CheckRunId
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckFinding,

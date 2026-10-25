@@ -42,7 +42,7 @@ from dmw.content.process.definition_values import (
 from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.requirements import CapabilityRequirement
 from dmw.content.process.step_inputs import InputSlot, InputSource, PlaceholderSource
-from dmw.content.process.values import ValueKind
+from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.vocabulary_types import ProjectTypes
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode

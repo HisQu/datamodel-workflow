@@ -12,13 +12,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.content.model.change_sets import ChangeSetEvent, ChangeSetState
+from dmw.content.domain.change_sets import ChangeSetEvent, ChangeSetState
 from dmw.content.reviews.requests import ReviewRequestState
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.content.model.change_sets import ChangeSetHistoryEntry
+    from dmw.content.domain.change_sets import ChangeSetHistoryEntry
     from dmw.content.reviews.model import ReviewListEntry
     from dmw.content.reviews.requests import ReviewRequest
     from dmw.kernel.ids import ChangeSetId, UserId

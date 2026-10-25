@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.content.model.change_sets import ChangeSetState
+from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.edit_operations import CreateItem
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -16,7 +16,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from datetime import date
 
-    from dmw.content.model.project_items import ChangeSetView
+    from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project_change_sets import ProjectChangeSetService
     from dmw.content.services.project_content import ProjectContentService

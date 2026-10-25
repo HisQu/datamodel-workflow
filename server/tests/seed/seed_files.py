@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Final
 import pygit2
 import pyoxigraph
 
-from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_files import DefinitionLimits
 from dmw.content.project.item_files import ItemFileCodec
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -28,7 +28,7 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content.model.project_items import ProjectItemVersion
+    from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.process.definition_files import ProcessContent
 
 SEED_DIRECTORY: Final = Path(__file__).resolve().parents[2] / "seed" / "processes"

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.content.domain.project_items import FewShotExampleVersion
 from dmw.content.impact.model import Dependent, ImpactDecisionKind
-from dmw.content.model.project_items import FewShotExampleVersion
 from dmw.content.project.edit_operations import ReplaceItem
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode

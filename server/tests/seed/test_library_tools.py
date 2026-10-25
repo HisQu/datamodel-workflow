@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.process.values import ValueKind, value_problems
+from dmw.content.process.value_kinds import ValueKind, value_problems
 from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:

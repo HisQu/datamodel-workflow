@@ -19,7 +19,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
@@ -30,8 +30,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from dmw.content.hosting.host import GitRepositoryHost
-    from dmw.content.model.collections import CollectionRecord
+    from dmw.content.domain.collections import CollectionRecord
+    from dmw.content.git_host.host import GitRepositoryHost
     from dmw.kernel.ids import UserId
 
 WORKSPACE_FILE_NAME: Final = "dmw-workspace.json"

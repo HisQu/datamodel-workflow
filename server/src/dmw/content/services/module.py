@@ -9,17 +9,17 @@ from typing import TYPE_CHECKING
 from dmw.content.conflicts.conflict_checker import ConflictChecker
 from dmw.content.conflicts.model import ConflictLevel, ConflictRules, TermChangeKind
 from dmw.content.corpus.import_input import ImportLimits
-from dmw.content.hosting.connections import SourceConnectionService
-from dmw.content.hosting.host import GitRepositoryHost
-from dmw.content.hosting.ref_events import RefEventLogs
-from dmw.content.hosting.source_versions import SourceVersionReads
-from dmw.content.hosting.workspaces import WorkspaceService
-from dmw.content.model.segmentation import SegmentationLimits
+from dmw.content.domain.segmentation import SegmentationLimits
+from dmw.content.git_host.host import GitRepositoryHost
+from dmw.content.git_host.ref_events import RefEventLogs
+from dmw.content.git_host.source_connections import SourceConnectionService
+from dmw.content.git_host.source_versions import SourceVersionReads
+from dmw.content.git_host.workspaces import WorkspaceService
+from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.content.process.definition_files import DefinitionLimits
 from dmw.content.project.item_files import ItemFileCodec
 from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
-from dmw.content.records.mongo import MongoContentRecords
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.content.services.bulk_decisions import BulkDecisionService
 from dmw.content.services.candidate_matching import CandidateMatcher
@@ -56,8 +56,8 @@ from dmw.kernel.instance_iris import InstanceIris
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from dmw.content.persistence.ports import ContentRecords
     from dmw.content.process.catalogue import StepCatalogue
-    from dmw.content.records.ports import ContentRecords
     from dmw.content.search.ports import CorpusSearch
     from dmw.content.services.context import ProjectCurators
     from dmw.content.versioning.ports import VersionStoreProvider

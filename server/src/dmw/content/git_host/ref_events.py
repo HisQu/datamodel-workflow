@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.hosting.model import RefOrigin, RefUpdated
+from dmw.content.git_host.model import RefOrigin, RefUpdated
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId, generate_uuid7
 from dmw.kernel.json_forms import compact_json_text

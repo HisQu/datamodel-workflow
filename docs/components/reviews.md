@@ -389,7 +389,7 @@ classification.
 - **Server:** `dmw.content.reviews` (model, pure rules), `dmw.content.conflicts` (model,
   term changes, SPARQL term scan, item usage, findings, the checker),
   `dmw.content.discussions` (model), services `reviews.py`, `discussions.py`,
-  `check_runs.py`; MongoDB adapters in `dmw.content.records`; few-shot examples in
+  `check_runs.py`; MongoDB adapters in `dmw.content.persistence`; few-shot examples in
   `dmw.content.project.few_shot_example_files`; save as Workflow in
   `dmw.threads.workflow_saving` (pure `planning.py`, `service.py`). Routes:
   `dmw.api.routes.content.reviews`, `discussions`, `workflow_saves`. The M2 routes

@@ -15,8 +15,8 @@ from dmw.content.corpus.segment_changes import (
     text_replacement,
 )
 from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
-from dmw.content.model.change_sets import ChangeSetOrigin
-from dmw.content.model.documents import CorpusDocument, DocumentVersion, Segment
+from dmw.content.domain.change_sets import ChangeSetOrigin
+from dmw.content.domain.documents import CorpusDocument, DocumentVersion, Segment
 from dmw.content.services.corpus_change_set_reads import text_diff_page
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId

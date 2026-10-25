@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content import ArtifactContent, ProjectItemKind
-from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.graph.process_graph import ProcessGraphInput, process_graph
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.data import build_check_engine

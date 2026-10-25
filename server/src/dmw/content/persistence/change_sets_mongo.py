@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import Field
 
 from dmw.content.corpus.import_input import ImportMode
-from dmw.content.model.change_sets import (
+from dmw.content.domain.change_sets import (
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
@@ -18,12 +18,12 @@ from dmw.content.model.change_sets import (
     ChangeSetRecord,
     ChangeSetState,
 )
-from dmw.content.model.corpus_imports import (
+from dmw.content.domain.corpus_imports import (
     CorpusImportProvenance,
     ImportedSourceFile,
     SourceVersionChange,
 )
-from dmw.content.records.record_support import require_inserted
+from dmw.content.persistence.record_support import require_inserted
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection

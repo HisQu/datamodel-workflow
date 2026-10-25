@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import Field
 
 from dmw.content.conflicts.model import ConflictCheckId
-from dmw.content.model.project_items import CheckRunId
+from dmw.content.domain.project_items import CheckRunId
+from dmw.content.persistence.record_support import require_inserted
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
-from dmw.content.records.record_support import require_inserted
 from dmw.content.reviews.model import (
     MergeAcknowledgement,
     OpenFindings,

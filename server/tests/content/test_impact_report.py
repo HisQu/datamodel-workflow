@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content import CorpusImportRecord, CorpusImportRequest, FewShotExampleContent, ImportMode
-from dmw.content.model.change_sets import ChangeSetOrigin
-from dmw.content.model.project_items import FewShotExampleVersion
+from dmw.content.domain.change_sets import ChangeSetOrigin
+from dmw.content.domain.project_items import FewShotExampleVersion
 from dmw.content.services.impact import Dependent, FewShotDependents
 from dmw.kernel.anchor_impact import AnchorImpact
 from dmw.kernel.ids import ItemId, ProjectId, UserId

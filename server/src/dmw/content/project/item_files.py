@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from dmw.content.model.project_items import (
+from dmw.content.domain.project_items import (
     CompetencyQuestionVersion,
     FewShotExampleVersion,
     ProcessItemVersion,
@@ -44,7 +44,7 @@ from dmw.kernel.config import shipped_capability_vocabulary
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from dmw.content.model.project_items import ProjectItemVersion
+    from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.process.definition_files import DefinitionLimits
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.project.rdf_item_files import RdfItemCodec

@@ -24,13 +24,13 @@ from dmw.content.corpus.corpus_repository import (
 )
 from dmw.content.corpus.import_input import check_import_records, parse_json_lines
 from dmw.content.corpus.import_planning import plan_corpus_import
-from dmw.content.model.collections import CollectionKind, CollectionRecord, CorpusImportResult
-from dmw.content.model.documents import (
+from dmw.content.domain.collections import CollectionKind, CollectionRecord, CorpusImportResult
+from dmw.content.domain.documents import (
     CorpusSearchHit,
     CorpusSearchResult,
     SegmentVersion,
 )
-from dmw.content.model.segmentation import SegmentationConfiguration, check_segmentation_limits
+from dmw.content.domain.segmentation import SegmentationConfiguration, check_segmentation_limits
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 
     from dmw.content.corpus.import_input import CorpusImportRecord
     from dmw.content.corpus.import_planning import CorpusImportPlan, CorpusImportRequest
-    from dmw.content.model.documents import DocumentListing, DocumentVersion
+    from dmw.content.domain.documents import DocumentListing, DocumentVersion
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ProjectId, UserId

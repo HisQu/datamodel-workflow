@@ -10,14 +10,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.content.model.collections import CollectionKind
-from dmw.content.model.project_items import ProcessItemVersion, RdfItemVersion
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.domain.project_items import ProcessItemVersion, RdfItemVersion
 from dmw.content.process.definition_values import (
     FloatingItemSelector,
     PinnedItemSelector,
     RoleItemSelector,
 )
-from dmw.content.process.values import ItemValue
+from dmw.content.process.value_kinds import ItemValue
 from dmw.content.project.item_kinds import ProjectItemKind, item_paths
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -26,7 +26,7 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content.model.project_items import ProjectItemVersion
+    from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.process.definition_values import ItemSelector
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project_content import ProjectContentService

@@ -18,7 +18,7 @@ from pydantic import (
     model_validator,
 )
 
-from dmw.content.model.item_values import ContentModel, ItemName
+from dmw.content.domain.item_values import ContentModel, ItemName
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.label_lists import LabelListContent

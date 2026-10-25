@@ -64,7 +64,7 @@ from dmw.content.process.steps import (
 )
 from dmw.content.process.tool_step_checks import tool_step_problems
 from dmw.content.process.tool_steps import ToolStepDefinition
-from dmw.content.process.values import ValueKind
+from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.vocabulary_type_checks import vocabulary_problems
 from dmw.content.process.workflows import (
     FORK_POINT_STEP,

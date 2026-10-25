@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from dmw.content.model.item_values import ContentModel
+from dmw.content.domain.item_values import ContentModel
 
 
 class QuestionProvenance(ContentModel):

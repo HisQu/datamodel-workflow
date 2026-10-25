@@ -18,7 +18,7 @@ import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.model.collections import CollectionKind
+from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.artifacts import ArtifactContent, parse_artifact
 from dmw.content.process.bindings import (
     BINDINGS_SCHEMA,

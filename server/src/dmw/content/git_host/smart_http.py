@@ -22,16 +22,16 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.hosting.cgi_backend import BackendRequest, run_http_backend
-from dmw.content.hosting.host import INTAKE_NAMESPACE
-from dmw.content.hosting.model import PushVerdict, RefUpdateRequest, TransferRecord
-from dmw.content.hosting.pkt_line import (
+from dmw.content.git_host.cgi_backend import BackendRequest, run_http_backend
+from dmw.content.git_host.host import INTAKE_NAMESPACE
+from dmw.content.git_host.model import PushVerdict, RefUpdateRequest, TransferRecord
+from dmw.content.git_host.pkt_line import (
     PushCommand,
     PushCommands,
     parse_push_commands,
     refusal_report,
 )
-from dmw.content.hosting.push_policy import decide_push
+from dmw.content.git_host.push_policy import decide_push
 from dmw.content.versioning.ports import ReferenceName
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import GitObjectId
@@ -40,9 +40,9 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Sequence
 
-    from dmw.content.hosting.host import GitRepositoryHost
-    from dmw.content.hosting.model import Pusher
-    from dmw.content.model.collections import CollectionRecord
+    from dmw.content.domain.collections import CollectionRecord
+    from dmw.content.git_host.host import GitRepositoryHost
+    from dmw.content.git_host.model import Pusher
     from dmw.kernel.config import HostingSettings
     from dmw.kernel.ids import CollectionId
 

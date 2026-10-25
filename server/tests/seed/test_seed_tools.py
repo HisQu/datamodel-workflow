@@ -16,7 +16,7 @@ import pytest
 from pydantic import TypeAdapter
 
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
-from dmw.content.process.values import SourceSpan, TextUnit, ValueKind, value_problems
+from dmw.content.process.value_kinds import SourceSpan, TextUnit, ValueKind, value_problems
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.json_forms import compact_json_text
 from tests.seed.seed_files import (

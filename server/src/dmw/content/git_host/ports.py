@@ -17,7 +17,8 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content.hosting.model import (
+    from dmw.content.domain.collections import CollectionKind, CollectionRecord
+    from dmw.content.git_host.model import (
         MirrorFetchResult,
         MirrorIn,
         Pusher,
@@ -25,7 +26,6 @@ if TYPE_CHECKING:
         RefUpdated,
         RefUpdateRequest,
     )
-    from dmw.content.model.collections import CollectionKind, CollectionRecord
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 

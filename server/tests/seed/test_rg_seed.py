@@ -20,8 +20,8 @@ from typing import TYPE_CHECKING, Final
 import pyoxigraph
 
 from dmw.content import BINDINGS_SCHEMA, ArtifactContent
-from dmw.content.model.project_items import ProcessItemVersion
-from dmw.content.process.definition_checks import (
+from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.definition_rules import (
     DefinitionContext,
     EditedDefinition,
     ResolvedItem,

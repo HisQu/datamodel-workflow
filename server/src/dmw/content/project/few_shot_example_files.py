@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import ValidationError
 
-from dmw.content.model.canonical_json import canonical_json_bytes
+from dmw.content.domain.canonical_json import canonical_json_bytes
 from dmw.content.project.item_contents import FewShotExampleContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId

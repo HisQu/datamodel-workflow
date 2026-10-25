@@ -113,7 +113,7 @@ runtime-evaluated-base-classes = [
     "pydantic.BaseModel",
     "pydantic_settings.BaseSettings",
     "dmw.kernel.persistence.stored_documents.StoredDocument",
-    "dmw.content.model.item_values.ContentModel",
+    "dmw.content.domain.item_values.ContentModel",
     "dmw.content.process.definition_values.DefinitionModel",
     "dmw.threads.connector_hub.protocol.values.ProtocolModel",
     "dmw.threads.connector_hub.protocol.envelope.ProtocolMessage",
@@ -295,7 +295,7 @@ forbidden_modules = ["pygit2"]
 allow_indirect_imports = true
 ignore_imports = [
     "dmw.content.versioning.pygit2_store -> pygit2",
-    "dmw.content.hosting.mirror -> pygit2",
+    "dmw.content.git_host.mirror -> pygit2",
 ]
 
 [[tool.importlinter.contracts]]
@@ -315,7 +315,7 @@ source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "d
 forbidden_modules = ["re2"]
 allow_indirect_imports = true
 ignore_imports = [
-    "dmw.content.model.boundary_patterns -> re2",
+    "dmw.content.domain.boundary_patterns -> re2",
     "dmw.threads.screening -> re2",
 ]
 

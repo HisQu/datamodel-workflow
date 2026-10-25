@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from dmw.content.model.documents import CorpusDocument
+    from dmw.content.domain.documents import CorpusDocument
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId, SegmentPath, VersionRef
 
 

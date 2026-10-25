@@ -19,7 +19,7 @@ from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.steps import HumanStepDefinition, StepContent, WorkspaceFileResponse
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.tools import ToolContent, ToolRuntime
-from dmw.content.process.values import ValueKind
+from dmw.content.process.value_kinds import ValueKind
 from tests.seed.annual_reports_files import SEED_DIRECTORY, STARTER_DIRECTORY
 
 if TYPE_CHECKING:

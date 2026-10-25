@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.model.canonical_json import canonical_json_bytes
+from dmw.content.domain.canonical_json import canonical_json_bytes
 from dmw.content.project.item_kinds import (
     ITEM_KIND_LAYOUTS,
     PROJECT_CONTENT_MANIFEST_PATH,
@@ -22,7 +22,7 @@ from dmw.content.versioning.ports import WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from dmw.content.model.project_items import ProjectItemVersion
+    from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.versioning.ports import (
         CommitDescription,

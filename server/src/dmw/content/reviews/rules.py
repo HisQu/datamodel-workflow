@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content.conflicts.model import ConflictCheckRun
-    from dmw.content.model.project_items import CheckRun
+    from dmw.content.domain.project_items import CheckRun
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.reviews.model import ReviewDecision
     from dmw.kernel.ids import UserId
