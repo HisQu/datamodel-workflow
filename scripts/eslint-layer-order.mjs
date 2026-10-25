@@ -47,7 +47,7 @@ const optionsSchema = {
 
 function topFolderOf(root, file) {
   const parts = path.relative(root, file).split(path.sep);
-  return parts[0] === ".." || parts.length < 2 ? null : parts[0];
+  return parts[0] === ".." || path.isAbsolute(parts[0]) ? null : parts[0];
 }
 
 /** @type {import("eslint").Rule.RuleModule} */
@@ -59,6 +59,7 @@ export const layerOrderRule = {
     messages: {
       upward: "{{root}}/{{from}}/ (layer {{fromLayer}}) may not import {{root}}/{{to}}/ (layer {{toLayer}}): imports point down the declared layers.",
       sibling: "{{root}}/{{from}}/ and {{root}}/{{to}}/ share layer {{fromLayer}} and stay independent.",
+      undeclaredRoot: "{{root}}/{{folder}} is a root source file with no declared layer role; declare its filename in the layer list.",
       undeclared: "{{root}}/{{folder}}/ is in no layer; declare it in the layer list.",
       stale: "The layer baseline allows {{file}} to import {{root}}/{{to}}/, but it no longer does; remove the entry (the baseline only shrinks).",
     },
@@ -67,7 +68,7 @@ export const layerOrderRule = {
     const { sourceRoot, layers, baseline, siblings = "independent" } = context.options[0];
     const root = path.resolve(context.cwd, sourceRoot);
     const from = topFolderOf(root, context.filename);
-    if (from === null) return {};
+    if (from === null || path.relative(root, context.filename) === "main.tsx") return {};
     const layerOf = new Map(layers.flatMap((folders, index) => folders.map((folder) => [folder, layers.length - index])));
     const relativeFile = path.relative(root, context.filename).split(path.sep).join("/");
     const allowed = new Set(baseline.filter((entry) => entry.file === relativeFile).map((entry) => entry.imports));
@@ -75,7 +76,12 @@ export const layerOrderRule = {
 
     function check(node, specifier) {
       if (typeof specifier !== "string" || !specifier.startsWith(".")) return;
-      const to = topFolderOf(root, path.resolve(path.dirname(context.filename), specifier));
+      let to = topFolderOf(root, path.resolve(path.dirname(context.filename), specifier));
+      // A root role is its source filename; imports may use the emitted .js or no suffix.
+      if (to !== null && !layerOf.has(to)) {
+        const stem = (name) => name.replace(/\.[cm]?[jt]sx?$/u, "");
+        to = [...layerOf.keys()].find((role) => stem(role) === stem(to)) ?? to;
+      }
       if (to === null || to === from || !layerOf.has(from) || !layerOf.has(to)) return;
       const fromLayer = layerOf.get(from);
       const toLayer = layerOf.get(to);
@@ -89,8 +95,10 @@ export const layerOrderRule = {
 
     return {
       Program(node) {
-        if (!layerOf.has(from)) context.report({ node, messageId: "undeclared", data: { root: sourceRoot, folder: from } });
+        if (!layerOf.has(from)) context.report({ node, messageId: relativeFile.includes("/") ? "undeclared" : "undeclaredRoot", data: { root: sourceRoot, folder: from } });
       },
+      TSImportType: (node) => check(node, node.source?.value ?? node.argument?.literal?.value),
+      TSImportEqualsDeclaration: (node) => node.moduleReference.type === "TSExternalModuleReference" && check(node, node.moduleReference.expression.value),
       ImportDeclaration: (node) => check(node, node.source.value),
       ExportAllDeclaration: (node) => check(node, node.source.value),
       ExportNamedDeclaration: (node) => node.source && check(node, node.source.value),

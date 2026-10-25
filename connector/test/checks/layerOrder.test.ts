@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { Linter, type Rule } from "eslint";
 import { describe, expect, it } from "vitest";
+import tseslint from "typescript-eslint";
 
 import { temporaryDirectory } from "../support/fixtures.js";
 
@@ -26,13 +27,14 @@ const ruleModule = (await import(new URL("../../../scripts/eslint-layer-order.mj
 const cwd = path.resolve("/layer-fixture");
 const layers = [["routes"], ["gta", "hub"], ["protocol"]];
 
-function messagesOf(file: string, code: string, baseline: readonly BaselineEntry[] = [], siblings = "independent"): string[] {
+function messagesOf(file: string, code: string, baseline: readonly BaselineEntry[] = [], siblings = "independent", declaredLayers = layers): string[] {
   const linter = new Linter({ cwd });
   const config: Linter.Config[] = [
     {
-      files: ["**/*.ts"],
+      files: ["**/*.{ts,tsx}"],
+      languageOptions: { parser: tseslint.parser },
       plugins: { dmw: { rules: { "layer-order": ruleModule.layerOrderRule } } },
-      rules: { "dmw/layer-order": ["error", { sourceRoot: "src", siblings, layers, baseline }] },
+      rules: { "dmw/layer-order": ["error", { sourceRoot: "src", siblings, layers: declaredLayers, baseline }] },
     },
   ];
   return linter.verify(code, config, { filename: path.join(cwd, "src", file) }).map((message) => message.message);
@@ -67,6 +69,29 @@ describe("the layer order of a TypeScript package (ESLint dmw/layer-order)", () 
     expect(messagesOf("gta/client.ts", "export const x = 1;\n", baseline)).toEqual([
       expect.stringContaining("allows gta/client.ts to import src/routes/, but it no longer does"),
     ]);
+  });
+
+  // Spec: finding 5 exempts only the root main.tsx; all other root sources need roles.
+  it("rejects an undeclared root re-export and ambient source, and exempts only main.tsx", () => {
+    const code = 'export { default } from "./routes/a.js";';
+    expect(messagesOf("bypass.ts", code)).toEqual([expect.stringContaining("root source file")]);
+    expect(messagesOf("vite-env.d.ts", '/// <reference types="vite/client" />')).toEqual([expect.stringContaining("root source file")]);
+    expect(messagesOf("main.tsx", code)).toEqual([]);
+    expect(messagesOf("extras/main.tsx", "export {};" )).toEqual([expect.stringContaining("is in no layer")]);
+  });
+
+  it("enforces a root file's declared layer role in both import directions", () => {
+    const declared = [["bootstrap.ts"], ...layers];
+    expect(messagesOf("bootstrap.ts", 'export * from "./routes/a.js";', [], "independent", declared)).toEqual([]);
+    expect(messagesOf("protocol/a.ts", 'export * from "../bootstrap.js";', [], "independent", declared)).toEqual([expect.stringContaining("may not import src/bootstrap.ts/")]);
+  });
+
+  // Spec: finding 5 applies the same layer rule to TypeScript import forms.
+  it.each([
+    'export type S = typeof import("../routes/a.js").default;',
+    'import S = require("../routes/a.js");',
+  ])("rejects the upward TypeScript dependency %s", (code) => {
+    expect(messagesOf("protocol/a.ts", code)).toEqual([expect.stringContaining("may not import src/routes/")]);
   });
 
   it("fails on a baseline entry whose file is gone", () => {
