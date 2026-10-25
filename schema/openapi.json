@@ -22489,16 +22489,21 @@
             "schema": {"default": 0, "minimum": 0, "title": "Offset", "type": "integer"}
           },
           {
-            "description": "At most content.maximum_listed_items.",
             "in": "query",
             "name": "limit",
             "required": false,
+            "schema": {"default": 50, "minimum": 1, "title": "Limit", "type": "integer"}
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "required": false,
             "schema": {
-              "default": 50,
-              "description": "At most content.maximum_listed_items.",
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Query"
             }
           }
         ],

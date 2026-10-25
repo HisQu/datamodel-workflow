@@ -18,6 +18,7 @@ import contextlib
 import sqlite3
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.domain.documents import DocumentListing, DocumentListingEntry
 from dmw.content.search.ports import SearchMatch
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -68,6 +69,20 @@ class SqliteCorpusSearch:
     def __init__(self, index_directory: Path) -> None:
         self._index_directory = index_directory
 
+    def search_entries(
+        self,
+        corpus_version: CollectionVersionRef,
+        documents: Callable[[], Sequence[IndexedDocument]],
+        *,
+        query: str,
+        offset: int,
+        limit: int,
+    ) -> DocumentListing:
+        with self._connection(corpus_version) as connection:
+            return _search_entries(
+                connection, corpus_version, documents, query=query, offset=offset, limit=limit
+            )
+
     def search(
         self,
         corpus_version: CollectionVersionRef,
@@ -109,6 +124,7 @@ class SqliteCorpusSearch:
         try:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(_SCHEMA)
+            connection.executescript(_ENTRY_SCHEMA)
             connection.execute(
                 "INSERT OR IGNORE INTO index_metadata (key, value) VALUES ('schema_version', ?)",
                 (_SCHEMA_VERSION,),
@@ -193,3 +209,100 @@ def _index_failed(error: Exception) -> DmwError:
         details={"component": "corpus_search_index"},
         cause=error,
     )
+
+
+_ENTRY_SCHEMA: Final = """
+CREATE TABLE IF NOT EXISTS entry_summaries (
+    blob TEXT PRIMARY KEY, item_id TEXT NOT NULL, document_key TEXT NOT NULL,
+    key_folded TEXT NOT NULL, title_folded TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS entry_versions (commit_id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS version_entries (
+    commit_id TEXT NOT NULL, key_folded TEXT NOT NULL, blob TEXT NOT NULL,
+    PRIMARY KEY (commit_id, key_folded, blob));
+"""
+
+
+def _search_entries(  # noqa: PLR0913 - connection, exact version and bounded query
+    connection: sqlite3.Connection,
+    version: CollectionVersionRef,
+    documents: Callable[[], Sequence[IndexedDocument]],
+    *,
+    query: str,
+    offset: int,
+    limit: int,
+) -> DocumentListing:
+    commit = str(version.commit)
+    _index_entries(connection, commit, documents)
+    needle = query.strip().casefold()
+    exact = connection.execute(
+        "SELECT 1 FROM version_entries WHERE commit_id = ? AND key_folded = ? LIMIT 1",
+        (commit, needle),
+    ).fetchone()
+    condition = "v.commit_id = ?"
+    parameters: tuple[str, ...] = (commit,)
+    if exact is not None:
+        condition += " AND v.key_folded = ?"
+        parameters += (needle,)
+    elif needle:
+        condition += " AND (instr(s.key_folded, ?) > 0 OR instr(s.title_folded, ?) > 0)"
+        parameters += (needle, needle)
+    selection = (
+        " FROM version_entries v JOIN entry_summaries s ON s.blob = v.blob WHERE " + condition
+    )
+    (total,) = connection.execute("SELECT count(*)" + selection, parameters).fetchone()
+    rows = connection.execute(
+        "SELECT s.item_id, s.blob, s.document_key"
+        + selection
+        + " ORDER BY s.item_id LIMIT ? OFFSET ?",
+        (*parameters, limit, offset),
+    ).fetchall()
+    return DocumentListing(
+        version,
+        tuple(
+            DocumentListingEntry(key, VersionRef(ItemId.parse(item), GitObjectId(blob)))
+            for item, blob, key in rows
+        ),
+        total,
+    )
+
+
+def _index_entries(
+    connection: sqlite3.Connection,
+    commit: str,
+    documents: Callable[[], Sequence[IndexedDocument]],
+) -> None:
+    if connection.execute("SELECT 1 FROM entry_versions WHERE commit_id = ?", (commit,)).fetchone():
+        return
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        if not connection.execute(
+            "SELECT 1 FROM entry_versions WHERE commit_id = ?", (commit,)
+        ).fetchone():
+            for indexed in documents():
+                blob = str(indexed.blob)
+                known = connection.execute(
+                    "SELECT key_folded FROM entry_summaries WHERE blob = ?", (blob,)
+                ).fetchone()
+                if known is None:
+                    document = indexed.read()
+                    key = document.key.casefold()
+                    connection.execute(
+                        "INSERT INTO entry_summaries VALUES (?, ?, ?, ?, ?)",
+                        (
+                            blob,
+                            str(document.item_id),
+                            document.key,
+                            key,
+                            document.metadata.get("title", "").casefold(),
+                        ),
+                    )
+                else:
+                    (key,) = known
+                connection.execute(
+                    "INSERT INTO version_entries VALUES (?, ?, ?)", (commit, key, blob)
+                )
+            connection.execute("INSERT INTO entry_versions VALUES (?)", (commit,))
+        connection.execute("COMMIT")
+    except BaseException:
+        connection.execute("ROLLBACK")
+        raise

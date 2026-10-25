@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from dmw.content.domain.documents import CorpusDocument
+    from dmw.content.domain.documents import CorpusDocument, DocumentListing
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId, SegmentPath, VersionRef
 
 
@@ -38,6 +38,18 @@ class SearchMatch:
 
 
 class CorpusSearch(Protocol):
+    def search_entries(
+        self,
+        corpus_version: CollectionVersionRef,
+        documents: Callable[[], Sequence[IndexedDocument]],
+        *,
+        query: str,
+        offset: int,
+        limit: int,
+    ) -> DocumentListing:
+        """A bounded page of key/title matches; exact keys take precedence."""
+        ...
+
     def search(
         self,
         corpus_version: CollectionVersionRef,

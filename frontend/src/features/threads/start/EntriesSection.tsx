@@ -21,15 +21,16 @@ export default function EntriesSection({ entries, corpusVersion, onChange, disab
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
+  const [offset, setOffset] = useState(0);
   const [documentIndex, setDocumentIndex] = useState(0);
   const [path, setPath] = useState("");
   const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const { collectionId, commit } = corpusVersion;
 
-  const load = useCallback((signal: AbortSignal) => searchEntries({ collectionId, commit }, search, signal), [collectionId, commit, search]);
+  const load = useCallback((signal: AbortSignal) => searchEntries({ collectionId, commit }, search, signal, offset), [collectionId, commit, search, offset]);
   const { state: listing, reload } = useLoad(load);
-  const results = listing.status === "loaded" ? listing.value : [];
+  const results = listing.status === "loaded" ? listing.value.documents : [];
   const busy = listing.status === "loading";
 
   const add = async () => {
@@ -68,7 +69,7 @@ export default function EntriesSection({ entries, corpusVersion, onChange, disab
         <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.start.entries.search")}</span>
         <input className={FORM_CONTROL_CLASS} value={query} onChange={(event) => { setQuery(event.target.value); }} />
       </label>
-      <AppButton size="sm" variant="secondary" disabled={locked} onClick={() => { setMessage(null); setDocumentIndex(0); if (query === search) reload(); else setSearch(query); }}>{t("threads.start.entries.find")}</AppButton>
+      <AppButton size="sm" variant="secondary" disabled={locked} onClick={() => { setMessage(null); setDocumentIndex(0); setOffset(0); if (query === search) reload(); else setSearch(query); }}>{t("threads.start.entries.find")}</AppButton>
       {listing.status === "failed" ? <ErrorNotice error={listing.error} onRetry={reload} /> : null}
       {busy ? <p role="status" className={FORM_HELP_TEXT_CLASS}>{t("threads.start.entries.searching")}</p> : (
         <>
@@ -78,6 +79,10 @@ export default function EntriesSection({ entries, corpusVersion, onChange, disab
               {results.map((document, index) => <option key={entryReference({ document: document.ref, label: document.key })} value={index}>{document.key}</option>)}
             </select>
           </label>
+          <div className="flex gap-2">
+            <AppButton size="sm" disabled={offset === 0} onClick={() => { setDocumentIndex(0); setOffset(Math.max(0, offset - 30)); }}>{t("threads.start.entries.previous")}</AppButton>
+            <AppButton size="sm" disabled={listing.status !== "loaded" || offset + results.length >= listing.value.totalDocumentCount} onClick={() => { setDocumentIndex(0); setOffset(offset + 30); }}>{t("threads.start.entries.next")}</AppButton>
+          </div>
           {results.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.start.entries.empty")}</p> : null}
         </>
       )}

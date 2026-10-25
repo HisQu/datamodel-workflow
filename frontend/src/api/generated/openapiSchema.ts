@@ -19634,8 +19634,8 @@ export interface operations {
         parameters: {
             query?: {
                 offset?: number;
-                /** @description At most content.maximum_listed_items. */
                 limit?: number;
+                query?: string | null;
             };
             header?: never;
             path: {

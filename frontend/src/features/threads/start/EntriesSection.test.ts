@@ -36,7 +36,7 @@ async function input(index: number, value: string) {
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
-  vi.mocked(searchEntries).mockResolvedValue([{ ref: { documentId: "b", version: "v1" }, key: "Beta" }]);
+  vi.mocked(searchEntries).mockResolvedValue({ corpusVersion, totalDocumentCount: 1, documents: [{ ref: { documentId: "b", version: "v1" }, key: "Beta" }] });
   vi.mocked(readSegment).mockResolvedValue({ reference: "b@v1#part.1", segmentType: "part", text: "Fictional" });
   host = document.createElement("div");
   document.body.append(host);
@@ -59,7 +59,7 @@ it("renders the subject and adds, reorders and removes another entry", async () 
 it("searches the bound corpus and resolves an optional segment path", async () => {
   await input(0, "Beta");
   await click("Search");
-  expect(searchEntries).toHaveBeenLastCalledWith(corpusVersion, "Beta", expect.any(AbortSignal));
+  expect(searchEntries).toHaveBeenLastCalledWith(corpusVersion, "Beta", expect.any(AbortSignal), 0);
   await input(1, "part.1");
   await click("Add entry");
   expect(readSegment).toHaveBeenCalledWith({ documentId: "b", version: "v1" }, "part.1");

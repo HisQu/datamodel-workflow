@@ -209,3 +209,26 @@ def test_corpus_response_carries_the_segmentation_of_its_latest_version(
     changed = client.get(f"/api/corpora/{corpus_id}", headers=administrator).json()
     assert created["segmentation"] == FLAT_SEGMENTATION.model_dump(mode="json")
     assert changed["segmentation"] == REGISTER_SEGMENTATION.model_dump(mode="json")
+
+
+def test_entry_search_pages_exact_version_and_checks_permissions(client: TestClient) -> None:
+    # Spec: M3-9-C7 requires bounded key matches against the selected corpus version.
+    administrator = _administrator(client)
+    corpus = _corpus(client, administrator, FLAT_SEGMENTATION)
+    imported = _import_json_lines(
+        client, administrator, corpus, {"entry-1": ENTRY_ONE, "entry-10": ENTRY_TWO}
+    )
+    commit = imported.json()["version"].split("@", 1)[1]
+    path = f"/api/corpora/{corpus}/versions/{commit}/documents"
+    exact = client.get(path, headers=administrator, params={"query": "entry-1", "limit": 1})
+    assert exact.status_code == 200, exact.text
+    assert [entry["key"] for entry in exact.json()["documents"]] == ["entry-1"]
+    assert exact.json()["total_document_count"] == 1
+    page = client.get(
+        path, headers=administrator, params={"query": "entry-", "offset": 1, "limit": 1}
+    )
+    assert [entry["key"] for entry in page.json()["documents"]] == ["entry-10"]
+    assert page.json()["total_document_count"] == 2
+    outsider = _outsider(client, administrator)
+    assert client.get(path, headers=outsider, params={"query": "entry-1"}).status_code == 403
+    assert client.get(path, headers=administrator, params={"offset": -1}).status_code == 422

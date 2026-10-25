@@ -10,6 +10,7 @@ from http import HTTPStatus
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Query, Request
+from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
 from dmw.api.request_body import bounded_body
@@ -40,6 +41,13 @@ corpora_router = APIRouter(tags=["corpora"])
 
 PageOffset = Annotated[int, Query(ge=0)]
 PageSize = Annotated[int, Query(ge=1, description="At most content.maximum_listed_items.")]
+
+
+class EntryListingQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=DEFAULT_PAGE_SIZE, ge=1)
+    query: str | None = None
 
 
 @corpora_router.post(
@@ -161,18 +169,21 @@ async def list_documents(
     corpus_id: str,
     commit: str,
     caller: Caller,
-    offset: PageOffset = 0,
-    limit: PageSize = DEFAULT_PAGE_SIZE,
+    search: Annotated[EntryListingQuery, Query()],
 ) -> DocumentListingBody:
     corpus = await _permitted_corpus(corpus_id, caller, Action.READ_PROJECT)
     version = await caller.content.collection_versions.resolve_version(
         corpus, GitObjectId.parse(commit)
     )
-    listing = await caller.content.corpora.list_documents(
-        CollectionVersionRef(collection_id=corpus, commit=version.reference.commit),
-        offset=offset,
-        limit=limit,
-    )
+    reference = CollectionVersionRef(collection_id=corpus, commit=version.reference.commit)
+    if search.query is not None and search.query.strip():
+        listing = await caller.content.corpora.search_entries(
+            reference, search.query, offset=search.offset, limit=search.limit
+        )
+    else:
+        listing = await caller.content.corpora.list_documents(
+            reference, offset=search.offset, limit=search.limit
+        )
     return DocumentListingBody.of(listing)
 
 

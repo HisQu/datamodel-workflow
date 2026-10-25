@@ -45,6 +45,7 @@ export interface SegmentVersion {
 
 export interface DocumentListQuery {
   readonly corpusVersion: CollectionVersionRef;
+  readonly query?: string;
   readonly offset: number;
   readonly limit: number;
 }
@@ -56,7 +57,7 @@ export function listSourceDocuments(query: DocumentListQuery, signal?: AbortSign
     method: "GET",
     path: withQuery(
       `/corpora/${encodeURIComponent(corpusVersion.collectionId)}/versions/${encodeURIComponent(corpusVersion.commit)}/documents`,
-      { offset, limit },
+      { offset, limit, query: query.query ?? null },
     ),
     signal,
     decodeResponse: (body) => {

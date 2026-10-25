@@ -262,6 +262,29 @@ class CorpusService:
             )
         )
 
+    async def search_entries(
+        self, corpus_version: CollectionVersionRef, query: str, *, offset: int, limit: int
+    ) -> DocumentListing:
+        """Entry keys/titles from the persistent summaries of this exact version."""
+        await self._context.collection(corpus_version.collection_id, CollectionKind.CORPUS)
+        page_size = self._context.checked_page_size(limit)
+        if len(query) > self._context.maximum_search_query_characters:
+            raise DmwError(ErrorCode.INVALID_VALUE, "The entry search query is too long.")
+
+        def search() -> DocumentListing:
+            store = self._context.open_store(corpus_version.collection_id)
+            if store.commit_summary(corpus_version.commit) is None:
+                raise _collection_version_not_found(corpus_version)
+            return self._context.corpus_search.search_entries(
+                corpus_version,
+                lambda: indexed_documents(store, corpus_version.commit),
+                query=query,
+                offset=max(offset, 0),
+                limit=page_size,
+            )
+
+        return await in_worker_thread(search)
+
     async def iter_documents(self, version: CollectionVersionRef) -> AsyncIterator[DocumentVersion]:
         """Walk a bound corpus with one body and a lazy Git tree cursor in memory."""
         await self._context.collection(version.collection_id, CollectionKind.CORPUS)
