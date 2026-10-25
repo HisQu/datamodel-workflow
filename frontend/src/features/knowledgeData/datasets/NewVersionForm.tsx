@@ -1,0 +1,74 @@
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { createDatasetVersion, listExtractions } from "../../../api/knowledgeData/knowledgeDataApi";
+import type { Dataset } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import { useLoad } from "../../../shared/loading/useLoad";
+import { useSubmission } from "../../../shared/state/useSubmission";
+import AppButton from "../../../ui/buttons/AppButton";
+import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+
+/**
+ * The next version of a dataset (K-5): exactly the accepted results picked here, with the
+ * dataset's metadata as it is now. Once created, a version never changes.
+ */
+export default function NewVersionForm({ dataset, onCreated }: { dataset: Dataset; onCreated: () => void }) {
+  const { t } = useTranslation();
+  const load = useCallback((signal: AbortSignal) => listExtractions(dataset.projectId, "accepted", signal), [dataset.projectId]);
+  const accepted = useLoad(load);
+  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  const submission = useSubmission();
+
+  if (accepted.state.status === "loading") {
+    return <LoadingIndicator label={t("common.loading")} />;
+  }
+  if (accepted.state.status === "failed") {
+    return <ErrorNotice error={accepted.state.error} onRetry={accepted.reload} compact={true} />;
+  }
+  const results = accepted.state.value;
+  if (results.length === 0) {
+    return <p className="app-text-muted text-sm">{t("data.dataset.noAccepted")}</p>;
+  }
+  const members = results.map((result) => result.source).filter((source) => !excluded.has(source));
+  const toggle = (source: string, included: boolean) => {
+    const next = new Set(excluded);
+    if (included) {
+      next.delete(source);
+    } else {
+      next.add(source);
+    }
+    setExcluded(next);
+  };
+
+  return (
+    <div className="space-y-2">
+      <ul className="space-y-1 text-sm">
+        {results.map((result) => (
+          <li key={result.source}>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" checked={!excluded.has(result.source)} onChange={(event) => { toggle(result.source, event.target.checked); }} />
+              <span>
+                {t("data.index.statements", { count: result.statements })}
+                <span className="app-text-muted block break-all font-mono text-xs">{result.source}</span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+      <AppButton
+        size="sm"
+        variant="primary"
+        disabled={members.length === 0 || submission.state.status === "submitting"}
+        onClick={() => {
+          submission.submit(async () => {
+            await createDatasetVersion(dataset.datasetId, members, dataset.latestVersion);
+            onCreated();
+          });
+        }}
+      >
+        {t("data.dataset.createVersion", { number: dataset.latestVersion + 1, count: members.length })}
+      </AppButton>
+    </div>
+  );
+}

@@ -11,7 +11,7 @@ import AppButton from "../../ui/buttons/AppButton";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_CONTROL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../../ui/styles/formStyles";
 import { ChangeCountsLine, ChangePageControls } from "./ChangePageControls";
-import DocumentSegments from "./DocumentSegments";
+import SegmentChangeList from "./SegmentChangeList";
 import ReviewStateBadge from "../reviews/list/ReviewStateBadge";
 import { useMemberNames } from "../threads/data/useMemberNames";
 
@@ -155,7 +155,7 @@ function DocumentsTable({ value }: { value: ImportProposal }) {
               <td className="py-1 pr-2 text-right text-xs">{numbers.format(document.characters)}</td>
               <td className="py-1 text-right text-xs">{numbers.format(document.segments)}</td>
             </tr>
-            {expanded === document.itemId ? <tr><td colSpan={5}><DocumentSegments key={`${page.head}:${document.itemId}`} target={{ id: value.changeSet.changeSetId, itemId: document.itemId, head: page.head }} /></td></tr> : null}
+            {expanded === document.itemId ? <tr><td colSpan={5}><SegmentChangeList key={`${page.head}:${document.itemId}`} target={{ id: value.changeSet.changeSetId, itemId: document.itemId, head: page.head }} /></td></tr> : null}
             </Fragment>
           ))}
         </tbody>

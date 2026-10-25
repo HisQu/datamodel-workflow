@@ -94,17 +94,17 @@ Owner: DMW server.
 
 Owner: Web app.
 
-- **`api/`** The typed client of the DMW server: HTTP and WebSocket plumbing in `http/`, response decoders, and one file per resource. `content/` is module B, `threads/` module C and `data/` module D; accounts, connectors and health sit at the top. `generated/` holds the OpenAPI types.
+- **`api/`** The typed client of the DMW server: HTTP and WebSocket plumbing in `http/`, response decoders, and one file per resource. `content/` is module B, `threads/` module C and `knowledgeData/` module D; accounts, connectors and health sit at the top. `generated/` holds the OpenAPI types.
 - **`app/`** The composition root: the root component, the route tree (`appRoutes.tsx`), the session gate, and the not-found and route-error pages. Only `main.tsx` imports it (layers.json).
-- **`connection/`** The top-bar indicator of whether the server is reachable: it polls the server's readiness check (connected, database down, unreachable). Not the glossary's provider connection.
 - **`errors/`** The app's error model (`UiError`), the text that describes each error, and the `ErrorNotice` component.
 - **`features/`** One folder per product area: its pages, panels and their logic.
 - **`i18n/`** The i18next setup and the English and German texts, one JSON file per area.
-- **`layout/`** The app shell: top bar, section list, sidebar and the split view's side page. Layout primitives for pages are in `ui/layout/`.
 - **`milestones/`** The notice shown for a feature the server does not serve yet, and the list of those features.
 - **`projects/`** The chosen project: its context and picker, the projects page, members, invitations and permission history.
+- **`serverStatus/`** The top-bar indicator of whether the server is reachable: it polls the server's readiness check (connected, database down, unreachable).
 - **`session/`** The browser session: its state machine and React provider (who is signed in, the CSRF token, permissions).
 - **`shared/`** Non-visual helpers shared across features: formatting, loading, references and IDs, the route table (`routing/`), the state-machine engine, local storage and a line diff.
+- **`shell/`** The app shell: top bar, section list, sidebar and the split view's side page. Layout primitives for pages are in `ui/layout/`.
 - **`theme/`** The theme provider and context, and all CSS: tokens, base styles and the themes.
 - **`ui/`** Reusable presentational components: buttons, content renderers, controls, feedback, layout primitives, overlays and Tailwind class constants.
 
@@ -200,7 +200,7 @@ The web app's top-level folders under src/, highest layer first. app/ is the com
 | Layer | Folders |
 |---|---|
 | 2 | `app/` |
-| 1 | `api/`, `connection/`, `errors/`, `features/`, `i18n/`, `layout/`, `milestones/`, `projects/`, `session/`, `shared/`, `theme/`, `ui/` |
+| 1 | `api/`, `errors/`, `features/`, `i18n/`, `milestones/`, `projects/`, `serverStatus/`, `session/`, `shared/`, `shell/`, `theme/`, `ui/` |
 
 ### Connector
 

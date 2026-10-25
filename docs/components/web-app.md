@@ -1,7 +1,7 @@
 # Web app shell: side columns and split view
 
 Status: built provisionally, awaiting acceptance (2026-10-21) · Owner: web app
-(`frontend/src/layout/`, `frontend/src/ui/layout/`) · Satisfies FR-UI-2 ("views …
+(`frontend/src/shell/`, `frontend/src/ui/layout/`) · Satisfies FR-UI-2 ("views …
 combinable and linked to each other"), NFR-1
 
 Johannes, on the curation page

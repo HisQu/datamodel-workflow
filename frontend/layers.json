@@ -4,7 +4,7 @@
   "siblings": "free",
   "layers": [
     ["app"],
-    ["api", "connection", "errors", "features", "i18n", "layout", "milestones", "projects", "session", "shared", "theme", "ui"]
+    ["api", "errors", "features", "i18n", "milestones", "projects", "serverStatus", "session", "shared", "shell", "theme", "ui"]
   ],
   "baseline": []
 }

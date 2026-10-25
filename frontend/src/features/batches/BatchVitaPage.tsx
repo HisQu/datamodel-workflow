@@ -1,14 +1,14 @@
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { getExtraction } from "../../api/data/knowledgeDataApi";
+import { getExtraction } from "../../api/knowledgeData/knowledgeDataApi";
 import { readBatch } from "../../api/threads/batchesApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
-import ABoxView from "../data/abox/ABoxView";
-import { assembleResults } from "../data/abox/aboxViewModel";
+import ABoxView from "../knowledgeData/abox/ABoxView";
+import { assembleResults } from "../knowledgeData/abox/aboxViewModel";
 
 export default function BatchVitaPage() {
   const { batchId = "", vita = "" } = useParams();

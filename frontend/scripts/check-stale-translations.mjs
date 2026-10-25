@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readableJsonText } from "../src/shared/formatting/readableJson.ts";
 
 const LOCALES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "i18n", "locales");
 const SOURCES = path.resolve(LOCALES, "..", "translation-sources.de.json");
@@ -35,8 +36,7 @@ function readLocale(language) {
 export const hashText = (text) => createHash("sha256").update(text, "utf8").digest("hex").slice(0, 16);
 
 function writeSources(sources) {
-  const sorted = Object.fromEntries([...sources].sort(([left], [right]) => (left < right ? -1 : 1)));
-  fs.writeFileSync(SOURCES, `${JSON.stringify(sorted, null, 2)}\n`);
+  fs.writeFileSync(SOURCES, `${readableJsonText(Object.fromEntries(sources))}\n`);
 }
 
 const english = readLocale("en");

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { KnowledgeInboxEntry } from "../../../api/content/reviewCollaborationApi";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
-import { proposalPath } from "../../data/extractions/proposalPath";
+import { proposalPath } from "../../knowledgeData/extractions/proposalPath";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 
 export default function KnowledgeDataSection({ projectId, entries }: { projectId: string; entries: readonly KnowledgeInboxEntry[] }) {

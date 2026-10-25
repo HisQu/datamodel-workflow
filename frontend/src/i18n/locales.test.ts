@@ -3,7 +3,7 @@ import type { AccountRole } from "../api/accountsApi";
 import type { ConnectorState } from "../api/connectorsApi";
 import type { AgentStatus, ApiRouteStatus } from "../api/connectorStatus";
 import type { ImportMode } from "../api/content/corporaApi";
-import type { ServerConnectionStatus } from "../connection/serverConnection";
+import type { ServerConnectionStatus } from "../serverStatus/serverConnection";
 import {
   DESCRIBED_PROBLEM_CODES,
   describeUiError,
@@ -15,7 +15,7 @@ import { SEGMENTATION_TEMPLATES } from "../features/sources/import/corpusImport"
 import { RESTRICTION_AXIOMS, RESTRICTION_CONSTRAINTS, TERM_KINDS } from "../api/content/ontologyApi";
 import { DRAFT_PROBLEMS } from "../features/ontology/proposals/termEditDraft";
 import { TERM_EDIT_KINDS } from "../features/ontology/proposals/termPatches";
-import { APP_SECTIONS } from "../layout/appSections";
+import { APP_SECTIONS } from "../shell/appSections";
 import { PLANNED_FEATURES } from "../milestones/plannedFeatures";
 import { PERMISSION_CHANGES } from "../api/permissionHistoryApi";
 import { STEP_PROGRESS_STATES, TURN_STATES } from "../api/threads/threadDecoders";

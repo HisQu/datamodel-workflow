@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile } from "json-schema-to-typescript";
+import { readableJsonText } from "../src/shared/formatting/readableJson.ts";
 
 const projectDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outputDirectory = path.join(projectDirectory, "src", "api", "generated", "threadLive");
@@ -33,7 +34,7 @@ for (const [relativeSource, moduleName] of sources) {
     style: { singleQuote: false, printWidth: 100 },
   });
   fs.writeFileSync(path.join(outputDirectory, `${moduleName}.ts`), types, "utf8");
-  const schemaModule = `${header}\n\nexport const ${moduleName}Schema: object = ${JSON.stringify(schema, null, 2)};\n`;
+  const schemaModule = `${header}\n\nexport const ${moduleName}Schema: object = ${readableJsonText(schema)};\n`;
   fs.writeFileSync(path.join(outputDirectory, `${moduleName}Schema.ts`), schemaModule, "utf8");
   console.log(`wrote src/api/generated/threadLive/${moduleName}.ts and ${moduleName}Schema.ts`);
 }
