@@ -69,6 +69,14 @@ class SqliteCorpusSearch:
     def __init__(self, index_directory: Path) -> None:
         self._index_directory = index_directory
 
+    def index_entries(
+        self,
+        corpus_version: CollectionVersionRef,
+        documents: Callable[[], Sequence[IndexedDocument]],
+    ) -> None:
+        with self._connection(corpus_version) as connection:
+            _index_entries(connection, str(corpus_version.commit), documents)
+
     def search_entries(
         self,
         corpus_version: CollectionVersionRef,
@@ -124,6 +132,10 @@ class SqliteCorpusSearch:
         try:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(_SCHEMA)
+            columns = {row[1] for row in connection.execute("PRAGMA table_info(version_entries)")}
+            if columns and "document_key" not in columns:
+                # Entry summaries are disposable; preserve the independent FTS index.
+                connection.executescript("DROP TABLE entry_versions; DROP TABLE version_entries;")
             connection.executescript(_ENTRY_SCHEMA)
             connection.execute(
                 "INSERT OR IGNORE INTO index_metadata (key, value) VALUES ('schema_version', ?)",
@@ -217,8 +229,8 @@ CREATE TABLE IF NOT EXISTS entry_summaries (
     key_folded TEXT NOT NULL, title_folded TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS entry_versions (commit_id TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS version_entries (
-    commit_id TEXT NOT NULL, key_folded TEXT NOT NULL, blob TEXT NOT NULL,
-    PRIMARY KEY (commit_id, key_folded, blob));
+    commit_id TEXT NOT NULL, document_key TEXT NOT NULL, blob TEXT NOT NULL,
+    PRIMARY KEY (commit_id, document_key, blob));
 """
 
 
@@ -233,16 +245,17 @@ def _search_entries(  # noqa: PLR0913 - connection, exact version and bounded qu
 ) -> DocumentListing:
     commit = str(version.commit)
     _index_entries(connection, commit, documents)
-    needle = query.strip().casefold()
+    literal = query.strip()
+    needle = literal.casefold()
     exact = connection.execute(
-        "SELECT 1 FROM version_entries WHERE commit_id = ? AND key_folded = ? LIMIT 1",
-        (commit, needle),
+        "SELECT 1 FROM version_entries WHERE commit_id = ? AND document_key = ? LIMIT 1",
+        (commit, literal),
     ).fetchone()
     condition = "v.commit_id = ?"
     parameters: tuple[str, ...] = (commit,)
     if exact is not None:
-        condition += " AND v.key_folded = ?"
-        parameters += (needle,)
+        condition += " AND v.document_key = ?"
+        parameters += (literal,)
     elif needle:
         condition += " AND (instr(s.key_folded, ?) > 0 OR instr(s.title_folded, ?) > 0)"
         parameters += (needle, needle)
@@ -281,18 +294,18 @@ def _index_entries(
             for indexed in documents():
                 blob = str(indexed.blob)
                 known = connection.execute(
-                    "SELECT key_folded FROM entry_summaries WHERE blob = ?", (blob,)
+                    "SELECT document_key FROM entry_summaries WHERE blob = ?", (blob,)
                 ).fetchone()
                 if known is None:
                     document = indexed.read()
-                    key = document.key.casefold()
+                    key = document.key
                     connection.execute(
                         "INSERT INTO entry_summaries VALUES (?, ?, ?, ?, ?)",
                         (
                             blob,
                             str(document.item_id),
                             document.key,
-                            key,
+                            key.casefold(),
                             document.metadata.get("title", "").casefold(),
                         ),
                     )

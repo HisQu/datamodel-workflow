@@ -41,6 +41,7 @@ from dmw.content.services.corpus.corpus_change_set_reads import (
     document_pair,
     text_diff_page,
 )
+from dmw.content.services.corpus.entry_index import prepare_entry_index
 from dmw.content.versioning.branch_operations import commit_on_branch
 from dmw.content.versioning.ports import CommitDescription
 from dmw.content.versioning.repository_layout import (
@@ -332,6 +333,10 @@ class CorpusChangeSetService:
             )
         await self._change_sets.merge_change_set(
             change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason
+        )
+        await prepare_entry_index(
+            self._context,
+            CollectionVersionRef(corpus.collection_id, self._main_head(corpus.collection_id)),
         )
         provenance = record.corpus_import
         if provenance is not None and provenance.source_version is not None:

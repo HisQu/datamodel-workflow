@@ -10,6 +10,7 @@ import pytest
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.project import CreateItem, OntologyModuleContent
+from dmw.content.versioning.pygit2_store import Pygit2VersionStore
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath
@@ -151,3 +152,17 @@ async def test_slice_grows_by_depth_and_keeps_restrictions_whole(
     assert set(wider.content.included_iris) == {f"{EX}Monk", f"{EX}Person", f"{EX}Nobody"}
     assert wider.content.missing_iris == (f"{EX}Nobody",)
     assert len(flat.modules_read) == 2
+
+
+async def test_import_prepares_entry_lookup_before_the_first_exact_request(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Spec C7: exact lookup after import must not initialize a whole-corpus title index.
+    version = await _register(content_module)
+
+    def no_body(*_args: object) -> None:
+        pytest.fail("The first exact selection after import must read no document bodies.")
+
+    monkeypatch.setattr(Pygit2VersionStore, "read_blob", no_body)
+    result = await content_module.corpora.search_entries(version, "1/2", offset=0, limit=1)
+    assert [entry.key for entry in result.documents] == ["1/2"]

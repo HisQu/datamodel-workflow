@@ -59,3 +59,29 @@ def test_large_entry_index_pages_titles_and_resolves_exact_keys_without_body_rea
     assert second.documents[0].key == "fiction-00030"
     assert not set(first.documents) & set(second.documents)
     assert reads == 72_696
+
+
+def test_literal_keys_win_over_case_insensitive_matches(tmp_path: Path) -> None:
+    # Spec C7: distinct, case-sensitive import keys resolve to their own exact entry.
+    version = CollectionVersionRef(CollectionId.generate(), GitObjectId("b" * 40))
+
+    def indexed(key: str, number: int) -> IndexedDocument:
+        return IndexedDocument(
+            GitObjectId(f"{number:040x}"),
+            lambda: CorpusDocument(
+                ItemId.parse(f"00000000-0000-7000-8000-{number:012x}"),
+                key,
+                {},
+                "Fictional",
+                Segment("entry", None, 0, 9, ()),
+            ),
+        )
+
+    search = SqliteCorpusSearch(tmp_path)
+
+    def documents() -> list[IndexedDocument]:
+        return [indexed("RG-1", 1), indexed("rg-1", 2)]
+
+    for key in ("RG-1", "rg-1"):
+        result = search.search_entries(version, documents, query=key, offset=0, limit=30)
+        assert [entry.key for entry in result.documents] == [key]

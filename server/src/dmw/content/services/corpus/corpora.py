@@ -32,6 +32,7 @@ from dmw.content.domain.documents import (
 )
 from dmw.content.domain.segmentation import SegmentationConfiguration, check_segmentation_limits
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.corpus.entry_index import prepare_entry_index
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
@@ -221,6 +222,7 @@ class CorpusService:
                     plan,
                 )
             )
+        await prepare_entry_index(self._context, CollectionVersionRef(corpus_id, version))
         return CorpusImportResult(
             version=CollectionVersionRef(collection_id=corpus_id, commit=version),
             created_version=plan.has_changes,

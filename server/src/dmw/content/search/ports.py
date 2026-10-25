@@ -38,6 +38,14 @@ class SearchMatch:
 
 
 class CorpusSearch(Protocol):
+    def index_entries(
+        self,
+        corpus_version: CollectionVersionRef,
+        documents: Callable[[], Sequence[IndexedDocument]],
+    ) -> None:
+        """Prepare entry summaries when an import is committed, before selection."""
+        ...
+
     def search_entries(
         self,
         corpus_version: CollectionVersionRef,
