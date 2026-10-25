@@ -19,13 +19,16 @@ only the allowed frontmatter keys.
 from __future__ import annotations
 
 import hashlib
-import json
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.json_forms import compact_json_text, jcs_digest
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+    from pydantic import JsonValue
 
     from dmw.content.process.skills import SkillContent
     from dmw.kernel.refs import VersionRef
@@ -93,11 +96,12 @@ def render_skill(
 
 
 def rendered_skill_digest(files: Mapping[str, bytes]) -> str:
-    listing = {path: hashlib.sha256(content).hexdigest() for path, content in files.items()}
-    canonical = json.dumps(listing, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return f"sha256:{hashlib.sha256(canonical.encode()).hexdigest()}"
+    listing: dict[str, JsonValue] = {
+        path: hashlib.sha256(content).hexdigest() for path, content in files.items()
+    }
+    return jcs_digest(listing)
 
 
 def _yaml_string(text: str) -> str:
     """A double-quoted YAML scalar; JSON's string escapes are valid YAML ones."""
-    return json.dumps(text, ensure_ascii=False)
+    return compact_json_text(text)

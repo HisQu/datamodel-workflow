@@ -15,11 +15,11 @@ Pure: the same parts give the same statements and the same digest.
 
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
+from dmw.kernel.rdf import sha256_digest
 from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
 
 if TYPE_CHECKING:
@@ -76,13 +76,12 @@ def assemble_vita(
         membership.append(tuple(sorted({part.output for part, _ in sources})))
     have = {part.unit for part in parts}
     missing = tuple(unit for unit in required_units if unit not in have)
-    body = json.dumps(
+    # Stored with the assembled vita: frozen until a versioned migration (Q-133).
+    body = legacy_sorted_compact_ascii_json_bytes(
         [
             [list(s.triples), [[e.segment, e.start, e.end] for e in s.evidence], list(m)]
             for s, m in zip(statements, membership, strict=True)
-        ],
-        sort_keys=True,
-        separators=(",", ":"),
+        ]
     )
     return AssembledVita(
         vita=vita,
@@ -91,5 +90,5 @@ def assemble_vita(
         complete=not missing,
         missing_units=missing,
         parts=tuple(part.output for part in parts),
-        digest=f"sha256:{hashlib.sha256(body.encode()).hexdigest()}",
+        digest=sha256_digest(body),
     )

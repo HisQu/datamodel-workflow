@@ -19,9 +19,10 @@ the text or judges meaning.
 from __future__ import annotations
 
 import hashlib
-import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
+
+from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -99,7 +100,8 @@ class BatchPlan:
     unplannable: tuple[Unplannable, ...]
 
     def canonical_json(self) -> bytes:
-        return json.dumps(_plain(self), sort_keys=True, separators=(",", ":")).encode()
+        """Frozen (Q-133): its digest is stored as `scope_digest` and compared."""
+        return legacy_sorted_compact_ascii_json_bytes(_plain(self))
 
     @property
     def digest(self) -> str:

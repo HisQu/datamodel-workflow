@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import uuid
 from datetime import datetime
 from enum import StrEnum
@@ -19,7 +18,8 @@ from dmw.data.knowledge.model.values import (
     ShortText,
 )
 from dmw.kernel.ids import ChangeSetId, TypedIdentifier
-from dmw.kernel.rdf import Quad, sha256_digest
+from dmw.kernel.json_forms import jcs_digest
+from dmw.kernel.rdf import Quad
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     ProjectIdText,
@@ -77,25 +77,14 @@ class CompanionCapture(KnowledgeModel):
     page: str | None
 
 
-def canonical_capture(capture: CompanionCapture) -> bytes:
-    """One deterministic JSON representation, including every capture field."""
-    return json.dumps(
-        capture.model_dump(mode="json", by_alias=True),
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-        allow_nan=False,
-    ).encode("utf-8")
-
-
 def payload_digest(capture: CompanionCapture) -> str:
-    return sha256_digest(canonical_capture(capture))
+    """Over every capture field. A capture holds only text, so RFC 8785 gives the bytes the
+    stored digests were computed over."""
+    return jcs_digest(capture.model_dump(mode="json", by_alias=True))
 
 
 def updates_digest(capture: CompanionCapture) -> str:
-    return sha256_digest(
-        json.dumps(capture.updates, ensure_ascii=False, separators=(",", ":")).encode()
-    )
+    return jcs_digest(list(capture.updates))
 
 
 class HumanBinding(KnowledgeModel):

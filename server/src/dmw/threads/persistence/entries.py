@@ -8,16 +8,16 @@ updated or deleted.
 
 from __future__ import annotations
 
-import hashlib
-import json
 import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field, JsonValue
 
+from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_json_bytes
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection, TextIndexDefinition
 from dmw.kernel.persistence.stored_documents import StoredDocument
+from dmw.kernel.rdf import sha256_digest
 from dmw.threads.domain.entries import ThreadEntry
 
 if TYPE_CHECKING:
@@ -70,17 +70,16 @@ class StoredSearchEntry(StoredDocument):
 
 
 def payload_digest(entry: ThreadEntry) -> str:
-    """What an idempotent write must repeat exactly: author and payload, not the time."""
-    canonical = json.dumps(
-        {
-            "author": entry.author.model_dump(mode="json"),
-            "payload": entry.payload.model_dump(mode="json"),
-        },
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
+    """What an idempotent write must repeat exactly: author and payload, not the time.
+    Stored with each entry, so its form is frozen until a versioned migration (Q-133)."""
+    return sha256_digest(
+        legacy_sorted_compact_json_bytes(
+            {
+                "author": entry.author.model_dump(mode="json"),
+                "payload": entry.payload.model_dump(mode="json"),
+            }
+        )
     )
-    return f"sha256:{hashlib.sha256(canonical.encode()).hexdigest()}"
 
 
 def stored_entry(

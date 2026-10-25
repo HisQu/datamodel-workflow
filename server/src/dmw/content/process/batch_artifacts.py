@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections import Counter
 from typing import Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
 from dmw.content.process.definition_values import DefinitionModel
+from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
+from dmw.kernel.rdf import sha256_digest
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     SegmentRefText,
@@ -135,13 +135,8 @@ class BatchPlanContent(DefinitionModel):
         for unit_value in plain["units"]:
             for vita_value in unit_value["vitae"]:
                 vita_value.pop("head_role")
-        digest = (
-            "sha256:"
-            + hashlib.sha256(
-                json.dumps(plain, sort_keys=True, separators=(",", ":")).encode()
-            ).hexdigest()
-        )
-        if digest != self.plan_digest:
+        # The batch plan's own form (`BatchPlan.canonical_json`), frozen with it (Q-133).
+        if sha256_digest(legacy_sorted_compact_ascii_json_bytes(plain)) != self.plan_digest:
             message = "plan digest does not match its canonical plan"
             raise ValueError(message)
         return self

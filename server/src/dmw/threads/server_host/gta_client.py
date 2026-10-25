@@ -19,6 +19,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import compact_json_text, jcs_text
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
@@ -204,7 +205,7 @@ class GtaGateway:
     async def _ensure_running(self) -> _Running:
         async with self._lock:
             routes = self._routes()
-            signature = json.dumps([_route_params(route) for route in routes], sort_keys=True)
+            signature = jcs_text([_route_params(route) for route in routes])
             if self._running is not None and self._running.process.returncode is None:
                 if self._running.routes_signature != signature:
                     await self._initialize(self._running, routes)
@@ -320,7 +321,7 @@ class GtaGateway:
         stdin = running.process.stdin
         if stdin is None or running.process.returncode is not None:
             raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The server's GTA is not running.")
-        stdin.write(json.dumps({"jsonrpc": "2.0", **message}).encode() + b"\n")
+        stdin.write(compact_json_text({"jsonrpc": "2.0", **message}).encode() + b"\n")
         await stdin.drain()
 
     @staticmethod

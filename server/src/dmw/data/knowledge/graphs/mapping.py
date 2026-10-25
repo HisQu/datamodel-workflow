@@ -4,7 +4,6 @@ its file through `data.knowledge.project_provenance_mapping_files`; the default 
 
 from __future__ import annotations
 
-import json
 import tomllib
 from importlib import resources
 from pathlib import Path
@@ -15,7 +14,7 @@ from pydantic import StringConstraints, ValidationError
 from dmw.data.knowledge.model.facts import AbsoluteIri
 from dmw.data.knowledge.model.values import KnowledgeModel
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.rdf import sha256_digest
+from dmw.kernel.json_forms import jcs_digest
 
 SHIPPED_MAPPING_FILE: Final = "provenance-mapping.toml"
 _SHIPPED_MAPPING_PACKAGE: Final = "dmw.data.knowledge.graphs"
@@ -47,8 +46,7 @@ class ProvenanceMapping(KnowledgeModel):
 
     @property
     def digest(self) -> str:
-        text = json.dumps(self.model_dump(mode="json"), sort_keys=True, ensure_ascii=False)
-        return sha256_digest(text.encode())
+        return jcs_digest(self.model_dump(mode="json"))
 
 
 def load_provenance_mapping(file: str) -> ProvenanceMapping:

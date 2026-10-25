@@ -8,7 +8,6 @@ The cache belongs to one content module; no data crosses installations or test s
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -26,6 +25,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.project.project_repository import list_item_files, read_item_version
+from dmw.kernel.json_forms import jcs_digest
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -145,7 +145,7 @@ def _build_index(
             name,
             description,
             details,
-            _digest(json.dumps(body, sort_keys=True, ensure_ascii=False)),
+            jcs_digest(body),
             executable,
         )
         items.append(document)

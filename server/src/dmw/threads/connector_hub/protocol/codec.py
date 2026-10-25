@@ -13,7 +13,6 @@ Problems never echo the values that failed: payloads may hold prompts or outputs
 
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, get_args
@@ -21,6 +20,7 @@ from typing import TYPE_CHECKING, Final, get_args
 from pydantic import TypeAdapter, ValidationError
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.connector_hub.protocol.connector_messages import ConnectorToServerMessage
 from dmw.threads.connector_hub.protocol.envelope import ReceivedEnvelope
 from dmw.threads.connector_hub.protocol.server_messages import ServerToConnectorMessage
@@ -111,14 +111,9 @@ def turn_input_digest(input_blocks: Sequence[InputBlock]) -> str:
     bytes of the input's JSON Canonicalization Scheme form (RFC 8785): the list of
     `{"purpose", "text"}` objects with sorted keys, no whitespace, and non-ASCII characters
     as they are. The connector computes the same and rejects a mismatch."""
-    canonical = json.dumps(
-        [{"purpose": block.purpose.value, "text": block.text} for block in input_blocks],
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-        allow_nan=False,
+    return jcs_digest(
+        [{"purpose": block.purpose.value, "text": block.text} for block in input_blocks]
     )
-    return f"sha256:{hashlib.sha256(canonical.encode('utf-8')).hexdigest()}"
 
 
 def problem_about_message(error: DmwError, *, message_id: str) -> Problem:

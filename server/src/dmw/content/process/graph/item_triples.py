@@ -14,7 +14,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
-from dmw.content.model.canonical_json import canonical_json_bytes
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.bindings import ProjectBindings, project_bindings_of
 from dmw.content.process.definition_files import lifecycle_field
@@ -47,6 +46,7 @@ from dmw.content.process.workflows import FORK_POINT_STEP, StepUse, WorkflowCont
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
+from dmw.kernel.json_forms.stored_forms import legacy_sorted_indent_json_bytes
 from dmw.kernel.rdf import Iri, Literal, Quad, sha256_digest
 from dmw.kernel.rdf_vocabularies import (
     DCTERMS,
@@ -186,10 +186,10 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
 
 
 def content_digest(content: ProcessContent) -> str:
-    """SHA-256 of the canonical content without ID, name and lifecycle (PS-10)."""
+    """SHA-256 of the content without ID, name and lifecycle (PS-10); stored, so frozen."""
     model = content.definition if isinstance(content, StepContent) else content
     fields = model.model_dump(mode="json", by_alias=True, exclude=set(_DIGEST_EXCLUDED))
-    return sha256_digest(canonical_json_bytes({"kind": _kind_name(content), **fields}))
+    return sha256_digest(legacy_sorted_indent_json_bytes({"kind": _kind_name(content), **fields}))
 
 
 def _kind_name(content: ProcessContent) -> str:
