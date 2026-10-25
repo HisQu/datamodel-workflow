@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet
@@ -47,6 +48,15 @@ async def check_human_output(content: ContentModule, result: StructuredOutput) -
             prefixes="",
             statements=["\n".join(statement.triples) for statement in result.statements],
         )
+        if checked.report is not None and any(
+            check.status is CheckStatus.CANNOT_RUN for check in checked.report.results
+        ):
+            # An engine that could not run says nothing about the answer: the person, or
+            # the companion delivery sweep, tries again.
+            raise DmwError(
+                ErrorCode.DEPENDENCY_UNAVAILABLE,
+                "The model checks could not run; nothing was recorded. Try again.",
+            )
         problems.extend(model_problems(checked))
         result = result.model_copy(
             update={

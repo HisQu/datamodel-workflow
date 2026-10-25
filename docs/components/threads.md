@@ -760,7 +760,9 @@ and half-open code-point offsets in its frozen document and segment. Annotation
 edits use the existing annotation checker and the same exact-span check.
 
 A refusal is `output_invalid`, with indexed `problems`; no answer is appended and
-the human step remains waiting. Successful instance statements retain B's canonical
+the human step remains waiting. A B check that cannot run (time limit, engine failure)
+is no verdict on the answer: it is `dependency_unavailable`, nothing is appended, and
+the same answer can be sent again. Successful instance statements retain B's canonical
 triples. An unchanged confirmation passes the same checks. A carried correction
 uses the document and model of the explicit frozen review input, not historical
 Thread bindings or the project's latest versions.

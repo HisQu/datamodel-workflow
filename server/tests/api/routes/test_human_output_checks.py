@@ -11,8 +11,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.data import ResultKey
+from dmw.content.services.change_sets.instance_data import InstanceDataService
+from dmw.data import AdmissionState, ResultKey
 from dmw.data.knowledge.services.extractions import Extractions
+from dmw.kernel.checks import CannotRunReason, CheckKind, CheckReport, CheckResult, CheckStatus
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
@@ -26,6 +28,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.data import ExtractionRecord, ResultReference
+    from dmw.kernel.refs import CollectionVersionRef
     from tests.api.companion_captures_setup import CaptureWorld
 
 pytestmark = pytest.mark.mongo_integration
@@ -152,6 +155,58 @@ def test_invalid_edits_leave_review_waiting_and_unchanged_confirmation_is_accept
         )
     )
     assert accepted["state"] == "accepted"
+
+
+async def _cannot_run(
+    _self: InstanceDataService,
+    _content_version: CollectionVersionRef,
+    _lines: tuple[tuple[str, ...], ...],
+) -> CheckReport:
+    return CheckReport(
+        engine="fictional",
+        asserted_triple_count=0,
+        inferred_triple_count=None,
+        results=(
+            CheckResult(
+                check_id="shapes",
+                kind=CheckKind.SHAPES,
+                status=CheckStatus.CANNOT_RUN,
+                summary="The fictional engine used its time.",
+                cannot_run_reason=CannotRunReason.TIME_LIMIT_EXCEEDED,
+                findings=(),
+                finding_count=0,
+                solution_count=None,
+            ),
+        ),
+    )
+
+
+def test_checks_that_cannot_run_ask_to_try_again_instead_of_refusing(
+    world: CaptureWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: human-checks: a check engine that cannot run gives no verdict on the answer, so
+    the web answer is `dependency_unavailable` and the companion delivery stays pending."""
+    thread, request, result = _review(world)
+    answer = {"answers_entry": request, "result": result, "client_request_id": "engine-down"}
+    edit = world.edit("Adela Fictional")
+    with monkeypatch.context() as patch:
+        patch.setattr(InstanceDataService, "_run_shapes", _cannot_run)
+        response = world.api.client.post(
+            f"/api/threads/{thread}/human-inputs", headers=world.api.headers, json=answer
+        )
+        assert response.status_code == 503, response.text
+        assert response.json()["code"] == "dependency_unavailable"
+        assert world.post(edit)["state"] == "recorded"
+    _ok(
+        world.api.client.post(
+            f"/api/threads/{thread}/human-inputs", headers=world.api.headers, json=answer
+        ),
+        201,
+    )
+    proposals = world.configure(available=True)
+    assert world.api.client.portal is not None
+    assert world.api.client.portal.call(proposals.deliver_pending) == 1
+    assert world.admission(edit).state is AdmissionState.DELIVERED
 
 
 def test_second_historians_invalid_deletion_is_an_attributed_delivery_failure(
