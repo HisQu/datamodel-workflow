@@ -14,3 +14,19 @@ is [requirements-agent-backbone.md](../requirements-agent-backbone.md).
 > codebase, make sure we also build on the backbone of what the team there builds for the agent orchestration and
 > process layers. That will help them make the correct splits for ownership, if you state youre requirmenets
 > clearly, and it will help us goign forward and delivering maintainable future scalable code
+
+## Later the same morning (answers to the structure report's owner questions 2 and 6)
+
+> > **`content/__init__.py`, one public module with 906 lines and 406 names.** I recommend a few named public
+> > sub-modules, such as `dmw.content.corpus` and `dmw.content.process`, with the boundary contract changed to
+> > match. It would go through an open question first.
+>
+> Yes makes sense!
+>
+> > **The batch plan's fingerprint.** It uses DMW's own ad-hoc JSON form, and the fingerprints are stored. I
+> > recommend switching to the standard canonical JSON form (RFC 8785) with a plan format version. That would
+> > happen after the batch MVP rows are signed off, since stored fingerprints would change.
+>
+> I would like to standardize my json form where we have internal last layer brackets not split over 3 lines, its
+> much easier to read. We want jsons that are readable. maybe we can make that even better overall. Cna you check
+> whats in palce and report back to me what the best way for this to accomplish that goal is?

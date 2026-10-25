@@ -1560,3 +1560,17 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Proposal:** (a) for the MVP; (b) next, refused with the list of dependent units where a selection is not closed.
 - **Status:** decided 2026-10-21 ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): (a) for the MVP, as proposed; (b) later, if (a) proves inadequate.
 
+### Q-132 · Public sub-modules for `dmw.content`
+
+- **Context:** `server/src/dmw/content/__init__.py` is 906 lines and exports 406 names. Every other module imports content only through it (contract `content-internals-private`). See [code-structure-2026-10-25.md](code-structure-2026-10-25.md), owner question 2.
+- **Options:** (a) keep one package root; (b) a few named public sub-modules such as `dmw.content.corpus` and `dmw.content.process`, with the contract changed to allow exactly those; (c) one root whose `__init__` is generated from per-area lists.
+- **Proposal:** (b).
+- **Status:** decided 2026-10-25 ([verbatim](sources/johannes-intent-2026-10-25.md)): (b). The sub-modules and the changed contract are built as move-only commits.
+
+### Q-133 · Readable JSON, separate from the forms that are hashed
+
+- **Context:** Johannes, 2026-10-25: JSON should be readable, with the innermost brackets not split over three lines ([verbatim](sources/johannes-intent-2026-10-25.md)). Today DMW writes repository JSON in one form (`canonical_json_bytes`: sorted keys, two-space indent, every member on its own line, D-4). It also hashes that same form for process content digests (`content_digest`, PS-10). Separately, it hashes in RFC 8785 (`connector_hub/protocol/jcs.py`, `connector/src/protocol/canonicalJson.ts`) and in four more ad-hoc compact forms (`threads/batching/plan.py`, `process/batch_artifacts.py`, `process/skill_rendering.py`, `tools/researchspace-config/reviewed-tool.py`). Exported schemas and `openapi.json` use unsorted two-space indent, saved seed runs use one-space indent, and the web app shows `JSON.stringify(value, null, 2)`.
+- **Options:** (a) keep the layout as is; (b) one readable layout everywhere JSON is written for people: two-space indent, sorted keys where the file is stored, and a container that holds only scalars written on one line when it fits in 100 columns; (c) as (b), but any container that fits in 100 columns goes on one line, at any depth.
+- **Input:** (c) is the most compact, but small edits re-wrap whole blocks, so diffs get noisy. (b) keeps diffs line-sized. Either layout must stop being an identity: hashes move to RFC 8785 alone, so layout can change without changing any digest. Moving `content_digest` to RFC 8785 changes the stored digests once and needs a digest format version.
+- **Proposal:** (b), in this order: one RFC 8785 helper in `kernel` that every digest uses, with versioned migration of the stored digests (`content_digest`, batch plan `scope_digest`) after the batch MVP rows are signed off; then the readable layout as one function per language (Python `kernel`, TypeScript shared), proven by one shared golden file; then each writer switches to it, and a one-time reformat commit per repository.
+- **Status:** open, awaiting Johannes.
