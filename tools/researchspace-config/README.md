@@ -106,18 +106,23 @@ concurrent editors require another measurement. Named graphs are the exchange co
 ## Verification
 
 `just check-tools` includes lint, format, strict types and fictional generator tests.
-The opt-in acceptance owns the compose stack and always removes containers and volumes:
+The opt-in acceptance runs on the stack `just rs-up` started; it never starts or stops
+Docker:
 
 ```sh
-DMW_TEST_MONGO_URL=mongodb://127.0.0.1:27101 DMW_TEST_RESEARCHSPACE=1 \
+just rs-up
+DMW_TEST_MONGO_URL=<disposable MongoDB> DMW_TEST_RESEARCHSPACE=1 \
   uv run --directory server pytest tests/data/knowledge/test_real_researchspace.py -s
 ```
 
-Use a disposable MongoDB and free ports 10216/10217. It pushes through the production
-exporter, checks rendered class/individual templates and ResearchSpace label resolution,
-queries text search through ResearchSpace, checks restart persistence, and checks teardown.
-The two editable fixture types and the edit graph are provisional (Q-129); this does not
-implement the R5 correction adapter or a decision about real RG edit types.
+Port 8086 must be free for the test's DMW server. A fictional historian signs in through
+DMW (Hydra) and reads ResearchSpace through rs-gateway, as a browser does. The test pushes
+through the production exporter, then checks rendered class and individual templates,
+label resolution and text search through ResearchSpace, and that a raw update is refused.
+It removes the graphs it pushed. `DMW_TEST_RESEARCHSPACE_RESTART=1` also restarts the
+stack's QLever and checks that the configuration persists. The MVP 3 round trip
+(`server/tests/mvp3/`) covers forms, saves and corrections. `just rs-down` removes the
+stack and its volumes.
 
 ## Sign-in through DMW (M3-8, ADR-0024)
 

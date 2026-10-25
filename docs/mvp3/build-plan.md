@@ -533,3 +533,94 @@ come only from reviewed SHACL shapes, with a coverage manifest. Open:
 - reviewed RG shapes for FCO/RGO forms (RG modellers, lane X);
 - (module B idempotency for change sets: done in c13f2462, used by CP-12);
 - the live ResearchSpace round trip, and the rework of the opt-in ResearchSpace test.
+
+## As built: M3-9, the round trip (2026-10-25)
+
+Built in the worktree `wt/m3-9`. Fictional data only. Commits: `e5bf9014` (the
+ResearchSpace test reworked), `7d5b1c6d` and `7b7e74dc` (two features fixed, below),
+`7b630721` (the round-trip test).
+
+**Acceptance check "the test passes twice from a fresh stack": passed.** Each run followed
+`just rs-down` and `just rs-up` (new volumes), then
+`DMW_TEST_MONGO_URL=… DMW_TEST_QLEVER_URL=http://127.0.0.1:10216
+DMW_TEST_RESEARCHSPACE_URL=http://localhost:10217 uv run pytest tests/mvp3 -s`.
+
+| Run | Steps passed | Time | Stack memory after the run |
+|---|---|---|---|
+| 1 | 12 of 12 | 122.91 s | ResearchSpace 1.221 GiB, QLever 86 MiB, Hydra 23 MiB, its PostgreSQL 37 MiB, gateway 13.5 MiB |
+| 2 | 12 of 12 | 146.54 s | ResearchSpace 1.204 GiB, QLever 89 MiB, Hydra 22 MiB, its PostgreSQL 37 MiB, gateway 13.5 MiB |
+
+Logs: `../.local/m39/acceptance-1.log` and `acceptance-2.log`. The memory figures are
+samples after each run, not peaks.
+
+**How each step is checked** (`server/tests/mvp3/`; one DMW server on port 8086, which
+Hydra and rs-gateway call):
+
+| # | Check as built | Result |
+|---|---|---|
+| 1 | A real Git upstream, `Fabelbach` (entries 1 and 2 at A), is mirrored into DMW's Git host. The project's owner connects the corpus (Q-124's host) with the library Workflow "Update the source". The background sweep starts it on connector 1. Over HTTP, the corpus change set's provenance names A | pass |
+| 2 | Connector 1 gets `workspace.changed`, clones with its token and pushes a note to its branch. Connector 2 pairs as the same user and clones: it has the note and the mounted source at A | pass |
+| 3 | The library Workflow "Extract instance data" runs; the fake connector answers the agent turns over MCP. Result (a) is on entry 1's changed regest, (b) on entry 1's head, (c) on entry 2. All are accepted, and version 1 is exported. Model, source and release graphs are in QLever; version 1's package bytes and digest are kept | pass |
+| 4 | Commit B changes one regest of entry 1, adds entry 3 and leaves entry 2 byte-identical. One `ref_updated` A→B is recorded, and the `automatic` mount moves to B. A second hosted source of the same upstream, mounted `on_demand`, shows "update available" at A | pass |
+| 5 | "Update the source" starts by itself. It makes one corpus change set: entry 3 added; entry 1 changed in one segment, with its text diff; entry 2 unchanged, with the same `ID @ version` | pass |
+| 6 | The impact report marks (a) `changed` and (b) `unchanged`; (c) is absent. Then acknowledgement, merge, and the bulk carry-forward of (b) with its IRIs. (a) is re-run as (a'). Version 2 is exported; version 1 stays byte-identical | pass |
+| 7 | The historian, signed in through DMW (Hydra), reads through rs-gateway. Class and individual pages carry the DMW IRI and "Open in DMW". The label service gives the class label; the individual's label comes along the generated label paths. Keyword search finds the individual | pass |
+| 8 | The historian forks (c)'s Thread with "Correct knowledge data" and answers the step with a corrected name. This gives one `human_review` result by the historian, IRIs kept. The curator accepts it; version 3 follows, and version 2 stays byte-identical | pass |
+| 9 | A real ResearchSpace save: the historian's session posts what a generated form posts (`/form-persistence/sparql`) through rs-gateway. It becomes one proposal: the historian's account, publication version 3, one deleted and one added quad, evidence kept, delivered as the step answer. A capture sent twice to DMW, as the gateway retries, gives one admission. Exporting version 3 again leaves the proposal unchanged. A foreign triple in a published graph makes the next export fail with `export_target_changed` | pass |
+| 10 | A class-label save through rs-gateway is routed to modelling: the historian opens a change set, with its origin Thread. The extraction list is unchanged | pass |
+| 11 | The curator accepts the ResearchSpace correction, and version 4 is exported. Through ResearchSpace, version 4's release graphs hold exactly the corrected date. Exporting version 4 again succeeds, so there is no drift. Versions 1 to 3 stay byte-identical | pass |
+| 12 | Every version's graphs are deleted and checked empty, and the test's repositories are removed. `just rs-down` stops the stack afterwards | pass |
+
+**Features fixed at their owner level.**
+- `7d5b1c6d`, API (`corpus_change_set_bodies.py`): a corpus change set's provenance body
+  dropped `source_version`. It now names `{source_id, old, new}` (step 1).
+- `7b7e74dc`, module D (`companion_admissions/`): since M3-3 a version may hold a result
+  revision (`…#7/r1`). Admission parsed every member as a Thread entry, so every save on
+  such a publication failed with `invalid_version_reference` (steps 9 and 10). Members are
+  now result keys, and a proposal's base may be a revision. Regression test:
+  `test_revision_members.py`.
+
+**Departures from the table.**
+- Steps 2 and 4: M3-11 as built has one workspace per project and a policy per mount, so
+  "connector 1 `automatic`, connector 2 `on_demand`" became two mounts. Both PCs belong to
+  the project's owner, who may connect the source and so hosts its updates (Q-124).
+  "Moves only between turns" is the connector's logic, tested in
+  `connector/test/workspaces/hostedWorkspace.test.ts`; the fake connectors do not run it.
+- The fake connector answers the converter turn itself. The real RG converter is tested in
+  `tools/rg`.
+- Step 9's retry is sent by the test, as the gateway would send it: the gateway mints the
+  capture ID, so a browser cannot repeat one.
+- Step 11's "a new read finds nothing" is checked as a second export of version 4 that
+  finds no drift.
+
+**Gaps, each with a proposal.**
+- **M3-9-G1 · Superseded values stay visible in ResearchSpace.** Exports never remove a
+  graph (K-7), and QLever's default graph is the union of all graphs (RS-2). After step 11,
+  an unfiltered read of the petition's date gives both `1431-03-07` and `1431-03-08`.
+  Proposal: generated pages read values only from the graphs of the current publication's
+  release (`dcterms:hasPart`). The alternative is an exporter that removes superseded
+  members, with reference counting across datasets; that decides what a target holds.
+  Owners: lane R (generator), lane X (K-7). Johannes decides.
+- **M3-9-G2 · A release carries no shapes.** Forms need reviewed shapes, but K-10 releases
+  carry ontology modules only. The test adds the project's shapes item, named by its
+  item-version IRI, to the generator's input. Proposal: K-10 adds the reviewed shapes graphs
+  to the release. Owner: lane X.
+- **M3-9-G3 · New label predicates need a ResearchSpace restart.** The generator writes
+  `preferredLabels` into `ui.prop`, which ResearchSpace reads at start only. Proposal:
+  generate before `rs-up`, or add a recipe that restarts only the `researchspace` service.
+  Owner: lane R.
+- **M3-9-G4 · No public read of a lineage's companion proposals.** The test reads module
+  D's admission records to find the proposal a real save made. Proposal: a read route that
+  lists a result lineage's proposals with their state, for the Data view and for tests.
+  Owner: module D (the companion adapter).
+- **M3-9-G5 · A flaky teardown.** The injected-crash test in
+  `test_companion_captures.py` errored once at teardown under load and passed 4 of 4 when
+  run again. Owner: lane R.
+- Known before, unchanged: real FCO/RGO forms need reviewed RG shapes (CP-11), and the
+  live Claude ACP login on this PC has expired.
+
+**Other checks run.** The reworked `test_real_researchspace.py` passed (47 s): sign-in
+through DMW, pages, labels, keyword and Finder search (1 row each), and a raw update
+refused. `test_companion_sign_in_live.py` passed (2 tests). Before each commit: ruff,
+format, mypy, `lint-imports --no-cache`, `check-python-size`, `check-code-map`, and the
+tests touched.

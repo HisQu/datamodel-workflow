@@ -315,7 +315,10 @@ linked account with `propose_change` in the publication's project). Commits:
   DMW's modelling surface. Which module receives a new term is the RG modellers' decision.
 - **Module B idempotency** came with c13f2462; CP-12 step 5 now retries automatically.
 - **Real FCO/RGO forms** wait for reviewed RG shapes (CP-11).
-- **Not yet run:** the live round trip with real ResearchSpace and a DMW server. It needs a
-  release with reviewed shapes, so that a generated form exists. The opt-in
-  `tests/data/knowledge/test_real_researchspace.py` still uses the removed local admin and
-  token proxy, and must be reworked to sign in through DMW.
+- **Live round trip (M3-9, 2026-10-25):** run twice from a fresh stack, with real
+  ResearchSpace, Hydra and a DMW server, on fixture shapes. Real saves through rs-gateway
+  become proposals and modelling change sets. The facts and the gaps found are in
+  [build-plan.md, As built: M3-9](../mvp3/build-plan.md): superseded values stay visible
+  through the union, a release carries no shapes, labels are read at start, and there is
+  no read of a lineage's proposals. The opt-in `test_real_researchspace.py` now signs in
+  through DMW.
