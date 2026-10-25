@@ -207,7 +207,7 @@ nrese-down:
     docker volume rm dmw-exchange_nrese-data
 
 # Run every test and check, as CI does.
-check: check-core-boundary check-python-size check-distribution check-server check-web check-connector check-tools check-generated check-code-map
+check: check-core-boundary check-python-size check-json-layout check-distribution check-server check-web check-connector check-tools check-generated check-code-map
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
@@ -249,6 +249,10 @@ check-core-boundary:
 # Fail if a Python file passes 500 lines or a file over the limit grows (scripts/python_size_baseline.toml lists today's).
 check-python-size:
     python scripts/check_python_size.py
+
+# Fail if a tracked JSON file is not in the readable layout (Q-133; exclusions with reasons in scripts/json_layout.toml). `--fix` rewrites them.
+check-json-layout *options:
+    uv run --directory server python ../scripts/check_json_layout.py {{options}}
 
 # Check that the source release contains platform code and loadable library data only.
 check-distribution:

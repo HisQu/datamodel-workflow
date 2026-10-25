@@ -1,0 +1,68 @@
+"""`just check-json-layout` fails on a tracked JSON file outside the readable layout (Q-133),
+skips the excluded ones, and fails on an exclusion that no longer matches anything."""
+
+from __future__ import annotations
+
+import importlib.util
+import subprocess
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+REPOSITORY: Final = Path(__file__).resolve().parents[3]
+SCRIPT: Final = REPOSITORY / "scripts" / "check_json_layout.py"
+
+
+@pytest.fixture(scope="module")
+def guard() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("check_json_layout", SCRIPT)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("check_json_layout", module)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _repository(root: Path, files: dict[str, bytes]) -> Path:
+    for name, content in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_bytes(content)
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)  # noqa: S607 - git on PATH
+    subprocess.run(["git", "add", "."], cwd=root, check=True)  # noqa: S607 - git on PATH
+    return root
+
+
+def test_the_repository_is_in_the_readable_layout(guard: ModuleType) -> None:
+    findings, unused = guard.check(REPOSITORY, guard.exclusions(guard.RULES_FILE), fix=False)
+    assert findings == []
+    assert unused == []
+
+
+def test_a_planted_violation_fails_and_an_exclusion_skips(
+    guard: ModuleType, tmp_path: Path
+) -> None:
+    root = _repository(
+        tmp_path,
+        {
+            "good.json": b'{\n  "a": [1, 2]\n}\n',
+            "split.json": b'{\n  "a": [\n    1,\n    2\n  ]\n}\n',
+            "unsorted.json": b'{"b": 1, "a": 2}\n',
+            "vendor/package.json": b'{\n  "b": 1\n}\n',
+        },
+    )
+    rules = (guard.Exclusion("**/package.json", "npm"), guard.Exclusion("gone/**", "stale"))
+    findings, unused = guard.check(root, rules, fix=False)
+    assert [finding.path for finding in findings] == ["split.json", "unsorted.json"]
+    assert [rule.pattern for rule in unused] == ["gone/**"]
+
+
+def test_fix_rewrites_failing_files_in_the_layout(guard: ModuleType, tmp_path: Path) -> None:
+    root = _repository(tmp_path, {"split.json": b'{\n  "a": [\n    1,\n    2\n  ]\n}\n'})
+    guard.check(root, (), fix=True)
+    assert (root / "split.json").read_bytes() == b'{\n  "a": [1, 2]\n}\n'

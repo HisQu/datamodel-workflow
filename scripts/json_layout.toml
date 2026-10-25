@@ -1,0 +1,45 @@
+# Tracked JSON files `just check-json-layout` leaves alone, each with its reason (Q-133).
+#
+# Every other tracked *.json must be in the readable layout (dmw.kernel.json_forms.readable).
+# Patterns are matched against the path from the repository root (`**` spans folders). An
+# exclusion that matches no file fails the check, so this list only shrinks.
+
+[[excluded]]
+pattern = "**/package.json"
+reason = "npm owns the layout of package.json and rewrites it on install."
+
+[[excluded]]
+pattern = "**/package-lock.json"
+reason = "npm writes the lockfile."
+
+[[excluded]]
+pattern = "**/tsconfig*.json"
+reason = "TypeScript configuration (JSON with comments), edited in the editor's own style."
+
+[[excluded]]
+pattern = "docs/research/**"
+reason = "The literature knowledge base is written by the OWL-RS research tooling, which owns its layout."
+
+[[excluded]]
+pattern = "connector/schema/gta/**"
+reason = "GTA writes its contract itself (`gta schema export`); a layout change belongs upstream in GTA."
+
+[[excluded]]
+pattern = "server/seed/**/items/**"
+reason = "Item files: each file's Git blob ID is the item version other items pin (D-4), so the bytes are frozen until the versioned migration."
+
+[[excluded]]
+pattern = "server/seed/annual-reports/prepared/**"
+reason = "Item files, loaded as written like items/ (D-4 blob IDs), frozen until the versioned migration."
+
+[[excluded]]
+pattern = "server/seed/processes/upcoming/**"
+reason = "Item files, loaded as written like items/ (D-4 blob IDs), frozen until the versioned migration."
+
+[[excluded]]
+pattern = "tools/rg/tests/fixtures/**"
+reason = "v1's RG export as it is: the converter hashes the source bytes and the tests expect those digests."
+
+[[excluded]]
+pattern = "tools/annual-reports/tests/golden/**"
+reason = "Golden output of the pinned converter dmw-ar; its output form changes only with a new converter version."
