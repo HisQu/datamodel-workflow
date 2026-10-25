@@ -9,7 +9,6 @@ and the conflict check (reviews.md R-5) follows each run on the same head.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetState
@@ -20,6 +19,11 @@ from dmw.content.project.item_diffs import diff_items
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.project.project_repository import ontology_module_files, required_blob
+from dmw.content.services.change_sets.change_set_heads import (
+    ComparedVersions,
+    displayed_head_of,
+    touched_items,
+)
 from dmw.content.services.change_sets.check_runs import ChangeScope, run_checks_at
 from dmw.content.services.change_sets.proposal_retries import (
     complete_proposal,
@@ -34,11 +38,6 @@ from dmw.content.services.process.project_libraries import (
     read_bindings,
 )
 from dmw.content.versioning.ports import CommitDescription
-from dmw.content.versioning.repository_layout import (
-    ChangeSetArchiveOutcome,
-    change_set_archive_reference,
-    change_set_branch_reference,
-)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 
@@ -58,22 +57,13 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.reviews.candidate_matching import CandidateMatcher
-    from dmw.content.versioning.ports import ReferenceName, VersionStore
+    from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 _EDITABLE_STATES: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BACK})
 _MAXIMUM_AUTHOR_COMMITS: Final = 100_000
 """Commits walked to find a change set's authors; more is refused, never guessed."""
-
-
-@dataclass(frozen=True, slots=True)
-class ComparedVersions:
-    """A change set's displayed head and the base its diff and checks compare it with."""
-
-    collection_id: CollectionId
-    base: GitObjectId
-    head: GitObjectId
 
 
 @final
@@ -237,7 +227,9 @@ class ProjectChangeSetService:
             store = self._context.open_store(collection.collection_id)
             base = self._diff_base(store, record, head)
             return ChangeScope(
-                project_id=collection.project_id, base=base, touched=_touched(store, base, head)
+                project_id=collection.project_id,
+                base=base,
+                touched=touched_items(store, base, head),
             )
 
         run = await run_checks_at(
@@ -262,7 +254,7 @@ class ProjectChangeSetService:
     ) -> GitObjectId:
         """The head the change set shows: its branch, or the archive ref it closed under."""
         return await in_worker_thread(
-            lambda: _displayed_head(self._context.open_store(collection.collection_id), record)
+            lambda: displayed_head_of(self._context.open_store(collection.collection_id), record)
         )
 
     async def _run_conflict_check(
@@ -275,7 +267,7 @@ class ProjectChangeSetService:
         def read_base_and_touched() -> tuple[GitObjectId, tuple[ItemLocation, ...]]:
             store = self._context.open_store(collection.collection_id)
             base = self._diff_base(store, record, head)
-            return base, _touched(store, base, head)
+            return base, touched_items(store, base, head)
 
         base, touched = await in_worker_thread(read_base_and_touched)
         run = await self._conflicts.check(
@@ -300,7 +292,7 @@ class ProjectChangeSetService:
 
         def compute_diff() -> ChangeSetDiff:
             store = self._context.open_store(collection.collection_id)
-            head = _displayed_head(store, record)
+            head = displayed_head_of(store, record)
             base = self._diff_base(store, record, head)
             return ChangeSetDiff(
                 base=base,
@@ -337,7 +329,7 @@ class ProjectChangeSetService:
 
         def read() -> ComparedVersions:
             store = self._context.open_store(collection.collection_id)
-            head = _displayed_head(store, record)
+            head = displayed_head_of(store, record)
             return ComparedVersions(
                 collection_id=collection.collection_id,
                 base=self._diff_base(store, record, head),
@@ -352,8 +344,8 @@ class ProjectChangeSetService:
 
         def read_touched() -> tuple[ItemLocation, ...]:
             store = self._context.open_store(collection.collection_id)
-            head = _displayed_head(store, record)
-            return _touched(store, self._diff_base(store, record, head), head)
+            head = displayed_head_of(store, record)
+            return touched_items(store, self._diff_base(store, record, head), head)
 
         return await in_worker_thread(read_touched)
 
@@ -366,7 +358,7 @@ class ProjectChangeSetService:
 
         def read_skills() -> frozenset[ItemLocation]:
             store = self._context.open_store(collection.collection_id)
-            head = _displayed_head(store, record)
+            head = displayed_head_of(store, record)
             base = self._diff_base(store, record, head)
             executable: set[ItemLocation] = set()
             for change in store.changed_files(base, head):
@@ -393,7 +385,7 @@ class ProjectChangeSetService:
 
         def read_authors() -> frozenset[UserId]:
             store = self._context.open_store(collection.collection_id)
-            head = _displayed_head(store, record)
+            head = displayed_head_of(store, record)
             stops = {self._diff_base(store, record, head), record.base_commit}
             authors = {record.opened_by}
             for commit in store.first_parent_history(head, _MAXIMUM_AUTHOR_COMMITS):
@@ -498,28 +490,3 @@ class ProjectChangeSetService:
         else:
             target = store.read_reference(self._context.main_branch) or record.base_commit
         return store.merge_base(target, head) or record.base_commit
-
-
-def _touched(store: VersionStore, base: GitObjectId, head: GitObjectId) -> tuple[ItemLocation, ...]:
-    locations = (item_location_of_path(change.path) for change in store.changed_files(base, head))
-    return tuple(location for location in locations if location is not None)
-
-
-def _displayed_head(store: VersionStore, record: ChangeSetRecord) -> GitObjectId:
-    """The head a change set shows: its branch, or the archive ref it was closed under."""
-    branch = change_set_branch_reference(record.change_set_id)
-    merged = change_set_archive_reference(record.change_set_id, ChangeSetArchiveOutcome.MERGED)
-    scrapped = change_set_archive_reference(record.change_set_id, ChangeSetArchiveOutcome.SCRAPPED)
-    candidates: tuple[ReferenceName, ...] = {
-        ChangeSetState.MERGED: (merged, branch),
-        ChangeSetState.SCRAPPED: (scrapped, branch, merged),
-    }.get(record.state, (branch, merged, scrapped))
-    for reference in candidates:
-        head = store.read_reference(reference)
-        if head is not None:
-            return head
-    raise DmwError(
-        ErrorCode.STORED_CONTENT_INVALID,
-        "The change set has neither a branch nor an archive ref.",
-        details={"change_set_id": str(record.change_set_id)},
-    )

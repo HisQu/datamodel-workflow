@@ -56,10 +56,8 @@ if TYPE_CHECKING:
     )
     from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
-    from dmw.content.services.change_sets.project_change_sets import (
-        ComparedVersions,
-        ProjectChangeSetService,
-    )
+    from dmw.content.services.change_sets.change_set_heads import ComparedVersions
+    from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.ontology import OntologyService
     from dmw.kernel.ids import ChangeSetId, ItemId, UserId
