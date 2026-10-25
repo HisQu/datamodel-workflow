@@ -138,6 +138,8 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
     for state in _REPLAYED_STATES:
         for existing in api.change_sets(project_id, state=state):
             if existing.title == change_set.replay_title:
+                if state in {"open", "sent_back"}:
+                    _resume_replay(api, project_id, existing.change_set_id, change_set, state)
                 _restore_reviews(api, existing.change_set_id, change_set)
                 return existing.change_set_id, 0
     revisions = [revision.items for revision in change_set.revisions] or [change_set.items]
@@ -149,11 +151,55 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
         later = _edits_at(api, project_id, head, items)
         if later:
             head = api.commit_item_edits(change_set_id, head, later).head
+    _finish_replay(api, change_set_id, change_set, "open")
+    _restore_reviews(api, change_set_id, change_set)
+    return change_set_id, 1
+
+
+def _resume_replay(
+    api: DmwApiClient,
+    project_id: str,
+    own_id: str,
+    change_set: ReplayedChangeSet,
+    state: str,
+) -> None:
+    """Recover the recorded files before closing an interrupted proposal."""
+    target = (
+        change_set.review_history.state
+        if change_set.review_history is not None
+        else ("merged" if change_set.merged else "scrapped" if change_set.scrapped else "open")
+    )
+    if state == "sent_back" and target not in {"sent_back", "scrapped"}:
+        api.json(
+            "POST",
+            f"/content/change-sets/{own_id}/resubmit",
+            json_body={"reason": "Resume the recorded seed proposal."},
+        )
+        state = "open"
+    head = api.review(own_id).review.head
+    revisions = [r.items for r in change_set.revisions] or [change_set.items]
+    for items in revisions:
+        edits = _edits_at(api, project_id, head, items)
+        if edits:
+            head = api.commit_item_edits(own_id, head, edits).head
+    _finish_replay(api, own_id, change_set, state)
+
+
+def _finish_replay(
+    api: DmwApiClient,
+    change_set_id: str,
+    change_set: ReplayedChangeSet,
+    state: str,
+) -> None:
     if change_set.merged:
         _merge(api, change_set_id, change_set)
     elif change_set.scrapped:
         _scrap(api, change_set_id, change_set)
-    elif change_set.review_history is not None and change_set.review_history.state == "sent_back":
+    elif (
+        state == "open"
+        and change_set.review_history is not None
+        and change_set.review_history.state == "sent_back"
+    ):
         reasons = [
             t.reason for t in change_set.review_history.transitions if t.event == "send_back"
         ]
@@ -166,8 +212,6 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
                 "comment": reasons[-1] if reasons else "Historical review requested changes.",
             },
         )
-    _restore_reviews(api, change_set_id, change_set)
-    return change_set_id, 1
 
 
 def _restore_reviews(api: DmwApiClient, own_id: str, change_set: ReplayedChangeSet) -> None:

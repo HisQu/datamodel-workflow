@@ -81,4 +81,6 @@ def test_sent_back_review_history_restores_the_state_and_reloads_idempotently(
             recorded_change_set(other, replayed.change_set_id).review_history
             == recorded.review_history
         )
+        head = other.review(replayed.change_set_id).review.head
         assert replay_history(other, target_project, history).change_sets_replayed == 0
+        assert other.review(replayed.change_set_id).review.head == head
