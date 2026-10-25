@@ -192,6 +192,9 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core() ->
     assert {pin.commit for pin in pinned} == {DANIELS_COMMIT}
     assert len(pinned) == 6
     assert {pin.module for pin in pinned} == modules.keys()
+    # A renamed folder would leave nothing to scan, and the subset check below would pass.
+    assert ITEMS.is_dir()
+    assert RG_DERIVED_ITEMS.is_dir()
     naming_the_old_core = {
         path.name
         for folder in (ITEMS, RG_DERIVED_ITEMS)

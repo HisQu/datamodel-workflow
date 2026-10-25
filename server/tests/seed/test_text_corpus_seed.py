@@ -97,6 +97,9 @@ def test_no_item_id_is_another_seeds() -> None:
         if path.suffix in {".json", ".md", ".mjs", ".py", ".ttl"}
     }
 
+    # Empty sets are disjoint from everything: a renamed seed folder must fail, not pass.
+    assert ours
+    assert others
     assert ours.isdisjoint(others)
 
 

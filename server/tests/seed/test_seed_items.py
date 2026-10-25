@@ -76,6 +76,9 @@ def test_the_slice_pins_only_items_of_the_slice() -> None:
         for reference in _pins_in(item.path.read_text(encoding="utf-8"))
     }
 
+    # An empty side makes the disjointness below true for any tree.
+    assert upcoming_ids
+    assert pinned
     assert pinned & upcoming_ids == set()
     assert pinned <= {str(reference.item_id) for reference in definitions()}
 
