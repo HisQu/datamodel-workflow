@@ -24,9 +24,9 @@ if TYPE_CHECKING:
 
     from dmw.content.candidates.model import CandidateId, TermCandidate
     from dmw.content.reviews.marks import ReviewMark
-    from dmw.content.services.candidates import CandidateService
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.review_marks import ReviewMarkService, ReviewUnitsState
+    from dmw.content.services.reviews.candidates import CandidateService
+    from dmw.content.services.reviews.review_marks import ReviewMarkService, ReviewUnitsState
     from dmw.kernel.ids import ChangeSetId, UserId
     from dmw.kernel.refs import GitObjectId
 

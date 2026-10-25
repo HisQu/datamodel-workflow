@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
     from dmw.content.candidates.model import Evidence
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.ontology import OntologyService
+    from dmw.content.services.project.ontology import OntologyService
     from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
     from dmw.kernel.refs import GitObjectId
 

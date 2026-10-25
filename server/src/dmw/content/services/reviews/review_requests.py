@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from collections.abc import Set as AbstractSet
 
-    from dmw.content.services.change_sets import ChangeSetService
+    from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import ChangeSetId, UserId
 

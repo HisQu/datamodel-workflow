@@ -15,8 +15,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content.impact.model import ImpactDecision
-    from dmw.content.services.project_change_sets import ProjectChangeSetService
-    from dmw.content.services.project_content import ProjectContentService
+    from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+    from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ProjectId
 
 

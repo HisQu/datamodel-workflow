@@ -20,7 +20,7 @@ from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.project_libraries import LibraryVersion, ProjectLibraryService
+    from dmw.content.services.process.project_libraries import LibraryVersion, ProjectLibraryService
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef
 

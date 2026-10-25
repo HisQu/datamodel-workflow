@@ -31,7 +31,7 @@ from dmw.content.impact.model import (
     ImpactReport,
 )
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.corpus_change_set_reads import (
+from dmw.content.services.corpus.corpus_change_set_reads import (
     DocumentChangeKind,
     document_changes,
     document_pair,
@@ -45,8 +45,8 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.documents import DocumentVersion
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.corpus_change_set_reads import CorpusDocumentChange
-    from dmw.content.services.corpus_change_sets import CorpusChangeSetService
+    from dmw.content.services.corpus.corpus_change_set_reads import CorpusDocumentChange
+    from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
     from dmw.kernel.ids import ChangeSetId, UserId
     from dmw.kernel.refs import GitObjectId
 

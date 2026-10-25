@@ -25,9 +25,9 @@ from dmw.content.rdf.terms import (
     RdfTriple,
     n_triples_line,
 )
-from dmw.content.services.check_runs import library_checks
+from dmw.content.services.change_sets.check_runs import library_checks
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.project_libraries import library_closure
+from dmw.content.services.process.project_libraries import library_closure
 from dmw.kernel.checks import CheckRequest, CheckStatus, FindingSeverity, RdfGraphSource
 from dmw.kernel.errors import DmwError
 from dmw.kernel.instance_iris import LOCAL_ENTITY_NAME, LOCAL_ENTITY_NAMESPACE
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.ontology import OntologyService
+    from dmw.content.services.project.ontology import OntologyService
     from dmw.kernel.checks import CheckReport
     from dmw.kernel.refs import CollectionVersionRef
 

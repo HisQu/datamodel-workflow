@@ -10,7 +10,7 @@ from dmw.content.domain.change_sets import ChangeSetOrigin
 from dmw.content.domain.project_items import FewShotExampleVersion
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.content.public.project import FewShotExampleContent
-from dmw.content.services.impact import Dependent, FewShotDependents
+from dmw.content.services.corpus.impact import Dependent, FewShotDependents
 from dmw.kernel.anchor_impact import AnchorImpact
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, SegmentPath, SegmentRef, VersionRef

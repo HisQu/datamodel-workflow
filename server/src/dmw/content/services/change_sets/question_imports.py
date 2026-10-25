@@ -17,9 +17,9 @@ if TYPE_CHECKING:
     from datetime import date
 
     from dmw.content.domain.project_items import ChangeSetView
+    from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.project_change_sets import ProjectChangeSetService
-    from dmw.content.services.project_content import ProjectContentService
+    from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ProjectId, UserId
 
 

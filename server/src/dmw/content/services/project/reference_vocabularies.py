@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.term_alignments import bound_vocabularies
+from dmw.content.services.project.term_alignments import bound_vocabularies
 from dmw.content.term_alignment.vocabulary_index import vocabulary_index
 from dmw.content.term_alignment.vocabulary_search import concept_read, search_vocabularies
 from dmw.kernel.errors import DmwError, ErrorCode

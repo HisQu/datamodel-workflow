@@ -19,7 +19,7 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import read_item_version
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.triple_diff import diff_graphs
-from dmw.content.services.check_runs import run_checks_at
+from dmw.content.services.change_sets.check_runs import run_checks_at
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from dmw.content.ontology.model_graph import ModelGraph
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.ontology import OntologyService
+    from dmw.content.services.project.ontology import OntologyService
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId
     from dmw.kernel.refs import GitObjectId
 

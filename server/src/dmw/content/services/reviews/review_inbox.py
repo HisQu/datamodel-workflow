@@ -16,10 +16,10 @@ from dmw.content.reviews.model import ReviewListView
 if TYPE_CHECKING:
     from dmw.content.reviews.model import ReviewListEntry
     from dmw.content.reviews.requests import ReviewRequest
+    from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.project_change_sets import ProjectChangeSetService
-    from dmw.content.services.review_requests import ReviewRequestService
-    from dmw.content.services.reviews import CoverageOf, ReviewService
+    from dmw.content.services.reviews.review_requests import ReviewRequestService
+    from dmw.content.services.reviews.reviews import CoverageOf, ReviewService
     from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 
 RECENTLY_MERGED: Final = 10

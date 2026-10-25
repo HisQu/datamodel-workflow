@@ -22,7 +22,7 @@ from dmw.content.public.corpus import (
     CorpusImportRequest,
     ImportMode,
 )
-from dmw.content.services.corpus_change_set_reads import text_diff_page
+from dmw.content.services.corpus.corpus_change_set_reads import text_diff_page
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, SegmentPath

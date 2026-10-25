@@ -17,8 +17,8 @@ from dmw.content.reviews.presence import ReviewPresence
 
 if TYPE_CHECKING:
     from dmw.content.reviews.presence import Presence
+    from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.project_change_sets import ProjectChangeSetService
     from dmw.kernel.ids import ChangeSetId, UserId
     from dmw.kernel.refs import GitObjectId
 

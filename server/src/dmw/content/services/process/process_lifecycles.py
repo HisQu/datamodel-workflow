@@ -34,8 +34,8 @@ if TYPE_CHECKING:
 
     from dmw.content.process.steps import StepDefinition
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.process_items import ProcessItemService
-    from dmw.content.services.project_content import ProjectContentService
+    from dmw.content.services.process.process_items import ProcessItemService
+    from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import CollectionId
 
 

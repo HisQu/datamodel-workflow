@@ -28,9 +28,9 @@ from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process_graphs import module_curators, process_graph_at
-from dmw.content.services.project_libraries import library_closure
-from dmw.content.services.term_alignments import model_context_graphs
+from dmw.content.services.process.process_graphs import module_curators, process_graph_at
+from dmw.content.services.process.project_libraries import library_closure
+from dmw.content.services.project.term_alignments import model_context_graphs
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.project_libraries import LibraryVersion
+    from dmw.content.services.process.project_libraries import LibraryVersion
     from dmw.kernel.checks import CheckRequest
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId
     from dmw.kernel.refs import GitObjectId

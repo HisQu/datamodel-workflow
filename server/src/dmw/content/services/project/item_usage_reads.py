@@ -26,7 +26,7 @@ from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.project.item_kinds import item_paths
 from dmw.content.project.project_repository import list_item_files, read_item_version
-from dmw.content.services.process_repository import MAXIMUM_REVIEWED_HISTORY
+from dmw.content.services.process.process_repository import MAXIMUM_REVIEWED_HISTORY
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:

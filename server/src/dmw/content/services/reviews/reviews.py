@@ -40,10 +40,10 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.reviews.model import AcknowledgementRequest, OpenFindings, ReleaseNote
-    from dmw.content.services.change_sets import ChangeSetService
+    from dmw.content.services.change_sets.change_sets import ChangeSetService
+    from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.project_change_sets import ProjectChangeSetService
-    from dmw.content.services.review_requests import ReviewRequestService
+    from dmw.content.services.reviews.review_requests import ReviewRequestService
     from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 

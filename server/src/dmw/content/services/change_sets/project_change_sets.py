@@ -20,19 +20,19 @@ from dmw.content.project.item_diffs import diff_items
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.project.project_repository import ontology_module_files, required_blob
-from dmw.content.services.check_runs import ChangeScope, run_checks_at
-from dmw.content.services.context import in_worker_thread
-from dmw.content.services.project_libraries import (
-    ProjectLibraryService,
-    module_after,
-    read_bindings,
-)
-from dmw.content.services.proposal_retries import (
+from dmw.content.services.change_sets.check_runs import ChangeScope, run_checks_at
+from dmw.content.services.change_sets.proposal_retries import (
     complete_proposal,
     ensure_proposal_branch,
     reserve_proposal,
 )
-from dmw.content.services.question_imports import propose_question_import
+from dmw.content.services.change_sets.question_imports import propose_question_import
+from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.project_libraries import (
+    ProjectLibraryService,
+    module_after,
+    read_bindings,
+)
 from dmw.content.versioning.ports import CommitDescription
 from dmw.content.versioning.repository_layout import (
     ChangeSetArchiveOutcome,
@@ -54,10 +54,10 @@ if TYPE_CHECKING:
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.project.item_edits import PlannedItemEdits
     from dmw.content.project.item_kinds import ItemLocation
-    from dmw.content.services.candidate_matching import CandidateMatcher
-    from dmw.content.services.change_sets import ChangeSetService
+    from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.project_content import ProjectContentService
+    from dmw.content.services.project.project_content import ProjectContentService
+    from dmw.content.services.reviews.candidate_matching import CandidateMatcher
     from dmw.content.versioning.ports import ReferenceName, VersionStore
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId

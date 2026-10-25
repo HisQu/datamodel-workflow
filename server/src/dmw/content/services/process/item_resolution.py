@@ -29,8 +29,8 @@ if TYPE_CHECKING:
     from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.process.definition_values import ItemSelector
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.project_content import ProjectContentService
-    from dmw.content.services.project_libraries import ProjectLibraryService
+    from dmw.content.services.process.project_libraries import ProjectLibraryService
+    from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ItemId, ProjectId
     from dmw.kernel.refs import CollectionVersionRef
 

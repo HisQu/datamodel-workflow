@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.item_usage_reads import held_versions, item_readers
+from dmw.content.services.project.item_usage_reads import held_versions, item_readers
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
@@ -18,9 +18,9 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.item_usage_reads import HeldVersion, ItemReader
-    from dmw.content.services.process_items import ProcessItemService
-    from dmw.content.services.project_content import ProjectContentService
+    from dmw.content.services.process.process_items import ProcessItemService
+    from dmw.content.services.project.item_usage_reads import HeldVersion, ItemReader
+    from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import VersionRef
 

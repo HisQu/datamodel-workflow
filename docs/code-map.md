@@ -55,6 +55,11 @@ Owner: DMW server.
     - **`reviews/`** Review decisions and the review rules (reviews.md R-1 to R-4, R-9).
     - **`search/`** Full-text search over corpus versions, behind the `CorpusSearch` port.
     - **`services/`** Use cases of project content (module B): corpora, change sets, reviews, checks, process items and ontology reads, assembled by `build_content_module`.
+      - **`change_sets/`** Use cases of change sets of project content: their lifecycle, proposal retries, the checks of a model version and their cache, instance data checks, competency question imports and collection versions (D-5, D-13).
+      - **`corpus/`** Use cases of corpora: create and import, corpus change sets and their paged reads, source scopes, and the impact report of a corpus change (D-3, D-4, Q-30, Q-115).
+      - **`process/`** Use cases of process items: reads at exact versions, lifecycles, discovery, the process graph, libraries and their bindings, and item selector resolution (process-governance.md).
+      - **`project/`** Reads of a project's content: its repository, item usage, ontology reads, reference vocabularies and term alignment.
+      - **`reviews/`** Use cases of reviews: decisions and the merge rule, the inbox, units and marks, presence, review requests, bulk decisions, term candidates and discussions (reviews.md, curation-ui.md).
     - **`term_alignment/`** Term alignment against reference vocabularies (checks.md TA).
     - **`versioning/`** The version store: the port for what project content needs from Git, its pygit2 adapter, repository layout, branch operations and the item-by-item three-way merge (D-1, D-5).
   - **`data/`** Knowledge data (module D). Specs: docs/components/checks.md (M2) and docs/components/knowledge-data.md (M6). *Owner: D Knowledge data.*

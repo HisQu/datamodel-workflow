@@ -19,7 +19,7 @@ from dmw.content.process.graph.process_graph import (
 )
 from dmw.content.project.project_repository import list_item_files, required_blob
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.project_libraries import library_closure
+from dmw.content.services.process.project_libraries import library_closure
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 

@@ -8,7 +8,7 @@ from typing import override
 
 import pytest
 
-from dmw.content.services.check_result_cache import CheckResultCache
+from dmw.content.services.change_sets.check_result_cache import CheckResultCache
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckKind,

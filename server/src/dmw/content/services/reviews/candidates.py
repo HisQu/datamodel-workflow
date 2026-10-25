@@ -37,8 +37,8 @@ from dmw.content.project.item_contents import (
 )
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files, required_blob
-from dmw.content.services.candidate_matching import merged_proposal, new_proposal
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.reviews.candidate_matching import merged_proposal, new_proposal
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -56,9 +56,12 @@ if TYPE_CHECKING:
     )
     from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
+    from dmw.content.services.change_sets.project_change_sets import (
+        ComparedVersions,
+        ProjectChangeSetService,
+    )
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.ontology import OntologyService
-    from dmw.content.services.project_change_sets import ComparedVersions, ProjectChangeSetService
+    from dmw.content.services.project.ontology import OntologyService
     from dmw.kernel.ids import ChangeSetId, ItemId, UserId
     from dmw.kernel.refs import GitObjectId
 

@@ -26,8 +26,8 @@ from dmw.content.process.term_properties import TermProperties
 from dmw.content.project.item_kinds import ProjectItemKind, item_paths
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.ontology import read_model_graph
-from dmw.content.services.project_libraries import bindings_at, library_closure
+from dmw.content.services.process.project_libraries import bindings_at, library_closure
+from dmw.content.services.project.ontology import read_model_graph
 from dmw.content.term_alignment.alignments import ReferenceVocabularyModel, term_alignments
 from dmw.content.term_alignment.context_graphs import (
     BoundVocabulary,
@@ -48,8 +48,8 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 if TYPE_CHECKING:
     from dmw.content.ontology.model_graph import ModelGraph
     from dmw.content.process.artifacts import StoredArtifact
+    from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.project_change_sets import ProjectChangeSetService
     from dmw.content.term_alignment.alignments import TermAlignment
     from dmw.kernel.checks import ContextGraph
     from dmw.kernel.ids import ChangeSetId

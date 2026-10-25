@@ -34,19 +34,19 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files, required_blob
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.item_resolution import ItemResolution
-from dmw.content.services.process_repository import (
+from dmw.content.services.process.item_resolution import ItemResolution
+from dmw.content.services.process.process_repository import (
     is_reviewed,
     merge_that_introduced,
     read_definition,
     validation_problems,
 )
-from dmw.content.services.project_libraries import (
+from dmw.content.services.process.project_libraries import (
     BindingsAt,
     ProjectLibraryService,
     read_bindings,
 )
-from dmw.content.services.tool_libraries import ToolLibraryVersion, tool_library_of
+from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import VersionRef
@@ -62,7 +62,7 @@ if TYPE_CHECKING:
     from dmw.content.process.skill_rendering import RenderedSkill
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.project_content import ProjectContentService
+    from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ItemId, ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 

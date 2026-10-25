@@ -22,7 +22,7 @@ from dmw.content.public.reviews import (
     ImpactDecisionRequest,
 )
 from dmw.content.public.versioning import ChangeSetOrigin, ChangeSetState
-from dmw.content.services.impact import Dependent
+from dmw.content.services.corpus.impact import Dependent
 from dmw.kernel.anchor_impact import AnchorImpact
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId

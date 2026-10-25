@@ -24,7 +24,7 @@ lines = 529
 reason = "Over the limit when the ratchet was added; split by batch phase when next changed."
 
 [[files]]
-path = "server/src/dmw/content/services/project_change_sets.py"
+path = "server/src/dmw/content/services/change_sets/project_change_sets.py"
 lines = 525
 reason = "Over the limit when the ratchet was added; split by use case when content/services is split (code-structure-2026-10-25 section 7.2, move 11)."
 

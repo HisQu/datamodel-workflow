@@ -39,11 +39,11 @@ if TYPE_CHECKING:
     from dmw.content.discussions.model import CommentId
     from dmw.content.reviews.marks import MarkView
     from dmw.content.reviews.units import ReviewUnit
+    from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.discussions import DiscussionService
-    from dmw.content.services.ontology import OntologyService
-    from dmw.content.services.project_change_sets import ProjectChangeSetService
-    from dmw.content.services.review_requests import ReviewRequestService
+    from dmw.content.services.project.ontology import OntologyService
+    from dmw.content.services.reviews.discussions import DiscussionService
+    from dmw.content.services.reviews.review_requests import ReviewRequestService
     from dmw.kernel.checks import CheckResult
     from dmw.kernel.ids import ChangeSetId, UserId
     from dmw.kernel.refs import GitObjectId

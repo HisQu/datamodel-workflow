@@ -34,7 +34,7 @@ from dmw.content.domain.change_sets import CHANGE_SET_STATE_MACHINE, ChangeSetEv
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.segmentation import check_segmentation_limits
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.corpus_change_set_reads import (
+from dmw.content.services.corpus.corpus_change_set_reads import (
     CorpusDocumentChange,
     CorpusTextDiffPage,
     document_changes,
@@ -61,7 +61,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
     from dmw.content.domain.documents import DocumentVersion
     from dmw.content.impact.model import ImpactAcknowledgement
-    from dmw.content.services.change_sets import ChangeSetService
+    from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ProjectId, UserId

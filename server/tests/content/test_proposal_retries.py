@@ -115,7 +115,9 @@ async def test_retry_recovers_after_record_branch_and_commit_writes(
     )
     edits = [CreateItem(PromptContent(kind="prompt", name="Recovered", text="Fictional"))]
     with monkeypatch.context() as patch:
-        patch.setattr("dmw.content.services.proposal_retries.ensure_proposal_branch", interrupted)
+        patch.setattr(
+            "dmw.content.services.change_sets.proposal_retries.ensure_proposal_branch", interrupted
+        )
         with pytest.raises(RuntimeError, match="Fictional interruption"):
             await propose(edits=edits)
     (reserved,) = content_records.change_sets.records.values()
