@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.seeding.process_seeding import SeedReport
+    from dmw.seeding.saved_run_seeding import SavedRunReport
 
 DEFAULT_SERVER_ORIGIN: Final = "http://127.0.0.1:8000"
 DEFAULT_SEED_DIRECTORY: Final = Path("seed") / "processes"
@@ -145,6 +146,7 @@ def _report_text(project_name: str, report: SeedReport) -> str:
         "Merged change sets: " + (", ".join(report.merged_change_set_ids) or "none needed"),
         *(
             f"History {past.title!r}: {past.change_sets_replayed} change sets replayed"
+            + _edited_replays(past)
             for past in report.history
         ),
         *(f"Library pinned: {pin}" for pin in report.library_pins),
@@ -155,11 +157,20 @@ def _report_text(project_name: str, report: SeedReport) -> str:
                 if run.omitted_reason is not None
                 else ("" if run.thread_id is None else f"Thread {run.thread_id}, ")
                 + f"{run.change_sets_replayed} change sets replayed"
+                + _edited_replays(run)
             )
             for run in report.saved_runs
         ),
     ]
     return "\n".join(lines) + "\n"
+
+
+def _edited_replays(run: SavedRunReport) -> str:
+    """Open replays edited after seeding are left as they are; the operator decides."""
+    if not run.edited_replays_left:
+        return ""
+    titles = ", ".join(repr(title) for title in run.edited_replays_left)
+    return f"; LEFT AS EDITED after seeding, not resumed: {titles}"
 
 
 if __name__ == "__main__":

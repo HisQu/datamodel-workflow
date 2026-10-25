@@ -36,6 +36,17 @@ class SavedRunReport:
     change_sets_replayed: int
     omitted_reason: str | None = None
     """An incompatible recording was not replayed or imported; names its document keys."""
+    edited_replays_left: tuple[str, ...] = ()
+    """Titles of open replays someone edited after seeding: left as they are, unresumed."""
+
+
+@dataclass(frozen=True, slots=True)
+class _Replayed:
+    change_set_id: str
+    made: int
+    """1 if this call proposed the replay."""
+    edited: bool = False
+    """An open replay someone edited after seeding; it was left as it is."""
 
 
 def seed_saved_runs(
@@ -56,12 +67,13 @@ def seed_saved_runs(
 
 def replay_history(api: DmwApiClient, project_id: str, history: ChangeSetHistory) -> SavedRunReport:
     """Replay a history's change sets in order, as their curators merged them."""
-    replayed = sum(_replay(api, project_id, change_set)[1] for change_set in history.change_sets)
+    replays = [_replay(api, project_id, change_set) for change_set in history.change_sets]
     source = history.exported_from
     return SavedRunReport(
         title=f"Change sets of {source.project} up to {source.model_version[:12]}",
         thread_id=None,
-        change_sets_replayed=replayed,
+        change_sets_replayed=sum(replay.made for replay in replays),
+        edited_replays_left=_edited_titles(history.change_sets, replays),
     )
 
 
@@ -82,12 +94,11 @@ def _seed_saved_run(
             change_sets_replayed=0,
             omitted_reason="; ".join(incompatible),
         )
-    replayed = 0
-    change_sets: dict[str, str] = {}
-    for change_set in run.change_sets:
-        own_id, made = _replay(api, project_id, change_set)
-        change_sets[change_set.recorded_change_set_id] = own_id
-        replayed += made
+    replays = [_replay(api, project_id, change_set) for change_set in run.change_sets]
+    change_sets = {
+        change_set.recorded_change_set_id: replay.change_set_id
+        for change_set, replay in zip(run.change_sets, replays, strict=True)
+    }
     run_change_sets: dict[str, JsonValue] = {
         recorded: change_sets[recorded] for recorded in run.recorded_change_set_ids
     }
@@ -102,7 +113,10 @@ def _seed_saved_run(
     imported = api.json("POST", f"/projects/{project_id}/threads/imports", json_body=body)
     thread_id = imported.get("thread_id") if isinstance(imported, dict) else None
     return SavedRunReport(
-        title=str(run.thread.get("title")), thread_id=str(thread_id), change_sets_replayed=replayed
+        title=str(run.thread.get("title")),
+        thread_id=str(thread_id),
+        change_sets_replayed=sum(replay.made for replay in replays),
+        edited_replays_left=_edited_titles(run.change_sets, replays),
     )
 
 
@@ -133,15 +147,29 @@ def _incompatible_documents(
     return reasons
 
 
-def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -> tuple[str, int]:
-    """The change set that replays `change_set` in the project, and 1 if this made it."""
+def _edited_titles(
+    change_sets: tuple[ReplayedChangeSet, ...], replays: list[_Replayed]
+) -> tuple[str, ...]:
+    return tuple(
+        change_set.replay_title
+        for change_set, replay in zip(change_sets, replays, strict=True)
+        if replay.edited
+    )
+
+
+def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -> _Replayed:
+    """The change set that replays `change_set` in the project. An open one is resumed
+    only while it holds what the replay wrote; someone's later edits are never undone."""
     for state in _REPLAYED_STATES:
         for existing in api.change_sets(project_id, state=state):
             if existing.title == change_set.replay_title:
+                own_id = existing.change_set_id
                 if state in {"open", "sent_back"}:
-                    _resume_replay(api, project_id, existing.change_set_id, change_set, state)
-                _restore_reviews(api, existing.change_set_id, change_set)
-                return existing.change_set_id, 0
+                    if not _holds_a_recorded_revision(api, project_id, own_id, change_set):
+                        return _Replayed(change_set_id=own_id, made=0, edited=True)
+                    _resume_replay(api, project_id, own_id, change_set, state)
+                _restore_reviews(api, own_id, change_set)
+                return _Replayed(change_set_id=own_id, made=0)
     revisions = [revision.items for revision in change_set.revisions] or [change_set.items]
     edits = [_edit(api, project_id, item) for item in revisions[0]]
     proposed = api.propose_change_set(project_id, change_set.replay_title, edits)
@@ -153,7 +181,37 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
             head = api.commit_item_edits(change_set_id, head, later).head
     _finish_replay(api, change_set_id, change_set, "open")
     _restore_reviews(api, change_set_id, change_set)
-    return change_set_id, 1
+    return _Replayed(change_set_id=change_set_id, made=1)
+
+
+def _holds_a_recorded_revision(
+    api: DmwApiClient, project_id: str, own_id: str, change_set: ReplayedChangeSet
+) -> bool:
+    """Whether the open replay changes exactly the items of a recorded revision, with its
+    files: an interrupted replay stops after a whole revision, an edit made later does not."""
+    read = api.json("GET", f"/content/change-sets/{own_id}")
+    listed = read.get("items") if isinstance(read, dict) else None
+    if not isinstance(read, dict) or not isinstance(listed, list):
+        message = f"The server returned no changed items for change set {own_id}."
+        raise SeedingFailedError(message)
+    changed = {str(item["item_id"]) for item in listed if isinstance(item, dict)}
+    at_head = {entry.item_id: entry.reference for entry in api.items(project_id, str(read["head"]))}
+    files: dict[str, str | None] = {}
+
+    def file_at_head(item_id: str) -> str | None:
+        if item_id not in files:
+            reference = at_head.get(item_id)
+            files[item_id] = None if reference is None else api.item_file(reference).decode()
+        return files[item_id]
+
+    expected: dict[str, str | None] = {}
+    for items in [r.items for r in change_set.revisions] or [change_set.items]:
+        expected.update({item.item_id: item.file for item in items})
+        if changed <= expected.keys() and all(
+            file_at_head(item_id) == file for item_id, file in expected.items()
+        ):
+            return True
+    return False
 
 
 def _resume_replay(

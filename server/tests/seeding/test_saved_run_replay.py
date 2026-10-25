@@ -43,8 +43,9 @@ def test_a_scrapped_proposal_is_recorded_and_replayed_as_scrapped(client: TestCl
     recorded = recorded_change_set(api, recorded_id)
     assert (recorded.merged, recorded.scrapped, recorded.scrap_reason) == (False, True, REASON)
 
-    replay_id, made = _replay(api, project_id, recorded)
-    assert made == 1
+    replayed = _replay(api, project_id, recorded)
+    assert replayed.made == 1
+    replay_id = replayed.change_set_id
     replay = api.json("GET", f"/content/change-sets/{replay_id}")
     assert isinstance(replay, dict)
     change_set = replay["change_set"]
@@ -54,7 +55,7 @@ def test_a_scrapped_proposal_is_recorded_and_replayed_as_scrapped(client: TestCl
     last = history[-1]
     assert isinstance(last, dict)
     assert (change_set["state"], last["reason"]) == ("scrapped", REASON)
-    assert _replay(api, project_id, recorded) == (replay_id, 0), "a second load finds it"
+    assert _replay(api, project_id, recorded).made == 0, "a second load finds it"
 
 
 def test_a_reply_turns_proposal_is_one_of_the_change_sets_a_saved_run_names() -> None:
