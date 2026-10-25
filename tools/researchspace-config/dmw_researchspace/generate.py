@@ -15,6 +15,7 @@ from rdflib import OWL, RDF, RDFS, SH, Dataset, Graph, Literal, Namespace, URIRe
 from dmw_researchspace.finder import FINDER, FINDER_LINK, finder_page
 from dmw_researchspace.forms import ClassShape, compile_shape, form_page, iri, text
 from dmw_researchspace.forms import identifier as identifier
+from dmw_researchspace.labels import label_path
 from dmw_researchspace.release_scope import ReleaseScope, release_scope
 
 PLATFORM = Namespace("http://www.researchspace.org/resource/system/")
@@ -37,7 +38,7 @@ def resource_page(
     model_graphs: list[str] | None = None,
     dmw_origin: str | None = None,
 ) -> str:
-    path = "|".join(f"<{iri(p)}>" for p in labels)
+    path = label_path(labels)
     label_query = html.escape(
         "SELECT DISTINCT ?label WHERE { " + scope.pattern(f"?? {path} ?label") + " }",
         quote=True,
@@ -230,7 +231,7 @@ def generate(
             (
                 config_iri,
                 CONFIG.resource_label_sparql_pattern,
-                Literal(scope.pattern("?item " + "|".join(f"<{p}>" for p in labels) + " ?label .")),
+                Literal(scope.pattern(f"?item {label_path(labels)} ?label .")),
             )
         )
         graph.add((config_iri, CONFIG.resource_card_icon, Literal("description")))

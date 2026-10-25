@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import pytest
-from rdflib import Dataset, Literal, URIRef
+from rdflib import DCTERMS, Dataset, Literal, URIRef
 from rdflib.query import ResultRow
 
 from dmw_researchspace.generate import BASE, generate, identifier
@@ -53,6 +53,8 @@ def test_custom_literal_replacement_keeps_datatype(tmp_path: Path) -> None:
     old = Literal("1450/1451", datatype=URIRef(EDTF))
     new = Literal('1452? "fictional"', datatype=URIRef(EDTF))
     data = Dataset(default_union=True)
+    publication = URIRef(EX + "publication")
+    data.graph(publication).add((publication, DCTERMS.hasPart, URIRef(EX + "data")))
     graph = data.graph(URIRef(EX + "data"))
     graph.add((subject, predicate, old))
     rows = list(data.query(field["selectPattern"].replace("$subject", subject.n3())))

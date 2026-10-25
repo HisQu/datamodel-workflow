@@ -7,11 +7,14 @@ from rdflib import DCTERMS, PROV, Dataset, URIRef
 
 @dataclass(frozen=True)
 class ReleaseScope:
+    publication: str
     graphs: tuple[str, ...]
 
     def pattern(self, body: str, graph: str = "?releaseGraph") -> str:
-        names = " ".join(f"<{name}>" for name in self.graphs)
-        return f"VALUES {graph} {{ {names} }} GRAPH {graph} {{ {body} }}"
+        # The release's own membership list selects the graphs: constant query size,
+        # one source of truth, and no fallback to QLever's union default graph.
+        members = f"<{self.publication}> <{DCTERMS.hasPart}> {graph}"
+        return f"GRAPH <{self.publication}> {{ {members} }} GRAPH {graph} {{ {body} }}"
 
     def provenance_query(self) -> str:
         assertion = self.pattern("?? ?property ?value .", "?assertion")
@@ -44,4 +47,4 @@ def release_scope(data: Dataset, publication: str) -> ReleaseScope:
         raise ValueError("Configured release must list its named graphs with dcterms:hasPart")
     if any(not isinstance(member, URIRef) for member in members):
         raise ValueError("Release dcterms:hasPart members must be graph IRIs")
-    return ReleaseScope(tuple(sorted(str(member) for member in members)))
+    return ReleaseScope(publication, tuple(sorted(str(member) for member in members)))

@@ -13,6 +13,7 @@ from rdflib import RDF, RDFS, SH, XSD, Graph, Literal, URIRef
 from rdflib.term import Node
 
 from dmw_researchspace.finder import FINDER_LINK
+from dmw_researchspace.labels import label_path
 from dmw_researchspace.release_scope import ReleaseScope
 
 FieldKind = KindLiteral["text", "link", "choice"]
@@ -110,8 +111,7 @@ class Field:
         return result
 
     def definition(self, release: ReleaseScope, labels: list[str]) -> dict[str, object]:
-        label_path = "|".join(f"<{predicate}>" for predicate in labels)
-        label = release.pattern(f"?value {label_path} ?name", "?labelGraph")
+        label = release.pattern(f"?value {label_path(labels)} ?name", "?labelGraph")
         value_label = f"OPTIONAL {{ {label} }} BIND(COALESCE(STR(?name), STR(?value)) AS ?label) "
         result: dict[str, object] = {
             "id": identifier(self.path),
