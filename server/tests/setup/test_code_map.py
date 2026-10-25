@@ -1,0 +1,159 @@
+"""`just code-map` writes docs/code-map.md from each package's own purpose statement, and
+`just check` fails when a statement is missing or the map is stale. The script is standard
+library only; it is loaded from the repository's `scripts/` folder."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+REPOSITORY: Final = Path(__file__).resolve().parents[3]
+SCRIPT: Final = REPOSITORY / "scripts" / "code_map.py"
+
+INPUTS: Final = """
+[[areas]]
+title = "Server"
+root = "server/src/dmw"
+statement = "docstring"
+packages = "all-folders"
+
+[[areas]]
+title = "Web app"
+root = "frontend/src"
+statement = "readme"
+
+[owners]
+"server/src/dmw" = "DMW server"
+"server/src/dmw/content" = "B Project content"
+"frontend/src" = "Web app"
+"""
+ARCHITECTURE: Final = """# Architecture
+
+## 4. Building blocks
+
+| Container | Responsibility |
+|---|---|
+| **DMW server** | The modules |
+| **Web app** | The browser app |
+
+| Module | Owns |
+|---|---|
+| **B Project content** | Everything versioned |
+
+## 5. Runtime views
+"""
+CONTRACTS: Final = """
+[[tool.importlinter.contracts]]
+id = "kernel-imports-no-module"
+name = "The shared kernel imports no module"
+type = "forbidden"
+"""
+LAYERS: Final = {
+    "description": "Only main.tsx imports app/.",
+    "sourceRoot": "src",
+    "layers": [["app"], ["ui"]],
+    "baseline": [],
+}
+
+
+@pytest.fixture(scope="module")
+def code_map() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("code_map", SCRIPT)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("code_map", module)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _write(root: Path, relative: str, text: str) -> None:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+@pytest.fixture
+def repository(tmp_path: Path) -> Path:
+    _write(tmp_path, "scripts/code_map.toml", INPUTS)
+    _write(tmp_path, "docs/architecture.md", ARCHITECTURE)
+    _write(tmp_path, "server/pyproject.toml", CONTRACTS)
+    for package in ("frontend", "connector"):
+        _write(tmp_path, f"{package}/layers.json", json.dumps(LAYERS))
+    _write(tmp_path, "server/src/dmw/__init__.py", '"""DMW v2 server."""\n')
+    _write(
+        tmp_path,
+        "server/src/dmw/content/__init__.py",
+        '"""Project content (module B).\n\nMore."""\n',
+    )
+    _write(tmp_path, "server/src/dmw/content/corpus/__init__.py", '"""Corpus repositories."""\n')
+    _write(tmp_path, "server/src/dmw/content/corpus/segmenter.py", "")
+    _write(tmp_path, "frontend/src/app/README.md", "# app/\n\nThe composition root.\n")
+    _write(tmp_path, "frontend/src/ui/README.md", "# ui/\n\nReusable components.\n")
+    return tmp_path
+
+
+def test_the_map_lists_each_package_with_its_statement_nested_and_owned(
+    code_map: ModuleType, repository: Path
+) -> None:
+    assert code_map.main(["--root", str(repository)]) == 0
+    text = (repository / "docs" / "code-map.md").read_text(encoding="utf-8")
+    assert "- **`server/src/dmw/`** DMW v2 server.\n" in text
+    assert "  - **`content/`** Project content (module B). *Owner: B Project content.*\n" in text
+    assert "    - **`corpus/`** Corpus repositories.\n" in text
+    assert "- **`app/`** The composition root.\n" in text
+    assert (
+        "| `kernel-imports-no-module` | forbidden | The shared kernel imports no module |" in text
+    )
+    assert "| 2 | `app/` |" in text
+    assert code_map.main(["--root", str(repository), "--check"]) == 0
+
+
+def test_the_check_fails_on_a_stale_map(
+    code_map: ModuleType, repository: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert code_map.main(["--root", str(repository)]) == 0
+    _write(
+        repository,
+        "server/src/dmw/content/corpus/__init__.py",
+        '"""Corpus repositories and their layout."""\n',
+    )
+    assert code_map.main(["--root", str(repository), "--check"]) == 1
+    assert "docs/code-map.md is stale" in capsys.readouterr().err
+
+
+def test_a_package_without_its_statement_fails(
+    code_map: ModuleType, repository: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write(repository, "server/src/dmw/threads/runner.py", "")
+    _write(repository, "server/src/dmw/content/corpus/__init__.py", "")
+    _write(repository, "frontend/src/theme/README.md", "# theme/\n\n## Tokens\n")
+    assert code_map.main(["--root", str(repository), "--check"]) == 1
+    errors = capsys.readouterr().err
+    assert (
+        "server/src/dmw/threads: no purpose statement (the first paragraph of its __init__.py"
+        in errors
+    )
+    assert "server/src/dmw/content/corpus: no purpose statement" in errors
+    assert (
+        "frontend/src/theme: no purpose statement (the first paragraph of its README.md)" in errors
+    )
+
+
+def test_an_owner_must_be_a_building_block_of_the_architecture(
+    code_map: ModuleType, repository: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write(repository, "scripts/code_map.toml", INPUTS.replace('"Web app"\n', '"Frontend team"\n'))
+    assert code_map.main(["--root", str(repository), "--check"]) == 1
+    assert (
+        "owner 'Frontend team' is not a building block in docs/architecture.md §4"
+        in capsys.readouterr().err
+    )

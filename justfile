@@ -207,7 +207,7 @@ nrese-down:
     docker volume rm dmw-exchange_nrese-data
 
 # Run every test and check, as CI does.
-check: check-core-boundary check-python-size check-distribution check-server check-web check-connector check-tools check-generated
+check: check-core-boundary check-python-size check-distribution check-server check-web check-connector check-tools check-generated check-code-map
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
@@ -233,6 +233,14 @@ ci-cloud branch="v2":
 # Check that every action the CI workflows use exists on GitHub (needs gh and network).
 check-ci:
     python scripts/check_workflow_actions.py
+
+# Write docs/code-map.md: what lives where, what may depend on what, and who owns it (scripts/code_map.py).
+code-map:
+    python scripts/code_map.py
+
+# Fail if a package lacks its purpose statement or docs/code-map.md is stale (run `just code-map`).
+check-code-map:
+    python scripts/code_map.py --check
 
 # Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
 check-core-boundary:

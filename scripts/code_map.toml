@@ -1,0 +1,50 @@
+# What `just code-map` (scripts/code_map.py) lists, and the owner of each area. These are the
+# only inputs of the code map that no other file holds yet; the architecture manifest the Harness
+# team is designing will replace this file. Every owner is a building block of
+# docs/architecture.md §4 (a bold name in its tables), and the check fails if one is not.
+#
+# Each section of the map lists the folders below `root` and where each states its purpose:
+# - statement = "docstring": Python packages, in their __init__.py docstring. `packages` is
+#   "all-folders" (every folder with .py files, so a missing __init__.py fails) or "init-files"
+#   (folders with an __init__.py, for tool folders that also hold scripts).
+# - statement = "readme": every folder directly below `root`, in the first paragraph of its README.md.
+
+[[areas]]
+title = "Server"
+root = "server/src/dmw"
+statement = "docstring"
+packages = "all-folders"
+
+[[areas]]
+title = "Web app"
+root = "frontend/src"
+statement = "readme"
+
+[[areas]]
+title = "Connector"
+root = "connector/src"
+statement = "readme"
+
+[[areas]]
+title = "Tools"
+root = "tools"
+statement = "readme"
+
+[[areas]]
+title = "Tool packages"
+root = "tools"
+statement = "docstring"
+packages = "init-files"
+
+# The owner of a path is the entry with the longest matching prefix.
+[owners]
+"server/src/dmw" = "DMW server"
+"server/src/dmw/accounts" = "A Accounts and projects"
+"server/src/dmw/content" = "B Project content"
+"server/src/dmw/threads" = "C Threads"
+"server/src/dmw/data" = "D Knowledge data"
+"server/src/dmw/kernel" = "Shared kernel"
+"frontend/src" = "Web app"
+"connector/src" = "Connector"
+# Reviewed tools are versioned project content (§4.2 B); the architecture does not place tools/.
+"tools" = "B Project content"
