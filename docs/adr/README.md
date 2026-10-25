@@ -31,3 +31,5 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0023](0023-server-side-api-key-routes.md) | The server may call providers through administrator-held API keys, for users an administrator approved, within budgets | proposed | 2026-10-21 |
 | [0024](0024-identity-for-companion-apps.md) | Companion apps such as ResearchSpace sign users in through an OpenID Connect provider backed by DMW accounts | accepted | 2026-10-21 |
 | [0025](0025-write-back-from-companion-apps.md) | Edits in companion apps enter DMW as attributable proposals against a published revision, reviewed in DMW | accepted | 2026-10-21 |
+| [0026](0026-reviews-and-server-actions-as-process-steps.md) | Reviews and server actions are process steps | Proposed | 2026-10-25 |
+| [0027](0027-savepoints.md) | Savepoints preserve an administrator's DMW instance | Proposed | 2026-10-25 |
