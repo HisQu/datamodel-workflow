@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import html
 import json
 import tomllib
 from importlib.metadata import version
@@ -12,102 +11,23 @@ from urllib.parse import quote, urlsplit
 
 from rdflib import OWL, RDF, RDFS, SH, Dataset, Graph, Literal, Namespace, URIRef
 
-from dmw_researchspace.finder import FINDER, FINDER_LINK, finder_page
+from dmw_researchspace.finder import FINDER, finder_page
 from dmw_researchspace.forms import ClassShape, compile_shape, form_page, iri, text
 from dmw_researchspace.forms import identifier as identifier
-from dmw_researchspace.labels import label_path
-from dmw_researchspace.release_scope import ReleaseScope, release_scope
+from dmw_researchspace.labels import DEFAULT_UI_LANGUAGES, Labels
+from dmw_researchspace.pages import BASE as BASE
+from dmw_researchspace.pages import resource_page
+from dmw_researchspace.release_scope import release_scope
 
 PLATFORM = Namespace("http://www.researchspace.org/resource/system/")
 CONFIG = Namespace("http://www.researchspace.org/pattern/system/resource_configuration/")
 CRM = Namespace("http://www.cidoc-crm.org/cidoc-crm/")
-BASE = "http://www.researchspace.org/resource/dmw/"
 
 
 def write_template(output: Path, resource: str, content: str) -> None:
     path = output / "data/templates" / (quote(resource, safe="") + ".html")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
-
-
-def resource_page(
-    labels: list[str],
-    scope: ReleaseScope,
-    type_iri: str | None = None,
-    *,
-    model_graphs: list[str] | None = None,
-    dmw_origin: str | None = None,
-) -> str:
-    path = label_path(labels)
-    label_query = html.escape(
-        "SELECT DISTINCT ?label WHERE { " + scope.pattern(f"?? {path} ?label") + " }",
-        quote=True,
-    )
-    values_query = html.escape(
-        "SELECT ?property ?value ?graph ?propertyLabel ?valueLabel WHERE { "
-        + scope.pattern("?? ?property ?value", "?graph")
-        + " OPTIONAL { "
-        + scope.pattern(f"?property {path} ?propertyName", "?propertyLabelGraph")
-        + " } OPTIONAL { "
-        + scope.pattern(f"?value {path} ?valueName", "?valueLabelGraph")
-        + " } BIND(COALESCE(?propertyName, STR(?property)) AS ?propertyLabel) "
-        + "BIND(COALESCE(?valueName, STR(?value)) AS ?valueLabel) "
-        + " }",
-        quote=True,
-    )
-    provenance = ""
-    if model_graphs is None:
-        line = (
-            "{{#each bindings}}<p>Provenance: {{who.value}} · Thread result "
-            '<a href="{{result.value}}">{{result.value}}</a> · {{when.value}}</p>'
-            "{{/each}}"
-        )
-        provenance = (
-            f"<semantic-query query='{html.escape(scope.provenance_query(), quote=True)}' "
-            f"template='{html.escape(line, quote=True)}'></semantic-query>"
-        )
-    form = ""
-    if type_iri is not None:
-        form = (
-            f'<semantic-link iri="{BASE}forms/{identifier(type_iri)}" '
-            'urlqueryparam-subject="[[this]]">Open form</semantic-link>'
-        )
-    backlinks = '<a href="[[this]]" rel="noopener noreferrer">Open in DMW: [[this]]</a>'
-    if type_iri is None and model_graphs is None:
-        if dmw_origin is None:
-            form = '<a href="[[this]]" rel="noopener noreferrer">Correct in DMW</a>'
-        else:
-            query = (
-                "SELECT ?dmw WHERE { BIND(IRI(CONCAT("
-                + Literal(dmw_origin).n3()
-                + ', REPLACE(STR(??), "^https?://[^/]+", ""))) AS ?dmw) }'
-            )
-            link = '<a href="{{dmw.value}}" rel="noopener noreferrer">Correct in DMW</a>'
-            form = (
-                f"<semantic-query query='{html.escape(query, quote=True)}' "
-                f"template='{html.escape(link, quote=True)}'></semantic-query>"
-            )
-    if model_graphs:
-        backlinks = "\n".join(
-            f'<a href="{html.escape(name, quote=True)}">Open in DMW: {html.escape(name)}</a>'
-            f' <a href="{html.escape(name, quote=True)}">Propose a model change in DMW</a>'
-            for name in model_graphs
-        )
-    return f"""<div class="page__body">
-{FINDER_LINK}
-<h1><semantic-query query='{label_query}'
- template='{{{{#each bindings}}}}{{{{label.value}}}} {{{{/each}}}}'></semantic-query></h1>
-<code>[[this]]</code>
-{backlinks}
-<semantic-table query='{label_query}'></semantic-table>
-<semantic-table query='{values_query}' tuple-template='{{{{> value}}}}'>
- <template id="value"><p>
- <semantic-link iri="{{{{property.value}}}}">{{{{propertyLabel.value}}}}</semantic-link>:
- {{{{valueLabel.value}}}} <code>{{{{graph.value}}}}</code></p></template>
-</semantic-table>
-{provenance}
-{form}
-</div>"""
 
 
 def generate(
@@ -136,11 +56,9 @@ def generate(
     if not model_graphs:
         raise ValueError("At least one model graph is required")
     settings = tomllib.loads(config.read_text(encoding="utf-8"))
-    if set(settings) != {"label_predicates"}:
-        raise ValueError("Configuration accepts only label_predicates")
-    labels = [iri(p) for p in settings["label_predicates"]]
-    if not labels:
-        raise ValueError("At least one label predicate is required")
+    if "label_predicates" not in settings or set(settings) - {"label_predicates", "ui_languages"}:
+        raise ValueError("Configuration accepts only label_predicates and ui_languages")
+    predicates = [iri(p) for p in settings["label_predicates"]]
     data = Dataset()
     data.parse(release, format="nquads" if release.suffix == ".nq" else "trig")
     model = Graph()
@@ -150,8 +68,12 @@ def generate(
             raise ValueError(f"Model graph is absent or empty: {name}")
         model += graph
     for predicate in sorted(model.subjects(RDFS.subPropertyOf, RDFS.label), key=str):
-        if str(predicate) not in labels:
-            labels.append(iri(str(predicate)))
+        if str(predicate) not in predicates:
+            predicates.append(iri(str(predicate)))
+    languages = settings.get("ui_languages", list(DEFAULT_UI_LANGUAGES))
+    if not isinstance(languages, list) or any(not isinstance(tag, str) for tag in languages):
+        raise ValueError("ui_languages must be a list of language tags")
+    labels = Labels(tuple(predicates), tuple(languages))
     classes = {str(s) for kind in (OWL.Class, RDFS.Class) for s in model.subjects(RDF.type, kind)}
     for node in model.all_nodes():
         if isinstance(node, URIRef):
@@ -190,7 +112,12 @@ def generate(
             (output / "data/templates" / filename).unlink(missing_ok=True)
     (output / "config").mkdir(exist_ok=True)
     (output / "config/ui.prop").write_text(
-        "preferredLabels = " + ",".join(f"<{p}>" for p in labels) + "\n", encoding="utf-8"
+        "preferredLabels = "
+        + ",".join(f"<{p}>" for p in labels.predicates)
+        + "\npreferredLanguages = "
+        + ",".join(labels.languages)
+        + "\n",
+        encoding="utf-8",
     )
     configurations = Dataset()
     write_template(output, FINDER, finder_page(labels, scope))
@@ -231,7 +158,7 @@ def generate(
             (
                 config_iri,
                 CONFIG.resource_label_sparql_pattern,
-                Literal(scope.pattern(f"?item {label_path(labels)} ?label .")),
+                Literal(scope.pattern(f"?item {labels.path} ?label .")),
             )
         )
         graph.add((config_iri, CONFIG.resource_card_icon, Literal("description")))

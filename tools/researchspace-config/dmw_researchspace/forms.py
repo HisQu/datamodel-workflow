@@ -13,7 +13,7 @@ from rdflib import RDF, RDFS, SH, XSD, Graph, Literal, URIRef
 from rdflib.term import Node
 
 from dmw_researchspace.finder import FINDER_LINK
-from dmw_researchspace.labels import label_path
+from dmw_researchspace.labels import Labels
 from dmw_researchspace.release_scope import ReleaseScope
 
 FieldKind = KindLiteral["text", "link", "choice"]
@@ -110,9 +110,8 @@ class Field:
             result["values"] = list(self.values)
         return result
 
-    def definition(self, release: ReleaseScope, labels: list[str]) -> dict[str, object]:
-        label = release.pattern(f"?value {label_path(labels)} ?name", "?labelGraph")
-        value_label = f"OPTIONAL {{ {label} }} BIND(COALESCE(STR(?name), STR(?value)) AS ?label) "
+    def definition(self, release: ReleaseScope, labels: Labels) -> dict[str, object]:
+        # One row per value: a link with labels in two languages must load once.
         result: dict[str, object] = {
             "id": identifier(self.path),
             "label": self.label,
@@ -120,10 +119,8 @@ class Field:
             "minOccurs": self.minimum,
             "maxOccurs": self.maximum if self.maximum is not None else "unbound",
             "selectPattern": (
-                "SELECT DISTINCT ?value ?label WHERE { "
-                + release.pattern(f"$subject <{self.path}> ?value")
-                + " "
-                + value_label
+                "SELECT ?value ?label WHERE { "
+                + labels.best(release, release.pattern(f"$subject <{self.path}> ?value"))
                 + " }"
             ),
             "insertPattern": f"INSERT {{ $subject <{self.path}> $value }} WHERE {{}}",
@@ -152,23 +149,26 @@ class Field:
             if self.value_class:
                 result["range"] = [self.value_class]
             scope = f"?value a <{self.value_class}> ." if self.value_class else "?value ?p ?o ."
-            scope = release.pattern(scope)
+            # Any label may match the token; the best matching one is shown.
+            match = (
+                "FILTER(CONTAINS(LCASE(COALESCE(STR(?valueName), STR(?value))), "
+                "LCASE(STR($token))))"
+            )
+            candidates = labels.best(
+                release, release.pattern(scope) + " FILTER(isIRI(?value))", condition=match
+            )
             result["autosuggestionPattern"] = (
-                f"SELECT DISTINCT ?value ?label WHERE {{ {scope} FILTER(isIRI(?value)) "
-                + value_label
-                + "FILTER(CONTAINS(LCASE(?label), LCASE(STR($token)))) } "
-                "ORDER BY ?label ?value LIMIT 100"
+                f"SELECT ?value ?label WHERE {{ {candidates} }} ORDER BY ?label ?value LIMIT 100"
             )
         if self.values is not None:
             if self.values and all(value.startswith("<") for value in self.values):
                 result["xsdDatatype"] = str(XSD.anyURI)
+            # A subquery also preserves unlabelled choices in RDFLib's
+            # VALUES/OPTIONAL evaluation (used by the offline assertions).
+            choices = "{ SELECT ?value WHERE { VALUES ?value { " + " ".join(self.values) + " } } }"
             result["valueSetPattern"] = (
-                # A subquery also preserves unlabelled choices in RDFLib's
-                # VALUES/OPTIONAL evaluation (used by the offline assertions).
-                "SELECT DISTINCT ?value ?label WHERE { { SELECT ?value WHERE { VALUES ?value { "
-                + " ".join(self.values)
-                + " } } } "
-                + value_label
+                "SELECT ?value ?label WHERE { "
+                + labels.best(release, choices)
                 + " } ORDER BY ?value"
             )
         return result
@@ -303,7 +303,7 @@ def compile_shape(graph: Graph, shape: URIRef, graph_name: str, model: Graph) ->
     )
 
 
-def form_page(shape: ClassShape, publication: str, scope: ReleaseScope, labels: list[str]) -> str:
+def form_page(shape: ClassShape, publication: str, scope: ReleaseScope, labels: Labels) -> str:
     fields = [field.definition(scope, labels) for field in shape.editable]
     controls = []
     for field in shape.editable:

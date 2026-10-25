@@ -16,20 +16,6 @@ class ReleaseScope:
         members = f"<{self.publication}> <{DCTERMS.hasPart}> {graph}"
         return f"GRAPH <{self.publication}> {{ {members} }} GRAPH {graph} {{ {body} }}"
 
-    def provenance_query(self) -> str:
-        assertion = self.pattern("?? ?property ?value .", "?assertion")
-        provenance = self.pattern(
-            f"?assertion <{PROV.has_provenance}> ?provenance ; "
-            f"<{DCTERMS.source}> ?result ; <{PROV.generatedAtTime}> ?when ; "
-            f"<{PROV.wasGeneratedBy}> ?activity . "
-            f"?activity <{PROV.wasAssociatedWith}> ?who .",
-            "?provenance",
-        )
-        return (
-            f"SELECT DISTINCT ?who ?result ?when WHERE {{ {assertion} {provenance} }} "
-            "ORDER BY ?when ?result ?who"
-        )
-
     def missing_provenance(self, data: Dataset) -> list[str]:
         return sorted(
             {

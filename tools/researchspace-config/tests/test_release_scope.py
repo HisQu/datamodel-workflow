@@ -88,7 +88,7 @@ def test_generated_reads_follow_release_membership(
     publication = EX + f"v{version}"
     generate(source, config, output, [EX + "model"], publication, [EX + "shapes"])
     individual = page(output, "Template:" + EX + "Person")
-    values = next(q for q in queries(individual) if "?property ?value ?graph" in q)
+    values = next(q for q in queries(individual) if "?first" in q)
     assert [str(row.value) for row in rows(data, values) if str(row.property) == EX + "date"] == [
         date
     ]
@@ -166,7 +166,7 @@ def test_provenance_is_joined_only_from_listed_graphs(
     assert str(found[0].result) == EX + "thread-result-2"
     assert str(found[0].when) == "2026-10-25T12:00:00+00:00"
     assert "Open in DMW" in individual
-    assert "{{#each bindings}}<p>Provenance:" in html.unescape(individual)
+    assert "Provenance: recorded by" in html.unescape(individual)
     data.graph(URIRef(EX + "v2")).remove(
         (URIRef(EX + "v2"), DCTERMS.hasPart, URIRef(EX + "current-prov"))
     )
@@ -223,7 +223,7 @@ def test_separate_shapes_are_reported_without_widening_value_reads(
     assert coverage["classes"][0]["shapes_graph"] == shapes_iri
     assert shapes_iri not in manifest["release_graphs"]
     individual = page(output, "Template:" + EX + "Person")
-    values = next(q for q in queries(individual) if "?property ?value ?graph" in q)
+    values = next(q for q in queries(individual) if "?first" in q)
     assert {str(row.value) for row in rows(data, values) if str(row.property) == EX + "date"} == {
         "1431-03-08"
     }

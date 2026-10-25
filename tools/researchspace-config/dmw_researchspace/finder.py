@@ -3,16 +3,16 @@
 import html
 from urllib.parse import quote
 
-from dmw_researchspace.labels import label_path
+from dmw_researchspace.labels import Labels
 from dmw_researchspace.release_scope import ReleaseScope
 
 FINDER = "http://www.researchspace.org/resource/dmw/Finder"
 FINDER_LINK = f'<a href="/resource/?uri={quote(FINDER, safe="")}">Search resources</a>'
 
 
-def finder_page(labels: list[str], scope: ReleaseScope) -> str:
+def finder_page(labels: Labels, scope: ReleaseScope) -> str:
     match = scope.pattern(
-        f"?subject {label_path(labels)} ?label . FILTER(isIRI(?subject) && isLiteral(?label))"
+        f"?subject {labels.path} ?label . FILTER(isIRI(?subject) && isLiteral(?label))"
     )
     query = (
         f"SELECT DISTINCT ?subject WHERE {{ {match} "
