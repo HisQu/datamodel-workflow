@@ -73,9 +73,18 @@ class SqliteCorpusSearch:
         self,
         corpus_version: CollectionVersionRef,
         documents: Callable[[], Sequence[IndexedDocument]],
+        *,
+        superseded: GitObjectId | None = None,
     ) -> None:
         with self._connection(corpus_version) as connection:
             _index_entries(connection, str(corpus_version.commit), documents)
+            if superseded is not None:
+                with _write_transaction(connection):
+                    for table in ("entry_versions", "version_entries"):
+                        connection.execute(
+                            f"DELETE FROM {table} WHERE commit_id = ?",  # noqa: S608 - fixed names
+                            (str(superseded),),
+                        )
 
     def search_entries(
         self,
@@ -147,8 +156,7 @@ class SqliteCorpusSearch:
         if _version_is_indexed(connection, commit):
             return
         listed = documents()
-        connection.execute("BEGIN IMMEDIATE")
-        try:
+        with _write_transaction(connection):
             if not _version_is_indexed(connection, commit):
                 for document in listed:
                     _index_document(connection, document)
@@ -157,10 +165,17 @@ class SqliteCorpusSearch:
                     [(commit, str(document.blob)) for document in listed],
                 )
                 connection.execute("INSERT INTO indexed_versions (commit_id) VALUES (?)", (commit,))
-            connection.execute("COMMIT")
-        except BaseException:
-            connection.execute("ROLLBACK")
-            raise
+
+
+@contextlib.contextmanager
+def _write_transaction(connection: sqlite3.Connection) -> Iterator[None]:
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+    except BaseException:
+        connection.execute("ROLLBACK")
+        raise
+    connection.execute("COMMIT")
 
 
 def _version_is_indexed(connection: sqlite3.Connection, commit: str) -> bool:
@@ -244,8 +259,7 @@ def _prepare_schema(connection: sqlite3.Connection) -> None:
     """
     if _schema_is_current(connection):
         return
-    connection.execute("BEGIN IMMEDIATE")
-    try:
+    with _write_transaction(connection):
         # Recheck after acquiring the write lock: another request may have migrated it.
         if not _schema_is_current(connection):
             if not _entry_versions_have_keys(connection):
@@ -258,10 +272,6 @@ def _prepare_schema(connection: sqlite3.Connection) -> None:
                 "INSERT OR IGNORE INTO index_metadata (key, value) VALUES ('schema_version', ?)",
                 (_SCHEMA_VERSION,),
             )
-        connection.execute("COMMIT")
-    except BaseException:
-        connection.execute("ROLLBACK")
-        raise
 
 
 def _schema_is_current(connection: sqlite3.Connection) -> bool:
@@ -326,8 +336,7 @@ def _index_entries(
 ) -> None:
     if connection.execute("SELECT 1 FROM entry_versions WHERE commit_id = ?", (commit,)).fetchone():
         return
-    connection.execute("BEGIN IMMEDIATE")
-    try:
+    with _write_transaction(connection):
         if not connection.execute(
             "SELECT 1 FROM entry_versions WHERE commit_id = ?", (commit,)
         ).fetchone():
@@ -355,7 +364,3 @@ def _index_entries(
                     "INSERT INTO version_entries VALUES (?, ?, ?)", (commit, key, blob)
                 )
             connection.execute("INSERT INTO entry_versions VALUES (?)", (commit,))
-        connection.execute("COMMIT")
-    except BaseException:
-        connection.execute("ROLLBACK")
-        raise

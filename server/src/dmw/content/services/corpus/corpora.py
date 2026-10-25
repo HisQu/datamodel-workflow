@@ -222,7 +222,11 @@ class CorpusService:
                     plan,
                 )
             )
-        await prepare_entry_index(self._context, CollectionVersionRef(corpus_id, version))
+        await prepare_entry_index(
+            self._context,
+            CollectionVersionRef(corpus_id, version),
+            superseded=planned.expected_head if plan.has_changes else None,
+        )
         return CorpusImportResult(
             version=CollectionVersionRef(collection_id=corpus_id, commit=version),
             created_version=plan.has_changes,
