@@ -264,3 +264,10 @@ all volumes/folders remain in place. `demo-up` brings back the used three-versio
 B state with version 3's release-scoped ResearchSpace configuration. No reset,
 new model turn, further tool approval or product-code edit was made. This was a
 UI rehearsal plus docs/screenshots update, not a whole-project verification run.
+
+Final shutdown inspection found MongoDB exited 137 after Docker's default
+ten-second stop window. It was not OOM-killed; its WiredTiger log confirmed the
+shutdown checkpoint had completed. The lifecycle helper now gives only MongoDB
+60 seconds. A Mongo-only recovery/ping and stop through the helper then passed:
+exit 0, OOM false, container stopped. No DMW/web/connector or model was restarted
+for that check. Receipt: `.local/demo/followup-shutdown.json`.

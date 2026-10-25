@@ -65,7 +65,12 @@ function Assert-DemoContainer([string]$name) {
 function Stop-DemoContainers {
     $failures = @()
     foreach ($name in @('dmw-rs-gateway','dmw-rs-platform','dmw-rs-hydra','dmw-rs-hydra-migrate','dmw-rs-hydra-db','dmw-rs-qlever','dmw-demo-mongo')) {
-        try { Assert-DemoContainer $name; Invoke-Docker @('stop', $name) } catch { $failures += $_.Exception.Message }
+        try {
+            Assert-DemoContainer $name
+            # A full-corpus demo can need more than Docker's ten seconds to close its checkpoint.
+            $stopArguments = if ($name -eq 'dmw-demo-mongo') { @('stop', '--timeout', '60', $name) } else { @('stop', $name) }
+            Invoke-Docker $stopArguments
+        } catch { $failures += $_.Exception.Message }
     }
     if ($failures.Count) { throw ($failures -join '; ') }
 }
