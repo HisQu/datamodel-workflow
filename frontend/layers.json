@@ -15,7 +15,8 @@
       "shared",
       "shell",
       "theme",
-      "ui"
+      "ui",
+      "vite-env.d.ts"
     ]
   ],
   "siblings": "free",

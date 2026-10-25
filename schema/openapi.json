@@ -263,7 +263,7 @@
             "type": "string"
           },
           "input_entries": {
-            "items": {"minimum": 1.0, "type": "integer"},
+            "items": {"minimum": 1, "type": "integer"},
             "title": "Input Entries",
             "type": "array"
           },
@@ -287,7 +287,7 @@
             "title": "References Read",
             "type": "array"
           },
-          "request_entry": {"minimum": 1.0, "title": "Request Entry", "type": "integer"},
+          "request_entry": {"minimum": 1, "title": "Request Entry", "type": "integer"},
           "requested_at": {"format": "date-time", "title": "Requested At", "type": "string"},
           "requested_by": {
             "anyOf": [
@@ -297,7 +297,7 @@
             "description": "The participant who asked for the turn; `None` when the runner requested it.",
             "title": "Requested By"
           },
-          "result_entry": {"minimum": 1.0, "title": "Result Entry", "type": "integer"},
+          "result_entry": {"minimum": 1, "title": "Result Entry", "type": "integer"},
           "route": {"$ref": "#/components/schemas/RecordedRoute"},
           "server_version": {
             "maxLength": 200,
@@ -451,7 +451,7 @@
         "properties": {
           "acp_protocol_version": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Acp Protocol Version"
@@ -702,12 +702,12 @@
         "additionalProperties": false,
         "description": "One anchored annotation: half-open code-point offsets into the document text.",
         "properties": {
-          "end": {"minimum": 1.0, "title": "End", "type": "integer"},
+          "end": {"minimum": 1, "title": "End", "type": "integer"},
           "label": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Label", "type": "string"},
           "note": {"maxLength": 2000, "title": "Note", "type": "string"},
           "quote": {"maxLength": 2000, "minLength": 1, "title": "Quote", "type": "string"},
           "segment": {"title": "Segment", "type": "string"},
-          "start": {"minimum": 0.0, "title": "Start", "type": "integer"}
+          "start": {"minimum": 0, "title": "Start", "type": "integer"}
         },
         "required": ["segment", "start", "end", "quote", "label", "note"],
         "title": "Annotation",
@@ -931,7 +931,7 @@
       "AtLeastRequirement": {
         "additionalProperties": false,
         "properties": {
-          "at_least": {"minimum": 0.0, "title": "At Least", "type": "integer"},
+          "at_least": {"minimum": 0, "title": "At Least", "type": "integer"},
           "capability": {
             "pattern": "^[a-z][a-z0-9_]{0,62}$",
             "title": "Capability",
@@ -1268,7 +1268,7 @@
           "change_sets": {"$ref": "#/components/schemas/ChangeSetGrouping"},
           "concurrency": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "description": "Items whose child Threads run at once; `None`: as many turns as the connector\nreports it can run (`maximum_concurrent_turns`). Never above the server's\n`[threads.batches] maximum_concurrency`.",
@@ -1285,7 +1285,7 @@
         "properties": {
           "concurrency": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Concurrency"
@@ -1322,7 +1322,7 @@
             "title": "Depends On",
             "type": "array"
           },
-          "estimated_tokens": {"minimum": 0.0, "title": "Estimated Tokens", "type": "integer"},
+          "estimated_tokens": {"minimum": 0, "title": "Estimated Tokens", "type": "integer"},
           "reason": {"title": "Reason", "type": "string"},
           "unit": {"title": "Unit", "type": "string"},
           "vitae": {
@@ -1346,8 +1346,8 @@
             "title": "Head Role",
             "type": "string"
           },
-          "part": {"minimum": 1.0, "title": "Part", "type": "integer"},
-          "parts": {"minimum": 1.0, "title": "Parts", "type": "integer"},
+          "part": {"minimum": 1, "title": "Part", "type": "integer"},
+          "parts": {"minimum": 1, "title": "Parts", "type": "integer"},
           "regests": {
             "items": {"type": "string"},
             "title": "Regests",
@@ -1797,7 +1797,7 @@
             "description": "The GTA sidecar of the API-key routes; `null` before it first started."
           },
           "maximum_concurrent_turns": {
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Maximum Concurrent Turns",
             "type": "integer"
           },
@@ -2392,8 +2392,8 @@
         "additionalProperties": false,
         "properties": {
           "items_per_change_set": {
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "Items Per Change Set",
             "type": "integer"
           },
@@ -2547,7 +2547,7 @@
             "title": "Parameters",
             "type": "object"
           },
-          "version": {"minimum": 1.0, "title": "Version", "type": "integer"}
+          "version": {"minimum": 1, "title": "Version", "type": "integer"}
         },
         "required": ["method", "version", "parameters"],
         "title": "CompactionMethod",
@@ -2584,7 +2584,7 @@
             "title": "Reductions",
             "type": "object"
           },
-          "version": {"minimum": 1.0, "title": "Version", "type": "integer"}
+          "version": {"minimum": 1, "title": "Version", "type": "integer"}
         },
         "required": [
           "method",
@@ -2662,7 +2662,7 @@
             "title": "Tags",
             "type": "array"
           },
-          "version": {"minimum": 1.0, "title": "Version", "type": "integer"}
+          "version": {"minimum": 1, "title": "Version", "type": "integer"}
         },
         "required": ["kind", "version", "tags", "include_sparql"],
         "title": "CompetencyQuestionsSelector",
@@ -3767,7 +3767,7 @@
             "type": "array"
           },
           "metadata": {"$ref": "#/components/schemas/DatasetMetadata"},
-          "number": {"minimum": 1.0, "title": "Number", "type": "integer"},
+          "number": {"minimum": 1, "title": "Number", "type": "integer"},
           "project_id": {"title": "Project Id", "type": "string"}
         },
         "required": [
@@ -4581,7 +4581,7 @@
           "state": {"$ref": "#/components/schemas/ExportState"},
           "target_id": {"maxLength": 200, "minLength": 1, "title": "Target Id", "type": "string"},
           "target_kind": {"$ref": "#/components/schemas/ExportTargetKind"},
-          "version": {"minimum": 1.0, "title": "Version", "type": "integer"}
+          "version": {"minimum": 1, "title": "Version", "type": "integer"}
         },
         "required": [
           "export_id",
@@ -4759,7 +4759,7 @@
             "title": "Labels",
             "type": "array"
           },
-          "output_entry": {"minimum": 1.0, "title": "Output Entry", "type": "integer"},
+          "output_entry": {"minimum": 1, "title": "Output Entry", "type": "integer"},
           "project_id": {"title": "Project Id", "type": "string"},
           "recorded_at": {
             "description": "The output entry's time.",
@@ -4767,7 +4767,7 @@
             "title": "Recorded At",
             "type": "string"
           },
-          "revision": {"default": 0, "minimum": 0.0, "title": "Revision", "type": "integer"},
+          "revision": {"default": 0, "minimum": 0, "title": "Revision", "type": "integer"},
           "thread_id": {
             "description": "The Thread that owns the output entry.",
             "title": "Thread Id",
@@ -4929,12 +4929,12 @@
           "include_notes": {"title": "Include Notes", "type": "boolean"},
           "kind": {"const": "few_shot_examples", "title": "Kind", "type": "string"},
           "maximum_examples": {
-            "maximum": 20.0,
-            "minimum": 1.0,
+            "maximum": 20,
+            "minimum": 1,
             "title": "Maximum Examples",
             "type": "integer"
           },
-          "version": {"minimum": 1.0, "title": "Version", "type": "integer"}
+          "version": {"minimum": 1, "title": "Version", "type": "integer"}
         },
         "required": ["kind", "version", "examples", "maximum_examples", "include_notes"],
         "title": "FewShotExamplesSelector",
@@ -5124,7 +5124,7 @@
       "ForkOfferedPayload": {
         "additionalProperties": false,
         "properties": {
-          "at_entry": {"minimum": 1.0, "title": "At Entry", "type": "integer"},
+          "at_entry": {"minimum": 1, "title": "At Entry", "type": "integer"},
           "kind": {"const": "fork_offered", "title": "Kind", "type": "string"},
           "to_user": {"title": "To User", "type": "string"}
         },
@@ -5149,7 +5149,7 @@
           "kind": {"const": "fork_origin", "title": "Kind", "type": "string"},
           "offer_entry": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "description": "The `fork_offered` entry this fork accepts, if any.",
@@ -5191,8 +5191,8 @@
             "type": "string"
           },
           "size_bytes": {
-            "maximum": 1048576.0,
-            "minimum": 0.0,
+            "maximum": 1048576,
+            "minimum": 0,
             "title": "Size Bytes",
             "type": "integer"
           },
@@ -5345,7 +5345,7 @@
         "properties": {
           "budget_calls": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "description": "Provider calls per month (in total for a trial); `null`: no limit.",
@@ -5353,7 +5353,7 @@
           },
           "budget_tokens": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "description": "Tokens per month (in total for a trial); `null`: no limit.",
@@ -5402,7 +5402,7 @@
         "properties": {
           "budget_calls": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "description": "Provider calls per month (in total for a trial); `null`: no limit.",
@@ -5410,7 +5410,7 @@
           },
           "budget_tokens": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "description": "Tokens per month (in total for a trial); `null`: no limit.",
@@ -5483,7 +5483,7 @@
             "description": "The target's HTTP status; `None` for a file hand-off.",
             "title": "Status"
           },
-          "triples": {"minimum": 0.0, "title": "Triples", "type": "integer"}
+          "triples": {"minimum": 0, "title": "Triples", "type": "integer"}
         },
         "required": ["graph", "digest", "triples", "status"],
         "title": "GraphReceipt",
@@ -5684,7 +5684,7 @@
           "reviewer": {"title": "Reviewer", "type": "string"},
           "step": {"title": "Step", "type": "string"},
           "step_key": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step Key", "type": "string"},
-          "step_request_entry": {"minimum": 1.0, "title": "Step Request Entry", "type": "integer"}
+          "step_request_entry": {"minimum": 1, "title": "Step Request Entry", "type": "integer"}
         },
         "required": [
           "kind",
@@ -5741,7 +5741,7 @@
       "HumanInputPayload": {
         "additionalProperties": false,
         "properties": {
-          "answers_entry": {"minimum": 1.0, "title": "Answers Entry", "type": "integer"},
+          "answers_entry": {"minimum": 1, "title": "Answers Entry", "type": "integer"},
           "choice": {
             "anyOf": [
               {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
@@ -5839,7 +5839,7 @@
         "properties": {
           "from_entry": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "title": "From Entry"
@@ -6260,13 +6260,13 @@
           },
           "end": {
             "description": "Code point after the span's last.",
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "End",
             "type": "integer"
           },
           "ordinal": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "description": "Count among siblings of the same type, from 1; null for the document and for a leading first child.",
@@ -6274,7 +6274,7 @@
           },
           "start": {
             "description": "First code point of the span.",
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Start",
             "type": "integer"
           },
@@ -6371,10 +6371,10 @@
         "additionalProperties": false,
         "description": "The exact span that says a statement: half-open code-point offsets, as for annotations.",
         "properties": {
-          "end": {"minimum": 1.0, "title": "End", "type": "integer"},
+          "end": {"minimum": 1, "title": "End", "type": "integer"},
           "quote": {"maxLength": 2000, "minLength": 1, "title": "Quote", "type": "string"},
           "segment": {"title": "Segment", "type": "string"},
-          "start": {"minimum": 0.0, "title": "Start", "type": "integer"}
+          "start": {"minimum": 0, "title": "Start", "type": "integer"}
         },
         "required": ["segment", "start", "end", "quote"],
         "title": "InstanceEvidence",
@@ -6675,7 +6675,7 @@
         "properties": {
           "expected_revision": {
             "description": "The issue revision the caller read.",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Revision",
             "type": "integer"
           },
@@ -7029,7 +7029,7 @@
         "properties": {
           "item": {"$ref": "#/components/schemas/ItemSelector"},
           "kind": {"const": "item", "title": "Kind", "type": "string"},
-          "version": {"minimum": 1.0, "title": "Version", "type": "integer"}
+          "version": {"minimum": 1, "title": "Version", "type": "integer"}
         },
         "required": ["kind", "version", "item"],
         "title": "ItemValueSelector",
@@ -7264,7 +7264,7 @@
           "include_guidelines": {"title": "Include Guidelines", "type": "boolean"},
           "kind": {"const": "label_list", "title": "Kind", "type": "string"},
           "label_list": {"$ref": "#/components/schemas/ItemSelector"},
-          "version": {"minimum": 1.0, "title": "Version", "type": "integer"}
+          "version": {"minimum": 1, "title": "Version", "type": "integer"}
         },
         "required": ["kind", "version", "label_list", "include_guidelines", "include_examples"],
         "title": "LabelListSelector",
@@ -7611,7 +7611,7 @@
         "additionalProperties": false,
         "properties": {
           "entry": {"maxLength": 100, "minLength": 3, "title": "Entry", "type": "string"},
-          "occurrence": {"default": 1, "minimum": 1.0, "title": "Occurrence", "type": "integer"},
+          "occurrence": {"default": 1, "minimum": 1, "title": "Occurrence", "type": "integer"},
           "quote": {"maxLength": 4000, "minLength": 1, "title": "Quote", "type": "string"}
         },
         "required": ["entry", "quote"],
@@ -7775,7 +7775,7 @@
           },
           "interval_seconds": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "description": "Null: only when someone asks (the webhook path).",
@@ -8090,7 +8090,7 @@
             "title": "Term Kinds",
             "type": "array"
           },
-          "version": {"minimum": 1.0, "title": "Version", "type": "integer"}
+          "version": {"minimum": 1, "title": "Version", "type": "integer"}
         },
         "required": ["kind", "version", "term_kinds", "modules", "filter", "render"],
         "title": "OntologyTermsSelector",
@@ -8374,7 +8374,7 @@
       },
       "PersonalInstructionFile": {
         "properties": {
-          "bytes": {"minimum": 0.0, "title": "Bytes", "type": "integer"},
+          "bytes": {"minimum": 0, "title": "Bytes", "type": "integer"},
           "scope": {"const": "user", "title": "Scope", "type": "string"},
           "sha256": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Sha256", "type": "string"}
         },
@@ -8386,7 +8386,7 @@
         "description": "The user's own setup in an `extend` turn, by names, counts and digests; never\ncontent, paths or configuration values (agent-profiles.md AP-3).",
         "properties": {
           "hooks": {
-            "additionalProperties": {"minimum": 0.0, "type": "integer"},
+            "additionalProperties": {"minimum": 0, "type": "integer"},
             "description": "Hooks per event.",
             "propertyNames": {"maxLength": 200, "minLength": 1},
             "title": "Hooks",
@@ -8521,7 +8521,7 @@
         "properties": {
           "input_entry": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Input Entry"
@@ -8842,7 +8842,7 @@
             "title": "Request Id",
             "type": "string"
           },
-          "status": {"maximum": 599.0, "minimum": 400.0, "title": "Status", "type": "integer"},
+          "status": {"maximum": 599, "minimum": 400, "title": "Status", "type": "integer"},
           "title": {"title": "Title", "type": "string"},
           "type": {"pattern": "^urn:dmw:error:[a-z_]+$", "title": "Type", "type": "string"}
         },
@@ -9346,7 +9346,7 @@
           },
           "retry_after_seconds": {
             "anyOf": [
-              {"minimum": 0.0, "type": "number"},
+              {"minimum": 0, "type": "number"},
               {"type": "null"}
             ],
             "description": "The provider's wait, for `rate_limited` and some `insufficient_credits`.",
@@ -9464,12 +9464,12 @@
         "additionalProperties": false,
         "description": "One annotation as the log holds it: half-open code-point offsets into the text of\nthe document version the segment belongs to.",
         "properties": {
-          "end": {"minimum": 1.0, "title": "End", "type": "integer"},
+          "end": {"minimum": 1, "title": "End", "type": "integer"},
           "label": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Label", "type": "string"},
           "note": {"maxLength": 2000, "title": "Note", "type": "string"},
           "quote": {"maxLength": 2000, "minLength": 1, "title": "Quote", "type": "string"},
           "segment": {"title": "Segment", "type": "string"},
-          "start": {"minimum": 0.0, "title": "Start", "type": "integer"}
+          "start": {"minimum": 0, "title": "Start", "type": "integer"}
         },
         "required": ["segment", "start", "end", "quote", "label", "note"],
         "title": "RecordedAnnotation",
@@ -9505,7 +9505,7 @@
             "title": "Author",
             "type": "object"
           },
-          "number": {"minimum": 1.0, "title": "Number", "type": "integer"},
+          "number": {"minimum": 1, "title": "Number", "type": "integer"},
           "payload": {
             "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
             "title": "Payload",
@@ -9520,10 +9520,10 @@
         "additionalProperties": false,
         "description": "The span that says a statement of instance data (K-9).",
         "properties": {
-          "end": {"minimum": 1.0, "title": "End", "type": "integer"},
+          "end": {"minimum": 1, "title": "End", "type": "integer"},
           "quote": {"maxLength": 2000, "minLength": 1, "title": "Quote", "type": "string"},
           "segment": {"title": "Segment", "type": "string"},
-          "start": {"minimum": 0.0, "title": "Start", "type": "integer"}
+          "start": {"minimum": 0, "title": "Start", "type": "integer"}
         },
         "required": ["segment", "start", "end", "quote"],
         "title": "RecordedEvidence",
@@ -10723,26 +10723,26 @@
         "properties": {
           "lexical": {
             "anyOf": [
-              {"maximum": 1.0, "minimum": 0.0, "type": "number"},
+              {"maximum": 1, "minimum": 0, "type": "number"},
               {"type": "null"}
             ],
             "title": "Lexical"
           },
           "semantic": {
             "anyOf": [
-              {"maximum": 1.0, "minimum": 0.0, "type": "number"},
+              {"maximum": 1, "minimum": 0, "type": "number"},
               {"type": "null"}
             ],
             "title": "Semantic"
           },
           "structural": {
             "anyOf": [
-              {"maximum": 1.0, "minimum": 0.0, "type": "number"},
+              {"maximum": 1, "minimum": 0, "type": "number"},
               {"type": "null"}
             ],
             "title": "Structural"
           },
-          "total": {"maximum": 1.0, "minimum": 0.0, "title": "Total", "type": "number"}
+          "total": {"maximum": 1, "minimum": 0, "title": "Total", "type": "number"}
         },
         "required": ["total"],
         "title": "ScoresBody",
@@ -11252,7 +11252,7 @@
         "properties": {
           "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
           "kind": {"const": "settings_changed", "title": "Kind", "type": "string"},
-          "previous_entry": {"minimum": 1.0, "title": "Previous Entry", "type": "integer"},
+          "previous_entry": {"minimum": 1, "title": "Previous Entry", "type": "integer"},
           "settings": {"$ref": "#/components/schemas/ThreadSettings"}
         },
         "required": ["kind", "settings", "bindings", "previous_entry"],
@@ -11466,7 +11466,7 @@
             "type": "string"
           },
           "path": {"title": "Path", "type": "string"},
-          "size": {"minimum": 0.0, "title": "Size", "type": "integer"}
+          "size": {"minimum": 0, "title": "Size", "type": "integer"}
         },
         "required": ["path", "mode", "blob", "size"],
         "title": "SourceTreeEntry",
@@ -11739,13 +11739,9 @@
       "StepLimits": {
         "additionalProperties": false,
         "properties": {
-          "maximum_tool_rounds": {
-            "minimum": 1.0,
-            "title": "Maximum Tool Rounds",
-            "type": "integer"
-          },
-          "maximum_tool_runs": {"minimum": 0.0, "title": "Maximum Tool Runs", "type": "integer"},
-          "timeout_seconds": {"minimum": 1.0, "title": "Timeout Seconds", "type": "integer"}
+          "maximum_tool_rounds": {"minimum": 1, "title": "Maximum Tool Rounds", "type": "integer"},
+          "maximum_tool_runs": {"minimum": 0, "title": "Maximum Tool Runs", "type": "integer"},
+          "timeout_seconds": {"minimum": 1, "title": "Timeout Seconds", "type": "integer"}
         },
         "required": ["timeout_seconds", "maximum_tool_rounds", "maximum_tool_runs"],
         "title": "StepLimits",
@@ -11901,7 +11897,7 @@
             ],
             "title": "Scope"
           },
-          "version": {"minimum": 1.0, "title": "Version", "type": "integer"}
+          "version": {"minimum": 1, "title": "Version", "type": "integer"}
         },
         "required": ["kind", "version", "scope", "render"],
         "title": "SubjectTextSelector",
@@ -12592,7 +12588,7 @@
         "properties": {
           "at": {"format": "date-time", "title": "At", "type": "string"},
           "author": {"$ref": "#/components/schemas/Author"},
-          "number": {"minimum": 1.0, "title": "Number", "type": "integer"},
+          "number": {"minimum": 1, "title": "Number", "type": "integer"},
           "payload": {"$ref": "#/components/schemas/EntryPayload"},
           "thread_id": {"title": "Thread Id", "type": "string"}
         },
@@ -13018,7 +13014,7 @@
         "properties": {
           "path": {"maxLength": 1000, "minLength": 1, "title": "Path", "type": "string"},
           "sha256": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Sha256", "type": "string"},
-          "size_bytes": {"minimum": 0.0, "title": "Size Bytes", "type": "integer"}
+          "size_bytes": {"minimum": 0, "title": "Size Bytes", "type": "integer"}
         },
         "required": ["path", "sha256", "size_bytes"],
         "title": "ToolInputFile",
@@ -13031,7 +13027,7 @@
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
           "input_entry": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "description": "The `step_output` or other entry an input slot was bound to.",
@@ -13119,20 +13115,20 @@
         "additionalProperties": false,
         "properties": {
           "memory_megabytes": {
-            "maximum": 65536.0,
-            "minimum": 16.0,
+            "maximum": 65536,
+            "minimum": 16,
             "title": "Memory Megabytes",
             "type": "integer"
           },
           "output_megabytes": {
-            "maximum": 4096.0,
-            "minimum": 1.0,
+            "maximum": 4096,
+            "minimum": 1,
             "title": "Output Megabytes",
             "type": "integer"
           },
           "timeout_seconds": {
-            "maximum": 86400.0,
-            "minimum": 1.0,
+            "maximum": 86400,
+            "minimum": 1,
             "title": "Timeout Seconds",
             "type": "integer"
           }
@@ -13145,12 +13141,7 @@
         "additionalProperties": false,
         "description": "The model an embedding tool uses (`[model]`): its identity is part of the reviewed\ntool version, of every run's frozen input and of its run digest.",
         "properties": {
-          "dimension": {
-            "maximum": 65536.0,
-            "minimum": 1.0,
-            "title": "Dimension",
-            "type": "integer"
-          },
+          "dimension": {"maximum": 65536, "minimum": 1, "title": "Dimension", "type": "integer"},
           "id": {
             "maxLength": 200,
             "minLength": 1,
@@ -13168,12 +13159,7 @@
       "ToolModelIdentity": {
         "description": "The model an embedding tool uses, as its reviewed header names it (vector-search.md\nV-4). The connector hands it to the tool in `request.json`; the tool loads exactly\nthis checkpoint from `model_folder()`.",
         "properties": {
-          "dimension": {
-            "maximum": 65536.0,
-            "minimum": 1.0,
-            "title": "Dimension",
-            "type": "integer"
-          },
+          "dimension": {"maximum": 65536, "minimum": 1, "title": "Dimension", "type": "integer"},
           "id": {
             "maxLength": 200,
             "minLength": 1,
@@ -13283,19 +13269,19 @@
         "properties": {
           "memory_megabytes": {
             "description": "The heap limit (`--max-old-space-size`).",
-            "minimum": 16.0,
+            "minimum": 16,
             "title": "Memory Megabytes",
             "type": "integer"
           },
           "output_megabytes": {
             "description": "The most `out/` may hold (`tool_output_too_large`).",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Output Megabytes",
             "type": "integer"
           },
           "timeout_seconds": {
             "description": "Wall time; the process tree is killed when it passes (`tool_timed_out`).",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Timeout Seconds",
             "type": "integer"
           }
@@ -13524,21 +13510,21 @@
         "properties": {
           "memory_megabytes": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Memory Megabytes"
           },
           "output_megabytes": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Output Megabytes"
           },
           "timeout_seconds": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Timeout Seconds"
@@ -13579,7 +13565,7 @@
           "outcome": {"$ref": "#/components/schemas/TurnOutcome"},
           "output_entries": {
             "description": "The `step_output` entries of this run, one per output, then the proposal.",
-            "items": {"minimum": 1.0, "type": "integer"},
+            "items": {"minimum": 1, "type": "integer"},
             "title": "Output Entries",
             "type": "array"
           },
@@ -13595,7 +13581,7 @@
             "title": "Reported By",
             "type": "string"
           },
-          "request_entry": {"minimum": 1.0, "title": "Request Entry", "type": "integer"},
+          "request_entry": {"minimum": 1, "title": "Request Entry", "type": "integer"},
           "runtime": {
             "anyOf": [
               {"$ref": "#/components/schemas/ToolRuntimeUsed"},
@@ -13643,7 +13629,7 @@
         "additionalProperties": false,
         "description": "The frozen tool turn.",
         "properties": {
-          "based_on_entry": {"minimum": 1.0, "title": "Based On Entry", "type": "integer"},
+          "based_on_entry": {"minimum": 1, "title": "Based On Entry", "type": "integer"},
           "kind": {"const": "tool_turn_requested", "title": "Kind", "type": "string"},
           "permission_profile": {
             "anyOf": [
@@ -13964,7 +13950,7 @@
           "outcome": {"$ref": "#/components/schemas/TurnOutcome"},
           "output_entry": {
             "anyOf": [
-              {"minimum": 1.0, "type": "integer"},
+              {"minimum": 1, "type": "integer"},
               {"type": "null"}
             ],
             "description": "The turn's last `step_output`, if any.",
@@ -13994,7 +13980,7 @@
             "title": "Reported By",
             "type": "string"
           },
-          "request_entry": {"minimum": 1.0, "title": "Request Entry", "type": "integer"},
+          "request_entry": {"minimum": 1, "title": "Request Entry", "type": "integer"},
           "session_use": {
             "anyOf": [
               {"$ref": "#/components/schemas/SessionUse"},
@@ -14074,12 +14060,8 @@
       },
       "TurnLimits": {
         "properties": {
-          "maximum_tool_rounds": {
-            "minimum": 1.0,
-            "title": "Maximum Tool Rounds",
-            "type": "integer"
-          },
-          "timeout_seconds": {"minimum": 1.0, "title": "Timeout Seconds", "type": "integer"}
+          "maximum_tool_rounds": {"minimum": 1, "title": "Maximum Tool Rounds", "type": "integer"},
+          "timeout_seconds": {"minimum": 1, "title": "Timeout Seconds", "type": "integer"}
         },
         "required": ["timeout_seconds", "maximum_tool_rounds"],
         "title": "TurnLimits",
@@ -14099,7 +14081,7 @@
             "default": "extend",
             "description": "`dmw_only` when the turn must not use the host's own agent setup (AP-6)."
           },
-          "based_on_entry": {"minimum": 1.0, "title": "Based On Entry", "type": "integer"},
+          "based_on_entry": {"minimum": 1, "title": "Based On Entry", "type": "integer"},
           "capabilities": {
             "anyOf": [
               {"$ref": "#/components/schemas/TurnCapabilityBasis"},
@@ -14109,7 +14091,7 @@
           },
           "covers": {
             "description": "Message entries this turn hands over.",
-            "items": {"minimum": 1.0, "type": "integer"},
+            "items": {"minimum": 1, "type": "integer"},
             "title": "Covers",
             "type": "array"
           },
@@ -14453,7 +14435,7 @@
       },
       "UsageCost": {
         "properties": {
-          "amount": {"minimum": 0.0, "title": "Amount", "type": "number"},
+          "amount": {"minimum": 0, "title": "Amount", "type": "number"},
           "currency": {"pattern": "^[A-Z]{3}$", "title": "Currency", "type": "string"}
         },
         "required": ["amount", "currency"],
@@ -14503,7 +14485,7 @@
           },
           "cache_write_input_tokens": {
             "anyOf": [
-              {"minimum": 0.0, "type": "integer"},
+              {"minimum": 0, "type": "integer"},
               {"type": "null"}
             ],
             "description": "Input tokens written to the provider's prompt cache; optional, added after the first\nconnectors.",
@@ -14511,7 +14493,7 @@
           },
           "cached_input_tokens": {
             "anyOf": [
-              {"minimum": 0.0, "type": "integer"},
+              {"minimum": 0, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Cached Input Tokens"
@@ -14524,7 +14506,7 @@
           },
           "input_tokens": {
             "anyOf": [
-              {"minimum": 0.0, "type": "integer"},
+              {"minimum": 0, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Input Tokens"
@@ -14538,7 +14520,7 @@
           },
           "output_tokens": {
             "anyOf": [
-              {"minimum": 0.0, "type": "integer"},
+              {"minimum": 0, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Output Tokens"
@@ -14559,7 +14541,7 @@
           },
           "reasoning_tokens": {
             "anyOf": [
-              {"minimum": 0.0, "type": "integer"},
+              {"minimum": 0, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Reasoning Tokens"
@@ -14592,14 +14574,14 @@
         "properties": {
           "cache_write_input_tokens": {
             "anyOf": [
-              {"minimum": 0.0, "type": "integer"},
+              {"minimum": 0, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Cache Write Input Tokens"
           },
           "cached_input_tokens": {
             "anyOf": [
-              {"minimum": 0.0, "type": "integer"},
+              {"minimum": 0, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Cached Input Tokens"
@@ -14612,21 +14594,21 @@
           },
           "input_tokens": {
             "anyOf": [
-              {"minimum": 0.0, "type": "integer"},
+              {"minimum": 0, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Input Tokens"
           },
           "output_tokens": {
             "anyOf": [
-              {"minimum": 0.0, "type": "integer"},
+              {"minimum": 0, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Output Tokens"
           },
           "reasoning_tokens": {
             "anyOf": [
-              {"minimum": 0.0, "type": "integer"},
+              {"minimum": 0, "type": "integer"},
               {"type": "null"}
             ],
             "title": "Reasoning Tokens"
@@ -14729,7 +14711,7 @@
         "properties": {
           "expected_latest_version": {
             "description": "0 before the first version.",
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Expected Latest Version",
             "type": "integer"
           },
@@ -14779,7 +14761,7 @@
             "title": "History Preamble"
           },
           "input_entries": {
-            "items": {"minimum": 1.0, "type": "integer"},
+            "items": {"minimum": 1, "type": "integer"},
             "title": "Input Entries",
             "type": "array"
           },
@@ -14998,7 +14980,7 @@
         "properties": {
           "entry": {
             "description": "A turn request or human step entry on the path.",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Entry",
             "type": "integer"
           },
@@ -15037,7 +15019,7 @@
           "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"},
           "saved_at": {
             "description": "The entry the Workflow is saved at (derived_from).",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Saved At",
             "type": "integer"
           },
