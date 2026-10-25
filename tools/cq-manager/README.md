@@ -1,5 +1,8 @@
 # One-time CQ Manager import
 
+A one-time script, `import_questions.py`, that submits a CQ Manager CSV export of competency
+questions to DMW's review-only import route. It keeps no live connection to the CQ Manager.
+
 Read-only source clones live in `components/` beside `v2/`. No source data or
 sample datasets were opened or reused. The fixture was written from scratch.
 

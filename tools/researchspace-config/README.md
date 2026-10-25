@@ -1,5 +1,9 @@
 # Local ResearchSpace configuration (M3-6, M3-13)
 
+The reviewed package `dmw_researchspace` generates ResearchSpace pages, forms and search from
+a release's model graphs and shapes, and sets up the local stack's DMW sign-in. `stack/` holds
+the QLever store and the ResearchSpace gateway that `compose.researchspace.yml` mounts.
+
 ## Generated pages and forms
 
 The reviewed Python package generates pages, resource configurations and Finder entries
