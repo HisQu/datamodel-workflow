@@ -10,11 +10,16 @@ type LineageDetail = Pick<Extraction, "source" | "lineage" | "superseded">;
 
 /** Use the server's accepted head, including when acceptance order differs from creation. */
 export function acceptedChoices(summaries: readonly ExtractionSummary[], details: readonly LineageDetail[]): AcceptedChoice[] {
+  // Carried revisions retain their output-entry identity. Original annotations have
+  // no indexed lineage until carried, so recover their head from the revision family.
+  const family = (source: string) => source.replace(/\/r\d+$/, "");
+  const heads = new Map(details.flatMap((detail) => detail.lineage.acceptedHead === null ? [] : [[family(detail.source), detail.lineage.acceptedHead] as const]));
+  const headOf = (detail: LineageDetail) => detail.lineage.acceptedHead ?? heads.get(family(detail.source)) ?? null;
   return summaries.map((summary, index) => {
     const detail = details[index];
-    const head = detail?.lineage.acceptedHead;
+    const head = detail === undefined ? undefined : headOf(detail);
     return { ...summary, defaultIncluded: head === null || head === summary.source,
-      replaces: [...new Set([...(detail?.superseded ?? []), ...details.filter((other) => other.source !== summary.source && other.lineage.acceptedHead === summary.source).map((other) => other.source)])] };
+      replaces: [...new Set([...(detail?.superseded ?? []), ...details.filter((other) => other.source !== summary.source && headOf(other) === summary.source).map((other) => other.source)])] };
   });
 }
 

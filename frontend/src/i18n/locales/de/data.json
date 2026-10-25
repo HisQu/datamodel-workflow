@@ -30,7 +30,7 @@
     "copyIri": "Copy the dataset's IRI",
     "createVersion_one": "Version {{number}} mit {{count}} Ergebnis anlegen",
     "createVersion_other": "Version {{number}} mit {{count}} Ergebnissen anlegen",
-    "earlierRevision": "Fr?here Revision; standardm??ig nicht ausgew?hlt.",
+    "earlierRevision": "Frühere Revision; standardmäßig nicht ausgewählt.",
     "edit": "Bearbeiten",
     "export": "Exportieren",
     "fields": {
@@ -45,7 +45,7 @@
     "newVersion": "Neue Version",
     "noAccepted": "Noch keine angenommenen Ergebnisse. Nimm zuerst Ergebnisse an.",
     "noVersions": "Noch keine Version.",
-    "replaces": "Ersetzt das fr?here Ergebnis: {{sources}}",
+    "replaces": "Ersetzt das frühere Ergebnis: {{sources}}",
     "save": "Für die nächste Version speichern",
     "version": "Version {{number}}",
     "versionFacts_one": "{{count}} result, by {{name}}, {{time}}",
