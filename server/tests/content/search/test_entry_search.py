@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from threading import Barrier, Event, Lock
+from typing import TYPE_CHECKING, override
 
 import pytest
 
@@ -13,7 +17,10 @@ from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
+
+    from _typeshed import SupportsLenAndGetItem
 
 
 def test_large_entry_index_pages_titles_and_resolves_exact_keys_without_body_reads(
@@ -85,3 +92,70 @@ def test_literal_keys_win_over_case_insensitive_matches(tmp_path: Path) -> None:
     for key in ("RG-1", "rg-1"):
         result = search.search_entries(version, documents, query=key, offset=0, limit=30)
         assert [entry.key for entry in result.documents] == [key]
+
+
+def test_simultaneous_old_cache_migrations_are_serialized(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Spec C7: concurrent entry selections must safely rebuild a disposable old cache.
+    version = CollectionVersionRef(CollectionId.generate(), GitObjectId("c" * 40))
+    cache = tmp_path / f"{version.collection_id}.sqlite"
+    SqliteCorpusSearch(tmp_path).index_entries(version, list)
+    setup = sqlite3.connect(cache)
+    try:
+        setup.executescript(
+            "DROP TABLE entry_versions; DROP TABLE version_entries;"
+            "CREATE TABLE entry_versions (commit_id TEXT PRIMARY KEY);"
+            "CREATE TABLE version_entries (commit_id TEXT, key_folded TEXT, blob TEXT);"
+        )
+    finally:
+        setup.close()
+    barrier = Barrier(2)
+    first_dropped = Event()
+    second_tried = Event()
+    drop_lock = Lock()
+    drop_calls = 0
+
+    class SimultaneousSchemaReaders(sqlite3.Connection):
+        @override
+        def execute(
+            self, sql: str, parameters: SupportsLenAndGetItem[object] | Mapping[str, object] = (), /
+        ) -> sqlite3.Cursor:
+            cursor = super().execute(sql, parameters)
+            if sql == "PRAGMA table_info(version_entries)" and not self.in_transaction:
+                # Force the old check-then-drop interleaving. A transaction avoids it.
+                barrier.wait(timeout=5)
+            return cursor
+
+        @override
+        def executescript(self, sql_script: str, /) -> sqlite3.Cursor:
+            nonlocal drop_calls
+            if not sql_script.startswith("DROP TABLE entry_versions;"):
+                return super().executescript(sql_script)
+            with drop_lock:
+                drop_calls += 1
+                first = drop_calls == 1
+            if first:
+                cursor = super().executescript(sql_script)
+                first_dropped.set()
+                assert second_tried.wait(timeout=5)
+                return cursor
+            assert first_dropped.wait(timeout=5)
+            try:
+                return super().executescript(sql_script)
+            finally:
+                second_tried.set()
+
+    monkeypatch.setattr(
+        sqlite3, "connect", partial(sqlite3.connect, factory=SimultaneousSchemaReaders)
+    )
+    search = SqliteCorpusSearch(tmp_path)
+
+    def select() -> int:
+        return search.search_entries(
+            version, list, query="missing", offset=0, limit=1
+        ).total_document_count
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        calls = [executor.submit(select) for _ in range(2)]
+        assert [call.result() for call in calls] == [0, 0]

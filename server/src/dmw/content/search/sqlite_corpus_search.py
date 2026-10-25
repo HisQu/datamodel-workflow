@@ -132,11 +132,7 @@ class SqliteCorpusSearch:
         try:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(_SCHEMA)
-            columns = {row[1] for row in connection.execute("PRAGMA table_info(version_entries)")}
-            if columns and "document_key" not in columns:
-                # Entry summaries are disposable; preserve the independent FTS index.
-                connection.executescript("DROP TABLE entry_versions; DROP TABLE version_entries;")
-            connection.executescript(_ENTRY_SCHEMA)
+            _prepare_entry_schema(connection)
             connection.execute(
                 "INSERT OR IGNORE INTO index_metadata (key, value) VALUES ('schema_version', ?)",
                 (_SCHEMA_VERSION,),
@@ -232,6 +228,23 @@ CREATE TABLE IF NOT EXISTS version_entries (
     commit_id TEXT NOT NULL, document_key TEXT NOT NULL, blob TEXT NOT NULL,
     PRIMARY KEY (commit_id, document_key, blob));
 """
+
+
+def _prepare_entry_schema(connection: sqlite3.Connection) -> None:
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        # Recheck after acquiring the write lock: another request may have migrated it.
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(version_entries)")}
+        if columns and "document_key" not in columns:
+            connection.execute("DROP TABLE entry_versions")
+            connection.execute("DROP TABLE version_entries")
+        for statement in _ENTRY_SCHEMA.split(";"):
+            if statement.strip():
+                connection.execute(statement)
+        connection.execute("COMMIT")
+    except BaseException:
+        connection.execute("ROLLBACK")
+        raise
 
 
 def _search_entries(  # noqa: PLR0913 - connection, exact version and bounded query
