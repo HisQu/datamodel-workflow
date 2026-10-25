@@ -1591,3 +1591,33 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (a) drops later content; (c) covers long text but differs from v1's semantic boundaries. The seed is being migrated by another package today; this question does not change that tool.
 - **Proposal:** (b), through a small HisQu/Embedding PR, followed by a seed update and rebuilt indexes with the new preprocessing identity. Evaluate alternatives separately before replacing the inherited flow.
 - **Status:** open
+
+### Q-136 · Long corpus-review actions as durable operations
+
+- **Context:** on full RG (72,696 documents) the impact read, the merge and the bulk carry-forward ran longer than one browser request (M3-9-C6, [click path](demo/mvp3/README.md)). For the demo they keep their synchronous routes, with a ten-minute client limit, a disabled button, and a read-only re-check after a timeout instead of a resubmit; one decision runs per corpus update at a time, guarded in the server process only ([reviews.md](components/reviews.md), As built). The impact read now takes about one second.
+- **Options:** (A) durable review operations: a stored operation with identity, progress and result, run in the background, polled by the browser, reconciled after a restart; (B) curator actions as Thread events; (C) in-memory tasks with polling, lost on restart; (D) as built: synchronous routes with guards.
+- **Input:** A is a new concept used across the server and needs an ADR. B ties Reviews to Threads and needs workflow and ownership decisions. C can't recover after a restart. D has no cross-process guard.
+- **Proposal:** (A) when a second server process or longer actions appear; (D) until then.
+- **Status:** open
+
+### Q-137 · Superseded values on ResearchSpace pages
+
+- **Context:** exports never remove a graph (K-7), and QLever's default graph is the union of all graphs (RS-2). After a correction, ordinary ResearchSpace pages show both the old and the corrected value (M3-9-G1 in [build-plan.md](mvp3/build-plan.md), M3-9-C15 in the [click path](demo/mvp3/README.md)).
+- **Options:** (a) generated pages read values only from the graphs of the current publication's release (`dcterms:hasPart`); (b) the exporter removes superseded members, with reference counting across datasets; (c) keep the union and mark superseded values.
+- **Input:** (a) changes only the generator and keeps every release intact. (b) decides what a target holds and touches K-7.
+- **Proposal:** (a).
+- **Status:** open
+
+### Q-138 · Review provenance of seeded items
+
+- **Context:** seed provenance carries item versions and change sets, but no authors, reviewers or approval decisions, so seeded tools show no review. The connector now says so truthfully (M3-9-C16, [seed-compatibility.md](demo/mvp3/seed-compatibility.md)). Recording an approval during seeding would invent a review and was refused.
+- **Options:** (1) a real, explicit review by the importing curator, never automatic; (2) show who merged the imported change, without counting it as a review; (3) carry the source project's authors, reviewers and decisions through export and import as external history.
+- **Proposal:** keep the truthful display; (3) if historical reviews must be kept. Whether an external review can satisfy local policy is Johannes's decision.
+- **Status:** open
+
+### Q-139 · Binding an existing import to its source commit
+
+- **Context:** a source connection created after seeding says "imported none", because the seed's import carries no source provenance (M3-9-C5, [seed-compatibility.md](demo/mvp3/seed-compatibility.md)).
+- **Options:** (1) import the source normally at the baseline commit; (2) a verified binding: the server converts the named commit and selection and binds only if the result equals the existing import exactly; (3) future seeds carry verified source provenance.
+- **Proposal:** (2), with an explicit sample scope; (1) is the route until then. Who may bind, and how a sample counts against a source scope, are Johannes's decisions.
+- **Status:** open
