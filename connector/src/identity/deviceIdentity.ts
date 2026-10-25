@@ -4,7 +4,7 @@ import type { SecretStore } from "../secrets/secretStore.js";
 
 /**
  * The connector's Ed25519 device key (connector.md CN-2, ADR-0009). The private key lives
- * in the OS keychain under the server origin and never leaves the PC.
+ * in the OS keychain under the installation and server origin and never leaves the PC.
  */
 export class DeviceIdentity {
   private constructor(private readonly privateKey: KeyObject) {}

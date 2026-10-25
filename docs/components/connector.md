@@ -501,6 +501,29 @@ None. v1 Connect (`legacy/dmw/datamodel-workflow-refactor/connect/`) is evidence
 pairing with a short-lived code, failing closed without a keychain, dedicated agent
 profiles and never replaying a call; it is Python and is not carried.
 
+## As built: device identity per data folder (2026-10-25, M3-9-C2)
+
+CN-2's device credentials use the OS-keychain service `dmw-connector-device`. Each
+account name combines `installation:`, the SHA-256 of the canonical data-folder path,
+and the paired server origin. Filesystem aliases resolve to the same folder; Windows
+paths are case folded. Different data folders on one OS account can pair with the same
+server independently. Pairing, startup and `forget` use this scope through
+`identity/installationDeviceKeyStore.ts`, wired in `cli/commandContext.ts`. API keys
+retain CN-9's account-wide storage.
+
+On first load, an installation without a scoped key can migrate the old origin-only
+entry. Its local `pairing.json` must name that origin and the old key's public key.
+The connector writes the scoped entry before deleting the old one; no re-pairing is
+needed. An unpaired folder or a folder with a different public key cannot adopt or
+delete that entry. `forget` removes only its scoped key and any matching legacy entry.
+A data folder moved to another canonical path needs to pair again. This fix cannot
+recover a private key already overwritten before the upgrade.
+
+`test/identity/installationDeviceKeyStore.test.ts` uses a fake keychain to cover two
+data folders on one origin, restart and deletion isolation, independent origins,
+filesystem aliases, and guarded legacy migration. No real keychain is used by these
+tests.
+
 ## As built: ACP working folders (2026-10-25)
 
 `workspaces/workingFolders.ts` creates each temporary ACP session folder empty at a

@@ -5,6 +5,7 @@ import { createConnectorGta } from "../gta/connectorGta.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
 import { defaultConnectorPaths, serverDataDirectory, type ConnectorPaths } from "../config/paths.js";
 import { parseServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
+import { InstallationDeviceKeyStore } from "../identity/installationDeviceKeyStore.js";
 import { RotatingFileSink, StructuredLogger, type Logger } from "../logging/logger.js";
 import { LocalFirstApiKeyResolver, type ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { OsKeychainSecretStore } from "../secrets/osKeychainSecretStore.js";
@@ -44,7 +45,7 @@ export function createCommandContext(flags: CommonFlags): CommandContext {
     paths,
     configuration,
     apiKeys: new OsKeychainSecretStore(secretServices.apiKeys),
-    deviceKeys: new OsKeychainSecretStore(secretServices.deviceKeys),
+    deviceKeys: new InstallationDeviceKeyStore(new OsKeychainSecretStore(secretServices.deviceKeys), paths.dataDirectory),
     logger,
   };
 }
