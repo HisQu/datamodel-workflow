@@ -79,11 +79,23 @@ comments, acknowledgements and release notes. Old recordings have unknown histor
 the loader does not invent missing reviews. Original heads remain external
 references; they are not rewritten to replay heads or counted as local approvals.
 
+A recorded change set that was sent back is replayed open, then sent back by a
+local `request_changes` decision. That decision is recorded under the seeding
+operator's name, carrying the historical send-back reason as its comment. It is
+a local decision, not imported evidence: the original reviewer stays in the
+imported history only.
+
 Portable actor/email history export and restore require an installation admin.
-The prior non-admin saved-run recorder cannot export the new account evidence;
-changing that access rule is left for a separate owner decision. Project readers
-can see restored external evidence in the normal review display, clearly separate
-from local decisions and curator coverage.
+A non-admin owner can still record saved runs and export history; their
+recordings leave review history unknown, as old recordings do. The normal review
+display shows restored external evidence apart from local decisions and curator
+coverage. Administrators see actor emails and how each actor maps to an account
+here; other project readers see display names only.
+
+Reseeding resumes an open or sent-back replay only while it changes exactly the
+items of a recorded revision prefix, with their recorded files: that is where an
+interrupted replay stops. A replay someone edited after seeding is left as it
+is, gets no historical reviews, and the seeding report names it.
 
 Restoration creates no password, session, invitation token, verification mail or
 other secret. Unknown actors become passwordless pending invited members without
@@ -123,7 +135,19 @@ Acceptance must settle the external-evidence policy and a complete savepoint
 migration/identity contract. Imported seed history never satisfies local approval
 rules merely because it was restored.
 
+Open point for ADR-0027 §9 (proposed to its owner; the ADR is not on this
+branch): a forged seed restored by an administrator can attribute historical
+approvals to a real local account. Matching needs verified email on both sides,
+but the source side's `email_verified` is the seed's claim. The effect is display
+only: imported evidence grants no approval, membership or curator power.
+
 ## Verification and practical limits
+
+Review follow-up (2026-10-26): the disposable MongoDB used port 27085 with owner
+label `dmw.owner=seed-format`. The accounts, seed, seeding, content, source-control,
+API route and source-update tests passed (765), with the web check. Each security
+and behaviour fix has a regression test that failed before it. The figures below
+are from the first build.
 
 The disposable MongoDB used port 27078 with owner label `dmw.owner=seed-format`.
 The broad seeding, seed, content, accounts and source-control run passed 719 tests.
