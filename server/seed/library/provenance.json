@@ -224,20 +224,20 @@
     },
     "01a15806-d722-75c5-a78e-28b6426228b0": {
       "exported_from": {
-        "model_version": "7c07a6919b97fff504cb05fbd74ff616b8ad5167",
+        "model_version": "c9b3dbf9ee48f235232ad6e12746f63319476a12",
         "project": "DMW library"
       },
       "file": "items/steps/render-the-annotation-guideline.json",
-      "introduced_in": "01a15f79-f616-7043-8d68-dd40564c0c02@baa85cb79c1ad8ea1d17d3b2bdcecc81b4086ee2",
+      "introduced_in": "01a1750a-2226-776e-b86a-fd1bc0ff9057@c9b3dbf9ee48f235232ad6e12746f63319476a12",
       "kind": "step",
       "made_by": {
-        "change_set_id": "01a15f7a-bca9-7097-95b8-01eaff1b594e",
+        "change_set_id": "01a17511-521c-70ee-808d-e6dc8c7b5d0a",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Render the annotation guideline",
-      "reference": "01a15806-d722-75c5-a78e-28b6426228b0@fc48da49af516a87977c736b7a596da9edf00630"
+      "reference": "01a15806-d722-75c5-a78e-28b6426228b0@5bf68dd45712416965ad4f0092dc0c6d75425dd2"
     },
     "01a15806-d722-75c5-a78e-28b7e115c966": {
       "exported_from": {
@@ -309,20 +309,20 @@
     },
     "01a15806-d722-75c5-a78e-28bb2699dcbe": {
       "exported_from": {
-        "model_version": "7c07a6919b97fff504cb05fbd74ff616b8ad5167",
+        "model_version": "c9b3dbf9ee48f235232ad6e12746f63319476a12",
         "project": "DMW library"
       },
       "file": "items/workflows/build-the-annotation-guideline.json",
-      "introduced_in": "01a15f79-f616-7043-8d68-dd40564c0c02@baa85cb79c1ad8ea1d17d3b2bdcecc81b4086ee2",
+      "introduced_in": "01a1750a-2226-776e-b86a-fd1bc0ff9057@c9b3dbf9ee48f235232ad6e12746f63319476a12",
       "kind": "workflow",
       "made_by": {
-        "change_set_id": "01a15f7a-bca9-7097-95b8-01eaff1b594e",
+        "change_set_id": "01a17511-521c-70ee-808d-e6dc8c7b5d0a",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Build the annotation guideline",
-      "reference": "01a15806-d722-75c5-a78e-28bb2699dcbe@d6e746c4e9601d3b174e3405adf85da6d230e11f"
+      "reference": "01a15806-d722-75c5-a78e-28bb2699dcbe@5b6cb4f21c249b0b74ab6e68a38dd4abeceb8cfc"
     },
     "01a15806-d722-75c5-a78e-28bcd4532639": {
       "exported_from": {
@@ -428,20 +428,20 @@
     },
     "01a15806-d722-75c5-a78e-28c21211b044": {
       "exported_from": {
-        "model_version": "7c07a6919b97fff504cb05fbd74ff616b8ad5167",
+        "model_version": "c9b3dbf9ee48f235232ad6e12746f63319476a12",
         "project": "DMW library"
       },
       "file": "items/tools/render-annotation-guideline.mjs",
-      "introduced_in": "01a15f79-f616-7043-8d68-dd40564c0c02@1fbb4d8047c572b946047296767895a35a761ab4",
+      "introduced_in": "01a1750a-2226-776e-b86a-fd1bc0ff9057@c9b3dbf9ee48f235232ad6e12746f63319476a12",
       "kind": "tool",
       "made_by": {
-        "change_set_id": "01a15f7a-05b3-7096-ae9c-b58f671ac4ab",
+        "change_set_id": "01a17511-521c-70ee-808d-e6dc8c7b5d0a",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "render_annotation_guideline",
-      "reference": "01a15806-d722-75c5-a78e-28c21211b044@d26b6c871a96ee3ee344db46cc093286249e1bea"
+      "reference": "01a15806-d722-75c5-a78e-28c21211b044@8d4e79d57e565558aa9c4fc443b58f57f6b61cd3"
     },
     "01a15806-d722-75c5-a78e-28c3d76da4f4": {
       "exported_from": {
