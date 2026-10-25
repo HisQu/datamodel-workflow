@@ -51,3 +51,36 @@ enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool", "ex
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config", "-ra"]
 filterwarnings = ["error"]
+
+# ---------------------------------------------------------------- import-linter
+# The tool imports only the server's public surfaces: module roots, dmw.content and
+# dmw.content.public.*, and the kernel (code-structure-2026-10-25 owner question 3, option a;
+# built provisionally, awaiting acceptance). Each exception below says why the tool needs it.
+#
+#   uv run --project ../../server lint-imports --no-cache
+
+[tool.importlinter]
+root_packages = ["dmw", "dmw_check_ab", "tests"]
+exclude_type_checking_imports = false
+
+[[tool.importlinter.contracts]]
+id = "server-internals-private"
+name = "The tool imports only the server's public surfaces"
+type = "protected"
+protected_modules = [
+    "dmw.content.**",
+    "dmw.data.**",
+    "dmw.threads.**",
+    "dmw.accounts.**",
+    "dmw.api",
+    "dmw.entry_point",
+    "dmw.seeding",
+]
+allowed_importers = ["dmw"]
+ignore_imports = [
+    "dmw_check_ab.cases -> dmw.content.public.project",
+    # The A/B harness benchmarks DMW's own check engine and process graph against NRESE
+    # and GraphDB, so it drives their internals directly (README).
+    "dmw_check_ab.** -> dmw.data.checks.**",
+    "dmw_check_ab.cases -> dmw.content.process.graph.**",
+]

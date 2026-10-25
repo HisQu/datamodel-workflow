@@ -23,11 +23,8 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.corpus.import_input import ImportLimits, parse_json_lines
 from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
-from dmw.content.domain.segmentation import (
-    SegmentationConfiguration,
-    SegmentationLimits,
-    check_segmentation_limits,
-)
+from dmw.content.domain.segmentation import SegmentationLimits, check_segmentation_limits
+from dmw.content.public.corpus import SegmentationConfiguration
 from dmw.kernel.config import load_settings
 from dmw.kernel.errors import DmwError
 
@@ -43,7 +40,7 @@ from dmw_rg.process_memory import peak_resident_bytes
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from dmw.content.domain.documents import Segment
+    from dmw.content.public.corpus import Segment
     from dmw.kernel.config import ContentSettings
 
 _REPORTED_PROBLEMS_MAXIMUM: Final = 20

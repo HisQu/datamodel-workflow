@@ -295,17 +295,21 @@ check-tools:
     uv run --directory tools/researchspace-config pytest
     uv run --directory tools/rg --project ../../server ruff check
     uv run --directory tools/rg --project ../../server mypy
+    uv run --directory tools/rg --project ../../server lint-imports --no-cache
     uv run --directory tools/rg --project ../../server pytest
     uv run --directory tools/annual-reports ruff check
     uv run --directory tools/annual-reports mypy
+    uv run --directory tools/annual-reports --project ../../server lint-imports --no-cache
     uv run --directory tools/annual-reports pytest
     uv run --directory tools/text-corpus ruff check
     uv run --directory tools/text-corpus ruff format --check
     uv run --directory tools/text-corpus mypy
+    uv run --directory tools/text-corpus --project ../../server lint-imports --no-cache
     uv run --directory tools/text-corpus pytest
     uv run --directory tools/nrese-check-ab --project ../../server ruff check
     uv run --directory tools/nrese-check-ab --project ../../server ruff format --check
     uv run --directory tools/nrese-check-ab --project ../../server mypy
+    uv run --directory tools/nrese-check-ab --project ../../server lint-imports --no-cache
     uv run --directory tools/nrese-check-ab --project ../../server pytest
 
 # Run every offline generator into a temp folder and fail if a committed generated file differs (GTA is left out: it needs SSH).

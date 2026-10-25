@@ -5,10 +5,14 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from dmw.content.corpus.import_input import CorpusImportRecord
-from dmw.content.corpus.input_segments import InputSegment, input_segment_trees
+from dmw.content.corpus.input_segments import input_segment_trees
 from dmw.content.corpus.segmenter import prepare_segmentation, segment_text
-from dmw.content.domain.segmentation import SegmentationConfiguration, SegmentSource
+from dmw.content.public.corpus import (
+    CorpusImportRecord,
+    InputSegment,
+    SegmentationConfiguration,
+    SegmentSource,
+)
 from dmw.kernel.config import load_settings
 
 from dmw_rg.conversion_output import ChunkLimits, open_conversion

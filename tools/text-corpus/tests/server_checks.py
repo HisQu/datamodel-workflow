@@ -7,13 +7,13 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.corpus.import_input import ImportLimits, parse_json_lines
 from dmw.content.corpus.input_segments import input_segment_trees
-from dmw.content.domain.segmentation import SegmentationConfiguration
+from dmw.content.public.corpus import SegmentationConfiguration
 from dmw.kernel.config import load_settings
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.content.domain.documents import Segment
+    from dmw.content.public.corpus import Segment
 
 _CONTENT: Final = load_settings(local_configuration_file=None).content
 LIMITS: Final = ImportLimits(
