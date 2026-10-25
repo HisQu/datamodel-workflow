@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from dmw.seeding.api_client import DmwApiClient
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem, SavedRun
 
-_REPLAYED_STATES: Final = ("open", "merged", "scrapped")
+_REPLAYED_STATES: Final = ("open", "sent_back", "merged", "scrapped")
 _DOCUMENTS_PAGE: Final = 500
 
 
@@ -153,6 +153,19 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
         _merge(api, change_set_id, change_set)
     elif change_set.scrapped:
         _scrap(api, change_set_id, change_set)
+    elif change_set.review_history is not None and change_set.review_history.state == "sent_back":
+        reasons = [
+            t.reason for t in change_set.review_history.transitions if t.event == "send_back"
+        ]
+        api.json(
+            "POST",
+            f"/content/change-sets/{change_set_id}/decisions",
+            json_body={
+                "kind": "request_changes",
+                "reviewed_head": api.review(change_set_id).review.head,
+                "comment": reasons[-1] if reasons else "Historical review requested changes.",
+            },
+        )
     _restore_reviews(api, change_set_id, change_set)
     return change_set_id, 1
 
