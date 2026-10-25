@@ -600,7 +600,7 @@ against real QLever and NRESE).
 ## As built in M3-4 (2026-10-21)
 
 Instance data, K-9. Server: `content/services/instance_data.py` (the term and shapes gate,
-module B), `threads/services/mcp_calls/instance_data_submission.py` and `span_anchoring.py` (evidence),
+module B), `threads/services/output_checks/instance_data_submission.py` and `span_anchoring.py` (evidence),
 the MCP tool `submit_instance_data`, `ValueKind.INSTANCE_DATA`, `InstanceDataOutput` in step
 definitions, `data/knowledge/graphs/instance_assertions.py` and `ntriples.py` (graph),
 `ExtractionFacts.instance_data`. The kernel `Literal` gained an optional language tag, which

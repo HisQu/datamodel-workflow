@@ -17,8 +17,11 @@ from dmw.threads import ThreadBindings
 from dmw.threads.domain.turn_entries import OutputKind, TurnRequestedPayload
 from dmw.threads.preparation.selector_reads import SelectorReader
 from dmw.threads.preparation.selector_values import SelectorValueReader
-from dmw.threads.services.mcp_calls.instance_data_submission import EvidenceDraft, StatementDraft
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ActiveTurn, AnnotationDraft
+from dmw.threads.services.output_checks.instance_data_submission import (
+    EvidenceDraft,
+    StatementDraft,
+)
 from tests.content.fictional_corpora import REGISTER_RECORDS
 from tests.support import at
 from tests.threads.fictional_threads import (

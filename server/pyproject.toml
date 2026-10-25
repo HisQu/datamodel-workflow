@@ -294,7 +294,7 @@ type = "layers"
 containers = ["dmw.threads.services"]
 layers = [
     "mcp_calls | thread_actions | thread_reads",
-    "dependencies | tool_turns",
+    "dependencies | tool_turns | output_checks",
     "turns",
     "thread_log",
 ]

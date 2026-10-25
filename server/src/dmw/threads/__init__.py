@@ -154,11 +154,14 @@ from dmw.threads.server_keys import (
     StoredServerKey,
 )
 from dmw.threads.server_keys import Budget as GrantBudget
-from dmw.threads.services.mcp_calls.instance_data_submission import EvidenceDraft, StatementDraft
 from dmw.threads.services.mcp_calls.mcp_tool_calls import (
     ActiveTurn,
-    AnnotationDraft,
     ToolCallRecord,
+)
+from dmw.threads.services.output_checks.annotations import AnnotationDraft
+from dmw.threads.services.output_checks.instance_data_submission import (
+    EvidenceDraft,
+    StatementDraft,
 )
 from dmw.threads.services.thread_actions.imports import (
     RecordingProvenance,
