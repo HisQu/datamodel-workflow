@@ -30,3 +30,13 @@ is [requirements-agent-backbone.md](../requirements-agent-backbone.md).
 > I would like to standardize my json form where we have internal last layer brackets not split over 3 lines, its
 > much easier to read. We want jsons that are readable. maybe we can make that even better overall. Cna you check
 > whats in palce and report back to me what the best way for this to accomplish that goal is?
+
+## Answer to Q-133 and the brief for the organisation phase
+
+> yes go ahead on that, make sure its enforced project wide, and you can also continue on the actual app once the
+> other thigns are set up and the codebase is taken care of. I want to be able to use the codebase myself, and have
+> it organized in a way that i am confident i can present it to my collegues and work with them further on it, for
+> that semantics play a big role for human readability of the code, thigns being actually named properly
+>
+> Just overall give me a report before continuing nad then continue when you find the status has been reached tht i
+> am satisfied to the standards you readfrom the OWL-RS chat previously
