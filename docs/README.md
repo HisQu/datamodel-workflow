@@ -24,6 +24,8 @@ flowchart LR
 | [architecture.md](architecture.md) | Architecture for the MVP, approved 2026-10-19. |
 | [ux-review.md](ux-review.md) | UX review of the existing frontend (M0), with findings and carry-over candidates. |
 | [mvp2/](mvp2/scope.md) | MVP 2, proposed 2026-10-20: a second demo on annual reports (intangible disclosures): scope, ingestion, datamodel start, authoring UI with mockups, demo Workflows, build plan. |
+| [components/](components/) | One spec per component, filled in as each one is built. |
+| [research/](research/README.md) | **The literature knowledge base** and the research reports behind the design: curated paper metadata, source notes, audits and what they mean for DMW. Start at the [reading guide](research/index.md) and the [papers by area](research/wiki/Papers%20by%20area.md). The catalogue is [papers.toml](research/papers.toml), with one record per paper in [meta/](research/meta/). |
 | [outlines/](outlines/README.md) | The structures Claude sorts notes into (requirements, architecture, component). Not filled in directly. |
 | [carry-over/](carry-over/README.md) | v1 inventory, retrospective, digest of v1 requirements; later, the carry-over matrix |
 | [adr/](adr/README.md) | Decisions that are hard to reverse |
