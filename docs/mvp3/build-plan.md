@@ -624,6 +624,8 @@ through DMW, pages, labels, keyword and Finder search (1 row each), and a raw up
 refused. `test_companion_sign_in_live.py` passed (2 tests). Before each commit: ruff,
 format, mypy, `lint-imports --no-cache`, `check-python-size`, `check-code-map`, and the
 tests touched.
+`just check` passed in the worktree at `d5967a58`: 1,773 server tests (7 opt-in skips,
+the round trip among them), 562 web tests, 389 connector tests (1 skip), and every tool gate.
 
 ### M3-9 click path rehearsal (2026-10-25)
 
