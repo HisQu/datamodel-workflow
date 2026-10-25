@@ -119,6 +119,20 @@ class Field:
         }
         if self.datatype:
             result["xsdDatatype"] = self.datatype
+            if not self.datatype.startswith(str(XSD)):
+                # The control accepts XSD only. Edit lexical text, then reconstruct
+                # the RDF term identically for both sides of a replacement.
+                result["xsdDatatype"] = str(XSD.string)
+                result["selectPattern"] = (
+                    f"SELECT ?value WHERE {{ $subject <{self.path}> ?raw . "
+                    f"FILTER(DATATYPE(?raw) = <{self.datatype}>) BIND(STR(?raw) AS ?value) }}"
+                )
+                binding = f"BIND(STRDT(STR($value), <{self.datatype}>) AS ?typed)"
+                for operation in ("insert", "delete"):
+                    result[operation + "Pattern"] = (
+                        f"{operation.upper()} {{ $subject <{self.path}> ?typed }} "
+                        f"WHERE {{ {binding} }}"
+                    )
         if self.kind == "link":
             result["xsdDatatype"] = str(XSD.anyURI)
             if self.value_class:
@@ -193,6 +207,25 @@ def compile_shape(graph: Graph, shape: URIRef, graph_name: str, model: Graph) ->
         ):
             raise ValueError(f"Datatype and class must be IRIs for {label}")
         values_head = graph.value(prop, SH["in"], any=False)
+        unsafe_datatypes = {
+            RDF.langString: "the text control cannot preserve language tags",
+            XSD.anyURI: "ResearchSpace treats xsd:anyURI as an IRI, not a literal",
+        }
+        if isinstance(datatype, URIRef) and datatype in unsafe_datatypes:
+            read_only.append(
+                {"path": label, "reason": f"read-only {datatype}: {unsafe_datatypes[datatype]}"}
+            )
+            continue
+        if datatype is not None and not str(datatype).startswith(str(XSD)) and values_head:
+            read_only.append(
+                {
+                    "path": label,
+                    "reason": (
+                        f"read-only {datatype}: custom datatype choices require typed selection"
+                    ),
+                }
+            )
+            continue
         values = None
         kind: FieldKind
         if values_head is not None:
