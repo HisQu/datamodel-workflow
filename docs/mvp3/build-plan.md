@@ -617,7 +617,9 @@ Hydra and rs-gateway call):
   `test_companion_captures.py` errored once at teardown under load and passed 4 of 4 when
   run again. Owner: lane R.
 - Known before, unchanged: real FCO/RGO forms need reviewed RG shapes (CP-11), and the
-  live Claude ACP login on this PC has expired.
+  live Claude ACP login on this PC had expired. Re-checked the same evening: the
+  connector's dedicated Claude profile is signed in, and a live Claude Code turn through
+  `AcpTurnRoute` completed (`live_acp_turn.mjs`, tool call `doc-1`).
 
 **Other checks run.** The reworked `test_real_researchspace.py` passed (47 s): sign-in
 through DMW, pages, labels, keyword and Finder search (1 row each), and a raw update
