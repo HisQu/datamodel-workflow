@@ -128,8 +128,8 @@ reasoner. The vocabulary also states the alignments as `rdfs:subClassOf` axioms.
 Recorded values: `dmwp:valueKind` (a port's value kind), `dmwp:runtime`, `dmwp:modelUse`,
 `dmwp:dependenciesPinned`, `dmwp:limitsDeclared`, `dmwp:mentionsIri` (IRIs in a
 prompt's, skill's or tool's text, found by the conflict check's scanner, R-5),
-`dmwp:contentDigest` (SHA-256 of the canonical content without ID and name, for exact
-copies) and `dmwp:curatedBy` (PG-8).
+`dmwp:contentDigest` (`sha256-jcs:` of the content without ID, name and lifecycle, content
+D-4, for exact copies) and `dmwp:curatedBy` (PG-8).
 
 **Source of truth: one file in the repository, not a versioned item.** The vocabulary is
 `server/src/dmw/content/process/graph/dmw-process.ttl`, with an `owl:versionIRI` per

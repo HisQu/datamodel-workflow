@@ -109,10 +109,26 @@ documents/<shard>/<item id>.json     one file per document
 
 ### D-4 · Deterministic serialisation
 
-All JSON files are UTF-8 with sorted keys, two-space indent, `ensure_ascii` off and one
+All JSON files are written in the readable layout (Q-133 (b),
+`dmw.kernel.json_forms.readable`): UTF-8, sorted keys, two-space indent, a container of
+scalars on one line when it fits in 100 columns, non-ASCII characters as they are, one
 trailing newline. No timestamps or import metadata go into item files. So identical
 content always gives identical bytes and the same blob ID, and only changed items get
-new hashes (FR-CORPUS-3). Document text is stored exactly as given: no Unicode or
+new hashes (FR-CORPUS-3). `just check-json-layout` holds every tracked item file to this
+layout.
+
+- **Format markers.** Every JSON item kind names its schema in `format`
+  (`dmw-corpus-document/1`, `dmw-step/2`, `dmw-artifact/1`, …). The layout is not part of
+  that schema: it is part of the item version. A layout change gives every item file a new
+  blob ID, so it comes only with a migration that rewrites every item through the writer
+  and repins every seed, as Q-133's did on 2026-10-25 (item versions written before it
+  were sorted two-space JSON with every member on its own line).
+- **Digests over JSON values** (every module, Q-133). A stored digest of a JSON value is
+  `sha256-jcs:` and the hexadecimal SHA-256 of its RFC 8785 bytes
+  (`dmw.kernel.json_forms.jcs_digest`); its type `JcsDigest` refuses any other prefix.
+  `sha256:` stays the SHA-256 of bytes as they are: a file, a text, an N-Quads package. A
+  future form gets a new prefix. Each record's spec names its JSON digests; here: a source
+  scope's digest is the `sha256-jcs:` of its unit references in order. Document text is stored exactly as given: no Unicode or
 line-ending normalisation (v1 kept exact text too:
 `legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/core/text_references.py`).
 RDF items have their own canonical form (D-9).

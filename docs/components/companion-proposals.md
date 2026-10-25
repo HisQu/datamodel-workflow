@@ -188,7 +188,8 @@ These need changes in `data/knowledge/services/` (lane X), proposed in CP-9.
   including one deletion and one A→B→A. Each becomes a proposal naming the right DMW user,
   base and explicit quads.
 - **Idempotency:** a gateway retry gives one answer, and a different body under the same
-  capture ID gives `409`.
+  capture ID gives `409`. The proposal's `payload_digest` and `updates_digest` are
+  `sha256-jcs:` (content D-4).
 - **Refusals:**
   - a forged actor field in the browser body is ignored;
   - a direct call without the service token gets `401`;

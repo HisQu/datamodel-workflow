@@ -761,7 +761,7 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   and `turn.finished` payloads are a `oneOf` of the agent payload and `ToolTurnStart` /
   `ToolTurnFinished`, told apart by their required `tool` / `tool_run` field. The tool
   file travels inline with its Git blob ID (blob fetch is W2-2). Digests are RFC 8785 with
-  ECMAScript number formatting. `run_digest` is the server's part of the memo key
+  ECMAScript number formatting, written `sha256-jcs:` (content D-4). `run_digest` is the server's part of the memo key
   (`{tool, runtime, parameters, inputs}`); the connector adds its runtime identity.
 - **Entries:** a tool turn uses the same turn record and state machine as an agent turn,
   but its own entries, `tool_turn_requested` and `tool_turn_finished`, because it has no

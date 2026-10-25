@@ -936,7 +936,9 @@ modelling Workflows just to run extraction.
   `builtin:assemble_vita_abox@1` calls the unchanged pure assembler. Its `assembly`
   output is a `dmw-abox-batch/1` item manifest, with required units, ordered output
   references, completeness, statement membership and assembled digest. It copies no
-  graph and makes no model call. Both tools are library independent.
+  graph and makes no model call. The plan and assembled digests are `sha256-jcs:`
+  (content D-4); the plan digest covers the plan without its head roles. The scope digest
+  is the frozen source scope's (`sha256:` of its listing). Both tools are library independent.
 - **Current adapter limits.** Planner inputs select whole document versions; each needs
   exactly one head of the configured type. Defaults are context 32768, prefix 0,
   output 4096, earlier context 1024, batch size 1 and complexity 1.0. Per-document

@@ -37,9 +37,12 @@ NFR-6 (no secrets on the wire beyond the scoped MCP token).
 | `payload` | object | per type, below |
 
 Timestamps are RFC 3339 UTC (`2026-10-19T12:00:00.000Z`); IDs are canonical UUIDv7 text;
-digests are `sha256:<hex>`; binary values are base64url without padding. A turn's
-`input_digest` is the SHA-256 of the UTF-8 bytes of the RFC 8785 (JCS) form of `input`:
-the list of `{"purpose", "text"}` objects, keys sorted, no whitespace, non-ASCII as is.
+a digest of bytes is `sha256:<hex>` and a digest of a JSON value `sha256-jcs:<hex>`, the
+SHA-256 of its RFC 8785 (JCS) bytes (content D-4); binary values are base64url without
+padding. A turn's `input_digest` is the JCS digest of `input`: the list of
+`{"purpose", "text"}` objects, keys sorted, no whitespace, non-ASCII as is. A tool value's
+`digest`, `run_digest`, a tool turn's `input_digest` and `setup_digest` are JCS digests
+too.
 
 ## Versioning and features
 
@@ -326,7 +329,7 @@ age_file}]`, where `age_file` is base64url. The server stores and returns it unr
    "agent_session": {"mode": "isolated", "key": "0192f0d0-5555-7000-8000-000000000005"},
    "input": [{"purpose": "step_prompt", "text": "You annotate one document of a fictional corpus. …"},
              {"purpose": "turn_note", "text": "DMW tools in this step: read_source_text, search_ontology_terms, submit_annotations."}],
-   "input_digest": "sha256:9f2c…",
+   "input_digest": "sha256-jcs:9f2c…",
    "tools": {"dmw": ["read_source_text", "search_ontology_terms", "submit_annotations"],
              "skill_servers": [], "agent_skills": []},
    "limits": {"timeout_seconds": 1800, "maximum_tool_rounds": 50},

@@ -147,7 +147,7 @@ agent_setup {
     memory_read: on | off, memory_write: off
   },
   dmw_layer: {instructions_sha256, skills: [{name, version, sha256}]},
-  setup_digest: sha256 over both layers
+  setup_digest: sha256-jcs over both layers (content D-4)
 }
 ```
 

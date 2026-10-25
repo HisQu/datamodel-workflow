@@ -66,7 +66,8 @@ and [mcp-endpoint.md](mcp-endpoint.md#tokens)), item formats (module B,
   that finds it behind folds the missing entries.
 - **Idempotency:** every write from outside carries a key: `client_message_id` from the
   browser, `turn-finished:<turn id>` from the connector hub, and so on. The same key with
-  the same payload digest returns the existing entry; with another payload it is
+  the same payload digest (`sha256-jcs:` of the author and payload, content D-4) returns
+  the existing entry; with another payload it is
   `idempotency_key_conflict` (409). T3 Code's rule is the same: "duplicate command ids
   must return the same receipt-backed result without re-running provider side effects"
   (`pingdotgg/t3code`, `docs/orchestration-v2`).
@@ -137,7 +138,7 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
 | `covers` | message entries this turn hands over |
 | `based_on_entry` | the last entry the input reflects |
 | `input` | blocks `{purpose, text}`; purposes `agent_instructions`, `history_preamble`, `pending_messages`, `step_prompt`, `turn_note` |
-| `input_digest` | `sha256:` of the canonical JSON of `input` |
+| `input_digest` | `sha256-jcs:` of `input` (content D-4) |
 | `versions_used` | Workflow, step, prompt; content, corpus and subject versions; per placeholder the selector kind, version and the `VersionRef`s it read; input entries; compaction method, version and report; DMW server version |
 | `route` | `{agent: agent id, model id}` or `{api_key: route id, model id}`, chosen by the host (per Thread, or per step key: FR-CONN-2) |
 | `permission_profile` | the profile name on the host's PC ([connector.md CN-8](connector.md#cn-8--permissions-and-isolation-on-the-pc)) |

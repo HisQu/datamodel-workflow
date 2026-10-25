@@ -1566,7 +1566,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** `server/src/dmw/content/__init__.py` is 906 lines and exports 406 names. Every other module imports content only through it (contract `content-internals-private`). See [code-structure-2026-10-25.md](code-structure-2026-10-25.md), owner question 2.
 - **Options:** (a) keep one package root; (b) a few named public sub-modules such as `dmw.content.corpus` and `dmw.content.process`, with the contract changed to allow exactly those; (c) one root whose `__init__` is generated from per-area lists.
 - **Proposal:** (b).
-- **Status:** decided 2026-10-25 ([verbatim](sources/johannes-intent-2026-10-25.md)): (b). The sub-modules and the changed contract are built as move-only commits.
+- **Status:** decided 2026-10-25 ([verbatim](sources/johannes-intent-2026-10-25.md)): (b). Built 2026-10-25 as move-only commits: the public sub-modules are `dmw.content.public.*`, and the import-linter contract `content-public-only-outside` allows only those from outside `dmw.content`.
 
 ### Q-133 · Readable JSON, separate from the forms that are hashed
 
@@ -1574,9 +1574,9 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) keep the layout as is; (b) one readable layout everywhere JSON is written for people: two-space indent, sorted keys where the file is stored, and a container that holds only scalars written on one line when it fits in 100 columns; (c) as (b), but any container that fits in 100 columns goes on one line, at any depth.
 - **Input:** (c) is the most compact, but small edits re-wrap whole blocks, so diffs get noisy. (b) keeps diffs line-sized. Either layout must stop being an identity: hashes move to RFC 8785 alone, so layout can change without changing any digest. Moving `content_digest` to RFC 8785 changes the stored digests once and needs a digest format version.
 - **Proposal:** (b), in this order: one RFC 8785 helper in `kernel` that every digest uses, with versioned migration of the stored digests (`content_digest`, batch plan `scope_digest`) after the batch MVP rows are signed off; then the readable layout as one function per language (Python `kernel`, TypeScript shared), proven by one shared golden file; then each writer switches to it, and a one-time reformat commit per repository.
-- **Status:** decided 2026-10-25 ([verbatim](sources/johannes-intent-2026-10-25.md)): (b), as proposed, enforced project-wide by checks.
+- **Status:** decided 2026-10-25 ([verbatim](sources/johannes-intent-2026-10-25.md)): (b), as proposed, enforced project-wide by checks. Migration done 2026-10-25 (proposed "do it now, while v2 has only seed and test data"; Johannes: "Yes i agree"), in 4eb80e17: item files are written in the readable layout and `just check-json-layout` covers them; every stored digest over a JSON value is `sha256-jcs:` over RFC 8785, and a `sha256:` one is refused (content D-4); the frozen legacy forms are deleted; every seed was rewritten and repinned.
 
-### Q-134 ? Abbreviation expansion changes `et` to `etas`
+### Q-134 · Abbreviation expansion changes `et` to `etas`
 
 - **Context:** the current abbreviation table expands the Latin conjunction `et` to `etas`. The [embedding evaluation](research/embedding-evaluation.md#phase-2) found this corruption in the expanded corpus used for retrieval.
 - **Options:** (a) retain the inherited table; (b) correct this mapping after historian review; (c) disable all abbreviation expansion.
@@ -1584,9 +1584,9 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Proposal:** (b), with a small HisQu/Embedding PR and an explicit updated table digest; keep the current recipe until Johannes accepts the correction.
 - **Status:** open
 
-### Q-135 ? Few-shot vectors cover only the first 128 tokens
+### Q-135 · Few-shot vectors cover only the first 128 tokens
 
-- **Context:** the processes seed's [`embed-units.py`](../server/seed/library/items/tools/embed-units.py), lines 79?82, uses one whole-text vector: multilingual MPNet reads only the first 128 tokens. v1 averaged one vector per sub-entry. This differs from Q-80's instruction to reuse the earlier embedding flow.
+- **Context:** the processes seed's [`embed-units.py`](../server/seed/library/items/tools/embed-units.py), lines 79–82, uses one whole-text vector: multilingual MPNet reads only the first 128 tokens. v1 averaged one vector per sub-entry. This differs from Q-80's instruction to reuse the earlier embedding flow.
 - **Options:** (a) keep first-128-token vectors; (b) match v1 by averaging sub-entry vectors; (c) use token chunks as in the evaluation.
 - **Input:** (a) drops later content; (c) covers long text but differs from v1's semantic boundaries. The seed is being migrated by another package today; this question does not change that tool.
 - **Proposal:** (b), through a small HisQu/Embedding PR, followed by a seed update and rebuilt indexes with the new preprocessing identity. Evaluate alternatives separately before replacing the inherited flow.
