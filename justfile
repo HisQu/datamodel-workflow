@@ -219,6 +219,10 @@ verify $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"): _require-test-m
 _require-test-mongo:
     {{ if env("DMW_TEST_MONGO_URL", "") == "" { error("Set DMW_TEST_MONGO_URL to a disposable test MongoDB (.claude/skills/verify/SKILL.md, step 1): without it pytest skips every MongoDB test.") } else { "" } }}
 
+# The gate before a push: just check on a clean snapshot of HEAD, then the whole server suite against a disposable MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once). `just gate --dry-run` prints the plan.
+gate *options:
+    python scripts/gate.py {{options}}
+
 # Start the cloud CI for a branch by hand, only when someone needs it (just check is local).
 ci-cloud branch="v2":
     gh workflow run server.yml --ref {{branch}}
