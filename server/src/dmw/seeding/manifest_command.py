@@ -1,4 +1,4 @@
-"""Upgrade just a seed manifest: `python -m dmw.seeding.manifest_command seed/rg`."""
+"""Upgrade a seed manifest: `python -m dmw.seeding.manifest_command seed/project`."""
 
 import argparse
 import json

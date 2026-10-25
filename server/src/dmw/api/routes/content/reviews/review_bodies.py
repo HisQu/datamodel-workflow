@@ -17,6 +17,7 @@ from dmw.content.public.reviews import (
     FindingKind,
     ReleaseNote,
     ReviewDecisionKind,
+    ReviewHistory,
     TermChangeKind,
     VersionBump,
 )
@@ -290,6 +291,7 @@ class ReviewViewBody(_Body):
     decisions: list[DecisionBody] = Field(description="Newest first.")
     summary: ReviewSummaryBody
     open_findings: OpenFindingsBody
+    historical_review: ReviewHistory | None = None
 
     @classmethod
     def of(cls, view: ReviewView) -> Self:

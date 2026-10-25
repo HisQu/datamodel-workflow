@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody
-from dmw.content.public.corpus import ImportMode, SegmentChangeKind
+from dmw.content.public.corpus import ImportMode, SeedSource, SegmentChangeKind
 from dmw.content.public.services import DocumentChangeKind
 
 if TYPE_CHECKING:
@@ -47,9 +47,10 @@ class ImportedSourceFileBody(_Body):
 
 
 class SourceVersionChangeBody(_Body):
-    source_id: str
+    source_id: str | None
     old: str | None
     new: str
+    seed: SeedSource | None = None
 
 
 class CorpusImportProvenanceBody(_Body):
@@ -83,6 +84,7 @@ class CorpusImportProvenanceBody(_Body):
                     source_id=provenance.source_version.source_id,
                     old=provenance.source_version.old,
                     new=provenance.source_version.new,
+                    seed=provenance.source_version.seed,
                 )
                 if provenance.source_version is not None
                 else None

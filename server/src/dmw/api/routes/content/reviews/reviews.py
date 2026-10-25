@@ -22,6 +22,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
+from dmw.api.routes.content.reviews.history import map_history
 from dmw.api.routes.content.reviews.review_bodies import (
     ConflictCheckBody,
     DecisionRequestBody,
@@ -64,7 +65,14 @@ async def read_review(change_set_id: str, caller: Caller) -> ReviewViewBody:
         caller=caller.principal.user_id,
         project_is_shared=await caller.project_is_shared(project_id),
     )
-    return ReviewViewBody.of(view)
+    historical = await caller.content.imported_history.read(change_set)
+    return ReviewViewBody.of(view).model_copy(
+        update={
+            "historical_review": None
+            if historical is None
+            else await map_history(historical, caller, create_invites=False)
+        }
+    )
 
 
 @reviews_router.post(

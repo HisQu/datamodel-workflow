@@ -77,6 +77,14 @@ class SourceConnection:
     requests: tuple[UpdateRequest, ...]
     available: GitObjectId | None
     """The newest source commit seen for an `on_demand` connection with no request yet."""
+    imported_selection: tuple[str, ...] | None = None
+    """None: a full import; selected keys: a partial seed, never a full baseline."""
+
+
+@dataclass(frozen=True, slots=True)
+class SourceBaseline:
+    commit: GitObjectId
+    selection: tuple[str, ...] | None
 
 
 class ConnectionState(StrEnum):
@@ -127,6 +135,9 @@ def read_connections(directory: Path) -> ConnectionsFile:
                     policy=UpdatePolicy(item["policy"]),
                     last_imported=_commit(item["last_imported"]),
                     available=_commit(item["available"]),
+                    imported_selection=None
+                    if item.get("imported_selection") is None
+                    else tuple(item["imported_selection"]),
                     requests=tuple(
                         UpdateRequest(
                             new_commit=GitObjectId(r["new_commit"]),
@@ -161,6 +172,7 @@ def write_connections(directory: Path, data: ConnectionsFile) -> None:
                 "policy": c.policy.value,
                 "last_imported": _text(c.last_imported),
                 "available": _text(c.available),
+                "imported_selection": c.imported_selection,
                 "requests": [
                     {
                         "new_commit": str(r.new_commit),

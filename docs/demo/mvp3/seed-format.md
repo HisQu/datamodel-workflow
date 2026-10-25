@@ -1,0 +1,119 @@
+# Portable seed evidence (Q-138, Q-139)
+
+Built provisionally, awaiting acceptance (ADR-0027). This is the internal seed
+subset authorized on 2026-10-25, not an instance savepoint implementation.
+
+## Manifest and unchanged bytes
+
+New exports write `dmw-seed/2`. Unversioned manifests are the original `/1`;
+the loader validates `/1` and upgrades its envelope explicitly in memory before
+reading `/2`. Unknown formats fail before items load. No item, recording, pin or
+historical Git object is upgraded or repinned by this migration.
+
+The two existing manifests were regenerated with
+`uv run --directory server python -m dmw.seeding.manifest_command seed/<project>`.
+All existing item, recording and segmentation files retain their original bytes.
+
+## Corpus source evidence
+
+`corpus_source` names an optional descriptor. A prepared document file may supply
+its own `<documents>.source.json` instead. It records repository, exact source
+commit, tool item reference, converter implementation label, explicit selected
+keys or `all`, payload SHA-256, normalized segmentation SHA-256 and per-fact checks.
+Preparer checks are retained separately from server checks. They are internal
+evidence, not signed attestations.
+
+The server checks the complete payload digest, selected keys, text, metadata,
+input segments, segmentation and the exact merged tool version. Verification uses
+the same bounded import planner as loading, batch by batch, against one expected
+corpus version. Only then does a provenance-only corpus proposal go through the
+normal merge path, carrying `source_version`. Failed or interrupted uploads do not
+establish a source baseline. The final request transfers the payload once more;
+it does not rewrite or re-import all documents in one unbounded planning operation.
+
+The server does not execute the converter again. A tool wrapper pin is not proof
+of its package implementation or a historical execution environment. A claim of
+`all` is the preparer's source-scope claim; the server checks that it covers the
+current corpus, not that it enumerates the upstream repository's entire source.
+These limitations are retained in the verification notes. They must not be
+described as a verified historical source-to-output derivation.
+
+A later source connection can use the evidence only when its repository identity
+matches, its Git repository contains the commit, the preparer checked that commit
+without a contradictory check, and the successful source import is exactly the
+corpus's current version. The original provenance is retained; the connection
+holds the resolved hosted source ID. A sample reports `imported A (sample of N)`,
+stays `update_available`, and its next full import starts with `old=None`.
+
+Legacy external documents without matching evidence remain loadable without
+borrowing another sample's source claim. Preparation without a Git revision
+leaves the source sidecar explicitly empty. The command reports missing evidence.
+
+### RG A
+
+The descriptor was regenerated from the exact local Git blobs at
+`RG_data b5b325e810ce45c02a770bd26ef4c4d36f752cfa`, using the current converter
+`1.2.0`, the deterministic RG 1–9 sample and all keys named by the existing saved
+runs. It contains 361 keys.
+
+- Repository: `https://github.com/HisQu/RG_data.git`.
+- Wrapper: `01a15f71-83d3-7424-aef1-aba9d04678f6@544c579026660d9a7235aac3102e1c9c93a2b01f`.
+- Payload: `sha256:7a89ef007b9e2cd33785e846fb1b120f587008f085505391d01b0ba6bfdc5835`.
+- Normalized segmentation: `sha256:4bc6e2d4f0ee49119ec5d741f27686a2efd6a1ea51a729c5b074bccf1a99539b`.
+
+This proves a present reconstruction and the selected bytes. It does not prove
+which bytes, package build or environment a historical rehearsal used. The
+wrapper's `dmw-rg==0.1.0` dependency is separate from converter label `1.2.0`.
+
+Regenerate with `python -m dmw_rg.seed_source` from `tools/rg`, using the server
+environment, `--rg-data`, `--commit`, `--work-directory`, `--converter-item`,
+`--include-keys-from` and `--seed-directory`. The tool reads Git objects without
+changing the source checkout and removes its temporary extracted corpus.
+`just seed-rg` and `just seed-rg-full` prepare fresh evidence for their actual input.
+
+## Historical reviews and accounts
+
+New history exports retain source authors, state transitions, review decisions,
+reviewer display names and emails, timestamps, original reviewed heads, coverage,
+comments, acknowledgements and release notes. Old recordings have unknown history;
+the loader does not invent missing reviews. Original heads remain external
+references; they are not rewritten to replay heads or counted as local approvals.
+
+Portable actor/email history export and restore require an installation admin.
+The prior non-admin saved-run recorder cannot export the new account evidence;
+changing that access rule is left for a separate owner decision. Project readers
+can see restored external evidence in the normal review display, clearly separate
+from local decisions and curator coverage.
+
+Restoration creates no password, session, invitation token, verification mail or
+other secret. Unknown actors become passwordless pending invited members without
+project memberships or curator powers. A later normal signup or invitation can
+claim that same account ID. Existing credentials and restrictive states survive.
+
+Existing emails are never duplicated. Verified ownership on both sides can match
+an existing account. Other existing emails remain unmatched external attribution;
+read-time resolution matches them automatically after the needed proof exists.
+Repeated references to an email cannot bypass a missing source proof. Address
+matching uses normalized spelling, without provider-specific alias assumptions.
+
+### Email proof and truthful backfill
+
+Active does not mean verified. First-admin setup proves possession of the setup
+token, not email ownership. `APPROVE_UNVERIFIED` can activate an account where mail
+is disabled. Invitation tokens are returned to the inviter; invitation acceptance
+itself does not prove the invitee's email.
+
+Explicit email proof is recorded on successful verification/reset links. Existing
+self-verification transitions from `pending_verification` to `pending_approval`
+or `active`, with the account itself as actor, backfill that proof. First-admin
+creation and administrator approval without verification do not. Old password
+resets of already active accounts recorded no state transition, so their proof
+cannot be reconstructed; those accounts remain unmatched until fresh proof.
+
+## Left for ADR-0027
+
+Encryption, consistent cross-store snapshots, connectors, operational secrets,
+deletion/retention duties and general instance migration remain out of scope.
+Acceptance must settle the external-evidence policy and a complete savepoint
+migration/identity contract. Imported seed history never satisfies local approval
+rules merely because it was restored.

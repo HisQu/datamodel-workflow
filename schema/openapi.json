@@ -2803,6 +2803,24 @@
             "description": "The source commit of the last merged import.",
             "title": "Imported"
           },
+          "imported_label": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Imported Label"
+          },
+          "imported_selection": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "Selected keys of a partial seed; null means a full import.",
+            "title": "Imported Selection"
+          },
           "policy": {"$ref": "#/components/schemas/UpdatePolicy"},
           "requests": {
             "items": {"$ref": "#/components/schemas/UpdateRequestBody"},
@@ -2889,6 +2907,24 @@
               {"type": "null"}
             ],
             "title": "Imported At"
+          },
+          "imported_label": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Imported Label"
+          },
+          "imported_selection": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "Selected keys of a partial seed; null means a full import.",
+            "title": "Imported Selection"
           },
           "policy": {"$ref": "#/components/schemas/UpdatePolicy"},
           "requests": {
@@ -5582,6 +5618,120 @@
         },
         "required": ["user", "role"],
         "title": "HeldRoleBody",
+        "type": "object"
+      },
+      "HistoricalActor": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Account Id"
+          },
+          "display_name": {"minLength": 1, "title": "Display Name", "type": "string"},
+          "email": {"minLength": 1, "title": "Email", "type": "string"},
+          "email_verified": {"default": false, "title": "Email Verified", "type": "boolean"},
+          "mapping": {
+            "anyOf": [
+              {
+                "enum": ["matched", "invited", "unmatched"],
+                "type": "string"
+              },
+              {"type": "null"}
+            ],
+            "title": "Mapping"
+          }
+        },
+        "required": ["display_name", "email"],
+        "title": "HistoricalActor",
+        "type": "object"
+      },
+      "HistoricalDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "acknowledgement": {
+            "anyOf": [
+              {
+                "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Acknowledgement"
+          },
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "comment": {"title": "Comment", "type": "string"},
+          "covered_items": {
+            "items": {"$ref": "#/components/schemas/HistoricalItem"},
+            "title": "Covered Items",
+            "type": "array"
+          },
+          "decision_id": {"title": "Decision Id", "type": "string"},
+          "kind": {"$ref": "#/components/schemas/ReviewDecisionKind"},
+          "release_note": {"default": "", "title": "Release Note", "type": "string"},
+          "reviewed_head": {
+            "pattern": "^[0-9a-f]{40}$",
+            "title": "Reviewed Head",
+            "type": "string"
+          },
+          "reviewer": {"$ref": "#/components/schemas/HistoricalActor"},
+          "reviewer_grants": {
+            "default": [],
+            "items": {"type": "string"},
+            "title": "Reviewer Grants",
+            "type": "array"
+          },
+          "version_bump": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/VersionBump"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": [
+          "decision_id",
+          "kind",
+          "reviewer",
+          "reviewed_head",
+          "covered_items",
+          "comment",
+          "at"
+        ],
+        "title": "HistoricalDecision",
+        "type": "object"
+      },
+      "HistoricalItem": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {"title": "Item Id", "type": "string"},
+          "kind": {"$ref": "#/components/schemas/ProjectItemKind"}
+        },
+        "required": ["kind", "item_id"],
+        "title": "HistoricalItem",
+        "type": "object"
+      },
+      "HistoricalReviewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "external": {"title": "External", "type": "boolean"},
+          "history": {"$ref": "#/components/schemas/ReviewHistory"}
+        },
+        "required": ["history", "external"],
+        "title": "HistoricalReviewBody",
+        "type": "object"
+      },
+      "HistoricalTransition": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {"$ref": "#/components/schemas/HistoricalActor"},
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "event": {"$ref": "#/components/schemas/ChangeSetEvent"},
+          "reason": {"title": "Reason", "type": "string"}
+        },
+        "required": ["event", "actor", "at", "reason"],
+        "title": "HistoricalTransition",
         "type": "object"
       },
       "HistoryEntryBody": {
@@ -10251,6 +10401,41 @@
         "title": "ReviewDecisionKind",
         "type": "string"
       },
+      "ReviewHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {"$ref": "#/components/schemas/HistoricalActor"},
+          "decisions": {
+            "items": {"$ref": "#/components/schemas/HistoricalDecision"},
+            "title": "Decisions",
+            "type": "array"
+          },
+          "opened_at": {"format": "date-time", "title": "Opened At", "type": "string"},
+          "reviewed_head": {
+            "pattern": "^[0-9a-f]{40}$",
+            "title": "Reviewed Head",
+            "type": "string"
+          },
+          "source_change_set_id": {"title": "Source Change Set Id", "type": "string"},
+          "state": {"$ref": "#/components/schemas/ChangeSetState"},
+          "transitions": {
+            "items": {"$ref": "#/components/schemas/HistoricalTransition"},
+            "title": "Transitions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source_change_set_id",
+          "reviewed_head",
+          "state",
+          "author",
+          "opened_at",
+          "transitions",
+          "decisions"
+        ],
+        "title": "ReviewHistory",
+        "type": "object"
+      },
       "ReviewListEntryBody": {
         "additionalProperties": false,
         "properties": {
@@ -10473,6 +10658,12 @@
             "items": {"$ref": "#/components/schemas/DecisionBody"},
             "title": "Decisions",
             "type": "array"
+          },
+          "historical_review": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReviewHistory"},
+              {"type": "null"}
+            ]
           },
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
           "review": {"$ref": "#/components/schemas/ChangeSetViewBody"},
@@ -10784,6 +10975,80 @@
         },
         "required": ["entry", "thread_id", "thread_title", "author_user_id", "at", "snippet"],
         "title": "SearchHitBody",
+        "type": "object"
+      },
+      "SeedSource": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {"pattern": "^[0-9a-f]{40}$", "title": "Commit", "type": "string"},
+          "converter": {
+            "pattern": "^[0-9a-f-]{36}@[0-9a-f]{40}$",
+            "title": "Converter",
+            "type": "string"
+          },
+          "converter_version": {"minLength": 1, "title": "Converter Version", "type": "string"},
+          "payload_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Payload Sha256",
+            "type": "string"
+          },
+          "repository": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Repository",
+            "type": "string"
+          },
+          "segmentation_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Segmentation Sha256",
+            "type": "string"
+          },
+          "selection": {
+            "anyOf": [
+              {"const": "all", "type": "string"},
+              {
+                "items": {"type": "string"},
+                "type": "array"
+              }
+            ],
+            "title": "Selection"
+          },
+          "verification": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/SourceFact"},
+            "title": "Verification",
+            "type": "array"
+          }
+        },
+        "required": [
+          "repository",
+          "commit",
+          "converter",
+          "converter_version",
+          "selection",
+          "payload_sha256",
+          "segmentation_sha256"
+        ],
+        "title": "SeedSource",
+        "type": "object"
+      },
+      "SeedSourceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "documents_json_lines": {"title": "Documents Json Lines", "type": "string"},
+          "expected_version": {"title": "Expected Version", "type": "string"},
+          "source": {"$ref": "#/components/schemas/SeedSource"}
+        },
+        "required": ["source", "documents_json_lines", "expected_version"],
+        "title": "SeedSourceBody",
+        "type": "object"
+      },
+      "SeedSourceResultBody": {
+        "properties": {
+          "version": {"title": "Version", "type": "string"}
+        },
+        "required": ["version"],
+        "title": "SeedSourceResultBody",
         "type": "object"
       },
       "SegmentBody": {
@@ -11442,6 +11707,38 @@
         "title": "SourceBody",
         "type": "object"
       },
+      "SourceFact": {
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "default": "preparer",
+            "enum": ["preparer", "server"],
+            "title": "By",
+            "type": "string"
+          },
+          "fact": {
+            "enum": [
+              "repository",
+              "commit",
+              "converter",
+              "selection",
+              "segmentation",
+              "derivation"
+            ],
+            "title": "Fact",
+            "type": "string"
+          },
+          "note": {"title": "Note", "type": "string"},
+          "status": {
+            "enum": ["verified", "unverified"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["fact", "status", "note"],
+        "title": "SourceFact",
+        "type": "object"
+      },
       "SourceScope": {
         "anyOf": [
           {"$ref": "#/components/schemas/CorpusScope"},
@@ -11518,7 +11815,19 @@
             ],
             "title": "Old"
           },
-          "source_id": {"title": "Source Id", "type": "string"}
+          "seed": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SeedSource"},
+              {"type": "null"}
+            ]
+          },
+          "source_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Source Id"
+          }
         },
         "required": ["source_id", "old", "new"],
         "title": "SourceVersionChangeBody",
@@ -20033,6 +20342,97 @@
         "tags": ["reviews"]
       }
     },
+    "/api/content/change-sets/{change_set_id}/review-history": {
+      "get": {
+        "operationId": "export_review_history_api_content_change_sets__change_set_id__review_history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HistoricalReviewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Export Review History",
+        "tags": ["reviews"]
+      },
+      "post": {
+        "description": "Built provisionally, awaiting acceptance (ADR-0027). Creates no local approval.",
+        "operationId": "restore_review_history_api_content_change_sets__change_set_id__review_history_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ReviewHistory"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HistoricalReviewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Restore Review History",
+        "tags": ["reviews"]
+      }
+    },
     "/api/content/change-sets/{change_set_id}/review-requests": {
       "get": {
         "operationId": "list_review_requests_api_content_change_sets__change_set_id__review_requests_get",
@@ -22369,6 +22769,57 @@
         },
         "summary": "Segments of a corpus version (the latest if none is named) holding every word",
         "tags": ["project content"]
+      }
+    },
+    "/api/corpora/{corpus_id}/seed-source": {
+      "post": {
+        "description": "Built provisionally, awaiting acceptance (ADR-0027); no derivation is presumed.",
+        "operationId": "record_seed_source_api_corpora__corpus_id__seed_source_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corpus_id",
+            "required": true,
+            "schema": {"title": "Corpus Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/SeedSourceBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/SeedSourceResultBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Record Seed Source",
+        "tags": ["corpus change sets"]
       }
     },
     "/api/corpora/{corpus_id}/versions": {

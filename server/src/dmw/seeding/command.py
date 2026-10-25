@@ -130,6 +130,14 @@ def _report_text(project_name: str, report: SeedReport) -> str:
         + ("new version " if corpus.corpus_changed else "unchanged at ")
         + corpus.corpus_version,
         *(
+            ()
+            if corpus is None
+            else (
+                "Source provenance: "
+                + (corpus.source_provenance or "not recorded; no matching source evidence"),
+            )
+        ),
+        *(
             f"Items in {layer.name}/: {layer.items_added} added, {layer.items_replaced} "
             f"replaced, {layer.items_present} already there"
             for layer in report.layers

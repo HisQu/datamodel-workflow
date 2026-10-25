@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.content.public.corpus import SegmentationConfiguration
+from dmw.content.public.corpus import SeedSource, SegmentationConfiguration
 from dmw.content.public.project import ProjectItemKind, read_item_file
 from dmw.kernel.errors import DmwError
 from dmw.seeding.change_set_history import (
@@ -45,6 +45,7 @@ from dmw.seeding.change_set_history import (
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.manifest_upgrades import upgrade_manifest
 from dmw.seeding.saved_runs import SavedRun, read_saved_run, recorded_heads
+from dmw.seeding.source_provenance import check_source, read_source
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -96,6 +97,7 @@ class SeedManifest(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     format: Literal["dmw-seed/2"] = "dmw-seed/2"
+    corpus_source: str | None = None
     items: tuple[str, ...] = Field(default=(ITEMS_DIRECTORY,), min_length=1)
     saved_runs: str | None = None
     """A folder of `dmw-saved-run/1` files, and `dmw-change-set-history/1` files, imported
@@ -127,6 +129,7 @@ class CorpusSeed:
     documents_json_lines: bytes | None
     """`None`: the corpus starts empty."""
     segmentation: SegmentationConfiguration
+    source: SeedSource | None = None
 
 
 class ExistingItemPolicy(StrEnum):
@@ -213,7 +216,14 @@ def read_process_seed(
     return ProcessSeed(
         name=directory.resolve().name,
         layers=tuple(layers),
-        corpus=_corpus_seed(corpus_directory, corpus_documents)
+        corpus=_corpus_seed(
+            corpus_directory,
+            corpus_documents,
+            read_source(
+                None if manifest.corpus_source is None else directory / manifest.corpus_source,
+                corpus_documents,
+            ),
+        )
         if corpus_directory.is_dir()
         else None,
         curated_kinds=_kinds_in((*items_directories, prepared))
@@ -317,7 +327,7 @@ def _seed_item(path: Path, kind: ProjectItemKind) -> SeedItem:
     )
 
 
-def _corpus_seed(directory: Path, documents: Path | None) -> CorpusSeed:
+def _corpus_seed(directory: Path, documents: Path | None, source: SeedSource | None) -> CorpusSeed:
     segmentation_path = directory / CORPUS_SEGMENTATION_FILE
     documents_path = documents if documents is not None else directory / CORPUS_DOCUMENTS_FILE
     description_path = directory / CORPUS_DESCRIPTION_FILE
@@ -338,6 +348,10 @@ def _corpus_seed(directory: Path, documents: Path | None) -> CorpusSeed:
     except (OSError, ValueError, KeyError) as error:  # a ValidationError is a ValueError
         message = f"The seed corpus in {directory} cannot be read: {error}"
         raise SeedingFailedError(message) from error
+    check_source(source, documents_json_lines, segmentation)
     return CorpusSeed(
-        name=name, documents_json_lines=documents_json_lines, segmentation=segmentation
+        name=name,
+        documents_json_lines=documents_json_lines,
+        segmentation=segmentation,
+        source=source,
     )

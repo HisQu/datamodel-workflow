@@ -1,0 +1,259 @@
+"""Spec: seed-format / ADR-0027 provisional: checked seed selection is a normal
+merged import; a later connection retains partial scope and never treats a sample as all.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.api.resources import ApplicationResources
+from dmw.content.public.corpus import SegmentationConfiguration
+from dmw.content.public.git_host import MirrorIn
+from dmw.content.public.versioning import CollectionKind, canonical_json_bytes
+from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
+from dmw.kernel.digests import sha256_digest
+from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.json_forms import readable_json_bytes
+from dmw.seeding import (
+    DmwApiClient,
+    SeedingFailedError,
+    process_seeding,
+    read_process_seed,
+    seed_processes,
+)
+from dmw.seeding.process_seed import git_blob_id
+from tests.seed.seed_files import SEED_DIRECTORY
+from tests.seeding.in_process import (
+    CURATOR_EMAIL,
+    PASSWORD,
+    TestClientTransport,
+    running_application,
+)
+from tests.source_control.git_harness import commit_files
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fastapi.testclient import TestClient
+
+
+def _seed(tmp_path: Path, commit: str, *, all_records: bool) -> Path:
+    directory = tmp_path / "seed"
+    (directory / "items/tools").mkdir(parents=True)
+    tool = SEED_DIRECTORY.parent / "library/items/tools/convert-rg-source.py"
+    shutil.copyfile(tool, directory / "items/tools/converter.py")
+    (directory / "corpus").mkdir()
+    segmentation = (SEED_DIRECTORY / "corpus/segmentation.json").read_bytes()
+    (directory / "corpus/segmentation.json").write_bytes(segmentation)
+    payload = (
+        b'{"key":"fictional-1","text":"Fabelbach, a fictional entry.","metadata":{"volume":"1"}}\n'
+    )
+    (directory / "corpus/documents.jsonl").write_bytes(payload)
+    source = {
+        "repository": "https://example.invalid/register.git",
+        "commit": commit,
+        "converter": "01a15f71-83d3-7424-aef1-aba9d04678f6@" + git_blob_id(tool.read_bytes()),
+        "converter_version": "fixture-converter/1",
+        "selection": "all" if all_records else ["fictional-1"],
+        "payload_sha256": sha256_digest(payload),
+        "verification": [
+            {
+                "fact": "commit",
+                "status": "verified",
+                "note": "Fictional source fixture at this commit.",
+            }
+        ],
+        "segmentation_sha256": sha256_digest(
+            canonical_json_bytes(
+                SegmentationConfiguration.model_validate_json(segmentation).model_dump(mode="json")
+            )
+        ),
+    }
+    (directory / "corpus/source.json").write_bytes(readable_json_bytes(source))
+    (directory / "seed.json").write_bytes(
+        readable_json_bytes(
+            {
+                "format": "dmw-seed/2",
+                "corpus_source": "corpus/source.json",
+            }
+        )
+    )
+    return directory
+
+
+def _source_fixture(client: TestClient, project: str, user_id: str) -> tuple[str, str]:
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+
+    async def source_fixture() -> tuple[str, str]:
+        host = resources.content.hosting
+        record = await host.create(
+            project_id=ProjectId.parse(project),
+            kind=CollectionKind.SOURCE,
+            name="Fictional register",
+            actor=UserId.parse(user_id),
+        )
+        store = host.provider.open(record.collection_id)
+        commit = commit_files(store, None, {"entry.txt": b"Fabelbach, a fictional entry."})
+        store.update_references([ReferenceUpdate(ReferenceName("refs/heads/main"), None, commit)])
+        await host.configure_mirror(
+            record.collection_id, MirrorIn("https://example.invalid/register.git", ("main",), None)
+        )
+        return str(record.collection_id), str(commit)
+
+    return client.portal.call(source_fixture)
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.parametrize("all_records", [False, True])
+def test_merged_seed_source_supplies_a_scoped_baseline_to_a_later_connection(
+    client: TestClient,
+    tmp_path: Path,
+    *,
+    all_records: bool,
+) -> None:
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    project = api.create_project("Fictional source seed").id
+    source_id, commit = _source_fixture(client, project, user.id)
+    seed = read_process_seed(_seed(tmp_path, commit, all_records=all_records))
+    loaded = seed_processes(api, seed, project_name="Fictional source seed", user=user)
+    corpus = loaded.corpus
+    assert corpus is not None
+    imports = api.json("GET", f"/projects/{project}/corpus-change-sets", query={"state": "merged"})
+    assert isinstance(imports, list)
+    assert len(imports) == 1
+    assert isinstance(imports[0], dict)
+    view = api.json("GET", f"/content/corpus-change-sets/{imports[0]['change_set_id']}")
+    assert isinstance(view, dict)
+    provenance = view["provenance"]
+    assert isinstance(provenance, dict)
+    source_version = provenance["source_version"]
+    assert isinstance(source_version, dict)
+    assert source_version["new"] == commit
+    assert source_version["source_id"] is None
+    evidence = source_version["seed"]
+    assert isinstance(evidence, dict)
+    checks = evidence["verification"]
+    assert isinstance(checks, list)
+    assert {c["fact"]: c["status"] for c in checks if isinstance(c, dict)} == {
+        "converter": "verified",
+        "selection": "verified",
+        "segmentation": "verified",
+        "repository": "unverified",
+        "commit": "unverified",
+        "derivation": "unverified",
+    }
+    connection = api.json(
+        "POST",
+        f"/sources/{source_id}/connections",
+        json_body={
+            "corpus_id": corpus.corpus_id,
+            "policy": "on_demand",
+            "workflow": "01a15e50-0000-7000-8000-000000000009@" + "a" * 40,
+        },
+    )
+    assert isinstance(connection, dict)
+    assert connection["imported"] == commit
+    assert connection["state"] == ("up_to_date" if all_records else "update_available")
+    assert connection["imported_selection"] == (None if all_records else ["fictional-1"])
+    assert connection["imported_label"] == f"imported {commit}" + (
+        "" if all_records else " (sample of 1)"
+    )
+    update = api.json(
+        "POST", f"/sources/{source_id}/connections/{connection['connection_id']}/update"
+    )
+    assert isinstance(update, dict)
+    requests = update["requests"]
+    assert isinstance(requests, list)
+    assert isinstance(requests[0], dict)
+    assert requests[0]["old_commit"] == (commit if all_records else None)
+    again = seed_processes(api, seed, project_name="Fictional source seed", user=user)
+    assert again.corpus is not None
+    assert again.corpus.corpus_version == corpus.corpus_version
+
+
+def test_modified_seed_payload_is_refused_before_import(tmp_path: Path) -> None:
+    directory = _seed(tmp_path, "a" * 40, all_records=False)
+    with (directory / "corpus/documents.jsonl").open("ab") as file:
+        file.write(b"\n")
+    with pytest.raises(SeedingFailedError, match="payload digest differs"):
+        read_process_seed(directory)
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.parametrize("mismatch", ["repository", "commit", "corpus", "preparer"])
+def test_unmatched_or_stale_evidence_cannot_supply_a_connection_baseline(
+    client: TestClient,
+    tmp_path: Path,
+    mismatch: str,
+) -> None:
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    project = api.create_project("Fictional source seed").id
+    source_id, commit = _source_fixture(client, project, user.id)
+    directory = _seed(tmp_path, commit, all_records=True)
+    path = directory / "corpus/source.json"
+    evidence = json.loads(path.read_bytes())
+    if mismatch == "commit":
+        evidence["commit"] = "f" * 40
+    elif mismatch == "repository":
+        evidence["repository"] = "https://example.invalid/other.git"
+    elif mismatch == "preparer":
+        evidence["verification"][0]["status"] = "unverified"
+    path.write_bytes(readable_json_bytes(evidence))
+    loaded = seed_processes(
+        api, read_process_seed(directory), project_name="Fictional source seed", user=user
+    )
+    assert loaded.corpus is not None
+    if mismatch == "corpus":
+        api.import_json_lines(
+            loaded.corpus.corpus_id, b'{"key":"extra","text":"Changed corpus."}\n'
+        )
+    connection = api.json(
+        "POST",
+        f"/sources/{source_id}/connections",
+        json_body={
+            "corpus_id": loaded.corpus.corpus_id,
+            "policy": "on_demand",
+            "workflow": "01a15e50-0000-7000-8000-000000000009@" + "a" * 40,
+        },
+    )
+    assert isinstance(connection, dict)
+    assert connection["imported"] is None
+    assert connection["state"] == "update_available"
+
+
+@pytest.mark.mongo_integration
+def test_source_finalization_checks_batches_under_the_same_document_limit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spec: robust seeds: the final provenance record cannot undo bounded uploading."""
+    monkeypatch.setattr(process_seeding, "CORPUS_IMPORT_CHUNK_DOCUMENTS", 2)
+    with running_application(tmp_path, maximum_documents_per_import=2) as client:
+        api = DmwApiClient(TestClientTransport(client))
+        user = api.log_in(CURATOR_EMAIL, PASSWORD)
+        project = api.create_project("Fictional source seed").id
+        _source, commit = _source_fixture(client, project, user.id)
+        directory = _seed(tmp_path, commit, all_records=True)
+        payload = b"".join(
+            readable_json_bytes({"key": str(i), "text": "Fictional entry."}).replace(b"\n", b"")
+            + b"\n"
+            for i in range(3)
+        )
+        (directory / "corpus/documents.jsonl").write_bytes(payload)
+        path = directory / "corpus/source.json"
+        evidence = json.loads(path.read_bytes())
+        evidence["payload_sha256"] = sha256_digest(payload)
+        path.write_bytes(readable_json_bytes(evidence))
+        loaded = seed_processes(
+            api, read_process_seed(directory), project_name="Fictional source seed", user=user
+        )
+        assert loaded.corpus is not None
+        assert loaded.corpus.source_provenance is not None

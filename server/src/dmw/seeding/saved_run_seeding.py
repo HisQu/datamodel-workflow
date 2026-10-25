@@ -138,6 +138,7 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
     for state in _REPLAYED_STATES:
         for existing in api.change_sets(project_id, state=state):
             if existing.title == change_set.replay_title:
+                _restore_reviews(api, existing.change_set_id, change_set)
                 return existing.change_set_id, 0
     revisions = [revision.items for revision in change_set.revisions] or [change_set.items]
     edits = [_edit(api, project_id, item) for item in revisions[0]]
@@ -152,7 +153,17 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
         _merge(api, change_set_id, change_set)
     elif change_set.scrapped:
         _scrap(api, change_set_id, change_set)
+    _restore_reviews(api, change_set_id, change_set)
     return change_set_id, 1
+
+
+def _restore_reviews(api: DmwApiClient, own_id: str, change_set: ReplayedChangeSet) -> None:
+    if change_set.review_history is not None:
+        api.json(
+            "POST",
+            f"/content/change-sets/{own_id}/review-history",
+            json_body=change_set.review_history.portable().model_dump(mode="json"),
+        )
 
 
 def _scrap(api: DmwApiClient, change_set_id: str, change_set: ReplayedChangeSet) -> None:

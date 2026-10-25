@@ -1031,6 +1031,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/change-sets/{change_set_id}/review-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Review History */
+        get: operations["export_review_history_api_content_change_sets__change_set_id__review_history_get"];
+        put?: never;
+        /**
+         * Restore Review History
+         * @description Built provisionally, awaiting acceptance (ADR-0027). Creates no local approval.
+         */
+        post: operations["restore_review_history_api_content_change_sets__change_set_id__review_history_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}/review-requests": {
         parameters: {
             query?: never;
@@ -1429,6 +1450,26 @@ export interface paths {
         get: operations["search_corpus_api_corpora__corpus_id__search_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/corpora/{corpus_id}/seed-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Seed Source
+         * @description Built provisionally, awaiting acceptance (ADR-0027); no derivation is presumed.
+         */
+        post: operations["record_seed_source_api_corpora__corpus_id__seed_source_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4873,6 +4914,13 @@ export interface components {
              * @description The source commit of the last merged import.
              */
             imported: string | null;
+            /** Imported Label */
+            imported_label?: string | null;
+            /**
+             * Imported Selection
+             * @description Selected keys of a partial seed; null means a full import.
+             */
+            imported_selection?: string[] | null;
             policy: components["schemas"]["UpdatePolicy"];
             /** Requests */
             requests: components["schemas"]["UpdateRequestBody"][];
@@ -4929,6 +4977,13 @@ export interface components {
             imported: string | null;
             /** Imported At */
             imported_at: string | null;
+            /** Imported Label */
+            imported_label?: string | null;
+            /**
+             * Imported Selection
+             * @description Selected keys of a partial seed; null means a full import.
+             */
+            imported_selection?: string[] | null;
             policy: components["schemas"]["UpdatePolicy"];
             /** Requests */
             requests: components["schemas"]["UpdateRequestBody"][];
@@ -6638,6 +6693,79 @@ export interface components {
         HeldRoleBody: {
             role: components["schemas"]["ProjectRole"];
             user: components["schemas"]["PersonBody"];
+        };
+        /** HistoricalActor */
+        HistoricalActor: {
+            /** Account Id */
+            account_id?: string | null;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /**
+             * Email Verified
+             * @default false
+             */
+            email_verified: boolean;
+            /** Mapping */
+            mapping?: ("matched" | "invited" | "unmatched") | null;
+        };
+        /** HistoricalDecision */
+        HistoricalDecision: {
+            /** Acknowledgement */
+            acknowledgement?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Comment */
+            comment: string;
+            /** Covered Items */
+            covered_items: components["schemas"]["HistoricalItem"][];
+            /** Decision Id */
+            decision_id: string;
+            kind: components["schemas"]["ReviewDecisionKind"];
+            /**
+             * Release Note
+             * @default
+             */
+            release_note: string;
+            /** Reviewed Head */
+            reviewed_head: string;
+            reviewer: components["schemas"]["HistoricalActor"];
+            /**
+             * Reviewer Grants
+             * @default []
+             */
+            reviewer_grants: string[];
+            version_bump?: components["schemas"]["VersionBump"] | null;
+        };
+        /** HistoricalItem */
+        HistoricalItem: {
+            /** Item Id */
+            item_id: string;
+            kind: components["schemas"]["ProjectItemKind"];
+        };
+        /** HistoricalReviewBody */
+        HistoricalReviewBody: {
+            /** External */
+            external: boolean;
+            history: components["schemas"]["ReviewHistory"];
+        };
+        /** HistoricalTransition */
+        HistoricalTransition: {
+            actor: components["schemas"]["HistoricalActor"];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            event: components["schemas"]["ChangeSetEvent"];
+            /** Reason */
+            reason: string;
         };
         /** HistoryEntryBody */
         HistoryEntryBody: {
@@ -9548,6 +9676,24 @@ export interface components {
          * @enum {string}
          */
         ReviewDecisionKind: "approve" | "request_changes" | "scrap" | "merge";
+        /** ReviewHistory */
+        ReviewHistory: {
+            author: components["schemas"]["HistoricalActor"];
+            /** Decisions */
+            decisions: components["schemas"]["HistoricalDecision"][];
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Reviewed Head */
+            reviewed_head: string;
+            /** Source Change Set Id */
+            source_change_set_id: string;
+            state: components["schemas"]["ChangeSetState"];
+            /** Transitions */
+            transitions: components["schemas"]["HistoricalTransition"][];
+        };
         /** ReviewListEntryBody */
         ReviewListEntryBody: {
             /** Caller Approved Head */
@@ -9684,6 +9830,7 @@ export interface components {
              * @description Newest first.
              */
             decisions: components["schemas"]["DecisionBody"][];
+            historical_review?: components["schemas"]["ReviewHistory"] | null;
             open_findings: components["schemas"]["OpenFindingsBody"];
             review: components["schemas"]["ChangeSetViewBody"];
             summary: components["schemas"]["ReviewSummaryBody"];
@@ -9847,6 +9994,41 @@ export interface components {
             thread_id: string;
             /** Thread Title */
             thread_title: string;
+        };
+        /** SeedSource */
+        SeedSource: {
+            /** Commit */
+            commit: string;
+            /** Converter */
+            converter: string;
+            /** Converter Version */
+            converter_version: string;
+            /** Payload Sha256 */
+            payload_sha256: string;
+            /** Repository */
+            repository: string;
+            /** Segmentation Sha256 */
+            segmentation_sha256: string;
+            /** Selection */
+            selection: "all" | string[];
+            /**
+             * Verification
+             * @default []
+             */
+            verification: components["schemas"]["SourceFact"][];
+        };
+        /** SeedSourceBody */
+        SeedSourceBody: {
+            /** Documents Json Lines */
+            documents_json_lines: string;
+            /** Expected Version */
+            expected_version: string;
+            source: components["schemas"]["SeedSource"];
+        };
+        /** SeedSourceResultBody */
+        SeedSourceResultBody: {
+            /** Version */
+            version: string;
         };
         /** SegmentBody */
         SegmentBody: {
@@ -10257,6 +10439,27 @@ export interface components {
             /** Thread Entry */
             thread_entry: string | null;
         };
+        /** SourceFact */
+        SourceFact: {
+            /**
+             * By
+             * @default preparer
+             * @enum {string}
+             */
+            by: "preparer" | "server";
+            /**
+             * Fact
+             * @enum {string}
+             */
+            fact: "repository" | "commit" | "converter" | "selection" | "segmentation" | "derivation";
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "unverified";
+        };
         SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"];
         /**
          * SourceScopeSelector
@@ -10308,8 +10511,9 @@ export interface components {
             new: string;
             /** Old */
             old: string | null;
+            seed?: components["schemas"]["SeedSource"] | null;
             /** Source Id */
-            source_id: string;
+            source_id: string | null;
         };
         /**
          * SourceVersionSelector
@@ -17297,6 +17501,92 @@ export interface operations {
             };
         };
     };
+    export_review_history_api_content_change_sets__change_set_id__review_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricalReviewBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    restore_review_history_api_content_change_sets__change_set_id__review_history_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewHistory"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricalReviewBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_review_requests_api_content_change_sets__change_set_id__review_requests_get: {
         parameters: {
             query?: never;
@@ -19523,6 +19813,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    record_seed_source_api_corpora__corpus_id__seed_source_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corpus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeedSourceBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedSourceResultBody"];
                 };
             };
             /** @description Validation Error */

@@ -4,6 +4,7 @@
 from dmw.content.corpus.import_input import CorpusImportRecord, ImportMode
 from dmw.content.corpus.import_planning import CorpusImportRequest
 from dmw.content.corpus.input_segments import InputSegment
+from dmw.content.corpus.seed_source import SeedSource, SourceFact
 from dmw.content.corpus.segment_changes import (
     ChangeCounts,
     SegmentChangeKind,
@@ -74,6 +75,7 @@ __all__ = [
     "MetadataScope",
     "ResolvedScope",
     "ScopeUnit",
+    "SeedSource",
     "Segment",
     "SegmentChangeKind",
     "SegmentRefsScope",
@@ -83,6 +85,7 @@ __all__ = [
     "SegmentationConfiguration",
     "SegmentsOf",
     "SegmentsScope",
+    "SourceFact",
     "SourceScope",
     "SourceVersionChange",
     "SplitRule",

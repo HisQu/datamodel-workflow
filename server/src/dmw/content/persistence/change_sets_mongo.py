@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import Field
 
 from dmw.content.corpus.import_input import ImportMode
+from dmw.content.corpus.seed_source import SeedSource
 from dmw.content.domain.change_sets import (
     ChangeSetEvent,
     ChangeSetHistoryEntry,
@@ -24,6 +25,7 @@ from dmw.content.domain.corpus_imports import (
     SourceVersionChange,
 )
 from dmw.content.persistence.record_support import require_inserted
+from dmw.content.reviews.history import ReviewHistory
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
@@ -56,9 +58,10 @@ class _ImportedSourceFileDocument(StoredDocument):
 
 
 class _SourceVersionChangeDocument(StoredDocument):
-    source_id: str
+    source_id: str | None
     old: str | None
     new: str
+    seed: SeedSource | None = None
 
 
 class _CorpusImportDocument(StoredDocument):
@@ -91,6 +94,7 @@ class _ChangeSetDocument(StoredDocument):
     origin_thread_entries: tuple[str, ...] | None = None
     """Records written before M5 have no origin."""
     corpus_import: _CorpusImportDocument | None = None
+    imported_review_history: ReviewHistory | None = None
     """Only on corpus change sets a tool step proposed."""
 
 
@@ -198,6 +202,7 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
             else tuple(str(entry) for entry in record.origin.thread_entries)
         ),
         corpus_import=_corpus_import_document(record.corpus_import),
+        imported_review_history=record.imported_review_history,
     )
 
 
@@ -227,6 +232,7 @@ def _corpus_import_document(
             source_id=provenance.source_version.source_id,
             old=provenance.source_version.old,
             new=provenance.source_version.new,
+            seed=provenance.source_version.seed,
         ),
     )
 
@@ -257,6 +263,7 @@ def _corpus_import_provenance(
             source_id=stored.source_version.source_id,
             old=stored.source_version.old,
             new=stored.source_version.new,
+            seed=stored.source_version.seed,
         ),
     )
 
@@ -300,4 +307,5 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
             )
         ),
         corpus_import=_corpus_import_provenance(stored.corpus_import),
+        imported_review_history=stored.imported_review_history,
     )

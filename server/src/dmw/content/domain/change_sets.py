@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
+    from dmw.content.reviews.history import ReviewHistory
     from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
     from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
@@ -103,6 +104,8 @@ class ChangeSetRecord:
     """False only while a keyed proposal's initial edits and checks are being recovered."""
     corpus_import: CorpusImportProvenance | None = None
     """Set on a corpus change set a tool step proposed: what its documents rest on."""
+    imported_review_history: ReviewHistory | None = None
+    """External seed evidence, never used by local approval rules (ADR-0027 provisional)."""
 
     def after(
         self, entry: ChangeSetHistoryEntry, *, merge: ChangeSetMergeFacts | None = None

@@ -138,6 +138,7 @@ class CorpusChangeSetService:
         actor: UserId,
         origin: ChangeSetOrigin,
         provenance: CorpusImportProvenance,
+        record_unchanged: bool = False,
     ) -> CorpusChangeSetView | None:
         """Open a change set holding the import; `None` if it would change nothing."""
         await self._context.collection(corpus_id, CollectionKind.CORPUS)
@@ -146,7 +147,7 @@ class CorpusChangeSetService:
             check_segmentation_limits(request.segmentation, self._context.segmentation_limits)
         main_head = await in_worker_thread(lambda: self._main_head(corpus_id))
         planned = await in_worker_thread(lambda: self._plan(corpus_id, request, main_head))
-        if not planned.has_changes:
+        if not planned.has_changes and not record_unchanged:
             return None
         record = await self._change_sets.open_change_set(
             collection_id=corpus_id,
@@ -339,7 +340,12 @@ class CorpusChangeSetService:
             CollectionVersionRef(corpus.collection_id, self._main_head(corpus.collection_id)),
         )
         provenance = record.corpus_import
-        if provenance is not None and provenance.source_version is not None:
+        if (
+            provenance is not None
+            and provenance.source_version is not None
+            and provenance.source_version.source_id is not None
+            and provenance.source_version.seed is None
+        ):
             for listener in self._import_listeners:
                 await listener(
                     CollectionId.parse(provenance.source_version.source_id),
