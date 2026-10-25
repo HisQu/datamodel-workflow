@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
     from dmw.content.public.reviews import ImpactDecision
+    from dmw.content.public.services import ImpactReport
     from tests.content.in_memory_records import InMemoryContentRecords
 pytestmark = pytest.mark.asyncio
 
@@ -65,10 +66,10 @@ async def test_carried_examples_join_the_open_proposal_and_a_closed_one_is_follo
     interrupted = False
 
     async def interrupt_after_proposal(
-        owner: FewShotDependents, decisions: Sequence[ImpactDecision]
+        owner: FewShotDependents, decisions: Sequence[ImpactDecision], report: ImpactReport
     ) -> None:
         nonlocal interrupted
-        await original_apply(owner, decisions)
+        await original_apply(owner, decisions, report)
         if not interrupted:
             interrupted = True
             message = "Injected interruption after the few-shot proposal"

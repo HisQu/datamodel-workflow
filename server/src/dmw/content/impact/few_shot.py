@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content.domain.project_items import ChangeSetView
-    from dmw.content.impact.model import ImpactDecision
+    from dmw.content.impact.model import ImpactDecision, ImpactReport
     from dmw.content.persistence.ports import ChangeSetRecords
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.project.project_content import ProjectContentService
@@ -67,7 +67,11 @@ class FewShotDependents:
             )
         return found
 
-    async def apply(self, decisions: Sequence[ImpactDecision]) -> None:
+    async def apply(
+        self,
+        decisions: Sequence[ImpactDecision],
+        report: ImpactReport,  # noqa: ARG002 - examples need no other findings
+    ) -> None:
         """Propose carried examples in one change set; other decisions change no item."""
         carried: list[tuple[ImpactDecision, ReplaceItem]] = []
         project_id = None

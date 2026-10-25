@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.reviews import ImpactDecision
+    from dmw.content.public.services import ImpactReport
     from dmw.data import KnowledgeData, RecordedAnnotation, RecordedEvidence
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import VersionRef
@@ -52,7 +53,7 @@ class KnowledgeImpact:
             if SegmentRef.parse(span.segment).document in documents
         ]
 
-    async def apply(self, decisions: Sequence[ImpactDecision]) -> None:
+    async def apply(self, decisions: Sequence[ImpactDecision], report: ImpactReport) -> None:
         groups: dict[str, list[ImpactDecision]] = defaultdict(list)
         for decision in decisions:
             key, separator, index = decision.identifier.rpartition("~")
@@ -60,17 +61,15 @@ class KnowledgeImpact:
                 raise DmwError(ErrorCode.INVALID_VALUE, "A result dependent needs its span index.")
             groups[key].append(decision)
         touched: dict[str, set[str]] = defaultdict(set)
-        for change_set in {d.change_set_id for d in decisions}:
-            report = await self._content.impact.report(change_set)
-            for finding in report.findings:
-                dependent = finding.dependent
-                if dependent.module == "data" and dependent.kind == "result":
-                    result = dependent.identifier.rpartition("~")[0]
-                    if result not in groups:
-                        continue
-                    touched[result].add(dependent.identifier)
-                    if finding.decision is not None and finding.decision not in groups[result]:
-                        groups[result].append(finding.decision)
+        for finding in report.findings:
+            dependent = finding.dependent
+            if dependent.module == "data" and dependent.kind == "result":
+                result = dependent.identifier.rpartition("~")[0]
+                if result not in groups:
+                    continue
+                touched[result].add(dependent.identifier)
+                if finding.decision is not None and finding.decision not in groups[result]:
+                    groups[result].append(finding.decision)
         for key, group in groups.items():
             withdrawn = next((d for d in group if d.decision is ImpactDecisionKind.WITHDRAW), None)
             if withdrawn is not None:

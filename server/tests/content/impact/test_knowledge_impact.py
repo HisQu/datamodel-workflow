@@ -15,6 +15,7 @@ from dmw.content.public.reviews import (
     ImpactDecisionRequest,
 )
 from dmw.content.public.versioning import ChangeSetOrigin
+from dmw.content.services.corpus.impact import ImpactReportService
 from dmw.data import (
     CarriedAnchor,
     CarriedForwardGeneration,
@@ -46,10 +47,10 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from dmw.content import ContentModule
-    from dmw.content.public.services import CorpusChangeSetView
+    from dmw.content.public.services import CorpusChangeSetView, ImpactReport
     from dmw.data import ExtractionFacts, KnowledgeData
     from dmw.data.knowledge.services.extractions import Extractions, RecordedExtraction
-    from dmw.kernel.refs import VersionRef
+    from dmw.kernel.refs import GitObjectId, VersionRef
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 ACTOR = UserId.generate()
@@ -408,3 +409,35 @@ async def test_concurrent_bulk_calls_converge_on_one_real_result_revision(
     assert [str(revision.facts.key) for revision in revisions] == [
         str(ResultKey(facts.source.thread_id, 17, 1))
     ]
+
+
+async def test_a_bulk_carry_builds_the_impact_report_once(
+    content_module: ContentModule,
+    knowledge: KnowledgeData,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Spec C6: owners apply decisions against the report they were selected from.
+    view, old, _ = await _sources(content_module)
+    facts = await _facts(content_module, old, "subentry.2", "Unchanged.", 17)
+    await _accept(knowledge, facts)
+    content_module.impact.add_source(KnowledgeImpact(knowledge, content_module))
+    await content_module.corpus_change_sets.merge(
+        view.record.change_set_id, reviewed_head=view.head, actor=ACTOR, reason="Inspected."
+    )
+    original = ImpactReportService.report
+    reports = 0
+
+    async def counted(
+        service: ImpactReportService,
+        change_set_id: ChangeSetId,
+        *,
+        reviewed_head: GitObjectId | None = None,
+    ) -> ImpactReport:
+        nonlocal reports
+        reports += 1
+        return await original(service, change_set_id, reviewed_head=reviewed_head)
+
+    monkeypatch.setattr(ImpactReportService, "report", counted)
+    (decision,) = await content_module.impact.carry_forward_easy(view.record.change_set_id, ACTOR)
+    assert decision.decision is ImpactDecisionKind.CARRY_FORWARD
+    assert reports == 1

@@ -18,7 +18,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 from typing import TYPE_CHECKING, final
 
-from dmw.content.corpus.tree_layout import DOCUMENTS_DIRECTORY, item_id_of_document_path
+from dmw.content.corpus.tree_layout import is_document_path, item_id_of_document_path
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.impact.few_shot import FewShotDependents
 from dmw.content.impact.model import (
@@ -89,8 +89,7 @@ class ImpactReportService:
             return frozenset(
                 VersionRef(item_id_of_document_path(change.path), change.old_blob)
                 for change in store.changed_files(record.base_commit, head)
-                if change.path.text.startswith(f"{DOCUMENTS_DIRECTORY.text}/")
-                and change.old_blob is not None
+                if is_document_path(change.path) and change.old_blob is not None
             )
 
         old_versions = await in_worker_thread(changed_documents)
@@ -328,7 +327,7 @@ class ImpactReportService:
             # individual anchors until their owner has a complete revision group.
             # Owners use the source update's natural key, so a retry after an
             # interrupted apply (or a partial insert) reuses the existing revision.
-            await self._owners[module].apply(owned)
+            await self._owners[module].apply(owned, report)
             for decision in owned:
                 await self._context.records.impact_decisions.insert(decision)
         return recorded

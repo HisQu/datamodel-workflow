@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.reviews import ImpactDecision
+    from dmw.content.public.services import ImpactReport
     from dmw.data import KnowledgeData
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -47,10 +48,10 @@ async def test_manual_decisions_conflict_with_in_flight_apply_then_can_finish(
     paused = False
 
     async def pause_after_apply(
-        owner: KnowledgeImpact, decisions: Sequence[ImpactDecision]
+        owner: KnowledgeImpact, decisions: Sequence[ImpactDecision], report: ImpactReport
     ) -> None:
         nonlocal paused
-        await original(owner, decisions)
+        await original(owner, decisions, report)
         if not paused:
             paused = True
             entered.set()
