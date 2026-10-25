@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { removeFolder } from "../../src/storage/folderRemoval.js";
+
 import { parseConfiguration, type ConnectorConfiguration } from "../../src/config/loadConfiguration.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
@@ -38,19 +40,23 @@ export function uvIsInstalled(): boolean {
 }
 
 export function temporaryDirectory(prefix: string): string {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), `dmw-connector-${prefix}-`));
+  const directory = fs.mkdtempSync(path.join(process.env["DMW_TEST_TEMP_ROOT"] ?? os.tmpdir(), `dmw-connector-${prefix}-`));
   createdDirectories.push(directory);
   return directory;
 }
 
-/** Removes every temporary directory this test file made (see test/support/setup.ts). */
-export function removeTemporaryDirectories(): void {
-  for (const directory of createdDirectories.splice(0)) fs.rmSync(directory, { recursive: true, force: true, maxRetries: 3 });
+/** Removes all test folders, trying the rest even if one remains locked. */
+export async function removeTemporaryDirectories(): Promise<void> {
+  const failed: string[] = [];
+  for (const directory of createdDirectories.splice(0)) {
+    if (!await removeFolder(directory)) failed.push(directory);
+  }
   fs.rmSync(fakeAgentSettingsFile, { force: true });
+  if (failed.length > 0) throw new Error(`Temporary folders remain: ${failed.join(", ")}`);
 }
 
 /** The fake agent's settings, one file per test process: the agent is started with its path. */
-const fakeAgentSettingsFile = path.join(os.tmpdir(), `dmw-connector-fake-acp-${String(process.pid)}.json`);
+const fakeAgentSettingsFile = path.join(process.env["DMW_TEST_TEMP_ROOT"] ?? os.tmpdir(), `dmw-connector-fake-acp-${String(process.pid)}-${process.env["VITEST_POOL_ID"] ?? "0"}.json`);
 
 /** Picks what the fake agent of `testConfiguration` does next, and where it records what it got. */
 export function useFakeAgent(scenario: string, recordFile?: string): void {

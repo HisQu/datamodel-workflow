@@ -1,10 +1,9 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -14,6 +13,8 @@ import { GitCli } from "../../src/workspaces/hosted/gitCli.js";
 import { HostedWorkspace } from "../../src/workspaces/hosted/hostedWorkspace.js";
 import { WorkspaceManager } from "../../src/workspaces/hosted/workspaceManager.js";
 
+import { temporaryDirectory } from "../support/fixtures.js";
+
 /** Hosted workspaces against a local bare "server" with the real Git (M3-11). Fictional data. */
 
 const projectId = "01a15e50-0000-7000-8000-000000000001";
@@ -21,13 +22,11 @@ const workspaceId = "01a15e50-0000-7000-8000-000000000002";
 const sourceId = "01a15e50-0000-7000-8000-000000000003";
 const userBranch = "users/u1/work";
 const deviceBranch = "users/u1/dev/pc2";
-const temporary: string[] = [];
+
 const silent: Logger = { log: () => undefined, child: () => silent };
 
 function directory(): string {
-  const created = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-hosted-"));
-  temporary.push(created);
-  return created;
+  return temporaryDirectory("hosted");
 }
 
 function git(cwd: string, ...args: string[]): string {
@@ -84,10 +83,6 @@ function mount(pinned: string | null, selection: string[]): WorkspaceMount {
 function pc(server: string, name: string): HostedWorkspace {
   return new HostedWorkspace(path.join(directory(), name), new GitCli(), remoteUrl(server));
 }
-
-afterEach(() => {
-  for (const created of temporary.splice(0)) fs.rmSync(created, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-});
 
 describe("a hosted workspace on two PCs", () => {
   it("saves a note from the first PC and gives it to a freshly paired second one", async () => {

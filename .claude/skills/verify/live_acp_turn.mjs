@@ -20,7 +20,7 @@ const { z } = await import(pathToFileURL(require.resolve("zod")).href);
 const { parseConfiguration } = await import(dist("config/loadConfiguration.js"));
 const { AcpSessionRegistry } = await import(dist("routes/acp/acpSessionRegistry.js"));
 const { AcpTurnRoute } = await import(dist("routes/acp/acpTurnRoute.js"));
-const { TurnResultBuilder } = await import(dist("turns/turnResultBuilder.js"));
+const { TurnResultBuilder } = await import(dist("routes/turnResultBuilder.js"));
 const { turnInputDigest } = await import(dist("protocol/canonicalJson.js"));
 const { silentLogger } = await import(dist("logging/logger.js"));
 const { newMessageId } = await import(dist("protocol/identifiers.js"));
@@ -49,91 +49,104 @@ const httpServer = http.createServer(async (request, response) => {
   request.on("data", (chunk) => { body += chunk; });
   request.on("end", () => { void transport.handleRequest(request, response, body === "" ? undefined : JSON.parse(body)); });
 });
-await new Promise((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
-const mcpUrl = `http://127.0.0.1:${httpServer.address().port}/mcp`;
+let timer;
+let dataDirectory;
+try {
+  await new Promise((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
+  const mcpUrl = `http://127.0.0.1:${httpServer.address().port}/mcp`;
 
-const configuration = parseConfiguration(
-  configurationFile ? fs.readFileSync(configurationFile, "utf8") : `
-[agents.claude-code]
-adapter = "@agentclientprotocol/claude-agent-acp"
-profile = "user"
-restrictive_mode = "default"
+  const configuration = parseConfiguration(
+    configurationFile ? fs.readFileSync(configurationFile, "utf8") : `
+  [agents.claude-code]
+  adapter = "@agentclientprotocol/claude-agent-acp"
+  profile = "user"
+  restrictive_mode = "default"
 
-[agents.codex]
-adapter = "@agentclientprotocol/codex-acp"
-profile = "user"
-restrictive_mode = "read-only"
-`,
-  configurationFile ?? "live.toml",
-);
-const dataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-live-acp-"));
-// A dedicated profile keeps its agent's login in the connector's data folder
-// (`agent-profiles/<agent>`); link it in, so the check runs the agent as the connector would.
-const profilesLink = path.join(dataDirectory, "agent-profiles");
-const connectorProfiles = process.env.DMW_CONNECTOR_DATA_DIRECTORY
-  ? path.join(process.env.DMW_CONNECTOR_DATA_DIRECTORY, "agent-profiles")
-  : undefined;
-if (connectorProfiles !== undefined && fs.existsSync(connectorProfiles)) {
-  fs.symlinkSync(connectorProfiles, profilesLink, "junction");
+  [agents.codex]
+  adapter = "@agentclientprotocol/codex-acp"
+  profile = "user"
+  restrictive_mode = "read-only"
+  `,
+    configurationFile ?? "live.toml",
+  );
+  dataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-live-acp-"));
+  // A dedicated profile keeps its agent's login in the connector's data folder
+  // (`agent-profiles/<agent>`); link it in, so the check runs the agent as the connector would.
+  const profilesLink = path.join(dataDirectory, "agent-profiles");
+  const connectorProfiles = process.env.DMW_CONNECTOR_DATA_DIRECTORY
+    ? path.join(process.env.DMW_CONNECTOR_DATA_DIRECTORY, "agent-profiles")
+    : undefined;
+  if (connectorProfiles !== undefined && fs.existsSync(connectorProfiles)) {
+    fs.symlinkSync(connectorProfiles, profilesLink, "junction");
+  }
+  const route = new AcpTurnRoute({
+    configuration,
+    dataDirectory,
+    connectorVersion: "0.0.0-live",
+    mcpBridge: { command: process.execPath, args: [path.join(connectorDirectory, "dist", "cli", "main.js"), "mcp-bridge"] },
+    skillServerKeys: new OsKeychainSecretStore("dmw-connector-live-check-unused"),
+    registry: new AcpSessionRegistry(() => undefined),
+    agentObservations: { observeSession: () => undefined, observeStatus: () => undefined },
+    logger: silentLogger,
+  });
+  const input = [
+    { purpose: "step_prompt", text: "Call the tool read_source_text once with reference \"doc-1\". Then answer in one short sentence: where did the person in doc-1 live?" },
+  ];
+  const payload = {
+    turn_id: "0192f0d0-2222-7000-8000-00000000live",
+    attempt: 1,
+    thread_id: "0192f0d0-3333-7000-8000-000000000003",
+    project_id: "0192f0d0-4444-7000-8000-000000000004",
+    request_entry_number: 2,
+    based_on_entry_number: 1,
+    kind: "step",
+    step_key: "annotate",
+    route: { kind: "agent", agent_id: agentId, model_id: null },
+    permission_profile: "dmw_tools_only",
+    agent_session: { mode: "isolated", key: "0192f0d0-5555-7000-8000-00000000live" },
+    input,
+    input_digest: turnInputDigest(input),
+    tools: { dmw: ["read_source_text"], skill_servers: [], agent_skills: [] },
+    limits: { timeout_seconds: 240, maximum_tool_rounds: 5 },
+    mcp: { url: mcpUrl, token, expires_at: new Date(Date.now() + 3600_000).toISOString() },
+  };
+  const result = new TurnResultBuilder(payload);
+  const stop = new AbortController();
+  timer = setTimeout(() => stop.abort("timeout"), 240_000);
+  await route.run({
+    turn: payload,
+    startMessageId: newMessageId(),
+    result,
+    stopSignal: stop.signal,
+    events: { progress: () => undefined, beforeProviderContact: () => Promise.resolve(), providerOutputArrived: () => result.raiseProviderContact("confirmed") },
+  });
+  clearTimeout(timer);
+  const finished = result.build();
+  console.log(JSON.stringify({
+    agent: agentId,
+    outcome: finished.outcome,
+    stop_reason: finished.stop_reason,
+    problem: finished.problem?.code ?? null,
+    agent_ran: finished.agent,
+    answer: finished.agent_messages.at(-1) ?? null,
+    mcp_tool_calls: toolCalls,
+    usage_records: finished.usage.records.length,
+  }, null, 1));
+  const passed = finished.outcome === "completed"
+    && toolCalls.length === 1 && toolCalls[0] === "doc-1"
+    && JSON.stringify(finished.agent_messages.at(-1) ?? null).includes("Sonstwo");
+  process.exitCode = passed ? 0 : 1;
+} finally {
+  clearTimeout(timer);
+  httpServer.close();
+  httpServer.closeAllConnections();
+  if (dataDirectory !== undefined) {
+    try {
+      // Asynchronous rm retries EPERM on Windows; unlinking a junction never follows it.
+      await fs.promises.rm(dataDirectory, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
+    } catch (error) {
+      console.error(`Could not remove live ACP data folder ${dataDirectory}: ${String(error)}`);
+      process.exitCode = 1;
+    }
+  }
 }
-const route = new AcpTurnRoute({
-  configuration,
-  dataDirectory,
-  connectorVersion: "0.0.0-live",
-  mcpBridge: { command: process.execPath, args: [path.join(connectorDirectory, "dist", "cli", "main.js"), "mcp-bridge"] },
-  skillServerKeys: new OsKeychainSecretStore("dmw-connector-live-check-unused"),
-  registry: new AcpSessionRegistry(() => undefined),
-  agentObservations: { observeSession: () => undefined, observeStatus: () => undefined },
-  logger: silentLogger,
-});
-const input = [
-  { purpose: "step_prompt", text: "Call the tool read_source_text once with reference \"doc-1\". Then answer in one short sentence: where did the person in doc-1 live?" },
-];
-const payload = {
-  turn_id: "0192f0d0-2222-7000-8000-00000000live",
-  attempt: 1,
-  thread_id: "0192f0d0-3333-7000-8000-000000000003",
-  project_id: "0192f0d0-4444-7000-8000-000000000004",
-  request_entry_number: 2,
-  based_on_entry_number: 1,
-  kind: "step",
-  step_key: "annotate",
-  route: { kind: "agent", agent_id: agentId, model_id: null },
-  permission_profile: "dmw_tools_only",
-  agent_session: { mode: "isolated", key: "0192f0d0-5555-7000-8000-00000000live" },
-  input,
-  input_digest: turnInputDigest(input),
-  tools: { dmw: ["read_source_text"], skill_servers: [], agent_skills: [] },
-  limits: { timeout_seconds: 240, maximum_tool_rounds: 5 },
-  mcp: { url: mcpUrl, token, expires_at: new Date(Date.now() + 3600_000).toISOString() },
-};
-const result = new TurnResultBuilder(payload);
-const stop = new AbortController();
-const timer = setTimeout(() => stop.abort("timeout"), 240_000);
-await route.run({
-  turn: payload,
-  startMessageId: newMessageId(),
-  result,
-  stopSignal: stop.signal,
-  events: { progress: () => undefined, beforeProviderContact: () => Promise.resolve(), providerOutputArrived: () => result.raiseProviderContact("confirmed") },
-});
-clearTimeout(timer);
-const finished = result.build();
-console.log(JSON.stringify({
-  agent: agentId,
-  outcome: finished.outcome,
-  stop_reason: finished.stop_reason,
-  problem: finished.problem?.code ?? null,
-  agent_ran: finished.agent,
-  answer: finished.agent_messages.at(-1) ?? null,
-  mcp_tool_calls: toolCalls,
-  usage_records: finished.usage.records.length,
-}, null, 1));
-httpServer.close();
-// Remove the link itself first, so cleaning up never reaches into the connector's profiles.
-if (fs.existsSync(profilesLink) && fs.lstatSync(profilesLink).isSymbolicLink()) fs.unlinkSync(profilesLink);
-fs.rmSync(dataDirectory, { recursive: true, force: true, maxRetries: 3 });
-const passed = finished.outcome === "completed"
-  && toolCalls.length === 1 && toolCalls[0] === "doc-1"
-  && JSON.stringify(finished.agent_messages.at(-1) ?? null).includes("Sonstwo");
-process.exit(passed ? 0 : 1);

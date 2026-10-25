@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { silentLogger } from "../../src/logging/logger.js";
 import { toolEnvironmentsDirectory } from "../../src/tools/offeredToolRuntimes.js";
@@ -40,8 +40,8 @@ function specification(behaviour: string, changes: Partial<ToolRunSpecification>
   };
 }
 
-/** One data folder for the file, so the tool environment is installed once. */
-const dataDirectory = temporaryDirectory("python-tools");
+/** Each test owns its runtime folder; uv retains the downloaded wheel cache. */
+let dataDirectory: string;
 let runner: ToolRunner;
 let pythonRuntime: PythonToolRuntime;
 
@@ -59,7 +59,8 @@ function userFolder(): { folder: string; note: string } {
 }
 
 describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () => {
-  beforeAll(async () => {
+  beforeEach(async () => {
+    dataDirectory = temporaryDirectory("python-tools");
     const environments = new PythonEnvironments({
       purpose: "tools",
       uv: "uv",

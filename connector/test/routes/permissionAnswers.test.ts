@@ -1,16 +1,21 @@
 import path from "node:path";
 
 import type { PermissionOption, ToolCallUpdate } from "@agentclientprotocol/sdk";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { defaultPermissionProfile } from "../../src/config/builtInProfiles.js";
 import { answerFor, decidePermission, mcpServerOfToolCall, type PermissionContext } from "../../src/routes/acp/permissionAnswers.js";
 import { WorkspaceBoundary } from "../../src/workspaces/workspaceBoundary.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 
-const workspaceRoot = temporaryDirectory("workspace");
-const inside = path.join(workspaceRoot, "notes", "a.txt");
-const outside = path.resolve(workspaceRoot, "..", "elsewhere.txt");
+let workspaceRoot: string;
+let inside: string;
+let outside: string;
+beforeEach(() => {
+  workspaceRoot = temporaryDirectory("workspace");
+  inside = path.join(workspaceRoot, "notes", "a.txt");
+  outside = path.resolve(workspaceRoot, "..", "elsewhere.txt");
+});
 
 const options: PermissionOption[] = [
   { optionId: "always", name: "Always allow", kind: "allow_always" },

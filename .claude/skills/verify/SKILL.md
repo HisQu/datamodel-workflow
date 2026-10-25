@@ -14,7 +14,13 @@ can't run slash skills runs it.
 ## 1. Package checks
 
 A disposable MongoDB answers on `127.0.0.1:27018`; start your own on a free port if it
-does not, and remove it afterwards.
+does not, and remove it afterwards. Use bounded, labelled disposable containers:
+
+```sh
+docker run --rm -d --name dmw-verify-mongo --label dmw.owner=verify --memory 1g --cpus 1 -p 127.0.0.1:27018:27017 mongo:8.0
+# In a finally block or EXIT trap, including when checks fail:
+docker rm -f -v dmw-verify-mongo
+```
 
 ```sh
 export DMW_TEST_MONGO_URL=mongodb://127.0.0.1:27018

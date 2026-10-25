@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { gtaRouteConfigs } from "../../src/gta/gtaRoutes.js";
@@ -26,7 +26,7 @@ const apiKeys = new LocalFirstApiKeyResolver(keys);
 let configuration = parseConfiguration("", "test.toml");
 let gta: GtaSidecar;
 
-beforeAll(async () => {
+beforeEach(async () => {
   const baseUrl = await provider.start();
   configuration = parseConfiguration(
     `
@@ -41,9 +41,12 @@ models = ["fake-model"]
   gta = testGtaSidecar(() => gtaRouteConfigs(configuration, apiKeys));
 });
 
-afterAll(async () => {
-  await gta.stop();
-  await provider.stop();
+afterEach(async () => {
+  try {
+    await gta.stop();
+  } finally {
+    await provider.stop();
+  }
 });
 
 const input: InputBlock[] = [
@@ -187,6 +190,7 @@ describe.skipIf(!uvIsInstalled())("the API-key route through GTA", () => {
 
   it("stops at the turn's maximum tool rounds, keeping the history valid", async () => {
     provider.script(
+      probeAnswer,
       { kind: "stream", chunks: toolCallChunks("call_1", "read_source_text", ["{}"]) },
       { kind: "stream", chunks: toolCallChunks("call_2", "read_source_text", ["{}"]) },
     );

@@ -4,6 +4,8 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { temporaryDirectory } from "../support/fixtures.js";
+
 import { releaseWorkingFolder } from "../../src/workspaces/workingFolders.js";
 
 describe("releasing a session's working folder (CN-8)", () => {
@@ -12,7 +14,7 @@ describe("releasing a session's working folder (CN-8)", () => {
   });
 
   it("deletes a temporary folder", async () => {
-    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-session-"));
+    const folder = temporaryDirectory("session");
     await releaseWorkingFolder({ path: folder, temporary: true });
     expect(fs.existsSync(folder)).toBe(false);
   });
