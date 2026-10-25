@@ -10,7 +10,7 @@ import { readPairingRecord } from "../../identity/pairingRecord.js";
 import { TurnJournal } from "../../journal/turnJournal.js";
 import type { ApiRouteReport } from "../../protocol/messages.js";
 import { newMessageId } from "../../protocol/identifiers.js";
-import { connectorVersion } from "../../runtime/connectorVersion.js";
+import { connectorVersion } from "../../config/connectorVersion.js";
 import { ProcessLock } from "../../runtime/processLock.js";
 import { LocalFirstApiKeyResolver } from "../../secrets/apiKeyResolver.js";
 import { autoApprovalWarning } from "../../tools/consent/autoApproval.js";

@@ -30,7 +30,7 @@ import { admitToolTurn } from "./toolTurnAdmission.js";
 import { interruptedToolTurnResult, toolTurnFinished, withModel } from "./toolTurnResult.js";
 import { toolRunSpecificationOf } from "./toolTurnSpecification.js";
 import { admitTurn, type TurnAdmission } from "./turnAdmission.js";
-import { TurnResultBuilder } from "./turnResultBuilder.js";
+import { TurnResultBuilder } from "../routes/turnResultBuilder.js";
 
 /** Where the runner's messages go; the hub drops them while offline (CN-12 resends what matters). */
 export interface OutboundMessages {

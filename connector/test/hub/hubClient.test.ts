@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { hubConnectionStateMachine } from "../../src/hub/connectionStates.js";
-import { backoffDelayMilliseconds } from "../../src/runtime/backoff.js";
+import { backoffDelayMilliseconds } from "../../src/timing/backoff.js";
 import { HubClient, type HubSessionDelegate } from "../../src/hub/hubClient.js";
 import { openWebSocket } from "../../src/hub/hubSocket.js";
 import { DeviceIdentity } from "../../src/identity/deviceIdentity.js";

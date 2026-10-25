@@ -115,7 +115,7 @@ Owner: Connector.
 - **`approvalPage/`** The connector's local web page where the PC owner approves tool versions. It renders from the tool consent store.
 - **`capabilities/`** Finds what this PC can run (agents, API routes, GTA facts and the owner's overrides) and builds the capability report for the server.
 - **`cli/`** The `dmw-connector` command line: argument parsing, one file per command, and terminal output.
-- **`config/`** Loads and validates `connector.toml`, owns the connector's paths and built-in agent profiles, and normalises the server origin.
+- **`config/`** Loads and validates `connector.toml`, owns the connector's paths and built-in agent profiles, normalises the server origin, and reads the connector version.
 - **`gta/`** Installs, starts and talks JSON-RPC to the pinned GTA sidecar, which makes every API-key provider call (ADR-0020).
 - **`hub/`** The client of the server's connector hub: the WebSocket, authentication, heartbeat, reconnect and the connection state machine.
 - **`identity/`** This PC's device key pair in the OS keychain, and the local pairing record.
@@ -126,10 +126,11 @@ Owner: Connector.
 - **`process/`** Starting, resolving and stopping operating-system child processes and their trees, on Windows and POSIX. Not DMW process definitions.
 - **`protocol/`** The connector protocol `dmw-connector/1`: generated wire types, the envelope, canonical JSON, identifiers, problems and frame checks.
 - **`routes/`** Runs one turn through a route: `acp/` for an agent the user is signed in to, `api/` for an API key through GTA.
-- **`runtime/`** `runConnector`, which wires every part into the running process, plus backoff, timeouts, the connector version and the single-instance lock.
+- **`runtime/`** `runConnector`, which wires every part into the running process, and the single-instance lock.
 - **`secrets/`** The OS keychain behind the `SecretStore` port, and finding the API key a route needs.
 - **`stateMachine/`** A small table-driven state machine that refuses illegal transitions.
 - **`storage/`** Atomic JSON file writes and safe folder removal.
+- **`timing/`** Backoff delays and timeouts: small timing helpers that any layer may use.
 - **`tools/`** Runs reviewed item tools: run folders, the Node and Python runtimes, per-version consent, source inputs and output uploads.
 - **`turns/`** Admits each `turn.start`, runs it on its route or tool runtime, and builds and sends the result.
 - **`validation/`** The one JSON Schema validator (Ajv), shared by configuration and protocol checks.
@@ -217,17 +218,11 @@ The connector's top-level folders under src/, highest layer first. A folder impo
 | 4 | `tools/` |
 | 3 | `identity/`, `journal/`, `mcp/`, `workspaces/` |
 | 2 | `config/`, `protocol/`, `secrets/` |
-| 1 | `logging/`, `process/`, `stateMachine/`, `storage/`, `validation/` |
+| 1 | `logging/`, `process/`, `stateMachine/`, `storage/`, `timing/`, `validation/` |
 
-Baseline: 8 imports against the order, each with its reason. It only shrinks.
+Baseline: 2 imports against the order, each with its reason. It only shrinks.
 
 | File | Imports | Reason |
 |---|---|---|
-| `gta/connectorGta.ts` | `runtime/` | runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder |
-| `gta/gtaSidecar.ts` | `runtime/` | runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder |
-| `hub/hubClient.ts` | `runtime/` | runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder |
-| `routes/acp/acpAgentConnection.ts` | `runtime/` | runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder |
-| `routes/turnRoute.ts` | `turns/` | TurnResultBuilder is a value builder that routes fill; it belongs below routes/ |
-| `routes/acp/sessionUpdateMapping.ts` | `turns/` | TurnResultBuilder is a value builder that routes fill; it belongs below routes/ |
 | `routes/acp/acpTurnRoute.ts` | `capabilities/` | an ACP turn records what it observes about the agent in AgentObservations, a capability fact store |
 | `tools/consent/toolDetails.ts` | `turns/` | the consent page reads a tool turn's workspace files; the tool-turn specification belongs beside the tool run types |

@@ -34,7 +34,7 @@ import { ToolRunner } from "../tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
 import { WorkspaceManager } from "../workspaces/hosted/workspaceManager.js";
 import { removeLeftoverSessionFolders } from "../workspaces/workingFolders.js";
-import { connectorVersion } from "./connectorVersion.js";
+import { connectorVersion } from "../config/connectorVersion.js";
 import { ProcessLock } from "./processLock.js";
 
 export interface ConnectorRuntimeInput {

@@ -1,5 +1,5 @@
 import type { ProgressEvent, TurnStart } from "../protocol/messages.js";
-import type { TurnResultBuilder } from "../turns/turnResultBuilder.js";
+import type { TurnResultBuilder } from "./turnResultBuilder.js";
 
 /** Why a running turn is being stopped (CN-11). */
 export type TurnStopReason = "cancel" | "timeout";

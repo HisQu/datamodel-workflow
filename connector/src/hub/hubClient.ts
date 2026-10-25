@@ -22,7 +22,7 @@ import {
   type HubConnectionState,
   type HubStopReason,
 } from "./connectionStates.js";
-import { backoffDelayMilliseconds } from "../runtime/backoff.js";
+import { backoffDelayMilliseconds } from "../timing/backoff.js";
 import type { HubSocket, HubSocketFactory } from "./hubSocket.js";
 
 /** What the hub needs from the rest of the connector. */

@@ -1,7 +1,7 @@
 import type { SessionUpdate, ToolCall, ToolCallUpdate, UsageUpdate } from "@agentclientprotocol/sdk";
 
 import type { ProgressEvent, UsageCost } from "../../protocol/messages.js";
-import type { TurnResultBuilder } from "../../turns/turnResultBuilder.js";
+import type { TurnResultBuilder } from "../turnResultBuilder.js";
 import type { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 
 /** Per-turn state the mapping keeps between updates. */

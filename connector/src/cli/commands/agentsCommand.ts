@@ -3,7 +3,7 @@ import os from "node:os";
 
 import { AcpAgentConnection } from "../../routes/acp/acpAgentConnection.js";
 import { adapterEnvironment, adapterLaunch, effectiveAgentSetup, resolveAdapter } from "../../routes/acp/adapterLaunch.js";
-import { connectorVersion } from "../../runtime/connectorVersion.js";
+import { connectorVersion } from "../../config/connectorVersion.js";
 import { createCommandContext, UsageError, type CommonFlags } from "../commandContext.js";
 import { printLine } from "../terminal.js";
 

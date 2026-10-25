@@ -5,7 +5,7 @@ import { parseServerOrigin } from "../../config/serverOrigin.js";
 import { serverDataDirectory } from "../../config/paths.js";
 import { DeviceAuthorizationClient } from "../../pairing/deviceAuthorizationClient.js";
 import { pairDevice } from "../../pairing/pairDevice.js";
-import { connectorVersion } from "../../runtime/connectorVersion.js";
+import { connectorVersion } from "../../config/connectorVersion.js";
 import { createCommandContext, UsageError, type CommonFlags } from "../commandContext.js";
 import { printLine } from "../terminal.js";
 

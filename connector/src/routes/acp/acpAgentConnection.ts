@@ -18,7 +18,7 @@ import {
 } from "@agentclientprotocol/sdk";
 
 import { hasExited, killProcessTree, spawnProcessTree, waitForExit, type PipedChildProcess, type ProcessLaunch } from "../../process/processTree.js";
-import { withTimeout } from "../../runtime/timeouts.js";
+import { withTimeout } from "../../timing/timeouts.js";
 
 export interface SessionHandlers {
   onUpdate(notification: SessionNotification): void;

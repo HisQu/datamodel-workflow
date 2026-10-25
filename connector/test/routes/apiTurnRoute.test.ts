@@ -9,7 +9,7 @@ import { ApiSessionStore } from "../../src/routes/api/apiSessionStore.js";
 import { promptCacheKeyOf } from "../../src/gta/gtaRequests.js";
 import { ApiTurnRoute } from "../../src/routes/api/apiTurnRoute.js";
 import { LocalFirstApiKeyResolver } from "../../src/secrets/apiKeyResolver.js";
-import { TurnResultBuilder } from "../../src/turns/turnResultBuilder.js";
+import { TurnResultBuilder } from "../../src/routes/turnResultBuilder.js";
 import { FakeOpenAiServer, textChunks, toolCallChunks } from "../fakes/fakeOpenAiServer.js";
 import { turnStartMessage } from "../support/fixtures.js";
 import { testGtaSidecar, uvIsInstalled } from "../support/gtaTestInstallation.js";

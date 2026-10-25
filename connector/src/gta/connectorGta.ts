@@ -1,6 +1,6 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
-import { connectorVersion } from "../runtime/connectorVersion.js";
+import { connectorVersion } from "../config/connectorVersion.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { gtaCacheDirectory, gtaInstaller } from "./gtaInstallation.js";
 import { gtaRouteConfigs } from "./gtaRoutes.js";

@@ -11,39 +11,9 @@
     ["tools"],
     ["identity", "journal", "mcp", "workspaces"],
     ["config", "protocol", "secrets"],
-    ["logging", "process", "stateMachine", "storage", "validation"]
+    ["logging", "process", "stateMachine", "storage", "timing", "validation"]
   ],
   "baseline": [
-    {
-      "file": "gta/connectorGta.ts",
-      "imports": "runtime",
-      "reason": "runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder"
-    },
-    {
-      "file": "gta/gtaSidecar.ts",
-      "imports": "runtime",
-      "reason": "runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder"
-    },
-    {
-      "file": "hub/hubClient.ts",
-      "imports": "runtime",
-      "reason": "runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder"
-    },
-    {
-      "file": "routes/acp/acpAgentConnection.ts",
-      "imports": "runtime",
-      "reason": "runtime/ holds the composition root and low-level helpers; the helpers belong in a lower folder"
-    },
-    {
-      "file": "routes/turnRoute.ts",
-      "imports": "turns",
-      "reason": "TurnResultBuilder is a value builder that routes fill; it belongs below routes/"
-    },
-    {
-      "file": "routes/acp/sessionUpdateMapping.ts",
-      "imports": "turns",
-      "reason": "TurnResultBuilder is a value builder that routes fill; it belongs below routes/"
-    },
     {
       "file": "routes/acp/acpTurnRoute.ts",
       "imports": "capabilities",
