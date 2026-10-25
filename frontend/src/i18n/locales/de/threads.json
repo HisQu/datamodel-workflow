@@ -404,7 +404,7 @@
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
   },
   "toolApproval": {
-    "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben (n lehnt ab, Enter entscheidet später). Die Freigabe startet den Schritt nicht neu.",
+    "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben (n lehnt ab, Enter entscheidet später). Die Freigabe startet den Schritt nicht neu. Wenn ein Werkzeug mit einem Seed importiert wurde, ist sein Prüfverlauf in diesem Projekt möglicherweise nicht erfasst. Die lokale Freigabe ist weiterhin erforderlich.",
     "approveOnThisPc": "Auf diesem PC freigeben",
     "copyCommand": "Befehl kopieren",
     "copyVersion": "Werkzeugversion kopieren",

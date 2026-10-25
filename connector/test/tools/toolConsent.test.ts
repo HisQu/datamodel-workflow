@@ -98,6 +98,10 @@ describe("the PC owner's consent to a tool version (security review H-1)", () =>
     expect(shown).toMatch(/Reads +its inputs \(text_units, workspace_file\) and the workspace file taxonomy\/terms\.csv/);
     const node = describeRequest(consentRequestOf(start, null, at));
     expect(node.join("\n")).toMatch(/Vouched +The server did not say who wrote or reviewed it\.[\s\S]*Dependencies +none \(Node's built-in modules only\)/);
+    // M3-9-C16: absent review records do not prove that nobody reviewed an imported seed.
+    const imported = describeRequest(consentRequestOf({ ...start, provenance: { author: null, reviewers: [] } }, null, at));
+    expect(imported.join("\n")).toContain("This project records no review for this version (it may have been imported with a seed).");
+    expect(imported.join("\n")).not.toContain("nobody reviewed it");
   });
 
   it("keeps one open request per version until it is answered, and forgets an answer on request", () => {

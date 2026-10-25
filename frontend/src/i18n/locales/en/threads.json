@@ -396,7 +396,7 @@
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
   },
   "toolApproval": {
-    "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve (n declines, Enter decides later). Approving does not restart the step.",
+    "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve (n declines, Enter decides later). Approving does not restart the step. If a tool was imported with a seed, its review history may not be recorded in this project. Local approval is still required.",
     "approveOnThisPc": "Approve on this PC",
     "copyCommand": "Copy the command",
     "copyVersion": "Copy the tool version",

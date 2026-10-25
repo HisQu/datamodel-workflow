@@ -15,10 +15,11 @@ export function independentReviewerCount(tool: ToolDetails): number {
  */
 export function vouchOf(tool: ToolDetails): { readonly text: string; readonly thin: boolean } {
   if (!tool.provenance_known) return { text: "The server did not say who wrote or reviewed it.", thin: true };
-  const author = tool.author ?? "nobody on record (seeded content)";
-  const reviewed = tool.reviewers.length === 0
-    ? "nobody reviewed it (merged without a review, or seeded)"
-    : independentReviewerCount(tool) === 0 ? "reviewed only by its author" : `reviewed by ${listed(tool.reviewers)}`;
+  const author = tool.author ?? "an author not recorded in this project";
+  if (tool.reviewers.length === 0) {
+    return { text: `Written by ${author}. This project records no review for this version (it may have been imported with a seed).`, thin: true };
+  }
+  const reviewed = independentReviewerCount(tool) === 0 ? "reviewed only by its author" : `reviewed by ${listed(tool.reviewers)}`;
   return { text: `Written by ${author}, ${reviewed}.`, thin: independentReviewerCount(tool) === 0 };
 }
 
