@@ -101,6 +101,12 @@ OIDC sectors. Hydra's supported subject-override behavior is documented in its
 (accessed 2026-10-21); it is conditional on pairwise configuration. Do not quietly fall
 back to a shared public subject if this integration fails.
 
+**As built (Q-131, accepted by Johannes 2026-10-25):** Hydra refuses pairwise subjects for a
+client with JWT access tokens, which ResearchSpace needs. Module A therefore allocates its own
+random per-app pseudonym and hands it to Hydra as the login subject; the client stays
+`public`. The outcome is the one this section asks for: distinct per app, no personal data,
+A the only resolver. See [accounts.md](../components/accounts.md).
+
 Release `preferred_username = app_subject` for ResearchSpace's local user IRI, as well
 as the verified issuer-qualified subject binding. `preferred_username` is a configured
 compatibility claim, **not** the OIDC identity key. Register the resulting ResearchSpace

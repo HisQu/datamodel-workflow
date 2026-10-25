@@ -496,14 +496,15 @@ OIDC engine; module A is its login, consent and logout. No Kratos, no Java servi
   off), `issuer`, `revocation_retry_seconds`, and `[[...apps]]` with `app_id`, `client_id`,
   `scopes`, `roles`.
 
-**Departure from ADR-0024 (needs Johannes's decision, Q-131 proposal).** The ADR asks for
+**Departure from ADR-0024 (Q-131, accepted by Johannes 2026-10-25,
+[verbatim](../sources/johannes-intent-2026-10-25.md)).** The ADR asks for
 Hydra's pairwise subjects. Hydra refuses pairwise subjects for a client whose access tokens
 are JWTs ("not supported by the JWT access token strategy"), and ResearchSpace 4.1.0 parses
 its access token as a JWT to read roles. So the client is `public`, and module A gives
 Hydra its own per-app pseudonym as the login subject. The result is what the ADR wanted:
 distinct per app, random, no personal data, A the only resolver. Hydra's database now holds
-only pseudonyms, never the DMW account ID. Proposal: accept this as the way to meet
-ADR-0024's "pairwise" requirement.
+only pseudonyms, never the DMW account ID. This is the way DMW meets ADR-0024's
+"pairwise" requirement.
 
 **Findings on the pinned ResearchSpace 4.1.0 (real login proven, see tests).**
 1. Its OIDC ini names `io.buji.pac4j.filter.*` classes that the bundled buji-pac4j 8.2.0

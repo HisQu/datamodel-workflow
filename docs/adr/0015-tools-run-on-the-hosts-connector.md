@@ -52,10 +52,10 @@ Option 1 for item tools; vetted built-in tools (the checks) run on the server.
 
 ## Amendment 1 (2026-10-25): the server may run reviewed source converters
 
-- Status: accepted in principle 2026-10-25 by Johannes ([verbatim](../sources/johannes-intent-2026-10-25.md)): "sure we
+- Status: accepted 2026-10-25 by Johannes, guards included ([verbatim](../sources/johannes-intent-2026-10-25.md)): "sure we
   can also run reviewed ones, that is the whole point of the tool stuff. And for the server we only allow people we
-  trust to actually build the account there and have tooling there, so make sure security is still guarded." The
-  guards below are built provisionally, awaiting acceptance.
+  trust to actually build the account there and have tooling there, so make sure security is still guarded." Then,
+  on the six guards below: "Ok yses approved".
 - Context: "Update the source" converts a hosted source with a reviewed converter (Q-124). On a host's connector it
   waits while that person is offline. The server is "one more host" with the connector protocol in-process (D-1 as
   revised), so it can run the same tool turn.
