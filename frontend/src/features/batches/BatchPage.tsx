@@ -16,7 +16,7 @@ import {
   type BatchItemState,
   type Usage,
 } from "../../api/threads/batchesApi";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import ItemReferenceName from "../items/ItemReferenceName";
 import { shortVersion } from "../items/itemReferences";

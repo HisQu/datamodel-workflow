@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, matchPath, useLocation } from "react-router";
 import { listContentVersions } from "../../../api/content/workflowsApi";
-import { appPaths, ROUTE_PATTERNS } from "../../../app/appPaths";
+import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";

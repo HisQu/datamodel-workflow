@@ -2,7 +2,7 @@ import { BookmarkIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ToolCallPayload } from "../../api/threads/liveMessages";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import { ToolCallBody } from "../threads/entries/TurnEntries";
 import type { AgentMemorySave } from "./agentSave";
 

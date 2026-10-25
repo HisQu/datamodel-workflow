@@ -4,12 +4,7 @@ import ErrorNotice from "../errors/ErrorNotice";
 import { useSession } from "../session/sessionContext";
 import { sessionAllowsAppAccess } from "../session/sessionMachine";
 import LoadingIndicator from "../ui/feedback/LoadingIndicator";
-import { appPaths } from "./appPaths";
-
-/** Location state passed to the sign-in page, so it can return to where the user was. */
-export interface ReturnAfterSignIn {
-  readonly returnTo: string;
-}
+import { appPaths, type ReturnAfterSignIn } from "../shared/routing/appPaths";
 
 /** Opens the working app only with a session; otherwise sends the user to sign in, and back here after. */
 export default function RequireSession() {

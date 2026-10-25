@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { getInbox } from "../../../api/content/reviewCollaborationApi";
 import type { ReviewListEntry } from "../../../api/content/reviewDecoders";
 import { listReviews, type ReviewListView } from "../../../api/content/reviewsApi";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";

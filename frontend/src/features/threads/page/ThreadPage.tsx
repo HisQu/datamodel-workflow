@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useParams, useSearchParams } from "react-router";
-import { entryNumberOfFragment } from "../../../app/appPaths";
+import { entryNumberOfFragment } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import ResizableSplitPane from "../../../ui/layout/ResizableSplitPane";
 import OntologyBrowser from "../../ontology/OntologyBrowser";

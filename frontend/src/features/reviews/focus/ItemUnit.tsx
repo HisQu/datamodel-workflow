@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ItemChange, Review } from "../../../api/content/reviewDecoders";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { FIELD_DIFF_KINDS } from "../diff/definitionKinds";
 import LabelListUnit from "../labels/LabelListUnit";
 import { changedTextFields } from "../diff/textFields";

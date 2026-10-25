@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import ItemReferenceName from "../../items/ItemReferenceName";

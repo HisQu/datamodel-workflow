@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useMatch } from "react-router";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { appPaths, ROUTE_PATTERNS } from "../../../app/appPaths";
+import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import AppButton from "../../../ui/buttons/AppButton";

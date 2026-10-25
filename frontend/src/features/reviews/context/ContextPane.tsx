@@ -4,7 +4,7 @@ import type { ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
 import type { ReviewRequest } from "../../../api/content/reviewCollaborationApi";
 import type { Discussion } from "../../../api/content/discussionsApi";
 import type { Review } from "../../../api/content/reviewDecoders";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
 import { useMemberNames } from "../../threads/data/useMemberNames";

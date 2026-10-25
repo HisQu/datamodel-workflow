@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import { readCurrentItem } from "./currentItem";
 import ReplacementLine from "./ReplacementLine";
 

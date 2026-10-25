@@ -1,4 +1,4 @@
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import type { GraphNode } from "../model/workflowGraph";
 
 /** The page a node's title opens: the step, sub-workflow, artifact or selected item; `null` if none. */

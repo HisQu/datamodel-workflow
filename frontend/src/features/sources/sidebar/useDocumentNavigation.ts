@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 import { pickRandomDocument, type SourceDocumentSummary } from "../../../api/content/sourcesApi";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
 import type { CollectionVersionRef } from "../../../shared/references/contentReferences";
 

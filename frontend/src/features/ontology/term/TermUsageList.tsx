@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { TermUsage } from "../../../api/content/ontologyApi";
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 
 /**
  * Where the term is used at this version: shapes, competency questions, examples, label

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { listThreadHostOffers, offerFork, offerHostRole, withdrawHostOffer } from "../../../api/threads/threadHostingApi";
 import type { HostOffer } from "../../../api/threads/threadDecoders";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";

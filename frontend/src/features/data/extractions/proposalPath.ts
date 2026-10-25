@@ -1,4 +1,4 @@
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 
 export function proposalPath(source: string) {
   const [thread = "", entry = ""] = source.split("#");

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { CapabilityClaim, RouteOption } from "../../../api/threads/routeOptions";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { prefillQuery } from "../../processAuthoring/capabilities/overrideDrafts";
 import { assertableGaps } from "./capabilityFacts";

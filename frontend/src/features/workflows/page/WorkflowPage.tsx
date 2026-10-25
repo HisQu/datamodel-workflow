@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import type { Memory } from "../../../api/threads/memoriesApi";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import IconButton from "../../../ui/buttons/IconButton";
 import KeepMemoryDialog from "./KeepMemoryDialog";

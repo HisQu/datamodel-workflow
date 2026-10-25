@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ItemVersionOrigin } from "../../../api/content/authoring/itemUsageApi";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { lineDiff } from "../../../shared/text/lineDiff";

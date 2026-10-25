@@ -2,7 +2,7 @@ import { enumMembers } from "../../../api/apiSchema";
 import { readCheckRun, type CheckResult, type CheckRun, type CheckStatus } from "../../../api/content/reviewDecoders";
 import { isJsonObject, JsonContractError } from "../../../api/http/jsonDecoding";
 import type { ToolValueOutput, TurnUsage } from "../../../api/threads/liveMessages";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import i18n from "../../../i18n";
 import { parseContentAddress, SEGMENT_SEPARATOR } from "../../../shared/references/contentReferences";
 

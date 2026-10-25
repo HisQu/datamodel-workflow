@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { classNames } from "../../../ui/styles/classNames";
 import { STEP_PROGRESS_CHIP } from "../../threads/status/stepProgressChip";
 import type { GraphNode } from "../model/workflowGraph";

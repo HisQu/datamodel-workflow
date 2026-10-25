@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Discussion } from "../../../api/content/discussionsApi";
 import type { Review } from "../../../api/content/reviewDecoders";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
 import { compactIri } from "../../ontology/viewer/types";
 

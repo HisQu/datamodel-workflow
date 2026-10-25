@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Inbox, InboxEntry, InboxSection } from "../../../api/content/reviewCollaborationApi";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { classNames } from "../../../ui/styles/classNames";
 import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";

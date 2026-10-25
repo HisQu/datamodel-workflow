@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import { useTranslation } from "react-i18next";
 import type { Batch } from "../../api/threads/batchesApi";
 

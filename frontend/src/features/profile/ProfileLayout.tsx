@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import { useSession } from "../../session/sessionContext";
 import { classNames } from "../../ui/styles/classNames";
 import GuideLink from "../guide/GuideLink";

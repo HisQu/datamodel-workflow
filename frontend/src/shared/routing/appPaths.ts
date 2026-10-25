@@ -3,11 +3,11 @@ import {
   SEGMENT_SEPARATOR,
   VERSION_SEPARATOR,
   type DocumentAddress,
-} from "../shared/references/contentReferences";
-import type { MemoryState } from "../api/threads/memoriesApi";
-import { DEFAULT_MEMORY_VIEW, MEMORY_STATE_PARAMETER } from "../features/memories/memoryViews";
-import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../features/workflows/library/libraryTabs";
-import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../features/workflows/view/processDisplay";
+} from "../references/contentReferences";
+import type { MemoryState } from "../../api/threads/memoriesApi";
+import { DEFAULT_MEMORY_VIEW, MEMORY_STATE_PARAMETER } from "../../features/memories/memoryViews";
+import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs";
+import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../../features/workflows/view/processDisplay";
 
 /**
  * Every route of the web app, and the only code that builds or reads their addresses
@@ -79,6 +79,11 @@ export const WORKFLOW_ADD_PARAMETER = "add";
 
 /** The query parameter of the pairing page that carries the user code. */
 export const PAIRING_USER_CODE_PARAMETER = "user_code";
+
+/** Location state passed to the sign-in page, so it can return to where the user was. */
+export interface ReturnAfterSignIn {
+  readonly returnTo: string;
+}
 
 export interface OntologyLocation {
   readonly version: string;

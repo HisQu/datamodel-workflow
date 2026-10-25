@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import type { SignedInAccount } from "../../../api/accountsApi";
-import { PAIRING_USER_CODE_PARAMETER } from "../../../app/appPaths";
+import { PAIRING_USER_CODE_PARAMETER } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSession } from "../../../session/sessionContext";
 import AppButton from "../../../ui/buttons/AppButton";

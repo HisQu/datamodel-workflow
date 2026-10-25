@@ -3,7 +3,7 @@ import type { ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson } from "./http/httpClient";
 import { readObject, readString } from "./http/jsonDecoding";
 import type { ProjectRole } from "./projectsApi";
-import { appPaths } from "../app/appPaths";
+import { appPaths } from "../shared/routing/appPaths";
 
 /**
  * Invitations (accounts.md): administrators invite anyone; project administrators invite

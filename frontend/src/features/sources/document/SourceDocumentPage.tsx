@@ -2,7 +2,7 @@ import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { findLatestDocumentVersion } from "../../../api/content/sourcesApi";
-import { appPaths, segmentPathOfFragment } from "../../../app/appPaths";
+import { appPaths, segmentPathOfFragment } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { parseDocumentAddress } from "../../../shared/references/contentReferences";

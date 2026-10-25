@@ -15,7 +15,7 @@ import type {
 } from "../../../api/threads/liveMessages";
 import { acceptForkOffer } from "../../../api/threads/threadHostingApi";
 import { newClientKey } from "../../../api/threads/threadsApi";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";

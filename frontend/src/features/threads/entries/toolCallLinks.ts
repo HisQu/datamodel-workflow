@@ -1,5 +1,5 @@
 import type { ToolCallPayload } from "../../../api/threads/liveMessages";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { parseContentAddress } from "../../../shared/references/contentReferences";
 
 export interface ToolCallLink { readonly label: string; readonly href: string }

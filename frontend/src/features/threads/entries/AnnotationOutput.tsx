@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readSourceDocument } from "../../../api/content/sourcesApi";
 import type { AnnotationSet } from "../../../api/threads/liveMessages";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 

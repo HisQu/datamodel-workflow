@@ -2,7 +2,7 @@ import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { Link, useMatch } from "react-router";
 import type { CorpusSummary } from "../../../api/content/corporaApi";
-import { appPaths, ROUTE_PATTERNS } from "../../../app/appPaths";
+import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { parseDocumentAddress } from "../../../shared/references/contentReferences";

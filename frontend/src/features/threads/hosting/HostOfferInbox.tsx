@@ -1,7 +1,7 @@
 import { InboxArrowDownIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { openHostOffers, useHostOfferInbox } from "./incomingHostOffers";
 

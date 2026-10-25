@@ -7,7 +7,7 @@ import type {
   TurnFinishedPayload,
   TurnRequestedPayload,
 } from "../../../api/threads/liveMessages";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";

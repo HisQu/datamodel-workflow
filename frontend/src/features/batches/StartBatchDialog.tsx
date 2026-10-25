@@ -6,7 +6,7 @@ import { controlBatch, planBatch, previewScope, readBatch, type HumanStepHandlin
 import type { ThreadSettings } from "../../api/threads/liveMessages";
 import { listRouteOptions } from "../../api/threads/routeOptions";
 import { newClientKey } from "../../api/threads/threadsApi";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";

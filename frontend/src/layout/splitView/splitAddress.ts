@@ -1,4 +1,4 @@
-import { ROUTE_PATTERNS } from "../../app/appPaths";
+import { ROUTE_PATTERNS } from "../../shared/routing/appPaths";
 
 /**
  * The split view's address (web-app.md WA-2): the main page is the address itself, the side

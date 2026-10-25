@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { appPaths, HOME_PATH } from "../../app/appPaths";
+import { appPaths, HOME_PATH } from "../../shared/routing/appPaths";
 import { useSession } from "../../session/sessionContext";
 import AppButton from "../../ui/buttons/AppButton";
 import { buttonClassName } from "../../ui/styles/buttonStyles";

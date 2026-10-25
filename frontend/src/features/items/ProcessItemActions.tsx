@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ItemKind } from "../../api/content/reviewDecoders";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import AskTheAgentDialog from "../processAuthoring/agent/AskTheAgentDialog";
 import AppButton from "../../ui/buttons/AppButton";
 import { buttonClassName } from "../../ui/styles/buttonStyles";

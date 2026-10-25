@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 import ErrorNotice from "../errors/ErrorNotice";
-import { HOME_PATH } from "./appPaths";
+import { HOME_PATH } from "../shared/routing/appPaths";
 
 /** Any path that is not a route of the app. */
 export default function NotFoundPage() {

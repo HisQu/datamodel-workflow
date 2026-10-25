@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { isJsonObject } from "../../../api/http/jsonDecoding";
 import { answerHumanStep, newClientKey } from "../../../api/threads/threadsApi";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { clearFirstMessage, readFirstMessage } from "../start/firstMessage";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";

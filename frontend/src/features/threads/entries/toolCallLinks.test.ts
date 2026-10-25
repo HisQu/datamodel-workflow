@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { toolCall } from "./toolCallFixtures";
 import { toolCallLinks } from "./toolCallLinks";
 

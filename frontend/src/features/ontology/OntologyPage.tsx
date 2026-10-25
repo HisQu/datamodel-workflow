@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import OntologyBrowser from "./OntologyBrowser";
 import { readOntologyView, withOntologyView, type OntologySelection } from "./ontologySelection";
 

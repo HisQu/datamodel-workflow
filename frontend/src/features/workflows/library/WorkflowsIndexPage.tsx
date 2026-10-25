@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { useProjects } from "../../../projects/projectContext";
 import ProcessLibrary from "./ProcessLibrary";
 

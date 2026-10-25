@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ItemMadeBy } from "../../../api/content/authoring/processAuthoringApi";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import ItemReferenceName from "../ItemReferenceName";
 
 /** "Merged in change set …; made by Workflow … in Thread …, entry 7", or "by hand". */

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ReactModule from "react";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
-import { appPaths, WORKFLOW_ADD_PARAMETER } from "../../../app/appPaths";
+import { appPaths, WORKFLOW_ADD_PARAMETER } from "../../../shared/routing/appPaths";
 import { workflowDraft } from "../model/workflowDraft";
 import { carriedItem, useCarriedItem } from "./useCarriedItem";
 

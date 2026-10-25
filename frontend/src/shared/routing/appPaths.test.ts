@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDocumentAddress } from "../shared/references/contentReferences";
+import { parseDocumentAddress } from "../references/contentReferences";
 import { appPaths, entryNumberOfFragment, segmentPathOfFragment } from "./appPaths";
 
 // Fictional identifiers in the server's forms: a UUIDv7 item ID and a Git blob ID.

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import type { SignedInAccount } from "../../api/accountsApi";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useSession } from "../../session/sessionContext";
 import { useSubmission } from "../../shared/state/useSubmission";

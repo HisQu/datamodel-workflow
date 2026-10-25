@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { FindingItem, TermChangeKind } from "../../../api/content/reviewDecoders";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { shortName } from "../diff/plainTriples";
 import type { ConflictRow } from "./conflictRows";
 

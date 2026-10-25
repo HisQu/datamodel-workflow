@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { saveAsWorkflow } from "../../api/content/workflowSavesApi";
 import type { ThreadEntry } from "../../api/threads/liveMessages";
 import { readEntries } from "../../api/threads/threadsApi";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";

@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { builtInToolName } from "../../../api/content/processDefinitions";
 import type { CheckRun, CheckStatus } from "../../../api/content/reviewDecoders";
 import type { ToolTurnFinishedPayload, ToolTurnRequestedPayload, ToolValueOutput } from "../../../api/threads/liveMessages";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";

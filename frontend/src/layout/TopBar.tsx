@@ -1,7 +1,7 @@
 import { ArrowsRightLeftIcon, Bars3Icon, Squares2X2Icon, ViewColumnsIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
-import { appPaths } from "../app/appPaths";
+import { appPaths } from "../shared/routing/appPaths";
 import ConnectionIndicator from "../connection/ConnectionIndicator";
 import ReviewInboxBadge from "../features/reviews/inbox/ReviewInboxBadge";
 import HostOfferBadge from "../features/threads/hosting/HostOfferBadge";

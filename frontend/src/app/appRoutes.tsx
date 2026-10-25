@@ -40,7 +40,7 @@ import WorkflowPage from "../features/workflows/page/WorkflowPage";
 import WorkflowsIndexPage from "../features/workflows/library/WorkflowsIndexPage";
 import AppShell from "../layout/AppShell";
 import ProjectsPage from "../projects/ProjectsPage";
-import { ROUTE_PATTERNS } from "./appPaths";
+import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import NotFoundPage from "./NotFoundPage";
 import RequireSession from "./RequireSession";
 import RouteErrorPage from "./RouteErrorPage";

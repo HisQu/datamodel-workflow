@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import { useItemNames } from "./itemNameContext";
 import type { ItemNameCache } from "./itemNameCache";
 import { shortVersion } from "./itemReferences";

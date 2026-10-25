@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
-import { WORKFLOW_ADD_PARAMETER } from "../../../app/appPaths";
+import { WORKFLOW_ADD_PARAMETER } from "../../../shared/routing/appPaths";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import type { WorkflowRole } from "../model/workflowDraft";

@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { createDataset } from "../../api/data/knowledgeDataApi";
 import type { CurationState } from "../../api/data/knowledgeDataDecoders";
 import { CURATION_STATES } from "../../api/data/knowledgeDataDecoders";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
 import AppButton from "../../ui/buttons/AppButton";
 import { classNames } from "../../ui/styles/classNames";

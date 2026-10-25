@@ -1,4 +1,4 @@
-import { ROUTE_PATTERNS } from "../app/appPaths";
+import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
 
 /**
  * The top-level sections of the app shell (UX review §4). Each is a route; the sidebar

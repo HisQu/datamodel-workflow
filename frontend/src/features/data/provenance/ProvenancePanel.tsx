@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Extraction, Statement } from "../../../api/data/knowledgeDataDecoders";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import { statementProvenance, type ProvenanceLink, type ProvenanceRow, type ProvenanceRowKey } from "./statementProvenance";
 

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
-import { appPaths } from "../../app/appPaths";
+import { appPaths } from "../../shared/routing/appPaths";
 import { useProjects } from "../../projects/projectContext";
 import ProjectMemories from "./ProjectMemories";
 import { memoryViewOfSearch } from "./memoryViews";

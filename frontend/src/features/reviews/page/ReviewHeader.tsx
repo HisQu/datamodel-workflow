@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Review } from "../../../api/content/reviewDecoders";
-import { appPaths, entryNumberOfFragment } from "../../../app/appPaths";
+import { appPaths, entryNumberOfFragment } from "../../../shared/routing/appPaths";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import CopyReference from "../../../ui/content/CopyReference";
 import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";

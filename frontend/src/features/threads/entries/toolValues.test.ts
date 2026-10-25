@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import i18n from "../../../i18n";
 import { parseDocumentAddress } from "../../../shared/references/contentReferences";
 import { formatDuration, PREVIEW_ITEMS, RANKED_PREVIEW_ITEMS, runDurationMilliseconds, valuePreview } from "./toolValues";

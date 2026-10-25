@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { OntologyModule } from "../../../api/content/ontologyApi";
 import { getItemVersion } from "../../../api/content/itemsApi";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useLoad } from "../../../shared/loading/useLoad";

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { DocumentSegment } from "../../../api/content/sourcesApi";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import { classNames } from "../../../ui/styles/classNames";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";

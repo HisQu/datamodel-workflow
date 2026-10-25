@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { listForks } from "../../../api/threads/threadsApi";
-import { appPaths } from "../../../app/appPaths";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { formatThreadEntryRef, parseThreadEntryRef } from "../../../shared/references/threadReferences";

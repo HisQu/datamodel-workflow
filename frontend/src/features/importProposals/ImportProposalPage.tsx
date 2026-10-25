@@ -2,7 +2,7 @@ import { Fragment, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { getImportProposal, mergeImportProposal, scrapImportProposal, type ImportProposal, type ImportedDocument } from "../../api/content/importProposalsApi";
-import { appPaths, entryNumberOfFragment } from "../../app/appPaths";
+import { appPaths, entryNumberOfFragment } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../shared/formatting/relativeTimes";
 import { useLoad } from "../../shared/loading/useLoad";
