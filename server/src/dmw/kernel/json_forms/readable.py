@@ -11,13 +11,15 @@
 Equal values give equal text. Columns are Unicode code points, as in the TypeScript twins
 (`connector/src/json/readableJson.ts`, `frontend/src/shared/formatting/readableJson.ts`).
 `schema/readable-json/golden.json` holds the cases all three must write alike. Numbers are
-written as Python's `json` writes them, so a float stays a float when read back.
+written with ECMAScript Number spelling (RFC 8785 section 3.2.2.3).
 """
 
 from __future__ import annotations
 
 import json
 from typing import Final
+
+from dmw.kernel.json_forms.rfc8785 import ecmascript_number_text
 
 READABLE_JSON_WIDTH: Final = 100
 _INDENT: Final = "  "
@@ -88,4 +90,16 @@ def _is_scalar(value: object) -> bool:
 
 
 def _scalar(value: object) -> str:
+    if isinstance(value, float):
+        return ecmascript_number_text(value)
+    if isinstance(value, int) and not isinstance(value, bool) and abs(value) > 2**53:
+        try:
+            number = float(value)
+        except OverflowError as error:
+            message = "Integer is outside the ECMAScript Number domain"
+            raise ValueError(message) from error
+        if number != value:
+            message = "Integer cannot be represented exactly as an ECMAScript Number"
+            raise ValueError(message)
+        return ecmascript_number_text(number)
     return json.dumps(value, ensure_ascii=False, allow_nan=False)

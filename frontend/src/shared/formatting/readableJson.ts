@@ -6,6 +6,7 @@
  * READABLE_JSON_WIDTH columns, otherwise one member per line; `[]` and `{}` for empty
  * containers; text as it is; no NaN or infinity. A stored file adds one trailing newline.
  * Columns are Unicode code points, and keys sort by code point.
+ * Numbers use ECMAScript Number spelling (RFC 8785 section 3.2.2.3).
  *
  * Twin of the server's `dmw.kernel.json_forms.readable`. This file exists twice, byte for
  * byte: `connector/src/storage/readableJson.ts` and `frontend/src/shared/formatting/readableJson.ts`

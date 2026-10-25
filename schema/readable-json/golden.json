@@ -84,6 +84,36 @@
       "input": "{\"a\": {\"b\": {\"c\": [{\"d\": [1, 2]}, \"e\"]}}}",
       "name": "deep nesting",
       "sort_keys": true
+    },
+    {
+      "expected": "[1, 0, 1e-7, 0.000001, 100000000000000000000, 1e+21]",
+      "input": "[1.0, -0.0, 1e-7, 1e-6, 1e20, 1e21]",
+      "name": "ECMAScript integral floats, negative zero and exponent boundaries",
+      "sort_keys": true
+    },
+    {
+      "expected": "[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", 1]",
+      "input": "[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", 1.0]",
+      "name": "integral float spelling makes exactly 100 columns",
+      "sort_keys": true
+    },
+    {
+      "expected": "[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", 1e-7]",
+      "input": "[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", 1e-7]",
+      "name": "exponent spelling makes exactly 100 columns",
+      "sort_keys": true
+    },
+    {
+      "expected": "[\n  \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  1e-7\n]",
+      "input": "[\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", 1e-7]",
+      "name": "exponent spelling at 101 columns wraps",
+      "sort_keys": true
+    },
+    {
+      "expected": "[1e+21]",
+      "input": "[1000000000000000000000]",
+      "name": "large exactly representable integral numbers use ECMAScript spelling",
+      "sort_keys": true
     }
   ],
   "format": "dmw-readable-json-golden/1",
