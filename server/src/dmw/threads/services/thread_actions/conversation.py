@@ -60,10 +60,11 @@ HUMAN_INPUT_KEY_PREFIX: Final = "human-input:"
 
 @final
 class Conversation:
-    __slots__ = ("_context",)
+    __slots__ = ("_context", "_maximum_output_items")
 
-    def __init__(self, context: ServiceContext) -> None:
+    def __init__(self, context: ServiceContext, *, maximum_output_items: int) -> None:
         self._context = context
+        self._maximum_output_items = maximum_output_items
 
     async def append_message(
         self,
@@ -275,7 +276,9 @@ class Conversation:
             )
         _check_response(request.payload, comment=comment, choice=choice, result=result)
         if result is not None:
-            result = await check_human_output(context.content, result)
+            result = await check_human_output(
+                context.content, result, maximum_items=self._maximum_output_items
+            )
         for text in (comment, choice):
             if text is not None:
                 context.screening.reject_secrets(text, field="answer")

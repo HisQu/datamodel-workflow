@@ -30,9 +30,17 @@ if TYPE_CHECKING:
 _MISPLACED: Final = "The quote does not occur at the supplied offsets in the segment."
 
 
-async def check_human_output(content: ContentModule, result: StructuredOutput) -> StructuredOutput:
+async def check_human_output(
+    content: ContentModule, result: StructuredOutput, *, maximum_items: int
+) -> StructuredOutput:
+    """The checked result; `maximum_items` bounds statements or annotations as it does
+    an agent's submission."""
     if not isinstance(result, InstanceDataSet | AnnotationSet):
         return result
+    if isinstance(result, InstanceDataSet) and not 1 <= len(result.statements) <= maximum_items:
+        raise _invalid([{"index": None, "reason": f"Between 1 and {maximum_items} statements."}])
+    if isinstance(result, AnnotationSet) and len(result.annotations) > maximum_items:
+        raise _invalid([{"index": None, "reason": f"At most {maximum_items} annotations."}])
     references = [VersionRef.parse(value) for value in result.documents or (result.document,)]
     sources = SelectionAnchors(
         VersionRef.parse(result.document),
@@ -45,8 +53,6 @@ async def check_human_output(content: ContentModule, result: StructuredOutput) -
     )
     problems: list[JsonValue] = []
     if isinstance(result, InstanceDataSet):
-        if not result.statements:
-            problems.append({"index": None, "reason": "At least one statement is required."})
         for index, statement in enumerate(result.statements):
             for span in statement.evidence:
                 anchored = _anchored_evidence(sources, span)
@@ -81,12 +87,16 @@ async def check_human_output(content: ContentModule, result: StructuredOutput) -
     else:
         problems.extend(await _annotation_problems(content, sources, result))
     if problems:
-        raise DmwError(
-            ErrorCode.OUTPUT_INVALID,
-            "The answer is invalid; nothing was recorded. Correct the listed items.",
-            details={"problems": problems},
-        )
+        raise _invalid(problems)
     return result
+
+
+def _invalid(problems: Sequence[JsonValue]) -> DmwError:
+    return DmwError(
+        ErrorCode.OUTPUT_INVALID,
+        "The answer is invalid; nothing was recorded. Correct the listed items.",
+        details={"problems": list(problems)},
+    )
 
 
 async def _annotation_problems(

@@ -762,7 +762,11 @@ edits use the existing annotation checker and the same exact-span check.
 A refusal is `output_invalid`, with indexed `problems`; no answer is appended and
 the human step remains waiting. A B check that cannot run (time limit, engine failure)
 is no verdict on the answer: it is `dependency_unavailable`, nothing is appended, and
-the same answer can be sent again. Successful instance statements retain B's canonical
+the same answer can be sent again. An answer holds 1 to
+`maximum_annotations_per_submission` statements, or at most that many annotations, as
+an agent's submission does. A human step records no turn's `versions_used`, so the
+segment-level selection anchors of an agent turn are not applied; the allowed sources
+are the reviewed result's frozen document versions. Successful instance statements retain B's canonical
 triples. An unchanged confirmation passes the same checks. A carried correction
 uses the document and model of the explicit frozen review input, not historical
 Thread bindings or the project's latest versions.
