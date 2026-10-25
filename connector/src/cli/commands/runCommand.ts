@@ -1,5 +1,5 @@
 import { readPairingRecord } from "../../identity/pairingRecord.js";
-import type { HubStopReason } from "../../hub/connectionStates.js";
+import type { HubStopReason } from "../../hubClient/connectionStates.js";
 import { runConnector } from "../../runtime/connectorRuntime.js";
 import { createCommandContext, selectServer, UsageError, type CommonFlags } from "../commandContext.js";
 import { printError, printLine } from "../terminal.js";

@@ -1,4 +1,4 @@
-import { createJsonSchemaValidator, type SchemaViolation } from "../validation/jsonSchemaValidator.js";
+import { createJsonSchemaValidator, type SchemaViolation } from "../jsonSchema/jsonSchemaValidator.js";
 import { connectorToServerSchema } from "./generated/connectorToServerSchema.js";
 import { serverToConnectorSchema } from "./generated/serverToConnectorSchema.js";
 import type { ConnectorToServerMessage, ServerToConnectorMessage } from "./messages.js";

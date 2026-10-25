@@ -9,7 +9,7 @@ import { globMatches } from "../../src/capabilities/facts/capabilityFacts.js";
 import { FactStore } from "../../src/capabilities/facts/factStore.js";
 import { gtaFacts, gtaRouteFacts } from "../../src/capabilities/facts/gtaFacts.js";
 import { hostOverrideFacts } from "../../src/capabilities/facts/hostOverrides.js";
-import { resolveCommand } from "../../src/process/commandResolution.js";
+import { resolveCommand } from "../../src/childProcess/commandResolution.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 
 describe("facts an ACP agent reports (CAP-1)", () => {

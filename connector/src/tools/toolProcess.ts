@@ -1,4 +1,4 @@
-import { killProcessTree, spawnProcessTree, type PipedChildProcess, type ProcessLaunch } from "../process/processTree.js";
+import { killProcessTree, spawnProcessTree, type PipedChildProcess, type ProcessLaunch } from "../childProcess/processTree.js";
 import { directoryBytes } from "./runFolder.js";
 import { StderrWatch, type StderrFindings } from "./stderrWatch.js";
 import type { FailureMarkers } from "./toolRuntime.js";

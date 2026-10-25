@@ -4,7 +4,7 @@ import type { GtaRouteCapabilities, GtaRouteStatus } from "../gta/gtaContract.js
 import { routeHost } from "../gta/gtaRoutes.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
 import type { ApiRouteReport, CapabilityFact, OfferedModel } from "../protocol/messages.js";
-import { gtaProblemOf } from "../routes/api/apiFailures.js";
+import { gtaProblemOf } from "../routes/apiKey/apiFailures.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { factsOf } from "./facts/capabilityFacts.js";
 import { gtaFacts, gtaRouteFacts, gtaTimestamp } from "./facts/gtaFacts.js";

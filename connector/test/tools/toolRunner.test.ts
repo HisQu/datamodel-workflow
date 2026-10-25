@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { silentLogger } from "../../src/logging/logger.js";
-import { spawnProcessTree, waitForExit } from "../../src/process/processTree.js";
+import { spawnProcessTree, waitForExit } from "../../src/childProcess/processTree.js";
 import { NodeToolRuntime, nodeToolSdkVersion } from "../../src/tools/node/nodeToolRuntime.js";
 import { prepareRunFolder, runFoldersDirectory, writeRunRequest } from "../../src/tools/runFolder.js";
 import { runFolderVariable } from "../../src/tools/toolEnvironment.js";

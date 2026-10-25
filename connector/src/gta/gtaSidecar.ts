@@ -2,7 +2,7 @@ import fs from "node:fs";
 
 import type { GtaConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { Logger } from "../logging/logger.js";
-import { killProcessTree, spawnProcessTree, waitForExit, type PipedChildProcess } from "../process/processTree.js";
+import { killProcessTree, spawnProcessTree, waitForExit, type PipedChildProcess } from "../childProcess/processTree.js";
 import { backoffDelayMilliseconds } from "../timing/backoff.js";
 import { withTimeout } from "../timing/timeouts.js";
 import { StateMachine } from "../stateMachine/stateMachine.js";

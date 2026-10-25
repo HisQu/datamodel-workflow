@@ -4,10 +4,10 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
-import { hubConnectionStateMachine } from "../../src/hub/connectionStates.js";
+import { hubConnectionStateMachine } from "../../src/hubClient/connectionStates.js";
 import { backoffDelayMilliseconds } from "../../src/timing/backoff.js";
-import { HubClient, type HubSessionDelegate } from "../../src/hub/hubClient.js";
-import { openWebSocket } from "../../src/hub/hubSocket.js";
+import { HubClient, type HubSessionDelegate } from "../../src/hubClient/hubClient.js";
+import { openWebSocket } from "../../src/hubClient/hubSocket.js";
 import { DeviceIdentity } from "../../src/identity/deviceIdentity.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import type { ConnectorPayloadOfType, ServerToConnectorMessage } from "../../src/protocol/messages.js";

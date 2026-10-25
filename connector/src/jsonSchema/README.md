@@ -1,3 +1,3 @@
-# validation/
+# jsonSchema/
 
 The one JSON Schema validator (Ajv), shared by configuration and protocol checks.

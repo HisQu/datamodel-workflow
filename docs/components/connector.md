@@ -56,11 +56,11 @@ flowchart LR
 | `cli/` | commands: `pair`, `run`, `status`, `keys`, `keychain`, `agents`, `forget` |
 | `config/` | load and validate `connector.toml` against its JSON Schema |
 | `protocol/` | generated types, envelope validation (Ajv), message builders |
-| `hub/` | WebSocket client, authentication, heartbeat, reconnect, outbox and acks |
+| `hubClient/` | WebSocket client, authentication, heartbeat, reconnect, outbox and acks |
 | `journal/` | durable local state of turns and results |
 | `turns/` | the turn state machine and dispatch to a route |
 | `routes/acp/` | agent process manager, ACP client, permission answers, progress mapping |
-| `routes/api/` | the API-key route: session history and tool loop |
+| `routes/apiKey/` | the API-key route: session history and tool loop |
 | `gta/` | the GTA sidecar (ADR-0020): installation, lifecycle, JSON-RPC, routes and keys |
 | `mcp/` | MCP client for the API-key route; the stdio bridge |
 | `secrets/` | `SecretStore` port (OS keychain), account keychain |

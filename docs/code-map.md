@@ -114,18 +114,19 @@ Owner: Connector.
 
 - **`approvalPage/`** The connector's local web page where the PC owner approves tool versions. It renders from the tool consent store.
 - **`capabilities/`** Finds what this PC can run (agents, API routes, GTA facts and the owner's overrides) and builds the capability report for the server.
+- **`childProcess/`** Starting, resolving and stopping operating-system child processes and their trees, on Windows and POSIX.
 - **`cli/`** The `dmw-connector` command line: argument parsing, one file per command, and terminal output.
 - **`config/`** Loads and validates `connector.toml`, owns the connector's paths and built-in agent profiles, normalises the server origin, and reads the connector version.
 - **`gta/`** Installs, starts and talks JSON-RPC to the pinned GTA sidecar, which makes every API-key provider call (ADR-0020).
-- **`hub/`** The client of the server's connector hub: the WebSocket, authentication, heartbeat, reconnect and the connection state machine.
+- **`hubClient/`** The client of the server's connector hub: the WebSocket, authentication, heartbeat, reconnect and the connection state machine.
 - **`identity/`** This PC's device key pair in the OS keychain, and the local pairing record.
 - **`journal/`** The durable record of accepted turns and undelivered results, used to resume after a crash or a reconnect.
+- **`jsonSchema/`** The one JSON Schema validator (Ajv), shared by configuration and protocol checks.
 - **`logging/`** The local structured log, with secrets and paths redacted.
 - **`mcp/`** The MCP client for DMW's tools (API-key routes), and the stdio bridge for agents without HTTP MCP.
 - **`pairing/`** The device-authorization flow (RFC 8628) that pairs this PC with a user account.
-- **`process/`** Starting, resolving and stopping operating-system child processes and their trees, on Windows and POSIX. Not DMW process definitions.
 - **`protocol/`** The connector protocol `dmw-connector/1`: generated wire types, the envelope, canonical JSON, identifiers, problems and frame checks.
-- **`routes/`** Runs one turn through a route: `acp/` for an agent the user is signed in to, `api/` for an API key through GTA.
+- **`routes/`** Runs one turn through a route: `acp/` for an agent the user is signed in to, `apiKey/` for an API key through GTA.
 - **`runtime/`** `runConnector`, which wires every part into the running process, and the single-instance lock.
 - **`secrets/`** The OS keychain behind the `SecretStore` port, and finding the API key a route needs.
 - **`stateMachine/`** A small table-driven state machine that refuses illegal transitions.
@@ -133,7 +134,6 @@ Owner: Connector.
 - **`timing/`** Backoff delays and timeouts: small timing helpers that any layer may use.
 - **`tools/`** Runs reviewed item tools: run folders, the Node and Python runtimes, per-version consent, source inputs and output uploads.
 - **`turns/`** Admits each `turn.start`, runs it on its route or tool runtime, and builds and sends the result.
-- **`validation/`** The one JSON Schema validator (Ajv), shared by configuration and protocol checks.
 - **`workspaces/`** Agent session folders, the workspace-boundary check, and `hosted/` Git workspaces kept in step with the server.
 
 ### Tools: `tools/`
@@ -214,11 +214,11 @@ The connector's top-level folders under src/, highest layer first. A folder impo
 | 8 | `runtime/` |
 | 7 | `approvalPage/`, `capabilities/`, `turns/` |
 | 6 | `routes/` |
-| 5 | `gta/`, `hub/`, `pairing/` |
+| 5 | `gta/`, `hubClient/`, `pairing/` |
 | 4 | `tools/` |
 | 3 | `identity/`, `journal/`, `mcp/`, `workspaces/` |
 | 2 | `config/`, `protocol/`, `secrets/` |
-| 1 | `logging/`, `process/`, `stateMachine/`, `storage/`, `timing/`, `validation/` |
+| 1 | `childProcess/`, `jsonSchema/`, `logging/`, `stateMachine/`, `storage/`, `timing/` |
 
 Baseline: 2 imports against the order, each with its reason. It only shrinks.
 

@@ -1,4 +1,4 @@
-import type { ProcessLaunch } from "../process/processTree.js";
+import type { ProcessLaunch } from "../childProcess/processTree.js";
 import type { RunFolder } from "./runFolder.js";
 import type { ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "./toolRunTypes.js";
 

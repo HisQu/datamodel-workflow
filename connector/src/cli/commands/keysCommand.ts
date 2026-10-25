@@ -1,5 +1,5 @@
 import { ApiRouteReports } from "../../capabilities/apiRouteReports.js";
-import { keyAccepted } from "../../routes/api/apiFailures.js";
+import { keyAccepted } from "../../routes/apiKey/apiFailures.js";
 import type { ApiKeyResolver } from "../../secrets/apiKeyResolver.js";
 import { createCommandContext, UsageError, withCommandGta, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { printLine, promptHidden } from "../terminal.js";

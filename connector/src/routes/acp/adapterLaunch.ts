@@ -4,8 +4,8 @@ import path from "node:path";
 
 import type { AgentConfiguration } from "../../config/generated/connectorConfiguration.js";
 import type { AgentSetupKind } from "../../protocol/messages.js";
-import { resolveCommand } from "../../process/commandResolution.js";
-import type { ProcessLaunch } from "../../process/processTree.js";
+import { resolveCommand } from "../../childProcess/commandResolution.js";
+import type { ProcessLaunch } from "../../childProcess/processTree.js";
 import { agentBaseEnvironment } from "./agentEnvironment.js";
 
 export const claudeAdapter = "@agentclientprotocol/claude-agent-acp";

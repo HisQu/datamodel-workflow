@@ -4,7 +4,7 @@ import { parse as parseToml } from "smol-toml";
 
 import { agentEnvironmentNameProblem } from "./agentEnvironmentPolicy.js";
 import { connectorConfigurationSchema } from "./generated/connectorConfigurationSchema.js";
-import { createJsonSchemaValidator } from "../validation/jsonSchemaValidator.js";
+import { createJsonSchemaValidator } from "../jsonSchema/jsonSchemaValidator.js";
 import { defaultPermissionProfile, defaultPermissionProfileName } from "./builtInProfiles.js";
 import type { ConnectorConfiguration } from "./generated/connectorConfiguration.js";
 import { parseServerOrigin, ServerOriginError } from "./serverOrigin.js";

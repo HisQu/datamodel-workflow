@@ -79,22 +79,11 @@ through `cmd.exe`. `install_hint` and `login_hint` are what `status` says as the
 
 ## Layout
 
-| Folder (`src/`) | Concern |
-|---|---|
-| `cli/` | commands; the only place that writes to the terminal |
-| `config/` | `connector.toml`, paths, server origins; generated configuration types |
-| `protocol/` | generated message types and schemas, validation, envelopes, problems, input digest |
-| `hub/` | the WebSocket to the server: authentication, hello, heartbeat, reconnect |
-| `turns/` | admission, the turn runner, result building, progress coalescing |
-| `journal/` | durable turn states and undelivered results |
-| `routes/acp/` | adapter processes, ACP sessions, permission answers, update mapping |
-| `routes/api/` | the API-key route: session history, DMW's tools over MCP, the tool loop; GTA calls the provider |
-| `gta/` | the GTA sidecar: installation, `gta serve --stdio` lifecycle, JSON-RPC, routes and keys; generated contract types |
-| `mcp/` | MCP client for the API-key route; the stdio bridge for agents |
-| `secrets/`, `identity/`, `pairing/` | OS keychain, device key and challenge signing, device authorization |
-| `tools/` | tool runs: the runtime-independent runner (run folder, `dmw-tool-io/1`, empty environment, limits, process-tree kill) and one folder per runtime (`node/`) |
-| `capabilities/` | agent probes (`initialize` only), GTA's API facts and route status, facts and their store (`facts/`), the capability report |
-| `workspaces/`, `process/`, `logging/`, `storage/`, `stateMachine/`, `validation/`, `runtime/` | supporting concerns |
+Each folder of `src/` states its purpose in its own README.md; the
+[code map](../docs/code-map.md#connector-connectorsrc) collects them. The folders sit in layers
+declared in `layers.json`: a folder imports only folders below it, which ESLint checks
+(`dmw/layer-order`). `cli/` is at the top, `runtime/` wires the running process, and small
+helpers such as `timing/`, `storage/` and `jsonSchema/` are at the bottom.
 
 `npm run check` also runs `scripts/check-provider-boundary.mjs` (lists in `scripts/provider-boundary.mjs`): it fails on a provider SDK among the direct dependencies, or a provider host or wire-format field in `src/` outside `src/gta/` and generated types, so only GTA calls provider APIs (ADR-0020).
 

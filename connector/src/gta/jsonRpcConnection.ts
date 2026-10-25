@@ -2,7 +2,7 @@ import readline from "node:readline";
 import type { Readable, Writable } from "node:stream";
 
 import { silentLogger, type Logger } from "../logging/logger.js";
-import { createJsonSchemaValidator } from "../validation/jsonSchemaValidator.js";
+import { createJsonSchemaValidator } from "../jsonSchema/jsonSchemaValidator.js";
 import { gtaResponseSchemas, gtaEventSchema, gtaErrorSchema } from "./generated/runtimeSchemas.js";
 import type { GtaErrorData } from "./gtaContract.js";
 

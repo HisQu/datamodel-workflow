@@ -7,7 +7,7 @@ import { gtaFacts } from "../../capabilities/facts/gtaFacts.js";
 import type { GtaSidecar } from "../../gta/gtaSidecar.js";
 import type { CapabilityFact } from "../../protocol/messages.js";
 import { offeredModelsOf } from "../../routes/acp/acpSessionOpener.js";
-import { gtaProblemOf } from "../../routes/api/apiFailures.js";
+import { gtaProblemOf } from "../../routes/apiKey/apiFailures.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
 import { LocalFirstApiKeyResolver } from "../../secrets/apiKeyResolver.js";
 import { createCommandContext, UsageError, withCommandGta, type CommandContext, type CommonFlags } from "../commandContext.js";

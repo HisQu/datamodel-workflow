@@ -7,11 +7,11 @@
     ["runtime"],
     ["approvalPage", "capabilities", "turns"],
     ["routes"],
-    ["gta", "hub", "pairing"],
+    ["gta", "hubClient", "pairing"],
     ["tools"],
     ["identity", "journal", "mcp", "workspaces"],
     ["config", "protocol", "secrets"],
-    ["logging", "process", "stateMachine", "storage", "timing", "validation"]
+    ["childProcess", "jsonSchema", "logging", "stateMachine", "storage", "timing"]
   ],
   "baseline": [
     {

@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 import type { GtaRouteConfig } from "../../src/gta/gtaContract.js";
 import { GtaCancelledError, GtaSidecar } from "../../src/gta/gtaSidecar.js";
 import { silentLogger } from "../../src/logging/logger.js";
-import * as processes from "../../src/process/processTree.js";
+import * as processes from "../../src/childProcess/processTree.js";
 import { defaultConfiguration } from "../support/gtaTestInstallation.js";
 import { eventually, temporaryDirectory } from "../support/fixtures.js";
 
