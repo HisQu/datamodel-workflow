@@ -12,6 +12,8 @@ from urllib.parse import urlsplit
 from rdflib import RDF, RDFS, SH, XSD, Graph, Literal, URIRef
 from rdflib.term import Node
 
+from dmw_researchspace.finder import FINDER_LINK
+
 FieldKind = KindLiteral["text", "link", "choice"]
 
 
@@ -297,7 +299,8 @@ def form_page(shape: ClassShape, publication: str) -> str:
         for field in shape.read_only
     )
     persistence = {"type": "sparql", "targetGraphIri": publication}
-    return f"""<h1>Propose a correction</h1>
+    return f"""{FINDER_LINK}
+<h1>Propose a correction</h1>
 <p>Changes are submitted to DMW for review.</p>
 <semantic-form subject='[[urlParam "subject"]]'
  fields='{html.escape(json.dumps(fields, sort_keys=True), quote=True)}'

@@ -12,6 +12,7 @@ from urllib.parse import quote, urlsplit
 
 from rdflib import OWL, RDF, RDFS, SH, Dataset, Graph, Literal, Namespace, URIRef
 
+from dmw_researchspace.finder import FINDER, FINDER_LINK, finder_page
 from dmw_researchspace.forms import ClassShape, compile_shape, form_page, iri, text
 from dmw_researchspace.forms import identifier as identifier
 
@@ -64,6 +65,7 @@ def resource_page(
             for name in model_graphs
         )
     return f"""<div class="page__body">
+{FINDER_LINK}
 <h1><mp-label iri="[[this]]"></mp-label></h1>
 <code>[[this]]</code>
 {backlinks}
@@ -150,6 +152,7 @@ def generate(
         "preferredLabels = " + ",".join(f"<{p}>" for p in labels) + "\n", encoding="utf-8"
     )
     configurations = Dataset()
+    write_template(output, FINDER, finder_page(labels))
 
     def model_page(term: str) -> str:
         # Ontology terms can have external namespaces. Their DMW resource is the
@@ -254,6 +257,7 @@ def generate(
     )
     generated_resources = (
         terms
+        | {FINDER}
         | {"Template:" + term for term in classes}
         | {BASE + "forms/" + identifier(term) for term in shapes}
     )
