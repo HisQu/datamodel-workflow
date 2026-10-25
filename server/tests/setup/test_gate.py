@@ -7,6 +7,8 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import io
+import os
+import subprocess
 import sys
 import tarfile
 from pathlib import Path
@@ -19,8 +21,6 @@ if TYPE_CHECKING:
 
 REPOSITORY: Final = Path(__file__).resolve().parents[3]
 SCRIPT: Final = REPOSITORY / "scripts" / "gate.py"
-MONGO_SKIP: Final = "DMW_TEST_MONGO_URL is not set; this test needs a real MongoDB"
-EXCHANGE_SKIP: Final = "Set DMW_TEST_{engine}_URL to a disposable real {name} Graph Store endpoint"
 
 
 @pytest.fixture(scope="module")
@@ -52,56 +52,46 @@ class FakeArchive:
         return 0
 
 
-def test_a_skipped_database_or_exchange_test_fails_the_gate(gate: ModuleType) -> None:
-    qlever = EXCHANGE_SKIP.format(engine="QLEVER", name="qlever")
-    nrese = EXCHANGE_SKIP.format(engine="NRESE", name="nrese")
-    report = "\n".join(
-        [
-            f"SKIPPED [95] tests/x.py:3: {MONGO_SKIP}",
-            f"SKIPPED [2] tests/data/test_real_exchange.py:61: {qlever}",
-            f"SKIPPED [1] tests/y.py:9: {nrese}",
-            "SKIPPED [1] tests/z.py:9: uv is not installed",
-            "1700 passed, 4 skipped in 90s",
-        ]
-    )
-
-    found = gate.forbidden_skips(report)
-
-    assert [line.split(":")[0] for line in found] == [
-        "tests/x.py",
-        "tests/data/test_real_exchange.py",
-        "tests/y.py",
-    ]
-
-
-def test_skips_unrelated_to_the_databases_do_not_fail_the_gate(gate: ModuleType) -> None:
-    report = "SKIPPED [1] tests/a.py:1: uv is not installed\n12 passed, 1 skipped in 1s"
-
-    assert gate.forbidden_skips(report) == []
-
-
-def test_a_mongo_only_run_ignores_exchange_skips(gate: ModuleType) -> None:
-    skip = EXCHANGE_SKIP.format(engine="QLEVER", name="qlever")
-    report = f"SKIPPED [2] tests/e.py:61: {skip}"
-
-    assert gate.forbidden_skips(report, gate.FORBIDDEN_SKIP_MARKERS[:1]) == []
-
-
-def test_the_skip_reasons_the_gate_looks_for_are_the_ones_the_suite_writes(
-    gate: ModuleType,
+# Spec: finding 2 requires marker/node-ID outcomes, independent of skip reason text.
+@pytest.mark.parametrize("outcome", ["skip", "xfail"])
+def test_required_outcomes_use_pytest_reports(
+    gate: ModuleType, tmp_path: Path, outcome: str
 ) -> None:
-    conftest = (REPOSITORY / "server/tests/conftest.py").read_text(encoding="utf-8")
-    exchange = (REPOSITORY / "server/tests/data/knowledge/test_real_exchange.py").read_text(
-        encoding="utf-8"
+    test_file = tmp_path / "test_required.py"
+    test_file.write_text(
+        "import pytest\n"
+        "@pytest.mark.mongo_integration\n"
+        f"def test_required(): pytest.{outcome}('unrelated wording')\n"
+        "def test_optional(): pytest.skip('optional')\n",
+        encoding="utf-8",
     )
+    report = tmp_path / "outcomes.xml"
+    result = subprocess.run(  # noqa: S603
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "gate",
+            str(test_file),
+            f"--junitxml={report}",
+        ],
+        cwd=tmp_path,
+        env={**os.environ, "PYTHONPATH": str(SCRIPT.parent)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    rejected = gate.forbidden_outcomes(report)
+    assert len(rejected) == 1
+    assert "test_required" in rejected[0]
 
-    assert "DMW_TEST_MONGO_URL" in conftest
-    assert "is not set; this test needs a real MongoDB" in conftest
-    assert 'f"DMW_TEST_{engine.upper()}_URL"' in exchange
-    assert "Graph Store endpoint" in exchange
-    assert {m for m in gate.FORBIDDEN_SKIP_MARKERS if m.startswith("DMW_TEST_Q")} == {
-        "DMW_TEST_QLEVER"
-    }
+
+def test_missing_outcome_report_fails_closed(gate: ModuleType, tmp_path: Path) -> None:
+    with pytest.raises(gate.GateError, match="outcome report"):
+        gate.forbidden_outcomes(tmp_path / "missing.xml")
 
 
 def test_the_gate_reads_ports_token_and_mongo_digest_from_the_compose_files(
@@ -150,7 +140,7 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     def steps(*, only_mongo: bool, tests: list[str] | None) -> list[str]:
         arguments = argparse.Namespace(only_mongo=only_mongo, tests=tests)
         result: list[str] = gate.plan(
-            arguments, "abc1234", "mongo@sha256:x", "dmw-nrese:t", exchange, pytest_command, ("M",)
+            arguments, "abc1234", "mongo@sha256:x", "dmw-nrese:t", exchange, pytest_command
         )
         return result
 
@@ -160,8 +150,10 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     assert "just check" in full
     assert "exchange stack" in full
     assert "just check" not in limited
-    assert "exchange stack" not in limited
+    assert "exchange stack as project" not in limited
     assert "disposable MongoDB" in limited
+    for name, reason in gate.OPT_IN_EXCLUSIONS.items():
+        assert f"exclude {name}: {reason}" in full
 
 
 # Spec: finding 1 requires cleanup after readiness failure and preserves both failures.

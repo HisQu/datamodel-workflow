@@ -1,5 +1,5 @@
 """The gate before a push: `just check` on a clean snapshot of HEAD, with every database and
-exchange test run once and none skipped.
+required exchange test run once, with explicit opt-in exclusions.
 
   1. `git archive HEAD` into `.local/gate/` (git-ignored). Installed packages are kept between
      runs (server and tool `.venv`, `node_modules`), so a run after the first reinstalls nothing.
@@ -9,7 +9,7 @@ exchange test run once and none skipped.
      `compose.exchange.yml` under its own project name. Everything is labelled `dmw.owner=gate`,
      bounded in memory and removed at the end, also after a failure.
   4. The whole server test suite against them. The gate fails if one database or exchange test
-     was skipped: such a skip means the gate did not test what it claims to.
+     was skipped or xfailed, except the explicitly listed opt-in stack exclusions.
 
 NRESE is a local image: build it once with `just nrese-build`.
 
@@ -37,7 +37,11 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
+from xml.etree import ElementTree
+
+if TYPE_CHECKING:
+    import pytest
 
 ROOT: Final = Path(__file__).resolve().parent.parent
 SNAPSHOT_FOLDER: Final = Path(".local") / "gate"
@@ -51,14 +55,13 @@ EXCHANGE_PROJECT: Final = "dmw-gate-exchange"
 MEMORY_LIMIT: Final = "2g"
 CPU_LIMIT: Final = "2"
 READY_TIMEOUT_SECONDS: Final = 240
-# A skip whose reason names one of these means a database or exchange test did not run.
-FORBIDDEN_SKIP_MARKERS: Final = (
-    "DMW_TEST_MONGO_URL",
-    "DMW_TEST_QLEVER",
-    "DMW_TEST_NRESE",
-    "DMW_TEST_EXCHANGE",
-)
-SKIP_LINE: Final = re.compile(r"^SKIPPED \[\d+\] (?P<where>\S+): (?P<reason>.*)$")
+# Explicit opt-in exclusions: these stacks are not started by this gate.
+OPT_IN_EXCLUSIONS: Final = {
+    "tests/data/knowledge/test_real_researchspace.py": "requires the owned ResearchSpace stack",
+    "tests/api/test_companion_sign_in_live.py": "requires the owned Hydra sign-in stack",
+}
+EXCHANGE_TEST: Final = "tests/data/knowledge/test_real_exchange.py"
+OUTCOME_REPORT: Final = ".gate-outcomes.xml"
 EXCHANGE_OVERRIDE: Final = f"""services:
   qlever:
     labels: {{dmw.owner: gate}}
@@ -113,14 +116,26 @@ def pinned_mongo_image(compose_text: str) -> str:
     return image[1]
 
 
-def forbidden_skips(output: str, markers: tuple[str, ...] = FORBIDDEN_SKIP_MARKERS) -> list[str]:
-    """The skipped tests of a pytest `-rs` report that needed a database or the exchange stack."""
-    found: list[str] = []
-    for line in output.splitlines():
-        match = SKIP_LINE.match(line.strip())
-        if match is not None and any(mark in match["reason"] for mark in markers):
-            found.append(f"{match['where']}: {match['reason']}")
-    return found
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Pytest plugin: carry structural coverage requirements into its own JUnit report."""
+    for item in items:
+        if item.get_closest_marker("mongo_integration") or item.nodeid.startswith(EXCHANGE_TEST):
+            item.user_properties.append(("dmw_gate_required", "true"))
+
+
+def forbidden_outcomes(report: Path) -> list[str]:
+    """JUnit represents both skips and expected failures as skipped test cases."""
+    try:
+        root = ElementTree.parse(report).getroot()  # noqa: S314 - our own pytest report
+    except (OSError, ElementTree.ParseError) as error:
+        message = f"Missing or invalid pytest outcome report: {error}"
+        raise GateError(message) from error
+    return [
+        f"{case.get('classname')}::{case.get('name')}: {skipped.get('type', 'skipped')}"
+        for case in root.iter("testcase")
+        if case.find("properties/property[@name='dmw_gate_required'][@value='true']") is not None
+        for skipped in case.findall("skipped")
+    ]
 
 
 def preserved_folders(root: Path) -> list[Path]:
@@ -280,19 +295,26 @@ def gate(arguments: argparse.Namespace) -> int:
     pytest = [
         tool("uv"),
         "run",
+        "--no-sync",
         "--directory",
         "server",
         "pytest",
         "-q",
-        "-rs",
+        "-rsx",
+        "-p",
+        "gate",
+        f"--junitxml={OUTCOME_REPORT}",
         "-p",
         "no:cacheprovider",
     ]
     pytest += arguments.tests or []
-    markers = FORBIDDEN_SKIP_MARKERS[:1] if arguments.only_mongo else FORBIDDEN_SKIP_MARKERS
+    exclusions = [*OPT_IN_EXCLUSIONS]
+    if arguments.only_mongo:
+        exclusions.append(EXCHANGE_TEST)
+    pytest += [f"--ignore={name}" for name in exclusions]
     print("Gate plan:")
     for number, step in enumerate(
-        plan(arguments, head, mongo_image, nrese_image, exchange, pytest, markers), start=1
+        plan(arguments, head, mongo_image, nrese_image, exchange, pytest), start=1
     ):
         print(f"  {number}. {step}")
     if arguments.dry_run:
@@ -313,17 +335,15 @@ def gate(arguments: argparse.Namespace) -> int:
         if not arguments.tests:
             install_node_packages(snapshot)
             run([tool("just"), CHECK_RECIPE], snapshot)
-        output = test_against_databases(
-            arguments, snapshot, pytest, exchange, mongo_image, nrese_image
-        )
+        test_against_databases(arguments, snapshot, pytest, exchange, mongo_image, nrese_image)
+        skipped = forbidden_outcomes(snapshot / "server" / OUTCOME_REPORT)
+        if skipped:
+            message = "required tests skipped or xfailed:\n  " + "\n  ".join(skipped)
+            raise GateError(message)
     finally:
         if arguments.clean:
             remove_tree(snapshot)
-    skipped = forbidden_skips(output, markers)
-    if skipped:
-        message = "database or exchange tests were skipped:\n  " + "\n  ".join(skipped)
-        raise GateError(message)
-    print(f"\nGATE PASSED at {head}: no database or exchange test was skipped.")
+    print(f"\nGATE PASSED at {head}: required outcomes passed. Excluded: {', '.join(exclusions)}.")
     return 0
 
 
@@ -334,7 +354,6 @@ def plan(  # noqa: PLR0913
     nrese_image: str,
     exchange: Exchange,
     pytest: list[str],
-    markers: tuple[str, ...],
 ) -> list[str]:
     steps = [f"snapshot of HEAD {head} in {SNAPSHOT_FOLDER.as_posix()} (installed packages kept)"]
     if not arguments.tests:
@@ -349,7 +368,10 @@ def plan(  # noqa: PLR0913
             f"NRESE ({nrese_image}) on {exchange.nrese_port}"
         )
     steps.append("uv " + " ".join(pytest[1:]))
-    steps.append(f"fail if a test is skipped because of {', '.join(markers)}")
+    steps.append("fail on a skip or xfail of any mongo_integration or exchange test")
+    steps.extend(f"exclude {name}: {reason}" for name, reason in OPT_IN_EXCLUSIONS.items())
+    if arguments.only_mongo:
+        steps.append(f"exclude {EXCHANGE_TEST}: --only-mongo leaves the exchange stack out")
     steps.append("remove the containers, their volumes and the project")
     return steps
 
@@ -366,6 +388,9 @@ def test_against_databases(
     port = free_port()
     environment = {
         **os.environ,
+        "PYTHONPATH": os.pathsep.join(
+            filter(None, [str(snapshot / "scripts"), os.environ.get("PYTHONPATH", "")])
+        ),
         "DMW_TEST_MONGO_URL": f"mongodb://127.0.0.1:{port}",
         "COMPOSE_PROJECT_NAME": EXCHANGE_PROJECT,
         "DMW_NRESE_IMAGE": nrese_image,
