@@ -16,8 +16,7 @@ NRESE is a local image: build it once with `just nrese-build`.
   python scripts/gate.py [--dry-run] [--only-mongo] [--tests PATH ...] [--clean]
 
 `--tests` (paths below `server/`) runs just those tests against the databases, without
-`just check-except-server-tests`. `--dry-run` prints the plan and starts nothing. Standard
-library only.
+`just check-except-server-tests`. `--dry-run` prints the plan, starts nothing. Stdlib only.
 """
 
 from __future__ import annotations
@@ -270,6 +269,7 @@ def install_node_packages(snapshot: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true", help="print the plan, start nothing")
     parser.add_argument("--only-mongo", action="store_true", help="leave out the exchange stack")
