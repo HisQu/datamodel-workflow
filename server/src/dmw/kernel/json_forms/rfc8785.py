@@ -26,6 +26,11 @@ def jcs_text(value: JsonValue) -> str:
     if isinstance(value, bool) or value is None or isinstance(value, str):
         return json.dumps(value, ensure_ascii=False)
     if isinstance(value, int):
+        if abs(value) > 2**53:
+            message = (
+                "ECMAScript integer domain is limited to +/- 2^53; use a string for larger values"
+            )
+            raise ValueError(message)
         return str(value)
     if isinstance(value, float):
         return ecmascript_number_text(value)
@@ -34,7 +39,8 @@ def jcs_text(value: JsonValue) -> str:
     return (
         "{"
         + ",".join(
-            f"{json.dumps(key, ensure_ascii=False)}:{jcs_text(value[key])}" for key in sorted(value)
+            f"{json.dumps(key, ensure_ascii=False)}:{jcs_text(value[key])}"
+            for key in sorted(value, key=lambda key: key.encode("utf-16-be"))
         )
         + "}"
     )
