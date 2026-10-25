@@ -142,8 +142,12 @@ def _report_text(project_name: str, report: SeedReport) -> str:
         *(f"Library pinned: {pin}" for pin in report.library_pins),
         *(
             f"Saved run {run.title!r}: "
-            + ("" if run.thread_id is None else f"Thread {run.thread_id}, ")
-            + f"{run.change_sets_replayed} change sets replayed"
+            + (
+                f"OMITTED: {run.omitted_reason}"
+                if run.omitted_reason is not None
+                else ("" if run.thread_id is None else f"Thread {run.thread_id}, ")
+                + f"{run.change_sets_replayed} change sets replayed"
+            )
             for run in report.saved_runs
         ),
     ]
