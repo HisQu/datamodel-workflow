@@ -64,11 +64,6 @@ lines = 512
 reason = "Over the limit when the ratchet was added; split when next changed."
 
 [[files]]
-path = "server/src/dmw/content/records/mongo.py"
-lines = 511
-reason = "Over the limit when the ratchet was added; split by collection when next changed."
-
-[[files]]
 path = "server/src/dmw/content/process/definition_checks.py"
 lines = 510
 reason = "Over the limit when the ratchet was added; split by check family when next changed."
@@ -84,11 +79,11 @@ lines = 508
 reason = "Over the limit when the ratchet was added; split by item kind when next changed."
 
 [[files]]
-path = "server/src/dmw/threads/service/runner.py"
+path = "server/src/dmw/threads/preparation/turn_builder.py"
 lines = 507
 reason = "Over the limit when the ratchet was added; split when next changed."
 
 [[files]]
-path = "server/src/dmw/threads/preparation/turn_builder.py"
+path = "server/src/dmw/threads/service/runner.py"
 lines = 507
 reason = "Over the limit when the ratchet was added; split when next changed."
