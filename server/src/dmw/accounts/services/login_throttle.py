@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.values import EmailAddress
     from dmw.accounts.ports import Clock
-    from dmw.accounts.service.request_throttle import ClientAddress
+    from dmw.accounts.services.request_throttle import ClientAddress
 
 MAXIMUM_TRACKED_LOGIN_KEYS: Final = 10_000
 _MAXIMUM_DOUBLINGS: Final = 30

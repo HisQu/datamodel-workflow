@@ -356,7 +356,7 @@ frontend/src/features/connectorSetup/
   commands/CommandLine.tsx                       a command with a copy button
   commands/operatingSystem.ts                    guess the visitor's OS; the person can switch
 server/src/dmw/accounts/domain/connector_setup.py         phases, facts, derive (pure), guide machine
-server/src/dmw/accounts/service/connector_setup_guide.py  read and change the stored state
+server/src/dmw/accounts/services/connector_setup_guide.py  read and change the stored state
 server/src/dmw/api/routes/accounts/connector_setup.py     the routes below; builds the facts
 server/src/dmw/api/routes/connectors/refresh.py           POST …/capability-refresh
 ```

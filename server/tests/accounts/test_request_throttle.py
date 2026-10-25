@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 
 from dmw.accounts import ClientAddress, EmailAddress
-from dmw.accounts.service.request_throttle import RequestThrottle
+from dmw.accounts.services.request_throttle import RequestThrottle
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.accounts.support import ControlledClock
 

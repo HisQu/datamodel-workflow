@@ -16,7 +16,7 @@ from dmw.accounts.domain.identifiers import ScopedTokenId
 from dmw.accounts.domain.permissions import Principal
 from dmw.accounts.domain.scoped_tokens import ScopedToken, ScopedTokenState
 from dmw.accounts.domain.users import AccountState
-from dmw.accounts.service.failures import existing_user
+from dmw.accounts.services.shared_lookups import existing_user
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:

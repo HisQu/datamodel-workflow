@@ -31,7 +31,7 @@ from dmw.accounts.domain.invitations import (
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.projects import Membership
 from dmw.accounts.domain.users import AccountRole, AccountState, User
-from dmw.accounts.service.failures import (
+from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
     existing_project,
@@ -52,9 +52,9 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.values import DisplayName, EmailAddress
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock, PasswordHasher
-    from dmw.accounts.service.access_control import AccessControl
-    from dmw.accounts.service.permission_history import PermissionHistoryService
-    from dmw.accounts.service.registration import RegistrationService
+    from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.registration import RegistrationService
 
 _logger: Final = logging.getLogger(__name__)
 

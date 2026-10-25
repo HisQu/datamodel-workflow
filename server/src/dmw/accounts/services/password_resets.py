@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.accounts.domain.email_tokens import EmailTokenPurpose
 from dmw.accounts.domain.users import AccountState
 from dmw.accounts.email.messages import EmailTemplate
-from dmw.accounts.service.failures import existing_user
-from dmw.accounts.service.registration import account_email
+from dmw.accounts.services.registration import account_email
+from dmw.accounts.services.shared_lookups import existing_user
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.credentials import Password, PasswordPolicy, SecretToken
@@ -20,11 +20,11 @@ if TYPE_CHECKING:
     from dmw.accounts.email.outbox import EmailOutbox
     from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.ports import PasswordHasher
-    from dmw.accounts.service.connector_pairing import ConnectorPairingService
-    from dmw.accounts.service.email_links import EmailTokenIssuer
-    from dmw.accounts.service.registration import RegistrationService
-    from dmw.accounts.service.request_throttle import ClientAddress, RequestThrottle
-    from dmw.accounts.service.sessions import SessionService
+    from dmw.accounts.services.connector_pairing import ConnectorPairingService
+    from dmw.accounts.services.email_links import EmailTokenIssuer
+    from dmw.accounts.services.registration import RegistrationService
+    from dmw.accounts.services.request_throttle import ClientAddress, RequestThrottle
+    from dmw.accounts.services.sessions import SessionService
 
 RESETTABLE_STATES: Final = frozenset(
     {AccountState.ACTIVE, AccountState.PENDING_VERIFICATION, AccountState.PENDING_APPROVAL}

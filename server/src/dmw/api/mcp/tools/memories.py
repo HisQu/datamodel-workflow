@@ -12,7 +12,13 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool, fill_call_line
+from dmw.api.mcp.tool_framework import (
+    CallLine,
+    McpToolSchema,
+    ToolResult,
+    TypedTool,
+    fill_call_line,
+)
 from dmw.kernel.ids import MemoryId
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import MemoryDraft, MemoryScope, SourceDraft
@@ -31,12 +37,12 @@ def _project(context: ToolContext) -> ProjectId:
     return context.loaded.thread.project_id
 
 
-class SearchMemoriesInput(ToolModel):
+class SearchMemoriesInput(McpToolSchema):
     query: Annotated[str, Field(min_length=1, max_length=480)]
     limit: Annotated[int, Field(ge=1, le=MAXIMUM_SEARCH_RESULTS)] = 10
 
 
-class MemoryHit(ToolModel):
+class MemoryHit(McpToolSchema):
     memory_id: str
     title: str
     note: str | None
@@ -45,7 +51,7 @@ class MemoryHit(ToolModel):
     last_used_at: str | None
 
 
-class SearchMemoriesOutput(ToolModel):
+class SearchMemoriesOutput(McpToolSchema):
     hits: list[MemoryHit]
 
 
@@ -69,7 +75,7 @@ class SearchMemories(TypedTool[SearchMemoriesInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return SearchMemoriesOutput
 
     @override
@@ -95,11 +101,11 @@ class SearchMemories(TypedTool[SearchMemoriesInput]):
         )
 
 
-class ReadMemoriesInput(ToolModel):
+class ReadMemoriesInput(McpToolSchema):
     memory_ids: Annotated[list[str], Field(min_length=1, max_length=MAXIMUM_READ)]
 
 
-class SourceCard(ToolModel):
+class SourceCard(McpToolSchema):
     entry: str
     """`<thread id>#<entry number>`; read around it with read_thread_entries."""
     thread_title: str
@@ -107,7 +113,7 @@ class SourceCard(ToolModel):
     """The passage, verbatim."""
 
 
-class MemoryCard(ToolModel):
+class MemoryCard(McpToolSchema):
     memory_id: str
     title: str
     note: str | None
@@ -115,7 +121,7 @@ class MemoryCard(ToolModel):
     sources: list[SourceCard]
 
 
-class ReadMemoriesOutput(ToolModel):
+class ReadMemoriesOutput(McpToolSchema):
     memories: list[MemoryCard]
 
 
@@ -138,7 +144,7 @@ class ReadMemories(TypedTool[ReadMemoriesInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ReadMemoriesOutput
 
     @override
@@ -170,7 +176,7 @@ class ReadMemories(TypedTool[ReadMemoriesInput]):
         )
 
 
-class SourceInput(ToolModel):
+class SourceInput(McpToolSchema):
     entry: Annotated[str, Field(min_length=3, max_length=100)]
     """`<thread id>#<entry number>` of a message, an agent answer or a comment."""
     quote: Annotated[str, Field(min_length=1, max_length=4000)]
@@ -178,7 +184,7 @@ class SourceInput(ToolModel):
     occurrence: Annotated[int, Field(ge=1)] = 1
 
 
-class SaveMemoryInput(ToolModel):
+class SaveMemoryInput(McpToolSchema):
     title: Annotated[str, Field(min_length=1, max_length=120)]
     note: Annotated[str | None, Field(max_length=1000)] = None
     """What to remember, in your words; leave it out when the passage says it all."""
@@ -190,7 +196,7 @@ class SaveMemoryInput(ToolModel):
     """A memory this one corrects; it is retired when this one is active."""
 
 
-class SaveMemoryOutput(ToolModel):
+class SaveMemoryOutput(McpToolSchema):
     memory_id: str
     state: str
     """`active`, or `proposed` until a person confirms it."""
@@ -233,7 +239,7 @@ class SaveMemory(TypedTool[SaveMemoryInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return SaveMemoryOutput
 
     @override

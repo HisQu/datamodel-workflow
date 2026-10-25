@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Self, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.api.mcp.tools.item_names import item_name
 from dmw.content import (
     FloatingItemSelector,
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from dmw.content import ProcessUsage, RankedItem
 
 
-class ProcessSearchHit(ToolModel):
+class ProcessSearchHit(McpToolSchema):
     kind: ProjectItemKind
     item_id: str
     name: str
@@ -49,13 +49,13 @@ class ProcessSearchHit(ToolModel):
         )
 
 
-class FindProcessItemsInput(ToolModel):
+class FindProcessItemsInput(McpToolSchema):
     query: Annotated[str, Field(min_length=1, max_length=2000)]
     kinds: list[ProjectItemKind] | None = None
     limit: Annotated[int, Field(ge=1, le=100)] = 10
 
 
-class FindProcessItemsOutput(ToolModel):
+class FindProcessItemsOutput(McpToolSchema):
     content_version: str
     items: list[ProcessSearchHit]
 
@@ -82,7 +82,7 @@ class FindProcessItems(TypedTool[FindProcessItemsInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return FindProcessItemsOutput
 
     @override
@@ -105,12 +105,12 @@ class FindProcessItems(TypedTool[FindProcessItemsInput]):
         )
 
 
-class ItemUsagesInput(ToolModel):
+class ItemUsagesInput(McpToolSchema):
     ref: Annotated[str, Field(min_length=36, max_length=200)]
     """Bare item ID (all pinned versions) or exact `<item id>@<blob id>`."""
 
 
-class ProcessUsageBody(ToolModel):
+class ProcessUsageBody(McpToolSchema):
     kind: ProjectItemKind
     name: str
     reference: str
@@ -128,7 +128,7 @@ class ProcessUsageBody(ToolModel):
         )
 
 
-class ItemUsagesOutput(ToolModel):
+class ItemUsagesOutput(McpToolSchema):
     content_version: str
     usages: list[ProcessUsageBody]
 
@@ -154,7 +154,7 @@ class ItemUsages(TypedTool[ItemUsagesInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ItemUsagesOutput
 
     @override
@@ -191,13 +191,13 @@ MAXIMUM_GRAPH_CHARACTERS: Final = 120_000
 """About 30,000 tokens: a whole graph above this asks for `about` instead."""
 
 
-class ReadProcessGraphInput(ToolModel):
+class ReadProcessGraphInput(McpToolSchema):
     about: Annotated[str, Field(min_length=36, max_length=36)] | None = None
     """An item ID: only the triples whose subject or object is that item, one of its
     versions or a node of one (step uses, ports, bindings)."""
 
 
-class ReadProcessGraphOutput(ToolModel):
+class ReadProcessGraphOutput(McpToolSchema):
     content_version: str
     n_triples: str
     """Canonical N-Triples in the DMW process vocabulary `dmw-process@1`, the project's
@@ -225,7 +225,7 @@ class ReadProcessGraph(TypedTool[ReadProcessGraphInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ReadProcessGraphOutput
 
     @override

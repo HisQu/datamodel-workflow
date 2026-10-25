@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING, final
 from dmw.accounts.domain.permissions import Action, InstallationResource, Principal
 from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, AccountEvent, AccountState
 from dmw.accounts.email.messages import EmailTemplate
-from dmw.accounts.service.email_links import SIGN_IN_PAGE
-from dmw.accounts.service.failures import apply_account_event, existing_user
-from dmw.accounts.service.registration import account_email
+from dmw.accounts.services.email_links import SIGN_IN_PAGE
+from dmw.accounts.services.registration import account_email
+from dmw.accounts.services.shared_lookups import apply_account_event, existing_user
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -19,10 +19,10 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.users import User
     from dmw.accounts.email.outbox import EmailOutbox
     from dmw.accounts.persistence.users import UserRepository
-    from dmw.accounts.service.access_control import AccessControl
-    from dmw.accounts.service.email_links import WebAppLinks
-    from dmw.accounts.service.permission_history import PermissionHistoryService
-    from dmw.accounts.service.sessions import SessionService
+    from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.email_links import WebAppLinks
+    from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.sessions import SessionService
     from dmw.kernel.ids import UserId
 
 

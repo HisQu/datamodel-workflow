@@ -66,7 +66,7 @@ PATH = "/api/companion-apps/researchspace/captures"
 @pytest.fixture
 def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[CaptureWorld]:
     engine = FakeEngine()
-    monkeypatch.setattr("dmw.accounts.service.module.HydraEngine", lambda _url: engine)
+    monkeypatch.setattr("dmw.accounts.services.module.HydraEngine", lambda _url: engine)
     with GraphStoreStandIn(unused_local_port(), token=None) as stand_in:
         settings = mongo_test_settings(
             tmp_path,

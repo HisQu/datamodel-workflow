@@ -337,7 +337,7 @@ example's signature as a test vector.
   needs an administrator, who can only disable the account. Proposal: an
   administrator-issued reset link, shown once as invitation tokens are.
 - **As built (security review M-2, 2026-10-20):** login backs off in the app.
-  `LoginThrottle` (`accounts/service/login_throttle.py`) counts failed logins per
+  `LoginThrottle` (`accounts/services/login_throttle.py`) counts failed logins per
   normalised email and per client address (`server.trusted_proxy_addresses`, M-1). After
   the free failures each failure locks its key for twice as long as the one before, up to
   the maximum. While either key is locked, `POST /accounts/sessions` answers

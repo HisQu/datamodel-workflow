@@ -19,7 +19,7 @@ Owner: DMW server.
     - **`domain/`** The domain of accounts and projects: typed values, records, state machines and the permission rules. Pure: no I/O, no clock, no randomness except token issuing.
     - **`email/`** Outgoing mail of accounts: messages, texts and the background outbox.
     - **`persistence/`** Repositories of accounts and projects over the kernel's `DocumentCollection` port.
-    - **`service/`** Use cases of accounts and projects. Each takes the acting `Principal` and checks its permission through `AccessControl` before it reads or writes anything else.
+    - **`services/`** Use cases of accounts and projects. Each takes the acting `Principal` and checks its permission through `AccessControl` before it reads or writes anything else.
   - **`api/`** The HTTP API: the FastAPI application over the modules.
     - **`mcp/`** The MCP endpoint over Streamable HTTP (mcp-endpoint.md) and the framework every MCP tool is built on.
       - **`tools/`** The MCP endpoint's tools, one module per tool group, and the registry of all of them (mcp-endpoint.md, Tools).

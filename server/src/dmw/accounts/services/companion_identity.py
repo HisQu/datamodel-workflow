@@ -25,7 +25,7 @@ from dmw.accounts.domain.identifiers import CompanionLinkId
 from dmw.accounts.domain.permissions import Action, InstallationResource
 from dmw.accounts.domain.users import AccountState
 from dmw.accounts.domain.values import invalid_value
-from dmw.accounts.service.failures import (
+from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     existing_user,
     lost_transition_error,
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.users import User
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock
-    from dmw.accounts.service.access_control import AccessControl
+    from dmw.accounts.services.access_control import AccessControl
     from dmw.kernel.ids import UserId
 
 _SUBJECT_BYTES: Final = 24

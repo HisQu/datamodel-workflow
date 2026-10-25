@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.api.routes.content.change_set_bodies import CheckRunBody
 from dmw.api.routes.content.project_bodies import (
     CreateItemBody,
@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from dmw.content import ChangeSetView
 
 
-class ProposeInput(ToolModel):
+class ProposeInput(McpToolSchema):
     client_key: Annotated[str | None, Field(min_length=1, max_length=200)] = None
     title: Annotated[str, Field(min_length=1, max_length=200)]
     description: Annotated[str, Field(max_length=20_000)] = ""
@@ -45,7 +45,7 @@ class ProposeInput(ToolModel):
     edits: Annotated[list[ItemEditBody], Field(min_length=1)]
 
 
-class ProposedItem(ToolModel):
+class ProposedItem(McpToolSchema):
     kind: str
     item_id: str
     new_version: str | None
@@ -54,7 +54,7 @@ class ProposedItem(ToolModel):
     touched_terms: list[str]
 
 
-class ProposeOutput(ToolModel):
+class ProposeOutput(McpToolSchema):
     change_set_id: str
     head: str
     items: list[ProposedItem]
@@ -88,7 +88,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ProposeOutput
 
     @override
@@ -195,7 +195,7 @@ def _proposed(view: ChangeSetView) -> ProposeOutput:
     )
 
 
-class RunChecksInput(ToolModel):
+class RunChecksInput(McpToolSchema):
     change_set_id: str
 
 
@@ -217,7 +217,7 @@ class RunChecks(TypedTool[RunChecksInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return CheckRunOutput
 
     @override
@@ -241,11 +241,11 @@ class RunChecks(TypedTool[RunChecksInput]):
         )
 
 
-class CheckRunOutput(ToolModel):
+class CheckRunOutput(McpToolSchema):
     check_run: CheckRunBody
 
 
-class AnnotationInput(ToolModel):
+class AnnotationInput(McpToolSchema):
     document: str | None = None
     """Source document version; omitted: the selection's only document, else the subject."""
     segment_path: Annotated[str, Field(min_length=1, max_length=500)]
@@ -256,13 +256,13 @@ class AnnotationInput(ToolModel):
     note: Annotated[str, Field(max_length=2000)] = ""
 
 
-class SubmitAnnotationsInput(ToolModel):
+class SubmitAnnotationsInput(McpToolSchema):
     annotations: list[AnnotationInput]
     document: str | None = None
     """A document version; the Thread's subject when omitted."""
 
 
-class SubmitAnnotationsOutput(ToolModel):
+class SubmitAnnotationsOutput(McpToolSchema):
     accepted: int
     annotations: AnnotationSet
 
@@ -286,7 +286,7 @@ class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return SubmitAnnotationsOutput
 
     @override
@@ -323,7 +323,7 @@ class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
         )
 
 
-class EvidenceInput(ToolModel):
+class EvidenceInput(McpToolSchema):
     document: str | None = None
     """Source document version; omitted: the selection's only document, else the subject."""
     segment_path: Annotated[str, Field(min_length=1, max_length=500)]
@@ -332,7 +332,7 @@ class EvidenceInput(ToolModel):
     """Which occurrence of the quote inside the segment, counting from 1."""
 
 
-class StatementInput(ToolModel):
+class StatementInput(McpToolSchema):
     turtle: Annotated[str, Field(min_length=1, max_length=20_000)]
     """Turtle for this statement only. `entity:` is bound: name each individual you create
     `entity:<local name>`, never a blank node. Every subject is such an individual; every
@@ -342,7 +342,7 @@ class StatementInput(ToolModel):
     note: Annotated[str, Field(max_length=2000)] = ""
 
 
-class SubmitInstanceDataInput(ToolModel):
+class SubmitInstanceDataInput(McpToolSchema):
     statements: Annotated[list[StatementInput], Field(min_length=1)]
     prefixes: Annotated[str, Field(max_length=5000)] = ""
     """`@prefix` lines the statements share."""
@@ -350,7 +350,7 @@ class SubmitInstanceDataInput(ToolModel):
     """A document version; the Thread's subject when omitted."""
 
 
-class SubmitInstanceDataOutput(ToolModel):
+class SubmitInstanceDataOutput(McpToolSchema):
     accepted: int
     triples: int
     instance_data: InstanceDataSet
@@ -380,7 +380,7 @@ class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return SubmitInstanceDataOutput
 
     @override

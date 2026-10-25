@@ -9,7 +9,13 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool, found_call_line
+from dmw.api.mcp.tool_framework import (
+    CallLine,
+    McpToolSchema,
+    ToolResult,
+    TypedTool,
+    found_call_line,
+)
 from dmw.content import ReferenceSearch, ReferenceTermKind
 from dmw.kernel.refs import CollectionVersionRef
 
@@ -28,7 +34,7 @@ def _content_version(context: ToolContext) -> CollectionVersionRef:
     return CollectionVersionRef.parse(context.loaded.view.bindings.content_version)
 
 
-class VocabularySummary(ToolModel):
+class VocabularySummary(McpToolSchema):
     name: str
     version: str | None
     """The artifact version read; `None` if it could not be read."""
@@ -55,7 +61,7 @@ def _references(bound: BoundVocabularies) -> tuple[str, ...]:
     )
 
 
-class SearchReferenceInput(ToolModel):
+class SearchReferenceInput(McpToolSchema):
     query: Annotated[str, Field(min_length=1, max_length=500)]
     """Label, alternative label, trigger form, IRI local name or definition text, in any
     language; case and accents are ignored."""
@@ -68,7 +74,7 @@ class SearchReferenceInput(ToolModel):
     """At most this many tokens of cards (estimated); the first card always comes."""
 
 
-class SearchReferenceOutput(ToolModel):
+class SearchReferenceOutput(McpToolSchema):
     content_version: str
     vocabularies: list[VocabularySummary]
     total_matches: int
@@ -104,7 +110,7 @@ class SearchReferenceVocabularies(TypedTool[SearchReferenceInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return SearchReferenceOutput
 
     @override
@@ -149,13 +155,13 @@ class SearchReferenceVocabularies(TypedTool[SearchReferenceInput]):
         )
 
 
-class ReadReferenceConceptInput(ToolModel):
+class ReadReferenceConceptInput(McpToolSchema):
     iri: Annotated[str, Field(min_length=1, max_length=2000)]
     vocabulary: NameText | None = None
     """Only this vocabulary; the first bound one that declares the IRI if omitted."""
 
 
-class ReadReferenceConceptOutput(ToolModel):
+class ReadReferenceConceptOutput(McpToolSchema):
     content_version: str
     vocabularies: list[VocabularySummary]
     concept: JsonValue | None
@@ -192,7 +198,7 @@ class ReadReferenceConcept(TypedTool[ReadReferenceConceptInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ReadReferenceConceptOutput
 
     @override

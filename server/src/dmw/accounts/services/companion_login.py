@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.users import User
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock, OidcEngine
-    from dmw.accounts.service.companion_identity import CompanionApp, CompanionIdentityService
+    from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
     from dmw.kernel.ids import UserId
 
 _LOGGER: Final = logging.getLogger(__name__)

@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.api.mcp.tools.item_names import item_name
 from dmw.content import FloatingItemSelector, PinnedItemSelector, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -57,11 +57,11 @@ async def _rendered(context: ToolContext, skill: TurnSkill) -> RenderedSkill:
     )
 
 
-class ListSkillsInput(ToolModel):
+class ListSkillsInput(McpToolSchema):
     pass
 
 
-class SkillSummary(ToolModel):
+class SkillSummary(McpToolSchema):
     name: str
     description: str
     use: str
@@ -69,7 +69,7 @@ class SkillSummary(ToolModel):
     skill: str
 
 
-class ListSkillsOutput(ToolModel):
+class ListSkillsOutput(McpToolSchema):
     skills: list[SkillSummary]
 
 
@@ -89,7 +89,7 @@ class ListSkills(TypedTool[ListSkillsInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ListSkillsOutput
 
     @override
@@ -113,11 +113,11 @@ class ListSkills(TypedTool[ListSkillsInput]):
         )
 
 
-class ReadSkillInput(ToolModel):
+class ReadSkillInput(McpToolSchema):
     name: SkillName
 
 
-class ReadSkillOutput(ToolModel):
+class ReadSkillOutput(McpToolSchema):
     name: str
     skill: str
     digest: str
@@ -144,7 +144,7 @@ class ReadSkill(TypedTool[ReadSkillInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ReadSkillOutput
 
     @override
@@ -165,12 +165,12 @@ class ReadSkill(TypedTool[ReadSkillInput]):
         )
 
 
-class ReadSkillFileInput(ToolModel):
+class ReadSkillFileInput(McpToolSchema):
     name: SkillName
     path: Annotated[str, Field(min_length=1, max_length=500)]
 
 
-class ReadSkillFileOutput(ToolModel):
+class ReadSkillFileOutput(McpToolSchema):
     name: str
     path: str
     text: str
@@ -192,7 +192,7 @@ class ReadSkillFile(TypedTool[ReadSkillFileInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ReadSkillFileOutput
 
     @override
@@ -216,21 +216,21 @@ class ReadSkillFile(TypedTool[ReadSkillFileInput]):
         )
 
 
-class ListProcessItemsInput(ToolModel):
+class ListProcessItemsInput(McpToolSchema):
     kinds: list[ProjectItemKind] | None = None
     """Process kinds to list; all of them when omitted."""
     text: Annotated[str, Field(max_length=200)] | None = None
     """Only items whose name contains this text, ignoring case."""
 
 
-class ProcessItemSummary(ToolModel):
+class ProcessItemSummary(McpToolSchema):
     kind: str
     item_id: str
     name: str
     reference: str
 
 
-class ListProcessItemsOutput(ToolModel):
+class ListProcessItemsOutput(McpToolSchema):
     content_version: str
     items: list[ProcessItemSummary]
 
@@ -255,7 +255,7 @@ class ListProcessItems(TypedTool[ListProcessItemsInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ListProcessItemsOutput
 
     @override
@@ -293,12 +293,12 @@ class ListProcessItems(TypedTool[ListProcessItemsInput]):
         )
 
 
-class ReadProcessItemInput(ToolModel):
+class ReadProcessItemInput(McpToolSchema):
     item: Annotated[str, Field(min_length=36, max_length=200)]
     """An item ID (as of the Thread's model version) or an exact `<item id>@<blob id>`."""
 
 
-class ReadProcessItemOutput(ToolModel):
+class ReadProcessItemOutput(McpToolSchema):
     reference: str
     kind: str
     content: JsonValue
@@ -323,7 +323,7 @@ class ReadProcessItem(TypedTool[ReadProcessItemInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ReadProcessItemOutput
 
     @override
@@ -356,19 +356,19 @@ class ReadProcessItem(TypedTool[ReadProcessItemInput]):
         )
 
 
-class ValidateDefinitionInput(ToolModel):
+class ValidateDefinitionInput(McpToolSchema):
     content: JsonValue
     """The item content, as `propose_change_set` would take it."""
     item_id: Annotated[str, Field(min_length=36, max_length=36)] | None = None
     """The item it would replace; omit for a new item."""
 
 
-class DefinitionProblemBody(ToolModel):
+class DefinitionProblemBody(McpToolSchema):
     path: str
     message: str
 
 
-class ValidateDefinitionOutput(ToolModel):
+class ValidateDefinitionOutput(McpToolSchema):
     valid: bool
     problems: list[DefinitionProblemBody]
 
@@ -392,7 +392,7 @@ class ValidateDefinition(TypedTool[ValidateDefinitionInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ValidateDefinitionOutput
 
     @override

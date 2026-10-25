@@ -33,7 +33,7 @@ from dmw.accounts.domain.connectors import (
 from dmw.accounts.domain.credentials import SecretToken, TokenPurpose
 from dmw.accounts.domain.identifiers import DeviceAuthorizationId
 from dmw.accounts.domain.users import AccountRole
-from dmw.accounts.service.failures import ResourceKindName, lost_transition_error, not_found
+from dmw.accounts.services.shared_lookups import ResourceKindName, lost_transition_error, not_found
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ConnectorRevoked
 from dmw.kernel.ids import ConnectorId

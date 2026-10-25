@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.credentials import SecretToken
 from dmw.accounts.domain.users import AccountRole, AccountState, User
-from dmw.accounts.service.failures import ResourceKindName, already_exists
+from dmw.accounts.services.shared_lookups import ResourceKindName, already_exists
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.kernel.persistence.documents import InsertOutcome
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.values import DisplayName, EmailAddress
     from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.ports import Clock, PasswordHasher
-    from dmw.accounts.service.permission_history import PermissionHistoryService
+    from dmw.accounts.services.permission_history import PermissionHistoryService
 
 
 def _setup_closed(*, reason: str, message: str) -> DmwError:

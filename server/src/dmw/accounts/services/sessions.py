@@ -18,7 +18,7 @@ from dmw.accounts.domain.sessions import (
     SessionState,
 )
 from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, AccountState
-from dmw.accounts.service.failures import (
+from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     lost_transition_error,
     not_found,
@@ -35,8 +35,8 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.sessions import SessionRepository
     from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.ports import Clock, IdentityProvider, PasswordHasher
-    from dmw.accounts.service.login_throttle import LoginThrottle
-    from dmw.accounts.service.request_throttle import ClientAddress
+    from dmw.accounts.services.login_throttle import LoginThrottle
+    from dmw.accounts.services.request_throttle import ClientAddress
     from dmw.kernel.ids import UserId
 
 

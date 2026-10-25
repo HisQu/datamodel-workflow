@@ -88,35 +88,35 @@ from dmw.accounts.domain.values import DisplayName, EmailAddress, ItemKindName, 
 from dmw.accounts.email.messages import EmailTemplate, RenderedEmail
 from dmw.accounts.persistence.permission_events import AccountPermissionEvent
 from dmw.accounts.ports import Clock, EmailSender, OidcEngine
-from dmw.accounts.service.companion_identity import (
+from dmw.accounts.services.companion_identity import (
     CompanionApp,
     CompanionIdentityService,
     ResolvedCompanionActor,
 )
-from dmw.accounts.service.companion_login import CompanionLoginService
-from dmw.accounts.service.connector_authentication import (
+from dmw.accounts.services.companion_login import CompanionLoginService
+from dmw.accounts.services.connector_authentication import (
     AuthenticatedConnector,
     ConnectorAuthenticationService,
     ConnectorChallenge,
 )
-from dmw.accounts.service.connector_pairing import (
+from dmw.accounts.services.connector_pairing import (
     ConnectorPairingService,
     ConnectorPolicy,
     DevicePollResult,
     StartedDeviceAuthorization,
 )
-from dmw.accounts.service.email_links import SIGN_IN_PAGE
-from dmw.accounts.service.invitations import AcceptedInvitation, IssuedInvitation
-from dmw.accounts.service.module import AccountsModule, build_accounts_module
-from dmw.accounts.service.projects import ProjectOverview
-from dmw.accounts.service.registration import Registration, RegistrationStatus
-from dmw.accounts.service.request_throttle import ClientAddress
-from dmw.accounts.service.scoped_tokens import (
+from dmw.accounts.services.email_links import SIGN_IN_PAGE
+from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
+from dmw.accounts.services.module import AccountsModule, build_accounts_module
+from dmw.accounts.services.projects import ProjectOverview
+from dmw.accounts.services.registration import Registration, RegistrationStatus
+from dmw.accounts.services.request_throttle import ClientAddress
+from dmw.accounts.services.scoped_tokens import (
     IssuedScopedToken,
     ScopedTokenGrant,
     ScopedTokenService,
 )
-from dmw.accounts.service.sessions import (
+from dmw.accounts.services.sessions import (
     AuthenticatedSession,
     PasswordCredentials,
     StartedSession,

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import ThreadEntryRef
@@ -21,7 +21,7 @@ MAXIMUM_NEIGHBOURS = 20
 SUMMARY_CHARACTERS = 2000
 
 
-class SearchThreadsInput(ToolModel):
+class SearchThreadsInput(McpToolSchema):
     query: Annotated[str, Field(min_length=1, max_length=480)]
     limit: Annotated[int, Field(ge=1)] = 10
     offset: Annotated[int, Field(ge=0)] = 0
@@ -29,7 +29,7 @@ class SearchThreadsInput(ToolModel):
     include_this_thread: bool = False
 
 
-class ThreadHit(ToolModel):
+class ThreadHit(McpToolSchema):
     entry: str | None
     thread_title: str
     author_label: str | None
@@ -37,7 +37,7 @@ class ThreadHit(ToolModel):
     snippet: str
 
 
-class SearchThreadsOutput(ToolModel):
+class SearchThreadsOutput(McpToolSchema):
     hits: list[ThreadHit]
     next_offset: int | None
     """Pass as `offset` for the next page; `None` when there is none."""
@@ -61,7 +61,7 @@ class SearchThreads(TypedTool[SearchThreadsInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return SearchThreadsOutput
 
     @override
@@ -96,14 +96,14 @@ class SearchThreads(TypedTool[SearchThreadsInput]):
         )
 
 
-class ReadEntriesInput(ToolModel):
+class ReadEntriesInput(McpToolSchema):
     entry: Annotated[str, Field(min_length=3, max_length=100)]
     """`<thread id>#<entry number>`."""
     before: Annotated[int, Field(ge=0, le=MAXIMUM_NEIGHBOURS)] = 0
     after: Annotated[int, Field(ge=0, le=MAXIMUM_NEIGHBOURS)] = 0
 
 
-class EntryCard(ToolModel):
+class EntryCard(McpToolSchema):
     entry: str
     kind: str
     author_label: str
@@ -111,7 +111,7 @@ class EntryCard(ToolModel):
     text: str
 
 
-class ReadEntriesOutput(ToolModel):
+class ReadEntriesOutput(McpToolSchema):
     entries: list[EntryCard]
 
 
@@ -133,7 +133,7 @@ class ReadThreadEntries(TypedTool[ReadEntriesInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ReadEntriesOutput
 
     @override

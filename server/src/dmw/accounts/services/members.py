@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.projects import Membership, ProjectMember, ProjectRole
-from dmw.accounts.service.failures import (
+from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
     existing_project,
@@ -25,8 +25,8 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.values import EmailAddress
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock
-    from dmw.accounts.service.access_control import AccessControl
-    from dmw.accounts.service.permission_history import PermissionHistoryService
+    from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.kernel.ids import ProjectId, UserId
 
 

@@ -17,25 +17,25 @@ from dmw.accounts.domain.credentials import PasswordPolicy
 from dmw.accounts.domain.permissions import MemberPermissions
 from dmw.accounts.email.outbox import EmailOutbox
 from dmw.accounts.persistence.storage import AccountsStorage
-from dmw.accounts.service.access_control import AccessControl
-from dmw.accounts.service.companion_identity import CompanionApp, CompanionIdentityService
-from dmw.accounts.service.companion_login import CompanionLoginService
-from dmw.accounts.service.connector_authentication import ConnectorAuthenticationService
-from dmw.accounts.service.connector_pairing import ConnectorPairingService, ConnectorPolicy
-from dmw.accounts.service.curators import CuratorService
-from dmw.accounts.service.email_links import EmailTokenIssuer, WebAppLinks
-from dmw.accounts.service.first_administrator import FirstAdministratorService
-from dmw.accounts.service.invitations import InvitationService
-from dmw.accounts.service.login_throttle import LoginBackoff, LoginThrottle
-from dmw.accounts.service.members import MemberService
-from dmw.accounts.service.password_resets import PasswordResetService
-from dmw.accounts.service.permission_history import PermissionHistoryService
-from dmw.accounts.service.projects import ProjectCreationPolicy, ProjectService
-from dmw.accounts.service.registration import RegistrationService
-from dmw.accounts.service.request_throttle import RequestThrottle
-from dmw.accounts.service.scoped_tokens import ScopedTokenService
-from dmw.accounts.service.sessions import PasswordIdentityProvider, SessionService
-from dmw.accounts.service.users import UserAdministrationService
+from dmw.accounts.services.access_control import AccessControl
+from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
+from dmw.accounts.services.companion_login import CompanionLoginService
+from dmw.accounts.services.connector_authentication import ConnectorAuthenticationService
+from dmw.accounts.services.connector_pairing import ConnectorPairingService, ConnectorPolicy
+from dmw.accounts.services.curators import CuratorService
+from dmw.accounts.services.email_links import EmailTokenIssuer, WebAppLinks
+from dmw.accounts.services.first_administrator import FirstAdministratorService
+from dmw.accounts.services.invitations import InvitationService
+from dmw.accounts.services.login_throttle import LoginBackoff, LoginThrottle
+from dmw.accounts.services.members import MemberService
+from dmw.accounts.services.password_resets import PasswordResetService
+from dmw.accounts.services.permission_history import PermissionHistoryService
+from dmw.accounts.services.projects import ProjectCreationPolicy, ProjectService
+from dmw.accounts.services.registration import RegistrationService
+from dmw.accounts.services.request_throttle import RequestThrottle
+from dmw.accounts.services.scoped_tokens import ScopedTokenService
+from dmw.accounts.services.sessions import PasswordIdentityProvider, SessionService
+from dmw.accounts.services.users import UserAdministrationService
 from dmw.kernel.config import EmailSenderKind
 
 if TYPE_CHECKING:

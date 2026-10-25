@@ -16,8 +16,8 @@ from typing import TYPE_CHECKING, final
 from dmw.accounts.domain.email_tokens import EmailTokenPurpose
 from dmw.accounts.domain.users import AccountEvent, AccountRole, AccountState, User
 from dmw.accounts.email.messages import EmailTemplate, OutgoingEmail
-from dmw.accounts.service.email_links import APP_START_PAGE, SIGN_IN_PAGE
-from dmw.accounts.service.failures import apply_account_event, existing_user
+from dmw.accounts.services.email_links import APP_START_PAGE, SIGN_IN_PAGE
+from dmw.accounts.services.shared_lookups import apply_account_event, existing_user
 from dmw.kernel.config import SelfRegistration, SignUpApproval
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
@@ -30,9 +30,9 @@ if TYPE_CHECKING:
     from dmw.accounts.email.outbox import EmailOutbox
     from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.ports import Clock, PasswordHasher
-    from dmw.accounts.service.email_links import EmailTokenIssuer
-    from dmw.accounts.service.permission_history import PermissionHistoryService
-    from dmw.accounts.service.request_throttle import ClientAddress, RequestThrottle
+    from dmw.accounts.services.email_links import EmailTokenIssuer
+    from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.request_throttle import ClientAddress, RequestThrottle
     from dmw.kernel.config import SignUpSettings
 
 

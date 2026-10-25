@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, final
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.projects import CurationScope, Membership, Project, ProjectRole
 from dmw.accounts.domain.users import AccountRole
-from dmw.accounts.service.failures import existing_project
+from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.persistence.documents import InsertOutcome
@@ -25,9 +25,9 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.values import ItemKindName, ProjectName
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock
-    from dmw.accounts.service.access_control import AccessControl
-    from dmw.accounts.service.curators import CuratorService
-    from dmw.accounts.service.permission_history import PermissionHistoryService
+    from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.curators import CuratorService
+    from dmw.accounts.services.permission_history import PermissionHistoryService
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

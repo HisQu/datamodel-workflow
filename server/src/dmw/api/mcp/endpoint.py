@@ -35,7 +35,7 @@ from dmw.threads import ToolCallRecord
 
 if TYPE_CHECKING:
     from dmw.accounts import ScopedTokenGrant
-    from dmw.api.mcp.tool_framework import McpTool, ToolModel
+    from dmw.api.mcp.tool_framework import McpTool, McpToolSchema
     from dmw.api.resources import ApplicationResources
     from dmw.threads import ActiveTurn
 
@@ -244,7 +244,7 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
         active = await threads.tool_support.active_turn(thread_id, session_key)
     except DmwError as error:
         return _tool_error(request_id, error)
-    output: ToolModel | None = None
+    output: McpToolSchema | None = None
     outcome = "ok"
     recorded: dict[str, JsonValue] = {}
     summary: dict[str, JsonValue] = {}

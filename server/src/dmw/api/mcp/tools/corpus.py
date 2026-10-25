@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
 
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 DOCUMENT_PAGE: Final = 200
 
 
-class ReadSourceTextInput(ToolModel):
+class ReadSourceTextInput(McpToolSchema):
     reference: Annotated[str, Field(min_length=1, max_length=300)]
     """A document `<item id>@<blob>`, a segment `<item id>@<blob>#<path>`, or a document
     key, resolved at the Thread's corpus version."""
@@ -29,14 +29,14 @@ class ReadSourceTextInput(ToolModel):
     include_segments: bool = False
 
 
-class SegmentOutline(ToolModel):
+class SegmentOutline(McpToolSchema):
     path: str
     segment: str
     start: int
     end: int
 
 
-class ReadSourceTextOutput(ToolModel):
+class ReadSourceTextOutput(McpToolSchema):
     document: str
     segment: str | None
     key: str
@@ -67,7 +67,7 @@ class ReadSourceText(TypedTool[ReadSourceTextInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ReadSourceTextOutput
 
     @override
@@ -182,13 +182,13 @@ def _outline(
     return outline
 
 
-class SearchCorpusInput(ToolModel):
+class SearchCorpusInput(McpToolSchema):
     query: Annotated[str, Field(min_length=1, max_length=500)]
     segment_type: str | None = None
     limit: Annotated[int, Field(ge=1)] = 20
 
 
-class CorpusHit(ToolModel):
+class CorpusHit(McpToolSchema):
     segment: str | None
     document: str
     document_key: str
@@ -196,7 +196,7 @@ class CorpusHit(ToolModel):
     score: float
 
 
-class SearchCorpusOutput(ToolModel):
+class SearchCorpusOutput(McpToolSchema):
     corpus_version: str
     hits: list[CorpusHit]
 
@@ -219,7 +219,7 @@ class SearchCorpus(TypedTool[SearchCorpusInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return SearchCorpusOutput
 
     @override

@@ -25,7 +25,7 @@ from dmw.accounts.domain.permission_history import (
 )
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.persistence.permission_events import AccountPermissionEvent
-from dmw.accounts.service.failures import existing_project
+from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.users import AccountState, User
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock
-    from dmw.accounts.service.access_control import AccessControl
+    from dmw.accounts.services.access_control import AccessControl
     from dmw.kernel.ids import ProjectId, UserId
 
 _logger: Final = logging.getLogger(__name__)

@@ -9,7 +9,13 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool, found_call_line
+from dmw.api.mcp.tool_framework import (
+    CallLine,
+    McpToolSchema,
+    ToolResult,
+    TypedTool,
+    found_call_line,
+)
 from dmw.content import (
     ReferenceSearch,
     ReferenceTermKind,
@@ -28,7 +34,7 @@ MAXIMUM_TOKEN_BUDGET: Final = 8000
 type DmwVocabularyName = Literal["dmw-process", "dmw-terms"]
 
 
-class DmwVocabulary(ToolModel):
+class DmwVocabulary(McpToolSchema):
     name: str
     version: str
     """The exact version read: the name and the file's SHA-256."""
@@ -48,7 +54,7 @@ def _vocabularies() -> list[DmwVocabulary]:
     ]
 
 
-class SearchDmwVocabularyInput(ToolModel):
+class SearchDmwVocabularyInput(McpToolSchema):
     query: Annotated[str, Field(min_length=1, max_length=500)]
     """Label, IRI local name or definition text; case and accents are ignored."""
     vocabularies: list[DmwVocabularyName] | None = None
@@ -60,7 +66,7 @@ class SearchDmwVocabularyInput(ToolModel):
     """At most this many tokens of cards (estimated); the first card always comes."""
 
 
-class SearchDmwVocabularyOutput(ToolModel):
+class SearchDmwVocabularyOutput(McpToolSchema):
     vocabularies: list[DmwVocabulary]
     total_matches: int
     cards: list[JsonValue]
@@ -92,7 +98,7 @@ class SearchDmwVocabulary(TypedTool[SearchDmwVocabularyInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return SearchDmwVocabularyOutput
 
     @override
@@ -134,11 +140,11 @@ class SearchDmwVocabulary(TypedTool[SearchDmwVocabularyInput]):
         )
 
 
-class ReadDmwTermInput(ToolModel):
+class ReadDmwTermInput(McpToolSchema):
     iri: Annotated[str, Field(min_length=1, max_length=2000)]
 
 
-class ReadDmwTermOutput(ToolModel):
+class ReadDmwTermOutput(McpToolSchema):
     vocabularies: list[DmwVocabulary]
     term: JsonValue | None
     """All labels and definitions, and the neighbourhood: parents, children, siblings and
@@ -173,7 +179,7 @@ class ReadDmwTerm(TypedTool[ReadDmwTermInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ReadDmwTermOutput
 
     @override

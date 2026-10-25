@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.api.mcp.tool_framework import ToolModel
+from dmw.api.mcp.tool_framework import McpToolSchema
 from dmw.content import ListedTripleDiff
 from dmw.kernel.checks import CheckStatus
 
@@ -38,14 +38,14 @@ LISTED_CONFLICT_FINDINGS: Final = 10
 LISTED_CANDIDATES: Final = 20
 
 
-class HistoryEntry(ToolModel):
+class HistoryEntry(McpToolSchema):
     event: str
     actor: str
     at: str
     reason: str
 
 
-class ItemChange(ToolModel):
+class ItemChange(McpToolSchema):
     kind: str
     item_id: str
     name: str
@@ -58,7 +58,7 @@ class ItemChange(ToolModel):
     """For definitions and questions: the top-level fields that differ."""
 
 
-class NotPassedCheck(ToolModel):
+class NotPassedCheck(McpToolSchema):
     check_id: str
     kind: str
     status: str
@@ -67,7 +67,7 @@ class NotPassedCheck(ToolModel):
     first_finding: str | None
 
 
-class CheckSummary(ToolModel):
+class CheckSummary(McpToolSchema):
     status: str
     check_run_id: str
     results_by_status: dict[str, int]
@@ -75,7 +75,7 @@ class CheckSummary(ToolModel):
     """Every result that did not pass, with its first finding."""
 
 
-class ConflictLine(ToolModel):
+class ConflictLine(McpToolSchema):
     level: str
     kind: str
     item_id: str | None
@@ -83,13 +83,13 @@ class ConflictLine(ToolModel):
     message: str | None
 
 
-class ConflictSummary(ToolModel):
+class ConflictSummary(McpToolSchema):
     counts: dict[str, int]
     findings: list[ConflictLine]
     """The first findings, most severe first; `counts` are complete."""
 
 
-class DecisionLine(ToolModel):
+class DecisionLine(McpToolSchema):
     kind: str
     reviewer: str
     reviewed_head: str
@@ -97,7 +97,7 @@ class DecisionLine(ToolModel):
     at: str
 
 
-class OpenFindingsSummary(ToolModel):
+class OpenFindingsSummary(McpToolSchema):
     any: bool
     check_run_missing: bool
     failing_check_ids: list[str]
@@ -105,7 +105,7 @@ class OpenFindingsSummary(ToolModel):
     open_candidate_count: int
 
 
-class CandidateLine(ToolModel):
+class CandidateLine(McpToolSchema):
     candidate_id: str
     term: str
     target: str
@@ -114,7 +114,7 @@ class CandidateLine(ToolModel):
     needs_resolution: bool
 
 
-class CommentLine(ToolModel):
+class CommentLine(McpToolSchema):
     comment_id: str
     author: str
     at: str
@@ -124,21 +124,21 @@ class CommentLine(ToolModel):
     in_this_review: bool
 
 
-class IssueLine(ToolModel):
+class IssueLine(McpToolSchema):
     issue_id: str
     title: str
     state: str
     subject: str
 
 
-class DiscussionSummary(ToolModel):
+class DiscussionSummary(McpToolSchema):
     comments: list[CommentLine]
     """The newest comments, oldest first."""
     comment_total: int
     issues: list[IssueLine]
 
 
-class MarkLine(ToolModel):
+class MarkLine(McpToolSchema):
     reviewer: str
     verdict: str
     current: bool
@@ -146,7 +146,7 @@ class MarkLine(ToolModel):
     note: str | None
 
 
-class UnitCard(ToolModel):
+class UnitCard(McpToolSchema):
     key: str
     kind: str
     change: str | None
@@ -161,7 +161,7 @@ class UnitCard(ToolModel):
     marks: list[MarkLine]
 
 
-class ChangeSetDigest(ToolModel):
+class ChangeSetDigest(McpToolSchema):
     change_set_id: str
     title: str
     description: str

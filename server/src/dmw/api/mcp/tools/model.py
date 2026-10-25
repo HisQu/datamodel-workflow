@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.content import CompetencyQuestionVersion, OntologyTermKind, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 LISTING_PAGE: Final = 200
 
 
-class TermCard(ToolModel):
+class TermCard(McpToolSchema):
     iri: str
     kind: OntologyTermKind
     labels: list[str]
@@ -45,14 +45,14 @@ def _content_version(context: ToolContext) -> CollectionVersionRef:
     return CollectionVersionRef.parse(context.loaded.view.bindings.content_version)
 
 
-class SearchTermsInput(ToolModel):
+class SearchTermsInput(McpToolSchema):
     query: Annotated[str, Field(min_length=1, max_length=500)]
     """Label or IRI text."""
     term_kinds: list[OntologyTermKind] | None = None
     limit: Annotated[int, Field(ge=1)] = 20
 
 
-class SearchTermsOutput(ToolModel):
+class SearchTermsOutput(McpToolSchema):
     content_version: str
     terms: list[TermCard]
 
@@ -75,7 +75,7 @@ class SearchOntologyTerms(TypedTool[SearchTermsInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return SearchTermsOutput
 
     @override
@@ -99,13 +99,13 @@ class SearchOntologyTerms(TypedTool[SearchTermsInput]):
         )
 
 
-class SliceInput(ToolModel):
+class SliceInput(McpToolSchema):
     iris: Annotated[list[str], Field(min_length=1)]
     depth: Annotated[int, Field(ge=0, le=3)] = 1
     format: Literal["turtle", "term_cards"] = "term_cards"
 
 
-class SliceOutput(ToolModel):
+class SliceOutput(McpToolSchema):
     content_version: str
     modules: list[str]
     turtle: str | None
@@ -133,7 +133,7 @@ class ReadOntologySlice(TypedTool[SliceInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return SliceOutput
 
     @override
@@ -178,14 +178,14 @@ class ReadOntologySlice(TypedTool[SliceInput]):
         )
 
 
-class QuestionsInput(ToolModel):
+class QuestionsInput(McpToolSchema):
     tags: list[str] | None = None
     query: str | None = None
     include_sparql: bool = False
     limit: Annotated[int, Field(ge=1)] = 50
 
 
-class QuestionCard(ToolModel):
+class QuestionCard(McpToolSchema):
     question_ref: str
     question: str
     tags: list[str]
@@ -193,7 +193,7 @@ class QuestionCard(ToolModel):
     example_answer: str | None
 
 
-class QuestionsOutput(ToolModel):
+class QuestionsOutput(McpToolSchema):
     content_version: str
     questions: list[QuestionCard]
 
@@ -216,7 +216,7 @@ class ReadCompetencyQuestions(TypedTool[QuestionsInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return QuestionsOutput
 
     @override

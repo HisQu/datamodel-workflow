@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
@@ -24,7 +24,7 @@ def _content_version(context: ToolContext) -> CollectionVersionRef:
     return CollectionVersionRef.parse(context.loaded.view.bindings.content_version)
 
 
-class TermCardsInput(ToolModel):
+class TermCardsInput(McpToolSchema):
     iris: Annotated[list[IriText], Field(min_length=1, max_length=MAXIMUM_CARD_IRIS)]
     annotation_properties: Annotated[
         list[IriText], Field(default_factory=list, max_length=MAXIMUM_ANNOTATION_PROPERTIES)
@@ -32,7 +32,7 @@ class TermCardsInput(ToolModel):
     """Annotation properties each card carries, such as skos:altLabel or an example IRI."""
 
 
-class TermCardsOutput(ToolModel):
+class TermCardsOutput(McpToolSchema):
     content_version: str
     modules: list[str]
     cards: list[JsonValue]
@@ -63,7 +63,7 @@ class ReadTermCards(TypedTool[TermCardsInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return TermCardsOutput
 
     @override
@@ -89,11 +89,11 @@ class ReadTermCards(TypedTool[TermCardsInput]):
         )
 
 
-class TermUsageInput(ToolModel):
+class TermUsageInput(McpToolSchema):
     iri: IriText
 
 
-class UsingItem(ToolModel):
+class UsingItem(McpToolSchema):
     kind: str
     item_id: str
     name: str
@@ -102,7 +102,7 @@ class UsingItem(ToolModel):
     """For steps and Workflows: the pinned version that names the term."""
 
 
-class TermUsageOutput(ToolModel):
+class TermUsageOutput(McpToolSchema):
     content_version: str
     iri: str
     domain_of: list[str]
@@ -139,7 +139,7 @@ class FindTermUsage(TypedTool[TermUsageInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return TermUsageOutput
 
     @override

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.content import (
     CandidateScores,
     CandidateSource,
@@ -31,12 +31,12 @@ if TYPE_CHECKING:
 MAXIMUM_CANDIDATES_PER_CALL = 200
 
 
-class CandidateEvidenceInput(ToolModel):
+class CandidateEvidenceInput(McpToolSchema):
     kind: Literal["lexical", "semantic", "structural", "usage", "rationale"]
     text: Annotated[str, Field(min_length=1, max_length=2000)]
 
 
-class CandidateInput(ToolModel):
+class CandidateInput(McpToolSchema):
     term: Annotated[str, Field(min_length=1, description="IRI of a term the change set adds.")]
     target: Annotated[str, Field(min_length=1, description="IRI of an existing term.")]
     total: Annotated[float, Field(ge=0, le=1)]
@@ -47,7 +47,7 @@ class CandidateInput(ToolModel):
     rationale: Annotated[str, Field(max_length=2000)] = ""
 
 
-class ProposeTermCandidatesInput(ToolModel):
+class ProposeTermCandidatesInput(McpToolSchema):
     change_set_id: str
     head: str
     """The head the candidates were computed on; a newer head refuses the call."""
@@ -57,7 +57,7 @@ class ProposeTermCandidatesInput(ToolModel):
     it; otherwise they are this turn's own."""
 
 
-class ProposedCandidate(ToolModel):
+class ProposedCandidate(McpToolSchema):
     candidate_id: str
     term: str
     target: str
@@ -65,7 +65,7 @@ class ProposedCandidate(ToolModel):
     state: str
 
 
-class ProposeTermCandidatesOutput(ToolModel):
+class ProposeTermCandidatesOutput(McpToolSchema):
     proposed: list[ProposedCandidate]
 
 
@@ -94,7 +94,7 @@ class ProposeTermCandidates(TypedTool[ProposeTermCandidatesInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ProposeTermCandidatesOutput
 
     @override

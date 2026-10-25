@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from dmw.threads import ActiveTurn, LoadedThread, ThreadsModule, ToolCallLine
 
 
-class ToolModel(BaseModel):
+class McpToolSchema(BaseModel):
     """Base of every tool input and output: unknown input fields are errors."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", use_attribute_docstrings=True)
@@ -44,7 +44,7 @@ class ToolContext:
 
 @dataclass(frozen=True, slots=True)
 class ToolResult:
-    output: ToolModel
+    output: McpToolSchema
     recorded_arguments: dict[str, JsonValue]
     result_summary: dict[str, JsonValue]
     references_read: tuple[str, ...]
@@ -62,11 +62,11 @@ class McpTool(ABC):
 
     @property
     @abstractmethod
-    def input_model(self) -> type[ToolModel]: ...
+    def input_model(self) -> type[McpToolSchema]: ...
 
     @property
     @abstractmethod
-    def output_model(self) -> type[ToolModel]: ...
+    def output_model(self) -> type[McpToolSchema]: ...
 
     def validate(self, arguments: object) -> None:
         """Raises pydantic's `ValidationError` when the arguments fail the input schema."""
@@ -93,7 +93,7 @@ class McpTool(ABC):
         }
 
 
-class TypedTool[InputT: ToolModel](McpTool):
+class TypedTool[InputT: McpToolSchema](McpTool):
     """A tool whose `run` receives its validated input."""
 
     @property

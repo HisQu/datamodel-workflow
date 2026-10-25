@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.api.mcp.tools.change_set_digest import (
     ChangeSetDigest,
     ChangeSetReads,
@@ -52,7 +52,7 @@ def _version(view: ChangeSetView, commit: GitObjectId) -> str:
     return str(CollectionVersionRef(collection_id=view.record.collection_id, commit=commit))
 
 
-class ReadChangeSetInput(ToolModel):
+class ReadChangeSetInput(McpToolSchema):
     change_set_id: str
     offset: Annotated[int, Field(ge=0)] = 0
     """The first review unit of the page."""
@@ -90,7 +90,7 @@ class ReadChangeSet(TypedTool[ReadChangeSetInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ChangeSetDigest
 
     @override
@@ -144,13 +144,13 @@ class ReadChangeSet(TypedTool[ReadChangeSetInput]):
         )
 
 
-class ResubmitInput(ToolModel):
+class ResubmitInput(McpToolSchema):
     change_set_id: str
     reason: Annotated[str, Field(min_length=1, max_length=2000)]
     """What changed since it was sent back; the curators read it in the history."""
 
 
-class ResubmitOutput(ToolModel):
+class ResubmitOutput(McpToolSchema):
     change_set_id: str
     state: str
     head: str
@@ -176,7 +176,7 @@ class ResubmitChangeSet(TypedTool[ResubmitInput]):
 
     @property
     @override
-    def output_model(self) -> type[ToolModel]:
+    def output_model(self) -> type[McpToolSchema]:
         return ResubmitOutput
 
     @override
