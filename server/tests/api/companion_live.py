@@ -34,7 +34,11 @@ CLIENT_ID: Final = "dmw-researchspace"
 RESEARCHSPACE_ORIGIN: Final = "http://localhost:10217"
 CALLBACK: Final = f"{RESEARCHSPACE_ORIGIN}/sso/callback?client_name=OidcClient"
 
-COMPANION_CONFIGURATION: Final = f"""
+
+def companion_configuration(service_token_sha256: str) -> str:
+    """Tables of the test settings (appended inside `[accounts]`, before the hashing table).
+    The gateway's service token is configured by its SHA-256 only."""
+    return f"""
 [accounts.companion_identity]
 engine_admin_url = "{ENGINE_ADMIN}"
 issuer = "{ISSUER}"
@@ -45,14 +49,18 @@ app_id = "researchspace"
 client_id = "{CLIENT_ID}"
 scopes = ["openid", "profile"]
 roles = ["dmw-editor"]
-service_token_sha256 = "c85524cb98bce24bc79f93d3a88a6b02f9fb2a7157895b0586d1592ddca98a97"
+service_token_sha256 = "{service_token_sha256}"
 
 [accounts.session_cookie]
 name = "dmw_session"
 secure = false
 same_site = "lax"
 """
-"""Tables of the test settings (appended inside `[accounts]`, before the hashing table)."""
+
+
+COMPANION_CONFIGURATION: Final = companion_configuration(
+    "c85524cb98bce24bc79f93d3a88a6b02f9fb2a7157895b0586d1592ddca98a97"
+)
 
 
 @contextmanager
@@ -96,11 +104,16 @@ class Browser:
     def get(self, url: str, headers: dict[str, str] | None = None) -> tuple[int, str, bytes]:
         return self._send(urllib.request.Request(url, headers=headers or {}))  # noqa: S310
 
-    def post_json(self, url: str, body: dict[str, object]) -> tuple[int, str, bytes]:
+    def post_json(self, url: str, body: dict[str, object] | list[str]) -> tuple[int, str, bytes]:
+        return self.post(url, compact_json_text(body).encode(), "application/json")
+
+    def post(
+        self, url: str, body: bytes, media_type: str, headers: dict[str, str] | None = None
+    ) -> tuple[int, str, bytes]:
         request = urllib.request.Request(  # noqa: S310
             url,
-            data=compact_json_text(body).encode(),
-            headers={"Content-Type": "application/json"},
+            data=body,
+            headers={"Content-Type": media_type, **(headers or {})},
             method="POST",
         )
         return self._send(request)
@@ -127,6 +140,40 @@ class Browser:
                 return response.status, response.headers.get("Location", ""), response.read()
         except urllib.error.HTTPError as error:
             return error.code, error.headers.get("Location", ""), error.read()
+
+
+USER_PREFIX: Final = "http://www.researchspace.org/resource/user/"
+
+
+def sign_in_to_researchspace(browser: Browser, user_email: str, password: str) -> str:
+    """Sign in to DMW, then open ResearchSpace through rs-gateway: ResearchSpace sends the
+    browser to Hydra, Hydra to DMW's bridge, and back to ResearchSpace's callback. Returns
+    the app subject ResearchSpace's session names (its `?__useruri__`)."""
+    status, _, _ = browser.post_json(
+        f"{DMW_ORIGIN}/api/accounts/sessions",
+        {"email": user_email, "password": password, "transport": "cookie"},
+    )
+    assert status == 201
+    status, url = browser.follow(f"{RESEARCHSPACE_ORIGIN}/login", stop_at="urn:never")
+    assert status == 200, (status, url)
+    assert url.startswith(RESEARCHSPACE_ORIGIN), url
+    rows = researchspace_query(browser, "SELECT ?u WHERE { BIND(?__useruri__ AS ?u) }")
+    (user,) = (row["u"]["value"] for row in rows)
+    assert user.startswith(USER_PREFIX), user
+    return user.removeprefix(USER_PREFIX)
+
+
+def researchspace_query(browser: Browser, sparql: str) -> list[dict[str, dict[str, str]]]:
+    """A SPARQL query through ResearchSpace's own endpoint, as the signed-in browser."""
+    status, _, body = browser.post(
+        f"{RESEARCHSPACE_ORIGIN}/sparql",
+        sparql.encode(),
+        "application/sparql-query",
+        {"Accept": "application/sparql-results+json"},
+    )
+    assert status == 200, (status, body[:300])
+    rows: list[dict[str, dict[str, str]]] = json.loads(body)["results"]["bindings"]
+    return rows
 
 
 def exchange_code(code: str, *, secret: str, redirect_uri: str = CALLBACK) -> dict[str, object]:
