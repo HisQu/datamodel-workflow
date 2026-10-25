@@ -159,3 +159,34 @@ def test_simultaneous_old_cache_migrations_are_serialized(
     with ThreadPoolExecutor(max_workers=2) as executor:
         calls = [executor.submit(select) for _ in range(2)]
         assert [call.result() for call in calls] == [0, 0]
+
+
+def test_searches_read_an_indexed_version_while_another_request_holds_the_write_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Spec C7: a long first index or entry priming must not fail concurrent searches.
+    version = CollectionVersionRef(CollectionId.generate(), GitObjectId("d" * 40))
+    indexed = IndexedDocument(
+        GitObjectId("e" * 40),
+        lambda: CorpusDocument(
+            ItemId.parse("00000000-0000-7000-8000-000000000001"),
+            "fiction-1",
+            {"title": "Fictional register"},
+            "Invented text",
+            Segment("entry", None, 0, 13, ()),
+        ),
+    )
+    search = SqliteCorpusSearch(tmp_path)
+    search.index_entries(version, lambda: [indexed])
+    assert search.search(version, lambda: [indexed], terms=["invented"], segment_type=None, limit=1)
+    monkeypatch.setattr("dmw.content.search.sqlite_corpus_search._BUSY_TIMEOUT_MILLISECONDS", 100)
+    writer = sqlite3.connect(tmp_path / f"{version.collection_id}.sqlite", isolation_level=None)
+    try:
+        writer.execute("BEGIN IMMEDIATE")
+        listing = search.search_entries(version, list, query="register", offset=0, limit=1)
+        matches = search.search(version, list, terms=["invented"], segment_type=None, limit=1)
+    finally:
+        writer.execute("ROLLBACK")
+        writer.close()
+    assert [entry.key for entry in listing.documents] == ["fiction-1"]
+    assert [match.document_key for match in matches] == ["fiction-1"]

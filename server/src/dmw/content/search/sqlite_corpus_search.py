@@ -35,17 +35,17 @@ if TYPE_CHECKING:
 _SCHEMA_VERSION: Final = "1"
 _BUSY_TIMEOUT_MILLISECONDS: Final = 30_000
 _SNIPPET_TOKENS: Final = 16
-_SCHEMA: Final = """
-CREATE TABLE IF NOT EXISTS index_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS indexed_documents (
-    blob TEXT PRIMARY KEY, item_id TEXT NOT NULL, document_key TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS indexed_versions (commit_id TEXT PRIMARY KEY);
-CREATE TABLE IF NOT EXISTS version_documents (
-    commit_id TEXT NOT NULL, blob TEXT NOT NULL, PRIMARY KEY (commit_id, blob));
-CREATE VIRTUAL TABLE IF NOT EXISTS segment_texts USING fts5(
+_SCHEMA: Final = (
+    "CREATE TABLE IF NOT EXISTS index_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    """CREATE TABLE IF NOT EXISTS indexed_documents (
+    blob TEXT PRIMARY KEY, item_id TEXT NOT NULL, document_key TEXT NOT NULL)""",
+    "CREATE TABLE IF NOT EXISTS indexed_versions (commit_id TEXT PRIMARY KEY)",
+    """CREATE TABLE IF NOT EXISTS version_documents (
+    commit_id TEXT NOT NULL, blob TEXT NOT NULL, PRIMARY KEY (commit_id, blob))""",
+    """CREATE VIRTUAL TABLE IF NOT EXISTS segment_texts USING fts5(
     text, blob UNINDEXED, segment_path UNINDEXED, segment_type UNINDEXED,
-    tokenize = 'unicode61 remove_diacritics 2');
-"""
+    tokenize = 'unicode61 remove_diacritics 2')""",
+)
 _SEARCH: Final = """
 SELECT indexed_documents.item_id, segment_texts.blob, segment_texts.segment_path,
        indexed_documents.document_key,
@@ -131,12 +131,7 @@ class SqliteCorpusSearch:
             raise _index_failed(error) from error
         try:
             connection.execute("PRAGMA journal_mode = WAL")
-            connection.executescript(_SCHEMA)
-            _prepare_entry_schema(connection)
-            connection.execute(
-                "INSERT OR IGNORE INTO index_metadata (key, value) VALUES ('schema_version', ?)",
-                (_SCHEMA_VERSION,),
-            )
+            _prepare_schema(connection)
             yield connection
         except sqlite3.Error as error:
             raise _index_failed(error) from error
@@ -219,32 +214,64 @@ def _index_failed(error: Exception) -> DmwError:
     )
 
 
-_ENTRY_SCHEMA: Final = """
-CREATE TABLE IF NOT EXISTS entry_summaries (
+_ENTRY_SCHEMA: Final = (
+    """CREATE TABLE IF NOT EXISTS entry_summaries (
     blob TEXT PRIMARY KEY, item_id TEXT NOT NULL, document_key TEXT NOT NULL,
-    key_folded TEXT NOT NULL, title_folded TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS entry_versions (commit_id TEXT PRIMARY KEY);
-CREATE TABLE IF NOT EXISTS version_entries (
+    key_folded TEXT NOT NULL, title_folded TEXT NOT NULL)""",
+    "CREATE TABLE IF NOT EXISTS entry_versions (commit_id TEXT PRIMARY KEY)",
+    """CREATE TABLE IF NOT EXISTS version_entries (
     commit_id TEXT NOT NULL, document_key TEXT NOT NULL, blob TEXT NOT NULL,
-    PRIMARY KEY (commit_id, document_key, blob));
-"""
+    PRIMARY KEY (commit_id, document_key, blob))""",
+)
+_TABLES: Final = frozenset(
+    {
+        "index_metadata",
+        "indexed_documents",
+        "indexed_versions",
+        "version_documents",
+        "segment_texts",
+        "entry_summaries",
+        "entry_versions",
+        "version_entries",
+    }
+)
 
 
-def _prepare_entry_schema(connection: sqlite3.Connection) -> None:
+def _prepare_schema(connection: sqlite3.Connection) -> None:
+    """Create or migrate the tables, taking the write lock only when they need it.
+
+    Opening a current index only reads, so searches don't wait for a long indexing write.
+    """
+    if _schema_is_current(connection):
+        return
     connection.execute("BEGIN IMMEDIATE")
     try:
         # Recheck after acquiring the write lock: another request may have migrated it.
-        columns = {row[1] for row in connection.execute("PRAGMA table_info(version_entries)")}
-        if columns and "document_key" not in columns:
-            connection.execute("DROP TABLE entry_versions")
-            connection.execute("DROP TABLE version_entries")
-        for statement in _ENTRY_SCHEMA.split(";"):
-            if statement.strip():
+        if not _schema_is_current(connection):
+            if not _entry_versions_have_keys(connection):
+                # Entry summaries are disposable; preserve the independent text index.
+                connection.execute("DROP TABLE IF EXISTS entry_versions")
+                connection.execute("DROP TABLE IF EXISTS version_entries")
+            for statement in (*_SCHEMA, *_ENTRY_SCHEMA):
                 connection.execute(statement)
+            connection.execute(
+                "INSERT OR IGNORE INTO index_metadata (key, value) VALUES ('schema_version', ?)",
+                (_SCHEMA_VERSION,),
+            )
         connection.execute("COMMIT")
     except BaseException:
         connection.execute("ROLLBACK")
         raise
+
+
+def _schema_is_current(connection: sqlite3.Connection) -> bool:
+    tables = {name for (name,) in connection.execute("SELECT name FROM sqlite_master")}
+    return tables >= _TABLES and _entry_versions_have_keys(connection)
+
+
+def _entry_versions_have_keys(connection: sqlite3.Connection) -> bool:
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(version_entries)")}
+    return "document_key" in columns
 
 
 def _search_entries(  # noqa: PLR0913 - connection, exact version and bounded query
