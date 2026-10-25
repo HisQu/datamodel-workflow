@@ -162,3 +162,41 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     assert "just check" not in limited
     assert "exchange stack" not in limited
     assert "disposable MongoDB" in limited
+
+
+# Spec: finding 1 requires cleanup after readiness failure and preserves both failures.
+def test_readiness_and_cleanup_errors_are_both_reported(
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    removed: list[str] = []
+    monkeypatch.setattr(gate, "tool", lambda name: name)
+    monkeypatch.setattr(gate, "container_exists", lambda *_args: True)
+
+    def run(argv: list[str], *_args: object, **_kwargs: object) -> str:
+        if "run" in argv:
+            assert (tmp_path / ".gate-override.yml").is_file()
+        if "down" in argv:
+            message = "compose cleanup failed"
+            raise gate.GateError(message)
+        if "rm" in argv:
+            removed.append(argv[-1])
+        return ""
+
+    def not_ready(*_args: object) -> None:
+        message = "MongoDB was not ready"
+        raise gate.GateError(message)
+
+    monkeypatch.setattr(gate, "run", run)
+    monkeypatch.setattr(gate, "wait_until", not_ready)
+    with pytest.raises(gate.GateError) as caught:
+        gate.test_against_databases(
+            argparse.Namespace(only_mongo=False),
+            tmp_path,
+            ["pytest"],
+            gate.Exchange(1, 2, "fictional"),
+            "mongo",
+            "nrese",
+        )
+    assert "MongoDB was not ready" in str(caught.value)
+    assert "compose cleanup failed" in str(caught.value)
+    assert removed == [gate.MONGO_CONTAINER]

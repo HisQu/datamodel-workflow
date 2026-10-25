@@ -371,6 +371,9 @@ def test_against_databases(
         "DMW_NRESE_IMAGE": nrese_image,
     }
     compose = [docker, "compose", "-f", "compose.exchange.yml", "-f", ".gate-override.yml"]
+    (snapshot / ".gate-override.yml").write_text(EXCHANGE_OVERRIDE, encoding="utf-8")
+    failure: BaseException | None = None
+    cleanup_errors: list[str] = []
     try:
         run(
             [
@@ -413,7 +416,6 @@ def test_against_databases(
             ),
         )
         if not arguments.only_mongo:
-            (snapshot / ".gate-override.yml").write_text(EXCHANGE_OVERRIDE, encoding="utf-8")
             run([*compose, "up", "--detach", "qlever", "nrese"], snapshot, environment)
             wait_until(
                 "QLever and NRESE",
@@ -431,11 +433,30 @@ def test_against_databases(
                 "DMW_TEST_EXCHANGE_RESTART": "1",
             }
         return run(pytest, snapshot, environment)
+    except BaseException as error:
+        failure = error
+        raise
     finally:
-        if not arguments.only_mongo:
-            run([*compose, "down", "--volumes", "--remove-orphans"], snapshot, environment)
-        if container_exists(docker, MONGO_CONTAINER):
-            run([docker, "rm", "--force", "--volumes", MONGO_CONTAINER], snapshot, quiet=True)
+        try:
+            if not arguments.only_mongo:
+                run([*compose, "down", "--volumes", "--remove-orphans"], snapshot, environment)
+        except (GateError, OSError) as error:
+            cleanup_errors.append(str(error))
+        finally:
+            try:
+                if container_exists(docker, MONGO_CONTAINER):
+                    run(
+                        [docker, "rm", "--force", "--volumes", MONGO_CONTAINER],
+                        snapshot,
+                        quiet=True,
+                    )
+            except (GateError, OSError) as error:
+                cleanup_errors.append(str(error))
+        if cleanup_errors:
+            message = "cleanup failed: " + "; ".join(cleanup_errors)
+            if failure is not None:
+                message = f"{failure}; {message}"
+            raise GateError(message) from failure
 
 
 def container_exists(docker: str, container: str) -> bool:
