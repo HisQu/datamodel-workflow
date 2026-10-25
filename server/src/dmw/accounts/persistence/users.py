@@ -166,6 +166,13 @@ class UserRepository:
             raise RuntimeError(message)
         return _user_from(_UserDocument.from_document(document))
 
+    async def mark_emails_verified(self, user_ids: Iterable[UserId]) -> None:
+        """Accounts that no longer exist are left out."""
+        await self._collection.update_many(
+            {"_id": {"$in": [user_id.value for user_id in user_ids]}},
+            {"$set": {"email_verified": True}},
+        )
+
     async def claim_invited(
         self,
         user_id: UserId,

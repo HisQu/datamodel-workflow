@@ -3392,6 +3392,8 @@ export interface components {
          * @enum {string}
          */
         Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "review_change" | "read_repository" | "push_repository" | "manage_server_keys";
+        /** @enum {string} */
+        ActorMapping: "matched" | "invited" | "unmatched";
         /**
          * AdapterInfo
          * @description The ACP adapter package that runs the agent.
@@ -6707,8 +6709,7 @@ export interface components {
              * @default false
              */
             email_verified: boolean;
-            /** Mapping */
-            mapping?: ("matched" | "invited" | "unmatched") | null;
+            mapping?: components["schemas"]["ActorMapping"] | null;
         };
         /** HistoricalDecision */
         HistoricalDecision: {
@@ -7072,6 +7073,42 @@ export interface components {
          * @enum {string}
          */
         ImportMode: "replace_all" | "upsert";
+        /** ImportedActorBody */
+        ImportedActorBody: {
+            /**
+             * Account Id
+             * @description Administrators only: the account here it maps to.
+             */
+            account_id?: string | null;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Email
+             * @description Administrators only.
+             */
+            email?: string | null;
+            /** @description Administrators only. */
+            mapping?: components["schemas"]["ActorMapping"] | null;
+        };
+        /** ImportedDecisionBody */
+        ImportedDecisionBody: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Comment */
+            comment: string;
+            /** Decision Id */
+            decision_id: string;
+            kind: components["schemas"]["ReviewDecisionKind"];
+            /**
+             * Reviewed Head
+             * @description The original head, from the seed's source.
+             */
+            reviewed_head: string;
+            reviewer: components["schemas"]["ImportedActorBody"];
+        };
         /**
          * ImportedExample
          * @description What marks an imported Thread, so nobody takes it for a live run: when and with
@@ -7095,6 +7132,15 @@ export interface components {
              * @description Of the recorded Thread (RFC 8785 form): the same recording imports once per user.
              */
             recording_sha256: string;
+        };
+        /**
+         * ImportedReviewBody
+         * @description A seed's historical review evidence; it never counts as a local approval.
+         */
+        ImportedReviewBody: {
+            author: components["schemas"]["ImportedActorBody"];
+            /** Decisions */
+            decisions: components["schemas"]["ImportedDecisionBody"][];
         };
         /** ImportedSourceFileBody */
         ImportedSourceFileBody: {
@@ -9830,7 +9876,7 @@ export interface components {
              * @description Newest first.
              */
             decisions: components["schemas"]["DecisionBody"][];
-            historical_review?: components["schemas"]["ReviewHistory"] | null;
+            historical_review?: components["schemas"]["ImportedReviewBody"] | null;
             open_findings: components["schemas"]["OpenFindingsBody"];
             review: components["schemas"]["ChangeSetViewBody"];
             summary: components["schemas"]["ReviewSummaryBody"];

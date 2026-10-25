@@ -70,6 +70,11 @@ from dmw.content.services.reviews.candidates import (
     TermSummary,
 )
 from dmw.content.services.reviews.discussions import DiscussionService, review_subjects
+from dmw.content.services.reviews.review_history import (
+    HistoricalAccount,
+    HistoricalActorAccounts,
+    ReviewHistoryService,
+)
 from dmw.content.services.reviews.review_marks import (
     ReviewMarkService,
     ReviewUnitsState,
@@ -100,6 +105,8 @@ __all__ = [
     "DependentSource",
     "DiscussionService",
     "DocumentChangeKind",
+    "HistoricalAccount",
+    "HistoricalActorAccounts",
     "ImpactFinding",
     "ImpactReport",
     "ImpactReportService",
@@ -128,6 +135,7 @@ __all__ = [
     "ReferenceConceptResult",
     "ReferenceSearchResult",
     "ReferenceVocabularyService",
+    "ReviewHistoryService",
     "ReviewMarkService",
     "ReviewService",
     "ReviewUnitsState",

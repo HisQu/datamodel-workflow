@@ -49,6 +49,7 @@ from dmw.content.impact.model import (
 )
 from dmw.content.reviews.bulk import BulkRefusal
 from dmw.content.reviews.history import (
+    ActorMapping,
     HistoricalActor,
     HistoricalDecision,
     HistoricalItem,
@@ -86,6 +87,7 @@ from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, Refere
 __all__ = [
     "PRESENCE_LIFETIME",
     "AcknowledgementRequest",
+    "ActorMapping",
     "BulkRefusal",
     "CandidateId",
     "CandidateScores",

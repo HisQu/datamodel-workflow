@@ -163,6 +163,13 @@ class PermissionHistoryService:
             )
         return written
 
+    async def backfill_email_proof(self) -> None:
+        """Mark the emails that older self-verification transitions proved as verified.
+        No account state alone counts as proof (seed-format, ADR-0027 provisional)."""
+        await self._storage.users.mark_emails_verified(
+            await self._storage.permission_events.email_verification_evidence()
+        )
+
     async def _record_curation(
         self, change: PermissionChange, assignment: CuratorAssignment, *, actor: UserId
     ) -> None:

@@ -12,12 +12,12 @@ from dmw.api.routes.content.change_sets.change_set_bodies import ChangeSetBody, 
 from dmw.content.public.project import CheckRunId, ProjectItemKind
 from dmw.content.public.reviews import (
     AcknowledgementRequest,
+    ActorMapping,
     ConflictCheckId,
     ConflictLevel,
     FindingKind,
     ReleaseNote,
     ReviewDecisionKind,
-    ReviewHistory,
     TermChangeKind,
     VersionBump,
 )
@@ -27,8 +27,10 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import (
         ConflictCheckRun,
+        HistoricalActor,
         OpenFindings,
         ReviewDecision,
+        ReviewHistory,
         ReviewListEntry,
         ReviewView,
     )
@@ -285,19 +287,74 @@ class ReviewSummaryBody(_Body):
     caller_can_merge: bool
 
 
+class ImportedActorBody(_Body):
+    display_name: str
+    email: str | None = Field(default=None, description="Administrators only.")
+    account_id: str | None = Field(
+        default=None, description="Administrators only: the account here it maps to."
+    )
+    mapping: ActorMapping | None = Field(default=None, description="Administrators only.")
+
+    @classmethod
+    def of(cls, actor: HistoricalActor, *, with_accounts: bool) -> Self:
+        """Others see the display name only: historical actors need not be members here."""
+        if not with_accounts:
+            return cls(display_name=actor.display_name)
+        return cls(
+            display_name=actor.display_name,
+            email=actor.email,
+            account_id=actor.account_id,
+            mapping=actor.mapping,
+        )
+
+
+class ImportedDecisionBody(_Body):
+    decision_id: str
+    kind: ReviewDecisionKind
+    reviewer: ImportedActorBody
+    reviewed_head: str = Field(description="The original head, from the seed's source.")
+    comment: str
+    at: datetime
+
+
+class ImportedReviewBody(_Body):
+    """A seed's historical review evidence; it never counts as a local approval."""
+
+    author: ImportedActorBody
+    decisions: list[ImportedDecisionBody]
+
+    @classmethod
+    def of(cls, history: ReviewHistory, *, with_accounts: bool) -> Self:
+        return cls(
+            author=ImportedActorBody.of(history.author, with_accounts=with_accounts),
+            decisions=[
+                ImportedDecisionBody(
+                    decision_id=decision.decision_id,
+                    kind=decision.kind,
+                    reviewer=ImportedActorBody.of(decision.reviewer, with_accounts=with_accounts),
+                    reviewed_head=decision.reviewed_head,
+                    comment=decision.comment,
+                    at=decision.at,
+                )
+                for decision in history.decisions
+            ],
+        )
+
+
 class ReviewViewBody(_Body):
     review: ChangeSetViewBody
     conflict_check: ConflictCheckBody | None
     decisions: list[DecisionBody] = Field(description="Newest first.")
     summary: ReviewSummaryBody
     open_findings: OpenFindingsBody
-    historical_review: ReviewHistory | None = None
+    historical_review: ImportedReviewBody | None = None
 
     @classmethod
-    def of(cls, view: ReviewView) -> Self:
+    def of(cls, view: ReviewView, *, historical_review: ImportedReviewBody | None = None) -> Self:
         head = str(view.change_set.diff.head)
         summary = view.summary
         return cls(
+            historical_review=historical_review,
             review=ChangeSetViewBody.of(view.change_set),
             conflict_check=(
                 ConflictCheckBody.of(view.conflict_check)

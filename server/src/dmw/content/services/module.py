@@ -45,7 +45,7 @@ from dmw.content.services.reviews.bulk_decisions import BulkDecisionService
 from dmw.content.services.reviews.candidate_matching import CandidateMatcher
 from dmw.content.services.reviews.candidates import CandidateService
 from dmw.content.services.reviews.discussions import DiscussionService
-from dmw.content.services.reviews.imported_history import ImportedHistoryService
+from dmw.content.services.reviews.review_history import ReviewHistoryService
 from dmw.content.services.reviews.review_inbox import ReviewInboxService
 from dmw.content.services.reviews.review_marks import ReviewMarkService
 from dmw.content.services.reviews.review_presence import ReviewPresenceService
@@ -98,7 +98,8 @@ class ContentModule:
     reference_vocabularies: ReferenceVocabularyService
     """Search and concept reads of the vocabularies bound by role (checks.md TA-1)."""
     reviews: ReviewService
-    imported_history: ImportedHistoryService
+    review_history: ReviewHistoryService
+    """Seeds' historical review evidence, apart from local decisions (ADR-0027)."""
     discussions: DiscussionService
     candidates: CandidateService
     """Possible duplicates of new terms, and their resolutions (curation-ui.md CU-6)."""
@@ -283,7 +284,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     source_connections = SourceConnectionService(hosting, seed_baseline=seed_sources.baseline)
     corpus_change_sets.on_source_imported(source_connections.imported_into)
     return ContentModule(
-        imported_history=ImportedHistoryService(context, change_sets),
+        review_history=ReviewHistoryService(context, project_change_sets),
         corpora=corpora,
         seed_sources=seed_sources,
         source_scopes=SourceScopeService(context),

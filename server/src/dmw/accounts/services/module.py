@@ -309,8 +309,8 @@ def _configured_sender(settings: EmailSettings) -> EmailSender:
 
 
 class _OneTimePreparation:
-    """Indexes first (invariant 9), then the permission history of older records; both
-    once. A failure is tried again by the next request."""
+    """Indexes first (invariant 9), then the permission history of older records and the
+    email proof it records; all once. A failure is tried again by the next request."""
 
     __slots__ = ("_done", "_history", "_lock", "_storage")
 
@@ -328,7 +328,5 @@ class _OneTimePreparation:
             if not self._done:
                 await self._storage.ensure_ready()
                 await self._history.reconstruct_if_empty()
-                for user_id in await self._storage.permission_events.email_verification_evidence():
-                    if await self._storage.users.find_by_id(user_id) is not None:
-                        await self._storage.users.mark_email_verified(user_id)
+                await self._history.backfill_email_proof()
                 self._done = True

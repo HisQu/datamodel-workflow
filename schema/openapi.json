@@ -199,6 +199,10 @@
         "title": "Action",
         "type": "string"
       },
+      "ActorMapping": {
+        "enum": ["matched", "invited", "unmatched"],
+        "type": "string"
+      },
       "AdapterInfo": {
         "description": "The ACP adapter package that runs the agent.",
         "properties": {
@@ -5635,13 +5639,9 @@
           "email_verified": {"default": false, "title": "Email Verified", "type": "boolean"},
           "mapping": {
             "anyOf": [
-              {
-                "enum": ["matched", "invited", "unmatched"],
-                "type": "string"
-              },
+              {"$ref": "#/components/schemas/ActorMapping"},
               {"type": "null"}
-            ],
-            "title": "Mapping"
+            ]
           }
         },
         "required": ["display_name", "email"],
@@ -6235,6 +6235,56 @@
         "title": "ImportMode",
         "type": "string"
       },
+      "ImportedActorBody": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Administrators only: the account here it maps to.",
+            "title": "Account Id"
+          },
+          "display_name": {"title": "Display Name", "type": "string"},
+          "email": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Administrators only.",
+            "title": "Email"
+          },
+          "mapping": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ActorMapping"},
+              {"type": "null"}
+            ],
+            "description": "Administrators only."
+          }
+        },
+        "required": ["display_name"],
+        "title": "ImportedActorBody",
+        "type": "object"
+      },
+      "ImportedDecisionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "comment": {"title": "Comment", "type": "string"},
+          "decision_id": {"title": "Decision Id", "type": "string"},
+          "kind": {"$ref": "#/components/schemas/ReviewDecisionKind"},
+          "reviewed_head": {
+            "description": "The original head, from the seed's source.",
+            "title": "Reviewed Head",
+            "type": "string"
+          },
+          "reviewer": {"$ref": "#/components/schemas/ImportedActorBody"}
+        },
+        "required": ["decision_id", "kind", "reviewer", "reviewed_head", "comment", "at"],
+        "title": "ImportedDecisionBody",
+        "type": "object"
+      },
       "ImportedExample": {
         "additionalProperties": false,
         "description": "What marks an imported Thread, so nobody takes it for a live run: when and with\nwhat it was recorded, and which recording it is.",
@@ -6262,6 +6312,21 @@
         },
         "required": ["recorded_at", "model", "connector_version", "recording_sha256"],
         "title": "ImportedExample",
+        "type": "object"
+      },
+      "ImportedReviewBody": {
+        "additionalProperties": false,
+        "description": "A seed's historical review evidence; it never counts as a local approval.",
+        "properties": {
+          "author": {"$ref": "#/components/schemas/ImportedActorBody"},
+          "decisions": {
+            "items": {"$ref": "#/components/schemas/ImportedDecisionBody"},
+            "title": "Decisions",
+            "type": "array"
+          }
+        },
+        "required": ["author", "decisions"],
+        "title": "ImportedReviewBody",
         "type": "object"
       },
       "ImportedSourceFileBody": {
@@ -10661,7 +10726,7 @@
           },
           "historical_review": {
             "anyOf": [
-              {"$ref": "#/components/schemas/ReviewHistory"},
+              {"$ref": "#/components/schemas/ImportedReviewBody"},
               {"type": "null"}
             ]
           },
