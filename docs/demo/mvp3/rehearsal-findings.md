@@ -3,6 +3,9 @@
 Package `demo-rehearsal`, branch `wt/demo-rehearsal`, base `5b44cb00`.
 No product code was changed. No push was made. The original scripts at
 `C:/Users/Johannes/Documents/DMW/.local/m39/clickpath/` were read-only.
+Steps 6–7 were repeated on `0c7f0115` after provisional correction fix `643429e8`
+and Q-137 (a) fixes `450ac50a` through `bfa50dae`. The worktree was clean at that
+exact HEAD before starting; no dependency sync was needed.
 
 ## Observed result
 
@@ -13,8 +16,8 @@ No product code was changed. No push was made. The original scripts at
 | 3 Diff/impact/merge/carry | Pass in UI; no changed/removed evidence requiring acknowledgement | Initial impact 2.663 s; merge 13.771 s; bulk carry 3.006 s, eleven decisions |
 | 4 Live extraction/release | Pass; each model turn completed once; two accepted A results; carried result accepted | Changed `10600001`: 78.584 s; unchanged `10100001`: 85.158 s; key lookup 0.050 s |
 | 5 ResearchSpace/navigation/search | Pass, with the existing labelled shape fixture | First sign-in 3.346 s; backlink 0.760 s; Finder 1.393 s |
-| 6 Form/correction handoff | Generated EDTF form passes; carried-result delivery fails | First save 0.322 s, HTTP 200 but `delivered: false`; separate older-publication save delivers in 0.522 s |
-| 7 Accept/corrected release | Blocked; no corrected release | Older-base correction merge returns HTTP 409 `correction_base_stale` |
+| 6 Form/correction handoff | Follow-up PASS: real Hanna save against published carried r1 | 0.478 s; HTTP 200, delivered true; exact r1/B review input and evidence |
+| 7 Accept/corrected release | Follow-up PASS: next accepted head, version 3, ordinary RS page contains only corrected date and provenance | Acceptance 0.035 s; version creation 0.194 s; export 0.637 s; read/capture 2.152 s |
 
 The sample seed ran for about 154 s. It imported two recordings and explicitly
 omitted six incompatible recordings, matching [seed compatibility](seed-compatibility.md).
@@ -27,11 +30,13 @@ The impact report found seven unchanged and four moved evidence anchors on the
 changed entry. None changed or disappeared, so the acknowledgement UI was not
 required or exercised. The entirely unchanged document needed no revision.
 
-## M3R-1: correction of an accepted carried revision fails
+## M3R-1: original failure and successful follow-up
 
 **Owners:** API composition `server/src/dmw/api/companion_proposals.py`, module C's
 Thread review inputs and module D's carried result handoff. Assigned by the
-orchestrator to `demo-correction`. This package did not decide its design.
+orchestrator to `demo-correction`. Fixed provisionally by `643429e8`, awaiting
+acceptance of the review-provenance contract. This package did not decide its
+design. The failure below describes the initial dedicated rehearsal, before that fix.
 
 Version 1 publishes accepted `01a174d8-59ef-7633-9fb0-ba0431563b47#54/r1`.
 The carried result's document is
@@ -53,26 +58,61 @@ answer `01a174e6-bfb0-7480-a91a-d4956473db38#57`, at
 correctly refused `correction_base_stale`: r1 is already the accepted head.
 The diagnostic fallback is not a viable presentation route.
 
-**Proposal/test to the owner:** save a real custom-typed field against a published,
+**Regression expectation:** save a real custom-typed field against a published,
 accepted carried revision; deliver a review of that exact revision's B document
 and evidence, preserve its entity root, accept as curator and export/read back
-the corrected release. The test must fail at this handoff on the current base.
+the corrected release. The original base failed at this handoff.
 Do not weaken kind/version or stale-base checks, rewrite evidence to A, or accept
 the older revision to get around the refusal.
 
-For the requested re-run, first regenerate/install configuration from **version
-1**, which publishes r1: the current generated form targets diagnostic version
-2. Use `server/.venv/Scripts/python.exe scripts/demo/generate.py
-01a174e0-4ffa-75ed-831d-c5ca79e4730b 1`. After the fix, open a fresh form and save
-one new capture against r1; do not resubmit the stored failed capture. Accept the
-new correction, verify the version form's accepted-head defaults and export the
-next version. No live extraction or seed replay is needed for this re-run.
+### Re-run on 0c7f0115
+
+`demo-up` restored the retained B state. The existing helper regenerated and
+installed configuration from carried **version 1**, with labelled fixture graph
+`urn:dmw:m39:FIXTURE:shapes` explicitly recorded under
+`separately_supplied_shapes_graphs`. It did not add that graph to release members.
+
+Hanna opened the real ResearchSpace form and changed the lexical EDTF date from
+`1451-02-26` to the rehearsal value `1451-02-27`. Capture
+`01a1750e-1e2b-7346-8db3-57021679083d` delivered in **0.478146 s**. The answer is
+`01a1750e-1ec2-7099-a084-6959f3fa32e8#57`, authored by Hanna at
+`2026-10-25T21:53:42.188Z`, answering human request 56. The requested input,
+answer document and every evidence span name B document version `539aeeb…` above.
+The generation facts retain exact `reviewed_output` `...#54/r1`, and entity root
+`01a174d8-59ef-7633-9fb0-ba0431563b47#50` preserves the individuals.
+
+Cora accepted that correction at `2026-10-25T21:54:35.004Z`, decision
+`01a1750e-ed7c-707d-b127-84a37453a3e5`: **0.034669 s**. The API reports it as the
+lineage's accepted head. The version form selected only that head and unchanged
+result `01a174db-32af-77e4-9697-9e2d9da12bf8#46`; both the carried and original A
+revisions were unchecked. The earlier diagnostic proposal remains pending in
+history and was not accepted or deleted.
+
+Version 3 creation took **0.194244 s**, export **0.637417 s**: 2,899 quads in
+13 graphs. The helper then regenerated/installed configuration from **version
+3**. The **ordinary individual page** at the existing regest IRI shows only
+`1451-02-27`, with the old date absent; read plus screenshot took **2.152 s**.
+The English and German property labels both display the same single date value.
+The provenance line is visible, showing Hanna's user IRI
+`http://localhost:5173/id/users/01a174d6-7d27-769b-9e70-e1c8b4a17ff5`, link to
+Thread result `.../threads/01a1750e-1ec2-7099-a084-6959f3fa32e8/entries/57` and
+time `2026-10-25T21:53:42.188Z`. It displays the user IRI, not a resolved person
+name. The assertion/provenance graphs are both members; `missing_provenance_graphs`
+is empty. No verification-view or SPARQL API fallback was needed for this read.
+
+The only follow-up automation timeouts were read-only locator checks: the new
+page renders the date inside a property paragraph with a line break, rather than
+a standalone exact-text cell. Inspecting that DOM and matching its whitespace
+resolved the observer checks. No form save, acceptance, export or model turn was
+repeated because of those timeouts. Connector logs show **zero new turns** in
+this follow-up, and no additional tool consent was needed.
 
 Other findings remain at their existing owners: historian hosting C3/Q-124;
 guideline/model differences C8 (observed during both live turns); reviewed shapes
-C9; source binding C5/Q-139; seed review provenance/local consent preflight C16;
-superseded values Q-137/C15. The generated datatype, initial sign-in target,
-HTML backlink, Finder, source setup and lineage-default fixes were exercised.
+C9; source binding C5/Q-139; seed review provenance/local consent preflight C16.
+The Q-137/C15 ordinary-page issue now passes in the follow-up. The generated
+datatype, initial sign-in target, HTML backlink, Finder, source setup and
+lineage-default fixes were exercised.
 Claude's login was not re-tested by a new turn; both requested real turns used
 Codex. No reviewed RG SHACL success is claimed.
 
@@ -84,11 +124,13 @@ Dataset: `01a174e0-4ffa-75ed-831d-c5ca79e4730b`.
 |---|---|---|---|
 | 1 | Carried r1 and unchanged A result | 2,892 / 13 | `57e78e9337e4c82b4bda7df4b037b1c9db38b832f1d1a35e0f9c255aba647f20` |
 | 2 | Original A result and unchanged A result; diagnostic fallback | 2,899 / 13 | `beda7d2e24995f6afe7352c94297a86ec844d054f0e1a295b595a924a6deda83` |
+| 3 | Corrected carried-lineage head and unchanged A result | 2,899 / 13 | `d9bda2970e96530ab75d6ff556a358e255e851d492e3faa243dd3d0d4558869d` |
 
-Both downloaded byte-for-byte unchanged after stopping and restarting the whole
-stack. The native ResearchSpace verification table follows version 1's
-`dcterms:hasPart` membership and returns only EDTF `1451-02-26`. No corrected
-release exists. Ordinary-page union behavior was left unchanged (Q-137).
+Versions 1 and 2 downloaded byte-for-byte unchanged after stopping/restarting
+the stack in the first rehearsal and again after exporting version 3 in the
+follow-up. The earlier native verification table reads only version 1 and still
+documents its original `1451-02-26`. It is no longer a necessary fallback: the
+ordinary page now reads version 3's members and shows only `1451-02-27`.
 
 ## Tool consent audit
 
@@ -107,9 +149,10 @@ made while his answer was pending.
 ## Clean-start follow-up
 
 No A mongodump was taken before advancing. Current B data must remain in place
-for the `demo-correction` re-run. **No working `demo-reset` or ready snapshot is
-claimed yet.** The orchestrator explicitly ordered their construction after that
-re-run, using a separate clean database/volume where necessary.
+for further preparation. **No working `demo-reset` or ready snapshot is claimed
+yet.** Steps 6–7 now pass, but the orchestrator explicitly deferred reset work
+until the rebuilt RG guideline and human-edit validation fixes land, followed by
+an explicit go. No reset construction was attempted in this follow-up.
 
 Both actual A runs were exported with the native `dmw-saved-run-export`, after
 detaching their completed Threads, to:
@@ -205,3 +248,19 @@ obsolete scratch. The obsolete form screenshot (22,336 bytes) and script bytecod
 (3,954 bytes) were removed: **26,290 bytes reclaimed**. No Docker prune or other
 owner's resource was touched. The final package report records stopped processes
 and containers.
+
+
+Follow-up evidence under `.local/demo/`: `followup-researchspace-save.json`,
+`followup-correction-thread.json`, `followup-correction-result.json`,
+`followup-correction-accepted.json`, `followup-version-defaults.json`,
+`followup-version-3.json`, `followup-rs-ordinary-read.json`,
+`followup-integrity.json` and `followup-http-timings.ndjson`. The two superseded
+blocked/union screenshots were removed and replaced by the corrected-release and
+ordinary-page screenshots. All current PNGs remain below 110,000 bytes.
+
+At the end of the follow-up, Chromium, both connectors, DMW, web and the RS stack
+were stopped through the existing helpers. No demo listener remains; MongoDB and
+all volumes/folders remain in place. `demo-up` brings back the used three-version
+B state with version 3's release-scoped ResearchSpace configuration. No reset,
+new model turn, further tool approval or product-code edit was made. This was a
+UI rehearsal plus docs/screenshots update, not a whole-project verification run.
