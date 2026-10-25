@@ -1,6 +1,7 @@
 """Resolving the IRIs DMW issues (knowledge-data.md K-4, ADR-0012): `GET` on any of them
 answers what it names, as JSON; extraction results and dataset versions also answer as
-N-Quads or TriG when asked for by `Accept`.
+N-Quads or TriG when asked for by `Accept`. HTML navigation redirects to the
+contextual web view.
 
 A description that shows more than the IRI itself (a result's state, a dataset's title)
 needs `read_project` in its project. The others restate the IRI as its canonical
@@ -13,10 +14,12 @@ from typing import Final
 from urllib.parse import quote
 
 from fastapi import APIRouter, Request, Response
+from fastapi.responses import RedirectResponse
 
 from dmw.accounts import Action
 from dmw.api.paths import api_path
 from dmw.api.routes.data.bodies import IriDescriptionBody
+from dmw.api.routes.data.browser_identifiers import browser_destination, prefers_html
 from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, Caller, DataCaller
 from dmw.data import (
     AgentIri,
@@ -57,12 +60,22 @@ def identifiers_router() -> APIRouter:
         resolved = caller.knowledge.iris.resolve(iri_path)
         iri = caller.knowledge.iris.at(iri_path).value
         rdf_format = _requested_format(request.headers.get("accept", ""))
-        if rdf_format is not None:
+        if rdf_format is not None and not prefers_html(request.headers.get("accept", "")):
             content = await _rdf(resolved, rdf_format, caller)
             if content is not None:
-                return Response(content=content, media_type=rdf_format.media_type)
+                return Response(
+                    content=content, media_type=rdf_format.media_type, headers={"Vary": "Accept"}
+                )
         description = await _description(resolved, iri, caller)
-        return Response(content=description.model_dump_json(), media_type="application/json")
+        if prefers_html(request.headers.get("accept", "")):
+            destination = await browser_destination(resolved, description, request, caller)
+            if destination is not None:
+                return RedirectResponse(destination, status_code=303, headers={"Vary": "Accept"})
+        return Response(
+            content=description.model_dump_json(),
+            media_type="application/json",
+            headers={"Vary": "Accept"},
+        )
 
     return router
 

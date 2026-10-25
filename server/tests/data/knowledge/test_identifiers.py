@@ -7,6 +7,7 @@ from typing import Final
 
 import pytest
 
+from dmw.api.routes.data.browser_identifiers import prefers_html
 from dmw.data import (
     AgentIri,
     CollectionVersionIri,
@@ -155,3 +156,19 @@ def test_a_path_dmw_never_issues_is_an_invalid_identifier(path: str) -> None:
     with pytest.raises(DmwError) as raised:
         IRIS.resolve(path)
     assert raised.value.code is ErrorCode.INVALID_IDENTIFIER
+
+
+@pytest.mark.parametrize(
+    ("accept", "html"),
+    [
+        ("text/html,application/xhtml+xml,*/*;q=0.8", True),
+        ("text/html;q=0,application/json", False),
+        ("application/json,text/html;q=0.5", False),
+        ("text/html,application/n-quads;q=0", True),
+        ("*/*", False),
+    ],
+)
+def test_html_navigation_is_explicit_and_respects_accept_quality(
+    accept: str, *, html: bool
+) -> None:
+    assert prefers_html(accept) is html

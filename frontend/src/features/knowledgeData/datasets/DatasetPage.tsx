@@ -111,7 +111,7 @@ function VersionList({ dataset, onExport }: { dataset: Dataset; onExport: (versi
   return (
     <ul className="space-y-2">
       {dataset.versions.map((version) => (
-        <li key={version.number} className="app-surface flex flex-wrap items-center gap-2 rounded border p-2 text-sm">
+        <li id={`version-${version.number}`} key={version.number} className="app-surface flex flex-wrap items-center gap-2 rounded border p-2 text-sm">
           <span className="flex-1">
             <span className="flex items-center gap-1">
               <span className="font-semibold">{t("data.dataset.version", { number: version.number })}</span>
