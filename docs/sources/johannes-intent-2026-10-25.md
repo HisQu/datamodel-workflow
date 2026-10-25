@@ -207,3 +207,39 @@ is [requirements-agent-backbone.md](../requirements-agent-backbone.md).
 > I consent to all the tool creations during rehearsal and video creation :)
 > Make sure to clean up that data thats created during the video or do it on another instance that was what i ment
 > earlier to keep the seed data clean
+
+## Night: savepoints and seeds (ADR-0027), process steps (ADR-0026)
+
+> > Password hashes and sign-in secrets. [...] Where a savepoint loads. [...]
+>
+> Yes both trivialy yes:
+> 1. Encryption would be a given true, the DMW would need like authentificated by email user to be able to
+> deencrypt it again
+> 2. That also solves the matching
+>
+> I am unsure if there is any obstacles with this :/
+>
+> Can we try before the actual video recording to get these all done up?
+
+> > **Where the key lives.** [...]
+>
+> i choose the passphrase for savepoints, that gets kinda like a bundled key with a keychain
+> -> not sure if there is any way to send that to the e-mail without sending it as clear text, somethign the DMW
+> itself can decrypt any time but not be useful otherwise?
+>
+> > **One consistent moment.** [...]
+>
+> Ye that soudns harder, what would be the right approach here?
+>
+> > **Connectors.** [...] **Instance secrets** [...] **A newer DMW version** [...] **Deletion requests.** [...]
+>
+> You got me, it sounds hard, we should just do the 'simpler version' for the seeds for now, but make sure that they
+> are already built towards the savepoint format and we answer the hard questions after tmr demo. For now we only
+> use the software internally so it should be safe to make the seeding robust that way to use those mechnaisms where
+> applicable, and maybe if you come up with good industry standard solutions that aren't hard to implement, feel
+> free to already go ahead.
+>
+> And good call on starting the process steps work, you can also review if we missed anything else that might not
+> have been built in the intent of how the overall tool and workflow design is supposed to work, and how the DMW
+> itself is ment to be used, consistantly, elevate those findigns if you find any other alarming obstacles we migth
+> better get done b4 the demo ;)
