@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -49,6 +50,10 @@ def run(
     """Run a command, echo its output as it comes, return it; GateError on a non-zero exit."""
     if not quiet:
         print(f"\n$ {' '.join(argv)}", flush=True)
+    if cwd.resolve().is_relative_to((ROOT / SNAPSHOT_FOLDER).resolve()):
+        # The snapshot owns its environments; a host's no-sync flag must not leak in.
+        env = dict(os.environ if env is None else env)
+        env.pop("UV_NO_SYNC", None)
     process = subprocess.Popen(  # noqa: S603 - argv built here, no shell
         argv,
         cwd=cwd,

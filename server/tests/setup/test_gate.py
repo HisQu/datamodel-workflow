@@ -194,3 +194,35 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     assert "MongoDB was not ready" in str(caught.value)
     assert "compose cleanup failed" in str(caught.value)
     assert removed == [gate.MONGO_CONTAINER]
+
+
+# Spec: docs-pass brief requires snapshot commands to sync their own environments,
+# even when UV_NO_SYNC is inherited or supplied explicitly; host commands retain it.
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning")
+@pytest.mark.parametrize("gate", ["common"], indirect=True)
+@pytest.mark.parametrize("explicit_env", [False, True])
+@pytest.mark.parametrize("in_snapshot", [False, True])
+def test_snapshot_commands_allow_uv_sync(
+    gate: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    explicit_env: bool,
+    in_snapshot: bool,
+) -> None:
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    monkeypatch.setenv("UV_NO_SYNC", "1")
+    cwd = tmp_path / ".local" / "gate" / "server" if in_snapshot else tmp_path
+    cwd.mkdir(parents=True, exist_ok=True)
+    environment = dict(os.environ) if explicit_env else None
+    result = gate.run(
+        [sys.executable, "-c", "import os; print(os.environ.get('UV_NO_SYNC', 'missing'))"],
+        cwd,
+        environment,
+        quiet=True,
+    )
+    assert result.strip() == ("missing" if in_snapshot else "1")
+    assert os.environ["UV_NO_SYNC"] == "1"
+    if environment is not None:
+        assert environment["UV_NO_SYNC"] == "1"
