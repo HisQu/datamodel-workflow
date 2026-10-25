@@ -11,8 +11,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.threads.connector_hub.protocol.tool_turns import ToolValue
     from dmw.threads.domain.turn_entries import ToolCallLine
+    from dmw.threads.protocol.tool_turns import ToolValue
 
 
 BUILTIN_CALL_LINES: Final = {

@@ -20,11 +20,6 @@ from typing import TYPE_CHECKING
 from dmw.content import FORK_POINT_STEP, OutputPartName, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
-from dmw.threads.connector_hub.protocol.turns import (
-    ProviderContact,
-    TurnKind,
-    TurnOutcome,
-)
 from dmw.threads.domain.answering import UncoveredMessage
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
@@ -72,6 +67,11 @@ from dmw.threads.domain.turn_entries import (
     StructuredOutput,
     TurnFinishedPayload,
     TurnRequestedPayload,
+)
+from dmw.threads.protocol.turns import (
+    ProviderContact,
+    TurnKind,
+    TurnOutcome,
 )
 
 if TYPE_CHECKING:

@@ -8,7 +8,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId, generate_uuid7
-from dmw.threads.connector_hub.protocol.turns import TurnFinished
+from dmw.threads.protocol.turns import TurnFinished
 from tests.support import at
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected

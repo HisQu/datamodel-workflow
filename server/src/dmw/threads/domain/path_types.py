@@ -11,11 +11,11 @@ if TYPE_CHECKING:
 
     from dmw.content import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
-    from dmw.threads.connector_hub.protocol.turns import TurnKind, TurnOutcome
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import StructuredOutput
+    from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 
 type StepKind = Literal["agent", "human", "tool"]
 

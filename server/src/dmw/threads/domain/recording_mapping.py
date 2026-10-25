@@ -17,18 +17,18 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.connector_hub.protocol.codec import turn_input_digest
-from dmw.threads.connector_hub.protocol.tool_turns import (
-    ToolRuntimeRoute,
-    tool_run_digest,
-    tool_value_digest,
-)
 from dmw.threads.domain.entries import ThreadEntry, ThreadStartedPayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     ToolValueOutput,
     TurnRequestedPayload,
+)
+from dmw.threads.protocol.codec import turn_input_digest
+from dmw.threads.protocol.tool_turns import (
+    ToolRuntimeRoute,
+    tool_run_digest,
+    tool_value_digest,
 )
 
 if TYPE_CHECKING:

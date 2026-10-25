@@ -14,12 +14,6 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.capabilities.route_status import route_label
-from dmw.threads.connector_hub.protocol.turns import (
-    ProviderContact,
-    TurnOutcome,
-    TurnUsage,
-    UsageTotals,
-)
 from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.lifecycles import TurnEvent, TurnState
@@ -28,6 +22,12 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.protocol.turns import (
+    ProviderContact,
+    TurnOutcome,
+    TurnUsage,
+    UsageTotals,
+)
 from dmw.threads.service.log import EntryDraft
 
 if TYPE_CHECKING:
@@ -35,10 +35,10 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.ids import ConnectorId
-    from dmw.threads.connector_hub.protocol.turns import TurnFinished, TurnRoute
-    from dmw.threads.connector_hub.protocol.values import Problem
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.protocol.turns import TurnFinished, TurnRoute
+    from dmw.threads.protocol.values import Problem
     from dmw.threads.screening import SecretScreening
     from dmw.threads.service.log import ThreadLog
 

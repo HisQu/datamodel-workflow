@@ -19,7 +19,7 @@ from pydantic import Field, StringConstraints
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
-from dmw.threads.connector_hub.protocol.values import (
+from dmw.threads.protocol.values import (
     Sha256Digest,  # noqa: TC001 - pydantic reads it at runtime
 )
 from dmw.threads.source_inputs.models import SourceInputModel

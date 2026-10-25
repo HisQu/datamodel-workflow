@@ -27,7 +27,12 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.connector_hub import outbound
-from dmw.threads.connector_hub.protocol.tool_turns import (
+from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnEvent, TurnState
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.events import ThreadStateChanged
+from dmw.threads.persistence.hosting import StoredAgentSession
+from dmw.threads.protocol.tool_turns import (
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
     TOOL_RUNS_FEATURE,
@@ -43,18 +48,13 @@ from dmw.threads.connector_hub.protocol.tool_turns import (
     ToolTurnStart,
     tool_input_digest,
 )
-from dmw.threads.connector_hub.protocol.turns import (
+from dmw.threads.protocol.turns import (
     AgentSessionMode,
     McpAccess,
     ProviderContact,
     TurnStart,
 )
-from dmw.threads.connector_hub.protocol.values import format_timestamp
-from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnEvent, TurnState
-from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
-from dmw.threads.domain.turn_entries import TurnRequestedPayload
-from dmw.threads.events import ThreadStateChanged
-from dmw.threads.persistence.hosting import StoredAgentSession
+from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.source_inputs.versions import SOURCE_VERSION_FORMAT
 
 if TYPE_CHECKING:

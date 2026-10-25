@@ -19,7 +19,12 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, TurnId
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub import outbound
-from dmw.threads.connector_hub.protocol.connector_messages import (
+from dmw.threads.connector_hub.transport import CloseCode
+from dmw.threads.connector_ownership import require_connector_owner
+from dmw.threads.domain.entries import HostingReason
+from dmw.threads.domain.lifecycles import ThreadState, TurnEvent, TurnState
+from dmw.threads.events import ThreadStateChanged, TurnProgressed
+from dmw.threads.protocol.connector_messages import (
     AgentSessionClosedMessage,
     AuthResponseMessage,
     CancelAcknowledgement,
@@ -34,15 +39,10 @@ from dmw.threads.connector_hub.protocol.connector_messages import (
     TurnRejectedMessage,
     TurnStatusMessage,
 )
-from dmw.threads.connector_hub.protocol.envelope import ErrorMessage
-from dmw.threads.connector_hub.protocol.server_messages import AgentSessionCloseReason
-from dmw.threads.connector_hub.protocol.tool_turns import ToolTurnFinished
-from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
-from dmw.threads.connector_hub.transport import CloseCode
-from dmw.threads.connector_ownership import require_connector_owner
-from dmw.threads.domain.entries import HostingReason
-from dmw.threads.domain.lifecycles import ThreadState, TurnEvent, TurnState
-from dmw.threads.events import ThreadStateChanged, TurnProgressed
+from dmw.threads.protocol.envelope import ErrorMessage
+from dmw.threads.protocol.server_messages import AgentSessionCloseReason
+from dmw.threads.protocol.tool_turns import ToolTurnFinished
+from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -52,11 +52,11 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.hub import ConnectorHub
-    from dmw.threads.connector_hub.protocol.connector_messages import ConnectorToServerMessage
-    from dmw.threads.connector_hub.protocol.values import Problem
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
+    from dmw.threads.protocol.connector_messages import ConnectorToServerMessage
+    from dmw.threads.protocol.values import Problem
     from dmw.threads.service.hosting import Hosting
     from dmw.threads.service.runner import Runner
     from dmw.threads.service.tool_turn_results import ToolTurnResults

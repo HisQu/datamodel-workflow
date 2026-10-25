@@ -13,9 +13,9 @@ import pytest
 from dmw.content import HumanStepDefinition, StepContent, TextResponse
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
-from dmw.threads.connector_hub.protocol.turns import TurnKind
 from dmw.threads.domain.entries import HumanStepRequestedPayload, UserAuthor
 from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.protocol.turns import TurnKind
 from dmw.threads.service.runner import Runner
 from tests.threads.process_support import Proposal, use, workflow
 

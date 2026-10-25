@@ -29,17 +29,6 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.capabilities.route_status import choose_route
-from dmw.threads.connector_hub.protocol.codec import turn_input_digest
-from dmw.threads.connector_hub.protocol.turns import (
-    AgentSessionMode,
-    AgentSessionRequest,
-    AgentSetupKind,
-    InputBlock,
-    InputPurpose,
-    TurnKind,
-    TurnLimits,
-    TurnTools,
-)
 from dmw.threads.domain.turn_entries import (
     ExpectedOutput,
     OutputKind,
@@ -61,18 +50,29 @@ from dmw.threads.preparation.turn_inputs import (
     slot_value,
     turn_note,
 )
+from dmw.threads.protocol.codec import turn_input_digest
+from dmw.threads.protocol.turns import (
+    AgentSessionMode,
+    AgentSessionRequest,
+    AgentSetupKind,
+    InputBlock,
+    InputPurpose,
+    TurnKind,
+    TurnLimits,
+    TurnTools,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping, Sequence
 
     from dmw.content import CapabilityRequirement, ContentModule
-    from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
-    from dmw.threads.connector_hub.protocol.turns import TurnRoute
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import CompactionReport
     from dmw.threads.preparation.selector_reads import SelectorReader, Subject
+    from dmw.threads.protocol.capabilities import CapabilityReport
+    from dmw.threads.protocol.turns import TurnRoute
 
 REPLY_REQUIREMENTS: Final = (EqualsRequirement(capability="text", equals=True),)
 

@@ -23,12 +23,12 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.ids import ProjectId
-    from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.recordings import ImportedExample
     from dmw.threads.live.messages import ThreadListing
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.service.context import ServiceContext
     from dmw.threads.service.runner import LoadedThread
 

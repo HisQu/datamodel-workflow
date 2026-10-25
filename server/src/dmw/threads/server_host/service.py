@@ -24,7 +24,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ThreadId, generate_uuid7
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.connector_hub.protocol.capabilities import ApiKind
+from dmw.threads.protocol.capabilities import ApiKind
 from dmw.threads.server_host.device_keys import DeviceKey
 from dmw.threads.server_host.grants import (
     Budget,
@@ -68,9 +68,9 @@ if TYPE_CHECKING:
     from dmw.kernel.config import ServerKeysSettings
     from dmw.kernel.ids import UserId
     from dmw.kernel.persistence.ports import DatabaseConnection
-    from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
-    from dmw.threads.connector_hub.protocol.turns import TurnStart
     from dmw.threads.module import ThreadsModule
+    from dmw.threads.protocol.capabilities import CapabilityReport
+    from dmw.threads.protocol.turns import TurnStart
     from dmw.threads.server_host.grants import TurnParties
     from dmw.threads.server_host.ports import ServerHostAccounts
 

@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import TypeAdapter
 
-from dmw.threads.connector_hub.protocol.schema_export import (
+from dmw.threads.live.messages import BrowserToServerMessage, ServerToBrowserMessage
+from dmw.threads.protocol.schema_export import (
     JSON_SCHEMA_DIALECT,
     schema_file_text,
     without_openapi_discriminators,
 )
-from dmw.threads.live.messages import BrowserToServerMessage, ServerToBrowserMessage
 
 if TYPE_CHECKING:
     from pathlib import Path

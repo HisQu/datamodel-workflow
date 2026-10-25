@@ -22,9 +22,6 @@ from dmw.content import BuiltinToolRef, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode, to_dmw_error
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.connector_hub.protocol.tool_turns import ToolValue, tool_value_digest
-from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
-from dmw.threads.connector_hub.protocol.values import format_timestamp
 from dmw.threads.domain.lifecycles import TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolRuntimeUsed, ToolTurnRequestedPayload
 from dmw.threads.preparation.batch_catalogue import BATCH_TOOLS
@@ -33,6 +30,9 @@ from dmw.threads.preparation.catalogue import (
     CHECKED_CHANGE_SET_INPUT,
     RUN_CHECKS,
 )
+from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
+from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
+from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.service.batch_tools import BatchTools
 from dmw.threads.service.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
 from dmw.threads.service.tool_turn_results import ToolRunOutcome, tool_turn_request

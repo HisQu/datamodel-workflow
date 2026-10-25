@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from dmw.threads.capabilities.matching import RequirementEvaluation
     from dmw.threads.capabilities.resolution import RouteCapabilities
     from dmw.threads.capabilities.route_check import CapabilityChecker
-    from dmw.threads.connector_hub.protocol.turns import TurnRoute
+    from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.service.context import ServiceContext
     from dmw.threads.service.runner import LoadedThread
 

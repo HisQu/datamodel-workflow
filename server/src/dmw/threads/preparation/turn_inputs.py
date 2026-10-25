@@ -31,11 +31,11 @@ if TYPE_CHECKING:
 
     from dmw.content import AgentStepDefinition, PromptTemplate
     from dmw.kernel.refs import VersionRef
-    from dmw.threads.connector_hub.protocol.turns import TurnTools
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import StructuredOutput, TurnSkill
     from dmw.threads.preparation.turn_builder import TurnPlan
+    from dmw.threads.protocol.turns import TurnTools
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

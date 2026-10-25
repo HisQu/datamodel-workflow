@@ -24,8 +24,6 @@ from dmw.data import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.threads.connector_hub.protocol.turns import AgentRoute as ProtocolAgentRoute
-from dmw.threads.connector_hub.protocol.turns import TurnOutcome
 from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepRequestedPayload,
@@ -38,6 +36,8 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.protocol.turns import AgentRoute as ProtocolAgentRoute
+from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

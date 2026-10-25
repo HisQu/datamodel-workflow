@@ -19,9 +19,9 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.kernel.ids import ConnectorId, generate_uuid7
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.connector_hub.protocol.turns import TurnStart
-from dmw.threads.connector_hub.protocol.values import format_timestamp
 from dmw.threads.connector_hub.transport import CloseCode, SocketClosed, TextFrame
+from dmw.threads.protocol.turns import TurnStart
+from dmw.threads.protocol.values import format_timestamp
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -30,8 +30,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.threads.connector_hub.hub import ConnectorHub
-    from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
     from dmw.threads.connector_hub.transport import ReceivedFrame
+    from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.server_host.device_keys import DeviceKey
     from dmw.threads.server_host.turns import ServerTurnRunner
 

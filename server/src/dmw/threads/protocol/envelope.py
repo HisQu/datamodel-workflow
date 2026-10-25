@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from dmw.threads.connector_hub.protocol.values import (
+from dmw.threads.protocol.values import (
     Problem,
     ProtocolModel,
     Timestamp,

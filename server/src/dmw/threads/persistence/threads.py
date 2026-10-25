@@ -30,8 +30,8 @@ from dmw.kernel.persistence.documents import (
 )
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import ThreadEntryRef
-from dmw.threads.connector_hub.protocol.turns import TurnOutcome
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
+from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

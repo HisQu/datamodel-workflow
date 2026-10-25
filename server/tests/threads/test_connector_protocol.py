@@ -12,7 +12,7 @@ import pytest
 from dmw.kernel.errors import ErrorCode
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.json_forms.rfc8785 import jcs_text
-from dmw.threads.connector_hub.protocol.codec import (
+from dmw.threads.protocol.codec import (
     CONNECTOR_TO_SERVER_ADAPTER,
     CONNECTOR_TO_SERVER_MESSAGE_TYPES,
     SERVER_TO_CONNECTOR_ADAPTER,
@@ -23,22 +23,22 @@ from dmw.threads.connector_hub.protocol.codec import (
     decode_connector_frame,
     turn_input_digest,
 )
-from dmw.threads.connector_hub.protocol.connector_messages import TurnFinishedMessage
-from dmw.threads.connector_hub.protocol.schema_export import (
+from dmw.threads.protocol.connector_messages import TurnFinishedMessage
+from dmw.threads.protocol.schema_export import (
     CONNECTOR_PROTOCOL_DIRECTORY_NAME,
     connector_protocol_schemas,
     schema_file_text,
     write_connector_protocol_schemas,
 )
-from dmw.threads.connector_hub.protocol.server_messages import TurnStartMessage
-from dmw.threads.connector_hub.protocol.tool_turns import (
+from dmw.threads.protocol.server_messages import TurnStartMessage
+from dmw.threads.protocol.tool_turns import (
     ToolTurnFinished,
     ToolTurnStart,
     tool_input_digest,
     tool_run_digest,
 )
-from dmw.threads.connector_hub.protocol.turns import TurnStart
-from dmw.threads.connector_hub.protocol.values import format_timestamp, parse_timestamp
+from dmw.threads.protocol.turns import TurnStart
+from dmw.threads.protocol.values import format_timestamp, parse_timestamp
 
 if TYPE_CHECKING:
     from pydantic import TypeAdapter

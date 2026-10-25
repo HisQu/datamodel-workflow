@@ -14,7 +14,21 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal
 from pydantic import Field, JsonValue, StringConstraints
 
 from dmw.content import AnnotationDestination, ValueKind
-from dmw.threads.connector_hub.protocol.turns import (
+from dmw.threads.domain.capability_basis import TurnCapabilityBasis
+from dmw.threads.domain.values import (
+    CollectionVersionRefText,
+    ConnectorIdText,
+    EntryNumber,
+    KeyName,
+    LocalName,
+    SegmentRefText,
+    StepKey,
+    ThreadsModel,
+    TurnIdText,
+    UserIdText,
+    VersionRefText,
+)
+from dmw.threads.protocol.turns import (
     AgentRan,
     AgentSessionRequest,
     AgentSetupKind,
@@ -31,24 +45,10 @@ from dmw.threads.connector_hub.protocol.turns import (
     TurnTools,
     TurnUsage,
 )
-from dmw.threads.domain.capability_basis import TurnCapabilityBasis
-from dmw.threads.domain.values import (
-    CollectionVersionRefText,
-    ConnectorIdText,
-    EntryNumber,
-    KeyName,
-    LocalName,
-    SegmentRefText,
-    StepKey,
-    ThreadsModel,
-    TurnIdText,
-    UserIdText,
-    VersionRefText,
-)
 
 if TYPE_CHECKING:
     from dmw.kernel.errors import DmwError
-    from dmw.threads.connector_hub.protocol.values import Problem
+    from dmw.threads.protocol.values import Problem
 
 MAXIMUM_ANNOTATION_NOTE: Final = 2000
 MAXIMUM_QUOTE: Final = 2000

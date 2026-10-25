@@ -375,7 +375,7 @@ sequenceDiagram
 
 ## Schema and generated types
 
-- Source of truth: Pydantic models in `server/src/dmw/threads/connector_hub/protocol/`.
+- Source of truth: Pydantic models in `server/src/dmw/threads/protocol/`.
 - `dmw-export-schemas <schema folder>` (server) writes
   `schema/connector-protocol/server-to-connector.schema.json` and
   `connector-to-server.schema.json`: JSON Schema 2020-12, one discriminated union on

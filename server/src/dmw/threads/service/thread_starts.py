@@ -15,13 +15,13 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, ThreadEntryRef, VersionRef
-from dmw.threads.connector_hub.protocol.turns import TurnTools
 from dmw.threads.domain.entries import ForkOriginPayload, ThreadStartedPayload, user_author
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.settings import ThreadSettings
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.preparation.preamble import check_preamble_method
+from dmw.threads.protocol.turns import TurnTools
 from dmw.threads.service.log import EntryDraft
 from dmw.threads.service.outlines import current_workflow
 

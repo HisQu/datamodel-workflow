@@ -21,10 +21,10 @@ from pydantic import TypeAdapter, ValidationError
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import jcs_digest
-from dmw.threads.connector_hub.protocol.connector_messages import ConnectorToServerMessage
-from dmw.threads.connector_hub.protocol.envelope import ReceivedEnvelope
-from dmw.threads.connector_hub.protocol.server_messages import ServerToConnectorMessage
-from dmw.threads.connector_hub.protocol.values import (
+from dmw.threads.protocol.connector_messages import ConnectorToServerMessage
+from dmw.threads.protocol.envelope import ReceivedEnvelope
+from dmw.threads.protocol.server_messages import ServerToConnectorMessage
+from dmw.threads.protocol.values import (
     CONNECTOR_MESSAGE_INSTANCE_PREFIX,
     Problem,
 )
@@ -34,8 +34,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.threads.connector_hub.protocol.envelope import ProtocolMessage
-    from dmw.threads.connector_hub.protocol.turns import InputBlock
+    from dmw.threads.protocol.envelope import ProtocolMessage
+    from dmw.threads.protocol.turns import InputBlock
 
 CONNECTOR_TO_SERVER_ADAPTER: Final = TypeAdapter[ConnectorToServerMessage](ConnectorToServerMessage)
 SERVER_TO_CONNECTOR_ADAPTER: Final = TypeAdapter[ServerToConnectorMessage](ServerToConnectorMessage)

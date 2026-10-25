@@ -14,18 +14,18 @@ import pytest
 from dmw.kernel.ids import TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import VersionRef
-from dmw.threads.connector_hub.protocol.tool_turns import (
-    ToolModelIdentity,
-    ToolRunRequest,
-    tool_input_digest,
-    tool_run_digest,
-)
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
     ToolTurnRequestedPayload,
 )
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload, ToolValueOutput
+from dmw.threads.protocol.tool_turns import (
+    ToolModelIdentity,
+    ToolRunRequest,
+    tool_input_digest,
+    tool_run_digest,
+)
 from tests.support import at, each
 from tests.threads.hub_support import connected
 from tests.threads.process_support import (

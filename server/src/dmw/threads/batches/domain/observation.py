@@ -14,19 +14,19 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content import StepStart
 from dmw.kernel.errors import ErrorCode
-from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
+from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.threads.connector_hub.protocol.turns import TurnUsage
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import RecordedProblem
+    from dmw.threads.protocol.turns import TurnUsage
 
 REFUSED_BEFORE_WORK: Final = frozenset(
     {

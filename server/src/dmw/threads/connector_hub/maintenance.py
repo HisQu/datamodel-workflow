@@ -18,10 +18,10 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.threads.connector_hub.protocol.server_messages import AgentSessionCloseReason
-from dmw.threads.connector_hub.protocol.turns import ProviderContact
 from dmw.threads.domain.entries import HostingReason
 from dmw.threads.domain.lifecycles import ThreadState, TurnState
+from dmw.threads.protocol.server_messages import AgentSessionCloseReason
+from dmw.threads.protocol.turns import ProviderContact
 
 if TYPE_CHECKING:
     from collections.abc import Callable

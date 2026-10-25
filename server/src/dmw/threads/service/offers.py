@@ -16,7 +16,6 @@ from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import HostOfferId, ThreadId
-from dmw.threads.connector_hub.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.domain.entries import (
     ForkOfferedPayload,
     HostChangedPayload,
@@ -31,6 +30,7 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
 )
 from dmw.threads.persistence.hosting import StoredHostOffer
+from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.service.guards import require_host, require_no_open_turn
 from dmw.threads.service.log import EntryDraft
 

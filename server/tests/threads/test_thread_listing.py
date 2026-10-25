@@ -12,8 +12,8 @@ import pytest
 
 from dmw.kernel.ids import ThreadId
 from dmw.threads import ThreadListing, ThreadState, TurnState
-from dmw.threads.connector_hub.protocol.turns import TurnOutcome
 from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.protocol.turns import TurnOutcome
 from tests.content.mongo_support import THREAD_GAPS_TEST_DATABASE_PREFIX, mongo_test_settings
 from tests.support import at
 from tests.threads.fictional_threads import finished_payload

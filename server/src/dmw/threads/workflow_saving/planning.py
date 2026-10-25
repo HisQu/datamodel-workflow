@@ -38,7 +38,6 @@ from dmw.content import (
     fitted_name,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.connector_hub.protocol.turns import TurnKind, TurnOutcome
 from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepRequestedPayload,
@@ -49,6 +48,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence

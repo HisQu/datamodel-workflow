@@ -20,8 +20,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.threads.connector_hub.protocol.turns import AgentSessionMode
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnState
+from dmw.threads.protocol.turns import AgentSessionMode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

@@ -21,7 +21,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.state_machine import StateMachine, Transition
-from dmw.threads.connector_hub.protocol.turns import PayerKind
+from dmw.threads.protocol.turns import PayerKind
 
 if TYPE_CHECKING:
     from datetime import datetime

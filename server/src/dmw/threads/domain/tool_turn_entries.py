@@ -15,14 +15,6 @@ from typing import Annotated, Literal
 from pydantic import Field, JsonValue, StringConstraints
 
 from dmw.content import ValueKind
-from dmw.threads.connector_hub.protocol.tool_turns import (
-    ToolModelIdentity,
-    ToolModelUse,
-    ToolRunLimits,
-    ToolRuntimeRoute,
-    ToolValue,
-)
-from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome, TurnUsage
 from dmw.threads.domain.turn_entries import RecordedProblem, ToolCallLine
 from dmw.threads.domain.values import (
     CollectionVersionRefText,
@@ -36,6 +28,14 @@ from dmw.threads.domain.values import (
     UserIdText,
     VersionRefText,
 )
+from dmw.threads.protocol.tool_turns import (
+    ToolModelIdentity,
+    ToolModelUse,
+    ToolRunLimits,
+    ToolRuntimeRoute,
+    ToolValue,
+)
+from dmw.threads.protocol.turns import ProviderContact, TurnOutcome, TurnUsage
 
 Sha256Text = Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
 ToolText = Annotated[str, StringConstraints(min_length=1, max_length=200)]

@@ -14,7 +14,6 @@ import pytest
 from dmw.content import FewShotExampleContent, PromptContent, StepContent
 from dmw.content.process.tools import parse_tool
 from dmw.kernel.refs import VersionRef
-from dmw.threads.connector_hub.protocol.tool_turns import ToolRunRequest
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
@@ -23,6 +22,7 @@ from dmw.threads.preparation.few_shot_examples import (
     FewShotExample,
     example_levels,
 )
+from dmw.threads.protocol.tool_turns import ToolRunRequest
 from tests.content.test_process_item_formats import TOOL_FILE
 from tests.support import at
 from tests.threads.hub_support import connected

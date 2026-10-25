@@ -21,9 +21,9 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.connector_hub.protocol.capabilities import ApiKind
-from dmw.threads.connector_hub.protocol.codec import problem_about_message, turn_input_digest
-from dmw.threads.connector_hub.protocol.turns import (
+from dmw.threads.protocol.capabilities import ApiKind
+from dmw.threads.protocol.codec import problem_about_message, turn_input_digest
+from dmw.threads.protocol.turns import (
     AgentRan,
     AgentSessionMode,
     ApiKeyRoute,
@@ -45,7 +45,7 @@ from dmw.threads.connector_hub.protocol.turns import (
     UsageSource,
     UsageTotals,
 )
-from dmw.threads.connector_hub.protocol.values import format_timestamp
+from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.server_host.grants import (
     GrantTerms,
     Refusal,
@@ -64,7 +64,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.threads.connector_hub.protocol.turns import TurnStart
+    from dmw.threads.protocol.turns import TurnStart
     from dmw.threads.server_host.gta_client import GtaGateway
     from dmw.threads.server_host.records import (
         GrantRecords,

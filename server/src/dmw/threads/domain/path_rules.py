@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Final
 from dmw.content import ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import IllegalStateTransitionError
-from dmw.threads.connector_hub.protocol.turns import ProviderContact
 from dmw.threads.domain.entries import HostingChange, HostingReason
 from dmw.threads.domain.lifecycles import (
     STEP_PROGRESS_STATE_MACHINE,
@@ -20,12 +19,13 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
 )
 from dmw.threads.domain.turn_entries import ToolValueOutput
+from dmw.threads.protocol.turns import ProviderContact
 
 if TYPE_CHECKING:
-    from dmw.threads.connector_hub.protocol.turns import TurnOutcome
     from dmw.threads.domain.path_types import OpenHumanStep, OpenTurn
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import RecordedProblem, StructuredOutput
+    from dmw.threads.protocol.turns import TurnOutcome
 
 HOSTING_EVENTS: Final = {
     (HostingChange.WENT_LIVE, HostingReason.ATTACHED): ThreadEvent.ATTACH,

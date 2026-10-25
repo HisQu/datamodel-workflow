@@ -18,8 +18,8 @@ import pytest_asyncio
 
 from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from dmw.threads.connector_hub.protocol.codec import turn_input_digest
-from dmw.threads.connector_hub.protocol.turns import InputBlock, InputPurpose, TurnStart
+from dmw.threads.protocol.codec import turn_input_digest
+from dmw.threads.protocol.turns import InputBlock, InputPurpose, TurnStart
 from dmw.threads.server_host.grants import GrantKind, GrantState, KeyState, TurnParties
 from dmw.threads.server_host.records import (
     GrantRecords,

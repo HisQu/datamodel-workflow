@@ -19,12 +19,6 @@ from dmw.content import HumanStepDefinition, ToolStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId, UserId
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.connector_hub.protocol.turns import (
-    AgentSessionMode,
-    AgentSessionRequest,
-    AgentSetupKind,
-    TurnKind,
-)
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     HumanStepInput,
@@ -52,6 +46,12 @@ from dmw.threads.events import ThreadListingChanged
 from dmw.threads.persistence.turns import StoredTurn
 from dmw.threads.preparation.rendering import structured_output_text
 from dmw.threads.preparation.turn_builder import TurnPlan
+from dmw.threads.protocol.turns import (
+    AgentSessionMode,
+    AgentSessionRequest,
+    AgentSetupKind,
+    TurnKind,
+)
 from dmw.threads.service.locks import KeyedLocks
 from dmw.threads.service.log import EntryDraft
 from dmw.threads.service.outlines import current_workflow
@@ -70,7 +70,6 @@ if TYPE_CHECKING:
     from dmw.kernel.events import EventBus
     from dmw.kernel.refs import VersionRef
     from dmw.threads.capabilities.route_check import CapabilityChecker
-    from dmw.threads.connector_hub.protocol.turns import TurnRoute
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
@@ -80,6 +79,7 @@ if TYPE_CHECKING:
     from dmw.threads.ports import ParticipantDirectory
     from dmw.threads.preparation.tool_turns import ToolTurnBuilder
     from dmw.threads.preparation.turn_builder import TurnBuilder
+    from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.service.log import ThreadLog
     from dmw.threads.service.outlines import OutlineReader
 

@@ -17,7 +17,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.connector_hub.protocol.turns import TurnOutcome
 from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepRequestedPayload,
@@ -27,6 +26,7 @@ from dmw.threads.domain.entries import (
 )
 from dmw.threads.domain.turn_entries import StepOutputPayload, TurnFinishedPayload
 from dmw.threads.preparation.rendering import structured_output_text
+from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

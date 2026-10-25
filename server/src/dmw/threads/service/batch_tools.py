@@ -21,12 +21,12 @@ from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import SegmentPath, SegmentRef, ThreadEntryRef, VersionRef
 from dmw.threads.batching.assembly import PartOutput, assemble_vita
 from dmw.threads.batching.plan import PlanBudget, PlanSegment, PlanVita, plan_batches
-from dmw.threads.connector_hub.protocol.tool_turns import ToolValue, tool_value_digest
-from dmw.threads.connector_hub.protocol.turns import TurnOutcome
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import InstanceDataSet, StepOutputPayload, TurnFinishedPayload
 from dmw.threads.preparation.batch_catalogue import PLAN_BATCHES
 from dmw.threads.preparation.selector_values import segments_of_type
+from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
+from dmw.threads.protocol.turns import TurnOutcome
 from dmw.threads.source_inputs.models import PAGE_UNITS, FrozenScope
 
 if TYPE_CHECKING:

@@ -23,31 +23,31 @@ from dmw.kernel.ids import AgentSessionKey, ConnectorId, TurnId, generate_uuid7
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.connection import ConnectorConnection
-from dmw.threads.connector_hub.protocol.codec import (
-    DecodedConnectorMessage,
-    RejectedMessage,
-    decode_connector_frame,
-)
-from dmw.threads.connector_hub.protocol.connector_messages import AuthResponseMessage
-from dmw.threads.connector_hub.protocol.server_messages import (
-    AgentSessionCloseReason,
-    ClosingReason,
-    ConnectionWelcome,
-    TurnCancelReason,
-)
-from dmw.threads.connector_hub.protocol.tool_turns import (
-    SOURCE_INPUTS_FEATURE,
-    SOURCE_VERSIONS_FEATURE,
-    TOOL_RUNS_FEATURE,
-)
-from dmw.threads.connector_hub.protocol.values import format_timestamp
-from dmw.threads.connector_hub.protocol.workspace_messages import WORKSPACES_FEATURE
 from dmw.threads.connector_hub.transport import (
     BinaryFrame,
     CloseCode,
     SocketClosed,
     TextFrame,
 )
+from dmw.threads.protocol.codec import (
+    DecodedConnectorMessage,
+    RejectedMessage,
+    decode_connector_frame,
+)
+from dmw.threads.protocol.connector_messages import AuthResponseMessage
+from dmw.threads.protocol.server_messages import (
+    AgentSessionCloseReason,
+    ClosingReason,
+    ConnectionWelcome,
+    TurnCancelReason,
+)
+from dmw.threads.protocol.tool_turns import (
+    SOURCE_INPUTS_FEATURE,
+    SOURCE_VERSIONS_FEATURE,
+    TOOL_RUNS_FEATURE,
+)
+from dmw.threads.protocol.values import format_timestamp
+from dmw.threads.protocol.workspace_messages import WORKSPACES_FEATURE
 from dmw.threads.service.presence import OnlineConnector
 
 if TYPE_CHECKING:
@@ -58,14 +58,14 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
     from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.handlers import MessageHandlers
-    from dmw.threads.connector_hub.protocol.workspace_messages import (
-        WorkspaceChanged,
-        WorkspaceSourceMoved,
-    )
     from dmw.threads.connector_hub.transport import ConnectorSocket, ReceivedFrame
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ConnectorIdentity, SessionTokens
+    from dmw.threads.protocol.workspace_messages import (
+        WorkspaceChanged,
+        WorkspaceSourceMoved,
+    )
     from dmw.threads.service.presence import ConnectorPresence
 
 _logger: Final = logging.getLogger(__name__)

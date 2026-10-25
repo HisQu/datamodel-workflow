@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import ConfigDict, Field, StringConstraints, model_validator
 
-from dmw.threads.connector_hub.protocol.values import (
+from dmw.threads.protocol.values import (
     GtaComponent,
     LocalName,
     ModelIdentifier,

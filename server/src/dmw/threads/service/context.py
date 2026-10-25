@@ -13,10 +13,10 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.kernel.ids import ThreadId
-    from dmw.threads.connector_hub.protocol.server_messages import AgentSessionCloseReason
     from dmw.threads.domain.settings import AnsweringPolicy
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.protocol.server_messages import AgentSessionCloseReason
     from dmw.threads.screening import SecretScreening
     from dmw.threads.service.log import ThreadLog
     from dmw.threads.service.outlines import OutlineReader

@@ -44,9 +44,9 @@ from dmw.threads.batches.persistence.items import (
     stored_turns,
 )
 from dmw.threads.batches.service.plan_execution import PlanExecution
-from dmw.threads.connector_hub.protocol.turns import AgentSetupKind
 from dmw.threads.domain.entries import WorkflowEventKind
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.protocol.turns import AgentSetupKind
 
 if TYPE_CHECKING:
     from collections.abc import Coroutine

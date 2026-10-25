@@ -19,8 +19,8 @@ from typing import TYPE_CHECKING
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, ThreadId
 from dmw.threads.capabilities.matching import unmet
-from dmw.threads.connector_hub.protocol.turns import AgentSessionMode, AgentSessionRequest
 from dmw.threads.domain.capability_basis import RequirementOutcome
+from dmw.threads.protocol.turns import AgentSessionMode, AgentSessionRequest
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta
@@ -29,12 +29,12 @@ if TYPE_CHECKING:
 
     from dmw.content import CapabilityRequirement
     from dmw.threads.capabilities.route_check import CapabilityChecker
-    from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
-    from dmw.threads.connector_hub.protocol.turns import AgentSetupKind, TurnRoute
     from dmw.threads.domain.capability_basis import TurnCapabilityBasis
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.turn_entries import TurnRequestedPayload
     from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.protocol.capabilities import CapabilityReport
+    from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute
 
 
 @dataclass(frozen=True, slots=True)

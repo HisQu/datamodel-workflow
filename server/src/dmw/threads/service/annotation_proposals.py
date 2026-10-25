@@ -33,7 +33,6 @@ from dmw.content import (
 )
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
-from dmw.threads.connector_hub.protocol.turns import TurnOutcome
 from dmw.threads.domain.entries import SYSTEM_AUTHOR, ProblemConcern, ProblemPayload
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
@@ -42,6 +41,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.protocol.turns import TurnOutcome
 from dmw.threads.service.log import EntryDraft
 
 if TYPE_CHECKING:

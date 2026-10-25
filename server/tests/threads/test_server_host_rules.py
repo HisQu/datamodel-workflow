@@ -12,7 +12,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import IllegalStateTransitionError
-from dmw.threads.connector_hub.protocol.turns import PayerKind
+from dmw.threads.protocol.turns import PayerKind
 from dmw.threads.server_host.grants import (
     GRANT_STATE_MACHINE,
     TOTAL_PERIOD,

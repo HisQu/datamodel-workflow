@@ -26,9 +26,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.content import StepStart
-from dmw.threads.connector_hub.protocol.turns import TurnKind
 from dmw.threads.domain.answering import pending_messages
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
+from dmw.threads.protocol.turns import TurnKind
 
 if TYPE_CHECKING:
     from dmw.threads.domain.answering import UncoveredMessage

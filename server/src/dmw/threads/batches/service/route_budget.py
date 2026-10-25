@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.ids import ConnectorId
-    from dmw.threads.connector_hub.protocol.turns import TurnRoute
+    from dmw.threads.protocol.turns import TurnRoute
 
 
 class RouteBudget(Protocol):

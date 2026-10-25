@@ -13,7 +13,7 @@ from dmw.kernel.events import DomainEvent
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, ThreadId, TurnId
-    from dmw.threads.connector_hub.protocol.turns import ProgressEvent
+    from dmw.threads.protocol.turns import ProgressEvent
 
 
 @dataclass(frozen=True, slots=True)

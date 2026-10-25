@@ -11,14 +11,14 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
-from dmw.threads.connector_hub.protocol.envelope import ErrorMessage, ProtocolMessage
-from dmw.threads.connector_hub.protocol.tool_turns import TurnFinishedPayload
-from dmw.threads.connector_hub.protocol.turns import (
+from dmw.threads.protocol.capabilities import CapabilityReport
+from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
+from dmw.threads.protocol.tool_turns import TurnFinishedPayload
+from dmw.threads.protocol.turns import (
     ProgressEvent,
     TurnAttempt,
 )
-from dmw.threads.connector_hub.protocol.values import (
+from dmw.threads.protocol.values import (
     Base64UrlValue,
     FeatureName,
     Problem,

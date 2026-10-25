@@ -15,7 +15,6 @@ from pydantic import Field, StringConstraints, model_validator
 
 from dmw.kernel.reference_texts import ThreadEntryRefText
 from dmw.kernel.refs import SegmentRef, VersionRef
-from dmw.threads.connector_hub.protocol.turns import AgentSetupKind, TurnRoute, TurnTools
 from dmw.threads.domain.values import (
     CollectionVersionRefText,
     KeyName,
@@ -24,6 +23,7 @@ from dmw.threads.domain.values import (
     ThreadsModel,
     VersionRefText,
 )
+from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute, TurnTools
 
 if TYPE_CHECKING:
     from dmw.kernel.refs import SegmentStep

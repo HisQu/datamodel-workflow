@@ -76,7 +76,6 @@ Owner: DMW server.
     - **`batching/`** Batch planning and vita assembly for extraction runs (workflows.md W-14): pure, deterministic functions. The runner that executes a plan unit by unit, and the built-in tool steps that call these, are engine work that follows.
     - **`capabilities/`** What a route and model can do: matching, resolution, overrides and route checks.
     - **`connector_hub/`** The connector hub: the server's end of the connector protocol (connector-protocol.md).
-      - **`protocol/`** The connector protocol `dmw-connector/1`: the Pydantic models every message is checked against, their JSON Schema export, and frame decoding (connector-protocol.md, ADR-0011).
     - **`domain/`** Threads' domain layer: entries, paths, lifecycles and the runner's decisions, with no storage.
     - **`knowledge_handoff/`** Handing Thread outputs that are data to module D: which entries hold them and the facts recorded for each (knowledge-data.md K-1, K-2).
     - **`live/`** Live updates to the browser: the hub, the message shapes and the project feed.
@@ -86,6 +85,7 @@ Owner: DMW server.
       - **`service/`** Memories, service layer: saving, reading and cleaning up memories.
     - **`persistence/`** Threads' persistence layer: the stored threads, entries and turns.
     - **`preparation/`** Turn preparation: the catalogue, preamble and context an agent turn is built from.
+    - **`protocol/`** The connector protocol `dmw-connector/1`: the Pydantic models every message is checked against, their JSON Schema export, and frame decoding (connector-protocol.md, ADR-0011).
     - **`server_host/`** Server hosts: model turns on administrator-held API keys (ADR-0023, provider-routes.md).
     - **`service/`** Threads' service layer: the use cases that start, run and answer Threads.
     - **`source_inputs/`** Frozen source manifests and bounded turn-scoped delivery.
@@ -182,6 +182,8 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `content-internals-private` | protected | Project content (B): other code imports only the package itself, never its submodules |
 | `threads-internals-private` | protected | Threads (C): other code imports only the package itself, never its submodules |
 | `data-internals-private` | protected | Knowledge data (D): other code imports only the package itself, never its submodules |
+| `threads-layers` | layers | Threads (C): sub-packages import only layers below them, down to the connector protocol |
+| `kernel-layers` | layers | Shared kernel: modules import only layers below them, down to errors and digests |
 | `http-framework-only-in-api` | forbidden | FastAPI, Starlette and uvicorn are used only by the API and the entry point |
 | `mongodb-driver-behind-persistence-port` | forbidden | The MongoDB driver is used only behind the persistence port |
 | `argon2-behind-password-hasher-port` | forbidden | argon2-cffi is used only by the accounts password hasher adapter |
@@ -201,7 +203,7 @@ The web app's top-level folders under src/, highest layer first. app/ is the com
 | Layer | Folders |
 |---|---|
 | 2 | `app/` |
-| 1 | `api/`, `errors/`, `features/`, `i18n/`, `milestones/`, `projects/`, `serverStatus/`, `session/`, `shared/`, `shell/`, `theme/`, `ui/` |
+| 1 | `api/`, `errors/`, `features/`, `i18n/`, `milestones/`, `projects/`, `serverStatus/`, `session/`, `shared/`, `shell/`, `theme/`, `ui/`, `vite-env.d.ts/` |
 
 ### Connector
 

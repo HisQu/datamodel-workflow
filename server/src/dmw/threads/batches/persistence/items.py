@@ -21,7 +21,7 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.batches.domain.identity import BatchAttemptKey, BatchItemKey
 from dmw.threads.batches.domain.observation import ItemProblem, StepTurn, UsageSum
 from dmw.threads.batches.domain.states import BATCH_ITEM_STATE_MACHINE, BatchItemState
-from dmw.threads.connector_hub.protocol.turns import TurnOutcome
+from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

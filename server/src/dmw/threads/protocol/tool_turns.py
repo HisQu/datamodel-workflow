@@ -37,7 +37,7 @@ from pydantic import (
 
 from dmw.content import ValueKind
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
-from dmw.threads.connector_hub.protocol.turns import (
+from dmw.threads.protocol.turns import (
     ProviderContact,
     StepKey,
     TurnAttempt,
@@ -46,7 +46,7 @@ from dmw.threads.connector_hub.protocol.turns import (
     TurnStart,
     TurnUsage,
 )
-from dmw.threads.connector_hub.protocol.values import (
+from dmw.threads.protocol.values import (
     LocalName,
     Problem,
     ProtocolModel,

@@ -20,7 +20,6 @@ from dmw.content import (
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import TurnId, generate_uuid7
 from dmw.kernel.refs import CollectionVersionRef
-from dmw.threads.connector_hub.protocol.tool_turns import ToolValue
 from dmw.threads.domain.entries import SYSTEM_AUTHOR, ThreadEntry
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
@@ -34,6 +33,7 @@ from dmw.threads.persistence.entries import stored_entry
 from dmw.threads.persistence.turns import StoredTurn
 from dmw.threads.preparation.batch_catalogue import ASSEMBLE_VITA, PLAN_BATCHES
 from dmw.threads.preparation.catalogue import ThreadsStepCatalogue
+from dmw.threads.protocol.tool_turns import ToolValue
 from dmw.threads.service.batch_tools import BatchTools
 from dmw.threads.service.turn_results import EMPTY_USAGE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION

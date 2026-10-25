@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content import BuiltinToolRef, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.connector_hub.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.preparation.memory_cleanup_catalogue import (
     CLEANUP_TOOLS,
     EXPIRE_MEMORY_PROPOSALS,
@@ -20,6 +19,7 @@ from dmw.threads.preparation.memory_cleanup_catalogue import (
     REPORT_OUTPUT,
     RETIRE_STALE_MEMORIES,
 )
+from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping

@@ -10,7 +10,6 @@ import pytest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads import AnsweringPolicy, TurnKind
-from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.domain.answering import (
     UncoveredMessage,
     addresses_agent,
@@ -26,6 +25,7 @@ from dmw.threads.domain.runner import (
     RequestHumanStep,
     decide,
 )
+from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from tests.threads.log_builder import HOST, OTHER, OUTLINE, LogBuilder
 
 if TYPE_CHECKING:

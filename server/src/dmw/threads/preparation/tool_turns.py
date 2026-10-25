@@ -37,16 +37,6 @@ from dmw.content import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms.rfc8785 import jcs_text
-from dmw.threads.connector_hub.protocol.tool_turns import (
-    ToolModelIdentity,
-    ToolModelUse,
-    ToolRunLimits,
-    ToolRuntimeKind,
-    ToolRuntimeRoute,
-    ToolValue,
-    tool_run_digest,
-    tool_value_digest,
-)
 from dmw.threads.domain.tool_turn_entries import (
     BuiltinToolRoute,
     ToolInputUse,
@@ -56,6 +46,16 @@ from dmw.threads.domain.tool_turn_entries import (
 )
 from dmw.threads.preparation.catalogue import BUILTIN_TOOLS
 from dmw.threads.preparation.turn_inputs import InputContext, missing_input, slot_value
+from dmw.threads.protocol.tool_turns import (
+    ToolModelIdentity,
+    ToolModelUse,
+    ToolRunLimits,
+    ToolRuntimeKind,
+    ToolRuntimeRoute,
+    ToolValue,
+    tool_run_digest,
+    tool_value_digest,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

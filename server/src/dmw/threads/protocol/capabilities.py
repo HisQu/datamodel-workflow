@@ -13,7 +13,7 @@ from typing import Annotated, Final
 
 from pydantic import Field, StrictBool, StrictInt, StringConstraints
 
-from dmw.threads.connector_hub.protocol.values import (
+from dmw.threads.protocol.values import (
     GtaComponent,
     LocalName,
     ModelIdentifier,

@@ -21,8 +21,6 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
-from dmw.threads.connector_hub.protocol.tool_turns import tool_value_digest
-from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.tool_turn_entries import (
@@ -37,6 +35,8 @@ from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     ToolValueOutput,
 )
+from dmw.threads.protocol.tool_turns import tool_value_digest
+from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.service.builtin_call_lines import builtin_call_line
 from dmw.threads.service.log import EntryDraft
 from dmw.threads.service.tool_proposals import ProposedRun
@@ -49,12 +49,12 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.kernel.ids import ConnectorId
-    from dmw.threads.connector_hub.protocol.tool_turns import ToolTurnFinished, ToolValue
-    from dmw.threads.connector_hub.protocol.turns import TurnUsage
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ToolUploadTokens
+    from dmw.threads.protocol.tool_turns import ToolTurnFinished, ToolValue
+    from dmw.threads.protocol.turns import TurnUsage
     from dmw.threads.service.log import ThreadLog
     from dmw.threads.service.tool_proposals import ToolProposals
     from dmw.threads.service.tool_uploads import ToolUploads

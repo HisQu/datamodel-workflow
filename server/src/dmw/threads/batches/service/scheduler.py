@@ -26,7 +26,7 @@ from dmw.threads.batches.domain.scheduling import (
 from dmw.threads.batches.domain.states import BatchEvent, BatchItemState, BatchState
 from dmw.threads.batches.service.plan_execution import PlanExecution
 from dmw.threads.capabilities.route_status import blocking_state
-from dmw.threads.connector_hub.protocol.capabilities import ProviderRouteState
+from dmw.threads.protocol.capabilities import ProviderRouteState
 
 if TYPE_CHECKING:
     from datetime import datetime

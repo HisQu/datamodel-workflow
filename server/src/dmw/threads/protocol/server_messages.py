@@ -12,9 +12,9 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from dmw.threads.connector_hub.protocol.envelope import ErrorMessage, ProtocolMessage
-from dmw.threads.connector_hub.protocol.tool_turns import TurnStartPayload
-from dmw.threads.connector_hub.protocol.values import (
+from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
+from dmw.threads.protocol.tool_turns import TurnStartPayload
+from dmw.threads.protocol.values import (
     Base64UrlValue,
     EmptyPayload,
     FeatureName,
@@ -26,7 +26,7 @@ from dmw.threads.connector_hub.protocol.values import (
     Timestamp,
     UuidV7,
 )
-from dmw.threads.connector_hub.protocol.workspace_messages import (
+from dmw.threads.protocol.workspace_messages import (
     WorkspaceChanged,
     WorkspaceSourceMoved,
 )

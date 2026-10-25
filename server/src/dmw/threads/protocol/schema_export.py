@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.json_forms import readable_json_bytes
-from dmw.threads.connector_hub.protocol.codec import (
+from dmw.threads.protocol.codec import (
     CONNECTOR_TO_SERVER_ADAPTER,
     SERVER_TO_CONNECTOR_ADAPTER,
 )

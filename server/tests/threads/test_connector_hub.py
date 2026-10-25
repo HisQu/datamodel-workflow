@@ -12,11 +12,11 @@ import pytest
 from dmw.kernel.events import ConnectorRevoked
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads import CloseCode, ThreadState, TurnState
-from dmw.threads.connector_hub.protocol.codec import turn_input_digest
-from dmw.threads.connector_hub.protocol.turns import InputBlock
 from dmw.threads.domain.capability_basis import CapabilitySource, RequirementOutcome
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
+from dmw.threads.protocol.codec import turn_input_digest
+from dmw.threads.protocol.turns import InputBlock
 from tests.support import at, each
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected

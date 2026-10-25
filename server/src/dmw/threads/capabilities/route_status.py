@@ -16,11 +16,11 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.threads.connector_hub.protocol.capabilities import (
+    from dmw.threads.protocol.capabilities import (
         CapabilityReport,
         ProviderRouteState,
     )
-    from dmw.threads.connector_hub.protocol.turns import TurnRoute
+    from dmw.threads.protocol.turns import TurnRoute
 
 
 @dataclass(frozen=True, slots=True)

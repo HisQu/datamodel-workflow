@@ -14,7 +14,7 @@ from typing import Annotated
 
 from pydantic import Field, StringConstraints
 
-from dmw.threads.connector_hub.protocol.values import LocalName, ProtocolModel, Timestamp, UuidV7
+from dmw.threads.protocol.values import LocalName, ProtocolModel, Timestamp, UuidV7
 
 WORKSPACES_FEATURE = "workspaces/1"
 

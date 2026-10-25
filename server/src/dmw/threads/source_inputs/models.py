@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from dmw.kernel.reference_texts import CollectionVersionRefText
-from dmw.threads.connector_hub.protocol.values import Sha256Digest
+from dmw.threads.protocol.values import Sha256Digest
 
 PAGE_UNITS = 128
 PAGE_BYTES = 4 * 1024 * 1024

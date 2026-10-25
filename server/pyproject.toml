@@ -116,8 +116,8 @@ runtime-evaluated-base-classes = [
     "dmw.kernel.persistence.stored_documents.StoredDocument",
     "dmw.content.domain.item_values.ContentModel",
     "dmw.content.process.definition_values.DefinitionModel",
-    "dmw.threads.connector_hub.protocol.values.ProtocolModel",
-    "dmw.threads.connector_hub.protocol.envelope.ProtocolMessage",
+    "dmw.threads.protocol.values.ProtocolModel",
+    "dmw.threads.protocol.envelope.ProtocolMessage",
     "dmw.threads.domain.values.ThreadsModel",
     "dmw.data.knowledge.model.values.KnowledgeModel",
 ]
@@ -248,6 +248,52 @@ type = "protected"
 protected_modules = ["dmw.data.**"]
 allowed_importers = ["dmw.data"]
 broken_contract_guidance = "Export what you need from dmw.data (its __init__) and import it from there."
+
+# Layers inside a module (code-structure-2026-10-25 section 7.1): a sub-package imports only the
+# layers below it. ignore_imports is a ratchet of today's upward imports, each with the fix it
+# waits for; the list only shrinks.
+[[tool.importlinter.contracts]]
+id = "threads-layers"
+name = "Threads (C): sub-packages import only layers below them, down to the connector protocol"
+type = "layers"
+containers = ["dmw.threads"]
+layers = [
+    "server_host",
+    "module",
+    "batches | connector_hub | knowledge_handoff | live | memories | workflow_saving",
+    "service",
+    "preparation",
+    "source_inputs",
+    "batching | capabilities | persistence",
+    "domain | events",
+    "connector_ownership | ports | protocol | screening",
+]
+ignore_imports = [
+    # Thread listings are built as live-update messages; ThreadListing belongs in domain.
+    "dmw.threads.service.listings -> dmw.threads.live.messages",
+    "dmw.threads.service.reads -> dmw.threads.live.messages",
+    # The memory clean-up tools call the memories use case; it needs a port in service.
+    "dmw.threads.service.memory_cleanup_tools -> dmw.threads.memories",
+]
+
+[[tool.importlinter.contracts]]
+id = "kernel-layers"
+name = "Shared kernel: modules import only layers below them, down to errors and digests"
+type = "layers"
+containers = ["dmw.kernel"]
+layers = [
+    "events",
+    "persistence | structured_logging",
+    "config",
+    "instance_iris | reference_texts",
+    "dmw_terms | error_schema | rdf_vocabularies | refs",
+    "ids | json_forms | rdf | state_machine",
+    "anchor_impact | capability_vocabulary | checks | digests | errors",
+]
+ignore_imports = [
+    # A problem names its request (RequestId); request IDs could live beside the error model.
+    "dmw.kernel.errors -> dmw.kernel.ids",
+]
 
 [[tool.importlinter.contracts]]
 id = "http-framework-only-in-api"

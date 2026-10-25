@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 from urllib.parse import urlsplit
 
-from dmw.threads.connector_hub.protocol.capabilities import (
+from dmw.threads.protocol.capabilities import (
     AccessSetting,
     ApiKind,
     ApiRouteReport,
@@ -23,7 +23,7 @@ from dmw.threads.connector_hub.protocol.capabilities import (
     Platform,
     ProfileReport,
 )
-from dmw.threads.connector_hub.protocol.values import format_timestamp
+from dmw.threads.protocol.values import format_timestamp
 
 if TYPE_CHECKING:
     from datetime import datetime

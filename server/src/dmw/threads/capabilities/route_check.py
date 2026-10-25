@@ -23,8 +23,8 @@ if TYPE_CHECKING:
     from dmw.threads.capabilities.matching import RequirementEvaluation
     from dmw.threads.capabilities.overrides import OverrideRule
     from dmw.threads.capabilities.resolution import RouteCapabilities
-    from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
-    from dmw.threads.connector_hub.protocol.turns import TurnRoute
+    from dmw.threads.protocol.capabilities import CapabilityReport
+    from dmw.threads.protocol.turns import TurnRoute
 
 CACHED_CONTENT_VERSIONS: Final = 64
 """A content version never changes, so its overrides are kept; this many at most."""

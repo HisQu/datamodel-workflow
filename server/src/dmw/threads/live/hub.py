@@ -21,7 +21,6 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
-from dmw.threads.connector_hub.protocol.turns import MessageDeltaEvent, ToolCallEvent
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from dmw.threads.live.messages import (
     EntriesMessage,
@@ -33,6 +32,7 @@ from dmw.threads.live.messages import (
     TurnSnapshotMessage,
 )
 from dmw.threads.live.project_feed import ProjectFeed
+from dmw.threads.protocol.turns import MessageDeltaEvent, ToolCallEvent
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

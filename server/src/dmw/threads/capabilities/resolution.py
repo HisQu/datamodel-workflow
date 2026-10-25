@@ -19,23 +19,23 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.threads.capabilities.overrides import decisive_rules
-from dmw.threads.connector_hub.protocol.capabilities import (
+from dmw.threads.domain.capability_basis import CapabilitySource
+from dmw.threads.protocol.capabilities import (
     AgentStatus,
     ApiRouteStatus,
     FactSource,
     RouteKind,
 )
-from dmw.threads.connector_hub.protocol.turns import AgentRoute, ApiKeyRoute
-from dmw.threads.connector_hub.protocol.values import parse_timestamp
-from dmw.threads.domain.capability_basis import CapabilitySource
+from dmw.threads.protocol.turns import AgentRoute, ApiKeyRoute
+from dmw.threads.protocol.values import parse_timestamp
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from datetime import datetime
 
     from dmw.threads.capabilities.overrides import OverrideRule
-    from dmw.threads.connector_hub.protocol.capabilities import CapabilityFact, CapabilityReport
-    from dmw.threads.connector_hub.protocol.turns import TurnRoute
+    from dmw.threads.protocol.capabilities import CapabilityFact, CapabilityReport
+    from dmw.threads.protocol.turns import TurnRoute
 
 FACT_SOURCES: Final = (
     (FactSource.OVERRIDE_HOST, CapabilitySource.OVERRIDE_HOST),

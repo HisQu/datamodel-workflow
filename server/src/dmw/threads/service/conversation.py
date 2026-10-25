@@ -16,12 +16,6 @@ from dmw.content import ValueKind, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import ThreadEntryRef
-from dmw.threads.connector_hub.protocol.turns import (
-    AgentSetupKind,
-    ProviderContact,
-    TurnKind,
-    TurnOutcome,
-)
 from dmw.threads.domain.answering import addresses_agent, pending_messages
 from dmw.threads.domain.entries import (
     EntryMention,
@@ -32,6 +26,12 @@ from dmw.threads.domain.entries import (
 )
 from dmw.threads.domain.lifecycles import TurnEvent, TurnState
 from dmw.threads.domain.turn_entries import ToolValueOutput
+from dmw.threads.protocol.turns import (
+    AgentSetupKind,
+    ProviderContact,
+    TurnKind,
+    TurnOutcome,
+)
 from dmw.threads.service.guards import (
     require_no_open_human_step,
     require_no_open_turn,

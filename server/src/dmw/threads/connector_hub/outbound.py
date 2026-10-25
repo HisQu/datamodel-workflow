@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.ids import generate_uuid7
-from dmw.threads.connector_hub.protocol.codec import (
+from dmw.threads.protocol.codec import (
     encode_server_message,
     problem_about_message,
 )
-from dmw.threads.connector_hub.protocol.envelope import ErrorMessage, ProblemPayload
-from dmw.threads.connector_hub.protocol.server_messages import (
+from dmw.threads.protocol.envelope import ErrorMessage, ProblemPayload
+from dmw.threads.protocol.server_messages import (
     AgentSessionClose,
     AgentSessionCloseMessage,
     AgentSessionCloseReason,
@@ -37,7 +37,7 @@ from dmw.threads.connector_hub.protocol.server_messages import (
     WorkspaceChangedMessage,
     WorkspaceSourceMovedMessage,
 )
-from dmw.threads.connector_hub.protocol.values import (
+from dmw.threads.protocol.values import (
     PROTOCOL_NAME,
     EmptyPayload,
     format_timestamp,
@@ -47,9 +47,9 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.errors import DmwError
-    from dmw.threads.connector_hub.protocol.tool_turns import ToolTurnStart
-    from dmw.threads.connector_hub.protocol.turns import TurnStart
-    from dmw.threads.connector_hub.protocol.workspace_messages import (
+    from dmw.threads.protocol.tool_turns import ToolTurnStart
+    from dmw.threads.protocol.turns import TurnStart
+    from dmw.threads.protocol.workspace_messages import (
         WorkspaceChanged,
         WorkspaceSourceMoved,
     )

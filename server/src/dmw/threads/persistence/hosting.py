@@ -11,8 +11,6 @@ from pydantic import Field, JsonValue
 
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
-from dmw.threads.connector_hub.protocol.turns import AgentSetupKind
 from dmw.threads.domain.lifecycles import (
     AGENT_SESSION_STATE_MACHINE,
     HOST_OFFER_STATE_MACHINE,
@@ -21,6 +19,8 @@ from dmw.threads.domain.lifecycles import (
     HostOfferEvent,
     HostOfferState,
 )
+from dmw.threads.protocol.capabilities import CapabilityReport
+from dmw.threads.protocol.turns import AgentSetupKind
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, HostOfferId, ThreadId, UserId

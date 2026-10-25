@@ -3,7 +3,7 @@
 Built provisionally, awaiting acceptance of ADR-0023.
 """
 
-from dmw.threads.connector_hub.protocol.capabilities import ApiKind
+from dmw.threads.protocol.capabilities import ApiKind
 from dmw.threads.server_host.grants import Budget, GrantEvent, GrantKind, GrantState, KeyState
 from dmw.threads.server_host.ports import ServerHostAccounts
 from dmw.threads.server_host.records import StoredGrant, StoredServerKey

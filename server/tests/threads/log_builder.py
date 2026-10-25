@@ -19,18 +19,6 @@ from dmw.threads import (
     TurnKind,
     TurnTools,
 )
-from dmw.threads.connector_hub.protocol.codec import turn_input_digest
-from dmw.threads.connector_hub.protocol.turns import (
-    AgentSessionMode,
-    AgentSessionRequest,
-    InputBlock,
-    InputPurpose,
-    ProviderContact,
-    TurnLimits,
-    TurnOutcome,
-    TurnUsage,
-    UsageTotals,
-)
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     AgentMention,
@@ -58,6 +46,18 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
     VersionsUsed,
+)
+from dmw.threads.protocol.codec import turn_input_digest
+from dmw.threads.protocol.turns import (
+    AgentSessionMode,
+    AgentSessionRequest,
+    InputBlock,
+    InputPurpose,
+    ProviderContact,
+    TurnLimits,
+    TurnOutcome,
+    TurnUsage,
+    UsageTotals,
 )
 
 if TYPE_CHECKING:
