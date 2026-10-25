@@ -12,10 +12,10 @@ from dmw.api.resources import ApplicationResources
 from dmw.content.domain.change_sets import ChangeSetOrigin
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.kernel.ids import CollectionId, UserId
+from tests.content.corpus.test_corpus_lookup_routes import _administrator, _corpus, _outsider
+from tests.content.corpus.test_corpus_segment_changes import NEW_TEXT, OLD_TEXT, PROVENANCE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.mongo_support import drop_test_database, mongo_test_settings
-from tests.content.test_corpus_lookup_routes import _administrator, _corpus, _outsider
-from tests.content.test_corpus_segment_changes import NEW_TEXT, OLD_TEXT, PROVENANCE
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

@@ -742,7 +742,7 @@ members of a pinning project run the library:
   write theirs. `tests/seed/test_library_seed.py` runs the library's shapes on every seed's
   process graph, a project's with the library it pins: no violations.
 
-**Tests.** `tests/content/test_project_libraries.py` (role resolution, an unbound role, M-3
+**Tests.** `tests/content/process/test_project_libraries.py` (role resolution, an unbound role, M-3
 with and without a pin, pin validation, the bindings check, floating IDs in a library and a
 project, the Workflow listing), the vocabulary coverage test with a library and bindings,
 `tests/seed/test_rg_seed.py` (no generic item in RG; every version a saved run names is in

@@ -23,13 +23,13 @@ import uvicorn
 
 from dmw.accounts import EmailTemplate
 from dmw.api.application import create_app
-from tests.content.mongo_support import drop_test_database, mongo_test_settings
-from tests.content.test_corpus_lookup_routes import (
+from tests.content.corpus.test_corpus_lookup_routes import (
     OUTSIDER_EMAIL,
     PASSWORD,
     _administrator,
     _log_in,
 )
+from tests.content.mongo_support import drop_test_database, mongo_test_settings
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine, Iterator

@@ -302,8 +302,8 @@ linked account with `propose_change` in the publication's project). Commits:
   change set with one `PatchRdfItem`, authored by the historian, with origin = that Thread
   entry. Keyed `modelling_opening` admissions retry automatically; legacy unkeyed ones
   require a manual duplicate check.
-- **Tests.** `tests/data/knowledge/connected_apps/`, `tests/api/routes/test_companion_captures.py`,
-  `tests/data/knowledge/connected_apps/test_modelling_delivery.py`, `tests/accounts/test_companion_identity.py`,
+- **Tests.** `tests/data/knowledge/companion_admissions/`, `tests/api/routes/test_companion_captures.py`,
+  `tests/data/knowledge/companion_admissions/test_modelling_delivery.py`, `tests/accounts/test_companion_identity.py`,
   `tools/researchspace-config/tests/` (gateway, store policy, identity, forms).
 
 **Findings and departures.**

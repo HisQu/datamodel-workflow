@@ -22,7 +22,7 @@ from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
     RETIRE_STALE_MEMORIES,
 )
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools
-from tests.content.test_process_item_checks import _paths, _step, _tool_step
+from tests.content.process.test_process_item_checks import _paths, _step, _tool_step
 from tests.threads.memories.test_memories import _draft, _passage, _save, _thread
 
 if TYPE_CHECKING:

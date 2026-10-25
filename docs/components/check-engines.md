@@ -107,7 +107,7 @@ fits the bounded worker of Q-39. The differential test decides, as for rudof.
   every case, fastest and lowest in memory. rudof is kept behind the setting for later
   versions; its gain on DMW's shapes is nil today. pySHACL is pinned to 0.40 because the
   Oxigraph data graph is pySHACL's own adapter.
-- **Differential test** (`tests/data/test_shacl_engine_parity.py`, in `just check`): the
+- **Differential test** (`tests/data/checks/test_shacl_engine_parity.py`, in `just check`): the
   process shapes on the process graphs of the processes, annual-reports and RG seeds and
   on a thinned RG graph; the AL shapes on the RG model with the historians' taxonomy and a
   change context; the petitions and intangibles shapes on their ontologies and examples;

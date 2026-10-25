@@ -744,7 +744,7 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
     connector past the host grace; a failed item and its retry; chunked change sets;
     queued and skipped human steps; the failure breaker; two days offline with a call in
     flight and a restarted connector; a spent route budget that holds the batch.
-  - `tests/content/test_source_scopes.py`, `tests/api/routes/threads/test_batch_routes.py` and
+  - `tests/content/corpus/test_source_scopes.py`, `tests/api/routes/threads/test_batch_routes.py` and
     `frontend/src/features/batches/scopeForm.test.ts`.
 - **Live check (2026-10-20, disposable stack, Codex).** The setup:
   - "Annotate a document" from the text-corpus starter, over the 18 scenes of *Julius

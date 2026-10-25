@@ -29,7 +29,7 @@ from tests.api.routes.data.test_knowledge_data_routes import _member
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.test_extraction_workflow import _connector, _extractions, _library_thread, _prepare
 from tests.api.threads_setup import message, receive_until
-from tests.data.knowledge.connected_apps.support import capture, replace_value
+from tests.data.knowledge.companion_admissions.support import capture, replace_value
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 from tests.support import at

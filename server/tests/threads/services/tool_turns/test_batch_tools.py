@@ -35,7 +35,7 @@ from dmw.threads.protocol.tool_turns import ToolValue
 from dmw.threads.services.tool_turns.batch_tools import BatchTools
 from dmw.threads.services.turns.turn_results import EMPTY_USAGE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
-from tests.content.test_process_item_checks import _paths, _step, _tool_step
+from tests.content.process.test_process_item_checks import _paths, _step, _tool_step
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
 from tests.threads.services.tool_turns.test_tool_turns import _entries, _start

@@ -16,7 +16,7 @@ from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.protocol.tool_turns import ToolRunRequest
-from tests.content.test_process_item_formats import TOOL_FILE
+from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow

@@ -7,7 +7,7 @@ example answer (content D-10). A CQ Manager CSV export now imports as a checked
 project change set. The fictional export is shaped by the frontend's actual
 download code, not by a made-up JSON interchange format.
 
-Evidence: `server/tests/content/test_question_imports.py` and
+Evidence: `server/tests/content/project/test_question_imports.py` and
 `test_question_import_routes.py`: mapping, versioned provenance, optional query,
 malformed-input refusal without side effects, permission checks, no main write
 before curator merge, and original-ID idempotency before and after merge.

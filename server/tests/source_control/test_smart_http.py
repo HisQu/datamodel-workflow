@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING
 import httpx2
 import pytest
 
+from tests.content.corpus.test_corpus_lookup_routes import OUTSIDER_EMAIL
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
-from tests.content.test_corpus_lookup_routes import OUTSIDER_EMAIL
 from tests.source_control.live_git import (
     commit_file,
     git,

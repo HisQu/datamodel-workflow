@@ -29,7 +29,7 @@ from tests.content.mongo_support import (
     drop_test_database,
     mongo_test_settings,
 )
-from tests.content.test_change_set_routes import (
+from tests.content.versioning.test_change_set_routes import (
     _assert_problem,
     _assign_curator,
     _project_with_reader,

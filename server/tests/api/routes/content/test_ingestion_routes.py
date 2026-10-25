@@ -10,13 +10,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from tests.content.corpus.test_corpus_lookup_routes import _administrator, _corpus
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.mongo_support import (
     GAPS_TEST_DATABASE_PREFIX,
     drop_test_database,
     mongo_test_settings,
 )
-from tests.content.test_corpus_lookup_routes import _administrator, _corpus
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

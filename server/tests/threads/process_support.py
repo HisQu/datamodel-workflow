@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.process.tools import parse_tool
 from dmw.content.public.process import SkillContent, StepContent, WorkflowContent
 from dmw.content.public.project import CreateItem, ReplaceItem
-from tests.content.test_process_item_formats import TOOL_FILE, embedding_tool_file
+from tests.content.process.test_process_item_formats import TOOL_FILE, embedding_tool_file
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
