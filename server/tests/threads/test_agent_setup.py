@@ -10,7 +10,7 @@ import pytest
 
 from dmw.threads import AgentSetupKind
 from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
-from dmw.threads.preparation.turn_builder import turn_agent_setup
+from dmw.threads.preparation.turn_policy import turn_agent_setup
 from tests.support import at
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected

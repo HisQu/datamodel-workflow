@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
-    from dmw.threads.services.turns.runner import LoadedThread
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 
 @final

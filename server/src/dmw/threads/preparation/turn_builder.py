@@ -14,11 +14,10 @@ it as a `problem` entry and the step stays due (NFR-5).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, Protocol, final
+from typing import TYPE_CHECKING, final
 
 from dmw.content import (
     AgentStepDefinition,
-    EqualsRequirement,
     FewShotExamplesSelector,
     InputSource,
     RankedExamples,
@@ -50,6 +49,12 @@ from dmw.threads.preparation.turn_inputs import (
     slot_value,
     turn_note,
 )
+from dmw.threads.preparation.turn_policy import (
+    READ_MEMORIES_TOOL,
+    SAVE_MEMORY_TOOL,
+    reply_requirements,
+    turn_agent_setup,
+)
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.turns import (
     AgentSessionMode,
@@ -71,39 +76,9 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import CompactionReport
     from dmw.threads.preparation.selector_reads import SelectorReader, Subject
+    from dmw.threads.preparation.turn_policy import MemoryIndex, PreparationPolicy
     from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.protocol.turns import TurnRoute
-
-REPLY_REQUIREMENTS: Final = (EqualsRequirement(capability="text", equals=True),)
-
-
-def reply_requirements(tools: TurnTools) -> tuple[CapabilityRequirement, ...]:
-    """What a `reply` turn requires: text, and tools when it may call DMW's."""
-    if not tools.dmw:
-        return REPLY_REQUIREMENTS
-    return (*REPLY_REQUIREMENTS, EqualsRequirement(capability="tools", equals=True))
-
-
-@dataclass(frozen=True, slots=True)
-class PreparationPolicy:
-    maximum_turn_input_bytes: int
-    characters_per_token: int
-    default_timeout_seconds: int
-    default_maximum_tool_rounds: int
-    server_version: str
-
-
-READ_MEMORIES_TOOL: Final = "read_memories"
-SAVE_MEMORY_TOOL: Final = "save_memory"
-
-
-class MemoryIndex(Protocol):
-    """The memory index of a turn (memory.md MEM-3), from `dmw.threads.memories`."""
-
-    async def index_for_turn(
-        self, project_id: ProjectId, host: UserId, *, can_save: bool
-    ) -> tuple[str, ...]: ...
-
 
 type SessionChooser = Callable[
     [bool, TurnRoute, tuple[str, ...], AgentSetupKind], Awaitable[AgentSessionRequest]
@@ -159,13 +134,6 @@ class _TurnBody:
     limits: TurnLimits
     requirements: tuple[CapabilityRequirement, ...]
     isolated: bool
-
-
-def turn_agent_setup(thread: AgentSetupKind, requested: AgentSetupKind) -> AgentSetupKind:
-    """DMW only wins: the Thread's setting or the request can each require it (AP-6)."""
-    if AgentSetupKind.DMW_ONLY in {thread, requested}:
-        return AgentSetupKind.DMW_ONLY
-    return AgentSetupKind.EXTEND
 
 
 @final

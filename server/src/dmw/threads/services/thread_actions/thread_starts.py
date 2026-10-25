@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.turns.runner import LoadedThread
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 DEFAULT_PERMISSION_PROFILE: Final = "dmw_tools_only"
 """The connector's built-in profile: DMW's tools only (Q-46 proposal (1))."""

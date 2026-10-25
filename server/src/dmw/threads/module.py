@@ -39,7 +39,8 @@ from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.selector_reads import SelectorReader
 from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
-from dmw.threads.preparation.turn_builder import PreparationPolicy, TurnBuilder
+from dmw.threads.preparation.turn_builder import TurnBuilder
+from dmw.threads.preparation.turn_policy import PreparationPolicy
 from dmw.threads.screening import SecretScreening
 from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
 from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotationProposals
@@ -60,7 +61,8 @@ from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
 from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
 from dmw.threads.services.turns.outlines import OutlineReader
 from dmw.threads.services.turns.presence import ConnectorPresence
-from dmw.threads.services.turns.runner import Runner, RunnerParts
+from dmw.threads.services.turns.runner import Runner
+from dmw.threads.services.turns.runner_parts import RunnerParts
 from dmw.threads.services.turns.sessions import SessionPolicy
 from dmw.threads.services.turns.turn_results import TurnResults, turn_finished_key
 from dmw.threads.workflow_saving.service import WorkflowSaving

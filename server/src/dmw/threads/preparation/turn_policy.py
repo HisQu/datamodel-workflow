@@ -1,0 +1,52 @@
+"""What a turn's preparation is configured with and requires: the size and default limits,
+a `reply` turn's capabilities, the agent setup and the memory index (threads.md T-4)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, Protocol
+
+from dmw.content import EqualsRequirement
+from dmw.threads.protocol.turns import AgentSetupKind
+
+if TYPE_CHECKING:
+    from dmw.content import CapabilityRequirement
+    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.threads.protocol.turns import TurnTools
+
+REPLY_REQUIREMENTS: Final = (EqualsRequirement(capability="text", equals=True),)
+
+
+def reply_requirements(tools: TurnTools) -> tuple[CapabilityRequirement, ...]:
+    """What a `reply` turn requires: text, and tools when it may call DMW's."""
+    if not tools.dmw:
+        return REPLY_REQUIREMENTS
+    return (*REPLY_REQUIREMENTS, EqualsRequirement(capability="tools", equals=True))
+
+
+@dataclass(frozen=True, slots=True)
+class PreparationPolicy:
+    maximum_turn_input_bytes: int
+    characters_per_token: int
+    default_timeout_seconds: int
+    default_maximum_tool_rounds: int
+    server_version: str
+
+
+READ_MEMORIES_TOOL: Final = "read_memories"
+SAVE_MEMORY_TOOL: Final = "save_memory"
+
+
+class MemoryIndex(Protocol):
+    """The memory index of a turn (memory.md MEM-3), from `dmw.threads.memories`."""
+
+    async def index_for_turn(
+        self, project_id: ProjectId, host: UserId, *, can_save: bool
+    ) -> tuple[str, ...]: ...
+
+
+def turn_agent_setup(thread: AgentSetupKind, requested: AgentSetupKind) -> AgentSetupKind:
+    """DMW only wins: the Thread's setting or the request can each require it (AP-6)."""
+    if AgentSetupKind.DMW_ONLY in {thread, requested}:
+        return AgentSetupKind.DMW_ONLY
+    return AgentSetupKind.EXTEND

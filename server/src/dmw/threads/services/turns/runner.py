@@ -12,8 +12,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, Protocol, final
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content import HumanStepDefinition, ToolStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -55,78 +54,30 @@ from dmw.threads.protocol.turns import (
 from dmw.threads.services.thread_log.locks import KeyedLocks
 from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.turns.outlines import current_workflow
+from dmw.threads.services.turns.runner_parts import LoadedThread
 from dmw.threads.services.turns.sessions import (
-    SessionPolicy,
     choose_session,
     ensure_capable,
     stored_report,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Mapping
-    from datetime import datetime
+    from collections.abc import Awaitable, Mapping
 
-    from dmw.content import ContentModule
-    from dmw.kernel.events import EventBus
     from dmw.kernel.refs import VersionRef
-    from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.path_types import PathView, WorkflowOutline
-    from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
-    from dmw.threads.ports import ParticipantDirectory
-    from dmw.threads.preparation.tool_turns import ToolTurnBuilder
-    from dmw.threads.preparation.turn_builder import TurnBuilder
     from dmw.threads.protocol.turns import TurnRoute
-    from dmw.threads.services.thread_log.log import ThreadLog
-    from dmw.threads.services.turns.outlines import OutlineReader
+    from dmw.threads.services.turns.runner_parts import (
+        RunnerParts,
+        ServerToolRunner,
+        TurnDispatcher,
+    )
 
 _logger: Final = logging.getLogger(__name__)
 MAXIMUM_ROUNDS: Final = 8
 """Decisions one `advance` makes before it stops; each normally needs one or two."""
-
-
-class ServerToolRunner(Protocol):
-    """Runs built-in tool turns on the server (processes.md P-3)."""
-
-    async def run_queued(self, thread_id: ThreadId) -> bool:
-        """Run the Thread's queued built-in tool turn, if any; whether one ran."""
-        ...
-
-
-class TurnDispatcher(Protocol):
-    """The connector hub, as the runner sees it."""
-
-    async def dispatch_thread(self, thread_id: ThreadId) -> None:
-        """Send the Thread's queued turn if its host's connector is online."""
-        ...
-
-    async def cancel_turn(self, turn: TurnRecord) -> None: ...
-
-
-@dataclass(frozen=True, slots=True)
-class LoadedThread:
-    thread: ThreadRecord
-    path: tuple[ThreadEntry, ...]
-    outline: WorkflowOutline | None
-    view: PathView
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class RunnerParts:
-    storage: ThreadsStorage
-    log: ThreadLog
-    outlines: OutlineReader
-    builder: TurnBuilder
-    tool_builder: ToolTurnBuilder
-    content: ContentModule
-    capabilities: CapabilityChecker
-    participants: ParticipantDirectory
-    session_policy: SessionPolicy
-    events: EventBus
-    now: Callable[[], datetime]
 
 
 @final

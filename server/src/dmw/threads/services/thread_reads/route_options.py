@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.capabilities.resolution import offered_routes
-from dmw.threads.preparation.turn_builder import reply_requirements
+from dmw.threads.preparation.turn_policy import reply_requirements
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.turns.runner import LoadedThread
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 
 @dataclass(frozen=True, slots=True)

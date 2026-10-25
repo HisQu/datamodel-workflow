@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
-    from dmw.threads.services.turns.runner import LoadedThread
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 
 @dataclass(frozen=True, slots=True)

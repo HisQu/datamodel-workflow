@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.turns.runner import LoadedThread
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 SNIPPET_CHARACTERS: Final = 160
 SEARCH_LIMIT_MAXIMUM: Final = 100

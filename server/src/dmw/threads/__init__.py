@@ -174,7 +174,7 @@ from dmw.threads.services.thread_reads.reads import (
 from dmw.threads.services.thread_reads.route_options import RouteOption, RouteOptionListing, TurnFit
 from dmw.threads.services.tool_turns.tool_uploads import StoredUpload, ToolUploads
 from dmw.threads.services.turns.presence import ConnectorPresence, OnlineConnector
-from dmw.threads.services.turns.runner import LoadedThread
+from dmw.threads.services.turns.runner_parts import LoadedThread
 from dmw.threads.workflow_saving.planning import WorkflowPick
 from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, WorkflowSaving
 

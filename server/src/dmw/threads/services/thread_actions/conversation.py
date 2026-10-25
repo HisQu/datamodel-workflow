@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.turns.runner import LoadedThread
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 MESSAGE_KEY_PREFIX: Final = "message:"
 TURN_REQUEST_KEY_PREFIX: Final = "turn-request:"
