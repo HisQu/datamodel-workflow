@@ -229,3 +229,52 @@ def test_repeated_normalized_email_cannot_bypass_a_missing_source_proof(
     accounts = api.json("GET", "/accounts/users")
     assert isinstance(accounts, list)
     assert len(accounts) == 1
+
+
+@pytest.mark.mongo_integration
+def test_project_readers_see_historical_names_and_non_admin_owners_still_record(
+    client: TestClient,
+) -> None:
+    """Spec: review of d1727b82: only administrators see historical actors' emails and how
+    they map to accounts here; a non-admin owner's recording leaves history unknown."""
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    project = api.create_project("Fictional imported history").id
+    bo = _reviewer(client, api, project)
+    item = read_item_file(
+        (SEED_DIRECTORY / "items/artifacts/register-abbreviations.json").read_bytes()
+    )
+    proposed = bo.propose_change_set(
+        project,
+        "A contributor's fixture",
+        [
+            {
+                "operation": "create",
+                "item_id": str(item.item_id),
+                "content": item.content.model_dump(mode="json"),
+            }
+        ],
+    )
+    change_set_id = proposed.change_set.change_set_id
+    assert recorded_change_set(bo, change_set_id).review_history is None
+    history = recorded_change_set(api, change_set_id).review_history
+    assert history is not None
+    api.json(
+        "POST",
+        f"/content/change-sets/{change_set_id}/review-history",
+        json_body=history.model_dump(mode="json"),
+    )
+
+    def author_as(reader: DmwApiClient) -> dict[str, JsonValue]:
+        review = _object(reader.json("GET", f"/content/change-sets/{change_set_id}/review"))
+        return _object(_object(review["historical_review"])["author"])
+
+    assert author_as(bo) == {
+        "display_name": "Bo Reviewer",
+        "email": None,
+        "account_id": None,
+        "mapping": None,
+    }
+    shown_to_admin = author_as(api)
+    assert shown_to_admin["email"] == "bo.reviewer@example.invalid"
+    assert shown_to_admin["mapping"] is not None

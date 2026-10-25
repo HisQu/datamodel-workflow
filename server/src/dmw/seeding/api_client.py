@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Final, Protocol
+from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
@@ -60,6 +60,7 @@ class _Read(BaseModel):
 class SignedInUser(_Read):
     id: str
     email: str
+    account_role: Literal["member", "administrator"]
 
 
 class _SessionRead(_Read):
@@ -177,6 +178,9 @@ class DmwApiClient:
         started = self._call("POST", "/accounts/sessions", _StartedSessionRead, json_body=body)
         self._bearer_token = started.session_token
         return started.session.user
+
+    def signed_in_user(self) -> SignedInUser:
+        return self._call("GET", "/accounts/sessions/current", _SessionRead).user
 
     def projects(self) -> list[ProjectSummary]:
         return self._call_list("GET", "/projects", ProjectSummary)
