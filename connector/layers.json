@@ -1,18 +1,4 @@
 {
-  "description": "The connector's top-level folders under src/, highest layer first. A folder imports only folders in lower layers; folders in one layer stay independent. Checked by ESLint (dmw/layer-order, scripts/eslint-layer-order.mjs).",
-  "sourceRoot": "src",
-  "siblings": "independent",
-  "layers": [
-    ["cli"],
-    ["runtime"],
-    ["approvalPage", "capabilities", "turns"],
-    ["routes"],
-    ["gta", "hubClient", "pairing"],
-    ["tools"],
-    ["identity", "journal", "mcp", "workspaces"],
-    ["config", "protocol", "secrets"],
-    ["childProcess", "jsonSchema", "logging", "stateMachine", "storage", "timing"]
-  ],
   "baseline": [
     {
       "file": "routes/acp/acpTurnRoute.ts",
@@ -24,5 +10,19 @@
       "imports": "turns",
       "reason": "the consent page reads a tool turn's workspace files; the tool-turn specification belongs beside the tool run types"
     }
-  ]
+  ],
+  "description": "The connector's top-level folders under src/, highest layer first. A folder imports only folders in lower layers; folders in one layer stay independent. Checked by ESLint (dmw/layer-order, scripts/eslint-layer-order.mjs).",
+  "layers": [
+    ["cli"],
+    ["runtime"],
+    ["approvalPage", "capabilities", "turns"],
+    ["routes"],
+    ["gta", "hubClient", "pairing"],
+    ["tools"],
+    ["identity", "journal", "mcp", "workspaces"],
+    ["config", "protocol", "secrets"],
+    ["childProcess", "jsonSchema", "logging", "stateMachine", "storage", "timing"]
+  ],
+  "siblings": "independent",
+  "sourceRoot": "src"
 }

@@ -1,215 +1,158 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000008",
-  "type": "capabilities.changed",
-  "sent_at": "2026-10-19T12:05:00.000Z",
   "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000008",
   "payload": {
     "report": {
-      "connector_version": "0.1.0",
-      "platform": {
-        "os": "win32",
-        "arch": "x64"
-      },
       "agents": [
         {
-          "agent_id": "claude-code",
-          "status": "ready",
-          "problem": null,
-          "agent_info": {
-            "name": "claude-agent-acp",
-            "title": "Claude Code",
-            "version": "0.9.0"
-          },
-          "adapter": {
-            "package": "@agentclientprotocol/claude-agent-acp",
-            "version": "0.9.0"
-          },
           "acp_protocol_version": 1,
-          "prompt_capabilities": {
-            "image": true,
-            "audio": false,
-            "embedded_context": true
-          },
-          "mcp_transports": {
-            "http": true,
-            "sse": true,
-            "stdio": true
-          },
+          "adapter": {"package": "@agentclientprotocol/claude-agent-acp", "version": "0.9.0"},
+          "agent_id": "claude-code",
+          "agent_info": {"name": "claude-agent-acp", "title": "Claude Code", "version": "0.9.0"},
+          "mcp_transports": {"http": true, "sse": true, "stdio": true},
           "models": [
-            {
-              "model_id": "fictional-model-large",
-              "display_name": "Fictional model (large)"
-            }
+            {"display_name": "Fictional model (large)", "model_id": "fictional-model-large"}
           ],
           "models_observed_at": "2026-10-19T11:58:00.000Z",
+          "problem": null,
           "profile_kind": "dedicated",
-          "runtime": "acp"
+          "prompt_capabilities": {"audio": false, "embedded_context": true, "image": true},
+          "runtime": "acp",
+          "status": "ready"
         },
         {
-          "agent_id": "codex",
-          "status": "not_logged_in",
-          "problem": null,
-          "agent_info": {
-            "name": "codex-acp",
-            "title": "Codex",
-            "version": "0.4.0"
-          },
-          "adapter": {
-            "package": "@agentclientprotocol/codex-acp",
-            "version": "0.4.0"
-          },
           "acp_protocol_version": 1,
-          "prompt_capabilities": {
-            "image": true,
-            "audio": false,
-            "embedded_context": false
-          },
-          "mcp_transports": {
-            "http": true,
-            "sse": false,
-            "stdio": true
-          },
+          "adapter": {"package": "@agentclientprotocol/codex-acp", "version": "0.4.0"},
+          "agent_id": "codex",
+          "agent_info": {"name": "codex-acp", "title": "Codex", "version": "0.4.0"},
+          "mcp_transports": {"http": true, "sse": false, "stdio": true},
           "models": [],
           "models_observed_at": null,
+          "problem": null,
           "profile_kind": "dedicated",
-          "runtime": "acp"
+          "prompt_capabilities": {"audio": false, "embedded_context": false, "image": true},
+          "runtime": "acp",
+          "status": "not_logged_in"
         }
       ],
       "api_routes": [
         {
-          "route_id": "kisski",
-          "status": "ready",
-          "problem": null,
+          "api": "openai_compatible",
           "base_url_host": "chat-ai.example.invalid",
           "key_present": true,
           "models": [
-            {
-              "model_id": "fictional-open-model",
-              "display_name": "Fictional open model"
-            }
+            {"display_name": "Fictional open model", "model_id": "fictional-open-model"}
           ],
-          "models_source": "provider_list",
           "models_observed_at": "2026-10-19T11:58:30.000Z",
-          "api": "openai_compatible",
+          "models_source": "provider_list",
+          "problem": null,
           "provider_status": {
-            "state": "ok",
             "observed_at": "2026-10-19T11:58:30.000Z",
-            "retry_after_seconds": null
-          }
+            "retry_after_seconds": null,
+            "state": "ok"
+          },
+          "route_id": "kisski",
+          "status": "ready"
         }
       ],
-      "permission_profiles": [
-        {
-          "name": "dmw_tools_only",
-          "has_workspace": false,
-          "read": "deny",
-          "write": "deny",
-          "execute": "deny",
-          "fetch": "deny",
-          "skill_servers": [],
-          "item_tools_workspace": "none"
-        },
-        {
-          "name": "notes-read",
-          "has_workspace": true,
-          "read": "allow",
-          "write": "deny",
-          "execute": "deny",
-          "fetch": "deny",
-          "skill_servers": [
-            "zotero"
-          ],
-          "item_tools_workspace": "read"
-        }
-      ],
-      "skill_servers": [
-        "zotero"
-      ],
-      "maximum_concurrent_turns": 2,
+      "approval_page": {"url": "http://127.0.0.1:52817/"},
+      "connector_version": "0.1.0",
       "facts": [
         {
-          "subject": {
-            "route_kind": "agent",
-            "route_id": "claude-code",
-            "model_id": null
-          },
+          "evidence": "acp initialize: promptCapabilities.image",
           "key": "image_input",
-          "value": true,
-          "source": "reported",
           "observed_at": "2026-10-19T11:57:00.000Z",
-          "evidence": "acp initialize: promptCapabilities.image"
+          "source": "reported",
+          "subject": {"model_id": null, "route_id": "claude-code", "route_kind": "agent"},
+          "value": true
         },
         {
-          "subject": {
-            "route_kind": "agent",
-            "route_id": "claude-code",
-            "model_id": null
-          },
+          "evidence": "acp: every agent takes stdio MCP servers",
           "key": "tools",
-          "value": true,
-          "source": "reported",
           "observed_at": "2026-10-19T11:57:00.000Z",
-          "evidence": "acp: every agent takes stdio MCP servers"
+          "source": "reported",
+          "subject": {"model_id": null, "route_id": "claude-code", "route_kind": "agent"},
+          "value": true
         },
         {
-          "subject": {
-            "route_kind": "agent",
-            "route_id": "claude-code",
-            "model_id": "fictional-model-large"
-          },
+          "evidence": "acp session: a thought_level config option",
           "key": "reasoning",
-          "value": true,
-          "source": "reported",
           "observed_at": "2026-10-19T11:58:00.000Z",
-          "evidence": "acp session: a thought_level config option"
-        },
-        {
-          "subject": {
-            "route_kind": "agent",
-            "route_id": "claude-code",
-            "model_id": null
-          },
-          "key": "context_tokens",
-          "value": 200000,
-          "source": "override_host",
-          "observed_at": "2026-10-19T11:57:00.000Z",
-          "evidence": "connector.toml: fictional"
-        },
-        {
-          "subject": {
-            "route_kind": "api_key",
-            "route_id": "kisski",
-            "model_id": "fictional-open-model"
-          },
-          "key": "native_tool_calls",
-          "value": true,
-          "source": "probed",
-          "observed_at": "2026-10-19T10:00:00.000Z",
-          "evidence": "gta: native_tool_calls"
-        },
-        {
-          "subject": {
-            "route_kind": "api_key",
-            "route_id": "kisski",
-            "model_id": "fictional-open-model"
-          },
-          "key": "context_tokens",
-          "value": 131072,
           "source": "reported",
+          "subject": {
+            "model_id": "fictional-model-large",
+            "route_id": "claude-code",
+            "route_kind": "agent"
+          },
+          "value": true
+        },
+        {
+          "evidence": "connector.toml: fictional",
+          "key": "context_tokens",
+          "observed_at": "2026-10-19T11:57:00.000Z",
+          "source": "override_host",
+          "subject": {"model_id": null, "route_id": "claude-code", "route_kind": "agent"},
+          "value": 200000
+        },
+        {
+          "evidence": "gta: native_tool_calls",
+          "key": "native_tool_calls",
+          "observed_at": "2026-10-19T10:00:00.000Z",
+          "source": "probed",
+          "subject": {
+            "model_id": "fictional-open-model",
+            "route_id": "kisski",
+            "route_kind": "api_key"
+          },
+          "value": true
+        },
+        {
+          "evidence": "gta: context_window_tokens",
+          "key": "context_tokens",
           "observed_at": "2026-10-19T11:30:00.000Z",
-          "evidence": "gta: context_window_tokens"
+          "source": "reported",
+          "subject": {
+            "model_id": "fictional-open-model",
+            "route_id": "kisski",
+            "route_kind": "api_key"
+          },
+          "value": 131072
         }
       ],
       "gta": {
-        "version": "0.4.0a1",
-        "revision": "f3c5aa3793fafdb9ac81e58d6cf31e4125ab3957",
         "contract_version": "1.0.0",
-        "environment_digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        "environment_digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "revision": "f3c5aa3793fafdb9ac81e58d6cf31e4125ab3957",
+        "version": "0.4.0a1"
       },
-      "approval_page": {
-        "url": "http://127.0.0.1:52817/"
-      }
+      "maximum_concurrent_turns": 2,
+      "permission_profiles": [
+        {
+          "execute": "deny",
+          "fetch": "deny",
+          "has_workspace": false,
+          "item_tools_workspace": "none",
+          "name": "dmw_tools_only",
+          "read": "deny",
+          "skill_servers": [],
+          "write": "deny"
+        },
+        {
+          "execute": "deny",
+          "fetch": "deny",
+          "has_workspace": true,
+          "item_tools_workspace": "read",
+          "name": "notes-read",
+          "read": "allow",
+          "skill_servers": ["zotero"],
+          "write": "deny"
+        }
+      ],
+      "platform": {"arch": "x64", "os": "win32"},
+      "skill_servers": ["zotero"]
     }
-  }
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:05:00.000Z",
+  "type": "capabilities.changed"
 }

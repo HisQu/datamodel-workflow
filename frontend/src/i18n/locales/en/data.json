@@ -53,16 +53,10 @@
   },
   "export": {
     "download": "Download",
-    "formats": {
-      "nquads": "N-Quads",
-      "trig": "TriG"
-    },
+    "formats": {"nquads": "N-Quads", "trig": "TriG"},
     "history": "Earlier exports",
     "historyRow": "{{target}}: {{state}}, {{time}}",
-    "kinds": {
-      "directory": "files",
-      "graph_store": "Graph Store"
-    },
+    "kinds": {"directory": "files", "graph_store": "Graph Store"},
     "noTargets": "No export target is configured on this server.",
     "none": "Not exported yet.",
     "push": "Send to a target",

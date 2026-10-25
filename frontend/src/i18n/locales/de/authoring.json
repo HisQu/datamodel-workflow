@@ -169,10 +169,7 @@
     "removeEntry": "Entfernen",
     "reviewNotice": "Nach dem Mergen nutzen Threads, die an die neue Inhaltsversion gebunden sind, diese Overrides.",
     "routeKind": "Route",
-    "routeKinds": {
-      "agent": "Agent (ACP)",
-      "api_key": "API mit Schlüssel"
-    },
+    "routeKinds": {"agent": "Agent (ACP)", "api_key": "API mit Schlüssel"},
     "unnamed": "ohne Namen",
     "value": "Wert",
     "yes": "ja"
@@ -204,11 +201,7 @@
   "diff": {
     "becomes": "wird zu",
     "fieldChanges": "Geänderte Felder",
-    "kinds": {
-      "added": "hinzugefügt",
-      "changed": "geändert",
-      "removed": "entfernt"
-    },
+    "kinds": {"added": "hinzugefügt", "changed": "geändert", "removed": "entfernt"},
     "noChanges": "Keine Änderungen.",
     "whole": "(gesamt)"
   },
@@ -283,19 +276,11 @@
     "title": "Bibliothek"
   },
   "loadingOptions": "Prozesselemente des Projekts werden gelesen…",
-  "markdown": {
-    "empty": "Noch nichts geschrieben.",
-    "preview": "Vorschau",
-    "write": "Schreiben"
-  },
+  "markdown": {"empty": "Noch nichts geschrieben.", "preview": "Vorschau", "write": "Schreiben"},
   "selector": {
     "chooseItem": "Element wählen",
     "eachSegment": "jedes Segment vom Typ",
-    "examples": {
-      "all": "alle",
-      "matching_subject": "passend zum Gegenstand",
-      "none": "keine"
-    },
+    "examples": {"all": "alle", "matching_subject": "passend zum Gegenstand", "none": "keine"},
     "floatingHint": "Gleitend: Die Inhaltsversion des Threads entscheidet; der Zug hält sie fest.",
     "includeExamples": "Beispiele",
     "includeGuidelines": "mit Richtlinien",
@@ -318,10 +303,7 @@
     "pinned": "fixiert",
     "pinnedHint": "Genau diese Version.",
     "render": "Darstellung",
-    "renderings": {
-      "numbered_segments": "nummerierte Segmente",
-      "plain": "schlicht"
-    },
+    "renderings": {"numbered_segments": "nummerierte Segmente", "plain": "schlicht"},
     "scope": "Umfang",
     "scopeOf": "Umfang von {{name}}",
     "segmentType": "Segmenttyp",
@@ -369,20 +351,13 @@
     },
     "remove": "Entfernen",
     "removeFile": "Datei {{position}} entfernen",
-    "source": {
-      "artifact": "Artefakt",
-      "tool": "Werkzeug"
-    },
+    "source": {"artifact": "Artefakt", "tool": "Werkzeug"},
     "unnamed": "ohne Namen",
     "withAgent": "Den Agenten fragen"
   },
   "source": {
     "accepts": "nimmt {{kinds}}",
-    "modes": {
-      "input": "Eingang",
-      "none": "Nicht genutzt",
-      "selector": "Selektor"
-    },
+    "modes": {"input": "Eingang", "none": "Nicht genutzt", "selector": "Selektor"},
     "of": "Quelle von {{name}}",
     "required": "erforderlich",
     "selectorOf": "Selektor von {{name}}",
@@ -411,11 +386,7 @@
       "output": "Ausgabe",
       "outputHint": "Was der Schritt liefern muss.",
       "outputRequired": "Die Ausgabe ist erforderlich",
-      "outputs": {
-        "annotations": "Annotationen",
-        "change_set": "Änderungspaket",
-        "text": "Text"
-      },
+      "outputs": {"annotations": "Annotationen", "change_set": "Änderungspaket", "text": "Text"},
       "placeholders": "Platzhalter",
       "placeholdersHint": "Im Text des Prompts gefunden; jeder mit genau einer Quelle.",
       "prompt": "Prompt",
@@ -424,16 +395,9 @@
       "promptText": "Text des Prompts",
       "running": "Sitzung, Verdichtung und Anforderungen",
       "session": "Sitzung",
-      "sessions": {
-        "isolated": "Eigene Sitzung",
-        "thread": "Sitzung des Threads"
-      },
+      "sessions": {"isolated": "Eigene Sitzung", "thread": "Sitzung des Threads"},
       "skillUse": "Nutzung des Skills {{name}}",
-      "skillUses": {
-        "none": "nicht genutzt",
-        "offered": "angeboten",
-        "requested": "angefordert"
-      },
+      "skillUses": {"none": "nicht genutzt", "offered": "angeboten", "requested": "angefordert"},
       "skills": "Skills",
       "skillsHint": "Angeboten: Der Agent sieht die Beschreibung und entscheidet. Angefordert: Der Skill wird für den Zug geladen.",
       "tools": "Werkzeuge",
@@ -450,10 +414,7 @@
     "human": {
       "addInput": "Eingabe hinzufügen",
       "addOption": "Option hinzufügen",
-      "comment": {
-        "optional": "Kommentar optional",
-        "required": "Kommentar erforderlich"
-      },
+      "comment": {"optional": "Kommentar optional", "required": "Kommentar erforderlich"},
       "inputs": "Eingaben, die gezeigt werden",
       "inputsHint": "Jede ist ein Eingang, den ein Workflow verbindet.",
       "instructions": "Anleitung",
@@ -484,11 +445,7 @@
       "human": "Eine Person antwortet: freier Text, eine Auswahl oder die Prüfung einer Eingabe.",
       "tool": "Führt ein geprüftes Werkzeug auf festen Eingaben aus. Kein Agent, kein Prompt."
     },
-    "kinds": {
-      "agent": "Agent",
-      "human": "Mensch",
-      "tool": "Werkzeug"
-    },
+    "kinds": {"agent": "Agent", "human": "Mensch", "tool": "Werkzeug"},
     "name": "Name",
     "newTitle": "Neuer Schritt",
     "optional": "optional",

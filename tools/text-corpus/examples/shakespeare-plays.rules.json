@@ -4,13 +4,8 @@
     "starts_after": "^\\*\\*\\* START OF TH(?:E|IS) PROJECT GUTENBERG EBOOK.*$"
   },
   "document_segment_type": "play",
-  "documents": {
-    "split": "file"
-  },
-  "file_suffixes": [
-    ".html",
-    ".txt"
-  ],
+  "documents": {"split": "file"},
+  "file_suffixes": [".html", ".txt"],
   "format": "dmw-text-segmentation/1",
   "levels": [
     {
@@ -25,13 +20,7 @@
       "segment_type": "scene",
       "split": "pattern"
     },
-    {
-      "segment_type": "speech",
-      "split": "paragraphs"
-    }
+    {"segment_type": "speech", "split": "paragraphs"}
   ],
-  "sizes": {
-    "large_segment_characters": 6000,
-    "small_segment_characters": 2
-  }
+  "sizes": {"large_segment_characters": 6000, "small_segment_characters": 2}
 }

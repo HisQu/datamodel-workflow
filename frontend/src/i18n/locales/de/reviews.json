@@ -14,11 +14,7 @@
     "unknownConcept": "No bound reference vocabulary declares this concept.",
     "unreadable": "Could not read a reference vocabulary: {{problem}}"
   },
-  "changes": {
-    "added": "neu",
-    "modified": "geändert",
-    "removed": "entfernt"
-  },
+  "changes": {"added": "neu", "modified": "geändert", "removed": "entfernt"},
   "checks": {
     "kinds": {
       "competency_question": "Frage",
@@ -29,11 +25,7 @@
     "notRun": "Diese Version wurde nicht geprüft.",
     "process": "Prozessprüfungen",
     "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Eine Verletzung musst du beim Zusammenführen bestätigen.",
-    "status": {
-      "cannot_run": "Nicht ausführbar",
-      "fail": "Fehlgeschlagen",
-      "pass": "Bestanden"
-    },
+    "status": {"cannot_run": "Nicht ausführbar", "fail": "Fehlgeschlagen", "pass": "Bestanden"},
     "title": "Prüfungen dieser Version"
   },
   "collaboration": {
@@ -57,10 +49,7 @@
       "askedYou": "{{name}} bat dich:",
       "badge_one": "{{count}} Änderungssatz wartet auf deine Entscheidung",
       "badge_other": "{{count}} Änderungssätze warten auf deine Entscheidung",
-      "checks": {
-        "cannot_run": "Prüfungen konnten nicht laufen",
-        "fail": "Prüfungen schlagen fehl"
-      },
+      "checks": {"cannot_run": "Prüfungen konnten nicht laufen", "fail": "Prüfungen schlagen fehl"},
       "duplicates_one": "{{count}} mögliche Dublette zu klären",
       "duplicates_other": "{{count}} mögliche Dubletten zu klären",
       "mergedAgo": "übernommen {{ago}}",
@@ -166,11 +155,7 @@
   },
   "curation": {
     "actionBar": "Actions on this unit",
-    "actions": {
-      "add": "Add",
-      "replace": "Replace",
-      "skip": "Skip"
-    },
+    "actions": {"add": "Add", "replace": "Replace", "skip": "Skip"},
     "affectedExplained": "The change set does not touch this item, but it uses terms the change set changes. You may comment; it does not block.",
     "after": "After",
     "before": "Before",
@@ -190,15 +175,8 @@
       "title_one": "{{count}} possible duplicate",
       "title_other": "{{count}} possible duplicates"
     },
-    "changes": {
-      "added": "new",
-      "changed": "changed",
-      "removed": "removed"
-    },
-    "columns": {
-      "context": "Kontext",
-      "outline": "Gliederung"
-    },
+    "changes": {"added": "new", "changed": "changed", "removed": "removed"},
+    "columns": {"context": "Kontext", "outline": "Gliederung"},
     "comment": "Comment",
     "compare": {
       "caption": "{{term}} and {{target}}, field by field",
@@ -223,11 +201,7 @@
       "youCurate": "you curate it"
     },
     "decide": {
-      "bumps": {
-        "major": "Major",
-        "minor": "Minor",
-        "patch": "Patch"
-      },
+      "bumps": {"major": "Major", "minor": "Minor", "patch": "Patch"},
       "noVersionBump": "No version label",
       "releaseNote": "Release note (optional)",
       "released": "Release note: {{note}} · {{bump}}",
@@ -314,10 +288,7 @@
       "note": "What needs to change",
       "ok": "OK",
       "sendNote": "Send",
-      "short": {
-        "needs_change": "needs change",
-        "ok": "OK"
-      }
+      "short": {"needs_change": "needs change", "ok": "OK"}
     },
     "nextUnresolved": "Next unresolved",
     "openDecisions_one": "{{count}} open decision",
@@ -447,18 +418,11 @@
   "index": {
     "conflicts_one": "{{count}} Konflikt",
     "conflicts_other": "{{count}} Konflikte",
-    "empty": {
-      "merged": "Noch nichts wurde übernommen.",
-      "open": "Kein Änderungssatz ist offen."
-    },
+    "empty": {"merged": "Noch nichts wurde übernommen.", "open": "Kein Änderungssatz ist offen."},
     "intro": "Jede Änderung an versionierten Inhalten wird als Änderungssatz vorgeschlagen. Die Kuratorinnen und Kuratoren der geänderten Elemente entscheiden; DMW zeigt, mit welchen früheren Entscheidungen eine Änderung kollidiert.",
     "items_one": "{{count}} Element",
     "items_other": "{{count}} Elemente",
-    "views": {
-      "for_me": "Für mich",
-      "merged": "Zuletzt übernommen",
-      "open": "Offen"
-    },
+    "views": {"for_me": "Für mich", "merged": "Zuletzt übernommen", "open": "Offen"},
     "yourTurn": "deine Entscheidung"
   },
   "item": {

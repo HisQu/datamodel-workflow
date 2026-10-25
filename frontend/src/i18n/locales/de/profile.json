@@ -1,9 +1,6 @@
 {
   "accountRole": "Kontorolle",
-  "accountRoles": {
-    "administrator": "Administration",
-    "member": "Mitglied"
-  },
+  "accountRoles": {"administrator": "Administration", "member": "Mitglied"},
   "displayName": "Name",
   "email": "E-Mail",
   "issueBodyHelp": "Markdown wird unterstützt. Ihr Benutzername wird automatisch ergänzt.",

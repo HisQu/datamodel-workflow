@@ -1,40 +1,16 @@
 {
-  "short_name": "DMW",
-  "name": "DMW",
-  "icons": [
-    {
-      "src": "favicon.ico",
-      "sizes": "32x32",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "icons/dmw-icon-48.ico",
-      "sizes": "48x48",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "icons/dmw-icon-64.ico",
-      "sizes": "64x64",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "icons/dmw-icon-96.ico",
-      "sizes": "96x96",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "icons/dmw-icon-128.ico",
-      "sizes": "128x128",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "icons/dmw-icon-256.ico",
-      "sizes": "256x256",
-      "type": "image/x-icon"
-    }
-  ],
-  "start_url": ".",
+  "background_color": "#ffffff",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "icons": [
+    {"sizes": "32x32", "src": "favicon.ico", "type": "image/x-icon"},
+    {"sizes": "48x48", "src": "icons/dmw-icon-48.ico", "type": "image/x-icon"},
+    {"sizes": "64x64", "src": "icons/dmw-icon-64.ico", "type": "image/x-icon"},
+    {"sizes": "96x96", "src": "icons/dmw-icon-96.ico", "type": "image/x-icon"},
+    {"sizes": "128x128", "src": "icons/dmw-icon-128.ico", "type": "image/x-icon"},
+    {"sizes": "256x256", "src": "icons/dmw-icon-256.ico", "type": "image/x-icon"}
+  ],
+  "name": "DMW",
+  "short_name": "DMW",
+  "start_url": ".",
+  "theme_color": "#000000"
 }

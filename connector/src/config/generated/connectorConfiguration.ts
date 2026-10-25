@@ -22,43 +22,33 @@ export type ApiKind = "openai" | "anthropic" | "gemini" | "openai_compatible";
  * connector.toml (connector.md CN-3). Nothing in it is secret: keys are named, never written. Every default lives here (NFR-13).
  */
 export interface ConnectorConfiguration {
-  cache?: {
-    /**
-     * Byte bound of the immutable source input cache; active runs keep their own copies.
-     */
-    maximum_megabytes: number;
-  };
-  servers: ServerConfiguration[];
   agents: {
     [k: string]: AgentConfiguration | undefined;
   };
   api_routes: {
     [k: string]: ApiRouteConfiguration | undefined;
   };
-  workspaces: {
-    [k: string]: WorkspaceConfiguration | undefined;
+  cache?: {
+    /**
+     * Byte bound of the immutable source input cache; active runs keep their own copies.
+     */
+    maximum_megabytes: number;
   };
+  gta: GtaConfiguration;
+  limits: LimitsConfiguration;
+  logging: LoggingConfiguration;
   permission_profiles: {
     [k: string]: PermissionProfileConfiguration | undefined;
   };
+  servers: ServerConfiguration[];
   skill_servers: {
     [k: string]: SkillServerConfiguration | undefined;
   };
-  limits: LimitsConfiguration;
-  logging: LoggingConfiguration;
-  tool_runtimes: ToolRuntimesConfiguration;
   tool_consent: ToolConsentConfiguration;
-  gta: GtaConfiguration;
-}
-/**
- * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
- * via the `definition` "ServerConfiguration".
- */
-export interface ServerConfiguration {
-  /**
-   * https origin, or http for a loopback server (CN-2).
-   */
-  origin: string;
+  tool_runtimes: ToolRuntimesConfiguration;
+  workspaces: {
+    [k: string]: WorkspaceConfiguration | undefined;
+  };
 }
 /**
  * Exactly one of adapter and command (checked by the loader).
@@ -72,44 +62,15 @@ export interface AgentConfiguration {
    */
   adapter?: string;
   /**
+   * The PC owner's assertions about this agent's models, reported with the source override_host (capabilities.md CAP-1).
+   */
+  capability_overrides: HostCapabilityOverride[];
+  /**
    * An adapter the user installed, instead of a pinned one.
    *
    * @minItems 1
    */
   command?: [string, ...string[]];
-  /**
-   * user: the user's own setup plus DMW (agent-profiles.md AP-1, "Your setup + DMW"). dedicated: DMW only, the agent's own configuration folder under the connector's data folder (Q-46).
-   */
-  profile: "dedicated" | "user";
-  /**
-   * With profile user: the user's own MCP servers that may load in DMW turns, by name (AP-5). The others are switched off. None by default.
-   */
-  personal_servers?: string[];
-  /**
-   * With profile user: the user's own Claude Code plugins (plugin@marketplace) that may load in DMW turns (AP-5). The others are switched off. None by default.
-   */
-  personal_plugins?: string[];
-  /**
-   * With profile user and Claude Code: read the user's own auto memory in DMW turns. Claude Code cannot read without also saving notes, so this is off by default (AP-4). Codex never writes memories in DMW turns.
-   */
-  use_personal_memory?: boolean;
-  profile_environment_variable?: string;
-  /**
-   * The agent's mode option to select, if offered.
-   */
-  restrictive_mode?: string;
-  /**
-   * Shown by `status` when the agent is not installed, such as the command that installs it.
-   */
-  install_hint?: string;
-  /**
-   * Shown by `status` when the agent asks for a login.
-   */
-  login_hint?: string;
-  /**
-   * The PC owner's assertions about this agent's models, reported with the source override_host (capabilities.md CAP-1).
-   */
-  capability_overrides: HostCapabilityOverride[];
   /**
    * Explicit non-secret environment values for this agent. Override passthrough; dedicated profile isolation wins.
    */
@@ -120,6 +81,35 @@ export interface AgentConfiguration {
    * Non-secret variable names to copy from the connector environment. Missing names are omitted.
    */
   env_passthrough?: string[];
+  /**
+   * Shown by `status` when the agent is not installed, such as the command that installs it.
+   */
+  install_hint?: string;
+  /**
+   * Shown by `status` when the agent asks for a login.
+   */
+  login_hint?: string;
+  /**
+   * With profile user: the user's own Claude Code plugins (plugin@marketplace) that may load in DMW turns (AP-5). The others are switched off. None by default.
+   */
+  personal_plugins?: string[];
+  /**
+   * With profile user: the user's own MCP servers that may load in DMW turns, by name (AP-5). The others are switched off. None by default.
+   */
+  personal_servers?: string[];
+  /**
+   * user: the user's own setup plus DMW (agent-profiles.md AP-1, "Your setup + DMW"). dedicated: DMW only, the agent's own configuration folder under the connector's data folder (Q-46).
+   */
+  profile: "dedicated" | "user";
+  profile_environment_variable?: string;
+  /**
+   * The agent's mode option to select, if offered.
+   */
+  restrictive_mode?: string;
+  /**
+   * With profile user and Claude Code: read the user's own auto memory in DMW turns. Claude Code cannot read without also saving notes, so this is off by default (AP-4). Codex never writes memories in DMW turns.
+   */
+  use_personal_memory?: boolean;
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
@@ -127,15 +117,15 @@ export interface AgentConfiguration {
  */
 export interface HostCapabilityOverride {
   /**
-   * Glob over model IDs; * also covers the agent's default model.
-   */
-  model: string;
-  /**
    * A capability key of the server's vocabulary.
    */
   key: string;
-  value: boolean | number | string;
+  /**
+   * Glob over model IDs; * also covers the agent's default model.
+   */
+  model: string;
   note: string;
+  value: boolean | number | string;
 }
 /**
  * One API-key route: a provider and a key name in the OS keychain. GTA calls the provider (ADR-0020).
@@ -153,6 +143,10 @@ export interface ApiRouteConfiguration {
    */
   base_url?: string;
   /**
+   * The PC owner's assertions about this route's models, reported with the source override_host (capabilities.md CAP-1).
+   */
+  capability_overrides: HostCapabilityOverride[];
+  /**
    * Name of a key in the secret store.
    */
   key: string;
@@ -161,39 +155,101 @@ export interface ApiRouteConfiguration {
    */
   key_hint?: string;
   /**
-   * The models to offer. Empty: every model the provider lists.
-   */
-  models: string[];
-  /**
    * The output cap of every request. Absent: GTA's default for the provider.
    */
   max_output_tokens?: number;
   /**
-   * The PC owner's assertions about this route's models, reported with the source override_host (capabilities.md CAP-1).
+   * The models to offer. Empty: every model the provider lists.
    */
-  capability_overrides: HostCapabilityOverride[];
+  models: string[];
 }
 /**
- * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
- * via the `definition` "WorkspaceConfiguration".
+ * The GTA sidecar that calls the providers of API-key routes (ADR-0020). It is installed with the Python tool runtime's uv settings.
  */
-export interface WorkspaceConfiguration {
-  path: string;
+export interface GtaConfiguration {
+  /**
+   * GTA's dependencies are resolved as of this time, so the lock is the same on every PC.
+   */
+  exclude_newer: string;
+  /**
+   * Discovery, probes and route status calls to GTA give up after this long.
+   */
+  request_timeout_seconds: number;
+  /**
+   * The pinned GTA: its Git commit and the extras the four providers need (ADR-0020). Installing it needs SSH access to HisQu/GTA.
+   */
+  requirement: string;
+  /**
+   * The Python GTA's environment is made with.
+   */
+  requires_python: string;
+  /**
+   * The first wait before GTA is started again after a crash; it doubles up to the maximum.
+   */
+  restart_initial_delay_milliseconds: number;
+  restart_maximum_delay_milliseconds: number;
+  /**
+   * Starting GTA and its initialize may take this long (it takes about 3 s).
+   */
+  start_timeout_seconds: number;
+}
+export interface LimitsConfiguration {
+  agent_initialize_timeout_seconds: number;
+  cancel_grace_seconds: number;
+  /**
+   * Pairing requests give up after this long.
+   */
+  http_request_timeout_seconds: number;
+  /**
+   * Delivered turn IDs are remembered this long, so a repeated turn.start is never started again.
+   */
+  journal_retention_days: number;
+  maximum_agent_processes: number;
+  /**
+   * Tool runs at once (processes.md P-6); each also takes a turn slot.
+   */
+  maximum_concurrent_tool_runs: number;
+  maximum_concurrent_turns: number;
+  /**
+   * The connector uses the smaller of this and the server's limit.
+   */
+  maximum_frame_bytes: number;
+  /**
+   * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
+   */
+  maximum_tool_stderr_log_bytes: number;
+  /**
+   * The largest workspace file a tool may get as an input; it is copied into the run folder and hashed (Q-81).
+   */
+  maximum_workspace_input_megabytes: number;
+  /**
+   * Progress events are coalesced and sent at most this often per turn.
+   */
+  progress_flush_milliseconds: number;
+  /**
+   * Reconnect back-off starts here and doubles (CN-12).
+   */
+  reconnect_initial_delay_milliseconds: number;
+  /**
+   * Reconnect back-off never waits longer than this (CN-12).
+   */
+  reconnect_maximum_delay_milliseconds: number;
+  /**
+   * An unacknowledged turn.finished is sent again after this long within a connection.
+   */
+  result_resend_seconds: number;
+}
+export interface LoggingConfiguration {
+  files_kept: number;
+  maximum_file_bytes: number;
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
  * via the `definition` "PermissionProfileConfiguration".
  */
 export interface PermissionProfileConfiguration {
-  /**
-   * Empty: a fresh empty folder per session.
-   */
-  workspace: string;
-  read: Access;
-  write: Access;
   execute: Access;
   fetch: Access;
-  skill_servers: Name[];
   /**
    * Whether reviewed item tools of DMW projects run on this PC, each in its own empty run folder (processes.md P-5, Q-81).
    */
@@ -202,6 +258,23 @@ export interface PermissionProfileConfiguration {
    * Opt-in (Q-81): item tools may also use this profile's workspace. none: tools see only their run folder and work from their inputs.
    */
   item_tools_workspace: "none" | "read" | "read_write";
+  read: Access;
+  skill_servers: Name[];
+  /**
+   * Empty: a fresh empty folder per session.
+   */
+  workspace: string;
+  write: Access;
+}
+/**
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "ServerConfiguration".
+ */
+export interface ServerConfiguration {
+  /**
+   * https origin, or http for a loopback server (CN-2).
+   */
+  origin: string;
 }
 /**
  * Exactly one of command and url (checked by the loader).
@@ -214,102 +287,23 @@ export interface SkillServerConfiguration {
    * @minItems 1
    */
   command?: [string, ...string[]];
-  url?: string;
   key?: Name;
-}
-export interface LimitsConfiguration {
-  maximum_concurrent_turns: number;
-  maximum_agent_processes: number;
-  cancel_grace_seconds: number;
-  /**
-   * The connector uses the smaller of this and the server's limit.
-   */
-  maximum_frame_bytes: number;
-  /**
-   * Progress events are coalesced and sent at most this often per turn.
-   */
-  progress_flush_milliseconds: number;
-  /**
-   * An unacknowledged turn.finished is sent again after this long within a connection.
-   */
-  result_resend_seconds: number;
-  /**
-   * Delivered turn IDs are remembered this long, so a repeated turn.start is never started again.
-   */
-  journal_retention_days: number;
-  agent_initialize_timeout_seconds: number;
-  /**
-   * Pairing requests give up after this long.
-   */
-  http_request_timeout_seconds: number;
-  /**
-   * Reconnect back-off starts here and doubles (CN-12).
-   */
-  reconnect_initial_delay_milliseconds: number;
-  /**
-   * Reconnect back-off never waits longer than this (CN-12).
-   */
-  reconnect_maximum_delay_milliseconds: number;
-  /**
-   * Tool runs at once (processes.md P-6); each also takes a turn slot.
-   */
-  maximum_concurrent_tool_runs: number;
-  /**
-   * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
-   */
-  maximum_tool_stderr_log_bytes: number;
-  /**
-   * The largest workspace file a tool may get as an input; it is copied into the run folder and hashed (Q-81).
-   */
-  maximum_workspace_input_megabytes: number;
-}
-export interface LoggingConfiguration {
-  maximum_file_bytes: number;
-  files_kept: number;
-}
-export interface ToolRuntimesConfiguration {
-  python: PythonRuntimeConfiguration;
-}
-export interface PythonRuntimeConfiguration {
-  /**
-   * Offer the Python tool runtime when uv is found.
-   */
-  enabled: boolean;
-  /**
-   * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
-   */
-  uv: string;
-  /**
-   * Which interpreters uv may use for a tool's environment (uv's --python-preference).
-   */
-  python_preference: "only-managed" | "managed" | "system" | "only-system";
-  /**
-   * Folders of wheels uv may install from besides the package index, such as DMW's own converters. Absolute, or relative to the folder the connector starts in.
-   */
-  find_links: string[];
-  /**
-   * How long installing one tool environment may take, before the tool's own time starts.
-   */
-  install_timeout_seconds: number;
-  /**
-   * uv's download cache. Empty: uv's own default, shared with the PC's other uv projects.
-   */
-  uv_cache_directory: string;
+  url?: string;
 }
 /**
  * Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads; the answer is kept per tool version. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).
  */
 export interface ToolConsentConfiguration {
+  auto_approve: ToolAutoApprovalConfiguration;
   /**
    * ask: every tool version waits for `dmw-connector tools approve` before its first run here. trusted_projects: versions from the projects listed below run without asking, all others are asked. never: never ask; every reviewed version runs (the PC owner trusts each project's review).
    */
   mode: "ask" | "trusted_projects" | "never";
+  page: ToolApprovalPageConfiguration;
   /**
    * Project IDs whose reviewed tool versions run without asking when mode is trusted_projects. `dmw-connector tools list` shows each request's project.
    */
   trusted_projects: string[];
-  auto_approve: ToolAutoApprovalConfiguration;
-  page: ToolApprovalPageConfiguration;
 }
 /**
  * The PC owner's rule for approving tool versions without being asked (connector.md TA-3). Off while `libraries` is empty. A version is approved automatically only if it comes from a listed library and meets every condition; whether a run may read the workspace stays the permission profile's decision (item_tools_workspace), at every run; each automatic approval is recorded and can be revoked on the approval page. It trusts the review process and the server's account of it; an OS sandbox (research task R6) is what makes it safe.
@@ -324,13 +318,13 @@ export interface ToolAutoApprovalConfiguration {
    */
   minimum_reviewers: number;
   /**
-   * Runtimes approved automatically. Python's launcher refuses sockets; Node's network is not governed.
-   */
-  runtimes: ("node" | "python")[];
-  /**
    * Model use approved automatically: none, or a local embedding model from the model folder.
    */
   model_use: ("none" | "local_embedding")[];
+  /**
+   * Runtimes approved automatically. Python's launcher refuses sockets; Node's network is not governed.
+   */
+  runtimes: ("node" | "python")[];
 }
 /**
  * The approval page `dmw-connector run` serves on 127.0.0.1 (connector.md TA-1).
@@ -338,73 +332,120 @@ export interface ToolAutoApprovalConfiguration {
 export interface ToolApprovalPageConfiguration {
   enabled: boolean;
   /**
-   * 0: a free port chosen at each start.
-   */
-  port: number;
-  /**
    * on_request: open the page, signed in, when a tool first waits (at most every 10 minutes). never: only print the link.
    */
   open_browser: "on_request" | "never";
+  /**
+   * 0: a free port chosen at each start.
+   */
+  port: number;
+}
+export interface ToolRuntimesConfiguration {
+  python: PythonRuntimeConfiguration;
+}
+export interface PythonRuntimeConfiguration {
+  /**
+   * Offer the Python tool runtime when uv is found.
+   */
+  enabled: boolean;
+  /**
+   * Folders of wheels uv may install from besides the package index, such as DMW's own converters. Absolute, or relative to the folder the connector starts in.
+   */
+  find_links: string[];
+  /**
+   * How long installing one tool environment may take, before the tool's own time starts.
+   */
+  install_timeout_seconds: number;
+  /**
+   * Which interpreters uv may use for a tool's environment (uv's --python-preference).
+   */
+  python_preference: "only-managed" | "managed" | "system" | "only-system";
+  /**
+   * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
+   */
+  uv: string;
+  /**
+   * uv's download cache. Empty: uv's own default, shared with the PC's other uv projects.
+   */
+  uv_cache_directory: string;
+}
+/**
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "WorkspaceConfiguration".
+ */
+export interface WorkspaceConfiguration {
+  path: string;
 }
 /**
  * The GTA sidecar that calls the providers of API-key routes (ADR-0020). It is installed with the Python tool runtime's uv settings.
+ *
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "GtaConfiguration".
  */
-export interface GtaConfiguration {
-  /**
-   * The pinned GTA: its Git commit and the extras the four providers need (ADR-0020). Installing it needs SSH access to HisQu/GTA.
-   */
-  requirement: string;
+export interface GtaConfiguration1 {
   /**
    * GTA's dependencies are resolved as of this time, so the lock is the same on every PC.
    */
   exclude_newer: string;
   /**
-   * The Python GTA's environment is made with.
-   */
-  requires_python: string;
-  /**
-   * Starting GTA and its initialize may take this long (it takes about 3 s).
-   */
-  start_timeout_seconds: number;
-  /**
    * Discovery, probes and route status calls to GTA give up after this long.
    */
   request_timeout_seconds: number;
+  /**
+   * The pinned GTA: its Git commit and the extras the four providers need (ADR-0020). Installing it needs SSH access to HisQu/GTA.
+   */
+  requirement: string;
+  /**
+   * The Python GTA's environment is made with.
+   */
+  requires_python: string;
   /**
    * The first wait before GTA is started again after a crash; it doubles up to the maximum.
    */
   restart_initial_delay_milliseconds: number;
   restart_maximum_delay_milliseconds: number;
+  /**
+   * Starting GTA and its initialize may take this long (it takes about 3 s).
+   */
+  start_timeout_seconds: number;
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
  * via the `definition` "LimitsConfiguration".
  */
 export interface LimitsConfiguration1 {
-  maximum_concurrent_turns: number;
-  maximum_agent_processes: number;
+  agent_initialize_timeout_seconds: number;
   cancel_grace_seconds: number;
+  /**
+   * Pairing requests give up after this long.
+   */
+  http_request_timeout_seconds: number;
+  /**
+   * Delivered turn IDs are remembered this long, so a repeated turn.start is never started again.
+   */
+  journal_retention_days: number;
+  maximum_agent_processes: number;
+  /**
+   * Tool runs at once (processes.md P-6); each also takes a turn slot.
+   */
+  maximum_concurrent_tool_runs: number;
+  maximum_concurrent_turns: number;
   /**
    * The connector uses the smaller of this and the server's limit.
    */
   maximum_frame_bytes: number;
   /**
+   * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
+   */
+  maximum_tool_stderr_log_bytes: number;
+  /**
+   * The largest workspace file a tool may get as an input; it is copied into the run folder and hashed (Q-81).
+   */
+  maximum_workspace_input_megabytes: number;
+  /**
    * Progress events are coalesced and sent at most this often per turn.
    */
   progress_flush_milliseconds: number;
-  /**
-   * An unacknowledged turn.finished is sent again after this long within a connection.
-   */
-  result_resend_seconds: number;
-  /**
-   * Delivered turn IDs are remembered this long, so a repeated turn.start is never started again.
-   */
-  journal_retention_days: number;
-  agent_initialize_timeout_seconds: number;
-  /**
-   * Pairing requests give up after this long.
-   */
-  http_request_timeout_seconds: number;
   /**
    * Reconnect back-off starts here and doubles (CN-12).
    */
@@ -414,25 +455,17 @@ export interface LimitsConfiguration1 {
    */
   reconnect_maximum_delay_milliseconds: number;
   /**
-   * Tool runs at once (processes.md P-6); each also takes a turn slot.
+   * An unacknowledged turn.finished is sent again after this long within a connection.
    */
-  maximum_concurrent_tool_runs: number;
-  /**
-   * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
-   */
-  maximum_tool_stderr_log_bytes: number;
-  /**
-   * The largest workspace file a tool may get as an input; it is copied into the run folder and hashed (Q-81).
-   */
-  maximum_workspace_input_megabytes: number;
+  result_resend_seconds: number;
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
  * via the `definition` "LoggingConfiguration".
  */
 export interface LoggingConfiguration1 {
-  maximum_file_bytes: number;
   files_kept: number;
+  maximum_file_bytes: number;
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
@@ -444,14 +477,6 @@ export interface PythonRuntimeConfiguration1 {
    */
   enabled: boolean;
   /**
-   * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
-   */
-  uv: string;
-  /**
-   * Which interpreters uv may use for a tool's environment (uv's --python-preference).
-   */
-  python_preference: "only-managed" | "managed" | "system" | "only-system";
-  /**
    * Folders of wheels uv may install from besides the package index, such as DMW's own converters. Absolute, or relative to the folder the connector starts in.
    */
   find_links: string[];
@@ -460,34 +485,34 @@ export interface PythonRuntimeConfiguration1 {
    */
   install_timeout_seconds: number;
   /**
+   * Which interpreters uv may use for a tool's environment (uv's --python-preference).
+   */
+  python_preference: "only-managed" | "managed" | "system" | "only-system";
+  /**
+   * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
+   */
+  uv: string;
+  /**
    * uv's download cache. Empty: uv's own default, shared with the PC's other uv projects.
    */
   uv_cache_directory: string;
 }
 /**
- * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
- * via the `definition` "ToolRuntimesConfiguration".
- */
-export interface ToolRuntimesConfiguration1 {
-  python: PythonRuntimeConfiguration;
-}
-/**
- * Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads; the answer is kept per tool version. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).
+ * The approval page `dmw-connector run` serves on 127.0.0.1 (connector.md TA-1).
  *
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
- * via the `definition` "ToolConsentConfiguration".
+ * via the `definition` "ToolApprovalPageConfiguration".
  */
-export interface ToolConsentConfiguration1 {
+export interface ToolApprovalPageConfiguration1 {
+  enabled: boolean;
   /**
-   * ask: every tool version waits for `dmw-connector tools approve` before its first run here. trusted_projects: versions from the projects listed below run without asking, all others are asked. never: never ask; every reviewed version runs (the PC owner trusts each project's review).
+   * on_request: open the page, signed in, when a tool first waits (at most every 10 minutes). never: only print the link.
    */
-  mode: "ask" | "trusted_projects" | "never";
+  open_browser: "on_request" | "never";
   /**
-   * Project IDs whose reviewed tool versions run without asking when mode is trusted_projects. `dmw-connector tools list` shows each request's project.
+   * 0: a free port chosen at each start.
    */
-  trusted_projects: string[];
-  auto_approve: ToolAutoApprovalConfiguration;
-  page: ToolApprovalPageConfiguration;
+  port: number;
 }
 /**
  * The PC owner's rule for approving tool versions without being asked (connector.md TA-3). Off while `libraries` is empty. A version is approved automatically only if it comes from a listed library and meets every condition; whether a run may read the workspace stays the permission profile's decision (item_tools_workspace), at every run; each automatic approval is recorded and can be revoked on the approval page. It trusts the review process and the server's account of it; an OS sandbox (research task R6) is what makes it safe.
@@ -505,61 +530,36 @@ export interface ToolAutoApprovalConfiguration1 {
    */
   minimum_reviewers: number;
   /**
-   * Runtimes approved automatically. Python's launcher refuses sockets; Node's network is not governed.
-   */
-  runtimes: ("node" | "python")[];
-  /**
    * Model use approved automatically: none, or a local embedding model from the model folder.
    */
   model_use: ("none" | "local_embedding")[];
+  /**
+   * Runtimes approved automatically. Python's launcher refuses sockets; Node's network is not governed.
+   */
+  runtimes: ("node" | "python")[];
 }
 /**
- * The approval page `dmw-connector run` serves on 127.0.0.1 (connector.md TA-1).
+ * Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads; the answer is kept per tool version. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).
  *
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
- * via the `definition` "ToolApprovalPageConfiguration".
+ * via the `definition` "ToolConsentConfiguration".
  */
-export interface ToolApprovalPageConfiguration1 {
-  enabled: boolean;
+export interface ToolConsentConfiguration1 {
+  auto_approve: ToolAutoApprovalConfiguration;
   /**
-   * 0: a free port chosen at each start.
+   * ask: every tool version waits for `dmw-connector tools approve` before its first run here. trusted_projects: versions from the projects listed below run without asking, all others are asked. never: never ask; every reviewed version runs (the PC owner trusts each project's review).
    */
-  port: number;
+  mode: "ask" | "trusted_projects" | "never";
+  page: ToolApprovalPageConfiguration;
   /**
-   * on_request: open the page, signed in, when a tool first waits (at most every 10 minutes). never: only print the link.
+   * Project IDs whose reviewed tool versions run without asking when mode is trusted_projects. `dmw-connector tools list` shows each request's project.
    */
-  open_browser: "on_request" | "never";
+  trusted_projects: string[];
 }
 /**
- * The GTA sidecar that calls the providers of API-key routes (ADR-0020). It is installed with the Python tool runtime's uv settings.
- *
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
- * via the `definition` "GtaConfiguration".
+ * via the `definition` "ToolRuntimesConfiguration".
  */
-export interface GtaConfiguration1 {
-  /**
-   * The pinned GTA: its Git commit and the extras the four providers need (ADR-0020). Installing it needs SSH access to HisQu/GTA.
-   */
-  requirement: string;
-  /**
-   * GTA's dependencies are resolved as of this time, so the lock is the same on every PC.
-   */
-  exclude_newer: string;
-  /**
-   * The Python GTA's environment is made with.
-   */
-  requires_python: string;
-  /**
-   * Starting GTA and its initialize may take this long (it takes about 3 s).
-   */
-  start_timeout_seconds: number;
-  /**
-   * Discovery, probes and route status calls to GTA give up after this long.
-   */
-  request_timeout_seconds: number;
-  /**
-   * The first wait before GTA is started again after a crash; it doubles up to the maximum.
-   */
-  restart_initial_delay_milliseconds: number;
-  restart_maximum_delay_milliseconds: number;
+export interface ToolRuntimesConfiguration1 {
+  python: PythonRuntimeConfiguration;
 }

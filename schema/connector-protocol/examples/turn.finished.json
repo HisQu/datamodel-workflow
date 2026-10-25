@@ -1,110 +1,96 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000016",
-  "type": "turn.finished",
-  "sent_at": "2026-10-19T12:11:05.410Z",
   "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000016",
   "payload": {
-    "turn_id": "0192f0d0-2222-7000-8000-000000000002",
-    "attempt": 1,
-    "outcome": "completed",
-    "stop_reason": "end_turn",
+    "agent": {
+      "gta": null,
+      "model_id": "fictional-model-large",
+      "name": "claude-agent-acp",
+      "version": "0.9.0"
+    },
+    "agent_compacted_context": false,
     "agent_messages": [
       "I read the document and annotate it now.",
       "I submitted 2 annotations: one person, one place."
     ],
-    "local_tool_calls": [
-      {
-        "tool_call_id": "toolu_fictional_00",
-        "title": "Think about labels",
-        "tool_kind": "think",
-        "status": "completed",
-        "locations": []
-      }
-    ],
-    "usage": {
-      "records": [
-        {
-          "route_kind": "agent",
-          "agent_name": "claude-agent-acp",
-          "agent_version": "0.9.0",
-          "provider": null,
-          "model_id": "fictional-model-large",
-          "input_tokens": 5120,
-          "output_tokens": 740,
-          "cached_input_tokens": null,
-          "reasoning_tokens": null,
-          "cost": {
-            "amount": 0.0213,
-            "currency": "USD"
-          },
-          "source": "agent_reported",
-          "cache_write_input_tokens": null
-        }
-      ],
-      "total": {
-        "input_tokens": 5120,
-        "output_tokens": 740,
-        "cached_input_tokens": null,
-        "reasoning_tokens": null,
-        "cost": {
-          "amount": 0.0213,
-          "currency": "USD"
-        },
-        "cache_write_input_tokens": null
-      }
-    },
-    "agent": {
-      "name": "claude-agent-acp",
-      "version": "0.9.0",
-      "model_id": "fictional-model-large",
-      "gta": null
-    },
-    "session_use": "isolated",
-    "agent_compacted_context": false,
-    "provider_contact": "confirmed",
-    "problem": null,
-    "started_at": "2026-10-19T12:10:00.060Z",
-    "finished_at": "2026-10-19T12:11:05.400Z",
     "agent_setup": {
-      "setup": "extend",
-      "personal_layer": {
-        "instruction_files": [
-          {
-            "scope": "user",
-            "sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
-            "bytes": 812
-          }
-        ],
-        "skills": [
-          {
-            "name": "fictional-notes-style",
-            "sha256": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
-          }
-        ],
-        "mcp_servers": [
-          {
-            "name": "fictional-mail",
-            "loaded": false
-          },
-          {
-            "name": "fictional-notes",
-            "loaded": true
-          }
-        ],
-        "plugins": [],
-        "hooks": {
-          "PreToolUse": 1
-        },
-        "memory_read": "off",
-        "memory_write": "off"
-      },
       "dmw_layer": {
         "instructions_sha256": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
         "skills": [],
         "skills_offered_by": "mcp"
       },
+      "personal_layer": {
+        "hooks": {"PreToolUse": 1},
+        "instruction_files": [
+          {
+            "bytes": 812,
+            "scope": "user",
+            "sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        ],
+        "mcp_servers": [
+          {"loaded": false, "name": "fictional-mail"},
+          {"loaded": true, "name": "fictional-notes"}
+        ],
+        "memory_read": "off",
+        "memory_write": "off",
+        "plugins": [],
+        "skills": [
+          {
+            "name": "fictional-notes-style",
+            "sha256": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ]
+      },
+      "setup": "extend",
       "setup_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+    },
+    "attempt": 1,
+    "finished_at": "2026-10-19T12:11:05.400Z",
+    "local_tool_calls": [
+      {
+        "locations": [],
+        "status": "completed",
+        "title": "Think about labels",
+        "tool_call_id": "toolu_fictional_00",
+        "tool_kind": "think"
+      }
+    ],
+    "outcome": "completed",
+    "problem": null,
+    "provider_contact": "confirmed",
+    "session_use": "isolated",
+    "started_at": "2026-10-19T12:10:00.060Z",
+    "stop_reason": "end_turn",
+    "turn_id": "0192f0d0-2222-7000-8000-000000000002",
+    "usage": {
+      "records": [
+        {
+          "agent_name": "claude-agent-acp",
+          "agent_version": "0.9.0",
+          "cache_write_input_tokens": null,
+          "cached_input_tokens": null,
+          "cost": {"amount": 0.0213, "currency": "USD"},
+          "input_tokens": 5120,
+          "model_id": "fictional-model-large",
+          "output_tokens": 740,
+          "provider": null,
+          "reasoning_tokens": null,
+          "route_kind": "agent",
+          "source": "agent_reported"
+        }
+      ],
+      "total": {
+        "cache_write_input_tokens": null,
+        "cached_input_tokens": null,
+        "cost": {"amount": 0.0213, "currency": "USD"},
+        "input_tokens": 5120,
+        "output_tokens": 740,
+        "reasoning_tokens": null
+      }
     }
-  }
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:11:05.410Z",
+  "type": "turn.finished"
 }

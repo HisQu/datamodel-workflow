@@ -1,911 +1,702 @@
 {
- "format": "dmw-saved-run/1",
- "provenance": {
-  "recorded_at": "2026-10-20T06:56:27.068000Z",
-  "model": "no agent: tool steps only",
-  "connector_version": "0.1.0"
- },
- "corpus_keys": [],
- "change_sets": [
-  {
-   "recorded_change_set_id": "01a15818-df7c-71c8-a10e-a012895484c9",
-   "title": "Annotation guideline from the current label list and ontology",
-   "merged": true,
-   "merge_reason": "Guideline rebuilt from the RG core label list and the core ontology 0.1.0.",
-   "items": [
+  "change_sets": [
     {
-     "kind": "artifact",
-     "item_id": "01a15806-d722-75c5-a78e-28c778ca98ac",
-     "operation": "replace",
-     "file": "<!-- dmw-artifact/1 -->\n<!-- item_id: 01a15806-d722-75c5-a78e-28c778ca98ac -->\n<!-- name: Annotation guideline -->\n<!-- media_type: text/markdown -->\n<!-- schema: markdown -->\n<!-- derived_from: 01a15814-ee90-75e5-ae0f-f34b39e463d6@6afdbe6ba2c41f33729a3f7f7c8865fda050ede2 -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010 -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779 -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0 -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3 -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc -->\n\n# Annotation guideline: RG core labels (v1)\n\nv1's annotation labels for the core ontology 0.1.0: the nine classes of HisQu/Ontology-Development core@d9cb1be6, files/raw/annotation_label_classes.md, that can be grounded in explicit spans of a regest. Descriptions are those of v1's generated guideline at the same commit. Structural and modelling classes are left to modelling, not annotation. Carry-over CO-8.\n\n## General principles\n\n* Annotate only what the text states explicitly. Leave implied things untagged.\n* Prefer recall with fidelity to the text: tag every span a label fits, including spelling variants, inflections and abbreviations, not only the examples shown.\n* Spans of different labels never overlap. In doubt, choose the label the text's own words support best.\n* Abbreviation stops belong to the span: tag 'dioc.' with its full stop.\n* The examples are illustrations, not a closed list. The text to tag is in **bold**.\n\n## Category: Actor\n\n### Label: Person (`person`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Person`\n\n#### Description\n\nDiese Klasse umfasst Personen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises people, who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n### Label: Gruppe (`group`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Group`\n\n#### Description\n\nDiese Klasse umfasst Gruppen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises groups (of people), who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n### Label: Institution (`institution`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Institution`\n\n#### Description\n\nDiese Klasse umfasst Institutionen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises institutions, who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n## Category: Actor Role\n\n### Label: Akteur-Rolle (`actor_role`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#ActorRole`\n\n#### Description\n\nEine abstrakte, sozial oder institutionell konstituierte Position, die ein Akteur einnehmen kann und an die typischerweise Rechte, Pflichten, Tätigkeiten oder Einkünfte geknüpft sind. Im Repertorium Germanicum subsumiert die Klasse kirchliche und weltliche Ämter, Pfründen, institutionalisierte Funktionen sowie Berufe.\n\nOntology: An abstract, socially or institutionally constituted position which an actor can occupy and\nto which rights, duties, activities, or revenues are typically attached. A role is distinct from\nits incumbent and from the act of taking it on: it persists as a stable entity regardless of\nwhether it is currently held, vacant, or held only as an expectancy. Within the Repertorium\nGermanicum the class subsumes ecclesiastical and secular offices, benefices, institutionalised\nfunctions, and occupations.\n\n#### When to use it\n\nEine Rolle ist von ihrem Träger und vom Akt ihrer Übernahme zu unterscheiden: sie besteht als stabile Entität fort, unabhängig davon, ob sie aktuell besetzt, vakant oder anwartschaftlich erwartet wird.\n\n## Category: Place\n\n### Label: Ort (`place`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Place`\n\n#### Description\n\nAusdehnungen im natürlichen Raum, insbesondere auf der Oberfläche der Erde (CIDOC E53 Place).\n\nOntology: „Diese Klasse umfasst Ausdehnungen im natürlichen Raum, in dem wir leben,\n  insbesondere auf der Oberfläche der Erde, im rein physikalischen Sinn: unabhängig von zeitlichen\n  Phänomenen und von Materie. Sie können zur Beschreibung der physischen Lage von Dingen oder\n  Phänomenen oder anderer Bereiche von Interesse dienen. Geometrisch bilden Instanzen von E53 Place\n  einzelne zusammenhängende Flächen oder eine endliche Aggregation voneinander getrennter Flächen\n  im Raum, die jeweils für sich zusammenhängend sind. Sie können unscharfe Grenzen aufweisen.“\n  (CIDOC)\n\n#### When to use it\n\nNur für Orte, die keine Diözese sind: diözesane Angaben erhalten das Label Diözese, damit dieselbe Spanne nicht zweimal annotiert wird.\n\n### Label: Diözese (`diocese`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Diocesis`\n\n#### Description\n\nDiese Klasse umfasst die Diözesen, die in den Regesten des Repertorium Germanicum als Herkunfts- oder Wirkungsorte von Personen oder als Orte von Ereignissen genannt werden.\n\nOntology: This class comprises the dioceses that are mentioned in the regesta of the Repertorium Germanicum as places of origin or activity of persons or as locations of events.\n\n#### When to use it\n\nFür diözesane Angaben statt Ort.\n\n## Category: Event\n\n### Label: Ereignis (`event`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Event`\n\n#### Description\n\nEin Geschehen, das durch ein Faktoid behauptet oder auf dieses bezogen ist. Ereignisse können rechtlicher (z. B. Provision, Resignation, Dispens), administrativer (z. B. Expedition, Registrierung) oder biographischer Natur (z. B. Tod, Weihe) sein.\n\nOntology: An occurrence asserted by or related to a factoid. Events may be legal (e.g.\nprovision, resignation, dispensation), administrative (e.g. expedition, registration), or\nbiographical (e.g. death, ordination) in nature. The source-near claim about an event is\ndocumented on the factoid; the event itself may be used for consolidated or inferred\nhistorical modelling.\n\n## Category: State\n\n### Label: Zustand (`state`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#State`\n\n#### Description\n\nEin Zustand, der durch ein Faktoid behauptet wird. Zustände können rechtlicher (z. B. Besitz, Pfründenstatus), administrativer (z. B. Registrierung, Expedition) oder biographischer Natur (z. B. Status als Kanoniker) sein.\n\nOntology: A state asserted by a factoid. States may be legal (e.g. possession, benefice status), administrative (e.g. registration,\nexpedition), or biographical (e.g. status as canon) in nature. The source-near claim about a state is documented on the factoid.\n\n## Category: Fragment\n\n### Label: Kuriale Überlieferungseinheit (`curial_unit_of_transmission`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#CurialUnitOfTransmission`\n\n#### Description\n\nEin Dokument, auf das sich im Repertorium Germanicum bezogen wird und das eine Darstellung belegt, ergänzt oder widerlegt. Quellennachweise können auf Archivdokumente, Regestenwerke, gedruckte Editionen oder Sekundärliteratur verweisen.\n\nOntology: A reference to a source or document that attests, supplements, or contradicts a matter\ndocumented in the Repertorium Germanicum. Source references may point to archival documents\n(e.g. original charters, copies), regesta works, printed editions, or secondary literature.\n\n#### When to use it\n\nFür jede Quelle wird eine Annotation vergeben; zusammengesetzte Fundstellen bilden eine Einheit.\n"
-    }
-   ]
-  }
- ],
- "thread": {
-  "format": "dmw-thread-recording/1",
-  "title": "Build the annotation guideline (RG core labels)",
-  "recorded": {
-   "project_id": "01a15814-8713-72dc-915f-d2c31b2fce05",
-   "thread_id": "01a15818-ddb8-716f-8ebf-27af0c940086",
-   "user_ids": [
-    "01a15814-76d1-73d2-9a13-9bb7724cbf84"
-   ],
-   "content_collection_id": "01a15814-ee90-75e5-ae0f-f34b39e463d6",
-   "corpus_collection_id": "01a15814-a2c2-73ff-9ccf-62233a028ded"
-  },
-  "documents": [],
-  "change_set_ids": [
-   "01a15818-df7c-71c8-a10e-a012895484c9"
-  ],
-  "entries": [
-   {
-    "number": 1,
-    "at": "2026-10-20T06:56:27.068000Z",
-    "author": {
-     "kind": "user",
-     "user_id": "01a15814-76d1-73d2-9a13-9bb7724cbf84"
-    },
-    "payload": {
-     "kind": "thread_started",
-     "project_id": "01a15814-8713-72dc-915f-d2c31b2fce05",
-     "title": "Build the annotation guideline (RG core labels)",
-     "host": "01a15814-76d1-73d2-9a13-9bb7724cbf84",
-     "bindings": {
-      "content_version": "01a15814-ee90-75e5-ae0f-f34b39e463d6@6afdbe6ba2c41f33729a3f7f7c8865fda050ede2",
-      "corpus_version": "01a15814-a2c2-73ff-9ccf-62233a028ded@3a4e9685359db5b9abe9588f36cd245512d1a6a6",
-      "subject": null
-     },
-     "workflow": "01a15806-d722-75c5-a78e-28bb2699dcbe@70c10eb4806c92d78366f208effd5ff61e4423e8",
-     "settings": {
-      "answering_policy": "addressed_or_step_due",
-      "route": {
-       "kind": "agent",
-       "agent_id": "claude-code",
-       "model_id": null
-      },
-      "step_routes": {},
-      "fallback_routes": [],
-      "permission_profile": "dmw_tools_only",
-      "reply_tools": {
-       "dmw": [],
-       "skill_servers": [],
-       "agent_skills": []
-      },
-      "reply_item_kinds": [],
-      "agent_instructions": null,
-      "history_preamble": "full_history@1"
-     }
-    }
-   },
-   {
-    "number": 2,
-    "at": "2026-10-20T06:56:27.200000Z",
-    "author": {
-     "kind": "user",
-     "user_id": "01a15814-76d1-73d2-9a13-9bb7724cbf84"
-    },
-    "payload": {
-     "kind": "hosting_changed",
-     "change": "went_live",
-     "connector_id": "01a15817-f728-77fb-91e7-6fa6c0b11236",
-     "reason": "attached"
-    }
-   },
-   {
-    "number": 3,
-    "at": "2026-10-20T06:56:27.267000Z",
-    "author": {
-     "kind": "system"
-    },
-    "payload": {
-     "kind": "tool_turn_requested",
-     "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25",
-     "step_key": "render",
-     "step": "01a15806-d722-75c5-a78e-28b6426228b0@340ba1231b315a33d91eddd7145b258c7c3aec0d",
-     "based_on_entry": 2,
-     "route": {
-      "kind": "tool_runtime",
-      "runtime": "node"
-     },
-     "permission_profile": "dmw_tools_only",
-     "run": {
-      "tool": "01a15806-d722-75c5-a78e-28c21211b044@c5d3b28ffd2ad4e718bf07aa577ee6d4ebcb61d9",
-      "tool_name": "render_annotation_guideline",
-      "model_use": "none",
-      "parameters": {
-       "example_property": "http://www.w3.org/2004/02/skos/core#example",
-       "include_term_iris": true,
-       "language": "en",
-       "note_property": "http://www.w3.org/2004/02/skos/core#editorialNote",
-       "snippet_words": 3,
-       "title": "Annotation guideline",
-       "trigger_property": "http://example.invalid/petitions#triggerPhrase"
-      },
-      "inputs": {
-       "label_list": {
-        "kind": "item",
-        "value": {
-         "ref": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010",
-         "kind": "label_list",
-         "content": {
-          "kind": "label_list",
-          "name": "RG core labels (v1)",
-          "description": "v1's annotation labels for the core ontology 0.1.0: the nine classes of HisQu/Ontology-Development core@d9cb1be6, files/raw/annotation_label_classes.md, that can be grounded in explicit spans of a regest. Descriptions are those of v1's generated guideline at the same commit. Structural and modelling classes are left to modelling, not annotation. Carry-over CO-8.",
-          "labels": [
-           {
-            "key": "person",
-            "name": "Person",
-            "description": "Diese Klasse umfasst Personen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
-            "guidelines": "",
-            "examples": [],
-            "ontology_terms": [
-             "https://hisqu.de/ontology#Person"
-            ]
-           },
-           {
-            "key": "group",
-            "name": "Gruppe",
-            "description": "Diese Klasse umfasst Gruppen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
-            "guidelines": "",
-            "examples": [],
-            "ontology_terms": [
-             "https://hisqu.de/ontology#Group"
-            ]
-           },
-           {
-            "key": "institution",
-            "name": "Institution",
-            "description": "Diese Klasse umfasst Institutionen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
-            "guidelines": "",
-            "examples": [],
-            "ontology_terms": [
-             "https://hisqu.de/ontology#Institution"
-            ]
-           },
-           {
-            "key": "actor_role",
-            "name": "Akteur-Rolle",
-            "description": "Eine abstrakte, sozial oder institutionell konstituierte Position, die ein Akteur einnehmen kann und an die typischerweise Rechte, Pflichten, Tätigkeiten oder Einkünfte geknüpft sind. Im Repertorium Germanicum subsumiert die Klasse kirchliche und weltliche Ämter, Pfründen, institutionalisierte Funktionen sowie Berufe.",
-            "guidelines": "Eine Rolle ist von ihrem Träger und vom Akt ihrer Übernahme zu unterscheiden: sie besteht als stabile Entität fort, unabhängig davon, ob sie aktuell besetzt, vakant oder anwartschaftlich erwartet wird.",
-            "examples": [],
-            "ontology_terms": [
-             "https://hisqu.de/ontology#ActorRole"
-            ]
-           },
-           {
-            "key": "place",
-            "name": "Ort",
-            "description": "Ausdehnungen im natürlichen Raum, insbesondere auf der Oberfläche der Erde (CIDOC E53 Place).",
-            "guidelines": "Nur für Orte, die keine Diözese sind: diözesane Angaben erhalten das Label Diözese, damit dieselbe Spanne nicht zweimal annotiert wird.",
-            "examples": [],
-            "ontology_terms": [
-             "https://hisqu.de/ontology#Place"
-            ]
-           },
-           {
-            "key": "diocese",
-            "name": "Diözese",
-            "description": "Diese Klasse umfasst die Diözesen, die in den Regesten des Repertorium Germanicum als Herkunfts- oder Wirkungsorte von Personen oder als Orte von Ereignissen genannt werden.",
-            "guidelines": "Für diözesane Angaben statt Ort.",
-            "examples": [],
-            "ontology_terms": [
-             "https://hisqu.de/ontology#Diocesis"
-            ]
-           },
-           {
-            "key": "event",
-            "name": "Ereignis",
-            "description": "Ein Geschehen, das durch ein Faktoid behauptet oder auf dieses bezogen ist. Ereignisse können rechtlicher (z. B. Provision, Resignation, Dispens), administrativer (z. B. Expedition, Registrierung) oder biographischer Natur (z. B. Tod, Weihe) sein.",
-            "guidelines": "",
-            "examples": [],
-            "ontology_terms": [
-             "https://hisqu.de/ontology#Event"
-            ]
-           },
-           {
-            "key": "state",
-            "name": "Zustand",
-            "description": "Ein Zustand, der durch ein Faktoid behauptet wird. Zustände können rechtlicher (z. B. Besitz, Pfründenstatus), administrativer (z. B. Registrierung, Expedition) oder biographischer Natur (z. B. Status als Kanoniker) sein.",
-            "guidelines": "",
-            "examples": [],
-            "ontology_terms": [
-             "https://hisqu.de/ontology#State"
-            ]
-           },
-           {
-            "key": "curial_unit_of_transmission",
-            "name": "Kuriale Überlieferungseinheit",
-            "description": "Ein Dokument, auf das sich im Repertorium Germanicum bezogen wird und das eine Darstellung belegt, ergänzt oder widerlegt. Quellennachweise können auf Archivdokumente, Regestenwerke, gedruckte Editionen oder Sekundärliteratur verweisen.",
-            "guidelines": "Für jede Quelle wird eine Annotation vergeben; zusammengesetzte Fundstellen bilden eine Einheit.",
-            "examples": [],
-            "ontology_terms": [
-             "https://hisqu.de/ontology#CurialUnitOfTransmission"
-            ]
-           }
-          ]
-         }
-        },
-        "digest": "sha256:58127d8b38ee9396ca23938743e3035ebfc5bed3ae98ed33312e1d0896af9d89"
-       },
-       "terms": {
-        "kind": "term_cards",
-        "value": [
-         {
-          "iri": "https://hisqu.de/ontology#Actor",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Akteur",
-            "language": "de"
-           },
-           {
-            "text": "Actor",
-            "language": "en"
-           }
-          ],
-          "definition": "This class comprises people, either individually or in groups, who have the potential to \n        perform intentional actions of kinds for which someone may be held responsible.",
-          "parents": [],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#ActorRole",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Akteur-Rolle",
-            "language": "de"
-           },
-           {
-            "text": "Actor Role",
-            "language": "en"
-           }
-          ],
-          "definition": "An abstract, socially or institutionally constituted position which an actor can occupy and\nto which rights, duties, activities, or revenues are typically attached. A role is distinct from\nits incumbent and from the act of taking it on: it persists as a stable entity regardless of\nwhether it is currently held, vacant, or held only as an expectancy. Within the Repertorium\nGermanicum the class subsumes ecclesiastical and secular offices, benefices, institutionalised\nfunctions, and occupations.",
-          "parents": [],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Assertion",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Aussage",
-            "language": "de"
-           },
-           {
-            "text": "Assertion",
-            "language": "en"
-           }
-          ],
-          "definition": "A modelled assertion or claim about a matter. An assertion separates the\nclaim made in a source or editorial context from the event or state to which it\nrefers. This allows competing, uncertain, or differently interpreted statements to be\ndocumented side by side.",
-          "parents": [],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#CurialUnitOfTransmission",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Kuriale Überlieferungseinheit",
-            "language": "de"
-           },
-           {
-            "text": "Curial Unit of Transmission",
-            "language": "en"
-           }
-          ],
-          "definition": "A reference to a source or document that attests, supplements, or contradicts a matter\ndocumented in the Repertorium Germanicum. Source references may point to archival documents\n(e.g. original charters, copies), regesta works, printed editions, or secondary literature.",
-          "parents": [
-           "https://hisqu.de/ontology#Fragment"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Diocesis",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Diözese",
-            "language": "de"
-           },
-           {
-            "text": "Diocese",
-            "language": "en"
-           }
-          ],
-          "definition": "This class comprises the dioceses that are mentioned in the regesta of the Repertorium Germanicum as places of origin or activity of persons or as locations of events.",
-          "parents": [
-           "https://hisqu.de/ontology#Place"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Event",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Ereignis",
-            "language": "de"
-           },
-           {
-            "text": "Event",
-            "language": "en"
-           }
-          ],
-          "definition": "An occurrence asserted by or related to a factoid. Events may be legal (e.g.\nprovision, resignation, dispensation), administrative (e.g. expedition, registration), or\nbiographical (e.g. death, ordination) in nature. The source-near claim about an event is\ndocumented on the factoid; the event itself may be used for consolidated or inferred\nhistorical modelling.",
-          "parents": [],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Factoid",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Faktoid",
-            "language": "de"
-           },
-           {
-            "text": "Factoid",
-            "language": "en"
-           }
-          ],
-          "definition": "A source-near claim derived from an RG structural element or associated editorial work.\nA factoid bundles what the source or edition asserts about an event, its dating, and its\nparticipants, without directly treating those statements as historically certain facts.",
-          "parents": [
-           "https://hisqu.de/ontology#Assertion"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Fragment",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Fragment",
-            "language": "de"
-           },
-           {
-            "text": "Fragment",
-            "language": "en"
-           }
-          ],
-          "definition": "An arbitrarily large, citable unit of text from any source, particularly from \na structure element in the online and offline editions of the Repertorium Germanicum. Fragments \ncan include entire entries, paragraphs, sentences, clauses, or even individual words or characters. \nThey serve for precise location of statements, events, or actors.",
-          "parents": [
-           "http://www.w3.org/ns/prov#Entity"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Group",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Gruppe",
-            "language": "de"
-           },
-           {
-            "text": "Group",
-            "language": "en"
-           }
-          ],
-          "definition": "This class comprises groups (of people), who have the potential to \n        perform intentional actions of kinds for which someone may be held responsible.",
-          "parents": [
-           "https://hisqu.de/ontology#Actor"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Institution",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Institution",
-            "language": "de"
-           },
-           {
-            "text": "Institution",
-            "language": "en"
-           }
-          ],
-          "definition": "This class comprises institutions, who have the potential to \n        perform intentional actions of kinds for which someone may be held responsible.",
-          "parents": [
-           "https://hisqu.de/ontology#Actor"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Interpretation",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Interpretation",
-            "language": "de"
-           },
-           {
-            "text": "Interpretation",
-            "language": "en"
-           }
-          ],
-          "definition": "An interpretation derived from the addition of non-source-specific information.",
-          "parents": [
-           "https://hisqu.de/ontology#Assertion"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Participation",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Beteiligung",
-            "language": "de"
-           },
-           {
-            "text": "Participation",
-            "language": "en"
-           }
-          ],
-          "definition": "An event-specific participation of an actor in a particular role. Participations mediate\nbetween events and actors so that roles are modelled in context of a particular event.",
-          "parents": [],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Person",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Person",
-            "language": "de"
-           },
-           {
-            "text": "Person",
-            "language": "en"
-           }
-          ],
-          "definition": "This class comprises people, who have the potential to \n        perform intentional actions of kinds for which someone may be held responsible.",
-          "parents": [
-           "https://hisqu.de/ontology#Actor"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#PetitionerVita",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Petentenvita",
-            "language": "de"
-           },
-           {
-            "text": "Petitioner Vita",
-            "language": "en"
-           }
-          ],
-          "definition": "Collection of regesta for each petitioner/group of petitioners, including the head of the petitioner vita",
-          "parents": [
-           "https://hisqu.de/ontology#RGStructuralElement"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#PetitionerVitaHead",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Kopf der Petentenvita",
-            "language": "de"
-           },
-           {
-            "text": "head of petitioner vita",
-            "language": "en"
-           }
-          ],
-          "definition": "A discrete structural element of the petitioner vita containing the biographical and social information about the petitioner.",
-          "parents": [
-           "https://hisqu.de/ontology#RGStructuralElement"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Place",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Ort",
-            "language": "de"
-           },
-           {
-            "text": "Place",
-            "language": "en"
-           }
-          ],
-          "definition": "„Diese Klasse umfasst Ausdehnungen im natürlichen Raum, in dem wir leben, \n  insbesondere auf der Oberfläche der Erde, im rein physikalischen Sinn: unabhängig von zeitlichen \n  Phänomenen und von Materie. Sie können zur Beschreibung der physischen Lage von Dingen oder \n  Phänomenen oder anderer Bereiche von Interesse dienen. Geometrisch bilden Instanzen von E53 Place \n  einzelne zusammenhängende Flächen oder eine endliche Aggregation voneinander getrennter Flächen \n  im Raum, die jeweils für sich zusammenhängend sind. Sie können unscharfe Grenzen aufweisen.“ \n  (CIDOC)",
-          "parents": [
-           "http://www.w3.org/2002/07/owl#Thing"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [
-            {
-             "text": "Berlin",
-             "language": "de"
-            },
-            {
-             "text": "Diözese Magdeburg",
-             "language": "de"
-            },
-            {
-             "text": "Grafschaft Ruppin",
-             "language": "de"
-            }
-           ],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#RGStructuralElement",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "RG-Strukturelement",
-            "language": "de"
-           },
-           {
-            "text": "RG Structural Element",
-            "language": "en"
-           }
-          ],
-          "definition": "A discrete structural element of the Repertorium Germanicum representing a single unit of\npapal chancery transmission - such as a supplication entry, an expedition note, a grace\nentry, or any other register entry. The RG structural element forms the central node to\nwhich factoids, persons, dates, and source references are attached.",
-          "parents": [
-           "https://hisqu.de/ontology#Fragment"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#Regesta",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Regest",
-            "language": "de"
-           },
-           {
-            "text": "Regest",
-            "language": "en"
-           }
-          ],
-          "definition": "A compilation of statements from papal chancery transmissions, archives, registers and \nthe like about a petitioner.",
-          "parents": [
-           "https://hisqu.de/ontology#RGStructuralElement"
-          ],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         },
-         {
-          "iri": "https://hisqu.de/ontology#State",
-          "kind": "class",
-          "labels": [
-           {
-            "text": "Zustand",
-            "language": "de"
-           },
-           {
-            "text": "State",
-            "language": "en"
-           }
-          ],
-          "definition": "A state asserted by a factoid. States may be legal (e.g. possession, benefice status), administrative (e.g. registration, \nexpedition), or biographical (e.g. status as canon) in nature. The source-near claim about a state is documented on the factoid.",
-          "parents": [],
-          "domain": [],
-          "range": [],
-          "module": "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
-          "annotations": {
-           "http://example.invalid/petitions#triggerPhrase": [],
-           "http://www.w3.org/2004/02/skos/core#example": [],
-           "http://www.w3.org/2004/02/skos/core#editorialNote": []
-          }
-         }
-        ],
-        "digest": "sha256:9a45a5d4f0c0cc2af8fb58c4a7f1fafefda926f6f2b90de97535a0c86420b835"
-       }
-      },
-      "outputs": {
-       "guideline": "item"
-      },
-      "limits": {
-       "timeout_seconds": 60,
-       "memory_megabytes": 256,
-       "output_megabytes": 8
-      },
-      "run_digest": "sha256:0df4cc681689b8837b178fd92d7128dda18793913f2a45e42bf37b66e70ed456"
-     },
-     "versions_used": {
-      "workflow": "01a15806-d722-75c5-a78e-28bb2699dcbe@70c10eb4806c92d78366f208effd5ff61e4423e8",
-      "step": "01a15806-d722-75c5-a78e-28b6426228b0@340ba1231b315a33d91eddd7145b258c7c3aec0d",
-      "tool": "01a15806-d722-75c5-a78e-28c21211b044@c5d3b28ffd2ad4e718bf07aa577ee6d4ebcb61d9",
-      "content_version": "01a15814-ee90-75e5-ae0f-f34b39e463d6@6afdbe6ba2c41f33729a3f7f7c8865fda050ede2",
-      "corpus_version": "01a15814-a2c2-73ff-9ccf-62233a028ded@3a4e9685359db5b9abe9588f36cd245512d1a6a6",
-      "subject": null,
-      "inputs": [
-       {
-        "input": "label_list",
-        "source": "selector",
-        "selector_kind": "label_list",
-        "selector_version": 1,
-        "references_read": [
-         "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
-        ],
-        "input_entry": null
-       },
-       {
-        "input": "terms",
-        "source": "selector",
-        "selector_kind": "ontology_terms",
-        "selector_version": 2,
-        "references_read": [
-         "01a15814-ee90-75e5-ae0f-f34b39e463d6@6afdbe6ba2c41f33729a3f7f7c8865fda050ede2",
-         "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
-         "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
-         "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
-         "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
-         "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
-         "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc"
-        ],
-        "input_entry": null
-       }
+      "items": [
+        {
+          "file": "<!-- dmw-artifact/1 -->\n<!-- item_id: 01a15806-d722-75c5-a78e-28c778ca98ac -->\n<!-- name: Annotation guideline -->\n<!-- media_type: text/markdown -->\n<!-- schema: markdown -->\n<!-- derived_from: 01a15814-ee90-75e5-ae0f-f34b39e463d6@6afdbe6ba2c41f33729a3f7f7c8865fda050ede2 -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010 -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779 -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0 -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3 -->\n<!-- derived_from: 01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc -->\n\n# Annotation guideline: RG core labels (v1)\n\nv1's annotation labels for the core ontology 0.1.0: the nine classes of HisQu/Ontology-Development core@d9cb1be6, files/raw/annotation_label_classes.md, that can be grounded in explicit spans of a regest. Descriptions are those of v1's generated guideline at the same commit. Structural and modelling classes are left to modelling, not annotation. Carry-over CO-8.\n\n## General principles\n\n* Annotate only what the text states explicitly. Leave implied things untagged.\n* Prefer recall with fidelity to the text: tag every span a label fits, including spelling variants, inflections and abbreviations, not only the examples shown.\n* Spans of different labels never overlap. In doubt, choose the label the text's own words support best.\n* Abbreviation stops belong to the span: tag 'dioc.' with its full stop.\n* The examples are illustrations, not a closed list. The text to tag is in **bold**.\n\n## Category: Actor\n\n### Label: Person (`person`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Person`\n\n#### Description\n\nDiese Klasse umfasst Personen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises people, who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n### Label: Gruppe (`group`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Group`\n\n#### Description\n\nDiese Klasse umfasst Gruppen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises groups (of people), who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n### Label: Institution (`institution`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Institution`\n\n#### Description\n\nDiese Klasse umfasst Institutionen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises institutions, who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n## Category: Actor Role\n\n### Label: Akteur-Rolle (`actor_role`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#ActorRole`\n\n#### Description\n\nEine abstrakte, sozial oder institutionell konstituierte Position, die ein Akteur einnehmen kann und an die typischerweise Rechte, Pflichten, Tätigkeiten oder Einkünfte geknüpft sind. Im Repertorium Germanicum subsumiert die Klasse kirchliche und weltliche Ämter, Pfründen, institutionalisierte Funktionen sowie Berufe.\n\nOntology: An abstract, socially or institutionally constituted position which an actor can occupy and\nto which rights, duties, activities, or revenues are typically attached. A role is distinct from\nits incumbent and from the act of taking it on: it persists as a stable entity regardless of\nwhether it is currently held, vacant, or held only as an expectancy. Within the Repertorium\nGermanicum the class subsumes ecclesiastical and secular offices, benefices, institutionalised\nfunctions, and occupations.\n\n#### When to use it\n\nEine Rolle ist von ihrem Träger und vom Akt ihrer Übernahme zu unterscheiden: sie besteht als stabile Entität fort, unabhängig davon, ob sie aktuell besetzt, vakant oder anwartschaftlich erwartet wird.\n\n## Category: Place\n\n### Label: Ort (`place`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Place`\n\n#### Description\n\nAusdehnungen im natürlichen Raum, insbesondere auf der Oberfläche der Erde (CIDOC E53 Place).\n\nOntology: „Diese Klasse umfasst Ausdehnungen im natürlichen Raum, in dem wir leben,\n  insbesondere auf der Oberfläche der Erde, im rein physikalischen Sinn: unabhängig von zeitlichen\n  Phänomenen und von Materie. Sie können zur Beschreibung der physischen Lage von Dingen oder\n  Phänomenen oder anderer Bereiche von Interesse dienen. Geometrisch bilden Instanzen von E53 Place\n  einzelne zusammenhängende Flächen oder eine endliche Aggregation voneinander getrennter Flächen\n  im Raum, die jeweils für sich zusammenhängend sind. Sie können unscharfe Grenzen aufweisen.“\n  (CIDOC)\n\n#### When to use it\n\nNur für Orte, die keine Diözese sind: diözesane Angaben erhalten das Label Diözese, damit dieselbe Spanne nicht zweimal annotiert wird.\n\n### Label: Diözese (`diocese`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Diocesis`\n\n#### Description\n\nDiese Klasse umfasst die Diözesen, die in den Regesten des Repertorium Germanicum als Herkunfts- oder Wirkungsorte von Personen oder als Orte von Ereignissen genannt werden.\n\nOntology: This class comprises the dioceses that are mentioned in the regesta of the Repertorium Germanicum as places of origin or activity of persons or as locations of events.\n\n#### When to use it\n\nFür diözesane Angaben statt Ort.\n\n## Category: Event\n\n### Label: Ereignis (`event`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Event`\n\n#### Description\n\nEin Geschehen, das durch ein Faktoid behauptet oder auf dieses bezogen ist. Ereignisse können rechtlicher (z. B. Provision, Resignation, Dispens), administrativer (z. B. Expedition, Registrierung) oder biographischer Natur (z. B. Tod, Weihe) sein.\n\nOntology: An occurrence asserted by or related to a factoid. Events may be legal (e.g.\nprovision, resignation, dispensation), administrative (e.g. expedition, registration), or\nbiographical (e.g. death, ordination) in nature. The source-near claim about an event is\ndocumented on the factoid; the event itself may be used for consolidated or inferred\nhistorical modelling.\n\n## Category: State\n\n### Label: Zustand (`state`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#State`\n\n#### Description\n\nEin Zustand, der durch ein Faktoid behauptet wird. Zustände können rechtlicher (z. B. Besitz, Pfründenstatus), administrativer (z. B. Registrierung, Expedition) oder biographischer Natur (z. B. Status als Kanoniker) sein.\n\nOntology: A state asserted by a factoid. States may be legal (e.g. possession, benefice status), administrative (e.g. registration,\nexpedition), or biographical (e.g. status as canon) in nature. The source-near claim about a state is documented on the factoid.\n\n## Category: Fragment\n\n### Label: Kuriale Überlieferungseinheit (`curial_unit_of_transmission`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#CurialUnitOfTransmission`\n\n#### Description\n\nEin Dokument, auf das sich im Repertorium Germanicum bezogen wird und das eine Darstellung belegt, ergänzt oder widerlegt. Quellennachweise können auf Archivdokumente, Regestenwerke, gedruckte Editionen oder Sekundärliteratur verweisen.\n\nOntology: A reference to a source or document that attests, supplements, or contradicts a matter\ndocumented in the Repertorium Germanicum. Source references may point to archival documents\n(e.g. original charters, copies), regesta works, printed editions, or secondary literature.\n\n#### When to use it\n\nFür jede Quelle wird eine Annotation vergeben; zusammengesetzte Fundstellen bilden eine Einheit.\n",
+          "item_id": "01a15806-d722-75c5-a78e-28c778ca98ac",
+          "kind": "artifact",
+          "operation": "replace"
+        }
       ],
-      "server_version": "0.1.0"
-     },
-     "proposes": "guideline",
-     "requested_by": null
+      "merge_reason": "Guideline rebuilt from the RG core label list and the core ontology 0.1.0.",
+      "merged": true,
+      "recorded_change_set_id": "01a15818-df7c-71c8-a10e-a012895484c9",
+      "title": "Annotation guideline from the current label list and ontology"
     }
-   },
-   {
-    "number": 4,
-    "at": "2026-10-20T06:56:27.476000Z",
-    "author": {
-     "kind": "agent",
-     "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25"
-    },
-    "payload": {
-     "kind": "step_output",
-     "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25",
-     "part": "guideline",
-     "output": {
-      "output_kind": "value",
-      "value_kind": "item",
-      "value": {
-       "kind": "artifact",
-       "content": {
-        "kind": "artifact",
-        "name": "Annotation guideline: RG core labels (v1)",
-        "media_type": "text/markdown",
-        "schema": "markdown",
-        "derived_from": [
-         "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010",
-         "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
-         "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
-         "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
-         "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
-         "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc"
-        ],
-        "content": "# Annotation guideline: RG core labels (v1)\n\nv1's annotation labels for the core ontology 0.1.0: the nine classes of HisQu/Ontology-Development core@d9cb1be6, files/raw/annotation_label_classes.md, that can be grounded in explicit spans of a regest. Descriptions are those of v1's generated guideline at the same commit. Structural and modelling classes are left to modelling, not annotation. Carry-over CO-8.\n\n## General principles\n\n* Annotate only what the text states explicitly. Leave implied things untagged.\n* Prefer recall with fidelity to the text: tag every span a label fits, including spelling variants, inflections and abbreviations, not only the examples shown.\n* Spans of different labels never overlap. In doubt, choose the label the text's own words support best.\n* Abbreviation stops belong to the span: tag 'dioc.' with its full stop.\n* The examples are illustrations, not a closed list. The text to tag is in **bold**.\n\n## Category: Actor\n\n### Label: Person (`person`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Person`\n\n#### Description\n\nDiese Klasse umfasst Personen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises people, who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n### Label: Gruppe (`group`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Group`\n\n#### Description\n\nDiese Klasse umfasst Gruppen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises groups (of people), who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n### Label: Institution (`institution`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Institution`\n\n#### Description\n\nDiese Klasse umfasst Institutionen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises institutions, who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n## Category: Actor Role\n\n### Label: Akteur-Rolle (`actor_role`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#ActorRole`\n\n#### Description\n\nEine abstrakte, sozial oder institutionell konstituierte Position, die ein Akteur einnehmen kann und an die typischerweise Rechte, Pflichten, Tätigkeiten oder Einkünfte geknüpft sind. Im Repertorium Germanicum subsumiert die Klasse kirchliche und weltliche Ämter, Pfründen, institutionalisierte Funktionen sowie Berufe.\n\nOntology: An abstract, socially or institutionally constituted position which an actor can occupy and\nto which rights, duties, activities, or revenues are typically attached. A role is distinct from\nits incumbent and from the act of taking it on: it persists as a stable entity regardless of\nwhether it is currently held, vacant, or held only as an expectancy. Within the Repertorium\nGermanicum the class subsumes ecclesiastical and secular offices, benefices, institutionalised\nfunctions, and occupations.\n\n#### When to use it\n\nEine Rolle ist von ihrem Träger und vom Akt ihrer Übernahme zu unterscheiden: sie besteht als stabile Entität fort, unabhängig davon, ob sie aktuell besetzt, vakant oder anwartschaftlich erwartet wird.\n\n## Category: Place\n\n### Label: Ort (`place`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Place`\n\n#### Description\n\nAusdehnungen im natürlichen Raum, insbesondere auf der Oberfläche der Erde (CIDOC E53 Place).\n\nOntology: „Diese Klasse umfasst Ausdehnungen im natürlichen Raum, in dem wir leben,\n  insbesondere auf der Oberfläche der Erde, im rein physikalischen Sinn: unabhängig von zeitlichen\n  Phänomenen und von Materie. Sie können zur Beschreibung der physischen Lage von Dingen oder\n  Phänomenen oder anderer Bereiche von Interesse dienen. Geometrisch bilden Instanzen von E53 Place\n  einzelne zusammenhängende Flächen oder eine endliche Aggregation voneinander getrennter Flächen\n  im Raum, die jeweils für sich zusammenhängend sind. Sie können unscharfe Grenzen aufweisen.“\n  (CIDOC)\n\n#### When to use it\n\nNur für Orte, die keine Diözese sind: diözesane Angaben erhalten das Label Diözese, damit dieselbe Spanne nicht zweimal annotiert wird.\n\n### Label: Diözese (`diocese`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Diocesis`\n\n#### Description\n\nDiese Klasse umfasst die Diözesen, die in den Regesten des Repertorium Germanicum als Herkunfts- oder Wirkungsorte von Personen oder als Orte von Ereignissen genannt werden.\n\nOntology: This class comprises the dioceses that are mentioned in the regesta of the Repertorium Germanicum as places of origin or activity of persons or as locations of events.\n\n#### When to use it\n\nFür diözesane Angaben statt Ort.\n\n## Category: Event\n\n### Label: Ereignis (`event`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Event`\n\n#### Description\n\nEin Geschehen, das durch ein Faktoid behauptet oder auf dieses bezogen ist. Ereignisse können rechtlicher (z. B. Provision, Resignation, Dispens), administrativer (z. B. Expedition, Registrierung) oder biographischer Natur (z. B. Tod, Weihe) sein.\n\nOntology: An occurrence asserted by or related to a factoid. Events may be legal (e.g.\nprovision, resignation, dispensation), administrative (e.g. expedition, registration), or\nbiographical (e.g. death, ordination) in nature. The source-near claim about an event is\ndocumented on the factoid; the event itself may be used for consolidated or inferred\nhistorical modelling.\n\n## Category: State\n\n### Label: Zustand (`state`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#State`\n\n#### Description\n\nEin Zustand, der durch ein Faktoid behauptet wird. Zustände können rechtlicher (z. B. Besitz, Pfründenstatus), administrativer (z. B. Registrierung, Expedition) oder biographischer Natur (z. B. Status als Kanoniker) sein.\n\nOntology: A state asserted by a factoid. States may be legal (e.g. possession, benefice status), administrative (e.g. registration,\nexpedition), or biographical (e.g. status as canon) in nature. The source-near claim about a state is documented on the factoid.\n\n## Category: Fragment\n\n### Label: Kuriale Überlieferungseinheit (`curial_unit_of_transmission`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#CurialUnitOfTransmission`\n\n#### Description\n\nEin Dokument, auf das sich im Repertorium Germanicum bezogen wird und das eine Darstellung belegt, ergänzt oder widerlegt. Quellennachweise können auf Archivdokumente, Regestenwerke, gedruckte Editionen oder Sekundärliteratur verweisen.\n\nOntology: A reference to a source or document that attests, supplements, or contradicts a matter\ndocumented in the Repertorium Germanicum. Source references may point to archival documents\n(e.g. original charters, copies), regesta works, printed editions, or secondary literature.\n\n#### When to use it\n\nFür jede Quelle wird eine Annotation vergeben; zusammengesetzte Fundstellen bilden eine Einheit.\n"
-       }
+  ],
+  "corpus_keys": [],
+  "format": "dmw-saved-run/1",
+  "provenance": {
+    "connector_version": "0.1.0",
+    "model": "no agent: tool steps only",
+    "recorded_at": "2026-10-20T06:56:27.068000Z"
+  },
+  "thread": {
+    "change_set_ids": ["01a15818-df7c-71c8-a10e-a012895484c9"],
+    "documents": [],
+    "entries": [
+      {
+        "at": "2026-10-20T06:56:27.068000Z",
+        "author": {"kind": "user", "user_id": "01a15814-76d1-73d2-9a13-9bb7724cbf84"},
+        "number": 1,
+        "payload": {
+          "bindings": {
+            "content_version": "01a15814-ee90-75e5-ae0f-f34b39e463d6@6afdbe6ba2c41f33729a3f7f7c8865fda050ede2",
+            "corpus_version": "01a15814-a2c2-73ff-9ccf-62233a028ded@3a4e9685359db5b9abe9588f36cd245512d1a6a6",
+            "subject": null
+          },
+          "host": "01a15814-76d1-73d2-9a13-9bb7724cbf84",
+          "kind": "thread_started",
+          "project_id": "01a15814-8713-72dc-915f-d2c31b2fce05",
+          "settings": {
+            "agent_instructions": null,
+            "answering_policy": "addressed_or_step_due",
+            "fallback_routes": [],
+            "history_preamble": "full_history@1",
+            "permission_profile": "dmw_tools_only",
+            "reply_item_kinds": [],
+            "reply_tools": {
+              "agent_skills": [],
+              "dmw": [],
+              "skill_servers": []
+            },
+            "route": {"agent_id": "claude-code", "kind": "agent", "model_id": null},
+            "step_routes": {}
+          },
+          "title": "Build the annotation guideline (RG core labels)",
+          "workflow": "01a15806-d722-75c5-a78e-28bb2699dcbe@70c10eb4806c92d78366f208effd5ff61e4423e8"
+        }
       },
-      "digest": "sha256:e8ef1c26eaffb054f60151c54f2db3080ae98a9fa6824fd00cce1202f496e0eb"
-     }
-    }
-   },
-   {
-    "number": 5,
-    "at": "2026-10-20T06:56:27.881000Z",
-    "author": {
-     "kind": "agent",
-     "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25"
-    },
-    "payload": {
-     "kind": "step_output",
-     "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25",
-     "part": "result",
-     "output": {
-      "output_kind": "change_set",
-      "change_set_id": "01a15818-df7c-71c8-a10e-a012895484c9",
-      "head": "7e819e2ced34ecd439c19710726ec9607b9173f8",
-      "collection": "project_content"
-     }
-    }
-   },
-   {
-    "number": 6,
-    "at": "2026-10-20T06:56:27.891000Z",
-    "author": {
-     "kind": "agent",
-     "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25"
-    },
-    "payload": {
-     "kind": "tool_turn_finished",
-     "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25",
-     "request_entry": 3,
-     "outcome": "completed",
-     "output_entries": [
-      4,
-      5
-     ],
-     "runtime": {
-      "runtime": "node",
-      "version": "24.19.0",
-      "sdk_version": "dmw-tool-sdk/1",
-      "environment_digest": null
-     },
-     "memoized": false,
-     "usage": {
-      "records": [],
-      "total": {
-       "input_tokens": null,
-       "output_tokens": null,
-       "cached_input_tokens": null,
-       "reasoning_tokens": null,
-       "cost": null,
-       "cache_write_input_tokens": null
+      {
+        "at": "2026-10-20T06:56:27.200000Z",
+        "author": {"kind": "user", "user_id": "01a15814-76d1-73d2-9a13-9bb7724cbf84"},
+        "number": 2,
+        "payload": {
+          "change": "went_live",
+          "connector_id": "01a15817-f728-77fb-91e7-6fa6c0b11236",
+          "kind": "hosting_changed",
+          "reason": "attached"
+        }
+      },
+      {
+        "at": "2026-10-20T06:56:27.267000Z",
+        "author": {"kind": "system"},
+        "number": 3,
+        "payload": {
+          "based_on_entry": 2,
+          "kind": "tool_turn_requested",
+          "permission_profile": "dmw_tools_only",
+          "proposes": "guideline",
+          "requested_by": null,
+          "route": {"kind": "tool_runtime", "runtime": "node"},
+          "run": {
+            "inputs": {
+              "label_list": {
+                "digest": "sha256:58127d8b38ee9396ca23938743e3035ebfc5bed3ae98ed33312e1d0896af9d89",
+                "kind": "item",
+                "value": {
+                  "content": {
+                    "description": "v1's annotation labels for the core ontology 0.1.0: the nine classes of HisQu/Ontology-Development core@d9cb1be6, files/raw/annotation_label_classes.md, that can be grounded in explicit spans of a regest. Descriptions are those of v1's generated guideline at the same commit. Structural and modelling classes are left to modelling, not annotation. Carry-over CO-8.",
+                    "kind": "label_list",
+                    "labels": [
+                      {
+                        "description": "Diese Klasse umfasst Personen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
+                        "examples": [],
+                        "guidelines": "",
+                        "key": "person",
+                        "name": "Person",
+                        "ontology_terms": ["https://hisqu.de/ontology#Person"]
+                      },
+                      {
+                        "description": "Diese Klasse umfasst Gruppen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
+                        "examples": [],
+                        "guidelines": "",
+                        "key": "group",
+                        "name": "Gruppe",
+                        "ontology_terms": ["https://hisqu.de/ontology#Group"]
+                      },
+                      {
+                        "description": "Diese Klasse umfasst Institutionen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
+                        "examples": [],
+                        "guidelines": "",
+                        "key": "institution",
+                        "name": "Institution",
+                        "ontology_terms": ["https://hisqu.de/ontology#Institution"]
+                      },
+                      {
+                        "description": "Eine abstrakte, sozial oder institutionell konstituierte Position, die ein Akteur einnehmen kann und an die typischerweise Rechte, Pflichten, Tätigkeiten oder Einkünfte geknüpft sind. Im Repertorium Germanicum subsumiert die Klasse kirchliche und weltliche Ämter, Pfründen, institutionalisierte Funktionen sowie Berufe.",
+                        "examples": [],
+                        "guidelines": "Eine Rolle ist von ihrem Träger und vom Akt ihrer Übernahme zu unterscheiden: sie besteht als stabile Entität fort, unabhängig davon, ob sie aktuell besetzt, vakant oder anwartschaftlich erwartet wird.",
+                        "key": "actor_role",
+                        "name": "Akteur-Rolle",
+                        "ontology_terms": ["https://hisqu.de/ontology#ActorRole"]
+                      },
+                      {
+                        "description": "Ausdehnungen im natürlichen Raum, insbesondere auf der Oberfläche der Erde (CIDOC E53 Place).",
+                        "examples": [],
+                        "guidelines": "Nur für Orte, die keine Diözese sind: diözesane Angaben erhalten das Label Diözese, damit dieselbe Spanne nicht zweimal annotiert wird.",
+                        "key": "place",
+                        "name": "Ort",
+                        "ontology_terms": ["https://hisqu.de/ontology#Place"]
+                      },
+                      {
+                        "description": "Diese Klasse umfasst die Diözesen, die in den Regesten des Repertorium Germanicum als Herkunfts- oder Wirkungsorte von Personen oder als Orte von Ereignissen genannt werden.",
+                        "examples": [],
+                        "guidelines": "Für diözesane Angaben statt Ort.",
+                        "key": "diocese",
+                        "name": "Diözese",
+                        "ontology_terms": ["https://hisqu.de/ontology#Diocesis"]
+                      },
+                      {
+                        "description": "Ein Geschehen, das durch ein Faktoid behauptet oder auf dieses bezogen ist. Ereignisse können rechtlicher (z. B. Provision, Resignation, Dispens), administrativer (z. B. Expedition, Registrierung) oder biographischer Natur (z. B. Tod, Weihe) sein.",
+                        "examples": [],
+                        "guidelines": "",
+                        "key": "event",
+                        "name": "Ereignis",
+                        "ontology_terms": ["https://hisqu.de/ontology#Event"]
+                      },
+                      {
+                        "description": "Ein Zustand, der durch ein Faktoid behauptet wird. Zustände können rechtlicher (z. B. Besitz, Pfründenstatus), administrativer (z. B. Registrierung, Expedition) oder biographischer Natur (z. B. Status als Kanoniker) sein.",
+                        "examples": [],
+                        "guidelines": "",
+                        "key": "state",
+                        "name": "Zustand",
+                        "ontology_terms": ["https://hisqu.de/ontology#State"]
+                      },
+                      {
+                        "description": "Ein Dokument, auf das sich im Repertorium Germanicum bezogen wird und das eine Darstellung belegt, ergänzt oder widerlegt. Quellennachweise können auf Archivdokumente, Regestenwerke, gedruckte Editionen oder Sekundärliteratur verweisen.",
+                        "examples": [],
+                        "guidelines": "Für jede Quelle wird eine Annotation vergeben; zusammengesetzte Fundstellen bilden eine Einheit.",
+                        "key": "curial_unit_of_transmission",
+                        "name": "Kuriale Überlieferungseinheit",
+                        "ontology_terms": ["https://hisqu.de/ontology#CurialUnitOfTransmission"]
+                      }
+                    ],
+                    "name": "RG core labels (v1)"
+                  },
+                  "kind": "label_list",
+                  "ref": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+                }
+              },
+              "terms": {
+                "digest": "sha256:9a45a5d4f0c0cc2af8fb58c4a7f1fafefda926f6f2b90de97535a0c86420b835",
+                "kind": "term_cards",
+                "value": [
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "This class comprises people, either individually or in groups, who have the potential to \n        perform intentional actions of kinds for which someone may be held responsible.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Actor",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Akteur"},
+                      {"language": "en", "text": "Actor"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
+                    "parents": [],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "An abstract, socially or institutionally constituted position which an actor can occupy and\nto which rights, duties, activities, or revenues are typically attached. A role is distinct from\nits incumbent and from the act of taking it on: it persists as a stable entity regardless of\nwhether it is currently held, vacant, or held only as an expectancy. Within the Repertorium\nGermanicum the class subsumes ecclesiastical and secular offices, benefices, institutionalised\nfunctions, and occupations.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#ActorRole",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Akteur-Rolle"},
+                      {"language": "en", "text": "Actor Role"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
+                    "parents": [],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "A modelled assertion or claim about a matter. An assertion separates the\nclaim made in a source or editorial context from the event or state to which it\nrefers. This allows competing, uncertain, or differently interpreted statements to be\ndocumented side by side.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Assertion",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Aussage"},
+                      {"language": "en", "text": "Assertion"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
+                    "parents": [],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "A reference to a source or document that attests, supplements, or contradicts a matter\ndocumented in the Repertorium Germanicum. Source references may point to archival documents\n(e.g. original charters, copies), regesta works, printed editions, or secondary literature.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#CurialUnitOfTransmission",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Kuriale Überlieferungseinheit"},
+                      {"language": "en", "text": "Curial Unit of Transmission"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+                    "parents": ["https://hisqu.de/ontology#Fragment"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "This class comprises the dioceses that are mentioned in the regesta of the Repertorium Germanicum as places of origin or activity of persons or as locations of events.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Diocesis",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Diözese"},
+                      {"language": "en", "text": "Diocese"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc",
+                    "parents": ["https://hisqu.de/ontology#Place"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "An occurrence asserted by or related to a factoid. Events may be legal (e.g.\nprovision, resignation, dispensation), administrative (e.g. expedition, registration), or\nbiographical (e.g. death, ordination) in nature. The source-near claim about an event is\ndocumented on the factoid; the event itself may be used for consolidated or inferred\nhistorical modelling.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Event",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Ereignis"},
+                      {"language": "en", "text": "Event"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
+                    "parents": [],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "A source-near claim derived from an RG structural element or associated editorial work.\nA factoid bundles what the source or edition asserts about an event, its dating, and its\nparticipants, without directly treating those statements as historically certain facts.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Factoid",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Faktoid"},
+                      {"language": "en", "text": "Factoid"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
+                    "parents": ["https://hisqu.de/ontology#Assertion"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "An arbitrarily large, citable unit of text from any source, particularly from \na structure element in the online and offline editions of the Repertorium Germanicum. Fragments \ncan include entire entries, paragraphs, sentences, clauses, or even individual words or characters. \nThey serve for precise location of statements, events, or actors.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Fragment",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Fragment"},
+                      {"language": "en", "text": "Fragment"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
+                    "parents": ["http://www.w3.org/ns/prov#Entity"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "This class comprises groups (of people), who have the potential to \n        perform intentional actions of kinds for which someone may be held responsible.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Group",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Gruppe"},
+                      {"language": "en", "text": "Group"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
+                    "parents": ["https://hisqu.de/ontology#Actor"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "This class comprises institutions, who have the potential to \n        perform intentional actions of kinds for which someone may be held responsible.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Institution",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Institution"},
+                      {"language": "en", "text": "Institution"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
+                    "parents": ["https://hisqu.de/ontology#Actor"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "An interpretation derived from the addition of non-source-specific information.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Interpretation",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Interpretation"},
+                      {"language": "en", "text": "Interpretation"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
+                    "parents": ["https://hisqu.de/ontology#Assertion"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "An event-specific participation of an actor in a particular role. Participations mediate\nbetween events and actors so that roles are modelled in context of a particular event.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Participation",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Beteiligung"},
+                      {"language": "en", "text": "Participation"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
+                    "parents": [],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "This class comprises people, who have the potential to \n        perform intentional actions of kinds for which someone may be held responsible.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Person",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Person"},
+                      {"language": "en", "text": "Person"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
+                    "parents": ["https://hisqu.de/ontology#Actor"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "Collection of regesta for each petitioner/group of petitioners, including the head of the petitioner vita",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#PetitionerVita",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Petentenvita"},
+                      {"language": "en", "text": "Petitioner Vita"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+                    "parents": ["https://hisqu.de/ontology#RGStructuralElement"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "A discrete structural element of the petitioner vita containing the biographical and social information about the petitioner.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#PetitionerVitaHead",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Kopf der Petentenvita"},
+                      {"language": "en", "text": "head of petitioner vita"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+                    "parents": ["https://hisqu.de/ontology#RGStructuralElement"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": [
+                        {"language": "de", "text": "Berlin"},
+                        {"language": "de", "text": "Diözese Magdeburg"},
+                        {"language": "de", "text": "Grafschaft Ruppin"}
+                      ]
+                    },
+                    "definition": "„Diese Klasse umfasst Ausdehnungen im natürlichen Raum, in dem wir leben, \n  insbesondere auf der Oberfläche der Erde, im rein physikalischen Sinn: unabhängig von zeitlichen \n  Phänomenen und von Materie. Sie können zur Beschreibung der physischen Lage von Dingen oder \n  Phänomenen oder anderer Bereiche von Interesse dienen. Geometrisch bilden Instanzen von E53 Place \n  einzelne zusammenhängende Flächen oder eine endliche Aggregation voneinander getrennter Flächen \n  im Raum, die jeweils für sich zusammenhängend sind. Sie können unscharfe Grenzen aufweisen.“ \n  (CIDOC)",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Place",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Ort"},
+                      {"language": "en", "text": "Place"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
+                    "parents": ["http://www.w3.org/2002/07/owl#Thing"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "A discrete structural element of the Repertorium Germanicum representing a single unit of\npapal chancery transmission - such as a supplication entry, an expedition note, a grace\nentry, or any other register entry. The RG structural element forms the central node to\nwhich factoids, persons, dates, and source references are attached.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#RGStructuralElement",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "RG-Strukturelement"},
+                      {"language": "en", "text": "RG Structural Element"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+                    "parents": ["https://hisqu.de/ontology#Fragment"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "A compilation of statements from papal chancery transmissions, archives, registers and \nthe like about a petitioner.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#Regesta",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Regest"},
+                      {"language": "en", "text": "Regest"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+                    "parents": ["https://hisqu.de/ontology#RGStructuralElement"],
+                    "range": []
+                  },
+                  {
+                    "annotations": {
+                      "http://example.invalid/petitions#triggerPhrase": [],
+                      "http://www.w3.org/2004/02/skos/core#editorialNote": [],
+                      "http://www.w3.org/2004/02/skos/core#example": []
+                    },
+                    "definition": "A state asserted by a factoid. States may be legal (e.g. possession, benefice status), administrative (e.g. registration, \nexpedition), or biographical (e.g. status as canon) in nature. The source-near claim about a state is documented on the factoid.",
+                    "domain": [],
+                    "iri": "https://hisqu.de/ontology#State",
+                    "kind": "class",
+                    "labels": [
+                      {"language": "de", "text": "Zustand"},
+                      {"language": "en", "text": "State"}
+                    ],
+                    "module": "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
+                    "parents": [],
+                    "range": []
+                  }
+                ]
+              }
+            },
+            "limits": {"memory_megabytes": 256, "output_megabytes": 8, "timeout_seconds": 60},
+            "model_use": "none",
+            "outputs": {"guideline": "item"},
+            "parameters": {
+              "example_property": "http://www.w3.org/2004/02/skos/core#example",
+              "include_term_iris": true,
+              "language": "en",
+              "note_property": "http://www.w3.org/2004/02/skos/core#editorialNote",
+              "snippet_words": 3,
+              "title": "Annotation guideline",
+              "trigger_property": "http://example.invalid/petitions#triggerPhrase"
+            },
+            "run_digest": "sha256:0df4cc681689b8837b178fd92d7128dda18793913f2a45e42bf37b66e70ed456",
+            "tool": "01a15806-d722-75c5-a78e-28c21211b044@c5d3b28ffd2ad4e718bf07aa577ee6d4ebcb61d9",
+            "tool_name": "render_annotation_guideline"
+          },
+          "step": "01a15806-d722-75c5-a78e-28b6426228b0@340ba1231b315a33d91eddd7145b258c7c3aec0d",
+          "step_key": "render",
+          "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25",
+          "versions_used": {
+            "content_version": "01a15814-ee90-75e5-ae0f-f34b39e463d6@6afdbe6ba2c41f33729a3f7f7c8865fda050ede2",
+            "corpus_version": "01a15814-a2c2-73ff-9ccf-62233a028ded@3a4e9685359db5b9abe9588f36cd245512d1a6a6",
+            "inputs": [
+              {
+                "input": "label_list",
+                "input_entry": null,
+                "references_read": [
+                  "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+                ],
+                "selector_kind": "label_list",
+                "selector_version": 1,
+                "source": "selector"
+              },
+              {
+                "input": "terms",
+                "input_entry": null,
+                "references_read": [
+                  "01a15814-ee90-75e5-ae0f-f34b39e463d6@6afdbe6ba2c41f33729a3f7f7c8865fda050ede2",
+                  "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
+                  "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
+                  "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+                  "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
+                  "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
+                  "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc"
+                ],
+                "selector_kind": "ontology_terms",
+                "selector_version": 2,
+                "source": "selector"
+              }
+            ],
+            "server_version": "0.1.0",
+            "step": "01a15806-d722-75c5-a78e-28b6426228b0@340ba1231b315a33d91eddd7145b258c7c3aec0d",
+            "subject": null,
+            "tool": "01a15806-d722-75c5-a78e-28c21211b044@c5d3b28ffd2ad4e718bf07aa577ee6d4ebcb61d9",
+            "workflow": "01a15806-d722-75c5-a78e-28bb2699dcbe@70c10eb4806c92d78366f208effd5ff61e4423e8"
+          }
+        }
+      },
+      {
+        "at": "2026-10-20T06:56:27.476000Z",
+        "author": {"kind": "agent", "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25"},
+        "number": 4,
+        "payload": {
+          "kind": "step_output",
+          "output": {
+            "digest": "sha256:e8ef1c26eaffb054f60151c54f2db3080ae98a9fa6824fd00cce1202f496e0eb",
+            "output_kind": "value",
+            "value": {
+              "content": {
+                "content": "# Annotation guideline: RG core labels (v1)\n\nv1's annotation labels for the core ontology 0.1.0: the nine classes of HisQu/Ontology-Development core@d9cb1be6, files/raw/annotation_label_classes.md, that can be grounded in explicit spans of a regest. Descriptions are those of v1's generated guideline at the same commit. Structural and modelling classes are left to modelling, not annotation. Carry-over CO-8.\n\n## General principles\n\n* Annotate only what the text states explicitly. Leave implied things untagged.\n* Prefer recall with fidelity to the text: tag every span a label fits, including spelling variants, inflections and abbreviations, not only the examples shown.\n* Spans of different labels never overlap. In doubt, choose the label the text's own words support best.\n* Abbreviation stops belong to the span: tag 'dioc.' with its full stop.\n* The examples are illustrations, not a closed list. The text to tag is in **bold**.\n\n## Category: Actor\n\n### Label: Person (`person`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Person`\n\n#### Description\n\nDiese Klasse umfasst Personen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises people, who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n### Label: Gruppe (`group`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Group`\n\n#### Description\n\nDiese Klasse umfasst Gruppen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises groups (of people), who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n### Label: Institution (`institution`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Institution`\n\n#### Description\n\nDiese Klasse umfasst Institutionen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.\n\nOntology: This class comprises institutions, who have the potential to\n        perform intentional actions of kinds for which someone may be held responsible.\n\n## Category: Actor Role\n\n### Label: Akteur-Rolle (`actor_role`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#ActorRole`\n\n#### Description\n\nEine abstrakte, sozial oder institutionell konstituierte Position, die ein Akteur einnehmen kann und an die typischerweise Rechte, Pflichten, Tätigkeiten oder Einkünfte geknüpft sind. Im Repertorium Germanicum subsumiert die Klasse kirchliche und weltliche Ämter, Pfründen, institutionalisierte Funktionen sowie Berufe.\n\nOntology: An abstract, socially or institutionally constituted position which an actor can occupy and\nto which rights, duties, activities, or revenues are typically attached. A role is distinct from\nits incumbent and from the act of taking it on: it persists as a stable entity regardless of\nwhether it is currently held, vacant, or held only as an expectancy. Within the Repertorium\nGermanicum the class subsumes ecclesiastical and secular offices, benefices, institutionalised\nfunctions, and occupations.\n\n#### When to use it\n\nEine Rolle ist von ihrem Träger und vom Akt ihrer Übernahme zu unterscheiden: sie besteht als stabile Entität fort, unabhängig davon, ob sie aktuell besetzt, vakant oder anwartschaftlich erwartet wird.\n\n## Category: Place\n\n### Label: Ort (`place`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Place`\n\n#### Description\n\nAusdehnungen im natürlichen Raum, insbesondere auf der Oberfläche der Erde (CIDOC E53 Place).\n\nOntology: „Diese Klasse umfasst Ausdehnungen im natürlichen Raum, in dem wir leben,\n  insbesondere auf der Oberfläche der Erde, im rein physikalischen Sinn: unabhängig von zeitlichen\n  Phänomenen und von Materie. Sie können zur Beschreibung der physischen Lage von Dingen oder\n  Phänomenen oder anderer Bereiche von Interesse dienen. Geometrisch bilden Instanzen von E53 Place\n  einzelne zusammenhängende Flächen oder eine endliche Aggregation voneinander getrennter Flächen\n  im Raum, die jeweils für sich zusammenhängend sind. Sie können unscharfe Grenzen aufweisen.“\n  (CIDOC)\n\n#### When to use it\n\nNur für Orte, die keine Diözese sind: diözesane Angaben erhalten das Label Diözese, damit dieselbe Spanne nicht zweimal annotiert wird.\n\n### Label: Diözese (`diocese`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Diocesis`\n\n#### Description\n\nDiese Klasse umfasst die Diözesen, die in den Regesten des Repertorium Germanicum als Herkunfts- oder Wirkungsorte von Personen oder als Orte von Ereignissen genannt werden.\n\nOntology: This class comprises the dioceses that are mentioned in the regesta of the Repertorium Germanicum as places of origin or activity of persons or as locations of events.\n\n#### When to use it\n\nFür diözesane Angaben statt Ort.\n\n## Category: Event\n\n### Label: Ereignis (`event`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#Event`\n\n#### Description\n\nEin Geschehen, das durch ein Faktoid behauptet oder auf dieses bezogen ist. Ereignisse können rechtlicher (z. B. Provision, Resignation, Dispens), administrativer (z. B. Expedition, Registrierung) oder biographischer Natur (z. B. Tod, Weihe) sein.\n\nOntology: An occurrence asserted by or related to a factoid. Events may be legal (e.g.\nprovision, resignation, dispensation), administrative (e.g. expedition, registration), or\nbiographical (e.g. death, ordination) in nature. The source-near claim about an event is\ndocumented on the factoid; the event itself may be used for consolidated or inferred\nhistorical modelling.\n\n## Category: State\n\n### Label: Zustand (`state`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#State`\n\n#### Description\n\nEin Zustand, der durch ein Faktoid behauptet wird. Zustände können rechtlicher (z. B. Besitz, Pfründenstatus), administrativer (z. B. Registrierung, Expedition) oder biographischer Natur (z. B. Status als Kanoniker) sein.\n\nOntology: A state asserted by a factoid. States may be legal (e.g. possession, benefice status), administrative (e.g. registration,\nexpedition), or biographical (e.g. status as canon) in nature. The source-near claim about a state is documented on the factoid.\n\n## Category: Fragment\n\n### Label: Kuriale Überlieferungseinheit (`curial_unit_of_transmission`)\n\n* **Ontology terms:** `https://hisqu.de/ontology#CurialUnitOfTransmission`\n\n#### Description\n\nEin Dokument, auf das sich im Repertorium Germanicum bezogen wird und das eine Darstellung belegt, ergänzt oder widerlegt. Quellennachweise können auf Archivdokumente, Regestenwerke, gedruckte Editionen oder Sekundärliteratur verweisen.\n\nOntology: A reference to a source or document that attests, supplements, or contradicts a matter\ndocumented in the Repertorium Germanicum. Source references may point to archival documents\n(e.g. original charters, copies), regesta works, printed editions, or secondary literature.\n\n#### When to use it\n\nFür jede Quelle wird eine Annotation vergeben; zusammengesetzte Fundstellen bilden eine Einheit.\n",
+                "derived_from": [
+                  "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010",
+                  "01a15806-d722-75c5-a78e-28ca80ecc384@527de62154a6cd29bd39741f8584536a53fe1779",
+                  "01a15806-d722-75c5-a78e-28cbd3a18305@247fca4a1bd46ad92910e3aafcf9f224bdb9fba0",
+                  "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+                  "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
+                  "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc"
+                ],
+                "kind": "artifact",
+                "media_type": "text/markdown",
+                "name": "Annotation guideline: RG core labels (v1)",
+                "schema": "markdown"
+              },
+              "kind": "artifact"
+            },
+            "value_kind": "item"
+          },
+          "part": "guideline",
+          "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25"
+        }
+      },
+      {
+        "at": "2026-10-20T06:56:27.881000Z",
+        "author": {"kind": "agent", "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25"},
+        "number": 5,
+        "payload": {
+          "kind": "step_output",
+          "output": {
+            "change_set_id": "01a15818-df7c-71c8-a10e-a012895484c9",
+            "collection": "project_content",
+            "head": "7e819e2ced34ecd439c19710726ec9607b9173f8",
+            "output_kind": "change_set"
+          },
+          "part": "result",
+          "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25"
+        }
+      },
+      {
+        "at": "2026-10-20T06:56:27.891000Z",
+        "author": {"kind": "agent", "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25"},
+        "number": 6,
+        "payload": {
+          "connector_id": "01a15817-f728-77fb-91e7-6fa6c0b11236",
+          "finished_at": "2026-10-20T06:56:27.445Z",
+          "input_files": {},
+          "kind": "tool_turn_finished",
+          "memoized": false,
+          "outcome": "completed",
+          "output_entries": [4, 5],
+          "problem": null,
+          "provider_contact": "none",
+          "reported_by": "connector",
+          "request_entry": 3,
+          "runtime": {
+            "environment_digest": null,
+            "runtime": "node",
+            "sdk_version": "dmw-tool-sdk/1",
+            "version": "24.19.0"
+          },
+          "started_at": "2026-10-20T06:56:27.313Z",
+          "turn_id": "01a15818-de49-76f6-864b-65b5a6110c25",
+          "usage": {
+            "records": [],
+            "total": {
+              "cache_write_input_tokens": null,
+              "cached_input_tokens": null,
+              "cost": null,
+              "input_tokens": null,
+              "output_tokens": null,
+              "reasoning_tokens": null
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-10-20T06:56:27.907000Z",
+        "author": {"kind": "system"},
+        "number": 7,
+        "payload": {
+          "event": "completed",
+          "kind": "workflow_event",
+          "step_key": null,
+          "workflow": "01a15806-d722-75c5-a78e-28bb2699dcbe@70c10eb4806c92d78366f208effd5ff61e4423e8"
+        }
+      },
+      {
+        "at": "2026-10-20T07:15:02.516000Z",
+        "author": {"kind": "user", "user_id": "01a15814-76d1-73d2-9a13-9bb7724cbf84"},
+        "number": 8,
+        "payload": {
+          "change": "saved",
+          "connector_id": null,
+          "kind": "hosting_changed",
+          "reason": "detached"
+        }
       }
-     },
-     "provider_contact": "none",
-     "problem": null,
-     "connector_id": "01a15817-f728-77fb-91e7-6fa6c0b11236",
-     "started_at": "2026-10-20T06:56:27.313Z",
-     "finished_at": "2026-10-20T06:56:27.445Z",
-     "reported_by": "connector",
-     "input_files": {}
-    }
-   },
-   {
-    "number": 7,
-    "at": "2026-10-20T06:56:27.907000Z",
-    "author": {
-     "kind": "system"
+    ],
+    "format": "dmw-thread-recording/1",
+    "recorded": {
+      "content_collection_id": "01a15814-ee90-75e5-ae0f-f34b39e463d6",
+      "corpus_collection_id": "01a15814-a2c2-73ff-9ccf-62233a028ded",
+      "project_id": "01a15814-8713-72dc-915f-d2c31b2fce05",
+      "thread_id": "01a15818-ddb8-716f-8ebf-27af0c940086",
+      "user_ids": ["01a15814-76d1-73d2-9a13-9bb7724cbf84"]
     },
-    "payload": {
-     "kind": "workflow_event",
-     "event": "completed",
-     "step_key": null,
-     "workflow": "01a15806-d722-75c5-a78e-28bb2699dcbe@70c10eb4806c92d78366f208effd5ff61e4423e8"
-    }
-   },
-   {
-    "number": 8,
-    "at": "2026-10-20T07:15:02.516000Z",
-    "author": {
-     "kind": "user",
-     "user_id": "01a15814-76d1-73d2-9a13-9bb7724cbf84"
-    },
-    "payload": {
-     "kind": "hosting_changed",
-     "change": "saved",
-     "connector_id": null,
-     "reason": "detached"
-    }
-   }
-  ]
- }
+    "title": "Build the annotation guideline (RG core labels)"
+  }
 }

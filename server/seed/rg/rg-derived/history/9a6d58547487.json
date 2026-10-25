@@ -190,9 +190,6 @@
       "title": "P3-CS-3: retire the old RG core"
     }
   ],
-  "exported_from": {
-    "model_version": "9a6d5854748789dcd91498609c12132d91caa5f7",
-    "project": "RG"
-  },
+  "exported_from": {"model_version": "9a6d5854748789dcd91498609c12132d91caa5f7", "project": "RG"},
   "format": "dmw-change-set-history/1"
 }

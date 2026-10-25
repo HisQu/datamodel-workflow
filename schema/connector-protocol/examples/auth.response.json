@@ -1,16 +1,14 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000002",
-  "type": "auth.response",
-  "sent_at": "2026-10-19T12:00:00.120Z",
   "in_reply_to": "0192f0d0-0000-7000-8000-000000000001",
+  "message_id": "0192f0d0-0000-7000-8000-000000000002",
   "payload": {
     "connector_id": "0192f0d0-6666-7000-8000-000000000006",
-    "signature": "T1j11_tFtLWeBfOaGKcKFTWOZf51SHYiGSigneiABhi5nCrAg6GNp6HSQIhqdO98sFC3H_0uh5ao_3nT6hWzBA",
     "connector_version": "0.1.0",
-    "protocol_versions": [
-      1
-    ],
-    "features": []
-  }
+    "features": [],
+    "protocol_versions": [1],
+    "signature": "T1j11_tFtLWeBfOaGKcKFTWOZf51SHYiGSigneiABhi5nCrAg6GNp6HSQIhqdO98sFC3H_0uh5ao_3nT6hWzBA"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:00:00.120Z",
+  "type": "auth.response"
 }

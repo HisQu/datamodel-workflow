@@ -24,9 +24,7 @@
     "title": "Titel"
   },
   "keepAction": "Als Erinnerung behalten",
-  "kept": {
-    "title": "Erinnerung behalten"
-  },
+  "kept": {"title": "Erinnerung behalten"},
   "lastUsed": "genutzt {{at}}",
   "mine": {
     "explanation": "Erinnerungen, die nur Sie und Ihre Agenten lesen können. Wählen Sie ein Projekt, um dessen persönliche Erinnerungen zu sehen.",
@@ -36,10 +34,7 @@
   },
   "neverUsed": "nie genutzt",
   "openCatalogue": "Erinnerungen öffnen",
-  "origin": {
-    "agent": "von einem Agenten gespeichert",
-    "person": "von einer Person behalten"
-  },
+  "origin": {"agent": "von einem Agenten gespeichert", "person": "von einer Person behalten"},
   "policy": {
     "personal": "Persönliche Erinnerungen von Agenten:",
     "project": "Projekt-Erinnerungen von Agenten:"
@@ -58,10 +53,7 @@
     "proposedPersonal": "Der Agent hat eine persönliche Erinnerung vorgeschlagen. Sie wartet auf Ihre Bestätigung.",
     "review": "Vorschläge prüfen"
   },
-  "scope": {
-    "personal": "persönlich",
-    "project": "Projekt"
-  },
+  "scope": {"personal": "persönlich", "project": "Projekt"},
   "scopeFilter": "Bereich",
   "state": {
     "active": "Aktiv",

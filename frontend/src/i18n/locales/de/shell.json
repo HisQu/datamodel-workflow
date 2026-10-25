@@ -1,9 +1,6 @@
 {
   "closeSidebar": "Seitenleiste schließen",
-  "column": {
-    "hide": "{{column}} ausblenden",
-    "show": "{{column}} einblenden"
-  },
+  "column": {"hide": "{{column}} ausblenden", "show": "{{column}} einblenden"},
   "openSidebar": "Seitenleiste öffnen",
   "sectionsNavigation": "Bereiche",
   "sidebar": "Seitenleiste",

@@ -5,9 +5,7 @@
     "removed": "removed",
     "unchanged": "unchanged"
   },
-  "list": {
-    "title": "Corpus imports"
-  },
+  "list": {"title": "Corpus imports"},
   "page": {
     "addedText_one": "{{count}} character inserted",
     "addedText_other": "{{count}} characters inserted",

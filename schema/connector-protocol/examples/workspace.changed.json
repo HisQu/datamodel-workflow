@@ -1,28 +1,28 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000021",
-  "type": "workspace.changed",
-  "sent_at": "2026-10-21T12:20:00.000Z",
   "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000021",
   "payload": {
-    "project_id": "0192f0d0-6666-7000-8000-000000000006",
-    "workspace_id": "0192f0d0-7777-7000-8000-000000000007",
-    "revision": 3,
     "clone_path": "/git/0192f0d0-7777-7000-8000-000000000007.git",
-    "user_branch": "users/0192f0d0-1111-7000-8000-000000000001/work",
     "device_branch": "users/0192f0d0-1111-7000-8000-000000000001/dev/0192f0d00000",
     "git_token": "fictional-git-token-not-a-secret",
-    "token_expires_at": "2026-10-28T12:20:00.000Z",
     "mounts": [
       {
-        "source_id": "0192f0d0-8888-7000-8000-000000000008",
+        "head": "2222222222222222222222222222222222222222",
         "name": "register",
         "pinned": "1111111111111111111111111111111111111111",
-        "head": "2222222222222222222222222222222222222222",
         "policy": "on_demand",
-        "update_available": true,
-        "selection": ["entries/fabelbach"]
+        "selection": ["entries/fabelbach"],
+        "source_id": "0192f0d0-8888-7000-8000-000000000008",
+        "update_available": true
       }
-    ]
-  }
+    ],
+    "project_id": "0192f0d0-6666-7000-8000-000000000006",
+    "revision": 3,
+    "token_expires_at": "2026-10-28T12:20:00.000Z",
+    "user_branch": "users/0192f0d0-1111-7000-8000-000000000001/work",
+    "workspace_id": "0192f0d0-7777-7000-8000-000000000007"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-21T12:20:00.000Z",
+  "type": "workspace.changed"
 }

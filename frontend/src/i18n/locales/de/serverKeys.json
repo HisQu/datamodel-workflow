@@ -1,9 +1,5 @@
 {
-  "actions": {
-    "resume": "Fortsetzen",
-    "revoke": "Widerrufen",
-    "suspend": "Aussetzen"
-  },
+  "actions": {"resume": "Fortsetzen", "revoke": "Widerrufen", "suspend": "Aussetzen"},
   "addKey": "Schlüssel hinzufügen",
   "allRoutes": "Alle Routen",
   "allowHostPays": "Der Host eines Threads darf auf diesem Schlüssel für die Teilnehmenden zahlen (nur wo die Bedingungen des Anbieters es erlauben)",
@@ -38,11 +34,7 @@
     "standard": "Budgets zählen je Kalendermonat. Ein leeres Feld heißt: keine Grenze. Die Person zahlt für die Turns, die sie auslöst.",
     "trial": "Ein Testzugang gilt 14 Tage mit kleinem Budget, sofern du nichts anderes setzt, und erreicht nur Schlüssel, die Testzugänge erlauben."
   },
-  "kinds": {
-    "pool": "Pool",
-    "standard": "Standard",
-    "trial": "Testzugang"
-  },
+  "kinds": {"pool": "Pool", "standard": "Standard", "trial": "Testzugang"},
   "noGrants": "Noch darf niemand die Schlüssel des Servers nutzen.",
   "noKeys": "Noch keine Schlüssel.",
   "noLimit": "keine Grenze",
@@ -57,11 +49,7 @@
   "routeName": "Routenname",
   "standardOnly": "Nur Standardfreigaben",
   "startHostPays": "Hosts zahlen lassen",
-  "states": {
-    "active": "Aktiv",
-    "revoked": "Widerrufen",
-    "suspended": "Ausgesetzt"
-  },
+  "states": {"active": "Aktiv", "revoked": "Widerrufen", "suspended": "Ausgesetzt"},
   "stopHostPays": "Host-Zahlung beenden",
   "title": "Serverschlüssel",
   "trialAllowed": "Testzugänge erlaubt",

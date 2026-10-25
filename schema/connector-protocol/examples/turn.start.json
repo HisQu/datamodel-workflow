@@ -1,28 +1,11 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000011",
-  "type": "turn.start",
-  "sent_at": "2026-10-19T12:10:00.000Z",
   "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000011",
   "payload": {
-    "turn_id": "0192f0d0-2222-7000-8000-000000000002",
+    "agent_session": {"key": "0192f0d0-5555-7000-8000-000000000005", "mode": "isolated"},
+    "agent_setup": "extend",
     "attempt": 1,
-    "thread_id": "0192f0d0-3333-7000-8000-000000000003",
-    "project_id": "0192f0d0-4444-7000-8000-000000000004",
-    "request_entry_number": 42,
     "based_on_entry_number": 41,
-    "kind": "step",
-    "step_key": "annotate",
-    "route": {
-      "kind": "agent",
-      "agent_id": "claude-code",
-      "model_id": null
-    },
-    "permission_profile": "dmw_tools_only",
-    "agent_session": {
-      "mode": "isolated",
-      "key": "0192f0d0-5555-7000-8000-000000000005"
-    },
     "input": [
       {
         "purpose": "step_prompt",
@@ -34,24 +17,27 @@
       }
     ],
     "input_digest": "sha256:f8999dfd21f815f04b5b375572fd60daddeea01b4008d17e775b1ff2830c3606",
-    "tools": {
-      "dmw": [
-        "read_source_text",
-        "search_ontology_terms",
-        "submit_annotations"
-      ],
-      "skill_servers": [],
-      "agent_skills": []
-    },
-    "limits": {
-      "timeout_seconds": 1800,
-      "maximum_tool_rounds": 50
-    },
+    "kind": "step",
+    "limits": {"maximum_tool_rounds": 50, "timeout_seconds": 1800},
     "mcp": {
-      "url": "https://dmw.example.invalid/mcp",
+      "expires_at": "2026-10-20T00:00:00.000Z",
       "token": "dmwm_ZmljdGlvbmFsLWV4YW1wbGUtdG9rZW4tbm90LXJlYWw",
-      "expires_at": "2026-10-20T00:00:00.000Z"
+      "url": "https://dmw.example.invalid/mcp"
     },
-    "agent_setup": "extend"
-  }
+    "permission_profile": "dmw_tools_only",
+    "project_id": "0192f0d0-4444-7000-8000-000000000004",
+    "request_entry_number": 42,
+    "route": {"agent_id": "claude-code", "kind": "agent", "model_id": null},
+    "step_key": "annotate",
+    "thread_id": "0192f0d0-3333-7000-8000-000000000003",
+    "tools": {
+      "agent_skills": [],
+      "dmw": ["read_source_text", "search_ontology_terms", "submit_annotations"],
+      "skill_servers": []
+    },
+    "turn_id": "0192f0d0-2222-7000-8000-000000000002"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:10:00.000Z",
+  "type": "turn.start"
 }

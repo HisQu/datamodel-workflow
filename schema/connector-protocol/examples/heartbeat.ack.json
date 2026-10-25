@@ -1,10 +1,8 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000023",
-  "type": "heartbeat.ack",
-  "sent_at": "2026-10-19T12:10:15.010Z",
   "in_reply_to": "0192f0d0-0000-7000-8000-000000000022",
-  "payload": {
-    "server_time": "2026-10-19T12:10:15.010Z"
-  }
+  "message_id": "0192f0d0-0000-7000-8000-000000000023",
+  "payload": {"server_time": "2026-10-19T12:10:15.010Z"},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:10:15.010Z",
+  "type": "heartbeat.ack"
 }

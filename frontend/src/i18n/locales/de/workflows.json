@@ -35,11 +35,7 @@
     "agentLimits": "At most {{rounds}} tool rounds and {{runs}} tool runs, {{seconds}} s.",
     "card": {
       "agent": "≈ {{tokens}} tokens known · {{tools}} tools",
-      "model": {
-        "embedding": "local embedding",
-        "none": "no model",
-        "unknown": "model use unknown"
-      },
+      "model": {"embedding": "local embedding", "none": "no model", "unknown": "model use unknown"},
       "tool": "{{model}} · {{seconds}} s",
       "toolNoTimeout": "{{model}}"
     },
@@ -221,18 +217,12 @@
     "repinned": "{{key}} führt jetzt die neue Schrittversion aus.",
     "reviewNotice": "Die Prüfungen laufen auf dem Stand des Änderungspakets; Kuratorinnen und Kuratoren von Workflows entscheiden.",
     "role": "Rolle",
-    "roles": {
-      "input": "Eingabe",
-      "main": "Hauptablauf"
-    },
+    "roles": {"input": "Eingabe", "main": "Hauptablauf"},
     "saved": "in einem Änderungspaket",
     "selectHint": "Wählen Sie im Graphen den Namen eines Schritts, um Rolle, Start und Eingaben festzulegen. Zum Verbinden von einem Ausgang (unter einer Karte) zu einem Eingang (über einer Karte) ziehen.",
     "selectNamed": "{{name}} auswählen",
     "start": "Start",
-    "starts": {
-      "automatic": "automatisch",
-      "on_request": "auf Anforderung"
-    },
+    "starts": {"automatic": "automatisch", "on_request": "auf Anforderung"},
     "status": "Entwurf von @{{version}}",
     "stepVersion": "Schritt",
     "toolbar": "Editor",
@@ -296,19 +286,12 @@
     "steps_one": "{{count}} Schritt",
     "steps_other": "{{count}} Schritte"
   },
-  "outline": {
-    "feeds": "Speist: {{steps}}",
-    "inputs": "Eingaben",
-    "pipeline": "Pipeline"
-  },
+  "outline": {"feeds": "Speist: {{steps}}", "inputs": "Eingaben", "pipeline": "Pipeline"},
   "view": {
     "collapseAll": "Alle Eingaben zuklappen",
     "definition": "Definition anzeigen",
     "display": "Ansicht",
-    "displays": {
-      "graph": "Graph",
-      "list": "Liste"
-    },
+    "displays": {"graph": "Graph", "list": "Liste"},
     "expandAll": "Alle Eingaben aufklappen",
     "legend": "Durchgezogene Linien: die Pipeline in ihrer Reihenfolge. Gestrichelt: Eingaben, die einen Schritt speisen.",
     "loading": "Workflow wird geladen …",

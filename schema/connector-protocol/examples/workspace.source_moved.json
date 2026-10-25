@@ -1,14 +1,14 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000022",
-  "type": "workspace.source_moved",
-  "sent_at": "2026-10-21T12:21:00.000Z",
   "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000022",
   "payload": {
-    "workspace_id": "0192f0d0-7777-7000-8000-000000000007",
-    "source_id": "0192f0d0-8888-7000-8000-000000000008",
-    "old": "1111111111111111111111111111111111111111",
     "new": "2222222222222222222222222222222222222222",
-    "policy": "automatic"
-  }
+    "old": "1111111111111111111111111111111111111111",
+    "policy": "automatic",
+    "source_id": "0192f0d0-8888-7000-8000-000000000008",
+    "workspace_id": "0192f0d0-7777-7000-8000-000000000007"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-21T12:21:00.000Z",
+  "type": "workspace.source_moved"
 }

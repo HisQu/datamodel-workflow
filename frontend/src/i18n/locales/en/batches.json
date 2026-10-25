@@ -20,12 +20,7 @@
   "concurrencyInForce_other": "{{count}} at once",
   "connectorOffline": "connector offline",
   "connectorOnline": "connector online",
-  "control": {
-    "cancel": "Cancel the batch",
-    "pause": "Pause",
-    "resume": "Resume",
-    "start": "Start"
-  },
+  "control": {"cancel": "Cancel the batch", "pause": "Pause", "resume": "Resume", "start": "Start"},
   "corpusVersion": "Corpus version",
   "costSoFar": "Used so far",
   "dependsOn": "Depends on",

@@ -118,8 +118,5 @@
     "status": "Status",
     "title": "Agents and API routes"
   },
-  "states": {
-    "active": "Active",
-    "revoked": "Revoked"
-  }
+  "states": {"active": "Active", "revoked": "Revoked"}
 }

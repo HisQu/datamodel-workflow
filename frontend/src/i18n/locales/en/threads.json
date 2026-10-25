@@ -13,10 +13,7 @@
   "answering": {
     "failed": "Not changed",
     "label": "Agent answers",
-    "policies": {
-      "addressed_or_step_due": "when addressed",
-      "every_message": "every message"
-    }
+    "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"}
   },
   "beside": {
     "label": "Show beside the Thread",
@@ -63,12 +60,7 @@
     "free": "without a Workflow.",
     "fromOffer": "as offered in #{{entry}}",
     "hostChanged": "Host role passed from {{from}} to {{to}}.",
-    "hosting": {
-      "closed": "Closed",
-      "reopened": "Reopened",
-      "saved": "Saved",
-      "went_live": "Live"
-    },
+    "hosting": {"closed": "Closed", "reopened": "Reopened", "saved": "Saved", "went_live": "Live"},
     "hostingLine": "{{change}}: {{reason}}",
     "hostingReasons": {
       "attached": "the host attached a connector",
@@ -290,11 +282,7 @@
       "shared": "Nobody else hosts a Thread in this project."
     },
     "filterLabel": "Show Threads",
-    "filters": {
-      "all": "All",
-      "mine": "Mine",
-      "shared": "Shared"
-    },
+    "filters": {"all": "All", "mine": "Mine", "shared": "Shared"},
     "fork": "Fork",
     "title": "Threads",
     "unread": "New entries"
@@ -319,19 +307,10 @@
     "stepResult": "{{step}}: result",
     "title": "Step output"
   },
-  "page": {
-    "loading": "Loading Thread…"
-  },
-  "people": {
-    "unknown": "Someone (…{{id}})",
-    "you": "You"
-  },
+  "page": {"loading": "Loading Thread…"},
+  "people": {"unknown": "Someone (…{{id}})", "you": "You"},
   "progress": {
-    "planStatus": {
-      "completed": "Done",
-      "in_progress": "Doing",
-      "pending": "To do"
-    },
+    "planStatus": {"completed": "Done", "in_progress": "Doing", "pending": "To do"},
     "toolCalls_one": "{{count}} tool call",
     "toolCalls_other": "{{count}} tool calls",
     "toolStatus": {
@@ -397,10 +376,7 @@
     "workflow": "Workflow"
   },
   "status": {
-    "closed": {
-      "explanation": "Read-only. It can still be forked.",
-      "label": "Closed"
-    },
+    "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
     "failed": {
       "explanation": "The last turn or a step failed. Open the Thread to see why.",
       "label": "Failed"
@@ -417,10 +393,7 @@
       "explanation": "A human step waits for an answer from a participant.",
       "label": "Waiting for you"
     },
-    "working": {
-      "explanation": "The agent is working on a turn.",
-      "label": "Working"
-    }
+    "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
   },
   "toolApproval": {
     "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve (n declines, Enter decides later). Approving does not restart the step.",
@@ -487,10 +460,7 @@
     "proposes": "Proposes",
     "ranOn": "Ran on",
     "reportedBy": "Reported by",
-    "reporters": {
-      "connector": "Connector",
-      "server": "Server"
-    },
+    "reporters": {"connector": "Connector", "server": "Server"},
     "requested": "{{step}} requested, {{route}}:",
     "runDigest": "Run digest",
     "runtime": "{{runtime}} {{version}}",
@@ -529,10 +499,7 @@
       "hooks": "Hooks",
       "memory": "Agent memory",
       "memoryRead": "read: {{read}}, saving: off",
-      "memoryStates": {
-        "off": "off",
-        "on": "on"
-      },
+      "memoryStates": {"off": "off", "on": "on"},
       "personalSkills": "Personal skills",
       "plugins": "Plugins",
       "serverLoaded": "{{name}} (loaded)",
@@ -560,28 +527,16 @@
     },
     "localToolCall": "{{title}} ({{kind}}, {{status}})",
     "outcome": "Outcome",
-    "outcomes": {
-      "cancelled": "Cancelled",
-      "completed": "Completed",
-      "failed": "Failed"
-    },
+    "outcomes": {"cancelled": "Cancelled", "completed": "Completed", "failed": "Failed"},
     "output": "Output",
     "permissionProfile": "Permission profile",
     "providerContact": "Provider reached",
-    "providerContacts": {
-      "confirmed": "yes",
-      "none": "no",
-      "possible": "maybe"
-    },
+    "providerContacts": {"confirmed": "yes", "none": "no", "possible": "maybe"},
     "redacted": "Secrets were removed from the result: {{patterns}}.",
     "reply": "a reply",
     "route": "Runs on",
     "session": "Session",
-    "sessionModes": {
-      "continue": "continued",
-      "fresh": "fresh",
-      "isolated": "isolated"
-    },
+    "sessionModes": {"continue": "continued", "fresh": "fresh", "isolated": "isolated"},
     "tools": "Tools"
   },
   "turnStates": {

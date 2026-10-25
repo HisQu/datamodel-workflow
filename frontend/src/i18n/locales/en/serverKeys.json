@@ -1,9 +1,5 @@
 {
-  "actions": {
-    "resume": "Resume",
-    "revoke": "Revoke",
-    "suspend": "Suspend"
-  },
+  "actions": {"resume": "Resume", "revoke": "Revoke", "suspend": "Suspend"},
   "addKey": "Add key",
   "allRoutes": "Every route",
   "allowHostPays": "A Thread's host may pay for its participants on this key (only where the provider's terms allow it)",
@@ -38,11 +34,7 @@
     "standard": "Budgets count per calendar month. Leave a field empty for no limit. The person pays for the turns they cause.",
     "trial": "A trial lasts 14 days with a small budget unless you set others, and reaches only keys that allow trials."
   },
-  "kinds": {
-    "pool": "Pool",
-    "standard": "Standard",
-    "trial": "Trial"
-  },
+  "kinds": {"pool": "Pool", "standard": "Standard", "trial": "Trial"},
   "noGrants": "No one may use the server's keys yet.",
   "noKeys": "No keys yet.",
   "noLimit": "no limit",
@@ -57,11 +49,7 @@
   "routeName": "Route name",
   "standardOnly": "Standard grants only",
   "startHostPays": "Let hosts pay",
-  "states": {
-    "active": "Active",
-    "revoked": "Revoked",
-    "suspended": "Suspended"
-  },
+  "states": {"active": "Active", "revoked": "Revoked", "suspended": "Suspended"},
   "stopHostPays": "Stop host paying",
   "title": "Server keys",
   "trialAllowed": "Trials allowed",

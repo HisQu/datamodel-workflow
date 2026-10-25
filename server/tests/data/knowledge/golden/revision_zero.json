@@ -1,1 +1,67 @@
-{"project_id":"01a15f73-9643-74b2-916c-260b21c44141","thread_id":"01a15f73-9643-74b2-916c-260c38df9dbe","output_entry":7,"recorded_at":"2026-10-19T09:30:15.123456Z","document":"01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111","label_list":"01a15f73-9643-74b2-916c-26128ff5caeb@2222222222222222222222222222222222222222","annotations":[{"segment":"01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111#entry.1","start":0,"end":14,"quote":"Ada of Elsewhy","label":"person","note":""},{"segment":"01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111#entry.1","start":26,"end":36,"quote":"Fictitown","label":"place","note":"A \"made-up\" town\nin a made-up land."}],"labels":[{"key":"person","ontology_terms":["https://example.invalid/fictional-ontology#Person"]},{"key":"place","ontology_terms":[]}],"generation":{"kind":"agent_turn","turn_id":"01a15f73-9643-74b2-916c-260de425f227","request_entry":5,"result_entry":8,"step_key":"annotate","workflow":"01a15f73-9643-74b2-916c-2613595360a0@3333333333333333333333333333333333333333","step":"01a15f73-9643-74b2-916c-261494f9c561@4444444444444444444444444444444444444444","prompt":"01a15f73-9643-74b2-916c-2615e2c6e203@5555555555555555555555555555555555555555","content_version":"01a15f73-9643-74b2-916c-261791e869e7@7777777777777777777777777777777777777777","corpus_version":"01a15f73-9643-74b2-916c-261801e4f62c@8888888888888888888888888888888888888888","subject":"01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111","references_read":["01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111","01a15f73-9643-74b2-916c-26128ff5caeb@2222222222222222222222222222222222222222","01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111#entry.1"],"input_entries":[],"input_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","route":{"kind":"agent","name":"fake-agent","requested_model":null},"ran":{"name":"fake-agent","version":"1.0.0","model":"fictional-model-1"},"host":"01a15f73-9643-74b2-916c-260e1c3c0e05","connector_id":"01a15f73-9643-74b2-916c-2610d31d9880","requested_by":null,"covered_message_authors":["01a15f73-9643-74b2-916c-260e1c3c0e05"],"requested_at":"2026-10-19T09:30:15.123456Z","started_at":"2026-10-19T09:30:15.123456Z","finished_at":"2026-10-19T09:30:15.123456Z","server_version":"0.1.0"},"instance_data":null}
+{
+  "annotations": [
+    {
+      "end": 14,
+      "label": "person",
+      "note": "",
+      "quote": "Ada of Elsewhy",
+      "segment": "01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111#entry.1",
+      "start": 0
+    },
+    {
+      "end": 36,
+      "label": "place",
+      "note": "A \"made-up\" town\nin a made-up land.",
+      "quote": "Fictitown",
+      "segment": "01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111#entry.1",
+      "start": 26
+    }
+  ],
+  "document": "01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111",
+  "generation": {
+    "connector_id": "01a15f73-9643-74b2-916c-2610d31d9880",
+    "content_version": "01a15f73-9643-74b2-916c-261791e869e7@7777777777777777777777777777777777777777",
+    "corpus_version": "01a15f73-9643-74b2-916c-261801e4f62c@8888888888888888888888888888888888888888",
+    "covered_message_authors": ["01a15f73-9643-74b2-916c-260e1c3c0e05"],
+    "finished_at": "2026-10-19T09:30:15.123456Z",
+    "host": "01a15f73-9643-74b2-916c-260e1c3c0e05",
+    "input_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "input_entries": [],
+    "kind": "agent_turn",
+    "prompt": "01a15f73-9643-74b2-916c-2615e2c6e203@5555555555555555555555555555555555555555",
+    "ran": {"model": "fictional-model-1", "name": "fake-agent", "version": "1.0.0"},
+    "references_read": [
+      "01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111",
+      "01a15f73-9643-74b2-916c-26128ff5caeb@2222222222222222222222222222222222222222",
+      "01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111#entry.1"
+    ],
+    "request_entry": 5,
+    "requested_at": "2026-10-19T09:30:15.123456Z",
+    "requested_by": null,
+    "result_entry": 8,
+    "route": {"kind": "agent", "name": "fake-agent", "requested_model": null},
+    "server_version": "0.1.0",
+    "started_at": "2026-10-19T09:30:15.123456Z",
+    "step": "01a15f73-9643-74b2-916c-261494f9c561@4444444444444444444444444444444444444444",
+    "step_key": "annotate",
+    "subject": "01a15f73-9643-74b2-916c-2611b97da033@1111111111111111111111111111111111111111",
+    "turn_id": "01a15f73-9643-74b2-916c-260de425f227",
+    "workflow": "01a15f73-9643-74b2-916c-2613595360a0@3333333333333333333333333333333333333333"
+  },
+  "instance_data": null,
+  "label_list": "01a15f73-9643-74b2-916c-26128ff5caeb@2222222222222222222222222222222222222222",
+  "labels": [
+    {
+      "key": "person",
+      "ontology_terms": ["https://example.invalid/fictional-ontology#Person"]
+    },
+    {
+      "key": "place",
+      "ontology_terms": []
+    }
+  ],
+  "output_entry": 7,
+  "project_id": "01a15f73-9643-74b2-916c-260b21c44141",
+  "recorded_at": "2026-10-19T09:30:15.123456Z",
+  "thread_id": "01a15f73-9643-74b2-916c-260c38df9dbe"
+}

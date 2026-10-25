@@ -24,9 +24,7 @@
     "title": "Title"
   },
   "keepAction": "Keep as memory",
-  "kept": {
-    "title": "Memory kept"
-  },
+  "kept": {"title": "Memory kept"},
   "lastUsed": "used {{at}}",
   "mine": {
     "explanation": "Memories only you and your agents can read. Choose a project to see its personal memories.",
@@ -36,19 +34,9 @@
   },
   "neverUsed": "never used",
   "openCatalogue": "Open memories",
-  "origin": {
-    "agent": "saved by an agent",
-    "person": "kept by a person"
-  },
-  "policy": {
-    "personal": "Agents' personal memories:",
-    "project": "Agents' project memories:"
-  },
-  "policyValue": {
-    "confirm": "wait for confirmation",
-    "keep": "keep at once",
-    "off": "not allowed"
-  },
+  "origin": {"agent": "saved by an agent", "person": "kept by a person"},
+  "policy": {"personal": "Agents' personal memories:", "project": "Agents' project memories:"},
+  "policyValue": {"confirm": "wait for confirmation", "keep": "keep at once", "off": "not allowed"},
   "reason": "Why: {{reason}}",
   "runCleanup": "Run cleanup now",
   "saved": {
@@ -58,17 +46,9 @@
     "proposedPersonal": "The agent proposed a personal memory. It waits for you to confirm it.",
     "review": "Review proposals"
   },
-  "scope": {
-    "personal": "personal",
-    "project": "project"
-  },
+  "scope": {"personal": "personal", "project": "project"},
   "scopeFilter": "Scope",
-  "state": {
-    "active": "Active",
-    "proposed": "Waiting",
-    "retired": "Retired",
-    "stale": "Unused"
-  },
+  "state": {"active": "Active", "proposed": "Waiting", "retired": "Retired", "stale": "Unused"},
   "stateFilter": "Memory state",
   "title": "Memories",
   "uses_one": "{{count}} use",

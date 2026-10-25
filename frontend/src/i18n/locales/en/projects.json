@@ -1,10 +1,6 @@
 {
   "chosen": "Current",
-  "create": {
-    "name": "Name",
-    "submit": "Create project",
-    "title": "New project"
-  },
+  "create": {"name": "Name", "submit": "Create project", "title": "New project"},
   "emptyForAdministrator": "There are no projects yet. Create the first one below.",
   "emptyForMember": "You are not a member of any project yet. Ask a project administrator to add you.",
   "emptyForProjectCreator": "You are not a member of any project yet. Create one below, or ask a project administrator to add you.",
@@ -29,9 +25,6 @@
     "role": "Role in the project",
     "title": "Members of {{project}}"
   },
-  "picker": {
-    "choose": "Choose a project…",
-    "label": "Project"
-  },
+  "picker": {"choose": "Choose a project…", "label": "Project"},
   "title": "Projects"
 }

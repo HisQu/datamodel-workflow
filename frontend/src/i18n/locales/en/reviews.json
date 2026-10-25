@@ -14,11 +14,7 @@
     "unknownConcept": "No bound reference vocabulary declares this concept.",
     "unreadable": "Could not read a reference vocabulary: {{problem}}"
   },
-  "changes": {
-    "added": "new",
-    "modified": "changed",
-    "removed": "removed"
-  },
+  "changes": {"added": "new", "modified": "changed", "removed": "removed"},
   "checks": {
     "kinds": {
       "competency_question": "Question",
@@ -29,11 +25,7 @@
     "notRun": "This version has not been checked.",
     "process": "Process checks",
     "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. A violation needs your acknowledgement when you merge.",
-    "status": {
-      "cannot_run": "Could not run",
-      "fail": "Fail",
-      "pass": "Pass"
-    },
+    "status": {"cannot_run": "Could not run", "fail": "Fail", "pass": "Pass"},
     "title": "Checks of this version"
   },
   "collaboration": {
@@ -57,10 +49,7 @@
       "askedYou": "{{name}} asked you:",
       "badge_one": "{{count}} change set waits for your decision",
       "badge_other": "{{count}} change sets wait for your decision",
-      "checks": {
-        "cannot_run": "Checks could not run",
-        "fail": "Checks fail"
-      },
+      "checks": {"cannot_run": "Checks could not run", "fail": "Checks fail"},
       "duplicates_one": "{{count}} possible duplicate to resolve",
       "duplicates_other": "{{count}} possible duplicates to resolve",
       "mergedAgo": "merged {{ago}}",
@@ -137,12 +126,7 @@
       "note": "What should they look at?",
       "scope": "What to look at",
       "send": "Ask",
-      "states": {
-        "declined": "Declined",
-        "done": "Done",
-        "open": "Open",
-        "withdrawn": "Withdrawn"
-      },
+      "states": {"declined": "Declined", "done": "Done", "open": "Open", "withdrawn": "Withdrawn"},
       "thisUnit": "This unit",
       "title": "Asked to look",
       "units_one": "{{count}} unit",
@@ -166,11 +150,7 @@
   },
   "curation": {
     "actionBar": "Actions on this unit",
-    "actions": {
-      "add": "Add",
-      "replace": "Replace",
-      "skip": "Skip"
-    },
+    "actions": {"add": "Add", "replace": "Replace", "skip": "Skip"},
     "affectedExplained": "The change set does not touch this item, but it uses terms the change set changes. You may comment; it does not block.",
     "after": "After",
     "before": "Before",
@@ -190,15 +170,8 @@
       "title_one": "{{count}} possible duplicate",
       "title_other": "{{count}} possible duplicates"
     },
-    "changes": {
-      "added": "new",
-      "changed": "changed",
-      "removed": "removed"
-    },
-    "columns": {
-      "context": "Context",
-      "outline": "Outline"
-    },
+    "changes": {"added": "new", "changed": "changed", "removed": "removed"},
+    "columns": {"context": "Context", "outline": "Outline"},
     "comment": "Comment",
     "compare": {
       "caption": "{{term}} and {{target}}, field by field",
@@ -223,11 +196,7 @@
       "youCurate": "you curate it"
     },
     "decide": {
-      "bumps": {
-        "major": "Major",
-        "minor": "Minor",
-        "patch": "Patch"
-      },
+      "bumps": {"major": "Major", "minor": "Minor", "patch": "Patch"},
       "noVersionBump": "No version label",
       "releaseNote": "Release note (optional)",
       "released": "Release note: {{note}} · {{bump}}",
@@ -314,10 +283,7 @@
       "note": "What needs to change",
       "ok": "OK",
       "sendNote": "Send",
-      "short": {
-        "needs_change": "needs change",
-        "ok": "OK"
-      }
+      "short": {"needs_change": "needs change", "ok": "OK"}
     },
     "nextUnresolved": "Next unresolved",
     "openDecisions_one": "{{count}} open decision",
@@ -403,11 +369,7 @@
   },
   "decisions": {
     "acknowledged": "acknowledged: {{note}}",
-    "actions": {
-      "approve": "Approve",
-      "request_changes": "Request changes",
-      "scrap": "Scrap"
-    },
+    "actions": {"approve": "Approve", "request_changes": "Request changes", "scrap": "Scrap"},
     "barLabel": "Your decision",
     "by": "by {{name}} {{time}}",
     "byYou": "by you {{time}}",
@@ -436,12 +398,7 @@
     "bindings": "Bindings",
     "inputs": "Inputs",
     "pipeline": "Pipeline",
-    "status": {
-      "added": "added",
-      "changed": "changed",
-      "removed": "removed",
-      "same": "unchanged"
-    },
+    "status": {"added": "added", "changed": "changed", "removed": "removed", "same": "unchanged"},
     "subWorkflow": "sub-workflow"
   },
   "index": {
@@ -454,11 +411,7 @@
     "intro": "Change sets waiting for a decision.",
     "items_one": "{{count}} item",
     "items_other": "{{count}} items",
-    "views": {
-      "for_me": "For me",
-      "merged": "Recently merged",
-      "open": "Open"
-    },
+    "views": {"for_me": "For me", "merged": "Recently merged", "open": "Open"},
     "yourTurn": "Your decision"
   },
   "item": {
@@ -562,12 +515,7 @@
     "subPropertyOf": "is a narrower form of",
     "type": "is a"
   },
-  "states": {
-    "merged": "Merged",
-    "open": "Open",
-    "scrapped": "Scrapped",
-    "sent_back": "Sent back"
-  },
+  "states": {"merged": "Merged", "open": "Open", "scrapped": "Scrapped", "sent_back": "Sent back"},
   "summary": {
     "approvalsMissing_one": "{{count}} item still needs a curator's approval",
     "approvalsMissing_other": "{{count}} items still need a curator's approval",

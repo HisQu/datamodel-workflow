@@ -117,9 +117,6 @@
       "title": "OM-CS-4: the conventions name the dmwt: namespace"
     }
   ],
-  "exported_from": {
-    "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
-    "project": "RG"
-  },
+  "exported_from": {"model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30", "project": "RG"},
   "format": "dmw-change-set-history/1"
 }

@@ -1,8 +1,8 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000007",
-  "type": "connector.hello.ack",
-  "sent_at": "2026-10-19T12:00:00.230Z",
   "in_reply_to": "0192f0d0-0000-7000-8000-000000000006",
-  "payload": {}
+  "message_id": "0192f0d0-0000-7000-8000-000000000007",
+  "payload": {},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:00:00.230Z",
+  "type": "connector.hello.ack"
 }

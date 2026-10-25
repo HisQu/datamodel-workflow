@@ -1,11 +1,8 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000014",
-  "type": "turn.status",
-  "sent_at": "2026-10-19T12:10:30.000Z",
   "in_reply_to": "0192f0d0-0000-7000-8000-000000000011",
-  "payload": {
-    "turn_id": "0192f0d0-2222-7000-8000-000000000002",
-    "state": "running"
-  }
+  "message_id": "0192f0d0-0000-7000-8000-000000000014",
+  "payload": {"state": "running", "turn_id": "0192f0d0-2222-7000-8000-000000000002"},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:10:30.000Z",
+  "type": "turn.status"
 }

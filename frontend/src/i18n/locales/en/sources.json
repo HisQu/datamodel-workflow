@@ -6,10 +6,7 @@
     "host": "Host",
     "loading": "Loading source connections…",
     "none": "none yet",
-    "policies": {
-      "automatic": "Automatic",
-      "on_demand": "On demand"
-    },
+    "policies": {"automatic": "Automatic", "on_demand": "On demand"},
     "policy": "Policy",
     "states": {
       "failed": "Update failed",
@@ -24,10 +21,7 @@
     "updateNow": "Update now",
     "versions": "Upstream at {{upstream}}, imported {{imported}}"
   },
-  "corpus": {
-    "label": "Corpus",
-    "latest": "Latest version"
-  },
+  "corpus": {"label": "Corpus", "latest": "Latest version"},
   "document": {
     "closeOntologyBeside": "Close ontology",
     "closeThreadBeside": "Close Thread",

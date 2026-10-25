@@ -5,9 +5,7 @@
     "removed": "entfernt",
     "unchanged": "unchanged"
   },
-  "list": {
-    "title": "Korpusimporte"
-  },
+  "list": {"title": "Korpusimporte"},
   "page": {
     "addedText_one": "{{count}} character inserted",
     "addedText_other": "{{count}} characters inserted",

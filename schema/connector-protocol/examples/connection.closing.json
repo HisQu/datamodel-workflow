@@ -1,11 +1,8 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000005",
-  "type": "connection.closing",
-  "sent_at": "2026-10-19T12:30:00.000Z",
   "in_reply_to": null,
-  "payload": {
-    "reason": "replaced",
-    "reconnect_after_seconds": null
-  }
+  "message_id": "0192f0d0-0000-7000-8000-000000000005",
+  "payload": {"reason": "replaced", "reconnect_after_seconds": null},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:30:00.000Z",
+  "type": "connection.closing"
 }

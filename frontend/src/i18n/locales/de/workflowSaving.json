@@ -1,10 +1,6 @@
 {
   "description": "Aus einem Thread gespeichert.",
-  "kinds": {
-    "human_step": "Menschlicher Schritt",
-    "reply_turn": "Antwort",
-    "step_turn": "Schritt"
-  },
+  "kinds": {"human_step": "Menschlicher Schritt", "reply_turn": "Antwort", "step_turn": "Schritt"},
   "name": "Name des Workflows",
   "nothing": "Dieser Thread hat noch keinen abgeschlossenen Schritt und keine Antwort.",
   "open": "Als Workflow speichern",

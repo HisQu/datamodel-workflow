@@ -25,9 +25,7 @@
     ],
     "title": "What you can do"
   },
-  "footer": {
-    "project": "A platform for collaborative Digital Humanities"
-  },
+  "footer": {"project": "A platform for collaborative Digital Humanities"},
   "header": {
     "subtitle": "Model knowledge from your sources, together and step by step",
     "title": "DMW"

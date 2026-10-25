@@ -35,11 +35,7 @@
     "agentLimits": "At most {{rounds}} tool rounds and {{runs}} tool runs, {{seconds}} s.",
     "card": {
       "agent": "≈ {{tokens}} tokens known · {{tools}} tools",
-      "model": {
-        "embedding": "local embedding",
-        "none": "no model",
-        "unknown": "model use unknown"
-      },
+      "model": {"embedding": "local embedding", "none": "no model", "unknown": "model use unknown"},
       "tool": "{{model}} · {{seconds}} s",
       "toolNoTimeout": "{{model}}"
     },
@@ -221,18 +217,12 @@
     "repinned": "{{key}} now runs the new step version.",
     "reviewNotice": "Checks run on the change set's head; curators of Workflows decide.",
     "role": "Role",
-    "roles": {
-      "input": "input",
-      "main": "main"
-    },
+    "roles": {"input": "input", "main": "main"},
     "saved": "in a change set",
     "selectHint": "Choose a step's name in the graph to set its role, start and inputs. Drag from an output port (below a card) to an input port (above a card) to bind.",
     "selectNamed": "Select {{name}}",
     "start": "Start",
-    "starts": {
-      "automatic": "automatic",
-      "on_request": "on request"
-    },
+    "starts": {"automatic": "automatic", "on_request": "on request"},
     "status": "Editing a draft of @{{version}}",
     "stepVersion": "Step",
     "toolbar": "Editor",
@@ -296,19 +286,12 @@
     "steps_one": "{{count}} step",
     "steps_other": "{{count}} steps"
   },
-  "outline": {
-    "feeds": "Feeds: {{steps}}",
-    "inputs": "Inputs",
-    "pipeline": "Pipeline"
-  },
+  "outline": {"feeds": "Feeds: {{steps}}", "inputs": "Inputs", "pipeline": "Pipeline"},
   "view": {
     "collapseAll": "Collapse all inputs",
     "definition": "Show the definition",
     "display": "Display",
-    "displays": {
-      "graph": "Graph",
-      "list": "List"
-    },
+    "displays": {"graph": "Graph", "list": "List"},
     "expandAll": "Expand all inputs",
     "legend": "Dashed lines: inputs.",
     "loading": "Loading the Workflow…",

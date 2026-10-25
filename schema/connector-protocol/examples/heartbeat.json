@@ -1,13 +1,11 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000022",
-  "type": "heartbeat",
-  "sent_at": "2026-10-19T12:10:15.000Z",
   "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000022",
   "payload": {
-    "running_turn_ids": [
-      "0192f0d0-2222-7000-8000-000000000002"
-    ],
-    "free_turn_slots": 1
-  }
+    "free_turn_slots": 1,
+    "running_turn_ids": ["0192f0d0-2222-7000-8000-000000000002"]
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:10:15.000Z",
+  "type": "heartbeat"
 }

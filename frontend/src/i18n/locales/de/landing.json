@@ -25,9 +25,7 @@
     ],
     "title": "Das können Sie tun"
   },
-  "footer": {
-    "project": "Eine Plattform für kollaborative Digital Humanities"
-  },
+  "footer": {"project": "Eine Plattform für kollaborative Digital Humanities"},
   "header": {
     "subtitle": "Wissen aus Ihren Quellen modellieren, gemeinsam und Schritt für Schritt",
     "title": "DMW"

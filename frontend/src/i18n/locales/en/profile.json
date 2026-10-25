@@ -1,9 +1,6 @@
 {
   "accountRole": "Account role",
-  "accountRoles": {
-    "administrator": "Administrator",
-    "member": "Member"
-  },
+  "accountRoles": {"administrator": "Administrator", "member": "Member"},
   "displayName": "Name",
   "email": "Email",
   "issueBodyHelp": "Markdown is supported. Your user name is added automatically.",

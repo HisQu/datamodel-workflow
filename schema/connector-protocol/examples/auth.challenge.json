@@ -1,15 +1,13 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000001",
-  "type": "auth.challenge",
-  "sent_at": "2026-10-19T12:00:00.000Z",
   "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000001",
   "payload": {
     "nonce": "Ssy5jU220ZEobQXwhcWK6fnJnlEvL1DLHxyPC0Sujqs",
+    "protocol_versions": [1],
     "server_origin": "https://dmw.example.invalid",
-    "server_time": "2026-10-19T12:00:00.000Z",
-    "protocol_versions": [
-      1
-    ]
-  }
+    "server_time": "2026-10-19T12:00:00.000Z"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:00:00.000Z",
+  "type": "auth.challenge"
 }

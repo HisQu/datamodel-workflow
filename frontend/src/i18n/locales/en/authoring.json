@@ -169,10 +169,7 @@
     "removeEntry": "Remove",
     "reviewNotice": "Once merged, Threads bound to the new content version use these overrides.",
     "routeKind": "Route",
-    "routeKinds": {
-      "agent": "Agent (ACP)",
-      "api_key": "API with a key"
-    },
+    "routeKinds": {"agent": "Agent (ACP)", "api_key": "API with a key"},
     "unnamed": "unnamed",
     "value": "Value",
     "yes": "yes"
@@ -204,11 +201,7 @@
   "diff": {
     "becomes": "becomes",
     "fieldChanges": "Changed fields",
-    "kinds": {
-      "added": "added",
-      "changed": "changed",
-      "removed": "removed"
-    },
+    "kinds": {"added": "added", "changed": "changed", "removed": "removed"},
     "noChanges": "No changes.",
     "whole": "(whole)"
   },
@@ -283,19 +276,11 @@
     "title": "Library"
   },
   "loadingOptions": "Reading the project's process items…",
-  "markdown": {
-    "empty": "Nothing written yet.",
-    "preview": "Preview",
-    "write": "Write"
-  },
+  "markdown": {"empty": "Nothing written yet.", "preview": "Preview", "write": "Write"},
   "selector": {
     "chooseItem": "Choose an item",
     "eachSegment": "each segment of type",
-    "examples": {
-      "all": "all",
-      "matching_subject": "matching the subject",
-      "none": "none"
-    },
+    "examples": {"all": "all", "matching_subject": "matching the subject", "none": "none"},
     "floatingHint": "Floating: the Thread's content version decides; the turn records it.",
     "includeExamples": "examples",
     "includeGuidelines": "with guidelines",
@@ -318,10 +303,7 @@
     "pinned": "pinned",
     "pinnedHint": "Exactly this version.",
     "render": "Rendering",
-    "renderings": {
-      "numbered_segments": "numbered segments",
-      "plain": "plain"
-    },
+    "renderings": {"numbered_segments": "numbered segments", "plain": "plain"},
     "scope": "Scope",
     "scopeOf": "Scope of {{name}}",
     "segmentType": "Segment type",
@@ -369,20 +351,13 @@
     },
     "remove": "Remove",
     "removeFile": "Remove file {{position}}",
-    "source": {
-      "artifact": "Artifact",
-      "tool": "Tool"
-    },
+    "source": {"artifact": "Artifact", "tool": "Tool"},
     "unnamed": "unnamed",
     "withAgent": "Ask the agent"
   },
   "source": {
     "accepts": "accepts {{kinds}}",
-    "modes": {
-      "input": "Input slot",
-      "none": "Not used",
-      "selector": "Selector"
-    },
+    "modes": {"input": "Input slot", "none": "Not used", "selector": "Selector"},
     "of": "Source of {{name}}",
     "required": "required",
     "selectorOf": "Selector of {{name}}",
@@ -411,11 +386,7 @@
       "output": "Output",
       "outputHint": "What the step must deliver.",
       "outputRequired": "The output is required",
-      "outputs": {
-        "annotations": "Annotations",
-        "change_set": "Change set",
-        "text": "Text"
-      },
+      "outputs": {"annotations": "Annotations", "change_set": "Change set", "text": "Text"},
       "placeholders": "Placeholders",
       "placeholdersHint": "Found in the prompt text; exactly one source each.",
       "prompt": "Prompt",
@@ -424,16 +395,9 @@
       "promptText": "Prompt text",
       "running": "Session, compaction and requirements",
       "session": "Session",
-      "sessions": {
-        "isolated": "Isolated session",
-        "thread": "Thread session"
-      },
+      "sessions": {"isolated": "Isolated session", "thread": "Thread session"},
       "skillUse": "Use of the skill {{name}}",
-      "skillUses": {
-        "none": "not used",
-        "offered": "offered",
-        "requested": "requested"
-      },
+      "skillUses": {"none": "not used", "offered": "offered", "requested": "requested"},
       "skills": "Skills",
       "skillsHint": "Offered: the agent sees the description and decides. Requested: the skill is loaded for the turn.",
       "tools": "Tools",
@@ -450,10 +414,7 @@
     "human": {
       "addInput": "Add input",
       "addOption": "Add option",
-      "comment": {
-        "optional": "comment optional",
-        "required": "comment required"
-      },
+      "comment": {"optional": "comment optional", "required": "comment required"},
       "inputs": "Inputs shown to the participant",
       "inputsHint": "Each an input slot a Workflow binds.",
       "instructions": "Instructions",
@@ -484,11 +445,7 @@
       "human": "A person answers: free text, a choice, or a review of an input.",
       "tool": "Runs one reviewed tool on frozen inputs. No agent, no prompt."
     },
-    "kinds": {
-      "agent": "Agent",
-      "human": "Human",
-      "tool": "Tool"
-    },
+    "kinds": {"agent": "Agent", "human": "Human", "tool": "Tool"},
     "name": "Name",
     "newTitle": "New step",
     "optional": "optional",

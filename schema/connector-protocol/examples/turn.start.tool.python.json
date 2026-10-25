@@ -1,69 +1,58 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000041",
-  "type": "turn.start",
-  "sent_at": "2026-10-20T10:00:00.000Z",
   "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000041",
   "payload": {
-    "turn_id": "0192f0d0-2222-7000-8000-000000000042",
     "attempt": 1,
-    "thread_id": "0192f0d0-3333-7000-8000-000000000003",
-    "project_id": "0192f0d0-4444-7000-8000-000000000004",
-    "request_entry_number": 3,
     "based_on_entry_number": 2,
-    "step_key": "convert_report",
-    "route": {
-      "kind": "tool_runtime",
-      "runtime": "python"
+    "input_digest": "sha256:25cd7bcc5396769c66a04cb4d22c6f09e31f8a192ab5fed9efc5a7ad722b251e",
+    "output_upload": {
+      "token": "dmwt_fictional-upload-token",
+      "url": "https://dmw.example.invalid/api/connector/tool-uploads/0192f0d0-2222-7000-8000-000000000042"
     },
     "permission_profile": "dmw_tools_only",
+    "project_id": "0192f0d0-4444-7000-8000-000000000004",
+    "provenance": {
+      "author": "Ortwin Fabelmann",
+      "reviewers": ["Cy Curator"]
+    },
+    "request_entry_number": 3,
+    "route": {"kind": "tool_runtime", "runtime": "python"},
+    "step_key": "convert_report",
+    "thread_id": "0192f0d0-3333-7000-8000-000000000003",
     "tool": {
-      "tool": {
-        "ref": "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bb1@fa5d5df8c7ab21bd74e386fb89827f6cab083939",
-        "blob_id": "fa5d5df8c7ab21bd74e386fb89827f6cab083939",
-        "name": "convert_fictional_report",
-        "file_name": "convert_fictional_report.py",
-        "text": "# /// dmw-tool\n# format = \"dmw-tool/1\"\n# item_id = \"0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bb1\"\n# name = \"convert_fictional_report\"\n# description = \"Convert a fictional report into corpus documents.\"\n# runtime = \"python\"\n# model_use = \"none\"\n#\n# [inputs.report]\n# accepts = [\"workspace_file\"]\n# required = true\n#\n# [outputs.corpus]\n# kind = \"corpus_import\"\n#\n# [limits]\n# timeout_seconds = 600\n# memory_megabytes = 1024\n# output_megabytes = 64\n# ///\n# /// script\n# requires-python = \"==3.13.*\"\n# dependencies = []\n#\n# [tool.uv]\n# exclude-newer = \"2026-10-01T00:00:00Z\"\n# ///\nfrom dmw_tool_sdk import output_folder, read_request, write_result\n"
-      },
-      "runtime": "python",
-      "model_use": "none",
-      "parameters": {},
       "inputs": {
         "report": {
+          "digest": "sha256:fca967294d4a1fe1a6d18faefcffb810bd112c9a9063f0f75222dc5a43e11502",
           "kind": "workspace_file",
-          "value": {
-            "path": "reports/fabelwerk-2025.pdf"
-          },
-          "digest": "sha256:fca967294d4a1fe1a6d18faefcffb810bd112c9a9063f0f75222dc5a43e11502"
+          "value": {"path": "reports/fabelwerk-2025.pdf"}
         }
       },
+      "limits": {"memory_megabytes": 1024, "output_megabytes": 64, "timeout_seconds": 600},
+      "model_use": "none",
       "outputs": {
         "corpus": {
           "kind": "corpus_import",
           "upload": {
             "field": "documents",
-            "media_type": "application/x-ndjson",
-            "maximum_bytes": 67108864
+            "maximum_bytes": 67108864,
+            "media_type": "application/x-ndjson"
           }
         }
       },
-      "limits": {
-        "timeout_seconds": 600,
-        "memory_megabytes": 1024,
-        "output_megabytes": 64
-      },
-      "run_digest": "sha256:02fba6bc47bcc33d0ae76ce83e32f0e6c7f57e9a24d0581cff9ea9d7707d20b0"
+      "parameters": {},
+      "run_digest": "sha256:02fba6bc47bcc33d0ae76ce83e32f0e6c7f57e9a24d0581cff9ea9d7707d20b0",
+      "runtime": "python",
+      "tool": {
+        "blob_id": "fa5d5df8c7ab21bd74e386fb89827f6cab083939",
+        "file_name": "convert_fictional_report.py",
+        "name": "convert_fictional_report",
+        "ref": "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bb1@fa5d5df8c7ab21bd74e386fb89827f6cab083939",
+        "text": "# /// dmw-tool\n# format = \"dmw-tool/1\"\n# item_id = \"0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bb1\"\n# name = \"convert_fictional_report\"\n# description = \"Convert a fictional report into corpus documents.\"\n# runtime = \"python\"\n# model_use = \"none\"\n#\n# [inputs.report]\n# accepts = [\"workspace_file\"]\n# required = true\n#\n# [outputs.corpus]\n# kind = \"corpus_import\"\n#\n# [limits]\n# timeout_seconds = 600\n# memory_megabytes = 1024\n# output_megabytes = 64\n# ///\n# /// script\n# requires-python = \"==3.13.*\"\n# dependencies = []\n#\n# [tool.uv]\n# exclude-newer = \"2026-10-01T00:00:00Z\"\n# ///\nfrom dmw_tool_sdk import output_folder, read_request, write_result\n"
+      }
     },
-    "input_digest": "sha256:25cd7bcc5396769c66a04cb4d22c6f09e31f8a192ab5fed9efc5a7ad722b251e",
-    "output_upload": {
-      "url": "https://dmw.example.invalid/api/connector/tool-uploads/0192f0d0-2222-7000-8000-000000000042",
-      "token": "dmwt_fictional-upload-token"
-    },
-    "provenance": {
-      "author": "Ortwin Fabelmann",
-      "reviewers": [
-        "Cy Curator"
-      ]
-    }
-  }
+    "turn_id": "0192f0d0-2222-7000-8000-000000000042"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-20T10:00:00.000Z",
+  "type": "turn.start"
 }

@@ -505,9 +505,6 @@
       "title": "Use each reference vocabulary's trigger properties"
     }
   ],
-  "exported_from": {
-    "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
-    "project": "RG"
-  },
+  "exported_from": {"model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8", "project": "RG"},
   "format": "dmw-change-set-history/1"
 }

@@ -1,10 +1,23 @@
 {
+  "baseline": [],
   "description": "The web app's top-level folders under src/, highest layer first. app/ is the composition root: it imports the rest, and only main.tsx imports it. The other folders may import each other for now. Checked by ESLint (dmw/layer-order, scripts/eslint-layer-order.mjs).",
-  "sourceRoot": "src",
-  "siblings": "free",
   "layers": [
     ["app"],
-    ["api", "errors", "features", "i18n", "milestones", "projects", "serverStatus", "session", "shared", "shell", "theme", "ui"]
+    [
+      "api",
+      "errors",
+      "features",
+      "i18n",
+      "milestones",
+      "projects",
+      "serverStatus",
+      "session",
+      "shared",
+      "shell",
+      "theme",
+      "ui"
+    ]
   ],
-  "baseline": []
+  "siblings": "free",
+  "sourceRoot": "src"
 }

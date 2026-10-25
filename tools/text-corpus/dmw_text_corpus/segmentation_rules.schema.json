@@ -1,32 +1,59 @@
 {
-  "$id": "https://dmw.invalid/schema/dmw-text-segmentation-1.json",
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "segment_type": {
-      "description": "A DMW segment type: lower-case letters, digits and '_', starting with a letter.",
-      "pattern": "^[a-z][a-z0-9_]{0,62}$",
-      "type": "string"
-    },
     "pattern": {
       "description": "A Python regular expression, compiled with re.MULTILINE (so ^ and $ match at line ends). A part starts at each match, or at the named group 'start' if the pattern has one.",
       "minLength": 1,
       "type": "string"
     },
+    "segment_type": {
+      "description": "A DMW segment type: lower-case letters, digits and '_', starting with a letter.",
+      "pattern": "^[a-z][a-z0-9_]{0,62}$",
+      "type": "string"
+    },
     "split_fields": {
       "allOf": [
         {
-          "if": {"properties": {"split": {"const": "headings"}}},
-          "then": {"required": ["heading_level"]},
-          "else": {"not": {"anyOf": [{"required": ["heading_level"]}, {"required": ["heading_segment_type"]}]}}
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["heading_level"]
+                },
+                {
+                  "required": ["heading_segment_type"]
+                }
+              ]
+            }
+          },
+          "if": {
+            "properties": {
+              "split": {"const": "headings"}
+            }
+          },
+          "then": {
+            "required": ["heading_level"]
+          }
         },
         {
-          "if": {"properties": {"split": {"const": "pattern"}}},
-          "then": {"required": ["pattern"]},
-          "else": {"not": {"required": ["pattern"]}}
+          "else": {
+            "not": {
+              "required": ["pattern"]
+            }
+          },
+          "if": {
+            "properties": {
+              "split": {"const": "pattern"}
+            }
+          },
+          "then": {
+            "required": ["pattern"]
+          }
         }
       ]
     }
   },
+  "$id": "https://dmw.invalid/schema/dmw-text-segmentation-1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "How the converter dmw-text-corpus turns files into DMW documents and cuts each document into a tree of segments (tools/text-corpus/README.md).",
   "properties": {
@@ -34,8 +61,18 @@
       "additionalProperties": false,
       "description": "Boilerplate cut off every file: the text after the first match of starts_after and before the first match of ends_before after it; null keeps the whole text.",
       "properties": {
-        "ends_before": {"anyOf": [{"$ref": "#/$defs/pattern"}, {"type": "null"}]},
-        "starts_after": {"anyOf": [{"$ref": "#/$defs/pattern"}, {"type": "null"}]}
+        "ends_before": {
+          "anyOf": [
+            {"$ref": "#/$defs/pattern"},
+            {"type": "null"}
+          ]
+        },
+        "starts_after": {
+          "anyOf": [
+            {"$ref": "#/$defs/pattern"},
+            {"type": "null"}
+          ]
+        }
       },
       "required": ["starts_after", "ends_before"],
       "type": "object"
@@ -50,17 +87,26 @@
       "description": "How a file becomes documents: one per file, or one per Markdown heading of a level, per page, or per match of a pattern.",
       "properties": {
         "heading_level": {"maximum": 6, "minimum": 1, "type": "integer"},
-        "heading_segment_type": {"anyOf": [{"$ref": "#/$defs/segment_type"}, {"type": "null"}]},
+        "heading_segment_type": {
+          "anyOf": [
+            {"$ref": "#/$defs/segment_type"},
+            {"type": "null"}
+          ]
+        },
         "keep_text_before_first": {"default": true, "type": "boolean"},
         "pattern": {"$ref": "#/$defs/pattern"},
-        "split": {"enum": ["file", "headings", "pages", "pattern"]}
+        "split": {
+          "enum": ["file", "headings", "pages", "pattern"]
+        }
       },
       "required": ["split"],
       "type": "object"
     },
     "file_suffixes": {
       "description": "The files to read, by suffix; others are skipped and listed in the findings.",
-      "items": {"enum": [".docx", ".htm", ".html", ".markdown", ".md", ".pdf", ".txt"]},
+      "items": {
+        "enum": [".docx", ".htm", ".html", ".markdown", ".md", ".pdf", ".txt"]
+      },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
@@ -73,11 +119,23 @@
         "additionalProperties": false,
         "properties": {
           "heading_level": {"maximum": 6, "minimum": 1, "type": "integer"},
-          "heading_segment_type": {"anyOf": [{"$ref": "#/$defs/segment_type"}, {"type": "null"}]},
-          "leading_segment_type": {"anyOf": [{"$ref": "#/$defs/segment_type"}, {"type": "null"}]},
+          "heading_segment_type": {
+            "anyOf": [
+              {"$ref": "#/$defs/segment_type"},
+              {"type": "null"}
+            ]
+          },
+          "leading_segment_type": {
+            "anyOf": [
+              {"$ref": "#/$defs/segment_type"},
+              {"type": "null"}
+            ]
+          },
           "pattern": {"$ref": "#/$defs/pattern"},
           "segment_type": {"$ref": "#/$defs/segment_type"},
-          "split": {"enum": ["headings", "pages", "paragraphs", "pattern"]}
+          "split": {
+            "enum": ["headings", "pages", "paragraphs", "pattern"]
+          }
         },
         "required": ["segment_type", "split"],
         "type": "object"
@@ -96,7 +154,15 @@
       "type": "object"
     }
   },
-  "required": ["format", "file_suffixes", "body", "documents", "document_segment_type", "levels", "sizes"],
+  "required": [
+    "format",
+    "file_suffixes",
+    "body",
+    "documents",
+    "document_segment_type",
+    "levels",
+    "sizes"
+  ],
   "title": "dmw-text-segmentation/1",
   "type": "object"
 }

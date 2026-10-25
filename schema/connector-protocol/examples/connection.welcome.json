@@ -1,18 +1,18 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000003",
-  "type": "connection.welcome",
-  "sent_at": "2026-10-19T12:00:00.150Z",
   "in_reply_to": "0192f0d0-0000-7000-8000-000000000002",
+  "message_id": "0192f0d0-0000-7000-8000-000000000003",
   "payload": {
     "connection_id": "0192f0d0-8888-7000-8000-000000000008",
-    "protocol_version": 1,
-    "user_id": "0192f0d0-7777-7000-8000-000000000007",
+    "features": [],
     "heartbeat_interval_seconds": 15,
-    "missed_heartbeats_before_offline": 3,
     "maximum_frame_bytes": 4194304,
     "mcp_endpoint_url": "https://dmw.example.invalid/mcp",
-    "features": [],
-    "server_time": "2026-10-19T12:00:00.150Z"
-  }
+    "missed_heartbeats_before_offline": 3,
+    "protocol_version": 1,
+    "server_time": "2026-10-19T12:00:00.150Z",
+    "user_id": "0192f0d0-7777-7000-8000-000000000007"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:00:00.150Z",
+  "type": "connection.welcome"
 }

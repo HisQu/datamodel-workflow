@@ -1,10 +1,8 @@
 {
-  "protocol": "dmw-connector/1",
-  "message_id": "0192f0d0-0000-7000-8000-000000000010",
-  "type": "capabilities.refresh",
-  "sent_at": "2026-10-19T12:04:00.000Z",
   "in_reply_to": null,
-  "payload": {
-    "agent_id": "claude-code"
-  }
+  "message_id": "0192f0d0-0000-7000-8000-000000000010",
+  "payload": {"agent_id": "claude-code"},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-10-19T12:04:00.000Z",
+  "type": "capabilities.refresh"
 }
