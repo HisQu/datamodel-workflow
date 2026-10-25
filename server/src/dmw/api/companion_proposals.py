@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.accounts import Action, CompanionAppId, Principal, ProjectResource
 from dmw.content.public.project import PatchRdfItem, ProjectItemKind
 from dmw.content.public.versioning import ChangeSetOrigin
-from dmw.data import AdmissionState, ItemVersionIri
+from dmw.data import AdmissionState, ItemVersionIri, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Literal, canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
@@ -272,7 +272,7 @@ class CompanionProposals:
             raise DmwError(
                 ErrorCode.INTERNAL_ERROR, "An instance correction names no single base result."
             )
-        base = ThreadEntryRef.parse(proposal.base_results[0].result_ref)
+        base = ResultKey.parse(proposal.base_results[0].result_ref)
         facts = (await self._knowledge.extractions.view(base)).facts
         # An agent's step_output is inside its turn. The completed turn exposes the
         # same result, with the original output entry retained for review provenance.

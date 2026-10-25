@@ -10,6 +10,7 @@ from typing import Annotated, Final, Literal
 from pydantic import AfterValidator, AwareDatetime, ConfigDict, Field, StringConstraints
 
 from dmw.data.knowledge.domain.facts import AbsoluteIri, RecordedEvidence, RecordedStatement
+from dmw.data.knowledge.domain.result_keys import ResultKeyText
 from dmw.data.knowledge.domain.values import (
     DatasetIdText,
     Digest,
@@ -99,7 +100,8 @@ class SubmittedBy(KnowledgeModel):
 
 
 class BaseResult(KnowledgeModel):
-    result_ref: ThreadEntryRefText
+    result_ref: ResultKeyText
+    """The published member: a result, or one of its revisions (`…/r<n>`, K-11)."""
     assertion_graph: AbsoluteIri
     digest: Digest
     entity_root: ThreadEntryRefText

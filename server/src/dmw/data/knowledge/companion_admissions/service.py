@@ -27,6 +27,7 @@ from dmw.data.knowledge.companion_admissions.translation import (
 )
 from dmw.data.knowledge.domain.curation import CurationState
 from dmw.data.knowledge.domain.exports import ExportState
+from dmw.data.knowledge.domain.result_keys import ResultKey
 from dmw.data.knowledge.domain.values import DatasetId
 from dmw.data.knowledge.graphs.identifiers import DatasetIri, KnowledgeIris
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -91,10 +92,11 @@ class ConnectedApps:
         release = version.release
         iris = KnowledgeIris(release.iri_base)
         package = await self._datasets.export_package(version)
+        # A member may be a revision (`<thread>#<entry>/r<n>`, K-11); its graph is its own.
         bases = await self._context.records.extractions.find_many(
-            [ThreadEntryRef.parse(member.extraction) for member in release.members]
+            [ResultKey.parse(member.extraction) for member in release.members]
         )
-        by_graph = {iris.extraction(base.facts.source): base for base in bases}
+        by_graph = {iris.extraction(base.facts.key): base for base in bases}
         assertions = [quad for graph in by_graph for quad in package.graphs.get(graph, ())]
         source_graphs = {
             iris.item_version(VersionRef.parse(document)).value
@@ -127,11 +129,11 @@ class ConnectedApps:
             corrected = corrected_statements(base.facts, edit, iris)
             entity_iris = tuple(sorted(term.value for term in entity_identifiers(base.facts, iris)))
             member = next(
-                member for member in release.members if member.extraction == str(base.facts.source)
+                member for member in release.members if member.extraction == str(base.facts.key)
             )
             base_results = (
                 BaseResult(
-                    result_ref=str(base.facts.source),
+                    result_ref=str(base.facts.key),
                     assertion_graph=graph.value,
                     digest=member.assertion_digest,
                     entity_root=lineages[graph],
