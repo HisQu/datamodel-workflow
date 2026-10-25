@@ -250,7 +250,7 @@ async def test_concurrent_carry_forward_reports_a_domain_conflict(
     try:
         with pytest.raises(DmwError) as conflict:
             await content_module.impact.carry_forward_easy(view.record.change_set_id, ACTOR)
-        assert conflict.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+        assert conflict.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
     finally:
         release.set()
         outcome = await first

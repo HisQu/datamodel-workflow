@@ -65,9 +65,13 @@ class ItemLocations(Protocol):
 
 class ChangeSetRecords(Protocol):
     async def find_by_client_key(
-        self, collection_id: CollectionId, actor: UserId | None, client_key: str
+        self, collection_id: CollectionId, actor: UserId, client_key: str
+    ) -> ChangeSetRecord | None: ...
+
+    async def find_by_client_key_any_author(
+        self, collection_id: CollectionId, client_key: str
     ) -> ChangeSetRecord | None:
-        """An author's keyed proposal; `actor=None` discovers an existing author."""
+        """A keyed proposal whoever opened it, for keys one module shares across curators."""
         ...
 
     async def insert(self, record: ChangeSetRecord) -> None:

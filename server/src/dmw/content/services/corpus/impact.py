@@ -207,7 +207,7 @@ class ImpactReportService:
         """
         if change_set_id in self._deciding:
             raise DmwError(
-                ErrorCode.RESOURCE_ALREADY_EXISTS,
+                ErrorCode.CONTENT_VERSION_CONFLICT,
                 "Another impact decision is in progress for this corpus update.",
             )
         self._deciding.add(change_set_id)
@@ -279,30 +279,6 @@ class ImpactReportService:
         selected: Sequence[tuple[ImpactFinding, ImpactDecisionRequest]],
         actor: UserId,
     ) -> tuple[ImpactDecision, ...]:
-        # The first few-shot carry proposes every eligible example together. A retry
-        # after partial inserts must resume that same complete proposal.
-        if any(
-            f.dependent.module == "content"
-            and f.dependent.kind == "few_shot_example"
-            and request.decision is ImpactDecisionKind.CARRY_FORWARD
-            for f, request in selected
-        ):
-            selected_ids = {f.dependent.identifier for f, _ in selected}
-            selected = [
-                *selected,
-                *(
-                    (
-                        f,
-                        ImpactDecisionRequest(
-                            f.dependent.identifier, ImpactDecisionKind.CARRY_FORWARD
-                        ),
-                    )
-                    for f in report.bulk_carry_forward
-                    if f.dependent.module == "content"
-                    and f.dependent.kind == "few_shot_example"
-                    and f.dependent.identifier not in selected_ids
-                ),
-            ]
         record, _ = await self._change_sets.corpus_change_set(report.change_set_id)
 
         def prepare() -> tuple[ImpactDecision, ...]:

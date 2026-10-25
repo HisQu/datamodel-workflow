@@ -450,11 +450,13 @@ Manual per-anchor decisions retain their staged semantics: a result revision is 
 when all affected spans carry forward. Apply precedes recording; result retries use the
 original result and corpus change set as their identity.
 
-The first few-shot carry covers all eligible examples in one keyed proposal. Its author
-remains the requesting curator. The same curator can resume it after interruption; a later
-request from another curator reports the existing proposal as a conflict. Simultaneous
-first requests by different curators on separate server instances can still reserve two
-proposals because existing keys are scoped to author. The running content module refuses
-concurrent manual/bulk decisions on the same corpus change set with HTTP 409; its guard
-covers selection, application and recording and releases on failure. It is not a distributed
-lease. No new deduplication records or cross-author uniqueness was added.
+Carried few-shot examples of one corpus change set share one keyed proposal. A manual
+decision carries only the examples it names. A retry or a later carry, by any curator,
+commits only the examples the open proposal lacks, under the requesting curator's name.
+Once that proposal is merged or scrapped, the next carry opens a new one keyed after it.
+Simultaneous first requests by different curators on separate server instances can still
+reserve two proposals because existing keys are scoped to author. The running content
+module refuses concurrent manual/bulk decisions on the same corpus change set with
+`content_version_conflict` (409); its guard covers selection, application and recording and
+releases on failure. It is not a distributed lease. No new deduplication records or
+cross-author uniqueness was added.

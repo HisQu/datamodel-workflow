@@ -105,15 +105,27 @@ class InMemoryChangeSetRecords:
         return self.records.get(change_set_id)
 
     async def find_by_client_key(
-        self, collection_id: CollectionId, actor: UserId | None, client_key: str
+        self, collection_id: CollectionId, actor: UserId, client_key: str
     ) -> ChangeSetRecord | None:
         return next(
             (
                 record
                 for record in self.records.values()
                 if record.collection_id == collection_id
-                and (actor is None or record.opened_by == actor)
+                and record.opened_by == actor
                 and record.client_key == client_key
+            ),
+            None,
+        )
+
+    async def find_by_client_key_any_author(
+        self, collection_id: CollectionId, client_key: str
+    ) -> ChangeSetRecord | None:
+        return next(
+            (
+                record
+                for record in self.records.values()
+                if record.collection_id == collection_id and record.client_key == client_key
             ),
             None,
         )

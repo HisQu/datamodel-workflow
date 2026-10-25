@@ -71,7 +71,7 @@ async def test_manual_decisions_conflict_with_in_flight_apply_then_can_finish(
     try:
         with pytest.raises(DmwError) as conflict:
             await content_module.impact.decide(view.record.change_set_id, [second], ACTOR)
-        assert conflict.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+        assert conflict.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
     finally:
         release.set()
         await first

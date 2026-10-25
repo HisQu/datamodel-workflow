@@ -403,7 +403,7 @@ async def test_concurrent_bulk_calls_converge_on_one_real_result_revision(
     for outcome in outcomes:
         if isinstance(outcome, BaseException):
             assert isinstance(outcome, DmwError)
-            assert outcome.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+            assert outcome.code is ErrorCode.CONTENT_VERSION_CONFLICT
     revisions = await knowledge.extractions.list_of_project(PROJECT, state=CurationState.PROPOSED)
     assert [str(revision.facts.key) for revision in revisions] == [
         str(ResultKey(facts.source.thread_id, 17, 1))
