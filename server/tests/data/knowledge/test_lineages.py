@@ -233,6 +233,8 @@ async def test_release_refuses_multiple_accepted_revisions_per_lineage(
 
     assert error.value.code is ErrorCode.DATASET_MEMBER_INVALID
     assert error.value.details == {"problems": sorted(problems, key=lambda p: str(p["lineage"]))}
+    # The message is fixed text; clients render `details.problems` in their own language.
+    assert not any(str(member) in error.value.message for member in members)
     assert (await knowledge.datasets.view(dataset_id)).versions == ()
     assert (await knowledge.datasets.record(dataset_id)).latest_version == 0
 

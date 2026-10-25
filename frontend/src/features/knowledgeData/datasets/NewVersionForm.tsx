@@ -7,6 +7,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import MemberProblems from "./MemberProblems";
 import { loadAcceptedChoices } from "./acceptedResults";
 
 /**
@@ -61,7 +62,12 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
           </li>
         ))}
       </ul>
-      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+      {submission.state.status === "failed" ? (
+        <>
+          <ErrorNotice error={submission.state.error} compact={true} />
+          <MemberProblems error={submission.state.error} />
+        </>
+      ) : null}
       <AppButton
         size="sm"
         variant="primary"

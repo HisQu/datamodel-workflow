@@ -240,7 +240,7 @@ class Datasets:
             )
         }
         problems: list[JsonValue] = []
-        by_lineage: dict[str, list[str]] = defaultdict(list)
+        by_lineage: dict[str, list[JsonValue]] = defaultdict(list)
         for text in unique:
             record = found.get(text)
             if record is None or record.facts.project_id != dataset.project_id:
@@ -249,31 +249,23 @@ class Datasets:
                 problems.append({"extraction": text, "reason": record.state.value})
             else:
                 by_lineage[lineage_of(record.facts) or str(record.facts.source)].append(text)
-        explanation = [
-            "Only accepted extraction results of the dataset's project can be members. "
-            "Choose at most one revision per lineage."
-        ]
         for lineage, sources in sorted(by_lineage.items()):
             if len(sources) < 2:
                 continue
             head = accepted_head(await self._context.records.extractions.list_of_lineage(lineage))
-            head_source = str(head.facts.key) if head is not None else None
             problems.append(
                 {
                     "lineage": lineage,
                     "reason": "multiple_revisions",
-                    "members": [*sources],
-                    "accepted_head": head_source,
+                    "members": sources,
+                    "accepted_head": str(head.facts.key) if head is not None else None,
                 }
-            )
-            explanation.append(
-                f"Lineage {lineage}: members {', '.join(sources)}; "
-                f"current accepted head: {head_source or 'none'}."
             )
         if problems:
             raise DmwError(
                 ErrorCode.DATASET_MEMBER_INVALID,
-                " ".join(explanation),
+                "Only accepted extraction results of the dataset's project can be members, "
+                "at most one revision per lineage.",
                 details={"problems": problems},
             )
         return [found[text] for text in unique]

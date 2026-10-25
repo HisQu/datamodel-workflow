@@ -503,6 +503,14 @@ New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422
 `export_target_failed` (502), `export_interrupted` (500, recorded only),
 `stored_data_invalid` (500).
 
+`dataset_member_invalid` for refused members has a fixed message and lists each problem in
+`details.problems`, in one of two shapes. Clients word them in their own language.
+
+| Shape | Meaning |
+|---|---|
+| `{extraction, reason}` | The member is no result of the project (`reason`: `not_found`) or is not accepted (`reason`: its curation state, such as `proposed`). |
+| `{lineage, reason, members, accepted_head}` | Several members are revisions of one lineage (`reason`: `multiple_revisions`): the selected `members`, and the lineage's current `accepted_head` or `null`. |
+
 ## Required interfaces (ports)
 
 | Port | Provider | Smallest interface |
@@ -650,8 +658,9 @@ alone is valid: the curator chooses which state to release. Existing datasets an
 versions are unchanged; their package reads do not revalidate current membership.
 
 The web version form still defaults to accepted heads. Selecting another revision
-replaces the selection from that lineage, and server refusals show the conflicting
-members and current head. English and German text explains the selection rule.
+replaces the selection from that lineage. A refusal lists each of `details.problems` in
+English or German (both shapes are under "New error codes" above), including the
+conflicting members and current head. English and German text explains the selection rule.
 Tests in `test_lineages.py`, `acceptedResults.test.ts` and `NewVersionForm.test.ts`
 cover conflicting lineages, carried results, head and older-state releases, unchanged
 earlier package bytes, manual selection, and server error display. Concurrent acceptance

@@ -66,8 +66,13 @@ it("shows conflicting members and the current head when the server refuses a lin
   const onCreated = vi.fn();
   vi.mocked(createDatasetVersion).mockRejectedValueOnce(new UiErrorException({ kind: "problem", problem: {
     type: "urn:dmw:error:dataset_member_invalid", title: "Invalid dataset member", status: 422,
-    code: "dataset_member_invalid", detail: "Lineage root#1: members old#9, new#3; current accepted head: head#17.", instance: "", requestId: "",
-    details: { problems: [{ reason: "multiple_revisions", lineage: "root#1", members: ["old#9", "new#3"], accepted_head: "head#17" }] },
+    code: "dataset_member_invalid", detail: "Only accepted extraction results of the dataset's project can be members, at most one revision per lineage.", instance: "", requestId: "",
+    details: { problems: [
+      { reason: "multiple_revisions", lineage: "root#1", members: ["old#9", "new#3"], accepted_head: "head#17" },
+      { reason: "multiple_revisions", lineage: "root#2", members: ["a#1", "b#2"], accepted_head: null },
+      { extraction: "gone#4", reason: "not_found" },
+      { extraction: "draft#5", reason: "proposed" },
+    ] },
   } }));
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
@@ -78,10 +83,14 @@ it("shows conflicting members and the current head when the server refuses a lin
       dataset: { datasetId: "dataset", iri: "urn:fictional", projectId: "project", metadata: { title: "Fictional", description: "", licence: "CC0", keywords: [] }, createdBy: "curator", createdAt: "2026-10-25", latestVersion: 2, versions: [] }, onCreated,
     })); });
     await act(async () => { await Promise.resolve(); host.querySelector("button")?.click(); });
-    const alert = host.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain("Choose one revision");
-    expect(alert?.textContent).toContain("old#9, new#3");
-    expect(alert?.textContent).toContain("head#17");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Choose one revision");
+    expect([...host.querySelectorAll("li.break-all")].map((item) => item.textContent)).toEqual([
+      "old#9, new#3: revisions of one lineage (root#1); keep one. Its accepted head is head#17.",
+      "a#1, b#2: revisions of one lineage (root#2); keep one. It has no accepted head.",
+      "gone#4: not a result of this project.",
+      "draft#5: Proposed, not accepted.",
+    ]);
+    expect(host.textContent).not.toContain("Only accepted extraction results");
     expect(onCreated).not.toHaveBeenCalled();
   } finally { await act(async () => { await Promise.resolve(); root.unmount(); }); host.remove(); }
 });
