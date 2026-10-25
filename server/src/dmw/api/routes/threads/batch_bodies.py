@@ -18,6 +18,7 @@ from dmw.threads import (
     BatchItemState,
     BatchListing,
     BatchSettings,
+    BatchSource,
     BatchState,
     BatchView,
     ChunkState,
@@ -29,7 +30,6 @@ from dmw.threads import (
     TurnOutcome,
     UsageSum,
 )
-from dmw.threads.batches.domain.source import BatchSource
 
 PREVIEWED_UNITS: Final = 50
 _SCOPES: Final[TypeAdapter[SourceScope]] = TypeAdapter(SourceScope)

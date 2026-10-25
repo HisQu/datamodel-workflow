@@ -22,6 +22,7 @@ from dmw.threads.batches.domain.settings import (
     HumanStepHandling,
     PerItemChangeSets,
 )
+from dmw.threads.batches.domain.source import BatchSource
 from dmw.threads.batches.domain.states import BatchItemState, BatchState, PauseReason
 from dmw.threads.batches.persistence.batches import BatchRecord
 from dmw.threads.batches.persistence.chunks import ChunkRecord, ChunkState
@@ -103,6 +104,7 @@ __all__ = [
     "BatchRequest",
     "BatchRuns",
     "BatchSettings",
+    "BatchSource",
     "BatchState",
     "BatchView",
     "ChangeSetGrouping",
