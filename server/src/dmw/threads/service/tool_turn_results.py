@@ -157,7 +157,7 @@ class ToolTurnResults:
         if turn.finished_entry is not None:
             return turn.finished_entry
         thread = await self._thread(turn)
-        request = await self._request(turn)
+        request = await tool_turn_request(self._storage, turn)
         outcome, problem = run.outcome, run.problem
         output_entries: list[int] = []
         if outcome is TurnOutcome.COMPLETED:
@@ -365,12 +365,15 @@ class ToolTurnResults:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's Thread is missing.")
         return thread
 
-    async def _request(self, turn: TurnRecord) -> ToolTurnRequestedPayload:
-        stored = await self._storage.entries.find(turn.thread_id, turn.request_entry)
-        payload = stored.entry().payload if stored is not None else None
-        if not isinstance(payload, ToolTurnRequestedPayload):
-            raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A tool turn's request entry is missing.")
-        return payload
+
+async def tool_turn_request(storage: ThreadsStorage, turn: TurnRecord) -> ToolTurnRequestedPayload:
+    """The request a tool turn answers, read from its Thread log; `THREAD_LOG_INVALID` if the
+    log lacks it."""
+    stored = await storage.entries.find(turn.thread_id, turn.request_entry)
+    payload = stored.entry().payload if stored is not None else None
+    if not isinstance(payload, ToolTurnRequestedPayload):
+        raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A tool turn's request entry is missing.")
+    return payload
 
 
 def _model_problem(request: ToolTurnRequestedPayload, run: ToolRunOutcome) -> DmwError | None:

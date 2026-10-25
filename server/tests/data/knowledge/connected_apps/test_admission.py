@@ -13,10 +13,11 @@ from dmw.data.knowledge.connected_apps.models import (
     CompanionProposal,
     payload_digest,
 )
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_json_bytes
-from dmw.kernel.rdf import Iri, Literal, Quad, sha256_digest
+from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from tests.data.knowledge import fictional_facts as fictional

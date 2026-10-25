@@ -23,8 +23,9 @@ from dmw.data.knowledge.model.datasets import (
 from dmw.data.knowledge.model.result_keys import ResultKey, ResultReference
 from dmw.data.knowledge.model.values import DatasetId
 from dmw.data.knowledge.services.release_sources import build_context, context_of
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.rdf import Iri, canonical_n_quads, sha256_digest
+from dmw.kernel.rdf import Iri, canonical_n_quads
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

@@ -7,11 +7,12 @@ bytes: `1.0` is `1`, `1e-05` is `0.00001`, `1e+21` is `1e+21`.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 from decimal import Decimal
 from typing import TYPE_CHECKING, Final
+
+from dmw.kernel.digests import sha256_digest
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -27,7 +28,7 @@ def jcs_text(value: JsonValue) -> str:
     if isinstance(value, int):
         return str(value)
     if isinstance(value, float):
-        return _number_text(value)
+        return ecmascript_number_text(value)
     if isinstance(value, list):
         return "[" + ",".join(jcs_text(item) for item in value) + "]"
     return (
@@ -41,13 +42,13 @@ def jcs_text(value: JsonValue) -> str:
 
 def jcs_digest(value: JsonValue) -> str:
     """`sha256:` and the hexadecimal SHA-256 of the UTF-8 bytes of `jcs_text(value)`."""
-    return f"sha256:{hashlib.sha256(jcs_text(value).encode('utf-8')).hexdigest()}"
+    return sha256_digest(jcs_text(value).encode("utf-8"))
 
 
-def _number_text(number: float) -> str:
+def ecmascript_number_text(number: float) -> str:
     """ECMAScript's Number::toString for a finite double."""
     if not math.isfinite(number):
-        message = "JSON has no NaN or infinity"
+        message = "Out of range float values are not JSON compliant: NaN or infinity"
         raise ValueError(message)
     if number == 0:
         return "0"

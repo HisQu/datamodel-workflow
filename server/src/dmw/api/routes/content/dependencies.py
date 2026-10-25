@@ -32,7 +32,7 @@ from dmw.content import (
     ItemLocation,
     pinned_projects,
 )
-from dmw.kernel.ids import CollectionId, ItemId, ProjectId
+from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
 CONTENT_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
@@ -71,6 +71,14 @@ class ContentCaller:
         `PERMISSION_DENIED`."""
         for library in sorted(pinned_projects(edits), key=str):
             await self.require(Action.READ_PROJECT, library)
+
+    async def readable_change_set(self, change_set_id: str) -> tuple[ChangeSetId, ProjectId]:
+        """The change set and its project, if the caller may read that project; otherwise
+        `PERMISSION_DENIED`."""
+        change_set = ChangeSetId.parse(change_set_id)
+        _, collection = await self.content.project_change_sets.project_change_set(change_set)
+        await self.require(Action.READ_PROJECT, collection.project_id)
+        return change_set, collection.project_id
 
     async def model_version(
         self, project_id: ProjectId, commit: str | None

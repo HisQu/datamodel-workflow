@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.threads.source_inputs.models import UNIT_BYTES, FrozenUnit
@@ -52,7 +53,7 @@ class ManifestBuilder:
             raise DmwError(ErrorCode.CONTENT_LIMIT_EXCEEDED, "A source unit exceeds 1 MiB.")
         inserted = self.connection.execute(
             f"INSERT OR IGNORE INTO {table} VALUES (?, ?, ?, ?)",  # noqa: S608 - private generated table names
-            (reference, kind, "sha256:" + hashlib.sha256(body).hexdigest(), len(body)),
+            (reference, kind, sha256_digest(body), len(body)),
         )
         self._counts[table] += inserted.rowcount
         self.check_limit(table)

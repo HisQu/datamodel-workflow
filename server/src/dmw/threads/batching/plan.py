@@ -18,10 +18,10 @@ the text or judges meaning.
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
 
 if TYPE_CHECKING:
@@ -105,7 +105,7 @@ class BatchPlan:
 
     @property
     def digest(self) -> str:
-        return f"sha256:{hashlib.sha256(self.canonical_json()).hexdigest()}"
+        return sha256_digest(self.canonical_json())
 
 
 def plan_batches(vitae: Sequence[PlanVita], budget: PlanBudget) -> BatchPlan:

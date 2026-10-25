@@ -14,10 +14,10 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field, JsonValue
 
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_json_bytes
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection, TextIndexDefinition
 from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.kernel.rdf import sha256_digest
 from dmw.threads.domain.entries import ThreadEntry
 
 if TYPE_CHECKING:

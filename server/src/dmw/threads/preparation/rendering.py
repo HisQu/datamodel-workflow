@@ -14,7 +14,6 @@ its reduction ladder, level 0 first; compaction picks a level (W-9).
 
 from __future__ import annotations
 
-import hashlib
 from typing import TYPE_CHECKING, Final
 
 from dmw.content import (
@@ -25,6 +24,7 @@ from dmw.content import (
     SubjectRendering,
     ValueKind,
 )
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import SegmentPath, SegmentStep
 from dmw.threads.domain.turn_entries import ChangeSetResult, InstanceDataSet, ToolValueOutput
@@ -211,7 +211,7 @@ def text_unit(reference: str, text: str) -> JsonValue:
     return {
         "unit": reference,
         "text": text,
-        "text_sha256": f"sha256:{hashlib.sha256(text.encode()).hexdigest()}",
+        "text_sha256": sha256_digest(text.encode()),
         "source_map": [],
     }
 

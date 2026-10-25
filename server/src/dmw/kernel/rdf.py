@@ -11,7 +11,6 @@ same lines by graph, graphs in sorted order. Equal quads always give equal bytes
 
 from __future__ import annotations
 
-import hashlib
 import re
 from collections import defaultdict
 from dataclasses import dataclass
@@ -114,10 +113,6 @@ def canonical_trig(quads: Iterable[Quad]) -> bytes:
         f"{graph} {{\n{''.join(sorted(lines))}}}\n" for graph, lines in sorted(by_graph.items())
     ]
     return "\n".join(blocks).encode()
-
-
-def sha256_digest(content: bytes) -> str:
-    return f"sha256:{hashlib.sha256(content).hexdigest()}"
 
 
 def _escaped(lexical: str) -> str:

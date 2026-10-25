@@ -18,8 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
-from dmw.kernel.rdf import sha256_digest
 from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
 
 if TYPE_CHECKING:

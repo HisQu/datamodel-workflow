@@ -18,6 +18,7 @@ from dmw.data.knowledge.model.curation import GraphDigests
 from dmw.data.knowledge.model.datasets import licence_iri
 from dmw.data.knowledge.model.result_keys import ResultKey
 from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf import (
     Iri,
@@ -25,7 +26,6 @@ from dmw.kernel.rdf import (
     Quad,
     canonical_n_quads,
     canonical_trig,
-    sha256_digest,
 )
 from dmw.kernel.rdf_vocabularies import DCAT, DCTERMS, PROV, RDF_TYPE, date_time_literal
 

@@ -9,7 +9,8 @@ import re
 from typing import Final
 
 from dmw.data.knowledge.graphs.ntriples import read_ntriples
-from dmw.kernel.rdf import Iri, Literal, Quad, canonical_n_triples, sha256_digest
+from dmw.kernel.digests import sha256_digest
+from dmw.kernel.rdf import Iri, Literal, Quad, canonical_n_triples
 
 _XSD: Final = "http://www.w3.org/2001/XMLSchema#"
 _INTEGERS: Final = frozenset(

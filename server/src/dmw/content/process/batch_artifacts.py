@@ -8,8 +8,8 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, StringConstraints, model_validator
 
 from dmw.content.process.definition_values import DefinitionModel
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.json_forms.stored_forms import legacy_sorted_compact_ascii_json_bytes
-from dmw.kernel.rdf import sha256_digest
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     SegmentRefText,

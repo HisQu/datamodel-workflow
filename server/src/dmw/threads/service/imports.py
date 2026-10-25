@@ -24,6 +24,7 @@ import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
@@ -200,7 +201,7 @@ class ThreadImports:
             if own is None:
                 raise refusal(RecordingRefusal.DOCUMENT_NOT_MAPPED, document.key)
             in_corpus = await corpora.open_document_in_version(corpus_version, own.item_id)
-            text_sha256 = "sha256:" + hashlib.sha256(in_corpus.document.text.encode()).hexdigest()
+            text_sha256 = sha256_digest(in_corpus.document.text.encode())
             if (
                 in_corpus.reference != own
                 or in_corpus.document.key != document.key

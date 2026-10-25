@@ -17,13 +17,13 @@ Export reads only through the HTTP API, as any client would.
 
 from __future__ import annotations
 
-import hashlib
 import re
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 
+from dmw.kernel.digests import sha256_digest
 from dmw.seeding.failures import SeedingFailedError
 
 if TYPE_CHECKING:
@@ -253,7 +253,7 @@ def _documents(
             document = _object(api.json("GET", f"/content/documents/{reference}"))
         except SeedingFailedError:
             continue  # an item version of the project content, not a document
-        text_sha256 = "sha256:" + hashlib.sha256(str(document["text"]).encode()).hexdigest()
+        text_sha256 = sha256_digest(str(document["text"]).encode())
         key = str(document["key"])
         documents.append(({"key": key, "version": reference, "text_sha256": text_sha256}, key))
     return documents

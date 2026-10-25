@@ -44,10 +44,11 @@ from dmw.content.process.tools import ToolContent
 from dmw.content.process.values import ValueKind
 from dmw.content.process.workflows import FORK_POINT_STEP, StepUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms.stored_forms import legacy_sorted_indent_json_bytes
-from dmw.kernel.rdf import Iri, Literal, Quad, sha256_digest
+from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import (
     DCTERMS,
     OWL,

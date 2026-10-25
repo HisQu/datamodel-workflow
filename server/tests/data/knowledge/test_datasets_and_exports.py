@@ -26,10 +26,10 @@ from dmw.data import (
     PackageFormat,
     open_data_module,
 )
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, TurnId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from dmw.kernel.rdf import sha256_digest
 from dmw.kernel.refs import ThreadEntryRef
 from tests.content.mongo_support import (
     KNOWLEDGE_TEST_DATABASE_PREFIX,

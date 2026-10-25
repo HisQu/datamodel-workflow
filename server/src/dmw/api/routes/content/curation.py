@@ -41,7 +41,6 @@ from dmw.content import (
     MarkVerdict,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
 
 curation_router = APIRouter(tags=["curation"])
@@ -53,7 +52,7 @@ curation_router = APIRouter(tags=["curation"])
     responses=CONTENT_READ_RESPONSES,
 )
 async def list_candidates(change_set_id: str, caller: Caller) -> CandidateListingBody:
-    change_set, _ = await _change_set(change_set_id, caller)
+    change_set, _ = await caller.readable_change_set(change_set_id)
     return CandidateListingBody.of(await caller.content.candidates.list_candidates(change_set))
 
 
@@ -65,7 +64,7 @@ async def list_candidates(change_set_id: str, caller: Caller) -> CandidateListin
 async def propose_candidate(
     change_set_id: str, body: ProposeCandidateBody, caller: Caller
 ) -> TermCandidateBody:
-    change_set, project_id = await _change_set(change_set_id, caller)
+    change_set, project_id = await caller.readable_change_set(change_set_id)
     await caller.require(Action.COMMENT, project_id)
     actor = caller.principal.user_id
     rationale = body.rationale.strip()
@@ -123,7 +122,7 @@ async def dismiss_candidate(
 async def rename_term(
     change_set_id: str, body: RenameTermBody, caller: Caller
 ) -> ChangeSetViewBody:
-    change_set, project_id = await _change_set(change_set_id, caller)
+    change_set, project_id = await caller.readable_change_set(change_set_id)
     await caller.require(Action.PROPOSE_CHANGE, project_id)
     view = await caller.content.candidates.rename_term(
         change_set,
@@ -141,7 +140,7 @@ async def rename_term(
     responses=CONTENT_READ_RESPONSES,
 )
 async def list_units(change_set_id: str, caller: Caller) -> UnitsBody:
-    change_set, _ = await _change_set(change_set_id, caller)
+    change_set, _ = await caller.readable_change_set(change_set_id)
     return UnitsBody.of(await caller.content.review_marks.units_and_marks(change_set))
 
 
@@ -151,7 +150,7 @@ async def list_units(change_set_id: str, caller: Caller) -> UnitsBody:
     responses=REVIEW_WRITE_RESPONSES,
 )
 async def mark_unit(change_set_id: str, body: MarkRequestBody, caller: Caller) -> UnitsBody:
-    change_set, project_id = await _change_set(change_set_id, caller)
+    change_set, project_id = await caller.readable_change_set(change_set_id)
     service = caller.content.review_marks
     _, units = await service.units(change_set)
     unit = next((unit for unit in units if unit.key == body.unit_key), None)
@@ -175,15 +174,8 @@ async def mark_unit(change_set_id: str, body: MarkRequestBody, caller: Caller) -
     return UnitsBody.of(await service.units_and_marks(change_set))
 
 
-async def _change_set(change_set_id: str, caller: ContentCaller) -> tuple[ChangeSetId, ProjectId]:
-    change_set = ChangeSetId.parse(change_set_id)
-    _, collection = await caller.content.project_change_sets.project_change_set(change_set)
-    await caller.require(Action.READ_PROJECT, collection.project_id)
-    return change_set, collection.project_id
-
-
 async def _candidate(change_set_id: str, candidate_id: str, caller: ContentCaller) -> CandidateId:
-    change_set, project_id = await _change_set(change_set_id, caller)
+    change_set, project_id = await caller.readable_change_set(change_set_id)
     await caller.require(Action.PROPOSE_CHANGE, project_id)
     candidate = CandidateId.parse(candidate_id)
     if await caller.content.candidates.change_set_of(candidate) != change_set:

@@ -35,7 +35,7 @@ from dmw.threads.preparation.catalogue import (
 )
 from dmw.threads.service.batch_tools import BatchTools
 from dmw.threads.service.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
-from dmw.threads.service.tool_turn_results import ToolRunOutcome
+from dmw.threads.service.tool_turn_results import ToolRunOutcome, tool_turn_request
 from dmw.threads.service.turn_results import EMPTY_USAGE
 
 if TYPE_CHECKING:
@@ -108,7 +108,7 @@ class BuiltinToolRunner:
     async def _run(self, turn: TurnRecord) -> None:
         started = self._now()
         try:
-            request = await self._request(turn)
+            request = await tool_turn_request(self._storage, turn)
             outputs = await self._outputs(turn, request)
         except DmwError as error:
             await self._results.fail(turn, error, provider_contact=ProviderContact.NONE)
@@ -177,13 +177,6 @@ class BuiltinToolRunner:
                 kind=ValueKind.CHECK_REPORT, value=report, digest=tool_value_digest(report)
             )
         }
-
-    async def _request(self, turn: TurnRecord) -> ToolTurnRequestedPayload:
-        stored = await self._storage.entries.find(turn.thread_id, turn.request_entry)
-        payload = stored.entry().payload if stored is not None else None
-        if not isinstance(payload, ToolTurnRequestedPayload):
-            raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A tool turn's request entry is missing.")
-        return payload
 
 
 def check_report_value(run: CheckRun) -> JsonValue:

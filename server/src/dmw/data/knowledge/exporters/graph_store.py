@@ -16,8 +16,9 @@ from urllib.parse import quote
 
 from dmw.data.knowledge.graphs.comparison import comparison_digest
 from dmw.data.knowledge.model.exports import GraphReceipt
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.rdf import canonical_n_triples, sha256_digest
+from dmw.kernel.rdf import canonical_n_triples
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

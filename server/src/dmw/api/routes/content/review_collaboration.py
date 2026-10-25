@@ -37,7 +37,7 @@ from dmw.api.routes.data.dependencies import Caller as DataCallerDependency
 from dmw.api.routes.data.knowledge_inbox import knowledge_inbox
 from dmw.content import CandidateId, ReviewRequestId
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
+from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
@@ -77,7 +77,7 @@ async def read_inbox(
     responses=CONTENT_READ_RESPONSES,
 )
 async def beat(change_set_id: str, body: HeartbeatBody, caller: Caller) -> PresenceBody:
-    change_set, _ = await _change_set(change_set_id, caller)
+    change_set, _ = await caller.readable_change_set(change_set_id)
     view = await caller.content.review_presence.beat(
         change_set, user=caller.principal.user_id, unit_key=body.unit_key
     )
@@ -91,7 +91,7 @@ async def beat(change_set_id: str, body: HeartbeatBody, caller: Caller) -> Prese
     responses=CONTENT_READ_RESPONSES,
 )
 async def leave(change_set_id: str, caller: Caller) -> Response:
-    change_set, _ = await _change_set(change_set_id, caller)
+    change_set, _ = await caller.readable_change_set(change_set_id)
     caller.content.review_presence.leave(change_set, user=caller.principal.user_id)
     return Response(status_code=204)
 
@@ -102,7 +102,7 @@ async def leave(change_set_id: str, caller: Caller) -> Response:
     responses=CONTENT_READ_RESPONSES,
 )
 async def list_review_requests(change_set_id: str, caller: Caller) -> list[ReviewRequestBody]:
-    change_set, _ = await _change_set(change_set_id, caller)
+    change_set, _ = await caller.readable_change_set(change_set_id)
     requests = await caller.content.review_requests.list_for(change_set)
     return [ReviewRequestBody.of(request) for request in requests]
 
@@ -116,7 +116,7 @@ async def list_review_requests(change_set_id: str, caller: Caller) -> list[Revie
 async def ask_for_review(
     change_set_id: str, body: NewReviewRequestBody, caller: Caller
 ) -> ReviewRequestBody:
-    change_set, project_id = await _change_set(change_set_id, caller)
+    change_set, project_id = await caller.readable_change_set(change_set_id)
     await caller.require(Action.COMMENT, project_id)
     asked = UserId.parse(body.asked)
     members = await caller.accounts.members.list_members(caller.principal, project_id)
@@ -180,7 +180,7 @@ async def withdraw_review_request(request_id: str, caller: Caller) -> ReviewRequ
     responses=REVIEW_WRITE_RESPONSES,
 )
 async def mark_units_ok(change_set_id: str, body: BulkMarkBody, caller: Caller) -> UnitsBody:
-    change_set, project_id = await _change_set(change_set_id, caller)
+    change_set, project_id = await caller.readable_change_set(change_set_id)
     marks = caller.content.review_marks
     state = await marks.review_state(change_set)
     chosen = set(body.unit_keys)
@@ -213,7 +213,7 @@ async def mark_units_ok(change_set_id: str, body: BulkMarkBody, caller: Caller) 
 async def keep_new_terms(
     change_set_id: str, body: BulkKeepBody, caller: Caller
 ) -> CandidateListingBody:
-    change_set, project_id = await _change_set(change_set_id, caller)
+    change_set, project_id = await caller.readable_change_set(change_set_id)
     await caller.require(Action.PROPOSE_CHANGE, project_id)
     await caller.content.bulk_decisions.keep_new(
         change_set,
@@ -225,17 +225,10 @@ async def keep_new_terms(
     return CandidateListingBody.of(await caller.content.candidates.list_candidates(change_set))
 
 
-async def _change_set(change_set_id: str, caller: ContentCaller) -> tuple[ChangeSetId, ProjectId]:
-    change_set = ChangeSetId.parse(change_set_id)
-    _, collection = await caller.content.project_change_sets.project_change_set(change_set)
-    await caller.require(Action.READ_PROJECT, collection.project_id)
-    return change_set, collection.project_id
-
-
 async def _request(request_id: str, caller: ContentCaller) -> ReviewRequestId:
     """The request, if the caller may comment in its change set's project."""
     request = ReviewRequestId.parse(request_id)
     found = await caller.content.review_requests.find(request)
-    _, project_id = await _change_set(str(found.change_set_id), caller)
+    _, project_id = await caller.readable_change_set(str(found.change_set_id))
     await caller.require(Action.COMMENT, project_id)
     return request

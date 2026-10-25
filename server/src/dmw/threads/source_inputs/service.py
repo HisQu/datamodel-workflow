@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 from contextlib import closing
 from typing import TYPE_CHECKING
 
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.lifecycles import TurnState
@@ -193,7 +193,7 @@ class SourceInputs:
         for unit in units:
             text = await self._text(scope, unit)
             body = text.encode("utf-8")
-            if "sha256:" + hashlib.sha256(body).hexdigest() != unit.text_sha256:
+            if sha256_digest(body) != unit.text_sha256:
                 raise DmwError(
                     ErrorCode.STORED_CONTENT_INVALID,
                     "Source text no longer matches the frozen manifest.",
