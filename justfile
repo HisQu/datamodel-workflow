@@ -207,7 +207,10 @@ nrese-down:
     docker volume rm dmw-exchange_nrese-data
 
 # Run every test and check, as CI does.
-check: check-core-boundary check-python-size check-json-layout check-distribution check-server check-web check-connector check-tools check-generated check-code-map
+check: check-except-server-tests check-server-tests
+
+# Every check of `just check` but the server tests; `just gate` runs those once, against its databases.
+check-except-server-tests: check-core-boundary check-python-size check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
@@ -219,7 +222,7 @@ verify $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"): _require-test-m
 _require-test-mongo:
     {{ if env("DMW_TEST_MONGO_URL", "") == "" { error("Set DMW_TEST_MONGO_URL to a disposable test MongoDB (.claude/skills/verify/SKILL.md, step 1): without it pytest skips every MongoDB test.") } else { "" } }}
 
-# The gate before a push: just check on a clean snapshot of HEAD, then the whole server suite against a disposable MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once). `just gate --dry-run` prints the plan.
+# The gate before a push: just check-except-server-tests on a clean snapshot of HEAD, then the whole server suite once against a disposable MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once). `just gate --dry-run` prints the plan.
 gate *options:
     python scripts/gate.py {{options}}
 
@@ -263,11 +266,17 @@ package-platform output=".local/dmw/platform.zip":
     python scripts/package_platform.py --output "{{output}}"
 
 # Lint, format check, types, import rules and tests of the server.
-check-server:
+check-server: check-server-static check-server-tests
+
+# Lint, format check, types and import rules of the server.
+check-server-static:
     uv run --directory server ruff check
     uv run --directory server ruff format --check
     uv run --directory server mypy
     uv run --directory server lint-imports
+
+# The server tests; the MongoDB tests run only with DMW_TEST_MONGO_URL set.
+check-server-tests:
     uv run --directory server pytest
 
 # Type check, lint, tests, size checks and build of the web app.
