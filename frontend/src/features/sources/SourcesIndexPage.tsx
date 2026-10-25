@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { appPaths } from "../../shared/routing/appPaths";
@@ -5,6 +6,7 @@ import { chosenProjectPermits, useProjects } from "../../projects/projectContext
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { useCorpusSelection } from "./corpus/corpusSelectionContext";
 import SourceConnections from "./connections/SourceConnections";
+import SourceSetup from "./connections/SourceSetup";
 
 /** `/sources` with no document open: says what to do next (UX-3). */
 export default function SourcesIndexPage() {
@@ -12,6 +14,8 @@ export default function SourcesIndexPage() {
   const projects = useProjects();
   const { corpora, selectedCorpus } = useCorpusSelection();
   const mayImport = chosenProjectPermits(projects, "propose_change");
+  const mayManage = chosenProjectPermits(projects, "manage_curators");
+  const [connectionsRevision, setConnectionsRevision] = useState(0);
 
   let nextStep;
   if (projects.selectedProjectId === null) {
@@ -39,8 +43,11 @@ export default function SourcesIndexPage() {
       <h2 className="app-title text-xl font-bold">{t("sections.sources")}</h2>
       {nextStep}
       {projects.selectedProjectId === null ? null : (
-        <SourceConnections key={projects.selectedProjectId} projectId={projects.selectedProjectId} mayUpdate={mayImport}
+        <>
+        <SourceSetup key={projects.selectedProjectId} projectId={projects.selectedProjectId} mayChange={mayImport} mayManage={mayManage} corpora={corpora?.status === "loaded" ? corpora.value : []} onChanged={() => { setConnectionsRevision((value) => value + 1); }} />
+        <SourceConnections key={`${projects.selectedProjectId}/${connectionsRevision}`} projectId={projects.selectedProjectId} mayUpdate={mayImport}
           corpusNames={new Map(corpora?.status === "loaded" ? corpora.value.map((corpus) => [corpus.corpusId, corpus.name]) : [])} />
+        </>
       )}
     </div>
   );
