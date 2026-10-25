@@ -9,6 +9,11 @@ const connection: SourceConnection = {
 };
 
 describe("source connection state", () => {
+  // Spec: seed-format: a sample at the current head still needs a full import.
+  it("keeps a partial baseline available for a full update at the same commit", () => {
+    expect(connectionStatus({ ...connection, upstream: "A", importedSelection: ["one"] }, null)).toBe("update_available");
+    expect(connectionStatus({ ...connection, upstream: "A", policy: "automatic", importedSelection: ["one"] }, null)).toBe("update_available");
+  });
   it("shows a manual update only for an unrequested on-demand head", () => {
     expect(connectionStatus(connection, null)).toBe("update_available");
     expect(connectionStatus({ ...connection, policy: "automatic" }, null)).toBe("pending");

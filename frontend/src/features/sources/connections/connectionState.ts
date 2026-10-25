@@ -14,9 +14,10 @@ export function latestUpdateRequest(connection: SourceConnection) {
 }
 
 export function connectionStatus(connection: SourceConnection, thread: UpdateThread | null): UpdateStatus {
-  if (connection.upstream === null || connection.upstream === connection.imported) return "up_to_date";
+  const partial = connection.importedSelection != null;
+  if (connection.upstream === null || (connection.upstream === connection.imported && !partial)) return "up_to_date";
   const request = latestUpdateRequest(connection);
-  if (request === null) return connection.policy === "on_demand" ? "update_available" : "pending";
+  if (request === null) return partial || connection.policy === "on_demand" ? "update_available" : "pending";
   if (request.state === "pending") return "pending";
   if (request.state === "failed" || request.state === "proposed") return request.state;
   if (thread?.state === "closed") return "failed";
