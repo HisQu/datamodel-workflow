@@ -6,10 +6,22 @@ import { edgeRoutes } from "../model/edgeRoutes";
 import { layoutWorkflowGraph } from "../model/graphLayout";
 import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow, STEPS } from "../model/processFixtures";
 import { workflowGraph, type WorkflowGraph } from "../model/workflowGraph";
+import type { CanvasEditing } from "./canvasEditing";
+import { cardInteraction } from "./cardInteraction";
 import { flowElements } from "./flowElements";
 import { nodeText } from "./nodeText";
 
 const t = ((key: string) => key) as unknown as TFunction;
+
+const EDITING: CanvasEditing = {
+  selectedKey: null,
+  onSelect: () => undefined,
+  problemsByKey: new Map(),
+  changedKeys: new Set(),
+  onBind: () => undefined,
+  onMove: () => undefined,
+  onDrop: () => false,
+};
 
 /** The graph as the read view (`editing` false) or the editor draws it. */
 function elements(graph: WorkflowGraph, editing: boolean) {
@@ -20,8 +32,15 @@ function elements(graph: WorkflowGraph, editing: boolean) {
     graph,
     boxes,
     routes,
-    (node) => ({ state: null, text: nodeText(node, null, t), geometry: geometry.get(node.id) ?? null, frameAnchors: null, open: false, details: null, edit: null }),
-    editing,
+    (node) => ({
+      state: null,
+      text: nodeText(node, null, t),
+      geometry: geometry.get(node.id) ?? null,
+      frameAnchors: null,
+      open: false,
+      details: null,
+      interaction: cardInteraction(node, editing ? EDITING : undefined, null),
+    }),
   );
 }
 
@@ -30,11 +49,11 @@ describe("flowElements", () => {
     const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), fixtureCatalogue(), new Set(), { allOutputs: true });
     const edit = elements(graph, true);
     const card = (id: string) => edit.nodes.find((node) => node.id === id);
-    expect(card("annotate")).toMatchObject({ draggable: true, connectable: true, data: { connectable: true } });
+    expect(card("annotate")).toMatchObject({ draggable: true, connectable: true, data: { interaction: { connectable: true } } });
     // An input step binds, but stays above the pipeline.
     expect(card("prepare_subject")).toMatchObject({ draggable: false, connectable: true });
     expect(card("selection:label_list:role:label_list")).toMatchObject({ draggable: false, connectable: false });
-    expect(elements(graph, false).nodes.every((node) => !node.draggable && !node.connectable && !node.data.connectable)).toBe(true);
+    expect(elements(graph, false).nodes.every((node) => !node.draggable && !node.connectable && !node.data.interaction.connectable)).toBe(true);
   });
 
   it("gives every edge the named ports at both ends, in both views", () => {

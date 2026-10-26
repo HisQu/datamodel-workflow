@@ -10,10 +10,10 @@ import { absoluteOrigins, edgeRoutes } from "../model/edgeRoutes";
 import { layoutWorkflowGraph, type NodeBox } from "../model/graphLayout";
 import { portOfHandle } from "../model/graphPorts";
 import { isExpandable, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
-import { readPaletteDrag } from "../edit/paletteDrag";
-import type { CanvasEditing, EditMarks } from "./canvasEditing";
+import type { CanvasEditing } from "./canvasEditing";
+import { cardInteraction } from "./cardInteraction";
 import type { DetailContext } from "./detailLines";
-import { flowElements, ownStepKey, type ProcessFlowNode } from "./flowElements";
+import { flowElements, type ProcessFlowNode } from "./flowElements";
 import { canvasSize, fitsAt, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, pageCanvasHeight } from "./graphViewport";
 import GraphZoomControls from "./GraphZoomControls";
 import { cardWords } from "./cardWords";
@@ -41,6 +41,8 @@ interface WorkflowCanvasProps {
   cardLines?: ReadonlyMap<string, string>;
   /** The editor's gestures and marks; without it the canvas is the read view. */
   editing?: CanvasEditing;
+  /** In a Thread: the address of a step's latest entry, which its state chip opens. */
+  stepLinkInThread?: ((progressKey: string) => string | null) | null;
 }
 
 /**
@@ -61,7 +63,7 @@ export default function WorkflowCanvas(props: WorkflowCanvasProps) {
   );
 }
 
-function GraphCanvas({ graph, catalogue, states, className, sizing, density: chosenDensity, opened, cardLines, editing }: WorkflowCanvasProps) {
+function GraphCanvas({ graph, catalogue, states, className, sizing, density: chosenDensity, opened, cardLines, editing, stepLinkInThread = null }: WorkflowCanvasProps) {
   // The context map's line on each card is its information: compact cards keep one line for it.
   const density = cardLines !== undefined && chosenDensity === "compact" ? "standard" : chosenDensity;
   const { t } = useTranslation();
@@ -69,19 +71,21 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
   const canvasWidth = useStore((store) => store.width);
   const canvasHeight = useStore((store) => store.height);
   const texts = useMemo(() => new Map(graph.nodes.map((node) => [node.id, nodeText(node, states.get(node.id) ?? null, t)])), [graph, states, t]);
-  const marks = useMemo(() => new Map(graph.nodes.map((node) => [node.id, editMarks(node, editing)])), [graph, editing]);
+  // What each card offers, decided here at the boundary: the card only renders it.
+  const interactions = useMemo(() => new Map(graph.nodes.map((node) => [node.id, cardInteraction(node, editing, stepLinkInThread)])), [graph, editing, stepLinkInThread]);
   const geometries = useMemo(() => {
     const byNode = new Map<string, CardGeometry>();
     for (const node of graph.nodes) {
       const text = texts.get(node.id);
-      if (!(isExpandable(node) && node.expanded) && text !== undefined) {
+      const interaction = interactions.get(node.id);
+      if (!(isExpandable(node) && node.expanded) && text !== undefined && interaction !== undefined) {
         // Each card is wide enough for its kind, chips and port names (R4).
-        const words = cardWords(node, text, states.get(node.id) ?? null, marks.get(node.id) ?? null, editing === undefined, t);
+        const words = cardWords(node, text, states.get(node.id) ?? null, interaction.marks, interaction.canOpen, t);
         byNode.set(node.id, cardGeometry(node, { density, open: opened.has(node.id), words }));
       }
     }
     return byNode;
-  }, [graph, texts, marks, states, editing, density, opened, t]);
+  }, [graph, texts, interactions, states, density, opened, t]);
   const boxes = useMemo(() => layoutWorkflowGraph(graph, (node) => geometries.get(node.id) ?? { width: 0, height: 0 }), [graph, geometries]);
   const routes = useMemo(
     () =>
@@ -107,10 +111,10 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
           frameAnchors: geometry === null && box !== undefined ? frameAnchors(node, box.width, box.height) : null,
           open: opened.has(node.id),
           details: detailContexts.get(node.id) ?? null,
-          edit: marks.get(node.id) ?? null,
+          interaction: interactions.get(node.id) ?? cardInteraction(node, editing, stepLinkInThread),
         };
-      }, editing !== undefined),
-    [graph, boxes, routes, geometries, texts, marks, states, t, cardLines, opened, detailContexts, editing],
+      }),
+    [graph, boxes, routes, geometries, texts, interactions, states, t, cardLines, opened, detailContexts, editing, stepLinkInThread],
   );
   // In the editor React Flow moves a dragged card in its own state. A new layout replaces
   // it before the next paint, never during a drag; the read view draws the layout as it is.
@@ -245,22 +249,6 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
   );
 }
 
-/** The editor's marks on one of the Workflow's own steps; `null` in the read view and for any other node. */
-function editMarks(node: GraphNode, editing: CanvasEditing | undefined): EditMarks | null {
-  const key = ownStepKey(node);
-  if (editing === undefined || key === null) {
-    return null;
-  }
-  return {
-    selected: key === editing.selectedKey,
-    problemCount: editing.problemsByKey.get(key) ?? 0,
-    changed: editing.changedKeys.has(key),
-    select: () => {
-      editing.onSelect(key);
-    },
-  };
-}
-
 /** The editor's gestures, each one draft action (AU-6): bind, move along the row, drop from the palette. */
 function editGestures(
   editing: CanvasEditing,
@@ -295,13 +283,11 @@ function editGestures(
       event.dataTransfer.dropEffect = "copy";
     },
     drop: (event: DragEvent<HTMLDivElement>) => {
-      const item = readPaletteDrag(event.dataTransfer);
-      if (item === null) {
-        return;
-      }
-      event.preventDefault();
+      // The canvas says where the drop landed; the editor reads what it is and what it becomes.
       const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-      editing.onDropItem(item, Number.isFinite(mainTop) && position.y < mainTop ? "input" : "main");
+      if (editing.onDrop(event.dataTransfer, Number.isFinite(mainTop) && position.y < mainTop ? "above_pipeline" : "pipeline")) {
+        event.preventDefault();
+      }
     },
   };
 }

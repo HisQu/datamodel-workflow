@@ -23,6 +23,7 @@ interface ContextGraphViewProps {
   canvas: CanvasSizing;
   density: GraphDensity;
   opened: ReadonlySet<string>;
+  stepLinkInThread: ((progressKey: string) => string | null) | null;
 }
 
 /**
@@ -30,7 +31,7 @@ interface ContextGraphViewProps {
  * card names its known tokens or its tool's model use and timeout, and the panel beside the
  * canvas says, step by step, what is read and how.
  */
-export default function ContextGraphView({ projectId, process, graph, states, canvas, density, opened }: ContextGraphViewProps) {
+export default function ContextGraphView({ projectId, process, graph, states, canvas, density, opened, stepLinkInThread }: ContextGraphViewProps) {
   const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => loadContextSources(projectId, process.catalogue, numberedStepReferences(process), signal), [projectId, process]);
   const { state, reload } = useLoad(load);
@@ -46,7 +47,7 @@ export default function ContextGraphView({ projectId, process, graph, states, ca
     <div className="flex items-start gap-2">
       <div className="min-w-0 flex-1">
         <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
-          <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} opened={opened} cardLines={lines} />
+          <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} opened={opened} cardLines={lines} stepLinkInThread={stepLinkInThread} />
         </Suspense>
       </div>
       {state.status === "loading" ? <LoadingIndicator label={t("workflows.context.loading")} className="app-context-panel py-10" /> : null}

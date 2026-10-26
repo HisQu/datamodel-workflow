@@ -4,9 +4,8 @@ import { useTranslation } from "react-i18next";
 import { classNames } from "../../../ui/styles/classNames";
 import { CARD, THEN_Y } from "../model/cardGeometry";
 import type { GraphNode } from "../model/workflowGraph";
-import type { EditMarks } from "./canvasEditing";
+import type { CardNameAction } from "./cardInteraction";
 import type { ProcessFlowNode } from "./flowElements";
-import { useGraphActions } from "./graphActions";
 import { ArtifactLinksOf, CardChevron, NodeTitle, OptionalChip, StepNumber, StepStateChip } from "./NodeControls";
 import { FramePorts, NodePorts, ThenHandles } from "./NodePorts";
 
@@ -27,48 +26,43 @@ const FrameActions = lazy(() => import("./CardDetails").then((module) => ({ defa
 
 function CardHeader({ data }: { data: ProcessFlowNode["data"] }) {
   const { t } = useTranslation();
-  const { node, state, text, open, edit } = data;
-  const { stepLinkInThread } = useGraphActions();
-  const threadLink = node.kind === "step" && node.progressKey !== null && stepLinkInThread !== null ? stepLinkInThread(node.progressKey) : null;
+  const { node, state, text, open, interaction } = data;
+  const { marks } = interaction;
   return (
     <span className="flex h-5 items-center gap-1.5">
       {text.number === null ? null : <StepNumber number={text.number} />}
       <span className="app-flow-card-kind app-text-muted min-w-0 flex-1 truncate text-xs" title={text.kind}>{text.kind}</span>
       {text.optional === null ? null : <OptionalChip text={text.optional} />}
-      {state === null ? null : <StepStateChip state={state} link={threadLink} title={text.title} />}
-      {edit?.changed === true ? <span className="app-chip shrink-0 px-1 py-0 text-[10px]">{t("workflows.edit.changedChip")}</span> : null}
-      {edit !== null && edit.problemCount > 0 ? <span className="app-error-text shrink-0 text-[11px] font-semibold">{t("workflows.edit.problemChip", { count: edit.problemCount })}</span> : null}
-      {/* In the editor the inspector holds a step's settings, and inputs stay closed. */}
-      {data.editing ? null : <CardChevron node={node} title={text.title} open={open} />}
+      {state === null ? null : <StepStateChip state={state} link={interaction.stateLink} title={text.title} />}
+      {marks?.changed === true ? <span className="app-chip shrink-0 px-1 py-0 text-[10px]">{t("workflows.edit.changedChip")}</span> : null}
+      {marks !== null && marks.problemCount > 0 ? <span className="app-error-text shrink-0 text-[11px] font-semibold">{t("workflows.edit.problemChip", { count: marks.problemCount })}</span> : null}
+      {interaction.canOpen ? <CardChevron node={node} title={text.title} open={open} /> : null}
     </span>
   );
 }
 
-/**
- * The card's name. In the read view it opens what the card names. In the editor a step of
- * the Workflow selects itself for the inspector, and any other name is plain text, so that
- * nothing leaves the editor with the draft unsaved.
- */
-function CardName({ node, title, open, editing, edit }: { node: GraphNode; title: string; open: boolean; editing: boolean; edit: EditMarks | null }) {
+/** The card's name, as its action says: it opens what the card names, selects the step, or is plain. */
+function CardName({ node, title, open, action }: { node: GraphNode; title: string; open: boolean; action: CardNameAction }) {
   const { t } = useTranslation();
-  if (!editing) {
-    return <NodeTitle node={node} title={title} stretched={!open} className="app-flow-card-title line-clamp-2" />;
+  switch (action.kind) {
+    case "open":
+      return <NodeTitle node={node} title={title} stretched={!open} className="app-flow-card-title line-clamp-2" />;
+    case "label":
+      return <span className="app-title app-flow-card-title line-clamp-2 block font-semibold" title={title}>{title}</span>;
+    case "select":
+      return (
+        <button
+          type="button"
+          className="app-title app-flow-card-title nodrag line-clamp-2 block w-full text-left font-semibold underline-offset-2 hover:underline"
+          title={title}
+          aria-pressed={action.selected}
+          aria-label={t("workflows.edit.selectNamed", { name: title })}
+          onClick={action.select}
+        >
+          {title}
+        </button>
+      );
   }
-  if (edit === null) {
-    return <span className="app-title app-flow-card-title line-clamp-2 block font-semibold" title={title}>{title}</span>;
-  }
-  return (
-    <button
-      type="button"
-      className="app-title app-flow-card-title nodrag line-clamp-2 block w-full text-left font-semibold underline-offset-2 hover:underline"
-      title={title}
-      aria-pressed={edit.selected}
-      aria-label={t("workflows.edit.selectNamed", { name: title })}
-      onClick={edit.select}
-    >
-      {title}
-    </button>
-  );
 }
 
 export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
@@ -87,13 +81,13 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
           text.optional === null ? "" : "app-flow-optional",
           data.state === "in_progress" ? "app-flow-running" : "",
           open ? "app-flow-open" : "",
-          data.edit?.selected === true ? "app-flow-selected" : "",
-          data.edit !== null && data.edit.problemCount > 0 ? "app-flow-problem" : "",
+          data.interaction.marks?.selected === true ? "app-flow-selected" : "",
+          data.interaction.marks !== null && data.interaction.marks.problemCount > 0 ? "app-flow-problem" : "",
         )}
       >
         <div className="app-flow-card-body">
           <CardHeader data={data} />
-          <CardName node={node} title={text.title} open={open} editing={data.editing} edit={data.edit} />
+          <CardName node={node} title={text.title} open={open} action={data.interaction.name} />
           {factLines === 0 || text.fact === null ? null : (
             <p className="app-flow-card-fact" style={{ height: factLines * CARD.factLine, WebkitLineClamp: factLines }} title={text.fact}>
               {text.fact}
@@ -112,7 +106,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
           </Suspense>
         )}
       </div>
-      <NodePorts node={node} geometry={geometry} connectable={data.connectable} />
+      <NodePorts node={node} geometry={geometry} connectable={data.interaction.connectable} />
     </>
   );
 }

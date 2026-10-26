@@ -1,10 +1,10 @@
-import type { PaletteItem } from "../edit/paletteDrag";
-import type { Binding, WorkflowRole } from "../model/workflowDraft";
+import type { Binding } from "../model/workflowDraft";
 
 /**
  * What the Workflow canvas does in edit mode (authoring-ui.md AU-6; component audit G10):
- * the editor's gestures, each of which becomes one draft action, and the marks its cards
- * show. The read view passes none, and the same canvas, card and ports draw both.
+ * the editor's gestures, each of which becomes one draft action, and what its cards mark.
+ * The read view passes none, and the same canvas, card and ports draw both; what a card
+ * offers is decided from this at the canvas's boundary (`cardInteraction`).
  */
 export interface CanvasEditing {
   /** The step the inspector shows, by key. */
@@ -19,15 +19,12 @@ export interface CanvasEditing {
   readonly onBind: (key: string, slot: string, from: Binding) => void;
   /** A main step dragged along the row: it now runs before `before`, or last. */
   readonly onMove: (key: string, before: string | null) => void;
-  /** An item dropped from the palette: above the pipeline it is an input step. */
-  readonly onDropItem: (item: PaletteItem, role: WorkflowRole) => void;
+  /**
+   * Something dropped on the canvas, above the pipeline or onto it. The editor reads what
+   * it is (a palette item, `paletteDrag`) and what it becomes; `true` if it took the drop.
+   */
+  readonly onDrop: (transfer: DataTransfer, place: CanvasPlace) => boolean;
 }
 
-/** The editor's marks on one of the Workflow's own steps, and what its name does. */
-export interface EditMarks {
-  readonly selected: boolean;
-  readonly problemCount: number;
-  readonly changed: boolean;
-  /** Selects the step for the inspector, which stands in for the card's settings. */
-  readonly select: () => void;
-}
+/** Where on the canvas a drop landed: in the band above the pipeline, or at the pipeline. */
+export type CanvasPlace = "above_pipeline" | "pipeline";

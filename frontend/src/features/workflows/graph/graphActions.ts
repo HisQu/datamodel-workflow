@@ -19,14 +19,17 @@ export interface GraphActions {
   readonly askAgent: ((subject: AgentSubject) => void) | null;
 }
 
-const doNothing = () => undefined;
-
 /**
- * Without a provider, as in the editor, nothing opens in place: the editor's inspector
- * holds a step's settings, and its graph shows the Workflow's own level only.
+ * The read view provides these; the editor needs none, because its cards offer no chevron
+ * or settings (`cardInteraction`). A component that asks for them without a provider is a
+ * mistake, and says so.
  */
-export const GraphActionsContext = createContext<GraphActions>({ toggle: doNothing, toggleCard: doNothing, stepLinkInThread: null, askAgent: null });
+export const GraphActionsContext = createContext<GraphActions | null>(null);
 
 export function useGraphActions(): GraphActions {
-  return useContext(GraphActionsContext);
+  const actions = useContext(GraphActionsContext);
+  if (actions === null) {
+    throw new Error("useGraphActions needs a GraphActionsContext provider");
+  }
+  return actions;
 }

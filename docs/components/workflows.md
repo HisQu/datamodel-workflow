@@ -869,7 +869,11 @@ also saved in the cloud database for the user". This replaces the edges and card
   binds it, a main step dragged along the row moves, a palette item dropped above the
   pipeline is an input step and below it a pipeline step; its cards show the selected
   step, "changed" and their problems, and their name selects the step for the inspector,
-  which stands in for the card's settings. Only bindable ports take a connection: a step's
+  which stands in for the card's settings. What a card offers (its name's action, the
+  chevron, marks, the state link, binding and moving) is decided once at the canvas
+  boundary (`cardInteraction`); the card renders that and has no editing flag. The canvas
+  reports only where a drop landed; the editor decodes the palette item (`paletteDrop`).
+  `useGraphActions` throws without its provider, which only the read view gives. Only bindable ports take a connection: a step's
   input slots and output parts, not a selector's placeholder or a source's output. The
   editor shows every part, an unused `answer` too, and now gets the read view's fit, zoom
   controls and screen-reader labels; a card being dragged takes its edges' ends along.

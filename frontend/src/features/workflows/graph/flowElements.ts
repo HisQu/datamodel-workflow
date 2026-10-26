@@ -3,8 +3,8 @@ import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { CardGeometry, Point } from "../model/cardGeometry";
 import { absoluteOrigins, type EdgeRoute } from "../model/edgeRoutes";
 import type { NodeBox } from "../model/graphLayout";
-import { isExpandable, stepKeyOf, type GraphEdge, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
-import type { EditMarks } from "./canvasEditing";
+import { isExpandable, type GraphEdge, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
+import type { CardInteraction } from "./cardInteraction";
 import type { DetailContext } from "./detailLines";
 import { EDGE_KINDS, edgeClassName } from "./edgeKinds";
 import type { NodeText } from "./nodeText";
@@ -29,16 +29,12 @@ export interface NodeDescription {
   readonly open: boolean;
   /** What an open card's settings need beyond the node; `null` while closed. */
   readonly details: Omit<DetailContext, "promptSections"> | null;
-  /** In the editor: its marks; `null` in the read view. */
-  readonly edit: EditMarks | null;
+  /** What the card offers: its name's action, its chevron, its marks, its state link, its ports. */
+  readonly interaction: CardInteraction;
 }
 
 export interface ProcessNodeData extends NodeDescription, Record<string, unknown> {
   readonly node: GraphNode;
-  /** Drawn in the editor. */
-  readonly editing: boolean;
-  /** In the editor: its bindable ports take a binding dragged from one to another. */
-  readonly connectable: boolean;
 }
 
 export type ProcessFlowNode = Node<ProcessNodeData, "processCard" | "processFrame">;
@@ -57,18 +53,11 @@ export type PortFlowEdge = Edge<PortEdgeData, "port">;
 export const THEN_HANDLES = { in: "then:in", out: "then:out" } as const;
 
 
-/** The key of one of the Workflow's own steps, the ones the editor edits; `null` for any other node. */
-export function ownStepKey(node: GraphNode): string | null {
-  return node.parentId === null ? stepKeyOf(node) : null;
-}
-
-/** `editing`: the editor's canvas, where main steps move along the row and ports bind. */
 export function flowElements(
   graph: WorkflowGraph,
   boxes: ReadonlyMap<string, NodeBox>,
   routes: ReadonlyMap<string, EdgeRoute>,
   describe: (node: GraphNode) => NodeDescription,
-  editing: boolean,
 ): { nodes: ProcessFlowNode[]; edges: PortFlowEdge[] } {
   const depthOf = new Map(graph.nodes.map((node) => [node.id, node.depth]));
   const origins = absoluteOrigins(graph, boxes);
@@ -79,8 +68,6 @@ export function flowElements(
       return [];
     }
     const described = describe(node);
-    // The editor edits the Workflow's own level: its steps bind and its pipeline moves.
-    const ownStep = editing && ownStepKey(node) !== null;
     return [
       {
         id: node.id,
@@ -90,11 +77,11 @@ export function flowElements(
         height: box.height,
         style: { width: box.width, height: box.height },
         ...(node.parentId === null ? {} : { parentId: node.parentId, extent: "parent" as const }),
-        data: { node, ...described, editing, connectable: ownStep },
+        data: { node, ...described },
         ariaLabel: described.text.label,
-        // The order is the draft's; where a step is dropped along the row says where it goes.
-        draggable: ownStep && node.band === "main",
-        connectable: ownStep,
+        // In the editor the order is the draft's; where a step is dropped along the row says where it goes.
+        draggable: described.interaction.draggable,
+        connectable: described.interaction.connectable,
         selectable: false,
         // The node's buttons and links take the focus; the node itself is a labelled group.
         focusable: false,

@@ -122,9 +122,9 @@ export default function ProcessView({ process, display, onDisplayChange, progres
         {display === "graph" ? (
           <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
             {showContext && contextProjectId !== null ? (
-              <ContextGraphView projectId={contextProjectId} process={process} graph={graph} states={states} canvas={canvas} density={density} opened={opened} />
+              <ContextGraphView projectId={contextProjectId} process={process} graph={graph} states={states} canvas={canvas} density={density} opened={opened} stepLinkInThread={stepLinkInThread} />
             ) : (
-              <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} opened={opened} />
+              <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} opened={opened} stepLinkInThread={stepLinkInThread} />
             )}
           </Suspense>
         ) : (

@@ -8,7 +8,7 @@ import GraphLegend from "../graph/GraphLegend";
 import WorkflowCanvas from "../graph/WorkflowCanvas";
 import { workflowGraph } from "../model/workflowGraph";
 import { definitionOfDraft, type Binding, type WorkflowRole } from "../model/workflowDraft";
-import type { PaletteItem } from "./paletteDrag";
+import { paletteDrop, type PaletteItem } from "./paletteDrag";
 
 const NO_EXPANSION = new Set<string>();
 const NO_STATES = new Map<string, StepProgressState>();
@@ -37,7 +37,21 @@ export default function EditGraph({ draft, reference, catalogue, selectedKey, pr
   const { preferences } = useUserPreferences();
   const graph = useMemo(() => workflowGraph(definitionOfDraft(draft, reference), catalogue, NO_EXPANSION, { allOutputs: true }), [draft, reference, catalogue]);
   const editing = useMemo<CanvasEditing>(
-    () => ({ selectedKey, onSelect, problemsByKey, changedKeys, onBind, onMove, onDropItem }),
+    () => ({
+      selectedKey,
+      onSelect,
+      problemsByKey,
+      changedKeys,
+      onBind,
+      onMove,
+      onDrop: (transfer, place) => {
+        const dropped = paletteDrop(transfer, place);
+        if (dropped !== null) {
+          onDropItem(dropped.item, dropped.role);
+        }
+        return dropped !== null;
+      },
+    }),
     [selectedKey, onSelect, problemsByKey, changedKeys, onBind, onMove, onDropItem],
   );
   return (
