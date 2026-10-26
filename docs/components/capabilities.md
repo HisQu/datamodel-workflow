@@ -98,6 +98,9 @@ Module C resolves each key for a subject in this order and keeps the source:
 - `unknown` counts as missing. The host can make it known with a host override, which is
   recorded in the turn as `capability_assertions` (Q-45's option (b), as data rather than
   a click).
+  > **Changed by D17 (Johannes, 2026-10-26):** an unknown capability warns instead of
+  > blocking; only a known value that falls short blocks. See
+  > [As built, context windows and unknown facts](#context-windows-and-unknown-facts-d17-2026-10-26).
 - One function, `route_capabilities(facts, overrides) → resolved`, used by T-4's check and
   the route options of Q-63, so the picker and the runner can never disagree.
 
@@ -208,7 +211,8 @@ from the decisions above.
   `insufficient_credits`, `rate_limited`, `unavailable`) is reported as
   `ApiRouteReport.provider_status`; the report is sent again after every API turn that
   changed it.
-- **ACP agents**: `initialize` gives `text` and `tools` (every ACP agent takes text prompts
+- **ACP agents**: their own model catalogue and finished turns give `context_tokens`
+  ([below](#context-windows-and-unknown-facts-d17-2026-10-26)). `initialize` gives `text` and `tools` (every ACP agent takes text prompts
   and stdio MCP servers, which is how DMW's tools reach it), `image_input`, `audio_input`,
   `embedded_context`, `mcp_http` and `session_load`. ACP defines an omitted capability as
   unsupported, so an omitted flag is a reported `false` (LIT-109). A session's
@@ -253,7 +257,8 @@ from the decisions above.
   host, so a project's assertion holds on every host's PC; `model_match = "*"` also
   matches an agent's default model.
 - `route_capabilities` and `evaluate_requirements`, through one `CapabilityChecker`, serve
-  the runner (T-4) and the route options (Q-63). Unknown counts as missing.
+  the runner (T-4) and the route options (Q-63). Only a requirement known to fall short
+  blocks; an unknown one warns (D17, below).
 - **Per turn**: `turn_requested.capabilities` (`TurnCapabilityBasis`) records the report's
   time, the override item versions of the bound content, whether the installation file was
   consulted, and per requirement the value, source, evidence, override and outcome
@@ -266,9 +271,10 @@ from the decisions above.
 overrides_used, options}`; each option lists every resolved capability with its deciding
 claim and the claims that disagree, and per turn every requirement with its outcome.
 `GET /projects/{p}/content/capability-vocabulary` lists the vocabulary. **Go live…** shows
-the chosen model's facts with their sources and, for each unknown requirement, a link to
-the capability overrides form with that entry filled in, plus the probe command for API
-routes. The form saves a `capability_overrides` item into a change set; the library has a
+the chosen model's facts with their sources ("What DMW knows about this model") and, for
+each unknown requirement, a warning, a link to the capability overrides form with that
+entry filled in, and the probe command for API routes. **Put live** stays enabled for
+unknown requirements. The form saves a `capability_overrides` item into a change set; the library has a
 **Capabilities** tab for them.
 
 **Route status and fallback** (Q-93): a Thread's settings have `fallback_routes`, in
@@ -283,3 +289,53 @@ source, and the GTA version, as T3 Code lists its providers. Choosing fallback r
 **Go live…** is not built yet (Q-96).
 
 **Turns on API routes** go through GTA ([connector.md, As built](connector.md#as-built-providers-and-capability-facts)).
+
+### Context windows and unknown facts (D17, 2026-10-26)
+
+Johannes, [D17](../sources/johannes-intent-2026-10-26.md): "We already had a branch for
+getting llm information in the old GTA i thought we reused that? [...] So get that going!"
+The Opus app audit found **Put live** disabled in every fresh project: no source stated the
+agents' `context_tokens`, and only a reviewed override plus a new Thread got past it.
+
+**What GTA has, and why it did not fill the gap.** GTA's model-information work is on its
+`dev` branch, which DMW pins (`8844849`): #24 `DynamicModelSelection` was merged and partly
+ported, and #28 `feat/capability-discovery` adds `capabilities.discover` with a persistent
+cache, the tool-use probe and route status (GTA `docs/dev-branch.md`). DMW uses all of it
+for API-key routes (above). Anthropic's and Gemini's listings state input and output
+limits; OpenAI's and KISSKI's state IDs only, so GTA leaves their windows unknown until a
+context-overflow error states one (`observed`). Claude Code and Codex run over ACP in the
+connector, not through GTA, and ACP's `initialize` and session options name no window.
+GTA's own local Codex probe reads the app server's `model/list`, which has no window
+either (`gta/completion/local/codex/probe.py`).
+
+**Where the window comes from now.** Each fact names its source; nothing is a constant.
+
+| Source | Route | Evidence | When |
+|---|---|---|---|
+| `reported` | ACP agents with a model catalogue | the agent's own installed catalogue: Codex's `codex debug models`, field `context_window` per `slug` | at connector start, on **Look again on this PC** in **Go live…** (`capabilities.refresh`), when a turn shows a new agent version, and with `capabilities probe <agent>` |
+| `observed` | every ACP agent | ACP `usage_update.size` ("total context window size in tokens"), the last of a completed turn, for the model it ran | after each completed turn; kept in `capability-facts.json`, so it outlives a restart |
+| `reported`, `observed` | API-key routes | GTA's listing and overflow facts | unchanged |
+
+- The catalogue command runs read only, with the agent's own environment (`CODEX_HOME`)
+  and program: `CODEX_PATH`, or else the `@openai/codex` codex-acp depends on, which is
+  what codex-acp's sessions run. It sends no prompt and opens no session, within the
+  agent's start time limit and 8 MiB of output. `[agents.<name>] model_catalogue =
+  { command, format }` names another; `format` is a shape (`codex_models`), not a provider.
+  Hidden models and fields other than `context_window` are not read.
+- Claude Code has no catalogue that states windows. claude-agent-acp sends its window in
+  `usage_update` after each answer (from the provider's `modelUsage.contextWindow`); an
+  earlier update may carry its estimate, so only the last of a completed turn is kept.
+- The connector reports the facts; the server keeps the latest report per connector, so
+  "What DMW knows about this model" shows each with its source, evidence and time.
+- **Look again on this PC** sends `capabilities.refresh` through
+  `POST /api/connectors/{id}/capabilities/refresh` (the connector's owner only;
+  `connector_offline` when it is not connected); the dialog reads the route options again
+  until the connector's next report arrives.
+
+**Unknown warns, lacking blocks.** `RequirementEvaluation.blocks` is true only for
+`not_met`. Turn preparation (`ensure_capable`) raises `capability_mismatch` only for those;
+an unknown requirement is recorded in `turn_requested.capabilities` with outcome `unknown`,
+and the Thread shows a warning on that turn's entry. Route options keep unknown gaps
+(`known: "unknown"`), and `runs_every_turn` is true when no gap is `no`. **Go live…** shows
+them as a warning ("DMW does not know everything it needs yet") and leaves **Put live**
+enabled. Capability overrides stay for judgements and for facts nobody reports.
