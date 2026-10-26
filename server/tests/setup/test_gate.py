@@ -318,6 +318,25 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     assert removed == [SAMPLE_RUN_ID]
 
 
+# Spec: gate-speed brief: a MongoDB that stops while starting fails at once, not after the timeout.
+@pytest.mark.parametrize("gate", ["containers"], indirect=True)
+@pytest.mark.parametrize(("running", "outcome"), [("true", "not ready"), ("", "stopped")])
+def test_mongo_readiness_fails_at_once_when_the_container_stopped(
+    gate: ModuleType, monkeypatch: pytest.MonkeyPatch, running: str, outcome: str
+) -> None:
+    def docker(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        if "inspect" in argv:
+            return subprocess.CompletedProcess(argv, 0 if running else 1, f"{running}\n", "")
+        return subprocess.CompletedProcess(argv, 1, "", "MongoServerSelectionError")
+
+    monkeypatch.setattr(gate.subprocess, "run", docker)
+    if outcome == "stopped":
+        with pytest.raises(gate.GateError, match="stopped while starting"):
+            gate.mongo_ready("docker", "dmw-gate-0000abcd-mongo")
+    else:
+        assert gate.mongo_ready("docker", "dmw-gate-0000abcd-mongo") is False
+
+
 # Spec: docs-pass brief requires snapshot commands to sync their own environments,
 # even when UV_NO_SYNC is inherited or supplied explicitly; host commands retain it.
 @pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")

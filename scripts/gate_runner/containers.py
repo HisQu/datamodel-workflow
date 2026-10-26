@@ -134,6 +134,15 @@ def mongo_ready(docker: str, container: str) -> bool:
         "db.runCommand({ping: 1}).ok",
     ]
     result = subprocess.run(ping, capture_output=True, text=True, check=False)  # noqa: S603
+    inspect = [docker, "container", "inspect", "--format", "{{.State.Running}}", container]
+    state = subprocess.run(inspect, capture_output=True, text=True, check=False)  # noqa: S603
+    if result.returncode != 0 and state.stdout.strip() != "true":
+        # Started with --rm, so its log is gone with it; waiting longer cannot help.
+        message = (
+            f"{container} stopped while starting. Run its image by hand on this host "
+            "(`docker run --rm <image>`) to read why."
+        )
+        raise GateError(message)
     return result.stdout.strip() == "1"
 
 
