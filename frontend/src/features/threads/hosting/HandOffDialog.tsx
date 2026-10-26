@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { listThreadHostOffers, offerFork, offerHostRole, withdrawHostOffer } from "../../../api/threads/threadHostingApi";
 import type { HostOffer } from "../../../api/threads/threadDecoders";
@@ -69,7 +68,7 @@ export default function HandOffDialog({ members, lastEntryNumber, onClose }: Han
 
   const offerLink = offer === null ? null : new URL(appPaths.threadHostOffer(threadId, offer.offerId), window.location.origin).toString();
 
-  return createPortal(
+  return (
     <ModalShell title={t("threads.handOff.title")} onClose={onClose} size="lg">
       <div className="space-y-4">
         {candidates.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.handOff.noMembers")}</p> : null}
@@ -133,7 +132,6 @@ export default function HandOffDialog({ members, lastEntryNumber, onClose }: Han
         {pending.state.status === "failed" ? <ErrorNotice error={pending.state.error} onRetry={pending.reload} compact={true} /> : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       </div>
-    </ModalShell>,
-    document.body,
+    </ModalShell>
   );
 }

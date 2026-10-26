@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
@@ -6,11 +7,13 @@ import AppButton from "../../ui/buttons/AppButton";
 import { grantActions } from "./grantRules";
 import { moveGrant, type Grant } from "./serverKeysApi";
 import Chip from "../../ui/feedback/Chip";
+import ConfirmAction from "../../ui/overlays/ConfirmAction";
 
 /** One grant: who, which kind and state, usage against budget, and whether the host is up. */
 export default function GrantRow({ grant, onChanged }: { grant: Grant; onChanged: () => void }) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
+  const [confirmingRevoke, setConfirmingRevoke] = useState(false);
   const limit = (value: number | null) => (value === null ? t("serverKeys.noLimit") : value.toLocaleString(i18n.language));
 
   return (
@@ -47,7 +50,10 @@ export default function GrantRow({ grant, onChanged }: { grant: Grant; onChanged
               variant={action === "revoke" ? "danger" : "secondary"}
               disabled={state.status === "submitting"}
               onClick={() => {
-                if (action === "revoke" && !window.confirm(t("serverKeys.revokeGrantConfirm"))) return;
+                if (action === "revoke") {
+                  setConfirmingRevoke(true);
+                  return;
+                }
                 submit(async () => {
                   await moveGrant(grant.grantId, action);
                   onChanged();
@@ -60,6 +66,20 @@ export default function GrantRow({ grant, onChanged }: { grant: Grant; onChanged
         </div>
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+      {confirmingRevoke ? (
+        <ConfirmAction
+          title={t("serverKeys.actions.revoke")}
+          confirmLabel={t("serverKeys.actions.revoke")}
+          tone="danger"
+          onConfirm={async () => {
+            await moveGrant(grant.grantId, "revoke");
+            onChanged();
+          }}
+          onClose={() => { setConfirmingRevoke(false); }}
+        >
+          <p>{t("serverKeys.revokeGrantConfirm")}</p>
+        </ConfirmAction>
+      ) : null}
     </li>
   );
 }

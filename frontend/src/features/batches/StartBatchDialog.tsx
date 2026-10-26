@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { controlBatch, planBatch, previewScope, readBatch, type HumanStepHandling, type ScopePreview } from "../../api/threads/batchesApi";
@@ -126,7 +125,7 @@ export default function StartBatchDialog({ source, onClose }: { source: BatchSou
     return planned.batchId;
   };
 
-  return createPortal(
+  return (
     <ModalShell title={t("batches.start.title")} subtitle={t("batches.start.subtitle")} onClose={onClose} size="xl">
       <div className="space-y-4 text-sm">
         <FieldGroup legend={t("batches.start.documents")} className="space-y-2">
@@ -216,7 +215,6 @@ export default function StartBatchDialog({ source, onClose }: { source: BatchSou
           </AppButton>
         </div>
       </div>
-    </ModalShell>,
-    document.body,
+    </ModalShell>
   );
 }

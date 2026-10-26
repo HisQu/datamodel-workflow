@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { keepMemory, type Memory, type MemoryScope } from "../../../api/threads/memoriesApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -58,7 +57,7 @@ export default function KeepMemoryDialog({ projectId, passages, skipped, mayShar
     });
   };
 
-  return createPortal(
+  return (
     <ModalShell title={t("memories.keepAction")} onClose={onClose} size="lg" closeDisabled={submitting}>
       <div className="space-y-4">
         <p className={FORM_HELP_TEXT_CLASS}>{t("memories.keep.explanation")}</p>
@@ -99,7 +98,6 @@ export default function KeepMemoryDialog({ projectId, passages, skipped, mayShar
           <AppButton variant="primary" size="sm" onClick={keep} disabled={submitting || title.trim() === ""}>{t("memories.keepAction")}</AppButton>
         </div>
       </div>
-    </ModalShell>,
-    document.body,
+    </ModalShell>
   );
 }

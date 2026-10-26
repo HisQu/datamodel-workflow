@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { listWorkflows } from "../../../api/content/workflowsApi";
@@ -83,7 +82,7 @@ export default function AskTheAgentDialog({ projectId, subject, onClose }: AskTh
     });
   };
 
-  return createPortal(
+  return (
     <ModalShell
       title={t("authoring.ask.title")}
       subtitle={t("authoring.ask.subtitle")}
@@ -128,7 +127,6 @@ export default function AskTheAgentDialog({ projectId, subject, onClose }: AskTh
         </Field>
         {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
       </div>
-    </ModalShell>,
-    document.body,
+    </ModalShell>
   );
 }

@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { shortReference } from "../../../shared/references/shortReferences";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { listContentVersions, listWorkflows, openProjectContent, type WorkflowListing, type WorkflowSummary } from "../../../api/content/workflowsApi";
@@ -56,15 +55,14 @@ export default function StartThreadDialog({ subject, workflow, onClose }: StartT
   const [entries, setEntries] = useState<readonly ThreadSubject[]>(subject === null ? [] : [subject]);
 
   // A portal: the sidebar that opens it is transformed, which would confine a fixed overlay.
-  return createPortal(
+  return (
     <ModalShell title={t("threads.start.title")} subtitle={entries.length === 0 ? undefined : t("threads.start.onEntries", { count: entries.length })} onClose={onClose} size="xl">
       {selectedProjectId === null ? (
         <p className="app-text-muted text-sm">{t("threads.list.chooseProject")}</p>
       ) : (
         <StartThreadForm projectId={selectedProjectId} subject={subject} workflow={workflow} onClose={onClose} entries={entries} onEntriesChange={setEntries} />
       )}
-    </ModalShell>,
-    document.body,
+    </ModalShell>
   );
 }
 

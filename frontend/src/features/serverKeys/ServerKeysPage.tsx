@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
@@ -13,6 +13,7 @@ import GrantRow from "./GrantRow";
 import KeyForm from "./KeyForm";
 import { changeServerKey, listActiveAccounts, readServerKeys, revokeServerKey, type ServerKey } from "./serverKeysApi";
 import Chip from "../../ui/feedback/Chip";
+import ConfirmAction from "../../ui/overlays/ConfirmAction";
 
 /**
  * Server keys (account administrators; ADR-0023, built provisionally): the installation's
@@ -80,6 +81,7 @@ export default function ServerKeysPage() {
 function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () => void }) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
+  const [confirming, setConfirming] = useState<"hostPays" | "revoke" | null>(null);
   const revoked = serverKey.state === "revoked";
   return (
     <li className="space-y-2 py-3">
@@ -106,10 +108,12 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
             size="sm"
             disabled={state.status === "submitting"}
             onClick={() => {
-              const allow = !serverKey.hostPaysAllowed;
-              if (allow && !window.confirm(t("serverKeys.hostPaysHelp"))) return;
+              if (!serverKey.hostPaysAllowed) {
+                setConfirming("hostPays");
+                return;
+              }
               submit(async () => {
-                await changeServerKey(serverKey.keyId, { trialAllowed: serverKey.trialAllowed, hostPaysAllowed: allow });
+                await changeServerKey(serverKey.keyId, { trialAllowed: serverKey.trialAllowed, hostPaysAllowed: false });
                 onChanged();
               });
             }}
@@ -121,11 +125,7 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
             variant="danger"
             disabled={state.status === "submitting"}
             onClick={() => {
-              if (!window.confirm(t("serverKeys.revokeKeyConfirm"))) return;
-              submit(async () => {
-                await revokeServerKey(serverKey.keyId);
-                onChanged();
-              });
+              setConfirming("revoke");
             }}
           >
             {t("serverKeys.revokeKey")}
@@ -134,6 +134,33 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
         ) : null}
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+      {confirming === "hostPays" ? (
+        <ConfirmAction
+          title={t("serverKeys.startHostPays")}
+          confirmLabel={t("serverKeys.startHostPays")}
+          onConfirm={async () => {
+            await changeServerKey(serverKey.keyId, { trialAllowed: serverKey.trialAllowed, hostPaysAllowed: true });
+            onChanged();
+          }}
+          onClose={() => { setConfirming(null); }}
+        >
+          <p>{t("serverKeys.hostPaysHelp")}</p>
+        </ConfirmAction>
+      ) : null}
+      {confirming === "revoke" ? (
+        <ConfirmAction
+          title={t("serverKeys.revokeKey")}
+          confirmLabel={t("serverKeys.revokeKey")}
+          tone="danger"
+          onConfirm={async () => {
+            await revokeServerKey(serverKey.keyId);
+            onChanged();
+          }}
+          onClose={() => { setConfirming(null); }}
+        >
+          <p>{t("serverKeys.revokeKeyConfirm")}</p>
+        </ConfirmAction>
+      ) : null}
     </li>
   );
 }

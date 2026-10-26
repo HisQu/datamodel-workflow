@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { listWorkflows } from "../../../api/content/workflowsApi";
@@ -55,7 +54,7 @@ export default function ForkDialog({ threadId, threadTitle, projectId, current, 
     });
   };
 
-  return createPortal(
+  return (
     <ModalShell title={t("threads.fork.title", { entry: atEntry })} onClose={onClose} size="lg">
       <div className="space-y-4">
         <p className={FORM_HELP_TEXT_CLASS}>{t("threads.fork.explanation")}</p>
@@ -82,7 +81,6 @@ export default function ForkDialog({ threadId, threadTitle, projectId, current, 
           <AppButton variant="primary" size="sm" onClick={fork} disabled={state.status === "submitting"}>{t("threads.fork.submit")}</AppButton>
         </div>
       </div>
-    </ModalShell>,
-    document.body,
+    </ModalShell>
   );
 }

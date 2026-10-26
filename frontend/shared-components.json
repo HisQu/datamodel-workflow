@@ -86,6 +86,23 @@
       "owners": ["ui/navigation/"],
       "selectors": ["JSXAttribute[name.name='role'][value.value=/^tab(list|panel)?$/]"],
       "use": "Tabs for views with a panel, or SegmentedControl for a filter, mode or kind (src/ui/navigation/)"
+    },
+    {
+      "id": "dialog",
+      "owners": ["ui/overlays/ModalShell.tsx"],
+      "selectors": [
+        "JSXOpeningElement[name.name='dialog']",
+        "JSXAttribute[name.name='role'][value.value=/dialog/]",
+        "JSXAttribute[name.name='aria-modal']",
+        "CallExpression[callee.object.name='window'][callee.property.name=/^(confirm|alert|prompt)$/]"
+      ],
+      "use": "ModalShell or ConfirmAction (src/ui/overlays/), which keep focus in the dialog, make the page behind inert and give focus back"
+    },
+    {
+      "id": "portal",
+      "owners": ["ui/"],
+      "selectors": ["ImportSpecifier[imported.name='createPortal']"],
+      "use": "ModalShell for dialogs (it renders in a portal itself); an overlay that needs a portal belongs in src/ui/overlays/"
     }
   ],
   "description": "One shared component or helper per presentation job (Johannes, D16). Each check names an AST selector for a hand-built copy, the files that own the job, and what to use instead. Checked by ESLint (dmw/shared-components, scripts/eslint-shared-components.mjs). The baseline lists today's exceptions with a reason and only shrinks.",

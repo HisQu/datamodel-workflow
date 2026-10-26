@@ -69,11 +69,12 @@ async function mount(nested = false) {
   return router;
 }
 async function click(label: string) {
-  const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
+  const button = [...document.body.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
   expect(button, label).toBeDefined();
   await act(async () => { await Promise.resolve(); button?.click(); });
 }
-const asks = () => container.textContent.includes("authoring.unsaved.title");
+// Dialogs render in a portal on the body (ui/overlays/ModalShell).
+const asks = () => document.body.textContent.includes("authoring.unsaved.title");
 afterEach(async () => {
   await act(async () => { await Promise.resolve(); root.unmount(); });
   container.remove();
@@ -165,7 +166,7 @@ describe("unsaved editor lifecycle", () => {
     await click("Close");
     await click("authoring.unsaved.save");
     expect(asks()).toBe(true);
-    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(document.querySelector('[role="alert"]')).not.toBeNull();
     await click("authoring.unsaved.drop");
     const afterClose = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(afterClose);
