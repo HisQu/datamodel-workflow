@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.reviews.inbox import InboxInputs, ReviewInbox, review_inbox
 from dmw.content.reviews.model import ReviewListView
+from dmw.content.services.reviews.merge_acknowledgements import open_candidate_count
 
 if TYPE_CHECKING:
     from dmw.content.reviews.model import ReviewListEntry
@@ -80,7 +81,7 @@ class ReviewInboxService:
             change_set_id = entry.record.change_set_id
             requests[change_set_id] = await self._review_requests.list_for(change_set_id)
             if entry.record.opened_by == caller:
-                candidates[change_set_id] = await self._reviews.open_candidate_count(change_set_id)
+                candidates[change_set_id] = await open_candidate_count(self._context, change_set_id)
         return review_inbox(
             InboxInputs(
                 caller=caller,
