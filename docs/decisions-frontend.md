@@ -1,0 +1,331 @@
+# Frontend decisions
+
+Johannes's decisions on the web app's screens, as `F1`, `F2` …. His words are verbatim in
+`sources/johannes-intent-<date>-frontend.md`.
+
+These decisions are collected here first. None goes to the orchestrator until Johannes signs
+off on it ([his words](sources/johannes-intent-2026-10-26-frontend.md#how-frontend-decisions-are-passed-on)).
+Each item's **Passed on** line says whether it has. He signed off F1 to F10 on 26 Oct,
+evening, and asked for them to be handed over ([his words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)).
+
+## F1 · Where "manage projects" lives
+
+**At stake.** A grid icon next to the project dropdown in the top bar links to the projects
+page (`frontend/src/shell/TopBar.tsx:52-54`). Its only label is a tooltip, so its meaning
+isn't visible. The projects page is otherwise reached only through "choose a project" links
+or once after the first administrator's setup. The page lists projects (the same job as the
+dropdown), the chosen project's members, invitations and permission history, inviting
+someone to DMW, and creating a project (`frontend/src/projects/ProjectsPage.tsx:31-67`).
+It has no next step: after creating a project you stay on the page. v1 had no projects.
+
+**Options.**
+- A: remove the grid icon. Add "Projekte verwalten…" and "Neues Projekt…" as the last
+  entries of the project dropdown, as in Linear and Vercel.
+- B: keep the icon and give it a visible label.
+- C: leave it as it is.
+
+**Decision (26 Oct).** A, as in Linear and Vercel.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#projects-page-and-the-grid-icon-f1)
+
+**Not decided yet.** What the projects page leads to next, for example opening the new
+project's Quellen after creating it, and whether "invite someone to DMW" (an installation
+job) moves off this page.
+
+**Extension, open (26 Oct, evening).** He still finds a button next to the dropdown
+confusing and suggests reaching each project's settings from inside the dropdown, with an
+arrow or a submenu. He expects permissions on the projects page.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+Proposal: the dropdown becomes a menu. The current project at the top with "Einstellungen";
+the other projects below, each with a gear icon on hover for its settings; at the bottom
+"Alle Projekte…" and "Neues Projekt…". No flyout submenus, which are fiddly with a mouse and
+fail on touch. Slack and Linear put "Settings" in the workspace menu the same way.
+
+**Decision on the extension (26 Oct, evening).** Settings get their own page, reached from
+the project menu as proposed; standard components follow industry practice.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)
+
+**Passed on.** Yes, 26 Oct, evening.
+
+## F2 · Releasing and exporting move to the Ontology page
+
+**At stake.** Daten has a button **Neuer Datensatz**
+(`frontend/src/features/knowledgeData/DataIndexPage.tsx:44-55`). It doesn't import
+anything. It creates an empty dataset (name, licence); later a version of it freezes
+picked accepted results and exports them as a download or to QLever or NRESE
+(`knowledgeData/datasets/DatasetPage.tsx:21-24`, `ExportDialog.tsx:16-19`). In German
+"Datensatz" reads as "one record", so the button looks like an import. He first asked why
+Quellen and Daten are two pages
+([his words](sources/johannes-intent-2026-10-26-frontend.md#quellen-and-daten-as-one-place-f2)).
+Quellen is the input (the corpus's documents, to read and annotate; v1's regest list,
+`legacy/dmw/datamodel-workflow/frontend/src/components/drawer/RegestList.tsx`). Daten is
+the output (extracted facts waiting for a curator, and their releases).
+
+**Decision (26 Oct).** The button is misleading. No tab for releases. Releasing and
+exporting belong on the Ontology page, as a button such as "Export" or "Release".
+[His words](sources/johannes-intent-2026-10-26-frontend.md#releases-on-the-ontology-page-the-sections-name-and-the-setup-card-f2-to-f4)
+
+**Proposal for the design (not yet accepted).**
+- A **Veröffentlichen…** button at the top right of the Ontology page, like GitHub's
+  "Draft a new release" beside its tags.
+- It opens one dialog in three steps: what (the model version, preselected, and the
+  accepted results), metadata (title, licence, taken from the last release), where
+  (download, QLever, NRESE).
+- The releases are listed in the Ontology sidebar beside the model versions. The first
+  release creates the dataset, so nobody creates an empty one first.
+
+**Decision on "where" (26 Oct, evening).** Release goes to ResearchSpace only. QLever and
+NRESE disappear from the screen; which store ResearchSpace runs on is a system design choice
+for the design documents, and QLever may later be swapped for NRESE. DMW handles the
+ResearchSpace side without any manual step.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+Not decided yet: whether a file download stays beside it (proposal: yes, it isn't a store).
+Confirmed: only one ResearchSpace for now; per-project targets can come later if needed
+([his words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)).
+Export targets per project: today the targets are in the installation's config file
+because each holds an address and a write token; letting project members enter addresses
+would let the server send data anywhere. With one ResearchSpace per installation (F5) a
+project needs only an on/off switch, which is easy.
+
+**His earlier expectation on "where" (26 Oct).** Release to a connected ResearchSpace, if there is
+one, rather than choosing among stores.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#releasing-to-a-connected-researchspace-f2-f5)
+Today ResearchSpace has no export target of its own: it reads the QLever store it runs on
+(`docs/components/knowledge-data.md:272`). Targets are installation configuration
+(`[[data.exports.targets]]`, `knowledge-data.md:253-254`); the demo's is labelled
+"ResearchSpace QLever". After an export, ResearchSpace's configuration is still regenerated
+and the service restarted outside DMW (`docs/demo/mvp3/README.md:63-75`: "Exporting alone
+does not switch the installed configuration").
+
+**Passed on.** Yes, 26 Oct, evening.
+
+## F3 · The name of the Quellen section
+
+**At stake.** "Quellen" (Sources) is the section with the corpus's documents. The same
+word also names a Git repository on the setup card ("Gehostete Quelle"), so it means two
+things. The glossary already calls the unit a document (`docs/glossary.md:12`).
+
+**Options.** Dokumente / Documents; Korpus / Corpus; Daten / Data (clashes with the Daten
+section); keep Quellen.
+
+**Decision (26 Oct, evening).** Dokumente / Documents.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+Earlier he leaned to it: "Documents actually makes the most sense".
+[His words](sources/johannes-intent-2026-10-26-frontend.md#releases-on-the-ontology-page-the-sections-name-and-the-setup-card-f2-to-f4)
+
+**Passed on.** Yes, 26 Oct, evening.
+
+## F4 · The setup card on Quellen: import Local or Cloud, workspace elsewhere
+
+**At stake.** The card "Quellen und Arbeitsbereich einrichten"
+(`frontend/src/features/sources/connections/SourceSetup.tsx`) holds three forms: a hosted
+Git copy and its mirror (`MirrorSetup.tsx`), the project workspace and what is mounted in
+it (`WorkspaceSetup.tsx`), and linking a hosted copy to a corpus through an update
+Workflow (`ConnectionSetup.tsx`). Importing a file is a separate page. The workspace is the
+project's one shared cloud folder that the connector brings onto members' PCs
+(ADR-0022, SC-2, Q-123). SC-2 says every project has exactly one, yet the card offers a
+"create workspace" button.
+
+**His expectation (26 Oct).** Two ways to import: Cloud (a repository connection) or
+Local. He doubts that creating a workspace belongs in this view.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#releases-on-the-ontology-page-the-sections-name-and-the-setup-card-f2-to-f4)
+
+**Proposal (not yet accepted).**
+- One **Importieren** button above the document list opens a choice: **Lokal** (upload a
+  file) or **Cloud** (connect a Git repository). This is how Label Studio and Vercel do it.
+- Cloud is one form: repository URL, target corpus, automatic or on request. Branch,
+  fetch interval, paths and the update Workflow fold under "Erweitert". Behind it, the
+  hosted copy, its mirror and the link to the corpus are created together.
+- The connected repositories stay on the page as a list with status and "Jetzt
+  aktualisieren", the one action that's needed often.
+- The workspace leaves this view. It is created with the project; what goes onto the PCs
+  is set in the project's settings or follows from the connected repositories.
+
+**His target for a source (26 Oct).** Two kinds of source: a cloud repository that DMW
+only imports from, or a local folder with a specified layout. A linked help article
+explains the layout. Nothing flows back to the cloud repository today; corrections made in
+DMW might later need a way back.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#hosted-source-mirror-and-connection-the-target-design-f4-f6-f7)
+
+**How the built pieces map onto it.** The engine fits; the screen shows one form per
+server call instead of one per task. "Gehostete Quelle" is DMW's own Git copy of the
+repository, and "Spiegel" pulls new commits into it from a public URL (public `https://`
+only, no credentials: `docs/components/content.md:936-937`). "Mit einem Korpus verbinden"
+is the import: each new commit is converted by a Workflow in an update Thread and becomes a
+reviewed corpus version. One "Cloud" form can create all three. Writing corrections back
+upstream is in no spec yet; corrections in DMW become new source revisions
+(`docs/glossary.md:14`).
+
+**Why mounts are visible today (his question, 26 Oct).**
+[His words](sources/johannes-intent-2026-10-26-frontend.md#why-a-user-sees-the-workspace-and-its-mounts-f4)
+A mount puts chosen files of a hosted repository, read-only and at a fixed commit, into the
+workspace on every member's PC, so tools and agents there can read them as files
+(`docs/mvp3/build-plan.md:426-434`). It asks for paths because a full copy is forbidden
+(SC-5, SC-6), and for automatic or on request because files never move during a run.
+ADR-0022 already points to the passive way: "A tool requiring files receives only its
+pinned inputs through the existing source-scope/cache path, rather than a mount of the
+whole source" (`docs/adr/0022-hosted-workspaces-and-a-source-control-port.md:104-106`).
+The mount form is part of M3-11, built provisionally and awaiting acceptance
+(`build-plan.md:420-423`).
+
+**Decision (26 Oct, evening).** Do it properly now, and the screens follow:
+- the workspace is created with the project and runs silently;
+- tools get the files they need per run, pinned and recorded, as ADR-0022 says; the mount
+  form goes;
+- the card becomes one **Importieren** with **Lokal** or **Cloud**, the hidden parts created
+  together.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+
+**Passed on.** Yes, 26 Oct, evening.
+
+## F5 · A ResearchSpace for the project, started from its settings
+
+**At stake.** He wants to start a ResearchSpace from the project's settings, running on the
+server. Today it is started by hand with `just rs-up` (`justfile:185-198`) from
+`compose.researchspace.yml`: ResearchSpace (a Java service, 2 GB limit), QLever (2 GB),
+Postgres, Hydra and a gateway. DMW's server doesn't start containers. Letting it do so is
+an architecture decision (an ADR), not only a screen.
+
+**Options.**
+- A: one ResearchSpace per installation, started once by the administrator. Each project
+  switches "publish to ResearchSpace" on in its settings and gets its own graphs and pages.
+  This is how GitHub Pages works: a switch per repository on shared hosting.
+- B: one ResearchSpace per project, started from the project's settings. Projects are fully
+  separate, but each costs about 4 GB of memory.
+- C: connect only to a ResearchSpace run elsewhere (enter its address).
+
+**Decision (26 Oct, evening).** A: one ResearchSpace per installation ("not more than
+one!"). Projects switch publishing to it on in their settings.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+Who starts and keeps it running is F9.
+
+**Passed on.** Yes, 26 Oct, evening.
+
+## F6 · Backing up a project to the owner's Git account
+
+**At stake.** He expects DMW's own Git host to run silently, and a project-wide setting to
+connect a cloud Git account or organisation that owns a private backup of the project's
+data and workspaces.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#hosted-source-mirror-and-connection-the-target-design-f4-f6-f7)
+The spec has DMW's Git host as primary (Q-114, ADR-0022), as he expects. The backup differs:
+SC-20 and SC-21 describe one backup for the whole installation, an allowlisted aggregate
+repository such as `HisQu/DMW-data`, set by an administrator, at most once a day
+(`docs/requirements-source-control.md:166-189`). It is not built ("configured off, no
+repository created", `docs/components/content.md:941-942`). Savepoints (ADR-0027, accepted,
+not built) snapshot a whole instance, not a project.
+
+**Options.**
+- A: per project, as he describes. The project's owner connects their Git account or
+  organisation in the project settings; private by default. Changes SC-21.
+- B: per installation, as the spec says. One administrator-owned backup repository.
+- C: both. The installation's backup stays; a project may add its own.
+
+**Decision (26 Oct, evening).** C: both. The installation's occasional backup stays, as he
+said on 21 Oct (one `DMW-data` repository under HisQu, mirrored only once in a while,
+[his words](sources/johannes-intent-2026-10-21.md)); a project may add its own private backup to its owner's Git account or
+organisation, as a project setting.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+
+**As implemented (checked 26 Oct).** Neither is built. The server has no backup code (no
+match for "backup" in `server/src`); `docs/components/content.md:941-942` says "the GitHub
+backup mirror (configured off, no repository created)". DMW's Git host also holds no
+credentials for outside repositories: the mirror reads public `https://` URLs only
+(`content.md:936-937`). The per-project part changes SC-21.
+
+**Revised (26 Oct, evening).** Connecting to an outside GitHub or GitLab is out of scope for
+now; the design keeps it possible later. A project's backup is its save checkpoint (the
+mechanism project forks already use, ADR-0027 and D13), written to disk; users sync it by
+hand for now.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)
+Follows from this, to confirm with him: the installation's GitHub mirror (SC-20, SC-21) and
+F8's write-back also wait, since both need the outside connection.
+
+**Passed on.** Yes, 26 Oct, evening.
+
+## F7 · Help inside the app
+
+**At stake.** He wants a help article for the local folder layout, from a DMW wiki or
+reference page, reachable from a help button next to the projects button or in the profile.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#hosted-source-mirror-and-connection-the-target-design-f4-f6-f7)
+Today the help is the guide (three lessons and a glossary, `frontend/public/guide/`). It is
+linked only from the landing page and the profile
+(`frontend/src/features/profile/ProfileLayout.tsx:41`).
+
+**Proposal (not yet accepted).** A **?** button at the right end of the top bar, as in
+GitHub, Linear and VS Code's Help menu. It opens a short menu: "Hilfe zu dieser Seite"
+(the article for the current section), Anleitung, Glossar. Forms link their own article at
+the field that needs it, for example "Wie muss der Ordner aussehen?" next to a local import.
+
+**Decision (26 Oct, evening).** The proposal, accepted. The help pages are a DMW wiki or
+reference that isn't built yet; it must also explain writing corrections back (F8).
+**Refined (26 Oct, evening).** One general wiki on how DMW works: good, easy articles for
+people learning to use it, without filler or repetition.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+
+**Passed on.** Yes, 26 Oct, evening.
+
+## F8 · Writing corrections back to a cloud source
+
+**At stake.** Corrections made in DMW become new document revisions
+(`docs/glossary.md:14`); nothing writes them back to the original repository. He expects
+people will need that.
+
+**Decision (26 Oct, evening).** Wanted. A switch in the permission system, off by default;
+the action is described in PROV-O and the process vocabulary like any other step; it works
+only when the owner who connected the repository gave DMW read and write access; the help
+explains it.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+
+**How hard (assessment, 26 Oct).** The backbone carries the permission switch, the review
+and the provenance: every change to data is a process step with review (D1, D2). Three
+parts are new:
+- **Write access to outside repositories.** DMW holds no Git credentials today
+  (`docs/components/content.md:936-937`); F6's project backup needs the same thing.
+- **A converter in the other direction.** Converters turn the repository's files into
+  documents (`tools/rg` for RG). Writing back needs one that turns a corrected document
+  into the repository's file format, per source format, as a reviewed tool.
+- **Upstream changes in between.** If the original changed meanwhile, the write-back
+  becomes a branch or pull request there, not a direct push.
+
+**Passed on.** Yes, 26 Oct, evening.
+
+## F9 · DMW runs and supervises its own services
+
+**At stake.** ResearchSpace runs as five containers started by hand (`just rs-up`,
+`justfile:185-198`, `compose.researchspace.yml`). After an export its configuration is
+regenerated and it is restarted by hand (`docs/demo/mvp3/README.md:63-75`). DMW's server
+starts no containers.
+
+**Decision (26 Oct, evening).** After DMW is started, no console work until DMW as a whole
+is shut down. DMW keeps ResearchSpace running, restarts its parts when needed, and updates
+itself without interruption where only the frontend or a replaceable backend part changes.
+He asks for the design stage: an ADR for him to accept.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+On containers he said on 21 Oct: use them if needed, lightweight, industry standard and
+swappable, with a research task first if unsure ([his words](sources/johannes-intent-2026-10-21.md)).
+
+**Passed on.** Yes, 26 Oct, evening.
+
+## F10 · Permissions on screen
+
+**At stake.** Roles per project are on the projects page (members, "Projektadministration",
+"Mitwirkende Person", history). The permission switches are not on any screen: they are in
+the server's config file, for example whether members may create projects and whether
+creators curate (`server/src/dmw/kernel/config/accounts.py:125-132`). D3 already says
+merging one's own change is a project setting. The help wiki is not built either.
+
+**Decision (26 Oct, evening).** Permissions belong with the project's settings, reached
+from the project menu (F1). F8's write-back switch lives there, off by default.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+Not decided yet: which switches stay installation-wide (for example who may create
+projects) and where an administrator sets those.
+
+**Added (26 Oct, evening).** He finds no permission overview and cannot set defaults. He
+expects a state-of-the-art permission screen in the project settings.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)
+Defects in his screenshot of the projects page (RG_test): the permission history shows
+internal names (`ontology_module`, `few_shot_example`, `capability_overrides`,
+`knowledge_data`, `label_list`, `competency_question`), and creating the project writes
+fifteen "became curator of every …" lines instead of one.
+
+**Passed on.** Yes, 26 Oct, evening.

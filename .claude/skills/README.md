@@ -12,6 +12,7 @@ Anthropic's skill, unchanged and pinned (see [NOTICE.md](NOTICE.md)):
 
 DMW's own skill:
 
+- **`/one-owner-review`:** in every code review. Looks beyond the diff for jobs, rules, constants, formats and components that now exist twice or sit at the wrong owner. Reviewers' briefs name this file.
 - **`/research-task`:** when the state of the art is uncertain. Writes 1–2 neutral, self-contained research prompts (results in English, every source named) for Johannes to run, then takes the results into `docs/research/`.
 
 Built-ins we rely on instead of more skills: `/simplify` and `/code-review` for code quality, `/verify` to see a change work.
