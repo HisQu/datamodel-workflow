@@ -6,10 +6,10 @@ import AnnotationTextEditor from "./AnnotationTextEditor";
 import { createAnnotationLabelOptions } from "./annotationLabels";
 
 // Fictional text and labels.
-const text = "Ada Curator of Valdoria";
+const text = "Ada Curator of Sonstwo";
 const entities = [
   { id: "0", type: "person", value: "Ada Curator", start: 0, end: 11, note: "petitioner" },
-  { id: "1", type: "place", value: "Valdoria", start: 15, end: 23 },
+  { id: "1", type: "place", value: "Sonstwo", start: 15, end: 22 },
 ];
 const labelNames = new Map([["person", "Person"], ["place", "Ort"]]);
 let host: HTMLDivElement;
@@ -41,7 +41,7 @@ describe("the span editor", () => {
     await render({ entities: [...entities].reverse() });
     expect(host.querySelectorAll("select, [data-annotation-control]")).toHaveLength(0);
     const items = [...host.querySelectorAll("ul[aria-label='Annotations'] li")];
-    expect(items.map((item) => item.textContent)).toEqual(["Person: Ada Curator petitioner", "Ort: Valdoria"]);
+    expect(items.map((item) => item.textContent)).toEqual(["Person: Ada Curator petitioner", "Ort: Sonstwo"]);
     // A span with a note shows under the text; one without is there for screen readers only.
     expect(items.map((item) => item.classList.contains("sr-only"))).toEqual([false, true]);
   });
