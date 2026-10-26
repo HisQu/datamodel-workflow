@@ -102,7 +102,7 @@
     "gtaNotStarted": "GTA, which runs the API routes, has not started yet.",
     "kind": "Runs through",
     "missingKey": "missing key",
-    "models": "Models",
+    "models": "LLMs",
     "noFacts": "none yet",
     "none": "None configured",
     "providerStates": {

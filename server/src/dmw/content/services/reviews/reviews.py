@@ -371,7 +371,7 @@ class ReviewService:
         if inconsistent:
             raise DmwError(
                 ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY,
-                "The model at this head is logically inconsistent; an acknowledgement cannot "
+                "The data model at this head is logically inconsistent; an acknowledgement cannot "
                 "merge it. Fix the change set first.",
                 details={"failing_check_ids": list(inconsistent)},
             )

@@ -503,7 +503,7 @@ ruled out.
 **Q-71 Property for new definitions.**
 - *v1 decided:* "DMW therefore doesn't hard-code properties. The designer maps roles to properties, with defaults from RDFS, SKOS, IAO and OWL" (`legacy/dmw/datamodel-workflow-refactor/docs/refactor_plan.md:927-933`). The core ontology moves definitions to `obo:IAO_0000115` and examples to `obo:IAO_0000112` (`:184`). The viewer read both `skos:definition` and IAO_0000115 (`.../datamodel/views/rdf.py:32-35`).
 - *Fit:* yes, and it differs from what is built (always `skos:definition`).
-- *Recommend:* (c): a role-to-property mapping per datamodel (definition, example, label, …). The default is the property most terms of the version already use (option (b)); `skos:definition` applies only when the version has none.
+- *Recommend:* (c): a role-to-property mapping per data model (definition, example, label, …). The default is the property most terms of the version already use (option (b)); `skos:definition` applies only when the version has none.
 
 <a id="q-72"></a>
 **Q-72 Types of individuals.**

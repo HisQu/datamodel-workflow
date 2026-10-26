@@ -280,7 +280,7 @@ def _require_within_input_limit(triple_count: int, limits: CheckLimits) -> None:
     if triple_count > limits.maximum_input_triples:
         raise CheckCannotRun(
             CannotRunReason.INPUT_TOO_LARGE,
-            f"The model, data and context graphs hold more than "
+            f"The data model, instance data and context graphs hold more than "
             f"{limits.maximum_input_triples} triples (data.checks.maximum_input_triples).",
         )
 

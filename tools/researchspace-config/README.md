@@ -8,8 +8,8 @@ the QLever store and the ResearchSpace gateway that `compose.researchspace.yml` 
 
 The reviewed Python package generates pages, resource configurations and Finder entries
 for every class in explicitly named model graphs in a release (`.nq` or TriG). Model
-term pages stay read-only and link to their containing model graph with "Propose a model
-change in DMW". The TOML configuration contains `label_predicates` and, optionally,
+term pages stay read-only and link to their containing model graph with "Propose a data
+model change in DMW". The TOML configuration contains `label_predicates` and, optionally,
 `ui_languages` (BCP 47 tags, most preferred first; default `["en"]`, ResearchSpace's own
 default). The generator also discovers model properties declared below `rdfs:label`.
 There is no editable type list.

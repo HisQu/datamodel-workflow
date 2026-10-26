@@ -1,4 +1,4 @@
-# MVP 2 · Starting the intangibles datamodel
+# MVP 2 · Starting the intangibles data model
 
 Status: proposed, 2026-10-20 · Part of [MVP 2](scope.md)
 

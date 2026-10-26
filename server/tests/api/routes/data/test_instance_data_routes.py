@@ -128,7 +128,7 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
             },
         )
         problems = _problems(refused)
-        assert "no property of the bound model" in problems
+        assert "no property of the bound data model" in problems
         assert "Blank nodes are not allowed" in problems
         assert "Evidence: The quote does not occur" in problems
         nameless = _tool(

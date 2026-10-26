@@ -34,9 +34,9 @@ The two meet in one ontology
 **How you notice it works** ([verbatim](sources/johannes-intent-2026-10-19.md#how-to-notice-dmw-does-better-than-xd-same-day-verbatim)):
 
 - **Experts start from their own way of working.** They bring the workflows they
-  normally use to answer research questions, fit them to the datamodel, automate them
+  normally use to answer research questions, fit them to the data model, automate them
   and extract data at scale.
-- **Consistency comes naturally.** The existing standards and datamodel modules are
+- **Consistency comes naturally.** The existing standards and data model modules are
   set up so that the checks are satisfied along the way.
 - **No single bottleneck.** This is the main selling point. Today one expert ontology
   designer does everything and limits how far ontologies can scale. DMW gives the
@@ -58,7 +58,7 @@ From Johannes's answer on what must never happen
    and better than the standard way of designing ontologies. It must not be hard to use.
 2. **FAIR is the key.** The whole process follows the FAIR principles (findable,
    accessible, interoperable, reusable), not only the data it produces.
-3. **Provenance in the datamodel.** Every result can be traced back to its evidence.
+3. **Provenance in the data model.** Every result can be traced back to its evidence.
    Lost evidence and untraceable results are two sides of the same failure.
 4. **Fixed versions.** A version never changes, and a version is always enough on its
    own to satisfy FAIR.
@@ -72,7 +72,7 @@ From Johannes's answer on what must never happen
 
 From Johannes's answer ([verbatim](sources/johannes-intent-2026-10-19.md#what-dmw-is-not-same-day-verbatim)):
 
-- **It is** a Workflow creator and runner for building datamodels from textual
+- **It is** a Workflow creator and runner for building data models from textual
   sources: documents that share some similarities.
 - **It is not** a tool that runs processes on everything, for every kind of source.
 - **It overlaps with, connects to, and partly includes** other tools, instead of being
@@ -134,13 +134,13 @@ requirements; the [carry-over matrix](carry-over/) records them row by row later
 | Idea | What it is | From |
 |---|---|---|
 | **Corpus** | A stack of documents that are similar to each other. Any corpus works if it has that shape; RG is the first case study. | intent §2 |
-| **Ontology** | The data model as OWL modules plus SHACL shapes. It grows bottom-up from the data. Competency questions are found along the way, not fixed up front, and live in DMW (Q-23). TBox changes are checked with SHACL; competency questions are checked as SPARQL against the datamodel built. | intent §2, §6, ¶4 |
+| **Ontology** | The data model as OWL modules plus SHACL shapes. It grows bottom-up from the data. Competency questions are found along the way, not fixed up front, and live in DMW (Q-23). TBox changes are checked with SHACL; competency questions are checked as SPARQL against the data model built. | intent §2, §6, ¶4 |
 | **Step** | The one generic process step. A prompt template, filled by **selectors** such as `{tags}`, plus the tools, skills and skill servers the LLM may use, and the context compaction method. It also declares the model capabilities it needs (reasoning, text, tools/MCP, skills), so only fitting models can be picked (Q-25). NER and OPA are not separate programs: they are two configurations of this step. | intent ¶1; Q-14 answer |
 | **Workflow** | A saved, versioned chain or graph of steps. It can be written up front, or saved from a Thread based on the prompts used there. The library holds Workflows for common tasks, and good prompts get kept and improved. Modelling the Workflow is the main purpose. | intent §1, ¶2; Q-13 answer |
-| **Thread** | One run of a Workflow, shown as a chat. It is shared: several users write in it, the agent listens and answers, and a Thread can be handed off to someone else. It is a tree. Forking works like in ChatGPT: you pick an output and continue from there, but with other steps, and so with other inputs and versions. Examples are a newer datamodel, a different description of which annotation labels matter, a better compaction method, or other skill servers. Nothing reruns by itself. Threads are versioned, saved and can be continued. | intent ¶2, ¶4; Q-13, Q-14 answers |
-| **Thread history as memory** | There is no separate memory store. Past Threads are the memory: all Threads can be searched and found, and they can be referenced in other Threads by people (mentions) and by agents (through skills or MCP tools). This covers looser talk about the datamodel that isn't worth saving as a Workflow step, "when something goes different directions". | Q-13, Q-20 answers |
+| **Thread** | One run of a Workflow, shown as a chat. It is shared: several users write in it, the agent listens and answers, and a Thread can be handed off to someone else. It is a tree. Forking works like in ChatGPT: you pick an output and continue from there, but with other steps, and so with other inputs and versions. Examples are a newer data model, a different description of which annotation labels matter, a better compaction method, or other skill servers. Nothing reruns by itself. Threads are versioned, saved and can be continued. | intent ¶2, ¶4; Q-13, Q-14 answers |
+| **Thread history as memory** | There is no separate memory store. Past Threads are the memory: all Threads can be searched and found, and they can be referenced in other Threads by people (mentions) and by agents (through skills or MCP tools). This covers looser talk about the data model that isn't worth saving as a Workflow step, "when something goes different directions". | Q-13, Q-20 answers |
 | **Skill / tool** | How the LLM reaches DMW data. A DMW MCP server gives tools such as "search the corpus" or "show this part of the ontology". Skills bundle instructions and tools, for example to boil the context down to what matters. | intent §1, ¶5 |
-| **Versioned item** | Anything the operators or users put under versioning: a process (step), a Workflow, the ontology datamodel, the few-shot examples for a version, an annotation label list, a competency question. A change that warrants a new version can go to review. Each kind of item, or each process, can have its own curators. | Q-21 answer |
+| **Versioned item** | Anything the operators or users put under versioning: a process (step), a Workflow, the ontology data model, the few-shot examples for a version, an annotation label list, a competency question. A change that warrants a new version can go to review. Each kind of item, or each process, can have its own curators. | Q-21 answer |
 | **Discussion and curation** | Any item can be commented on: a Workflow, a Thread point, an output, an ontology change. Curating means reviewing a proposed new version, like a Git pull request: **merge** it (for example into the extracted data), **send it back** to be done again with feedback, or **scrap** it as redundant, obsolete or outdated. Conversation itself happens in shared Threads, not in comments. | intent ¶3; Q-13, Q-15, Q-21 answers |
 
 ## 3. A session, start to finish
@@ -208,7 +208,7 @@ humans (answer to Q-13):
 | Entry | What it is | What happens to it |
 |---|---|---|
 | **Step** | A prompt-driven exchange with the agent: template, selectors, tools, output. | It can be saved into a Workflow. "Save as Workflow" collects the steps and the kinds of prompts used, so the Workflow grows out of real work. |
-| **Talk** | Looser messages between humans, or with the agent, about the datamodel. | It is not turned into Workflow steps. It stays in the Thread, which can be searched and referenced later (Q-20). |
+| **Talk** | Looser messages between humans, or with the agent, about the data model. | It is not turned into Workflow steps. It stays in the Thread, which can be searched and referenced later (Q-20). |
 
 The Thread tree still holds both kinds of entry in order, so the full history is never lost.
 Only the step entries go into a saved Workflow.
@@ -235,7 +235,7 @@ Both modelling and extraction can run locally, through the user's connector. Run
 with the user's own API keys also works.
 
 The Workflow that comes out of this is a result in its own right, as much as the
-datamodel ("the overall workflow building is as much a result as the datamodelling
+data model ("the overall workflow building is as much a result as the datamodelling
 itself").
 
 **Proposal:** the orchestrator is not a new part. It is itself a Workflow whose step
@@ -300,7 +300,7 @@ review mechanism. The MCP server became a second door into the same backend.
 ## 5. Where data lives
 
 **Proposal**, to be decided under [Q-3](open-questions.md#q-3--persistence) and
-[Q-8](open-questions.md#q-8--source-of-truth-for-the-datamodel):
+[Q-8](open-questions.md#q-8--source-of-truth-for-the-data-model):
 
 - **One Git repository per project, on DMW's own disk**, for every versioned item:
   ontology modules, SHACL shapes, Workflow and step definitions, prompts, label lists

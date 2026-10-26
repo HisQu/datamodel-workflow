@@ -54,7 +54,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dmw-saved-run-export",
         description="Save a finished Thread, with the change sets it made, as a saved run file "
-        "that a seed imports as an example Thread without running any model.",
+        "that a seed imports as an example Thread without running any LLM.",
     )
     parser.add_argument("--thread", required=True, help="the Thread's ID")
     parser.add_argument("--to", type=Path, required=True, help="the saved run file to write")

@@ -92,7 +92,7 @@ def test_model_terms_are_read_only_and_forms_come_only_from_shapes(
             page = (output / "data/templates" / filename).read_text()
             assert "semantic-form" not in page
             assert "Open in DMW" in page
-            assert "Propose a model change in DMW" in page
+            assert "Propose a data model change in DMW" in page
             assert MODEL in page
     assert "terms/title" in (output / "config/ui.prop").read_text()
     dataset = template(output, "Template:" + EX + "Dataset")

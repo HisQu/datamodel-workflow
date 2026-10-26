@@ -23,7 +23,7 @@ and uncommitted work intact. Venvs, `node_modules`, caches and build output were
 | GTA | `GTA` (`DynamicModelSelection`), `GTA-refactor` (`refactor/completion-contract`, pinned `c7667e1`) | Python clients for model providers (OpenAI, Gemini, Anthropic, KISSKI) | Owns transport, retries, rate limits, model facts; DMW calls `create_api_completion_service(provider, wrap=…)` |
 | MongoDBAPI | `MongoDBAPI` (`feature/kisski-gta-models-user-collection`) | Async data-access layer for users, annotations, ontologies (RG-shaped) | Document models and collection access |
 | Embedding | `Embedding` (`main`), `Embedding-query-index` (`refactor/query-index`, pinned) | FAISS index build and similar-document search | Few-shot example retrieval |
-| Ontology-Development | `Ontology-Development` (`core2duo`), `-coreApplied` (`coreApplied`), `-guidelines` (`refactor/guideline-selection`) | Ontology modules (FCO, `fco_extraction`, `rgo_*`), label lists, `rg_ontology_processor` package | Source of truth for the datamodel; published to via GitHub App |
+| Ontology-Development | `Ontology-Development` (`core2duo`), `-coreApplied` (`coreApplied`), `-guidelines` (`refactor/guideline-selection`) | Ontology modules (FCO, `fco_extraction`, `rgo_*`), label lists, `rg_ontology_processor` package | Source of truth for the data model; published to via GitHub App |
 | ontology-merging | not cloned (GitHub only, pinned `130ca9b`) | Merge review of generated ontology changes | |
 
 ### `legacy/pipelines/`: v1 generation pipelines (removed from the refactor, to rebuild as recipes)

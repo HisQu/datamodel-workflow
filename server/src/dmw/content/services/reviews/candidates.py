@@ -151,7 +151,9 @@ class CandidateService:
         if new_term is None or term in base_model.terms:
             _refuse("term", "The term is not one the change set adds at this head.")
         if existing is None or target not in head_model.terms:
-            _refuse("target", "The target is not a term of the model the change set is based on.")
+            _refuse(
+                "target", "The target is not a term of the data model the change set is based on."
+            )
         require_compatible(new_term, existing)
         records = self._context.records.term_candidates
         stored = next(

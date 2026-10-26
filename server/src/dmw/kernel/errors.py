@@ -255,7 +255,7 @@ class ErrorCode(Enum):
         "agent_unavailable", HTTPStatus.SERVICE_UNAVAILABLE, "Agent unavailable"
     )
     MODEL_UNAVAILABLE = ErrorCodeSpecification(
-        "model_unavailable", HTTPStatus.UNPROCESSABLE_CONTENT, "Model unavailable"
+        "model_unavailable", HTTPStatus.UNPROCESSABLE_CONTENT, "LLM unavailable"
     )
     PERMISSION_PROFILE_UNKNOWN = ErrorCodeSpecification(
         "permission_profile_unknown", HTTPStatus.UNPROCESSABLE_CONTENT, "Unknown permission profile"

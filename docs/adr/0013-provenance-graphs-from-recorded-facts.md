@@ -8,7 +8,7 @@
 
 ## Context
 
-Provenance in the datamodel must never fail (Johannes, "what must never happen"). It must
+Provenance in the data model must never fail (Johannes, "what must never happen"). It must
 come from recorded facts only (v1 retrospective, point 4), use the project's core ontology
 (A-5: the `core` branch of `HisQu/Ontology-Development`, exact version unconfirmed), and a
 dataset version must export byte-identically every time (NFR-4).

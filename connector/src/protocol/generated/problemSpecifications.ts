@@ -53,7 +53,7 @@ export const problemCodeSpecifications = {
   "merge_blocked_by_inconsistency": {"status": 409, "title": "Merge blocked by inconsistency"},
   "message_type_unsupported": {"status": 400, "title": "Message type unsupported"},
   "method_not_allowed": {"status": 405, "title": "Method not allowed"},
-  "model_unavailable": {"status": 422, "title": "Model unavailable"},
+  "model_unavailable": {"status": 422, "title": "LLM unavailable"},
   "no_active_turn": {"status": 409, "title": "No active turn"},
   "output_invalid": {"status": 422, "title": "Invalid output"},
   "permission_answer_impossible": {"status": 502, "title": "Permission answer impossible"},

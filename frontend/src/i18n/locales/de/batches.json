@@ -78,7 +78,7 @@
     "chunked": "Änderungssätze zu je N Einträgen",
     "concurrency": "Gleichzeitig",
     "concurrencyDefault": "so viele der Connector erlaubt",
-    "connectorHint": "Jeder Modellaufruf läuft auf deinem Connector. Geht er offline, pausiert der Lauf und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt.",
+    "connectorHint": "Jeder LLM-Aufruf läuft auf deinem Connector. Geht er offline, pausiert der Lauf und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt.",
     "documents": "Welche Dokumente",
     "field": "Feld",
     "humanSteps": "Schritte, die eine Person brauchen",

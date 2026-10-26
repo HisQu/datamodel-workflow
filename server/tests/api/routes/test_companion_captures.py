@@ -145,7 +145,7 @@ def _modelling_origin(world: CaptureWorld, edit: CompanionCapture) -> ThreadEntr
     ).loaded
     assert loaded.view.host == world.historians[0].user_id
     assert loaded.view.workflow is None
-    assert loaded.view.title == "Model change from ResearchSpace: Human"
+    assert loaded.view.title == "Data model change from ResearchSpace: Human"
     messages = [entry for entry in loaded.path if entry.payload.kind == "message"]
     assert len(messages) == 1
     assert messages[0].number == origin.entry_number
