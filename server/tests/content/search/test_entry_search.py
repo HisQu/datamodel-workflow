@@ -190,3 +190,61 @@ def test_searches_read_an_indexed_version_while_another_request_holds_the_write_
         writer.close()
     assert [entry.key for entry in listing.documents] == ["fiction-1"]
     assert [match.document_key for match in matches] == ["fiction-1"]
+
+
+@pytest.mark.parametrize(
+    "pruned_before",
+    ["document_key = ? LIMIT 1", "ORDER BY s.item_id"],
+    ids=["after-marker-check", "between-count-and-page"],
+)
+def test_a_read_keeps_its_version_while_priming_a_newer_one_prunes_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pruned_before: str
+) -> None:
+    # Spec C7: corpus versions are immutable, so a read never sees its version empty.
+    collection = CollectionId.generate()
+    old = CollectionVersionRef(collection, GitObjectId("1" * 40))
+    new = CollectionVersionRef(collection, GitObjectId("2" * 40))
+
+    def indexed(number: int) -> IndexedDocument:
+        return IndexedDocument(
+            GitObjectId(f"{number:040x}"),
+            lambda: CorpusDocument(
+                ItemId.parse(f"00000000-0000-7000-8000-{number:012x}"),
+                f"fiction-{number}",
+                {"title": "Fictional register"},
+                "Invented text",
+                Segment("entry", None, 0, 13, ()),
+            ),
+        )
+
+    SqliteCorpusSearch(tmp_path).index_entries(old, lambda: [indexed(1)])
+    pruned = False
+
+    class PruneDuringRead(sqlite3.Connection):
+        @override
+        def execute(
+            self, sql: str, parameters: SupportsLenAndGetItem[object] | Mapping[str, object] = (), /
+        ) -> sqlite3.Cursor:
+            nonlocal pruned
+            if pruned_before in sql and not pruned:
+                pruned = True
+                # A second connection primes the newer version and drops the old one's rows.
+                SqliteCorpusSearch(tmp_path).index_entries(
+                    new, lambda: [indexed(1), indexed(2)], superseded=old.commit
+                )
+            return super().execute(sql, parameters)
+
+    monkeypatch.setattr(sqlite3, "connect", partial(sqlite3.connect, factory=PruneDuringRead))
+
+    def no_scan() -> list[IndexedDocument]:
+        pytest.fail("The old version was indexed when the read began.")
+
+    search = SqliteCorpusSearch(tmp_path)
+    listing = search.search_entries(old, no_scan, query="register", offset=0, limit=30)
+    assert pruned
+    assert [entry.key for entry in listing.documents] == ["fiction-1"]
+    assert listing.total_document_count == 1
+    # Read again after the prune, the old version is rebuilt rather than read as empty.
+    rebuilt = search.search_entries(old, lambda: [indexed(1)], query="", offset=0, limit=30)
+    assert [entry.key for entry in rebuilt.documents] == ["fiction-1"]
+    assert rebuilt.total_document_count == 1

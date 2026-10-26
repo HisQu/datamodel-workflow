@@ -77,8 +77,12 @@ class SqliteCorpusSearch:
         superseded: GitObjectId | None = None,
     ) -> None:
         with self._connection(corpus_version) as connection:
-            _index_entries(connection, str(corpus_version.commit), documents)
+            commit = str(corpus_version.commit)
+            if not _entries_are_indexed(connection, commit):
+                with _write_transaction(connection):
+                    _index_entries(connection, commit, documents)
             if superseded is not None:
+                # Safe for readers: a read holds its own snapshot (see `_search_entries`).
                 with _write_transaction(connection):
                     for table in ("entry_versions", "version_entries"):
                         connection.execute(
@@ -167,9 +171,18 @@ class SqliteCorpusSearch:
                 connection.execute("INSERT INTO indexed_versions (commit_id) VALUES (?)", (commit,))
 
 
+def _write_transaction(connection: sqlite3.Connection) -> contextlib.AbstractContextManager[None]:
+    return _transaction(connection, "BEGIN IMMEDIATE")
+
+
+def _read_transaction(connection: sqlite3.Connection) -> contextlib.AbstractContextManager[None]:
+    """One snapshot for every statement inside: under WAL, writers don't change it."""
+    return _transaction(connection, "BEGIN")
+
+
 @contextlib.contextmanager
-def _write_transaction(connection: sqlite3.Connection) -> Iterator[None]:
-    connection.execute("BEGIN IMMEDIATE")
+def _transaction(connection: sqlite3.Connection, begin: str) -> Iterator[None]:
+    connection.execute(begin)
     try:
         yield
     except BaseException:
@@ -293,8 +306,30 @@ def _search_entries(  # noqa: PLR0913 - connection, exact version and bounded qu
     offset: int,
     limit: int,
 ) -> DocumentListing:
+    """Check the version's entries and list them in one snapshot.
+
+    Priming a newer version may drop this one's entries at any time; a snapshot taken
+    before sees them all, one taken after misses them and rebuilds them under the write
+    lock, so a version never reads as empty or as a count without its page.
+    """
     commit = str(version.commit)
-    _index_entries(connection, commit, documents)
+    with _read_transaction(connection):
+        if _entries_are_indexed(connection, commit):
+            return _list_entries(connection, version, query=query, offset=offset, limit=limit)
+    with _write_transaction(connection):
+        _index_entries(connection, commit, documents)
+        return _list_entries(connection, version, query=query, offset=offset, limit=limit)
+
+
+def _list_entries(
+    connection: sqlite3.Connection,
+    version: CollectionVersionRef,
+    *,
+    query: str,
+    offset: int,
+    limit: int,
+) -> DocumentListing:
+    commit = str(version.commit)
     literal = query.strip()
     needle = literal.casefold()
     exact = connection.execute(
@@ -329,38 +364,37 @@ def _search_entries(  # noqa: PLR0913 - connection, exact version and bounded qu
     )
 
 
+def _entries_are_indexed(connection: sqlite3.Connection, commit: str) -> bool:
+    row = connection.execute("SELECT 1 FROM entry_versions WHERE commit_id = ?", (commit,))
+    return row.fetchone() is not None
+
+
 def _index_entries(
     connection: sqlite3.Connection,
     commit: str,
     documents: Callable[[], Sequence[IndexedDocument]],
 ) -> None:
-    if connection.execute("SELECT 1 FROM entry_versions WHERE commit_id = ?", (commit,)).fetchone():
-        return
-    with _write_transaction(connection):
-        if not connection.execute(
-            "SELECT 1 FROM entry_versions WHERE commit_id = ?", (commit,)
-        ).fetchone():
-            for indexed in documents():
-                blob = str(indexed.blob)
-                known = connection.execute(
-                    "SELECT document_key FROM entry_summaries WHERE blob = ?", (blob,)
-                ).fetchone()
-                if known is None:
-                    document = indexed.read()
-                    key = document.key
-                    connection.execute(
-                        "INSERT INTO entry_summaries VALUES (?, ?, ?, ?, ?)",
-                        (
-                            blob,
-                            str(document.item_id),
-                            document.key,
-                            key.casefold(),
-                            document.metadata.get("title", "").casefold(),
-                        ),
-                    )
-                else:
-                    (key,) = known
+    """Index the version's entries unless present; the caller holds the write lock."""
+    if not _entries_are_indexed(connection, commit):
+        for indexed in documents():
+            blob = str(indexed.blob)
+            known = connection.execute(
+                "SELECT document_key FROM entry_summaries WHERE blob = ?", (blob,)
+            ).fetchone()
+            if known is None:
+                document = indexed.read()
+                key = document.key
                 connection.execute(
-                    "INSERT INTO version_entries VALUES (?, ?, ?)", (commit, key, blob)
+                    "INSERT INTO entry_summaries VALUES (?, ?, ?, ?, ?)",
+                    (
+                        blob,
+                        str(document.item_id),
+                        document.key,
+                        key.casefold(),
+                        document.metadata.get("title", "").casefold(),
+                    ),
                 )
-            connection.execute("INSERT INTO entry_versions VALUES (?)", (commit,))
+            else:
+                (key,) = known
+            connection.execute("INSERT INTO version_entries VALUES (?, ?, ?)", (commit, key, blob))
+        connection.execute("INSERT INTO entry_versions VALUES (?)", (commit,))
