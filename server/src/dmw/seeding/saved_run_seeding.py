@@ -21,7 +21,7 @@ from dmw.seeding.failures import SeedingFailedError
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.seeding.api_client import ChangeSetSummary, DmwApiClient, ReviewState
+    from dmw.seeding.api_client import ChangeSetHead, ChangeSetSummary, DmwApiClient, ReviewState
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem, SavedRun
 
 _REPLAYED_STATES: Final = ("open", "sent_back", "merged", "scrapped")
@@ -183,10 +183,12 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
         project_id, change_set.replay_title, edits, client_key=keys[0]
     )
     change_set_id = proposed.change_set.change_set_id
-    head = _write_revisions(
-        api, project_id, change_set_id, change_set, _Progress(written=1, head=proposed.head)
-    )
-    if not _finish_replay(api, change_set_id, change_set, "open", head):
+    head = _own_head(proposed, keys[0])
+    if head is not None:
+        head = _write_revisions(
+            api, project_id, change_set_id, change_set, _Progress(written=1, head=head)
+        )
+    if head is None or not _finish_replay(api, change_set_id, change_set, "open", head):
         return _Replayed(change_set_id=change_set_id, made=1, edited=True)
     _restore_reviews(api, change_set_id, change_set)
     return _Replayed(change_set_id=change_set_id, made=1)
@@ -223,6 +225,15 @@ def _replay_progress(
     return _Progress(written=keys.index(keyed.client_key) + 1, head=keyed.head)
 
 
+def _own_head(written: ChangeSetHead, key: str) -> str | None:
+    """The head the write of `key` left, while it is still the change set's head. `None` if
+    someone committed after it: the response shows the head after the write's checks."""
+    keyed = written.change_set.last_keyed_commit
+    if keyed is None or keyed.client_key != key or keyed.head != written.head:
+        return None
+    return keyed.head
+
+
 def _replayed_completely(
     existing: ChangeSetSummary, change_set: ReplayedChangeSet, written: int
 ) -> bool:
@@ -243,15 +254,20 @@ def _write_revisions(
     change_set_id: str,
     change_set: ReplayedChangeSet,
     progress: _Progress,
-) -> str:
+) -> str | None:
     """Write the revisions after `progress` on its head, each as its keyed write; the head
-    the last of them left, or `progress.head` if none was left to write."""
+    the last of them left, or `progress.head` if none was left to write. `None`, and the
+    rest left unwritten, once someone committed after one of them."""
     head = progress.head
     keys = _revision_keys(change_set)
     for key, items in list(zip(keys, _revisions(change_set), strict=True))[progress.written :]:
         edits = _edits_at(api, project_id, head, items)
         if edits:
-            head = api.commit_item_edits(change_set_id, head, edits, client_key=key).head
+            written = api.commit_item_edits(change_set_id, head, edits, client_key=key)
+            own = _own_head(written, key)
+            if own is None:
+                return None
+            head = own
     return head
 
 
@@ -279,7 +295,7 @@ def _resume_replay(
         )
         state = "open"
     head = _write_revisions(api, project_id, own_id, change_set, progress)
-    return _finish_replay(api, own_id, change_set, state, head)
+    return head is not None and _finish_replay(api, own_id, change_set, state, head)
 
 
 def _finish_replay(

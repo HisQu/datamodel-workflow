@@ -30,8 +30,9 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import GitObjectId
 
 CHANGE_SET_TRAILER: Final = "DMW-Change-Set"
-MERGE_COMMIT_SEARCH_LIMIT: Final = 10_000
-"""How far back along `main` a lagging change-set record looks for its merge commit."""
+HISTORY_SEARCH_LIMIT: Final = 10_000
+"""How far back along a branch a lagging record looks for a commit it did not keep: a
+change set's merge commit on `main`, or its first commit on its own branch."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,7 +166,7 @@ def find_completed_merge(
     if merged_head is None:
         return None
     for summary in store.first_parent_history(
-        _required_head(store, target_branch), MERGE_COMMIT_SEARCH_LIMIT
+        _required_head(store, target_branch), HISTORY_SEARCH_LIMIT
     ):
         if summary.parents[1:2] == (merged_head,):
             return ChangeSetMerge(change_set_head=merged_head, merge_commit=summary.commit)
@@ -173,6 +174,21 @@ def find_completed_merge(
         ErrorCode.CONTENT_STORE_FAILED,
         "The change set is archived as merged, but no merge commit was found.",
         details={"change_set_id": str(change_set_id), "merged_head": str(merged_head)},
+    )
+
+
+def first_commit_after(store: VersionStore, *, base: GitObjectId, head: GitObjectId) -> GitObjectId:
+    """The commit on `head`'s first-parent line whose parent is `base`: a change set's first
+    write, whoever committed after it. `base` itself if nothing was committed on it."""
+    if head == base:
+        return base
+    for summary in store.first_parent_history(head, HISTORY_SEARCH_LIMIT):
+        if summary.parents[:1] == (base,):
+            return summary.commit
+    raise DmwError(
+        ErrorCode.CONTENT_STORE_FAILED,
+        "No commit on the change set's branch follows its base.",
+        details={"base": str(base), "head": str(head)},
     )
 
 

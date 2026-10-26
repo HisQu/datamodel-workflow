@@ -168,10 +168,12 @@ class ProjectChangeSetService:
         view = await self.change_set_view(record.change_set_id)
         if view.record.proposal_ready:
             return view
+        own_head: GitObjectId | None = None
         if record.state is ChangeSetState.OPEN and view.diff.head == record.base_commit:
             plan = await self._planned(record.collection_id, record.base_commit, edits)
             try:
-                await self._commit_plan(record, record.base_commit, plan, actor)
+                own_head = await self._commit_plan(record, record.base_commit, plan, actor)
+                own_head = own_head or record.base_commit
             except DmwError as error:
                 if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT:
                     raise
@@ -183,7 +185,7 @@ class ProjectChangeSetService:
         if view.diff.head != record.base_commit and view.check_run is None:
             await self.run_checks(record.change_set_id)
             view = await self.change_set_view(record.change_set_id)
-        await complete_proposal(self._context, view.record, view.diff.head)
+        await complete_proposal(self._context, view.record, own_head=own_head, head=view.diff.head)
         return await self.change_set_view(record.change_set_id)
 
     async def commit_item_edits(  # noqa: PLR0913 - one commit, by keyword

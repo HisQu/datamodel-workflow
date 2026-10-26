@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
-from dmw.content.public.project import read_item_file
+from dmw.content.public.project import ReplaceItem, read_item_file
+from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.seeding import DmwApiClient, saved_run_seeding
 from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
 from dmw.seeding.failures import SeedingFailedError
@@ -29,7 +30,8 @@ if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
-    from dmw.content.public.project import ItemFile
+    from dmw.content.public.project import CheckRun, ItemFile
+    from dmw.kernel.ids import ChangeSetId
 
 _ITEM = read_item_file(
     (SEED_DIRECTORY / "items/artifacts/register-abbreviations.json").read_bytes()
@@ -230,3 +232,55 @@ def test_a_commit_after_the_replays_last_write_is_never_merged_under_it(
         assert other.change_sets(target_project, state="merged") == []
         (still_open,) = other.change_sets(target_project, state="open")
         assert other.review(still_open.change_set_id).review.head == edits[-1]
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.parametrize("during", ["proposal", "commit"])
+def test_a_commit_during_the_checks_of_a_replay_write_is_never_taken_as_its_own(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, during: str
+) -> None:
+    """Spec: final re-review of the seed format: someone commits while the server checks
+    the replay's proposal or a later keyed commit, so the response shows their head. The
+    key keeps the head its own write left, and the replay stops there, reported."""
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    history = _two_revision_history(api)
+    (recorded,) = history.change_sets
+    directory = tmp_path / "target"
+    directory.mkdir()
+    with running_application(directory) as target:
+        other = DmwApiClient(TestClientTransport(target))
+        other.log_in(CURATOR_EMAIL, PASSWORD)
+        target_project = other.create_project("Fictional checked target").id
+        checks: list[ChangeSetId] = []
+        someone: list[str] = []
+        original = ProjectChangeSetService.run_checks
+
+        async def someone_commits_first(
+            self: ProjectChangeSetService, change_set_id: ChangeSetId
+        ) -> CheckRun:
+            checks.append(change_set_id)
+            if len(checks) == (1 if during == "proposal" else 2):
+                view = await self.change_set_view(change_set_id)
+                content = _ITEM.content.model_copy(update={"name": "Someone's name"})
+                edited = await self.commit_item_edits(
+                    change_set_id,
+                    expected_head=view.diff.head,
+                    edits=[ReplaceItem(item_id=_ITEM.item_id, content=content)],
+                    actor=view.record.opened_by,
+                    run_checks=False,
+                )
+                someone.append(str(edited.diff.head))
+            return await original(self, change_set_id)
+
+        with monkeypatch.context() as patched:
+            patched.setattr(ProjectChangeSetService, "run_checks", someone_commits_first)
+            report = replay_history(other, target_project, history)
+
+        assert report.edited_replays_left == (recorded.replay_title,)
+        assert other.change_sets(target_project, state="merged") == []
+        (still_open,) = other.change_sets(target_project, state="open")
+        (their_head,) = someone
+        assert other.review(still_open.change_set_id).review.head == their_head
+        assert still_open.last_keyed_commit is not None
+        assert still_open.last_keyed_commit.head != their_head

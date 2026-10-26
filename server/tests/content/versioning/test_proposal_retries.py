@@ -136,6 +136,50 @@ async def test_retry_recovers_after_record_branch_and_commit_writes(
     assert recovered.check_run is not None
 
 
+async def test_a_resumed_proposal_keys_its_own_commit_not_a_later_one(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: final re-review of the seed format: a proposal stops after its initial commit;
+    someone commits on it; the retry completes it. The key keeps the proposal's own head."""
+    project, actor = ProjectId.generate(), UserId.generate()
+    await content_module.project_content.open_project_content(project, actor)
+
+    async def interrupted(*_arguments: object) -> None:
+        message = "Fictional interruption"
+        raise RuntimeError(message)
+
+    changes = content_module.project_change_sets
+    propose = partial(
+        changes.propose_change_set,
+        project_id=project,
+        actor=actor,
+        title="Keyed",
+        client_key="capture",
+        edits=[CreateItem(PromptContent(kind="prompt", name="Own", text="Fictional"))],
+    )
+    with monkeypatch.context() as patch:
+        patch.setattr(type(changes), "run_checks", interrupted)
+        with pytest.raises(RuntimeError, match="Fictional interruption"):
+            await propose()
+    (pending,) = await changes.list_change_sets(project, state=None, limit=50)
+    own = await changes.change_set_view(pending.change_set_id)
+    later = await changes.commit_item_edits(
+        pending.change_set_id,
+        expected_head=own.diff.head,
+        edits=[CreateItem(PromptContent(kind="prompt", name="Someone's", text="Fictional"))],
+        actor=UserId.generate(),
+        run_checks=False,
+    )
+
+    completed = await propose()
+
+    assert completed.diff.head == later.diff.head
+    keyed = completed.record.last_keyed_commit
+    assert keyed is not None
+    assert keyed.client_key == "capture"
+    assert keyed.head == own.diff.head
+
+
 async def test_empty_proposals_and_calls_without_a_key_keep_their_semantics(
     content_module: ContentModule,
 ) -> None:

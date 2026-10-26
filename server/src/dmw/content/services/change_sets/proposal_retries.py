@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState, KeyedCommit
 from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.branch_operations import first_commit_after
 from dmw.content.versioning.ports import ReferenceUpdate
 from dmw.content.versioning.repository_layout import change_set_branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -104,10 +105,22 @@ async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecor
 
 
 async def complete_proposal(
-    context: ContentContext, record: ChangeSetRecord, head: GitObjectId
+    context: ContentContext,
+    record: ChangeSetRecord,
+    *,
+    own_head: GitObjectId | None,
+    head: GitObjectId,
 ) -> None:
-    """Mark the proposal ready; its initial `head` is its key's first keyed write."""
-    keyed = None if record.client_key is None else KeyedCommit(record.client_key, head)
+    """Mark the proposal ready. Its key's first keyed write is `own_head`, the commit the
+    caller made; if an earlier or a concurrent call made it, the first commit after the
+    base on `head`'s line, never a head someone committed since."""
+    if own_head is None:
+        own_head = await in_worker_thread(
+            lambda: first_commit_after(
+                context.open_store(record.collection_id), base=record.base_commit, head=head
+            )
+        )
+    keyed = None if record.client_key is None else KeyedCommit(record.client_key, own_head)
     await _rewrite(
         context,
         record,

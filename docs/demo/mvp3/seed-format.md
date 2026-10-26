@@ -105,7 +105,9 @@ completed replay is left at its head. A replay someone committed to after its la
 write, or one an earlier seeding wrote without keys, is left as it is, gets no
 historical reviews, and the seeding report names it. Seeding merges, scraps or
 sends back a replay only at the head its own last write left; a commit made before
-that decision leaves the replay unfinished and reported the same way. File contents
+that decision leaves the replay unfinished and reported the same way. A key keeps
+the head its own write left, never one committed while the server checks that write;
+when the response shows another head, the replay stops there, also reported. File contents
 are not used to guess progress: they cannot tell an interruption from a later edit.
 
 Restoration creates no password, session, invitation token, verification mail or
