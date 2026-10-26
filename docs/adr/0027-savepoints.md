@@ -1,6 +1,8 @@
 # ADR-0027: Savepoints preserve an administrator's DMW instance
 
-- Status: Proposed
+- Status: Accepted 2026-10-26 (Johannes, on D13: "that sounds also reasonable so i am signing this off",
+  [verbatim](../sources/johannes-intent-2026-10-26.md)); the open points of §9 are accepted with the
+  recommendations listed in D13. Not yet built.
 - Date: 2026-10-25; for Johannes's review on 2026-10-26
 - Decider: Johannes
 - Requirements: FR-ACCESS-1 to FR-ACCESS-3, FR-VERSION-1 to FR-VERSION-8,
