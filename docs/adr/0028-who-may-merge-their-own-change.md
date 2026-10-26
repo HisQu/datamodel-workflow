@@ -1,6 +1,8 @@
 # ADR-0028: Who may merge their own change is a project setting, per kind of change and role
 
-- Status: Proposed
+- Status: Accepted, Johannes, 2026-10-26 (D24). The defaults are accepted as defaults. Who may accept which
+  kind of change is configurable in the permission system: per person, per group, or by general rules. Groups
+  don't exist in module A yet; they are new ([his words](../sources/johannes-intent-2026-10-26.md#answers-to-d23d37-evening)).
 - Date: 2026-10-26
 - Decider: Johannes
 - Requirements: FR-ACCESS-3, FR-VERSION-3, FR-VERSION-4, NFR-13, NFR-16
