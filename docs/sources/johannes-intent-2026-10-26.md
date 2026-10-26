@@ -281,3 +281,19 @@ Windows notification (b)?"):
 > On "Should kept steps whose data has changed since show that note … or should DMW stay silent?":
 >
 > Yes show a small note!
+
+## One owner per job, and questioning the design (evening)
+
+> we need to make sure the single source of truth rule is enforced better, i feel like some code already started
+> to scatter that would better be unified and functional and be more component based with clear roles and
+> ownership and configurability so it can be better reused
+> i am not sure if the SOL reviewer catch these thigns if they don't get primed to look for them properly in your
+> tasks for review
+
+> and they need to be able to always check for abstraction level and ownership level and question the design. We
+> already set up skills for that and also recorded that at the start of the implementation process. but somhow it
+> must have gotten burried, you can maybe dig that intent up and see how the process can be improved,
+> strengthened, not by adding onto it but by analyzing and udnerstanding where it might have slipped or got
+> ensloppyfied and maybe even trim that part down a bit
+
+> (for those dig ups its possible to use sol agents probably)
