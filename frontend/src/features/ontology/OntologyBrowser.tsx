@@ -1,17 +1,18 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { listContentVersions, type ContentVersion } from "../../api/content/workflowsApi";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { useProjects } from "../../projects/projectContext";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import VersionSelector from "../../ui/controls/VersionSelector";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import CopyReference from "../../ui/content/CopyReference";
-import { hasNoContentYet, shortCommit, versionName } from "./modelVersions";
+import { shortReference } from "../../shared/references/shortReferences";
+import { hasNoContentYet, versionName } from "./modelVersions";
 import type { OntologySelection } from "./ontologySelection";
 import OntologyVersionView from "./OntologyVersionView";
+import Chip from "../../ui/feedback/Chip";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 export interface OntologyBrowserProps {
   selection: OntologySelection;
@@ -51,11 +52,9 @@ function ProjectOntology({ projectId, selection, onSelectionChange, storageScope
   const load = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
   const { state: versions, reload } = useLoad(load);
 
-  if (versions.status === "loading") {
-    return <LoadingIndicator label={t("ontologyViewer.loadingVersions")} className="py-10" />;
-  }
-  if (versions.status === "failed" && !hasNoContentYet(versions.error)) {
-    return <ErrorNotice error={versions.error} onRetry={reload} />;
+  // A project without content yet fails with "no content": that is an empty list, not an error.
+  if (versions.status === "loading" || (versions.status === "failed" && !hasNoContentYet(versions.error))) {
+    return <LoadStatus state={versions} loadingLabel={t("ontologyViewer.loadingVersions")} loadingClassName="py-10" onRetry={reload} />;
   }
   const versionList = versions.status === "loaded" ? versions.value : [];
   const latest = versionList[0] ?? null;
@@ -82,7 +81,7 @@ function ProjectOntology({ projectId, selection, onSelectionChange, storageScope
             options={[
               ...versionList.map((version) => ({ value: version.commit, label: versionLabel(version) })),
               // A pinned version older than the listed page stays choosable.
-              ...(shown === undefined ? [{ value: selectedVersion, label: shortCommit(selectedVersion) }] : []),
+              ...(shown === undefined ? [{ value: selectedVersion, label: shortReference("gitObject", selectedVersion) }] : []),
             ]}
             onChange={(version) => {
               if (version !== "") {
@@ -94,9 +93,9 @@ function ProjectOntology({ projectId, selection, onSelectionChange, storageScope
         </div>
       ) : null}
       <p className="flex flex-wrap items-center gap-2 text-sm">
-        <span className={`app-chip px-1.5 py-0.5 text-xs ${isLatest ? "app-chip-success" : "app-chip-warning"}`}>
+        <Chip tone={isLatest ? "success" : "warning"}>
           {isLatest ? t("ontologyViewer.latestVersion") : t("ontologyViewer.olderVersion")}
-        </span>
+        </Chip>
         {shown !== undefined && !versionPicker ? (
           <>
             <span className="app-title min-w-0 font-semibold">{versionName(shown.message)}</span>

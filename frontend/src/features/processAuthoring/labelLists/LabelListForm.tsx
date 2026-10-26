@@ -12,8 +12,9 @@ import { itemEditAt, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
-import FormSection from "../steps/FormSection";
+import Section from "../../../ui/forms/Section";
 import LabelFields from "./LabelFields";
+import Field from "../../../ui/forms/Field";
 
 interface LabelListBase {
   readonly reference: string;
@@ -46,19 +47,21 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="space-y-4">
-        <FormSection title={t("authoring.labelList.about")}>
-          <label className="block space-y-1 text-sm">
-            <span className="app-label">{t("authoring.labelList.name")}</span>
-            <input className={FORM_COMPACT_CONTROL_CLASS} value={content.name} maxLength={200} onChange={(event) => { setContent({ ...content, name: event.target.value }); }} />
-          </label>
+        <Section title={t("authoring.labelList.about")}>
+          <Field label={t("authoring.labelList.name")}>
+            {(control) => (
+              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={content.name} maxLength={200} onChange={(event) => { setContent({ ...content, name: event.target.value }); }} />
+            )}
+          </Field>
           <FieldProblems check={check} path="name" />
-          <label className="block space-y-1 text-sm">
-            <span className="app-label">{t("authoring.labelList.description")}</span>
-            <textarea className={FORM_COMPACT_CONTROL_CLASS} rows={3} maxLength={20000} value={content.description} onChange={(event) => { setContent({ ...content, description: event.target.value }); }} />
-          </label>
+          <Field label={t("authoring.labelList.description")}>
+            {(control) => (
+              <textarea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={3} maxLength={20000} value={content.description} onChange={(event) => { setContent({ ...content, description: event.target.value }); }} />
+            )}
+          </Field>
           <FieldProblems check={check} path="description" />
-        </FormSection>
-        <FormSection title={t("authoring.labelList.labels")}>
+        </Section>
+        <Section title={t("authoring.labelList.labels")}>
           <FieldProblems check={check} path="labels" />
           {content.labels.map((label, index) => (
             <LabelFields
@@ -79,7 +82,7 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
             setContent({ ...content, labels: [...content.labels, { key: "", name: "", description: "", guidelines: "", examples: [], ontology_terms: [] }] });
             setRowIds([...rowIds, newItemId()]);
           }}>{t("authoring.labelList.addLabel")}</AppButton>
-        </FormSection>
+        </Section>
       </div>
       <div className="space-y-4">
         <SimilarItemsPanel projectId={projectId} kind="label_list" name={content.name} description={content.description} excludeItemId={base?.itemId} />

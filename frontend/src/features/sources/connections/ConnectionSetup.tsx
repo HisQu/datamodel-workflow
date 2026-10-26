@@ -9,9 +9,10 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { FORM_CARD_TIGHT_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import { PolicyField, SetupField, SetupText } from "./SetupFields";
+import { PolicyField, SetupText } from "./SetupFields";
+import Field from "../../../ui/forms/Field";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 export default function ConnectionSetup({ projectId, sources, corpora, onChanged }: { projectId: string; sources: readonly HostedSource[]; corpora: readonly CorpusSummary[]; onChanged: () => void }) {
   const { t } = useTranslation();
@@ -31,16 +32,15 @@ export default function ConnectionSetup({ projectId, sources, corpora, onChanged
   return <section className="space-y-3">
     <h4 className="app-title font-semibold">{t("sources.setup.connectionTitle")}</h4>
     {corpora.length === 0 ? <Link className="app-link text-sm underline" to={appPaths.sourcesImport()}>{t("sources.setup.noCorpora")}</Link> : null}
-    {workflows.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-    {workflows.status === "failed" ? <ErrorNotice error={workflows.error} onRetry={reload} /> : null}
+    <LoadStatus state={workflows} loadingLabel={t("common.loading")} onRetry={reload} />
     {workflows.status !== "loaded" ? null : <form className={FORM_CARD_TIGHT_CLASS} onSubmit={(event) => { event.preventDefault(); submit(async () => {
       await createSourceConnection(sourceId, { corpusId, branch: branch.trim(), policy, workflow: chosenWorkflow }); setConnected(new Set(connected).add(connectionKey)); onChanged();
     }); }}>
       <fieldset className="space-y-2" disabled={state.status === "submitting"}>
-        <SetupField label={t("sources.setup.source")}><select required className={FORM_SELECT_CLASS} value={sourceId} onChange={(event) => { setSource(event.target.value); }}>{sources.map((source) => <option key={source.id} value={source.id}>{source.name}</option>)}</select></SetupField>
-        <SetupField label={t("sources.setup.corpus")}><select required className={FORM_SELECT_CLASS} value={corpusId} onChange={(event) => { setCorpus(event.target.value); }}>{corpora.map((corpus) => <option key={corpus.corpusId} value={corpus.corpusId}>{corpus.name}</option>)}</select></SetupField>
+        <Field label={t("sources.setup.source")}>{(control) => <select {...control} required className={FORM_SELECT_CLASS} value={sourceId} onChange={(event) => { setSource(event.target.value); }}>{sources.map((source) => <option key={source.id} value={source.id}>{source.name}</option>)}</select>}</Field>
+        <Field label={t("sources.setup.corpus")}>{(control) => <select {...control} required className={FORM_SELECT_CLASS} value={corpusId} onChange={(event) => { setCorpus(event.target.value); }}>{corpora.map((corpus) => <option key={corpus.corpusId} value={corpus.corpusId}>{corpus.name}</option>)}</select>}</Field>
         <SetupText label={t("sources.connections.branch")} value={branch} onChange={setBranch} />
-        <SetupField label={t("sources.setup.workflow")}><select required className={FORM_SELECT_CLASS} value={chosenWorkflow} onChange={(event) => { setWorkflow(event.target.value); }}><option value="">{t("sources.setup.chooseWorkflow")}</option>{workflows.value.workflows.map((workflow) => <option key={workflow.reference} value={workflow.reference}>{workflow.name}</option>)}</select></SetupField>
+        <Field label={t("sources.setup.workflow")}>{(control) => <select {...control} required className={FORM_SELECT_CLASS} value={chosenWorkflow} onChange={(event) => { setWorkflow(event.target.value); }}><option value="">{t("sources.setup.chooseWorkflow")}</option>{workflows.value.workflows.map((workflow) => <option key={workflow.reference} value={workflow.reference}>{workflow.name}</option>)}</select>}</Field>
         <PolicyField value={policy} onChange={setPolicy} />
         <p className={FORM_HELP_TEXT_CLASS}>{t("sources.setup.hostHelp")}</p>
         <AppButton type="submit" disabled={!sourceId || !corpusId || !chosenWorkflow || !branch.trim() || connected.has(connectionKey)}>{t("sources.setup.connect")}</AppButton>

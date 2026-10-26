@@ -1,3 +1,4 @@
+import { iriLocalName } from "../../../shared/references/shortReferences";
 export type OntologyEntityType =
   | "classes"
   | "objectProperties"
@@ -82,15 +83,9 @@ export function isOntologyDisplayMode(value: string | null): value is OntologyDi
   return value === "structured" || value === "raw";
 }
 
+/** An IRI as the ontology viewer names it: the root names, else its local name. */
 export function compactIri(iri: string): string {
-  const rootName = ROOT_NAMES[iri];
-  if (rootName !== undefined) {
-    return rootName;
-  }
-  const hashIndex = iri.lastIndexOf("#");
-  const slashIndex = iri.lastIndexOf("/");
-  const separatorIndex = Math.max(hashIndex, slashIndex);
-  return separatorIndex >= 0 ? iri.slice(separatorIndex + 1) || iri : iri;
+  return ROOT_NAMES[iri] ?? iriLocalName(iri);
 }
 
 export function entityDisplayName(entity?: Pick<OntologyEntity, "iri" | "label"> | null): string {

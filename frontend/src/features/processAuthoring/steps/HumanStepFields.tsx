@@ -3,14 +3,16 @@ import { useTranslation } from "react-i18next";
 import type { HumanStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { AuthoringOptions } from "../draft/authoringOptions";
 import FieldProblems from "../draft/FieldProblems";
 import type { DefinitionCheck } from "../draft/useDefinitionCheck";
-import MarkdownField from "../shared/MarkdownField";
-import FormSection from "./FormSection";
+import MarkdownField from "../../../ui/forms/MarkdownField";
+import Section from "../../../ui/forms/Section";
 import { KEY_NAME_PATTERN, withHumanInput } from "./stepDefinitions";
 import { NESTED_OPTIONS_CLASS, WIDE_CONTROL_ROW_CLASS } from "../shared/authoringStyles";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import Field from "../../../ui/forms/Field";
 
 interface HumanStepFieldsProps {
   step: HumanStepDefinition;
@@ -30,17 +32,17 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
 
   return (
     <>
-      <FormSection title={t("authoring.step.human.instructions")} hint={t("authoring.step.human.instructionsHint")}>
-        <MarkdownField label={t("authoring.step.human.instructions")} value={step.instructions} rows={6} onChange={(instructions) => { onChange({ ...step, instructions }); }} />
+      <Section title={t("authoring.step.human.instructions")} hint={t("authoring.step.human.instructionsHint")}>
+        <MarkdownField label={t("authoring.step.human.instructions")} labelHidden value={step.instructions} rows={6} onChange={(instructions) => { onChange({ ...step, instructions }); }} />
         <FieldProblems check={check} path="instructions" />
-      </FormSection>
-      <FormSection title={t("authoring.step.human.inputs")} hint={t("authoring.step.human.inputsHint")}>
+      </Section>
+      <Section title={t("authoring.step.human.inputs")} hint={t("authoring.step.human.inputsHint")}>
         <ul className="space-y-2">
           {Object.entries(step.inputs).map(([name, slot]) => (
             <li key={name} className={WIDE_CONTROL_ROW_CLASS}>
               <span className="font-mono text-sm font-semibold">{name}</span>
               {valueKinds.map((kind) => (
-                <label key={kind} className={FORM_OPTION_ROW_CLASS}>
+                <OptionLabel key={kind}>
                   <input
                     type="checkbox"
                     checked={slot.accepts.includes(kind)}
@@ -52,12 +54,12 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
                     }}
                   />
                   <span className="font-mono">{kind}</span>
-                </label>
+                </OptionLabel>
               ))}
-              <label className={FORM_OPTION_ROW_CLASS}>
+              <OptionLabel>
                 <input type="checkbox" checked={slot.required} onChange={(event) => { onChange(withHumanInput(step, name, { ...slot, required: event.target.checked })); }} />
                 {t("authoring.source.required")}
-              </label>
+              </OptionLabel>
               <AppButton variant="ghost" size="xs" aria-label={t("authoring.step.human.removeInputNamed", { name })} onClick={() => { onChange(withHumanInput(step, name, null)); }}>
                 {t("authoring.step.human.removeInput")}
               </AppButton>
@@ -87,18 +89,18 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
         </form>
         <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.keyNameHint")}</p>
         <FieldProblems check={check} path="inputs" />
-      </FormSection>
-      <FormSection title={t("authoring.step.human.response")} hint={t("authoring.step.human.responseHint")}>
+      </Section>
+      <Section title={t("authoring.step.human.response")} hint={t("authoring.step.human.responseHint")}>
         <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={t("authoring.step.human.response")}>
-          <label className={FORM_OPTION_ROW_CLASS}>
+          <OptionLabel>
             <input type="radio" checked={response.kind === "text"} onChange={() => { onChange({ ...step, response: { kind: "text" } }); }} />
             {t("authoring.step.human.responses.text")}
-          </label>
-          <label className={FORM_OPTION_ROW_CLASS}>
+          </OptionLabel>
+          <OptionLabel>
             <input type="radio" checked={response.kind === "choice"} onChange={() => { onChange({ ...step, response: { kind: "choice", options: [{ key: "yes", label: t("authoring.step.human.yes") }, { key: "no", label: t("authoring.step.human.no") }] } }); }} />
             {t("authoring.step.human.responses.choice")}
-          </label>
-          <label className={FORM_OPTION_ROW_CLASS}>
+          </OptionLabel>
+          <OptionLabel>
             <input
               type="radio"
               checked={response.kind === "review_output"}
@@ -111,7 +113,7 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
               }}
             />
             {t("authoring.step.human.responses.review_output")}
-          </label>
+          </OptionLabel>
         </div>
         {response.kind === "choice" ? (
           <ul className="space-y-1 border-l-2 pl-3">
@@ -143,22 +145,23 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
         ) : null}
         {response.kind === "review_output" ? (
           <div className={NESTED_OPTIONS_CLASS}>
-            <label className="flex items-center gap-2">
-              {t("authoring.step.human.reviewedInput")}
-              <select className={`${FORM_SELECT_CLASS} w-auto`} value={response.input} onChange={(event) => { onChange({ ...step, response: { ...response, input: event.target.value } }); }}>
-                {inputNames.map((name) => <option key={name} value={name}>{name}</option>)}
-              </select>
-            </label>
+            <Field layout="inline" label={t("authoring.step.human.reviewedInput")}>
+              {(control) => (
+                <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={response.input} onChange={(event) => { onChange({ ...step, response: { ...response, input: event.target.value } }); }}>
+                  {inputNames.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              )}
+            </Field>
             {(["optional", "required"] as const).map((rule) => (
-              <label key={rule} className={FORM_OPTION_ROW_CLASS}>
+              <OptionLabel key={rule}>
                 <input type="radio" checked={response.comment === rule} onChange={() => { onChange({ ...step, response: { ...response, comment: rule } }); }} />
                 {t(`authoring.step.human.comment.${rule}`)}
-              </label>
+              </OptionLabel>
             ))}
           </div>
         ) : null}
         <FieldProblems check={check} path="response" />
-      </FormSection>
+      </Section>
     </>
   );
 }

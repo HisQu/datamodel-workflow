@@ -10,12 +10,14 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
-import { classNames } from "../../../ui/styles/classNames";
 import CheckResultList from "../../reviews/checks/CheckResultList";
 import { useThreadContext } from "../page/threadPageContext";
 import { recordedProblemError } from "./recordedProblems";
 import { checkCounts, formatDuration, hasUsage, runDurationMilliseconds, valuePreview, type RankedResult } from "./toolValues";
 import { CostLine, UsageLine } from "./VersionsUsedList";
+import Chip from "../../../ui/feedback/Chip";
+import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
+import SourceView from "../../../ui/content/source/SourceView";
 
 /**
  * Entries of tool turns (processes.md P-1, P-6, P-7): the frozen run (tool, runtime,
@@ -23,12 +25,6 @@ import { CostLine, UsageLine } from "./VersionsUsedList";
  * recorded outputs were reused, duration, and the output entries). Each output is its own
  * `step_output` entry; a proposal links to its review.
  */
-
-const OUTCOME_CHIP: Record<ToolTurnFinishedPayload["outcome"], string> = {
-  completed: "app-chip-success",
-  failed: "app-chip-danger",
-  cancelled: "app-chip-warning",
-};
 
 function ToolName({ tool, name }: { tool: string; name: string }) {
   const { t } = useTranslation();
@@ -68,7 +64,7 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
           {Object.keys(payload.run.parameters).length === 0 ? null : (
             <div>
               <p className="app-text-muted text-[11px] font-semibold">{t("threads.toolTurn.parameters")}</p>
-              <pre className="app-code-panel mt-1 max-h-40 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{readableJsonText(payload.run.parameters, { sortKeys: false })}</pre>
+              <SourceView label={t("threads.toolTurn.parameters")} language="json" value={readableJsonText(payload.run.parameters, { sortKeys: false })} className="mt-1" />
             </div>
           )}
           <ul className="space-y-1">
@@ -77,7 +73,7 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
               return (
                 <li key={name}>
                   <span className="font-mono">{name}</span>{" "}
-                  <span className="app-chip px-1.5 py-0 text-[10px]">{t(`threads.toolTurn.valueKinds.${value.kind}`)}</span>
+                  <Chip size="compact">{t(`threads.toolTurn.valueKinds.${value.kind}`)}</Chip>
                   {use === undefined || use.references_read.length === 0 ? null : (
                     <span className="app-text-muted break-all"> · {t("threads.toolCall.read", { references: use.references_read.join(", ") })}</span>
                   )}
@@ -162,9 +158,9 @@ export function ToolTurnOutcome({ payload }: { payload: ToolTurnFinishedPayload 
   return (
     <div className="flex flex-wrap items-center gap-2 text-[11px]">
       {payload.outcome === "completed" ? null : (
-        <span className={classNames("app-chip px-2 py-0.5", OUTCOME_CHIP[payload.outcome])}>{t(`threads.turn.outcomes.${payload.outcome}`)}</span>
+        <Chip tone={TURN_OUTCOME_TONE[payload.outcome]}>{t(`threads.turn.outcomes.${payload.outcome}`)}</Chip>
       )}
-      {payload.memoized ? <span className="app-chip px-2 py-0.5">{t("threads.toolTurn.memoized")}</span> : null}
+      {payload.memoized ? <Chip>{t("threads.toolTurn.memoized")}</Chip> : null}
       {cost}
     </div>
   );
@@ -180,7 +176,7 @@ function RankedResultList({ results, more }: { results: readonly RankedResult[];
         const name = result.label ?? result.reference;
         return (
           <li key={result.reference}>
-            <span className="app-chip mr-1 px-1.5 py-0 font-mono text-[10px]">{t("threads.toolTurn.score", { score: score.format(result.score) })}</span>
+            <Chip size="compact" className="mr-1 font-mono">{t("threads.toolTurn.score", { score: score.format(result.score) })}</Chip>
             {result.href === null ? (
               <span className="break-all">{name}</span>
             ) : (
@@ -203,12 +199,12 @@ export function ToolValueBody({ part, output }: { part: string; output: ToolValu
     <div className="space-y-1 text-sm">
       <p>
         {t("threads.toolTurn.output", { part })}{" "}
-        <span className="app-chip px-1.5 py-0 text-[10px]">{t(`threads.toolTurn.valueKinds.${output.value_kind}`)}</span>
+        <Chip size="compact">{t(`threads.toolTurn.valueKinds.${output.value_kind}`)}</Chip>
       </p>
       <ToolValuePreview output={output} />
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.toolTurn.value")}</summary>
-        <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{readableJsonText(output.value, { sortKeys: false })}</pre>
+        <SourceView label={t("threads.toolTurn.value")} language="json" value={readableJsonText(output.value, { sortKeys: false })} className="mt-1" />
         <p className="app-text-muted mt-1 break-all font-mono text-[10px]">{output.digest}</p>
       </details>
     </div>

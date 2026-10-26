@@ -3,11 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { searchThreads } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 interface ThreadSearchResultsProps {
   query: string;
@@ -20,12 +19,7 @@ export default function ThreadSearchResults({ query, nameOf }: ThreadSearchResul
   const load = useCallback((signal: AbortSignal) => searchThreads(query, signal), [query]);
   const { state, reload } = useLoad(load);
 
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("threads.search.searching")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("threads.search.searching")} onRetry={reload} compact />;
   if (state.value.length === 0) {
     return <p className="app-text-muted px-2 py-3 text-xs">{t("threads.search.none", { query })}</p>;
   }

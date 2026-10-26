@@ -201,7 +201,6 @@
   "diff": {
     "becomes": "becomes",
     "fieldChanges": "Changed fields",
-    "kinds": {"added": "added", "changed": "changed", "removed": "removed"},
     "noChanges": "No changes.",
     "whole": "(whole)"
   },

@@ -1,15 +1,18 @@
 import { useTranslation } from "react-i18next";
 import { enumMembers, type ApiSchema } from "../../../api/apiSchema";
 import type { AgentStepDefinition } from "../../../api/content/authoring/stepDecoders";
-import { classNames } from "../../../ui/styles/classNames";
-import { FORM_HELP_TEXT_CLASS, FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import FieldProblems from "../draft/FieldProblems";
 import type { DefinitionCheck } from "../draft/useDefinitionCheck";
-import FormSection from "./FormSection";
+import Section from "../../../ui/forms/Section";
 import RequirementsEditor from "./RequirementsEditor";
 import { withDmwTool } from "./stepDefinitions";
-import { CONTROL_ROW_TEXT_CLASS, NESTED_OPTIONS_CLASS } from "../shared/authoringStyles";
+import { NESTED_OPTIONS_CLASS } from "../shared/authoringStyles";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import Field from "../../../ui/forms/Field";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /** Item kinds a change-set output may hold: the API's own enum. */
 const ITEM_KINDS = enumMembers<ApiSchema<"ProjectItemKind">>({
@@ -47,20 +50,19 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
 
   return (
     <>
-      <FormSection title={t("authoring.step.agent.tools")} hint={t("authoring.step.agent.toolsHint")}>
+      <Section title={t("authoring.step.agent.tools")} hint={t("authoring.step.agent.toolsHint")}>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {dmwTools.map((tool) => (
-            <label key={tool} className={classNames(FORM_OPTION_ROW_CLASS, "font-mono text-xs")}>
+            <OptionLabel key={tool} size="small">
               <input type="checkbox" checked={step.tools.dmw.includes(tool)} onChange={(event) => { onChange(withDmwTool(step, tool, event.target.checked)); }} />
               {tool}
-            </label>
+            </OptionLabel>
           ))}
         </div>
         {itemTools.length === 0 ? null : (
-          <fieldset className="space-y-1">
-            <legend className="app-label text-xs">{t("authoring.step.agent.itemTools")}</legend>
+          <FieldGroup legend={t("authoring.step.agent.itemTools")} className="space-y-1">
             {itemTools.map((tool) => (
-              <label key={tool.reference} className={FORM_OPTION_ROW_CLASS}>
+              <OptionLabel key={tool.reference}>
                 <input
                   type="checkbox"
                   checked={step.tools.item_tools.includes(tool.reference)}
@@ -70,14 +72,14 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
                   }}
                 />
                 {tool.name}
-              </label>
+              </OptionLabel>
             ))}
-          </fieldset>
+          </FieldGroup>
         )}
         <FieldProblems check={check} path="tools" />
-      </FormSection>
-      <FormSection title={t("authoring.step.agent.skills")} hint={t("authoring.step.agent.skillsHint")}>
-        {skills.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.agent.noSkills")}</p> : null}
+      </Section>
+      <Section title={t("authoring.step.agent.skills")} hint={t("authoring.step.agent.skillsHint")}>
+        {skills.length === 0 ? <EmptyState size="small">{t("authoring.step.agent.noSkills")}</EmptyState> : null}
         <ul className="space-y-1">
           {skills.map((skill) => {
             const use = step.skills.find((candidate) => candidate.skill.split("@")[0] === skill.itemId);
@@ -103,37 +105,39 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
           })}
         </ul>
         <FieldProblems check={check} path="skills" />
-      </FormSection>
+      </Section>
       <OutputFields step={step} names={names} onChange={onChange} />
-      <FormSection title={t("authoring.step.agent.running")}>
+      <Section title={t("authoring.step.agent.running")}>
         <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={t("authoring.step.agent.session")}>
           {(["isolated", "thread"] as const).map((mode) => (
-            <label key={mode} className={FORM_OPTION_ROW_CLASS}>
+            <OptionLabel key={mode}>
               <input type="radio" checked={step.session.mode === mode} onChange={() => { onChange({ ...step, session: { mode } }); }} />
               {t(`authoring.step.agent.sessions.${mode}`)}
-            </label>
+            </OptionLabel>
           ))}
         </div>
-        <label className={CONTROL_ROW_TEXT_CLASS}>
-          {t("authoring.step.agent.compaction")}
-          <select
-            className={`${FORM_SELECT_CLASS} w-auto`}
-            value={`${step.context_compaction.method}@${String(step.context_compaction.version)}`}
-            onChange={(event) => {
-              const chosen = compactions.find((method) => `${method.method}@${String(method.version)}` === event.target.value);
-              if (chosen !== undefined) {
-                const parameters = chosen.method === step.context_compaction.method ? step.context_compaction.parameters : {};
-                onChange({ ...step, context_compaction: { method: chosen.method, version: chosen.version, parameters } });
-              }
-            }}
-          >
-            {compactions.map((method) => <option key={`${method.method}@${String(method.version)}`} value={`${method.method}@${String(method.version)}`} title={method.description}>{method.method} @{method.version}</option>)}
-          </select>
-        </label>
+        <Field layout="inline" label={t("authoring.step.agent.compaction")}>
+          {(control) => (
+            <select
+              {...control}
+              className={`${FORM_SELECT_CLASS} w-auto`}
+              value={`${step.context_compaction.method}@${String(step.context_compaction.version)}`}
+              onChange={(event) => {
+                const chosen = compactions.find((method) => `${method.method}@${String(method.version)}` === event.target.value);
+                if (chosen !== undefined) {
+                  const parameters = chosen.method === step.context_compaction.method ? step.context_compaction.parameters : {};
+                  onChange({ ...step, context_compaction: { method: chosen.method, version: chosen.version, parameters } });
+                }
+              }}
+            >
+              {compactions.map((method) => <option key={`${method.method}@${String(method.version)}`} value={`${method.method}@${String(method.version)}`} title={method.description}>{method.method} @{method.version}</option>)}
+            </select>
+          )}
+        </Field>
         <FieldProblems check={check} path="context_compaction" />
         <RequirementsEditor requirements={step.requirements} onChange={(requirements) => { onChange({ ...step, requirements }); }} />
         <FieldProblems check={check} path="requirements" />
-      </FormSection>
+      </Section>
     </>
   );
 }
@@ -151,37 +155,37 @@ function OutputFields({ step, names, onChange }: { step: AgentStepDefinition; na
     }
   };
   return (
-    <FormSection title={t("authoring.step.agent.output")} hint={t("authoring.step.agent.outputHint")}>
+    <Section title={t("authoring.step.agent.output")} hint={t("authoring.step.agent.outputHint")}>
       <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={t("authoring.step.agent.output")}>
         {(["text", "annotations", "change_set"] as const).map((kind) => (
-          <label key={kind} className={FORM_OPTION_ROW_CLASS}>
+          <OptionLabel key={kind}>
             <input type="radio" checked={output.kind === kind} onChange={() => { choose(kind); }} />
             {t(`authoring.step.agent.outputs.${kind}`)}
-          </label>
+          </OptionLabel>
         ))}
       </div>
       {output.kind === "annotations" ? (
         <div className={NESTED_OPTIONS_CLASS}>
-          <label className="flex items-center gap-2">
-            {t("authoring.step.agent.labelListIn")}
-            <select className={`${FORM_SELECT_CLASS} w-auto`} value={output.label_list_placeholder} onChange={(event) => { onChange({ ...step, output: { ...output, label_list_placeholder: event.target.value } }); }}>
-              {names.includes(output.label_list_placeholder) ? null : <option value={output.label_list_placeholder}>{output.label_list_placeholder || "—"}</option>}
-              {names.map((name) => <option key={name} value={name}>{`{${name}}`}</option>)}
-            </select>
-          </label>
+          <Field layout="inline" label={t("authoring.step.agent.labelListIn")}>
+            {(control) => (
+              <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={output.label_list_placeholder} onChange={(event) => { onChange({ ...step, output: { ...output, label_list_placeholder: event.target.value } }); }}>
+                {names.includes(output.label_list_placeholder) ? null : <option value={output.label_list_placeholder}>{output.label_list_placeholder || "—"}</option>}
+                {names.map((name) => <option key={name} value={name}>{`{${name}}`}</option>)}
+              </select>
+            )}
+          </Field>
           {(["content_change_set", "knowledge_data"] as const).map((destination) => (
-            <label key={destination} className={FORM_OPTION_ROW_CLASS}>
+            <OptionLabel key={destination}>
               <input type="radio" checked={output.destination === destination} onChange={() => { onChange({ ...step, output: { ...output, destination } }); }} />
               {t(`authoring.step.agent.destinations.${destination}`)}
-            </label>
+            </OptionLabel>
           ))}
         </div>
       ) : null}
       {output.kind === "change_set" ? (
-        <fieldset className="flex flex-wrap gap-x-4 gap-y-1 border-l-2 pl-3 text-xs">
-          <legend className="sr-only">{t("authoring.step.agent.allowedKinds")}</legend>
+        <FieldGroup legend={t("authoring.step.agent.allowedKinds")} legendHidden className="flex flex-wrap gap-x-4 gap-y-1 border-l-2 pl-3 text-xs">
           {ITEM_KINDS.map((kind) => (
-            <label key={kind} className={FORM_OPTION_ROW_CLASS}>
+            <OptionLabel key={kind}>
               <input
                 type="checkbox"
                 checked={output.allowed_item_kinds.includes(kind)}
@@ -193,16 +197,16 @@ function OutputFields({ step, names, onChange }: { step: AgentStepDefinition; na
                 }}
               />
               {t(`reviews.kinds.${kind}`)}
-            </label>
+            </OptionLabel>
           ))}
-        </fieldset>
+        </FieldGroup>
       ) : null}
       {output.kind === "text" ? null : (
-        <label className={FORM_OPTION_ROW_CLASS}>
+        <OptionLabel>
           <input type="checkbox" checked={output.required} onChange={(event) => { onChange({ ...step, output: { ...output, required: event.target.checked } }); }} />
           {t("authoring.step.agent.outputRequired")}
-        </label>
+        </OptionLabel>
       )}
-    </FormSection>
+    </Section>
   );
 }

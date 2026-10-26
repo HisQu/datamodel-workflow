@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useItemNames } from "./itemNameContext";
 import type { ItemNameCache } from "./itemNameCache";
-import { shortVersion } from "./itemReferences";
+import { shortReference } from "../../shared/references/shortReferences";
 
 /**
  * A pinned item version as people read it: the item's name and its short version
@@ -42,8 +42,8 @@ export default function ItemReferenceName({ reference, link = true, knownName }:
   }, [cache, knownName, reference]);
   const text = (
     <>
-      {name ?? <span className="font-mono">{reference.split("@")[0]?.slice(0, 8)}…</span>}
-      <span className="app-text-muted font-mono"> @{shortVersion(reference)}</span>
+      {name ?? <span className="font-mono">{shortReference("itemId", reference)}…</span>}
+      <span className="app-text-muted font-mono"> @{shortReference("version", reference)}</span>
     </>
   );
   return link ? (

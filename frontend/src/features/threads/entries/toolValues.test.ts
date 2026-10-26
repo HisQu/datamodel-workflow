@@ -9,7 +9,7 @@ describe("valuePreview", () => {
     await i18n.changeLanguage("en");
     const commit = "0123456789abcdef0123456789abcdef01234567";
     const value = { format: "dmw-source-version/1", source: `source-1@${commit}`, commit, tree: "tree-1", commit_object: "", paths: ["rg_json/rg1.json"], entry_count: 10, selected_count: 2, selected_bytes: 1234, listing_digest: "digest-1" };
-    expect(valuePreview("source_version", value)).toEqual({ kind: "text", text: `source-1@${commit} · 01234567 · 2 files, 1234 bytes` });
+    expect(valuePreview("source_version", value)).toEqual({ kind: "text", text: `source-1@${commit} · 0123456 · 2 files, 1234 bytes` });
     expect(valuePreview("source_version", { source: value.source })).toEqual({ kind: "none" });
   });
 

@@ -1,11 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { CapabilityClaim, RouteOption } from "../../../api/threads/routeOptions";
+import { formatDate } from "../../../shared/formatting/dateTimes";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { prefillQuery } from "../../processAuthoring/capabilities/overrideDrafts";
 import { assertableGaps } from "./capabilityFacts";
 import { hintText } from "./routeFitText";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /**
  * What DMW knows about the chosen model, and where each fact came from (capabilities.md
@@ -23,7 +25,7 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
     <details className="text-sm" open={gaps.length > 0}>
       <summary className="app-label cursor-pointer">{t("threads.hosting.facts.title", { count: option.capabilities.length })}</summary>
       {option.capabilities.length === 0 ? (
-        <p className={`${FORM_HELP_TEXT_CLASS} mt-1`}>{t("threads.hosting.facts.none")}</p>
+        <EmptyState size="small" className="mt-1">{t("threads.hosting.facts.none")}</EmptyState>
       ) : (
         <table className="mt-2 w-full text-xs">
           <thead>
@@ -83,8 +85,8 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
 }
 
 function ClaimSource({ claim }: { claim: CapabilityClaim }) {
-  const { t } = useTranslation();
-  const date = claim.observedAt === null ? "" : ` · ${claim.observedAt.slice(0, 10)}`;
+  const { t, i18n } = useTranslation();
+  const date = claim.observedAt === null ? "" : ` · ${formatDate(claim.observedAt, i18n.resolvedLanguage)}`;
   return (
     <span>
       <span className="font-semibold">{t(`threads.hosting.facts.sources.${claim.source}`)}</span>

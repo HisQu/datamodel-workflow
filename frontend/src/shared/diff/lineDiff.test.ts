@@ -31,7 +31,7 @@ describe("withCollapsedContext", () => {
     const before = ["a", "b", "c", "d", "e", "f", "g"].join("\n");
     const after = ["a", "b", "c", "D", "e", "f", "g"].join("\n");
     const rows = withCollapsedContext(lineDiff(before, after), 1);
-    expect(rows.map((row) => (row.kind === "collapsed" ? `… ${String(row.count)}` : `${row.kind[0] ?? ""} ${row.text}`))).toEqual([
+    expect(rows.map((row) => (row.kind === "collapsed" ? `… ${String(row.lines.length)}` : `${row.kind[0] ?? ""} ${row.text}`))).toEqual([
       "… 2",
       "u c",
       "r d",

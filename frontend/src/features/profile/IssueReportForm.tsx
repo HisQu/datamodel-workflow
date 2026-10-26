@@ -5,7 +5,8 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
-import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../ui/styles/formStyles";
+import Field from "../../ui/forms/Field";
 
 const ISSUE_TITLE_MAX_LENGTH = 120;
 
@@ -56,37 +57,39 @@ export default function IssueReportForm() {
         >
           <fieldset disabled={submitting} className="space-y-3">
             <div>
-              <label htmlFor="profile-issue-title" className={FORM_LABEL_WITH_SPACING_CLASS}>
-                {t("profile.issueTitleLabel")}
-              </label>
-              <input
-                id="profile-issue-title"
-                type="text"
-                value={title}
-                onChange={(event) => {
-                  setTitle(event.target.value);
-                }}
-                maxLength={ISSUE_TITLE_MAX_LENGTH}
-                className={FORM_CONTROL_CLASS}
-                placeholder={t("profile.issueTitlePlaceholder")}
-                required
-              />
+              <Field id="profile-issue-title" label={t("profile.issueTitleLabel")}>
+                {(control) => (
+                  <input
+                    {...control}
+                    type="text"
+                    value={title}
+                    onChange={(event) => {
+                      setTitle(event.target.value);
+                    }}
+                    maxLength={ISSUE_TITLE_MAX_LENGTH}
+                    className={FORM_CONTROL_CLASS}
+                    placeholder={t("profile.issueTitlePlaceholder")}
+                    required
+                  />
+                )}
+              </Field>
             </div>
             <div>
-              <label htmlFor="profile-issue-report" className={FORM_LABEL_WITH_SPACING_CLASS}>
-                {t("profile.issueBodyLabel")}
-              </label>
-              <textarea
-                id="profile-issue-report"
-                value={body}
-                onChange={(event) => {
-                  setBody(event.target.value);
-                }}
-                rows={7}
-                className={FORM_CONTROL_CLASS}
-                placeholder={t("profile.issueBodyPlaceholder")}
-                required
-              />
+              <Field id="profile-issue-report" label={t("profile.issueBodyLabel")}>
+                {(control) => (
+                  <textarea
+                    {...control}
+                    value={body}
+                    onChange={(event) => {
+                      setBody(event.target.value);
+                    }}
+                    rows={7}
+                    className={FORM_CONTROL_CLASS}
+                    placeholder={t("profile.issueBodyPlaceholder")}
+                    required
+                  />
+                )}
+              </Field>
               <p className={FORM_HELP_TEXT_CLASS}>{t("profile.issueBodyHelp")}</p>
             </div>
             <div className="flex justify-end gap-2">

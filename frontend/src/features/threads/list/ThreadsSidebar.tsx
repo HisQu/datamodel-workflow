@@ -4,11 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Link, useMatch } from "react-router";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import { classNames } from "../../../ui/styles/classNames";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
@@ -16,6 +13,9 @@ import HostOfferInbox from "../hosting/HostOfferInbox";
 import StartThreadDialog from "../start/StartThreadDialog";
 import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
+import Field from "../../../ui/forms/Field";
+import SegmentedControl from "../../../ui/navigation/SegmentedControl";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 type ThreadFilter = "all" | "mine" | "shared";
 const THREAD_FILTERS: readonly ThreadFilter[] = ["all", "mine", "shared"];
@@ -61,35 +61,33 @@ export default function ThreadsSidebar() {
           {t("threads.start.open")}
         </AppButton>
       ) : null}
-      <label className="relative block">
-        <span className="sr-only">{t("threads.search.label")}</span>
-        <MagnifyingGlassIcon className="app-icon-subtle pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden="true" />
-        <input
-          type="search"
-          value={queryText}
-          onChange={(event) => { setQueryText(event.target.value); }}
-          placeholder={t("threads.search.placeholder")}
-          className={`${FORM_COMPACT_CONTROL_CLASS} pl-7`}
-        />
-      </label>
+      <Field labelHidden label={t("threads.search.label")}>
+        {(control) => (
+          <div className="relative">
+            <MagnifyingGlassIcon className="app-icon-subtle pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden="true" />
+            <input
+              {...control}
+              type="search"
+              value={queryText}
+              onChange={(event) => { setQueryText(event.target.value); }}
+              placeholder={t("threads.search.placeholder")}
+              className={`${FORM_COMPACT_CONTROL_CLASS} pl-7`}
+            />
+          </div>
+        )}
+      </Field>
       <HostOfferInbox />
       {searching ? (
         <ThreadSearchResults query={query} nameOf={people.nameOf} />
       ) : (
         <>
-          <div className="app-page-switcher flex" role="group" aria-label={t("threads.list.filterLabel")}>
-            {THREAD_FILTERS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                className={classNames("app-page-switcher-button flex-1 px-2 py-1 text-xs", filter === option && "app-topbar-nav-button-active")}
-                aria-pressed={filter === option}
-                onClick={() => { setFilter(option); }}
-              >
-                {t(`threads.list.filters.${option}`)}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label={t("threads.list.filterLabel")}
+            options={THREAD_FILTERS.map((option) => ({ key: option, label: t(`threads.list.filters.${option}`) }))}
+            selected={filter}
+            onSelect={setFilter}
+            fill
+          />
           <ProjectThreads projectId={projectId} filter={filter} currentUserId={people.currentUserId} nameOf={people.nameOf} />
         </>
       )}
@@ -112,12 +110,7 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   const selectedThreadId = threadMatch?.params.threadId ?? offerMatch?.params.threadId ?? null;
   const { state, reload } = useProjectThreads(projectId);
 
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const shown = state.value.filter((summary) => matchesFilter(summary, filter, currentUserId));
   if (shown.length === 0) {
     return <p className="app-text-muted px-2 py-3 text-xs">{t(`threads.list.empty.${filter}`)}</p>;

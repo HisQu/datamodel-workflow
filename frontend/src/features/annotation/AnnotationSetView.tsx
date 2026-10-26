@@ -3,12 +3,11 @@ import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readAuthoredItem } from "../../api/content/authoring/processAuthoringApi";
 import type { AnnotationSet } from "../../api/threads/liveMessages";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { formatSegmentRef, parseContentAddress, parseDocumentVersionRef } from "../../shared/references/contentReferences";
 import { appPaths } from "../../shared/routing/appPaths";
 import CopyReference from "../../ui/content/CopyReference";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 import ItemReferenceName from "../items/ItemReferenceName";
 import DocumentVersionName from "../sources/document/DocumentVersionName";
 import { segmentDisplayName } from "../sources/document/documentNames";
@@ -160,8 +159,7 @@ function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, n
   return (
     <div className="space-y-3">
       {named ? <h4 className="text-xs font-semibold"><DocumentVersionName reference={reference} /></h4> : null}
-      {state.status === "loading" ? <LoadingIndicator label={t("threads.output.annotationsLoading")} className="justify-start" /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} compact /> : null}
+      <LoadStatus state={state} loadingLabel={t("threads.output.annotationsLoading")} loadingClassName="justify-start" onRetry={reload} compact />
       {placement?.segments.map((segment) => {
         const name = segment.segmentPath === "" ? null : segmentDisplayName(segment.segmentPath);
         // A span is added in a segment the server can name; a document without segments has none.

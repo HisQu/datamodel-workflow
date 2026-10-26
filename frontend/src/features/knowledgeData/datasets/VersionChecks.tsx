@@ -2,9 +2,8 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getDatasetVersion } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { DatasetVersionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ReleaseChecksPanel from "./ReleaseChecksPanel";
 
 /**
@@ -32,8 +31,7 @@ function LoadedChecks({ datasetId, number }: { datasetId: string; number: number
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => getDatasetVersion(datasetId, number, signal), [datasetId, number]);
   const version = useLoad(load);
-  if (version.state.status === "loading") return <LoadingIndicator label={t("common.loading")} />;
-  if (version.state.status === "failed") return <ErrorNotice error={version.state.error} onRetry={version.reload} compact={true} />;
+  if (version.state.status !== "loaded") return <LoadStatus state={version.state} loadingLabel={t("common.loading")} onRetry={version.reload} compact />;
   const checks = version.state.value.checks;
   return checks === null ? null : <ReleaseChecksPanel checks={checks} />;
 }

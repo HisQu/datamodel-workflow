@@ -6,10 +6,11 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import MemberProblems from "./MemberProblems";
 import RefusedReleaseChecks from "./RefusedReleaseChecks";
 import { loadAcceptedChoices } from "./acceptedResults";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * The next version of a dataset (K-5): exactly the accepted results picked here, with the
@@ -24,12 +25,7 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
   const [overrides, setOverrides] = useState<ReadonlyMap<string, boolean>>(new Map());
   const submission = useSubmission();
 
-  if (accepted.state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (accepted.state.status === "failed") {
-    return <ErrorNotice error={accepted.state.error} onRetry={accepted.reload} compact={true} />;
-  }
+  if (accepted.state.status !== "loaded") return <LoadStatus state={accepted.state} loadingLabel={t("common.loading")} onRetry={accepted.reload} compact />;
   const results = accepted.state.value;
   if (results.length === 0) {
     return <p className="app-text-muted text-sm">{t("data.dataset.noAccepted")}</p>;
@@ -54,7 +50,7 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
       <ul className="space-y-1 text-sm">
         {results.map((result) => (
           <li key={result.source}>
-            <label className="flex items-start gap-2">
+            <OptionLabel align="start">
               <input type="checkbox" checked={overrides.get(result.source) ?? result.defaultIncluded} onChange={(event) => { toggle(result.source, result.lineage, event.target.checked); }} />
               <span>
                 {t("data.index.statements", { count: result.statements })}
@@ -62,7 +58,7 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
                 {result.replaces.length > 0 ? <span className="app-text-muted block text-xs">{t("data.dataset.replaces", { sources: result.replaces.join(", ") })}</span> : null}
                 {!result.defaultIncluded ? <span className="app-text-muted block text-xs">{t("data.dataset.earlierRevision")}</span> : null}
               </span>
-            </label>
+            </OptionLabel>
           </li>
         ))}
       </ul>

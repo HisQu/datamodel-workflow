@@ -2,8 +2,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FIELD_ACTIONS, type FieldAction, type FieldComparison, type FieldValue } from "../../../api/content/curationApi";
 import { classNames } from "../../../ui/styles/classNames";
-import { localName } from "../outline/reviewOutline";
+import { iriLocalName } from "../../../shared/references/shortReferences";
 import { predicateKey } from "./candidateModel";
+import { changeToneClass } from "../../../ui/styles/changeStyles";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 /**
  * The new term and its possible duplicate side by side, field by field (CU-6), with v1's
@@ -50,9 +53,9 @@ export default function CompareFields({
             return (
               <tr key={field.predicate} className="border-t align-top">
                 <th scope="row" className="py-1 pr-2 text-left font-medium" title={field.predicate}>
-                  {key !== null ? t(`reviews.curation.fields.${key}`) : localName(field.predicate)}
+                  {key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)}
                 </th>
-                <td className={classNames("py-1 pr-2", field.differs ? "app-diff-existing rounded" : "")}>
+                <td className={classNames("py-1 pr-2", field.differs && changeToneClass("added"), field.differs && "rounded")}>
                   <Values values={field.termValues} labels={labels} />
                 </td>
                 <td className="py-1 pr-2">
@@ -63,10 +66,9 @@ export default function CompareFields({
                     {field.termValues.length === 0 ? (
                       <span className="app-text-muted text-xs">{t("reviews.curation.compare.nothingToAdd")}</span>
                     ) : (
-                      <fieldset className="flex flex-wrap gap-x-2 text-xs">
-                        <legend className="sr-only">{key !== null ? t(`reviews.curation.fields.${key}`) : localName(field.predicate)}</legend>
+                      <FieldGroup legend={key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)} legendHidden className="flex flex-wrap gap-x-2 text-xs">
                         {FIELD_ACTIONS.map((action) => (
-                          <label key={action} className="flex items-center gap-1">
+                          <OptionLabel key={action}>
                             <input
                               type="radio"
                               name={`field-${field.predicate}`}
@@ -76,9 +78,9 @@ export default function CompareFields({
                               }}
                             />
                             {t(`reviews.curation.actions.${action}`)}
-                          </label>
+                          </OptionLabel>
                         ))}
-                      </fieldset>
+                      </FieldGroup>
                     )}
                   </td>
                 ) : null}
@@ -110,7 +112,7 @@ function Values({ values, labels }: { values: readonly FieldValue[]; labels: Rea
     <ul className="space-y-0.5">
       {values.map((value) => (
         <li key={`${value.text}@${value.language ?? ""}`} className="line-clamp-3 break-words" title={value.text}>
-          {value.isIri ? (labels[value.text] ?? localName(value.text)) : `“${value.text}”`}
+          {value.isIri ? (labels[value.text] ?? iriLocalName(value.text)) : `“${value.text}”`}
           {value.language !== null ? <span className="app-text-muted text-xs"> {value.language}</span> : null}
         </li>
       ))}

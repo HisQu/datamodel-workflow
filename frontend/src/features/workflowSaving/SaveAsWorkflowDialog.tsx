@@ -9,9 +9,11 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../ui/overlays/ModalShell";
 import { saveCandidates, type SaveCandidate } from "./saveCandidates";
+import Chip from "../../ui/feedback/Chip";
+import Field from "../../ui/forms/Field";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 const PAGE_SIZE = 200;
 
@@ -81,18 +83,19 @@ export default function SaveAsWorkflowDialog({ threadId, onClose }: { threadId: 
       }
     >
       <div className="space-y-3">
-        <label className="block space-y-1 text-sm">
-          <span className="app-label">{t("workflowSaving.name")}</span>
-          <input
-            className="app-input w-full rounded border px-2 py-1"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-          />
-        </label>
-        {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-        {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+        <Field label={t("workflowSaving.name")}>
+          {(control) => (
+            <input
+              {...control}
+              className="app-input w-full rounded border px-2 py-1"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+        <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
         {state.status === "loaded" && candidates.length === 0 ? <p className="app-text-muted text-sm">{t("workflowSaving.nothing")}</p> : null}
         <ol className="space-y-1">
           {candidates.map((candidate) => {
@@ -107,7 +110,7 @@ export default function SaveAsWorkflowDialog({ threadId, onClose }: { threadId: 
                     setPicks({ ...picks, [candidate.entryNumber]: { ...pick, picked: event.target.checked } });
                   }}
                 />
-                <span className="app-chip px-1.5 py-0.5 text-xs">{t(`workflowSaving.kinds.${candidate.kind}`)}</span>
+                <Chip>{t(`workflowSaving.kinds.${candidate.kind}`)}</Chip>
                 <span className="min-w-0 flex-1 truncate">
                   #{candidate.entryNumber} {candidate.stepKey ?? candidate.preview}
                 </span>

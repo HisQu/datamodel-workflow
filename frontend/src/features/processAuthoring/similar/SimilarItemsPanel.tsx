@@ -2,13 +2,12 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import FormSection from "../steps/FormSection";
+import Section from "../../../ui/forms/Section";
 import type { ProcessSearchItem, SearchKind } from "./processSearchApi";
 import { similarQuery, watchSimilarItems, type SimilarSearchState } from "./similarSearch";
 import UseInWorkflow from "./UseInWorkflow";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 interface SimilarItemsPanelProps {
   projectId: string;
@@ -33,9 +32,8 @@ function SimilarSearch({ projectId, kind, query, excludeItemId }: { projectId: s
   useEffect(() => watchSimilarItems(projectId, query, kind === "step" ? ["step", "workflow"] : [kind], setState), [projectId, query, kind, attempt]);
   const items = state.status === "loaded" ? state.items.filter((item) => item.itemId !== excludeItemId) : [];
   return (
-    <FormSection title={t("authoring.similar.title")}>
-      {state.status === "loading" ? <LoadingIndicator label={t("authoring.similar.loading")} /> : null}
-      {state.status === "failed" ? <ErrorNotice compact error={state.error} onRetry={() => { setState({ status: "loading" }); setAttempt(attempt + 1); }} /> : null}
+    <Section title={t("authoring.similar.title")}>
+      <LoadStatus state={state} loadingLabel={t("authoring.similar.loading")} onRetry={() => { setState({ status: "loading" }); setAttempt(attempt + 1); }} compact />
       {state.status === "loaded" && items.length === 0 ? <p className="app-text-muted text-xs" role="status">{t("authoring.similar.empty")}</p> : null}
       <ul className="space-y-3" aria-live="polite">
         {items.map((item) => (
@@ -53,6 +51,6 @@ function SimilarSearch({ projectId, kind, query, excludeItemId }: { projectId: s
         ))}
       </ul>
       {using === null ? null : <UseInWorkflow projectId={projectId} item={using} onClose={() => { setUsing(null); }} />}
-    </FormSection>
+    </Section>
   );
 }

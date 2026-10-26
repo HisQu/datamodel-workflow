@@ -1,3 +1,4 @@
+import { iriLocalName } from "../../../shared/references/shortReferences";
 import type { CandidateView, MarkVerdict, ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
 import type { ConflictLevel, Review } from "../../../api/content/reviewDecoders";
 
@@ -48,10 +49,6 @@ const CLASS_TYPES = [`<${OWL}Class>`, "<http://www.w3.org/2000/01/rdf-schema#Cla
 const LABEL = /<http:\/\/www\.w3\.org\/2000\/01\/rdf-schema#label> "((?:[^"\\]|\\.)*)"(?:@(en)\b)?/;
 const SEVERITY: Readonly<Record<ConflictLevel, number>> = { conflict: 3, check: 2, info: 1 };
 
-export function localName(iri: string): string {
-  return iri.split(/[#/:]/).pop() ?? iri;
-}
-
 /** Classes, properties or individuals, from the unit's own `rdf:type` statements. */
 function termGroup(unit: ReviewUnit): OutlineGroupKey {
   const types = [...unit.addedTriples, ...unit.removedTriples].filter((line) => line.includes(` ${RDF_TYPE} `));
@@ -95,7 +92,7 @@ export function unitName(unit: ReviewUnit, review: Review): string {
         return match[1];
       }
     }
-    return localName(unit.term);
+    return iriLocalName(unit.term);
   }
   const id = unit.key.slice(unit.key.indexOf(":") + 1);
   if (unit.kind === "check") {

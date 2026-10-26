@@ -5,6 +5,7 @@ import { getTermAlignments, type TermAlignment, type TermMapping } from "../../.
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { compactIri } from "../../ontology/viewer/types";
+import Chip from "../../../ui/feedback/Chip";
 
 /**
  * Each term the change set adds, beside the reference concepts it maps to
@@ -34,8 +35,8 @@ export default function TermAlignmentsPanel({ changeSetId }: { changeSetId: stri
       </h3>
       <p className="app-text-muted text-xs">{t("reviews.alignment.note", { vocabularies: value.vocabularies.join(", ") })}</p>
       {value.problems.map((problem) => (
-        <p key={problem} className="app-chip app-chip-warning px-1.5 py-0.5 text-xs">
-          {t("reviews.alignment.unreadable", { problem })}
+        <p key={problem}>
+          <Chip tone="warning">{t("reviews.alignment.unreadable", { problem })}</Chip>
         </p>
       ))}
       {value.alignments.map((alignment) => (
@@ -54,7 +55,7 @@ function TermAlignmentView({ alignment }: { alignment: TermAlignment }) {
       </h4>
       {alignment.mappings.length === 0 ? (
         alignment.noReferenceMatch === null ? (
-          <p className="app-chip app-chip-danger px-1.5 py-0.5 text-xs">{t("reviews.alignment.noDecision")}</p>
+          <p><Chip tone="danger">{t("reviews.alignment.noDecision")}</Chip></p>
         ) : (
           <p className="text-sm">
             <span className="app-text-muted text-xs">{t("reviews.alignment.noReferenceMatch")}</span> {alignment.noReferenceMatch}
@@ -75,7 +76,7 @@ function TermAlignmentView({ alignment }: { alignment: TermAlignment }) {
               <span className="font-mono">{trigger.form}</span>
               {trigger.language === null ? null : <span className="app-text-muted">@{trigger.language}</span>}{" "}
               {trigger.attestedIn.length === 0 ? (
-                <span className="app-chip app-chip-danger px-1 text-xs">{t("reviews.alignment.noEvidence")}</span>
+                <Chip tone="danger">{t("reviews.alignment.noEvidence")}</Chip>
               ) : (
                 <span className="app-text-muted">{t("reviews.alignment.attestedIn", { references: trigger.attestedIn.join(", ") })}</span>
               )}
@@ -92,14 +93,14 @@ function MappedPair({ term, mapping }: { term: TermCard; mapping: TermMapping })
   return (
     <div className="space-y-1">
       <p className="app-text-muted text-xs">
-        <span className="app-chip px-1.5 py-0.5">skos:{mapping.relation}</span>{" "}
+        <Chip>skos:{mapping.relation}</Chip>{" "}
         <span title={mapping.target}>{compactIri(mapping.target)}</span>
         {mapping.concept === null ? null : ` · ${mapping.concept.vocabulary}`}
       </p>
       <div className="grid gap-2 md:grid-cols-2">
         <TermColumn heading={t("reviews.alignment.proposed")} term={term} />
         {mapping.concept === null ? (
-          <p className="app-chip app-chip-warning px-1.5 py-0.5 text-xs">{t("reviews.alignment.unknownConcept")}</p>
+          <p><Chip tone="warning">{t("reviews.alignment.unknownConcept")}</Chip></p>
         ) : (
           <TermColumn heading={t("reviews.alignment.reference")} term={mapping.concept.term} />
         )}

@@ -10,6 +10,8 @@ import DiscussionPanel from "../../discussion/DiscussionPanel";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ReviewRequests from "./ReviewRequests";
 import { UNIT_DISCUSSION_ID, unitSubject } from "./unitSubject";
+import Chip from "../../../ui/feedback/Chip";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /**
  * The context of the unit in focus (curation-ui.md CU-10): who decides it and who
@@ -51,14 +53,14 @@ export default function ContextPane({
     <aside className="space-y-4" aria-label={t("reviews.curation.context.label")}>
       <section className="space-y-1" aria-labelledby="context-decides">
         <h4 id="context-decides" className="app-subsection-title text-sm">{t("reviews.curation.context.decides")}</h4>
-        {items.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.curation.context.anyone")}</p> : null}
+        {items.length === 0 ? <EmptyState>{t("reviews.curation.context.anyone")}</EmptyState> : null}
         <ul className="space-y-2 text-sm">
           {items.map((item) => {
             const approvedBy = review.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? [];
             return (
               <li key={item.itemId} className="space-y-0.5">
                 <p>
-                  <span className="app-chip mr-1 px-1.5 py-0.5 text-xs">{t(`reviews.kinds.${item.kind}`)}</span>
+                  <Chip className="mr-1">{t(`reviews.kinds.${item.kind}`)}</Chip>
                   <span className="font-medium">{item.name}</span>
                 </p>
                 <p className="app-text-muted text-xs">
@@ -91,7 +93,7 @@ export default function ContextPane({
       </section>
       <section className="space-y-1" aria-labelledby="context-marks">
         <h4 id="context-marks" className="app-subsection-title text-sm">{t("reviews.curation.context.marks")}</h4>
-        {others.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.curation.context.noMarks")}</p> : null}
+        {others.length === 0 ? <EmptyState>{t("reviews.curation.context.noMarks")}</EmptyState> : null}
         <ul className="space-y-0.5 text-sm">
           {others.map((mark) => (
             <li key={mark.reviewer} className={mark.current ? "" : "app-text-muted line-through"}>

@@ -1,10 +1,11 @@
 import { ArrowsRightLeftIcon, LinkIcon } from "@heroicons/react/24/outline";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
 import IconButton from "../../../ui/buttons/IconButton";
+import { useCopyToClipboard } from "../../../ui/content/useCopyToClipboard";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadContext } from "../page/threadPageContext";
 import { ENTRY_BODY_ATTRIBUTE } from "../../memories/keep/selectionPassages";
@@ -64,19 +65,13 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
 export function EntryTools({ entry }: { entry: ThreadEntry }) {
   const { t, i18n } = useTranslation();
   const { onForkAt } = useThreadContext();
-  const [copied, setCopied] = useState(false);
+  const { status: copyStatus, copy } = useCopyToClipboard();
+  const copyOutcome = copyStatus === "idle" ? null : t(`common.copyReference.${copyStatus}`);
   const reference = formatThreadEntryRef({ threadId: entry.thread_id, number: entry.number });
-
-  const copyReference = () => {
-    void navigator.clipboard.writeText(reference).then(() => {
-      setCopied(true);
-      setTimeout(() => { setCopied(false); }, 1500);
-    });
-  };
 
   const actions = (
     <span className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-      <IconButton label={copied ? t("threads.entry.copied") : t("threads.entry.copyReference", { reference })} title={reference} onClick={copyReference} className="h-6 w-6 p-1">
+      <IconButton label={copyOutcome ?? t("threads.entry.copyReference", { reference })} title={reference} onClick={() => { copy(reference); }} className="h-6 w-6 p-1">
         <LinkIcon className="h-3.5 w-3.5" />
       </IconButton>
       {onForkAt === null ? null : (
@@ -90,7 +85,7 @@ export function EntryTools({ entry }: { entry: ThreadEntry }) {
     <span className="app-text-muted flex shrink-0 items-center gap-1.5 text-[11px]">
       <time dateTime={entry.at}>{formatDateTime(entry.at, i18n.resolvedLanguage)}</time>
       <span className="font-mono" title={reference}>#{entry.number}</span>
-      {copied ? <span role="status">{t("threads.entry.copied")}</span> : null}
+      <span role="status">{copyOutcome}</span>
     </span>
   );
   return (

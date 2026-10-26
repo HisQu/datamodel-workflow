@@ -8,6 +8,7 @@ import { changedTextFields } from "../diff/textFields";
 import DefinitionDiff from "../page/DefinitionDiff";
 import TextFieldDiffs from "../page/TextFieldDiffs";
 import TripleList from "../page/TripleList";
+import Chip from "../../../ui/feedback/Chip";
 
 /**
  * A changed item that is not split into terms (CU-3): its triples in plain language for
@@ -22,7 +23,7 @@ export default function ItemUnit({ item, review, canEdit, onChanged }: { item: I
   return (
     <div className="space-y-3">
       <p className="text-base">
-        <span className="app-chip mr-2 px-1.5 py-0.5 text-xs">{t(`reviews.kinds.${item.kind}`)}</span>
+        <Chip className="mr-2">{t(`reviews.kinds.${item.kind}`)}</Chip>
         {t(`reviews.curation.itemSentence.${item.change}`, { name: item.name })}
       </p>
       {item.triples !== null ? (

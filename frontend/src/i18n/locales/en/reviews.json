@@ -412,7 +412,6 @@
     "bindings": "Bindings",
     "inputs": "Inputs",
     "pipeline": "Pipeline",
-    "status": {"added": "added", "changed": "changed", "removed": "removed", "same": "unchanged"},
     "subWorkflow": "sub-workflow"
   },
   "index": {

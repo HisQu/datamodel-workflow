@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { OntologyEntity, OntologyEntityType } from "./types";
 import { compactIri, entityDisplayName } from "./types";
+import Chip from "../../../ui/feedback/Chip";
+import { chipClassName } from "../../../ui/styles/chipStyles";
+import { classNames } from "../../../ui/styles/classNames";
 
 /** How the detail panes name and open the terms they mention. */
 export interface EntityLookup {
@@ -46,7 +49,7 @@ export function EntityChip({ iri, lookup }: { iri: string; lookup: EntityLookup 
     return (
       <button
         type="button"
-        className="app-chip app-action-link max-w-full cursor-pointer px-2 py-1 text-left text-xs hover:underline"
+        className={classNames(chipClassName(), "app-action-link max-w-full cursor-pointer text-left hover:underline")}
         title={iri}
         aria-label={t("ontologyViewer.openEntity", { name: label })}
         onClick={() => {
@@ -58,9 +61,9 @@ export function EntityChip({ iri, lookup }: { iri: string; lookup: EntityLookup 
     );
   }
   return (
-    <span className="app-chip max-w-full px-2 py-1 text-xs" title={iri}>
+    <Chip title={iri} className="max-w-full">
       {label}
-    </span>
+    </Chip>
   );
 }
 

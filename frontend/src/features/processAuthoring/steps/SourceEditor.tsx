@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
 import type { InputSlot, PlaceholderSource, ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import { classNames } from "../../../ui/styles/classNames";
-import { FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import { newSelector, selectorChoiceKey, selectorChoices } from "./selectorChoices";
 import SelectorFields from "./SelectorFields";
 import { NESTED_OPTIONS_CLASS } from "../shared/authoringStyles";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import FieldGroup from "../../../ui/forms/FieldGroup";
 
 interface SourceEditorProps {
   /** What is being filled, as the user reads it: `{labels}` or `paragraphs`. */
@@ -57,10 +58,10 @@ export default function SourceEditor({ label, slotName, source, slot, options, a
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3" role="radiogroup" aria-label={t("authoring.source.of", { name: label })}>
         {(["selector", "input", ...(optional ? (["none"] as const) : [])] as const).map((candidate) => (
-          <label key={candidate} className={classNames(FORM_OPTION_ROW_CLASS, "text-xs")}>
+          <OptionLabel key={candidate} size="small">
             <input type="radio" checked={mode === candidate} disabled={candidate === "selector" && choices.length === 0} onChange={() => { chooseMode(candidate); }} />
             {t(`authoring.source.modes.${candidate}`)}
-          </label>
+          </OptionLabel>
         ))}
       </div>
       {source?.source === "selector" ? (
@@ -87,12 +88,11 @@ export default function SourceEditor({ label, slotName, source, slot, options, a
         </div>
       ) : null}
       {source?.source === "input" && slot !== null ? (
-        <fieldset className={NESTED_OPTIONS_CLASS}>
-          <legend className="sr-only">{t("authoring.source.slotOf", { name: label })}</legend>
+        <FieldGroup legend={t("authoring.source.slotOf", { name: label })} legendHidden className={NESTED_OPTIONS_CLASS}>
           <span className="app-text-muted">{t("authoring.source.slot", { slot: source.input })}</span>
           {accepts === null ? (
             valueKinds.map((kind) => (
-              <label key={kind} className={FORM_OPTION_ROW_CLASS}>
+              <OptionLabel key={kind}>
                 <input
                   type="checkbox"
                   checked={slot.accepts.includes(kind)}
@@ -104,17 +104,17 @@ export default function SourceEditor({ label, slotName, source, slot, options, a
                   }}
                 />
                 <span className="font-mono">{kind}</span>
-              </label>
+              </OptionLabel>
             ))
           ) : (
             <span>{t("authoring.source.accepts", { kinds: slot.accepts.join(", ") })}</span>
           )}
-          <label className={FORM_OPTION_ROW_CLASS}>
+          <OptionLabel>
             <input type="checkbox" checked={slot.required} onChange={(event) => { onChange(source, { ...slot, required: event.target.checked }); }} />
             {t("authoring.source.required")}
-          </label>
+          </OptionLabel>
           <span className="app-help-text">{t("authoring.source.slotHint")}</span>
-        </fieldset>
+        </FieldGroup>
       ) : null}
     </div>
   );

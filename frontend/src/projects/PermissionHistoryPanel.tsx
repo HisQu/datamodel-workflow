@@ -2,11 +2,10 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listPermissionHistory, type HistoryPerson, type PermissionEvent } from "../api/permissionHistoryApi";
 import { readProject } from "../api/projectsApi";
-import ErrorNotice from "../errors/ErrorNotice";
 import { formatDateTime } from "../shared/formatting/dateTimes";
 import { useLoad } from "../shared/loading/useLoad";
-import LoadingIndicator from "../ui/feedback/LoadingIndicator";
 import ExpandableSection from "../ui/layout/ExpandableSection";
+import LoadStatus from "../ui/feedback/LoadStatus";
 
 /**
  * Which permissions existed when in one project (Q-67): every grant and revocation of a
@@ -40,12 +39,7 @@ function HistoryList({ projectId }: { projectId: string }) {
   const load = useCallback((signal: AbortSignal) => listPermissionHistory(projectId, signal), [projectId]);
   const { state, reload } = useLoad(load);
 
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (state.value.length === 0) {
     return <p className="app-text-muted text-sm">{t("permissionHistory.empty")}</p>;
   }

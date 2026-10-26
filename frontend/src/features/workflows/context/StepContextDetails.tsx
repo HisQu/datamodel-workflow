@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { limitsText, readName, sizeText } from "./contextText";
 import type { ResourceAccess } from "./resourceAccess";
 import { tokens, type AgentContext, type StepContext, type ToolContext } from "./stepContext";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /** One step's reads, writes and agent context or tool limits, as the context panel shows them. */
 export default function StepContextDetails({ context }: { context: StepContext }) {
@@ -22,7 +23,7 @@ function ReadList({ title, reads }: { title: string; reads: readonly ResourceAcc
     <section className="space-y-1">
       <h4 className="app-title font-semibold">{title}</h4>
       {reads.length === 0 ? (
-        <p className="app-text-muted">{t("workflows.context.nothing")}</p>
+        <EmptyState>{t("workflows.context.nothing")}</EmptyState>
       ) : (
         <ul className="space-y-1">
           {reads.map((read, index) => (

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { MAXIMUM_FALLBACK_ROUTES, movedFallback, routeOf, sameRoute, withFallback, type RouteChoice, type TurnRoute } from "./routeChoices";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 interface FallbackRoutesFieldProps {
   /** The connector's agents and API routes; only usable ones can be added. */
@@ -29,10 +31,9 @@ export default function FallbackRoutesField({ choices, own, value, onChange }: F
   const addable = candidate !== null && withFallback(value, own, candidate) !== value;
 
   return (
-    <fieldset className="space-y-2 text-sm">
-      <legend className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.hosting.fallback.title")}</legend>
+    <FieldGroup legend={t("threads.hosting.fallback.title")} className="space-y-2 text-sm">
       <p className="app-help-text text-xs">{t("threads.hosting.fallback.help")}</p>
-      {value.length === 0 ? <p className="app-text-muted text-xs">{t("threads.hosting.fallback.none")}</p> : null}
+      {value.length === 0 ? <EmptyState size="small">{t("threads.hosting.fallback.none")}</EmptyState> : null}
       <ol className="space-y-1">
         {value.map((route, index) => (
           <li key={JSON.stringify(route)} className="flex items-center gap-2">
@@ -73,7 +74,7 @@ export default function FallbackRoutesField({ choices, own, value, onChange }: F
           {candidate !== null && sameRoute(own, candidate) ? <span className="app-help-text text-xs">{t("threads.hosting.fallback.isOwn")}</span> : null}
         </div>
       ) : null}
-    </fieldset>
+    </FieldGroup>
   );
 }
 

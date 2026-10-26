@@ -9,6 +9,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import MergeActions from "./MergeActions";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /**
  * Curation of a proposed result (K-1): a curator of its label list accepts it into the
@@ -30,7 +31,7 @@ export default function CurationActions({ extraction, onDecided }: { extraction:
   return (
     <section className="app-card space-y-2 p-3" aria-labelledby="curation">
       <h3 id="curation" className="app-title text-base font-semibold">{t("data.curation.title")}</h3>
-      {extraction.decisions.length === 0 ? <p className="app-text-muted text-sm">{t("data.curation.none")}</p> : null}
+      {extraction.decisions.length === 0 ? <EmptyState>{t("data.curation.none")}</EmptyState> : null}
       <ul className="space-y-1 text-sm">
         {extraction.decisions.map((decision) => (
           <li key={decision.decisionId}>

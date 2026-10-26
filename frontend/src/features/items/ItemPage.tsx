@@ -2,15 +2,16 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { getItemVersion } from "../../api/content/itemsApi";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { useProjects } from "../../projects/projectContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import CopyReference from "../../ui/content/CopyReference";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import DiscussionPanel from "../discussion/DiscussionPanel";
 import ItemLifecycleBadge from "./ItemLifecycleBadge";
 import ArtifactDetails from "./artifact/ArtifactDetails";
 import ProcessItemActions from "./ProcessItemActions";
+import Chip from "../../ui/feedback/Chip";
+import SourceView from "../../ui/content/source/SourceView";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 /**
  * `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its
@@ -24,19 +25,14 @@ export default function ItemPage() {
   const projectId = useProjects().selectedProjectId;
   const load = useCallback((signal: AbortSignal) => getItemVersion(itemReference, signal), [itemReference]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} className="py-10" />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
   const item = state.value;
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="app-title text-xl font-bold">{item.name}</h2>
-          <span className="app-chip px-1.5 py-0.5 text-xs">{t(`reviews.kinds.${item.kind}`)}</span>
+          <Chip>{t(`reviews.kinds.${item.kind}`)}</Chip>
           <CopyReference value={item.reference} />
         </div>
         <ItemLifecycleBadge projectId={projectId} definition={item.definition} />
@@ -47,11 +43,12 @@ export default function ItemPage() {
           <ArtifactDetails projectId={projectId} itemId={item.itemId} reference={item.reference} />
           <details className="app-card p-3">
             <summary className="app-title cursor-pointer text-sm font-semibold">{t("authoring.artifactPage.storedFile")}</summary>
-            <pre className="app-code-panel mt-2 max-h-[60vh] overflow-auto rounded p-3 text-xs">{item.text}</pre>
+            {/* The light view: a closed disclosure still mounts its content, and the editor loads only when opened in full. */}
+            <SourceView label={t("authoring.artifactPage.storedFile")} language="json" value={item.text} className="mt-2" />
           </details>
         </>
       ) : (
-        <pre className="app-code-panel max-h-[60vh] overflow-auto rounded p-3 text-xs">{item.text}</pre>
+        <SourceView label={item.name} language={item.textIsTurtle ? "turtle" : "json"} value={item.text} presentation="full" />
       )}
       {projectId !== null ? (
         <section className="app-card space-y-2 p-3">

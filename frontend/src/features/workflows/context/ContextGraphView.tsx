@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import type { LoadedProcess } from "../data/processCatalogue";
@@ -11,6 +10,7 @@ import { contextEntries, numberedStepReferences } from "./contextEntries";
 import ContextPanel from "./ContextPanel";
 import { cardLine } from "./contextText";
 import { loadContextSources } from "./loadContextSources";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 const WorkflowGraphView = lazy(() => import("../graph/WorkflowGraphView"));
 
@@ -46,8 +46,7 @@ export default function ContextGraphView({ projectId, process, graph, states, ca
           <WorkflowGraphView graph={graph} states={states} className="app-card overflow-hidden" sizing={canvas} cardLines={lines} />
         </Suspense>
       </div>
-      {state.status === "loading" ? <LoadingIndicator label={t("workflows.context.loading")} className="app-context-panel py-10" /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} className="app-context-panel" /> : null}
+      <LoadStatus state={state} loadingLabel={t("workflows.context.loading")} loadingClassName="app-context-panel py-10" onRetry={reload} failedClassName="app-context-panel" />
       {state.status === "loaded" ? <ContextPanel entries={entries} /> : null}
     </div>
   );

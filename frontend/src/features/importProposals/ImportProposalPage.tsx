@@ -1,18 +1,18 @@
 import { Fragment, useCallback, useState } from "react";
+import ReferenceDisplay from "../../ui/content/ReferenceDisplay";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { getImportProposal, type ImportProposal, type ImportedDocument } from "../../api/content/importProposalsApi";
 import { appPaths, entryNumberOfFragment } from "../../shared/routing/appPaths";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../shared/formatting/relativeTimes";
 import { useLoad } from "../../shared/loading/useLoad";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import AppButton from "../../ui/buttons/AppButton";
 import { ChangeCountsLine, ChangePageControls } from "./ChangePageControls";
 import SegmentChangeList from "./SegmentChangeList";
 import CorpusImpactReview from "./CorpusImpactReview";
 import ReviewStateBadge from "../reviews/list/ReviewStateBadge";
 import { useMemberNames } from "../threads/data/useMemberNames";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 /**
  * `/import-proposals/<change set>`: a corpus import a Workflow proposed (Q-30). The curator
@@ -26,12 +26,7 @@ export default function ImportProposalPage() {
   const { changeSetId = "" } = useParams();
   const load = useCallback((signal: AbortSignal) => getImportProposal(changeSetId, signal), [changeSetId]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} className="py-10" />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
   const value = state.value;
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
@@ -59,7 +54,7 @@ function ImportProposalHeader({ value }: { value: ImportProposal }) {
       <p className="app-text-muted text-sm">
         {t("importProposals.page.into", { corpus: value.corpusName })} ·{" "}
         {t("reviews.page.proposed", { name: people.nameOf(changeSet.openedBy), time: formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage) })} ·{" "}
-        <span className="font-mono text-xs">{value.head.slice(0, 10)}</span>
+        <ReferenceDisplay kind="gitObject" value={value.head} copy={t("reviews.page.copyHead")} className="text-xs" />
       </p>
       {changeSet.originThreadEntries.map((reference) => {
         const [threadId = "", fragment = ""] = reference.split("#");
@@ -123,8 +118,7 @@ function DocumentsTable({ value }: { value: ImportProposal }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const load = useCallback((signal: AbortSignal) => offset === 0 ? Promise.resolve(value) : getImportProposal(value.changeSet.changeSetId, signal, offset, value.head), [value, offset]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") return <LoadingIndicator label={t("common.loading")} />;
-  if (state.status === "failed") return <ErrorNotice error={state.error} onRetry={reload} />;
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const page = state.value;
   const changedCount = page.counts.added + page.counts.modified + page.counts.removed;
   return (

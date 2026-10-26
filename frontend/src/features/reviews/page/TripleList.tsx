@@ -1,10 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { classNames } from "../../../ui/styles/classNames";
+import ChangeRow from "../../../ui/content/ChangeRow";
 import { plainTriple, type PlainTerm } from "../diff/plainTriples";
 
-/** Added or removed triples, each as "subject — predicate — object" (FR-VERSION-7).
- * The theme's diff classes are named after v1's merge review: `existing` is the success
- * colour (added here), `new` the danger colour (removed here). */
+/** Added or removed triples, each as "subject — predicate — object" (FR-VERSION-7). */
 export default function TripleList({
   title,
   lines,
@@ -27,8 +25,7 @@ export default function TripleList({
         {lines.map((line) => {
           const triple = plainTriple(line, labels);
           return (
-            <li key={line} className={classNames("rounded px-2 py-0.5", tone === "added" ? "app-diff-existing" : "app-diff-new")} title={line}>
-              <span aria-hidden={true}>{tone === "added" ? "+ " : "− "}</span>
+            <ChangeRow key={line} kind={tone} title={line}>
               {triple === null ? (
                 <span className="font-mono text-xs">{line}</span>
               ) : (
@@ -38,7 +35,7 @@ export default function TripleList({
                   <Term term={triple.object} />
                 </>
               )}
-            </li>
+            </ChangeRow>
           );
         })}
       </ul>

@@ -6,7 +6,9 @@
   "cycleReference": "Cycle",
   "declaredIn": "In module",
   "definitions": "Definitions",
+  "displayMode": "View",
   "domain": "Applies to (domain)",
+  "entityTypeChoice": "Kind of entity",
   "entityTypeHints": {
     "annotationProperties": "OWL annotation properties: notes and labels",
     "classes": "OWL classes: kinds of things",
@@ -29,7 +31,6 @@
   "labels": "Labels",
   "latestVersion": "Latest",
   "loading": "Loading ontology…",
-  "loadingEditor": "Loading the Turtle editor…",
   "loadingTerm": "Loading the term…",
   "loadingVersions": "Loading versions…",
   "modules": {

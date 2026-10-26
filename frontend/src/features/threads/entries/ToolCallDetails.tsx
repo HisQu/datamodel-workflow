@@ -5,6 +5,10 @@ import { readableJsonText } from "../../../shared/formatting/readableJson";
 import CopyReference from "../../../ui/content/CopyReference";
 import { toolCallProblemDetail } from "./toolCallLines";
 import { toolCallLinks } from "./toolCallLinks";
+import Chip from "../../../ui/feedback/Chip";
+import { chipClassName } from "../../../ui/styles/chipStyles";
+import { classNames } from "../../../ui/styles/classNames";
+import SourceView from "../../../ui/content/source/SourceView";
 
 /** Exact recorded input and output, shared by both call views (web-app.md WA-4). */
 export default function ToolCallDetails({ payload, threadId }: { payload: ToolCallPayload; threadId?: string }) {
@@ -14,14 +18,14 @@ export default function ToolCallDetails({ payload, threadId }: { payload: ToolCa
     <div className="mt-2 space-y-2">
       {payload.outcome === "ok" || detail === null ? null : <p role="alert" className="app-status-text-error text-xs">{detail}</p>}
       <p className="app-text-muted text-xs">{t("threads.toolCall.input")}</p>
-      <pre className="app-code-panel max-h-64 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{readableJsonText(payload.arguments, { sortKeys: false })}</pre>
+      <SourceView label={t("threads.toolCall.input")} language="json" value={readableJsonText(payload.arguments, { sortKeys: false })} />
       <p className="app-text-muted text-xs">{t("threads.toolCall.output")}</p>
-      <pre className="app-code-panel max-h-64 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{readableJsonText(payload.result_summary, { sortKeys: false })}</pre>
+      <SourceView label={t("threads.toolCall.output")} language="json" value={readableJsonText(payload.result_summary, { sortKeys: false })} />
       <div className="flex flex-wrap gap-1">
         {payload.references_read.map((reference) => (
-          <span key={reference} className="app-chip inline-flex items-center gap-1 break-all px-2 py-0.5 text-xs">{reference}<CopyReference value={reference} /></span>
+          <Chip key={reference} className="break-all">{reference}<CopyReference value={reference} /></Chip>
         ))}
-        {toolCallLinks(payload, threadId).map((link) => <Link key={link.href + link.label} to={link.href} className="app-chip app-link px-2 py-0.5 text-xs">{link.label}</Link>)}
+        {toolCallLinks(payload, threadId).map((link) => <Link key={link.href + link.label} to={link.href} className={classNames(chipClassName(), "app-link")}>{link.label}</Link>)}
       </div>
     </div>
   );

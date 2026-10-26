@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
@@ -5,13 +6,14 @@ import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import { grantActions } from "./grantRules";
 import { moveGrant, type Grant } from "./serverKeysApi";
-
-const CHIP_CLASS = "app-chip inline-flex px-2 py-0.5 text-xs";
+import Chip from "../../ui/feedback/Chip";
+import ConfirmAction from "../../ui/overlays/ConfirmAction";
 
 /** One grant: who, which kind and state, usage against budget, and whether the host is up. */
 export default function GrantRow({ grant, onChanged }: { grant: Grant; onChanged: () => void }) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
+  const [confirmingRevoke, setConfirmingRevoke] = useState(false);
   const limit = (value: number | null) => (value === null ? t("serverKeys.noLimit") : value.toLocaleString(i18n.language));
 
   return (
@@ -33,10 +35,10 @@ export default function GrantRow({ grant, onChanged }: { grant: Grant; onChanged
             {grant.expiresAt !== null ? ` · ${t("serverKeys.expiresAt", { time: formatDateTime(grant.expiresAt, i18n.language) })}` : ""}
           </p>
           <div className="flex gap-2">
-            <span className={CHIP_CLASS}>{t(`serverKeys.kinds.${grant.kind}`)}</span>
-            <span className={CHIP_CLASS}>{t(`serverKeys.states.${grant.state}`)}</span>
+            <Chip>{t(`serverKeys.kinds.${grant.kind}`)}</Chip>
+            <Chip>{t(`serverKeys.states.${grant.state}`)}</Chip>
             {grant.state === "active" && grant.userId !== null ? (
-              <span className={CHIP_CLASS}>{grant.online ? t("serverKeys.hostOnline") : t("serverKeys.hostOffline")}</span>
+              <Chip>{grant.online ? t("serverKeys.hostOnline") : t("serverKeys.hostOffline")}</Chip>
             ) : null}
           </div>
         </div>
@@ -48,7 +50,10 @@ export default function GrantRow({ grant, onChanged }: { grant: Grant; onChanged
               variant={action === "revoke" ? "danger" : "secondary"}
               disabled={state.status === "submitting"}
               onClick={() => {
-                if (action === "revoke" && !window.confirm(t("serverKeys.revokeGrantConfirm"))) return;
+                if (action === "revoke") {
+                  setConfirmingRevoke(true);
+                  return;
+                }
                 submit(async () => {
                   await moveGrant(grant.grantId, action);
                   onChanged();
@@ -61,6 +66,20 @@ export default function GrantRow({ grant, onChanged }: { grant: Grant; onChanged
         </div>
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+      {confirmingRevoke ? (
+        <ConfirmAction
+          title={t("serverKeys.actions.revoke")}
+          confirmLabel={t("serverKeys.actions.revoke")}
+          tone="danger"
+          onConfirm={async () => {
+            await moveGrant(grant.grantId, "revoke");
+            onChanged();
+          }}
+          onClose={() => { setConfirmingRevoke(false); }}
+        >
+          <p>{t("serverKeys.revokeGrantConfirm")}</p>
+        </ConfirmAction>
+      ) : null}
     </li>
   );
 }

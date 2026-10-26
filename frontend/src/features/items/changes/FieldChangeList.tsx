@@ -1,11 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { classNames } from "../../../ui/styles/classNames";
-import ItemReferenceName from "../../items/ItemReferenceName";
-import { isVersionReference } from "../../items/itemReferences";
-import type { FieldChange } from "./fieldDiff";
-
-const TONES = { added: "app-diff-existing", removed: "app-diff-new", changed: "app-diff-changed" } as const;
-const SIGNS = { added: "+", removed: "−", changed: "~" } as const;
+import ItemReferenceName from "../ItemReferenceName";
+import { isVersionReference } from "../itemReferences";
+import type { FieldChange } from "../../../shared/diff/fieldDiff";
+import ChangeRow from "../../../ui/content/ChangeRow";
 
 /** A field-level diff as `path: old → new`, one line per leaf (AU-8). */
 export default function FieldChangeList({ changes, className }: { changes: readonly FieldChange[]; className?: string }) {
@@ -16,9 +14,7 @@ export default function FieldChangeList({ changes, className }: { changes: reado
   return (
     <ul className={classNames("space-y-0.5 text-sm", className ?? "")} aria-label={t("authoring.diff.fieldChanges")}>
       {changes.map((change) => (
-        <li key={`${change.kind} ${change.path}`} className={classNames("rounded px-2 py-0.5", TONES[change.kind])}>
-          <span aria-hidden={true}>{SIGNS[change.kind]} </span>
-          <span className="sr-only">{t(`authoring.diff.kinds.${change.kind}`)} </span>
+        <ChangeRow key={`${change.kind} ${change.path}`} kind={change.kind}>
           <span className="font-mono text-xs">{change.path === "" ? t("authoring.diff.whole") : change.path}</span>
           {": "}
           {change.kind === "added" ? <FieldValue value={change.after} /> : null}
@@ -30,14 +26,14 @@ export default function FieldChangeList({ changes, className }: { changes: reado
               <FieldValue value={change.after} />
             </>
           ) : null}
-        </li>
+        </ChangeRow>
       ))}
     </ul>
   );
 }
 
 /** A leaf: a pinned reference by name, short text as it is, anything else as compact JSON. */
-export function FieldValue({ value }: { value: unknown }) {
+function FieldValue({ value }: { value: unknown }) {
   if (typeof value === "string" && isVersionReference(value)) {
     return <ItemReferenceName reference={value} />;
   }

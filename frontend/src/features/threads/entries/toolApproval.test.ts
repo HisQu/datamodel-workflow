@@ -8,7 +8,6 @@ describe("toolApprovalOf", () => {
     expect(toolApprovalOf("tool_consent_required", TOOL, "http://127.0.0.1:5173")).toEqual({
       toolName: "expand_abbreviations",
       toolReference: TOOL.reference,
-      shortVersion: "7099b7a",
       approveCommand: "just connector-approve-tool",
       connectorCommand: "node connector/dist/cli/main.js tools approve --server http://127.0.0.1:5173 --config .local/dmw/connector.toml",
     });

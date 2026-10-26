@@ -168,22 +168,22 @@
   color: var(--app-accent);
 }
 
-.app-diff-existing {
+.app-change-added {
   background: color-mix(in srgb, var(--app-success-soft) 85%, transparent);
   color: var(--app-success);
 }
 
-.app-diff-changed {
+.app-change-changed {
   background: color-mix(in srgb, var(--app-info-soft) 85%, transparent);
   color: var(--app-info);
 }
 
-.app-diff-new {
+.app-change-removed {
   background: color-mix(in srgb, var(--app-danger-soft) 85%, transparent);
   color: var(--app-danger);
 }
 
-.app-diff-default {
+.app-change-unchanged {
   color: var(--app-text-muted);
 }
 
@@ -290,4 +290,16 @@
   border-left: 2px solid var(--app-border-strong);
   padding-left: 0.5rem;
   color: var(--app-text);
+}
+
+/* Source blocks (ui/content/source/): bounded, with a scrollbar wide enough to see and grab. */
+.app-source-scroll {
+  overflow: auto;
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
+}
+
+.app-source-scroll::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { RESTRICTION_AXIOMS, type TermRestriction } from "../../../api/content/ontologyApi";
 import { EntityChip, type EntityLookup } from "../viewer/detailParts";
+import Chip from "../../../ui/feedback/Chip";
 
 interface TermRestrictionListProps {
   termName: string;
@@ -59,6 +60,6 @@ function RestrictionFiller({ restriction, lookup }: { restriction: TermRestricti
   return restriction.fillerIsIri ? (
     <EntityChip iri={restriction.filler} lookup={lookup} />
   ) : (
-    <span className="app-chip px-2 py-1 text-xs">“{restriction.filler}”</span>
+    <Chip>“{restriction.filler}”</Chip>
   );
 }

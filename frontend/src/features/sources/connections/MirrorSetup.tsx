@@ -5,7 +5,8 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import { SetupField, SetupText } from "./SetupFields";
+import { SetupText } from "./SetupFields";
+import Field from "../../../ui/forms/Field";
 
 /** Separate writes expose the source before mirror configuration or a long fetch can fail. */
 export default function MirrorSetup({ projectId, sources, onChanged }: { projectId: string; sources: readonly HostedSource[]; onChanged: () => void }) {
@@ -35,11 +36,11 @@ export default function MirrorSetup({ projectId, sources, onChanged }: { project
       setOutcome(t("sources.setup.mirrorSaved"));
     }); }}>
       <fieldset className="space-y-2" disabled={mirror.state.status === "submitting"}>
-        <SetupField label={t("sources.setup.source")}><select className={FORM_SELECT_CLASS} value={sourceId} onChange={(event) => { setSelected(event.target.value); setOutcome(null); }}>{sources.map((source) => <option key={source.id} value={source.id}>{source.name}</option>)}</select></SetupField>
+        <Field label={t("sources.setup.source")}>{(control) => <select {...control} className={FORM_SELECT_CLASS} value={sourceId} onChange={(event) => { setSelected(event.target.value); setOutcome(null); }}>{sources.map((source) => <option key={source.id} value={source.id}>{source.name}</option>)}</select>}</Field>
         <SetupText label={t("sources.setup.remote")} value={remote} onChange={setRemote} placeholder="https://example.org/fictional/source.git" />
         <SetupText label={t("sources.connections.branch")} value={branch} onChange={setBranch} />
         <p className={FORM_HELP_TEXT_CLASS}>{t("sources.setup.mirrorHelp")}</p>
-        <SetupField label={t("sources.setup.interval")}><input className={FORM_CONTROL_CLASS} type="number" min={1} step={1} value={interval} onChange={(event) => { setInterval(event.target.value); }} /></SetupField>
+        <Field label={t("sources.setup.interval")}>{(control) => <input {...control} className={FORM_CONTROL_CLASS} type="number" min={1} step={1} value={interval} onChange={(event) => { setInterval(event.target.value); }} />}</Field>
         <div className="flex gap-2">
           <AppButton type="submit" disabled={!remote.trim() || !branch.trim()}>{t("sources.setup.saveMirror")}</AppButton>
           <AppButton onClick={() => { setOutcome(null); mirror.submit(async () => { const status = await fetchSourceMirror(sourceId); setOutcome(t(`sources.setup.fetch.${status}`)); onChanged(); }); }}>{t("sources.setup.fetchNow")}</AppButton>

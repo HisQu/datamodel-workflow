@@ -29,8 +29,9 @@ async function render(mayChange = true, mayManage = true) {
   })); });
 }
 async function control(label: string, value: string) {
-  const field = [...host.querySelectorAll("label")].find((element) => element.querySelector("span")?.textContent === label);
-  const input = field?.querySelector("input,select,textarea");
+  // A field's label names its control by `htmlFor` (ui/forms/Field), as a screen reader finds it.
+  const field = [...host.querySelectorAll("label")].find((element) => element.textContent === label);
+  const input = field === undefined ? null : host.ownerDocument.getElementById(field.htmlFor);
   if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement || input instanceof HTMLTextAreaElement)) throw new Error(`Missing ${label}`);
   await act(async () => { await Promise.resolve();
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value")?.set?.call(input, value);

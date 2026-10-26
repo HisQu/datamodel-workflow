@@ -1,13 +1,16 @@
 import { useTranslation } from "react-i18next";
 import type { MemberCheck, MemberCheckStatus, ReleaseChecks } from "../../../api/knowledgeData/releaseCheckDecoders";
+import Chip from "../../../ui/feedback/Chip";
+import EmptyState from "../../../ui/feedback/EmptyState";
+import type { ChipTone } from "../../../ui/styles/chipStyles";
 import CheckResultList from "../../reviews/checks/CheckResultList";
 
-const STATUS_CLASS: Readonly<Record<MemberCheckStatus, string>> = {
-  pass: "app-chip-success",
-  fail: "app-chip-danger",
-  cannot_run: "app-chip-warning",
-  not_determined: "app-chip-warning",
-  no_instance_data: "app-chip-info",
+const STATUS_TONE: Readonly<Record<MemberCheckStatus, ChipTone>> = {
+  pass: "success",
+  fail: "danger",
+  cannot_run: "warning",
+  not_determined: "warning",
+  no_instance_data: "info",
 };
 
 /**
@@ -34,7 +37,7 @@ export default function ReleaseChecksPanel({ checks }: { checks: ReleaseChecks }
         ))}
       </ul>
       <h5 className="app-subsection-title text-xs">{t("data.releaseChecks.mergedShapes")}</h5>
-      {checks.shapes.length === 0 ? <p className="app-text-muted text-xs">{t("data.releaseChecks.noShapes")}</p> : <CheckResultList results={checks.shapes} />}
+      {checks.shapes.length === 0 ? <EmptyState size="small">{t("data.releaseChecks.noShapes")}</EmptyState> : <CheckResultList results={checks.shapes} />}
       <h5 className="app-subsection-title text-xs">{t("data.releaseChecks.merged")}</h5>
       <CheckResultList results={checks.consistency} />
       <p className="app-text-muted text-xs">{t("data.releaseChecks.engine", { engine: checks.engine })}</p>
@@ -49,7 +52,7 @@ function MemberRow({ member, contentVersion }: { member: MemberCheck; contentVer
   const unlisted = checked && member.status !== "pass" && member.status !== "not_determined" && member.problems.length === 0;
   return (
     <li className="flex flex-wrap items-start gap-2">
-      <span className={`app-chip ${STATUS_CLASS[member.status]} px-1.5 py-0.5 text-xs`}>{t(`data.releaseChecks.status.${member.status}`)}</span>
+      <Chip tone={STATUS_TONE[member.status]}>{t(`data.releaseChecks.status.${member.status}`)}</Chip>
       <span className="min-w-0 flex-1 space-y-1">
         <span className="block break-all font-mono text-xs">{member.extraction}</span>
         {older ? <span className="app-text-muted block break-all text-xs">{t("data.releaseChecks.older", { version: member.writtenAgainst })}</span> : null}

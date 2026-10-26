@@ -1,10 +1,25 @@
 {
-  "addedLine": "Hinzugefügt:",
   "cancel": "Abbrechen",
+  "changes": {"added": "Hinzugefügt:", "changed": "Geändert:", "removed": "Entfernt:"},
   "close": "Schließen",
-  "copyReference": {"copied": "Copied", "failed": "Couldn't copy", "label": "Copy reference"},
+  "copyReference": {
+    "copied": "Kopiert",
+    "failed": "Kopieren fehlgeschlagen",
+    "label": "Referenz kopieren"
+  },
   "loading": "Wird geladen …",
-  "removedLine": "Entfernt:",
-  "unchangedLines_one": "{{count}} unveränderte Zeile",
-  "unchangedLines_other": "{{count}} unveränderte Zeilen"
+  "source": {
+    "copy": "Kopieren",
+    "layout": "Darstellung",
+    "loadingEditor": "Editor wird geladen …",
+    "nextChange": "Nächste Änderung",
+    "noChanges": "Keine Änderungen.",
+    "openComparison": "Vergleich öffnen",
+    "openFull": "Vollansicht öffnen",
+    "previousChange": "Vorige Änderung",
+    "showUnchanged_one": "{{count}} unveränderte Zeile zeigen",
+    "showUnchanged_other": "{{count}} unveränderte Zeilen zeigen",
+    "sideBySide": "Nebeneinander",
+    "unified": "Untereinander"
+  }
 }

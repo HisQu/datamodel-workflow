@@ -1,0 +1,150 @@
+{
+  "baseline": [
+    {
+      "check": "chip",
+      "file": "features/workflows/graph/NodeControls.tsx",
+      "reason": "Owned by the workflow-graph package, which is changing it now (2026-10-26); it renders Chip with STEP_PROGRESS_TONE when it next touches these chips, then STEP_PROGRESS_CHIP goes."
+    },
+    {
+      "check": "field",
+      "file": "features/processAuthoring/artifacts/GlossaryTable.tsx",
+      "reason": "A file picker shown as a button: the label is the hidden file input's visible button, not a field label."
+    },
+    {
+      "check": "field",
+      "file": "projects/ProjectPicker.tsx",
+      "reason": "Top-bar select with its own compact look; moves to the choice control's compact variant (audit rank 9)."
+    },
+    {
+      "check": "field",
+      "file": "ui/controls/LanguageThemeControls.tsx",
+      "reason": "Top-bar selects with their own compact look; move with ProjectPicker to the choice control's compact variant (audit rank 9)."
+    },
+    {
+      "check": "field",
+      "file": "ui/controls/VersionSelector.tsx",
+      "reason": "Its custom listbox branch labels a button; the choice control (audit rank 9) replaces it."
+    },
+    {
+      "check": "tabs",
+      "file": "features/workflows/view/ProcessView.tsx",
+      "reason": "The Graph and List switch sits beside the workflow canvas, which the workflow-graph package is changing now (2026-10-26); it moves to Tabs with that work, and its app-flow-display-tabs styling goes with it."
+    },
+    {
+      "check": "source-view",
+      "file": "features/importProposals/SegmentChangeList.tsx",
+      "reason": "Server-paged character slices of one segment, not whole texts: a full comparison needs a bounded API that returns both complete texts (audit G1), so these stay two plain blocks until then."
+    }
+  ],
+  "checks": [
+    {
+      "id": "clipboard",
+      "owners": ["ui/content/useCopyToClipboard.ts"],
+      "selectors": ["MemberExpression[object.name='navigator'][property.name='clipboard']"],
+      "use": "CopyReference, CopyButton or useCopyToClipboard (src/ui/content/), which report a failed copy"
+    },
+    {
+      "id": "date-format",
+      "owners": ["shared/formatting/"],
+      "selectors": [
+        "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
+        "CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
+        "CallExpression[callee.property.name='toLocaleString'][callee.object.type='NewExpression'][callee.object.callee.name='Date']"
+      ],
+      "use": "formatDateTime, formatDate or formatTimeAgo (src/shared/formatting/), in the user's language"
+    },
+    {
+      "id": "reference-format",
+      "owners": ["shared/references/shortReferences.ts"],
+      "selectors": [
+        "FunctionDeclaration[id.name=/^(short(Version|Commit|Hash|Name|Id)|localName|formatVersionForDisplay)$/]"
+      ],
+      "use": "shortReference or iriLocalName (src/shared/references/shortReferences.ts), or ReferenceDisplay"
+    },
+    {
+      "id": "chip",
+      "owners": ["ui/styles/chipStyles.ts"],
+      "selectors": ["Literal[value=/app-chip/]", "TemplateElement[value.raw=/app-chip/]"],
+      "use": "Chip (src/ui/feedback/Chip.tsx) with a domain tone map, or chipClassName for a button or link that looks like a chip"
+    },
+    {
+      "id": "change-tone",
+      "owners": ["ui/styles/changeStyles.ts"],
+      "selectors": [
+        "Literal[value=/app-(diff|change)-/]",
+        "TemplateElement[value.raw=/app-(diff|change)-/]"
+      ],
+      "use": "ChangeRow or ChangeMark (src/ui/content/ChangeRow.tsx), or changeToneClass for a cell that marks a change"
+    },
+    {
+      "id": "field",
+      "owners": ["ui/forms/", "ui/styles/formStyles.ts"],
+      "selectors": [
+        "JSXOpeningElement[name.name='label']",
+        "JSXOpeningElement[name.name='legend']",
+        "Identifier[name=/^FORM_LABEL/]"
+      ],
+      "use": "Field, FieldGroup, OptionLabel, ChoiceCard or MarkdownField (src/ui/forms/), which tie the label, hint and problems to the control"
+    },
+    {
+      "id": "tabs",
+      "owners": ["ui/navigation/"],
+      "selectors": ["JSXAttribute[name.name='role'][value.value=/^tab(list|panel)?$/]"],
+      "use": "Tabs for views with a panel, or SegmentedControl for a filter, mode or kind (src/ui/navigation/)"
+    },
+    {
+      "id": "dialog",
+      "owners": ["ui/overlays/ModalShell.tsx"],
+      "selectors": [
+        "JSXOpeningElement[name.name='dialog']",
+        "JSXAttribute[name.name='role'][value.value=/dialog/]",
+        "JSXAttribute[name.name='aria-modal']",
+        "CallExpression[callee.object.name='window'][callee.property.name=/^(confirm|alert|prompt)$/]"
+      ],
+      "use": "ModalShell or ConfirmAction (src/ui/overlays/), which keep focus in the dialog, make the page behind inert and give focus back"
+    },
+    {
+      "id": "portal",
+      "owners": ["ui/"],
+      "selectors": ["ImportSpecifier[imported.name='createPortal']"],
+      "use": "ModalShell for dialogs (it renders in a portal itself); an overlay that needs a portal belongs in src/ui/overlays/"
+    },
+    {
+      "id": "source-view",
+      "owners": ["ui/content/source/"],
+      "selectors": ["JSXOpeningElement[name.name='pre']"],
+      "use": "SourceView or SourceDiff (src/ui/content/source/): inline for snippets, full for the editor with line numbers, find and folding"
+    },
+    {
+      "id": "monaco",
+      "owners": ["ui/content/source/monaco/"],
+      "selectors": ["ImportDeclaration[source.value=/monaco/]"],
+      "use": "SourceView or SourceDiff: one lazily loaded Monaco setup with its languages, themes and features"
+    },
+    {
+      "id": "line-diff",
+      "owners": ["ui/content/source/", "shared/diff/"],
+      "selectors": ["ImportSpecifier[imported.name=/^(lineDiff|withCollapsedContext)$/]"],
+      "use": "SourceDiff, which renders line comparisons light or full"
+    },
+    {
+      "id": "load-status",
+      "owners": ["ui/feedback/"],
+      "selectors": [
+        "IfStatement[test.right.value='loading'] ReturnStatement JSXOpeningElement[name.name='LoadingIndicator']",
+        "ConditionalExpression[test.right.value='loading'] > JSXElement > JSXOpeningElement[name.name='LoadingIndicator']"
+      ],
+      "use": "LoadStatus (src/ui/feedback/LoadStatus.tsx): `if (state.status !== \"loaded\") return <LoadStatus …/>`, or placed above the loaded content"
+    },
+    {
+      "id": "empty-state",
+      "owners": ["ui/feedback/"],
+      "selectors": [
+        "ConditionalExpression[test.operator='==='][test.left.property.name='length'][test.right.value=0] > JSXElement.consequent > JSXOpeningElement[name.name='p']"
+      ],
+      "use": "EmptyState (src/ui/feedback/EmptyState.tsx), with a next step where there is one"
+    }
+  ],
+  "description": "One shared component or helper per presentation job (Johannes, D16). Each check names an AST selector for a hand-built copy, the files that own the job, and what to use instead. Checked by ESLint (dmw/shared-components, scripts/eslint-shared-components.mjs). The baseline lists today's exceptions with a reason and only shrinks.",
+  "sourceRoot": "src"
+}

@@ -8,12 +8,14 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } f
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import FieldProblems from "../draft/FieldProblems";
 import type { DefinitionCheck } from "../draft/useDefinitionCheck";
-import FormSection from "./FormSection";
+import Section from "../../../ui/forms/Section";
 import { selectedItemId } from "./selectorChoices";
 import { parameterProblem, withParameter, withTool, withToolInputSource } from "./stepDefinitions";
 import SourceEditor from "./SourceEditor";
 import { readToolInterface, useToolInterface } from "./useToolInterface";
-import { CONTROL_ROW_TEXT_CLASS } from "../shared/authoringStyles";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import Field from "../../../ui/forms/Field";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 interface ToolStepFieldsProps {
   step: ToolStepDefinition;
@@ -45,7 +47,7 @@ export default function ToolStepFields({ step, options, check, onChange }: ToolS
 
   return (
     <>
-      <FormSection title={t("authoring.step.tool.title")} hint={t("authoring.step.tool.hint")}>
+      <Section title={t("authoring.step.tool.title")} hint={t("authoring.step.tool.hint")}>
         <select className={FORM_SELECT_CLASS} aria-label={t("authoring.step.tool.choose")} value={step.tool} onChange={(event) => { chooseTool(event.target.value); }}>
           <option value="">{t("authoring.step.tool.choose")}</option>
           {tools.map((tool) => <option key={tool.reference} value={tool.reference}>{tool.name} · {t("authoring.step.tool.reviewed")}</option>)}
@@ -56,7 +58,7 @@ export default function ToolStepFields({ step, options, check, onChange }: ToolS
         {declared.status === "loading" && step.tool !== "" ? <LoadingIndicator label={t("authoring.step.tool.loading")} /> : null}
         {declared.status === "failed" ? <ErrorNotice error={declared.error} compact={true} /> : null}
         {declared.status === "loaded" && declared.value !== null ? <p className={FORM_HELP_TEXT_CLASS}>{declared.value.description}</p> : null}
-      </FormSection>
+      </Section>
       {declared.status === "loaded" && declared.value !== null ? <DeclaredFields step={step} declared={declared.value} options={options} check={check} onChange={onChange} /> : null}
     </>
   );
@@ -67,8 +69,8 @@ function DeclaredFields({ step, declared, options, check, onChange }: ToolStepFi
   const itemOutputs = Object.entries(declared.outputs).filter(([, output]) => output.kind === "item");
   return (
     <>
-      <FormSection title={t("authoring.step.tool.inputs")} hint={t("authoring.step.tool.inputsHint")}>
-        {Object.keys(declared.inputs).length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.tool.noInputs")}</p> : null}
+      <Section title={t("authoring.step.tool.inputs")} hint={t("authoring.step.tool.inputsHint")}>
+        {Object.keys(declared.inputs).length === 0 ? <EmptyState size="small">{t("authoring.step.tool.noInputs")}</EmptyState> : null}
         <ul className="space-y-3">
           {Object.entries(declared.inputs).map(([name, input]) => (
             <li key={name} className="space-y-1">
@@ -99,9 +101,9 @@ function DeclaredFields({ step, declared, options, check, onChange }: ToolStepFi
             </li>
           ))}
         </ul>
-      </FormSection>
+      </Section>
       {Object.keys(declared.parameters).length === 0 ? null : (
-        <FormSection title={t("authoring.step.tool.parameters")} hint={t("authoring.step.tool.parametersHint")}>
+        <Section title={t("authoring.step.tool.parameters")} hint={t("authoring.step.tool.parametersHint")}>
           <ul className="space-y-2">
             {Object.entries(declared.parameters).map(([name, parameter]) => (
               <li key={name}>
@@ -110,15 +112,15 @@ function DeclaredFields({ step, declared, options, check, onChange }: ToolStepFi
               </li>
             ))}
           </ul>
-        </FormSection>
+        </Section>
       )}
-      <FormSection title={t("authoring.step.tool.propose")} hint={t("authoring.step.tool.proposeHint")}>
+      <Section title={t("authoring.step.tool.propose")} hint={t("authoring.step.tool.proposeHint")}>
         {itemOutputs.length === 0 ? (
-          <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.tool.noItemOutput")}</p>
+          <EmptyState size="small">{t("authoring.step.tool.noItemOutput")}</EmptyState>
         ) : (
           <ProposeFields step={step} outputs={itemOutputs.map(([name]) => name)} options={options} onChange={onChange} />
         )}
-      </FormSection>
+      </Section>
     </>
   );
 }
@@ -130,24 +132,33 @@ function ParameterControl({ name, parameter, value, onChange }: { name: string; 
   const defaultText = parameter.default === null || parameter.default === undefined ? t("authoring.step.parameter.noDefault") : String(parameter.default);
   const range = parameter.type === "integer" || parameter.type === "number" ? `${String(parameter.minimum ?? "")}–${String(parameter.maximum ?? "")}` : "";
   return (
-    <label className={CONTROL_ROW_TEXT_CLASS}>
-      <span className="font-mono">{name}</span>
-      <span className="app-text-muted text-xs">
-        {parameter.type} {range} · {t("authoring.step.parameter.default", { value: defaultText })}
-      </span>
-      {parameter.type === "boolean" ? (
-        <select className={`${FORM_SELECT_CLASS} w-auto`} value={typeof value === "boolean" ? String(value) : ""} onChange={(event) => { onChange(event.target.value === "" ? undefined : event.target.value === "true"); }}>
+    <Field
+      layout="inline"
+      label={
+        <>
+          <span className="font-mono">{name}</span>{" "}
+          <span className="app-text-muted text-xs">
+            {parameter.type} {range} · {t("authoring.step.parameter.default", { value: defaultText })}
+          </span>
+        </>
+      }
+      hint={parameter.description ?? undefined}
+      errors={problem === null ? undefined : <span className="app-error-text text-xs">{t(`authoring.step.parameter.problems.${problem}`)}</span>}
+    >
+      {(control) => parameter.type === "boolean" ? (
+        <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={typeof value === "boolean" ? String(value) : ""} onChange={(event) => { onChange(event.target.value === "" ? undefined : event.target.value === "true"); }}>
           <option value="">{t("authoring.step.parameter.useDefault")}</option>
           <option value="true">true</option>
           <option value="false">false</option>
         </select>
       ) : parameter.type === "enum" ? (
-        <select className={`${FORM_SELECT_CLASS} w-auto`} value={typeof value === "string" ? value : ""} onChange={(event) => { onChange(event.target.value === "" ? undefined : event.target.value); }}>
+        <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={typeof value === "string" ? value : ""} onChange={(event) => { onChange(event.target.value === "" ? undefined : event.target.value); }}>
           <option value="">{t("authoring.step.parameter.useDefault")}</option>
           {parameter.values.map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
       ) : (
         <input
+          {...control}
           className={`${FORM_COMPACT_CONTROL_CLASS} w-32`}
           type={parameter.type === "string" ? "text" : "number"}
           aria-invalid={problem !== null}
@@ -159,9 +170,7 @@ function ParameterControl({ name, parameter, value, onChange }: { name: string; 
           }}
         />
       )}
-      {parameter.description === null || parameter.description === undefined ? null : <span className="app-help-text w-full text-xs">{parameter.description}</span>}
-      {problem === null ? null : <span className="app-error-text w-full text-xs">{t(`authoring.step.parameter.problems.${problem}`)}</span>}
-    </label>
+    </Field>
   );
 }
 
@@ -194,7 +203,7 @@ function ProposeFields({ step, outputs, options, onChange }: { step: ToolStepDef
   const artifacts = itemsOfKind(options, "artifact");
   return (
     <div className="space-y-2 text-sm">
-      <label className="flex items-center gap-2">
+      <OptionLabel>
         <input
           type="checkbox"
           checked={propose !== null}
@@ -203,7 +212,7 @@ function ProposeFields({ step, outputs, options, onChange }: { step: ToolStepDef
           }}
         />
         {t("authoring.step.tool.proposeOutput")}
-      </label>
+      </OptionLabel>
       {propose === null ? null : (
         <div className="flex flex-wrap items-center gap-2 border-l-2 pl-3 text-xs">
           <select className={`${FORM_SELECT_CLASS} w-auto`} aria-label={t("authoring.step.tool.proposedOutput")} value={propose.output} onChange={(event) => { onChange({ ...step, propose: { ...propose, output: event.target.value } }); }}>

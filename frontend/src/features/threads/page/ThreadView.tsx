@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import type { ThreadPageBeside } from "../beside/besidePanes";
 import Composer from "../composer/Composer";
 import KeepAsMemory from "../../memories/keep/KeepAsMemory";
@@ -23,6 +21,7 @@ import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type ThreadContextValue } from "./threadPageContext";
 import { useStepRunner } from "./useStepRunner";
 import WorkflowSteps from "./WorkflowSteps";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** Entries read when a Thread opens; earlier ones on request. */
 const INITIAL_ENTRIES = 100;
@@ -48,12 +47,7 @@ export default function ThreadView(props: ThreadViewProps) {
     setStartAfter(props.highlightedEntry === null ? recent : Math.min(recent, Math.max(0, props.highlightedEntry - 10)));
   }
 
-  if (overview.status === "loading") {
-    return <LoadingIndicator label={t("threads.page.loading")} className="py-10" />;
-  }
-  if (overview.status === "failed") {
-    return <ErrorNotice error={overview.error} onRetry={reload} className="p-4" />;
-  }
+  if (overview.status !== "loaded") return <LoadStatus state={overview} loadingLabel={t("threads.page.loading")} loadingClassName="py-10" onRetry={reload} failedClassName="p-4" />;
   return <LoadedThreadView {...props} overview={overview.value} live={live} />;
 }
 

@@ -7,13 +7,13 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import type { LoadHandle } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
-import { classNames } from "../../../ui/styles/classNames";
 import type { LoadedProcess } from "../../workflows/data/processCatalogue";
 import { stepNumbers } from "../../workflows/model/workflowGraph";
-import { STEP_PROGRESS_CHIP } from "../status/stepProgressChip";
+import { STEP_PROGRESS_TONE } from "../status/stepProgressChip";
 import { useThreadContext } from "./threadPageContext";
 import type { StepRunner } from "./useStepRunner";
 import WorkflowGraphPanel from "./WorkflowGraphPanel";
+import Chip from "../../../ui/feedback/Chip";
 
 interface WorkflowStepsProps {
   progress: Readonly<Record<string, StepProgressState>>;
@@ -47,7 +47,7 @@ export default function WorkflowSteps({ progress, entries, process, runner }: Wo
         <span className="app-title font-semibold">{t("threads.workflow.title")}</span>
         <Link to={appPaths.workflow(overview.workflow)} className="app-link" title={overview.workflow}>{workflowName ?? overview.workflow}</Link>
         {overview.workflowActive && !overview.workflowCompleted ? null : (
-          <span className="app-chip px-2 py-0.5">{overview.workflowCompleted ? t("threads.workflow.completed") : t("threads.workflow.left")}</span>
+          <Chip>{overview.workflowCompleted ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>
         )}
         {viewerIsHost && !overview.workflowCompleted ? (
           <AppButton variant="ghost" size="xs" disabled={busy} onClick={() => { runner.act(overview.workflowActive ? "left" : "resumed", null); }}>
@@ -68,7 +68,7 @@ export default function WorkflowSteps({ progress, entries, process, runner }: Wo
           <li key={stepKey} className="app-card flex items-center gap-2 px-2 py-1 text-xs">
             {numbers.has(stepKey) ? <span className="app-text-muted font-mono">{numbers.get(stepKey)}</span> : null}
             <span title={stepKey}>{stepName(stepKey)}</span>
-            <span className={classNames("app-chip px-1.5 py-0 text-[10px]", STEP_PROGRESS_CHIP[stepState])}>{t(`threads.workflow.states.${stepState}`)}</span>
+            <Chip tone={STEP_PROGRESS_TONE[stepState]} size="compact">{t(`threads.workflow.states.${stepState}`)}</Chip>
             {mayWrite && stepState !== "in_progress" ? (
               <AppButton variant="ghost" size="xs" disabled={busy} onClick={() => { runner.run(stepKey); }}>
                 {stepState === "done" || stepState === "failed" ? t("threads.workflow.rerun") : t("threads.workflow.run")}

@@ -14,13 +14,15 @@ export interface DiffLine {
   readonly text: string;
 }
 
-/** Unchanged lines collapsed between two changes, keeping `context` lines on each side. */
-export interface CollapsedLines {
+/** Unchanged lines folded between two changes; the lines are kept so the fold can be reopened. */
+export interface CollapsedLines<Line> {
   readonly kind: "collapsed";
-  readonly count: number;
+  /** The position of the first folded line in the whole diff. */
+  readonly start: number;
+  readonly lines: readonly Line[];
 }
 
-export type DiffRow = DiffLine | CollapsedLines;
+export type DiffRow<Line> = Line | CollapsedLines<Line>;
 
 export const MAXIMUM_COMPARED_CELLS = 4_000_000;
 
@@ -51,7 +53,7 @@ export function hasChanges(lines: readonly DiffLine[]): boolean {
 }
 
 /** Long runs of unchanged lines folded, keeping `context` lines next to each change. */
-export function withCollapsedContext(lines: readonly DiffLine[], context: number): readonly DiffRow[] {
+export function withCollapsedContext<Line extends { readonly kind: DiffLineKind }>(lines: readonly Line[], context: number): readonly DiffRow<Line>[] {
   const keep = lines.map((line) => line.kind !== "unchanged");
   lines.forEach((line, index) => {
     if (line.kind !== "unchanged") {
@@ -60,21 +62,23 @@ export function withCollapsedContext(lines: readonly DiffLine[], context: number
       }
     }
   });
-  const rows: DiffRow[] = [];
-  let folded = 0;
+  const rows: DiffRow<Line>[] = [];
+  let folded: Line[] = [];
+  let start = 0;
   lines.forEach((line, index) => {
     if (keep[index] === true) {
-      if (folded > 0) {
-        rows.push({ kind: "collapsed", count: folded });
-        folded = 0;
+      if (folded.length > 0) {
+        rows.push({ kind: "collapsed", start, lines: folded });
+        folded = [];
       }
       rows.push(line);
     } else {
-      folded += 1;
+      if (folded.length === 0) start = index;
+      folded.push(line);
     }
   });
-  if (folded > 0) {
-    rows.push({ kind: "collapsed", count: folded });
+  if (folded.length > 0) {
+    rows.push({ kind: "collapsed", start, lines: folded });
   }
   return rows;
 }

@@ -5,6 +5,7 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import Field from "../../../ui/forms/Field";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 
 /**
@@ -43,32 +44,32 @@ export default function RenameTerm({ review, term, onChanged }: { review: Review
         });
       }}
     >
-      <label className="app-label block text-xs" htmlFor="rename-term">
-        {t("reviews.curation.rename.label")}
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <input
-          id="rename-term"
-          className={`${FORM_COMPACT_CONTROL_CLASS} min-w-0 flex-1 font-mono`}
-          value={iri}
-          onChange={(event) => {
-            setIri(event.target.value);
-          }}
-        />
-        <AppButton size="sm" type="submit" disabled={busy || iri.trim() === "" || iri.trim() === term}>
-          {t("reviews.curation.rename.send")}
-        </AppButton>
-        <AppButton
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            setOpen(false);
-          }}
-        >
-          {t("common.cancel")}
-        </AppButton>
-      </div>
-      <p className="app-text-muted text-xs">{t("reviews.curation.rename.explain")}</p>
+      <Field id="rename-term" label={t("reviews.curation.rename.label")} hint={t("reviews.curation.rename.explain")} className="text-xs">
+        {(control) => (
+          <div className="flex flex-wrap gap-2">
+            <input
+              {...control}
+              className={`${FORM_COMPACT_CONTROL_CLASS} min-w-0 flex-1 font-mono`}
+              value={iri}
+              onChange={(event) => {
+                setIri(event.target.value);
+              }}
+            />
+            <AppButton size="sm" type="submit" disabled={busy || iri.trim() === "" || iri.trim() === term}>
+              {t("reviews.curation.rename.send")}
+            </AppButton>
+            <AppButton
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setOpen(false);
+              }}
+            >
+              {t("common.cancel")}
+            </AppButton>
+          </div>
+        )}
+      </Field>
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
     </form>
   );

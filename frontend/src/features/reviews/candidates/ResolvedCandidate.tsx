@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { CandidateView } from "../../../api/content/curationApi";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import { predicateKey } from "./candidateModel";
-import { localName } from "../outline/reviewOutline";
+import { iriLocalName } from "../../../shared/references/shortReferences";
 import TripleList from "../page/TripleList";
 
 /** A proposal that is closed: how it was resolved, what the commit rewrote, and the
@@ -49,7 +49,7 @@ export default function ResolvedCandidate({
               {resolution.fieldOutcomes
                 .map((choice) => {
                   const key = predicateKey(choice.predicate);
-                  return `${key !== null ? t(`reviews.curation.fields.${key}`) : localName(choice.predicate)}: ${t(`reviews.curation.actions.${choice.action}`)}`;
+                  return `${key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(choice.predicate)}: ${t(`reviews.curation.actions.${choice.action}`)}`;
                 })
                 .join(" · ")}
             </p>

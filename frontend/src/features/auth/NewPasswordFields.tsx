@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
+import Field from "../../ui/forms/Field";
 
 interface NewPasswordFieldsProps {
   idPrefix: string;
@@ -21,31 +22,37 @@ export default function NewPasswordFields({
 
   return (
     <>
-      <label htmlFor={`${idPrefix}-password`} className={FORM_LABEL_CLASS}>{t("newAccount.password")}</label>
-      <input
-        id={`${idPrefix}-password`}
-        type="password"
-        className={`mb-1 ${FORM_CONTROL_CLASS}`}
-        value={password}
-        onChange={(event) => {
-          onPasswordChange(event.target.value);
-        }}
-        autoComplete="new-password"
-        required
-      />
+      <Field id={`${idPrefix}-password`} label={t("newAccount.password")}>
+        {(control) => (
+          <input
+            {...control}
+            type="password"
+            className={`mb-1 ${FORM_CONTROL_CLASS}`}
+            value={password}
+            onChange={(event) => {
+              onPasswordChange(event.target.value);
+            }}
+            autoComplete="new-password"
+            required
+          />
+        )}
+      </Field>
       <p className="app-text-muted mb-3 text-xs">{t("newAccount.passwordHint")}</p>
-      <label htmlFor={`${idPrefix}-confirmation`} className={FORM_LABEL_CLASS}>{t("newAccount.confirmPassword")}</label>
-      <input
-        id={`${idPrefix}-confirmation`}
-        type="password"
-        className={`mb-3 ${FORM_CONTROL_CLASS}`}
-        value={confirmation}
-        onChange={(event) => {
-          onConfirmationChange(event.target.value);
-        }}
-        autoComplete="new-password"
-        required
-      />
+      <Field id={`${idPrefix}-confirmation`} label={t("newAccount.confirmPassword")}>
+        {(control) => (
+          <input
+            {...control}
+            type="password"
+            className={`mb-3 ${FORM_CONTROL_CLASS}`}
+            value={confirmation}
+            onChange={(event) => {
+              onConfirmationChange(event.target.value);
+            }}
+            autoComplete="new-password"
+            required
+          />
+        )}
+      </Field>
     </>
   );
 }

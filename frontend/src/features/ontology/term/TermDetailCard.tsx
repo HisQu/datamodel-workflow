@@ -3,12 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readOntologyTerm, type OntologyModule, type TermDetails } from "../../../api/content/ontologyApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
 import ProposeTermEditDialog from "../proposals/ProposeTermEditDialog";
@@ -20,6 +18,9 @@ import TermRestrictionList from "./TermRestrictionList";
 import { USUAL_DEFINITION_PREDICATES, USUAL_LABEL_PREDICATES } from "./statementText";
 import TermStatementList from "./TermStatementList";
 import TermUsageList from "./TermUsageList";
+import Chip from "../../../ui/feedback/Chip";
+import SourceView from "../../../ui/content/source/SourceView";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 interface TermDetailCardProps {
   projectId: string;
@@ -40,12 +41,7 @@ export default function TermDetailCard({ projectId, commit, iri, canPropose, kno
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readOntologyTerm(projectId, commit, iri, signal), [projectId, commit, iri]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("ontologyViewer.loadingTerm")} className="py-10" />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loadingTerm")} loadingClassName="py-10" onRetry={reload} />;
   return (
     <TermDetailsView projectId={projectId} details={state.value} canPropose={canPropose} knownIris={knownIris} modules={modules} lookup={lookup} />
   );
@@ -80,7 +76,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, modules, l
 
   return (
     <div className="space-y-4">
-      <EntityHeader name={name} iri={term.iri} badge={<span className="app-chip px-1.5 py-0.5 text-xs">{t(`ontologyViewer.termKinds.${term.kind}`)}</span>}>
+      <EntityHeader name={name} iri={term.iri} badge={<Chip>{t(`ontologyViewer.termKinds.${term.kind}`)}</Chip>}>
         <p className="app-text-muted flex flex-wrap items-center gap-x-1 text-xs">
           {t("ontologyViewer.declaredIn")}
           {details.declaredIn.map((module) => (
@@ -162,7 +158,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, modules, l
         <TermUsageList usage={details.usage} />
       </DetailSection>
       <DetailSection title={t("ontologyViewer.termTurtle")}>
-        <pre className="app-code-panel max-h-72 overflow-auto rounded p-3 text-xs">{details.turtle}</pre>
+        <SourceView label={t("ontologyViewer.termTurtle")} language="turtle" value={details.turtle} />
       </DetailSection>
       <DetailSection title={t("discussion.termTitle")}>
         <DiscussionPanel projectId={projectId} subject={{ kind: "ontology_term", value: term.iri }} />
