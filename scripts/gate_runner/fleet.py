@@ -200,7 +200,7 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
                     stdout, _ = waiter.communicate(timeout=min(remaining, WAIT_SLICE_SECONDS))
                 except subprocess.TimeoutExpired:
                     if (reason := why(cli, job_id)) != last_reason:
-                        print(f"  {job_id}: {reason}", flush=True)
+                        print(f"  {reason}", flush=True)
                         last_reason = reason
             if stdout is None:
                 waiter.kill()
