@@ -1,0 +1,288 @@
+# "Model" in the UI: data model or AI model (2026-10-26)
+
+Johannes, on the capability overrides page (2026-10-26): "i also dislike the overuse of the
+term model: Model of what. We have the datamodels, we have the LLMs we need to make those
+distinct, else it gets very confusing very fast, each model text in the UI should be checked
+for its semantics and context".
+
+## Terms used
+
+The orchestrator's default, open for the glossary pass:
+
+| Meaning | English | German |
+|---|---|---|
+| The ontology, shapes, labels and questions DMW versions (model version, model change, ontology module) | data model | Datenmodell |
+| An LLM or embedding model: what a connector route runs, its capabilities, context window, provider | AI model | KI-Modell |
+
+Where the text already makes the meaning plain, the short form stays. Examples are a label
+under a field called "AI model", or "the agent's default model". A bare "model" whose
+meaning has to be guessed is gone from the areas listed below. The provider of an AI model
+is "AI provider" / "KI-Anbieter" in the two error texts that said "model provider".
+
+To swap a term later, search for "data model", "Datenmodell", "AI model", "KI-Modell" and
+"AI provider". No i18n key, code identifier, API field, stored value or seed item was renamed.
+
+## Counts
+
+| Area | Data model: changed / kept | AI model: changed / kept | Ambiguous (kept, question below) | Other (kept) |
+|---|---|---|---|---|
+| Web app locale keys (en + de) | 16 / 1 | 25 / 14 | 1 | 0 |
+| Web app guide (`frontend/public/guide`) | 23 / 0 | 4 / 0 | 0 | 3 rows |
+| Web app hard-coded strings | 0 / 0 | 0 / 1 | 0 | 1 row |
+| Server messages users see | 16 / 0 | 5 / 5 | 0 | 6 |
+| Connector CLI, consent page, turn errors | 0 / 0 | 7 / 14 | 0 | 0 |
+| ResearchSpace pages | 3 / 3 | 0 / 0 | 0 | 0 |
+| **Total** | **58 / 4** | **41 / 34** | **1** | |
+
+Not changed, listed as proposals: 34 seed item names and descriptions (section 8), and 9
+agent-facing texts plus the OpenAPI descriptions (section 7).
+
+## 1. Web app locale keys
+
+Old and new text per key, English first, German after "de:". "en kept" means the English
+had no "model" in it and only the German changed. German texts I rewrote have their source
+hash recorded (`npm run i18n:stale -- --accept <key>`), so they are not stale. The
+`workflows.context.*` keys and `workflows.node.fromModelVersion` had no German translation
+yet; their German copy follows the new English and they stay untranslated. Stale count
+went from 58 to 56 (the two `ontologyViewer` keys), untranslated stays at 456.
+
+| Key | Old | Class | New |
+|---|---|---|---|
+| `authoring.capabilities.entriesHint` | Each matches agents by their own name, or APIs by their host, and models by ID; * matches anything, and an agent's default model only with *.<br>de: Jede trifft Agenten über ihren eigenen Namen oder APIs über ihren Host und Modelle über die ID; * trifft alles, das Standardmodell eines Agenten nur mit *. | AI model | Each matches agents by their own name, or APIs by their host, and AI models by ID; * matches anything, and an agent's default model only with *.<br>de: Jede trifft Agenten über ihren eigenen Namen oder APIs über ihren Host und KI-Modelle über die ID; * trifft alles, das Standardmodell eines Agenten nur mit *. |
+| `authoring.capabilities.intro` | What your team asserts about models: capabilities their providers do not report, or judgements such as "not good enough for reasoning steps here". Overrides come first when DMW matches a step to a model, and every Thread records the version it relied on.<br>de: Was Ihr Team über Modelle festhält: Fähigkeiten, die die Anbieter nicht melden, oder Urteile wie „für Reasoning-Schritte hier nicht gut genug“. Overrides gehen vor, wenn DMW einem Schritt ein Modell zuordnet, und jeder Thread hält die Version fest, auf die er sich stützte. | AI model | What your team asserts about AI models: capabilities their providers do not report, or judgements such as "not good enough for reasoning steps here". Overrides come first when DMW matches a step to a model, and every Thread records the override version it relied on.<br>de: Was Ihr Team über KI-Modelle festhält: Fähigkeiten, die die Anbieter nicht melden, oder Urteile wie „für Reasoning-Schritte hier nicht gut genug“. Overrides gehen vor, wenn DMW einem Schritt ein Modell zuordnet, und jeder Thread hält die Version der Overrides fest, auf die er sich stützte. |
+| `authoring.capabilities.modelMatch` | Model ID (glob)<br>de: Modell-ID (Glob) | AI model | AI model ID (glob)<br>de: KI-Modell-ID (Glob) |
+| `authoring.step.agent.destinations.content_change_set` | to a content change set (modelling)<br>de: in ein Änderungspaket (Modellierung) | data model | to a content change set (data modelling)<br>de: in ein Änderungspaket (Datenmodellierung) |
+| `batches.start.connectorHint` | Every model call runs on your connector. If it goes offline, the batch pauses and resumes when it is back; finished calls are never repeated.<br>de: Jeder Modellaufruf läuft auf deinem Connector. Geht er offline, pausiert der Lauf und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt. | AI model | Every AI model call runs on your connector. If it goes offline, the batch pauses and resumes when it is back; finished calls are never repeated.<br>de: Jeder Aufruf eines KI-Modells läuft auf deinem Connector. Geht er offline, pausiert der Lauf und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt. |
+| `connectors.routes.models` | Models<br>de: Modelle | AI model | AI models<br>de: KI-Modelle |
+| `data.provenance.recordedOnly` | Every value here was recorded by DMW when it happened; none comes from what the model wrote.<br>de: Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des Modells. | AI model | Every value here was recorded by DMW when it happened; none comes from what the AI model wrote.<br>de: Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des KI-Modells. |
+| `data.provenance.rows.model` | Model<br>de: Modell | AI model | AI model<br>de: KI-Modell |
+| `errors.problem.capability_mismatch.message` | The chosen model lacks what the step needs. Choose another agent or model for this Thread.<br>de: Dem gewählten Modell fehlt, was der Schritt braucht. Wählen Sie für diesen Thread einen anderen Agenten oder ein anderes Modell. | AI model | The chosen AI model lacks what the step needs. Choose another agent or model for this Thread.<br>de: Dem gewählten KI-Modell fehlt, was der Schritt braucht. Wählen Sie für diesen Thread einen anderen Agenten oder ein anderes Modell. |
+| `errors.problem.capability_mismatch.title` | The model cannot do this step<br>de: Das Modell kann diesen Schritt nicht | AI model | The AI model cannot do this step<br>de: Das KI-Modell kann diesen Schritt nicht |
+| `errors.problem.context_limit_exceeded.message` | The step's input is larger than the model can take. Narrow the step's input or choose a model with a larger context.<br>de: Die Eingabe des Schritts ist größer, als das Modell aufnehmen kann. Grenzen Sie die Eingabe ein oder wählen Sie ein Modell mit größerem Kontext. | AI model | The step's input is larger than the AI model can take. Narrow the step's input or choose a model with a larger context.<br>de: Die Eingabe des Schritts ist größer, als das KI-Modell aufnehmen kann. Grenzen Sie die Eingabe ein oder wählen Sie ein Modell mit größerem Kontext. |
+| `errors.problem.model_unavailable.message` | The agent or API on the host's PC does not offer the chosen model. The host can choose another.<br>de: Der Agent oder die API auf dem PC des Hosts bietet das gewählte Modell nicht an. Der Host kann ein anderes wählen. | AI model | The agent or API on the host's PC does not offer the chosen AI model. The host can choose another.<br>de: Der Agent oder die API auf dem PC des Hosts bietet das gewählte KI-Modell nicht an. Der Host kann ein anderes wählen. |
+| `errors.problem.model_unavailable.title` | Model not available<br>de: Modell nicht verfügbar | AI model | AI model not available<br>de: KI-Modell nicht verfügbar |
+| `errors.problem.provider_rate_limited.message` | The model provider asks to slow down. Try again in a moment.<br>de: Der Modellanbieter bittet, langsamer zu machen. Versuchen Sie es gleich noch einmal. | AI model | The AI provider asks to slow down. Try again in a moment.<br>de: Der KI-Anbieter bittet, langsamer zu machen. Versuchen Sie es gleich noch einmal. |
+| `errors.problem.provider_request_failed.message` | The model provider answered with an error. The details say what it reported.<br>de: Der Modellanbieter hat mit einem Fehler geantwortet. Die Details sagen, was er gemeldet hat. | AI model | The AI provider answered with an error. The details say what it reported.<br>de: Der KI-Anbieter hat mit einem Fehler geantwortet. Die Details sagen, was er gemeldet hat. |
+| `landing.features.items.2.title` | Model knowledge<br>de: Wissen modellieren | data model | Build a data model<br>de: Ein Datenmodell aufbauen |
+| `landing.header.subtitle` | Model knowledge from your sources, together and step by step<br>de: Wissen aus Ihren Quellen modellieren, gemeinsam und Schritt für Schritt | ambiguous | kept |
+| `landing.heroCard.modelTitle` | Knowledge model<br>de: Wissensmodell | data model | Data model<br>de: Datenmodell |
+| `landing.workflow.steps.2.desc` | Model classes and relations, check them against competency questions, and review every change together.<br>de: Modellieren Sie Klassen und Relationen, prüfen Sie sie mit Kompetenzfragen und begutachten Sie jede Änderung gemeinsam. | data model | kept |
+| `ontologyViewer.exactReference` | Copy the exact reference of this version<br>de: Genaue Referenz dieser Modellversion | data model | en kept<br>de: Genaue Referenz dieser Version kopieren |
+| `ontologyViewer.versions` | Versions<br>de: Modellversionen | data model | en kept<br>de: Versionen |
+| `serverKeys.keyDetails` | …{{hint}} · {{models}} models · added {{time}}<br>de: …{{hint}} · {{models}} Modelle · hinzugefügt {{time}} | AI model | …{{hint}} · {{models}} AI models · added {{time}}<br>de: …{{hint}} · {{models}} KI-Modelle · hinzugefügt {{time}} |
+| `threads.fork.onNewest` | Run the fork on the newest versions of the model and this Workflow<br>de: Die Abzweigung mit den neuesten Versionen des Modells und dieses Workflows ausführen | data model | Run the fork on the newest versions of the data model and this Workflow<br>de: Die Abzweigung mit den neuesten Versionen des Datenmodells und dieses Workflows ausführen |
+| `threads.header.importedExample` | Example run, recorded {{date}} with {{model}}. Nothing here runs again.<br>de: Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}}. Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt. | AI model | kept |
+| `threads.hosting.capabilityHint` | DMW checks per step whether the model can do what the step needs, and says so in the Thread if not.<br>de: DMW prüft je Schritt, ob das Modell kann, was der Schritt braucht, und sagt es im Thread, wenn nicht. | AI model | DMW checks per step whether the AI model can do what the step needs, and says so in the Thread if not.<br>de: DMW prüft je Schritt, ob das KI-Modell kann, was der Schritt braucht, und sagt es im Thread, wenn nicht. |
+| `threads.hosting.facts.assertHint` | Nobody has said whether this model can do the following. If your team knows, assert it in a capability override; curators review it like any change.<br>de: Niemand hat gesagt, ob dieses Modell Folgendes kann. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest; Kuratoren prüfen ihn wie jede Änderung. | AI model | kept |
+| `threads.hosting.facts.none` | Nothing yet: neither the agent nor the provider has said what this model can do.<br>de: Noch nichts: Weder der Agent noch der Anbieter hat gesagt, was dieses Modell kann. | AI model | kept |
+| `threads.hosting.facts.title_one` | What DMW knows about this model ({{count}} fact)<br>de: Was DMW über dieses Modell weiß ({{count}} Fakt) | AI model | kept |
+| `threads.hosting.facts.title_other` | What DMW knows about this model ({{count}} facts)<br>de: Was DMW über dieses Modell weiß ({{count}} Fakten) | AI model | kept |
+| `threads.hosting.fallback.model` | Model of the fallback route<br>de: Modell der Ausweichroute | AI model | AI model of the fallback route<br>de: KI-Modell der Ausweichroute |
+| `threads.hosting.fit.fits` | This model has what every turn of this Thread requires.<br>de: Dieses Modell kann, was jeder Turn dieses Threads verlangt. | AI model | kept |
+| `threads.hosting.fit.lacksTitle` | This model cannot run every turn of this Thread<br>de: Dieses Modell kann nicht jeden Turn dieses Threads ausführen | AI model | kept |
+| `threads.hosting.fit.notChecked` | DMW could not check the models now; it checks each step when it runs.<br>de: DMW konnte die Modelle gerade nicht prüfen; es prüft jeden Schritt, wenn er läuft. | AI model | DMW could not check the AI models now; it checks each step when it runs.<br>de: DMW konnte die KI-Modelle gerade nicht prüfen; es prüft jeden Schritt, wenn er läuft. |
+| `threads.hosting.fit.unknownExplained` | Unknown means no agent, provider listing, probe or turn has said so yet. DMW does not guess: assert it in a capability override, or probe it on your PC.<br>de: Unbekannt heißt: Weder Agent noch Modellliste des Anbieters, Test oder Turn hat es bisher gesagt. DMW rät nicht: Halten Sie es in einem Capability-Override fest oder testen Sie es auf Ihrem PC. | AI model | kept |
+| `threads.hosting.model` | Model<br>de: Modell | AI model | AI model<br>de: KI-Modell |
+| `threads.output.instanceData_one` | {{count}} statement of instance data about {{document}} against the model {{model}}<br>de: {{count}} Aussage der Instanzdaten zu {{document}} nach dem Modell {{model}} | data model | {{count}} statement of instance data about {{document}} against the data model {{model}}<br>de: {{count}} Aussage der Instanzdaten zu {{document}} nach dem Datenmodell {{model}} |
+| `threads.output.instanceData_other` | {{count}} statements of instance data about {{document}} against the model {{model}}<br>de: {{count}} Aussagen der Instanzdaten zu {{document}} nach dem Modell {{model}} | data model | {{count}} statements of instance data about {{document}} against the data model {{model}}<br>de: {{count}} Aussagen der Instanzdaten zu {{document}} nach dem Datenmodell {{model}} |
+| `threads.start.loadingVersions` | Loading model versions…<br>de: Modellversionen werden geladen … | data model | Loading data model versions…<br>de: Datenmodellversionen werden geladen … |
+| `threads.start.modelVersion` | Model version<br>de: Modellversion | data model | Data model version<br>de: Datenmodellversion |
+| `threads.start.noVersionBody` | A Thread works on an exact version of the project's model. This project has none yet; one is made with the first change set.<br>de: Ein Thread arbeitet auf einer genauen Version des Projektmodells. Dieses Projekt hat noch keine; sie entsteht mit dem ersten Änderungssatz. | data model | A Thread works on an exact version of the project's data model. This project has none yet; one is made with the first change set.<br>de: Ein Thread arbeitet auf einer genauen Version des Datenmodells des Projekts. Dieses Projekt hat noch keine; sie entsteht mit dem ersten Änderungssatz. |
+| `threads.start.noVersionTitle` | No model version yet<br>de: Noch keine Modellversion | data model | No data model version yet<br>de: Noch keine Datenmodellversion |
+| `threads.start.noWorkflows` | This model version has no Workflows.<br>de: Diese Modellversion hat keine Workflows. | data model | This data model version has no Workflows.<br>de: Diese Datenmodellversion hat keine Workflows. |
+| `threads.toolTurn.modelUse` | Model use<br>de: Modellnutzung | AI model | AI model use<br>de: KI-Modellnutzung |
+| `threads.turn.agentRoute` | agent {{agent}}, {{model}}<br>de: Agent {{agent}}, {{model}} | AI model | kept |
+| `threads.turn.apiRoute` | API {{route}}, {{model}}<br>de: API {{route}}, {{model}} | AI model | kept |
+| `threads.turn.defaultModel` | the agent's default model<br>de: Standardmodell des Agenten | AI model | kept |
+| `threads.versions.contentVersion` | Model version<br>de: Modellversion | data model | Data model version<br>de: Datenmodellversion |
+| `workflows.context.accessHelp.file` | The tool reads the file itself; nothing enters a model's context.<br>de: The tool reads the file itself; nothing enters a model's context. | AI model | The tool reads the file itself; nothing enters an AI model's context.<br>de: The tool reads the file itself; nothing enters an AI model's context. |
+| `workflows.context.card.model.none` | no model<br>de: no model | AI model | no AI model<br>de: no AI model |
+| `workflows.context.card.model.unknown` | model use unknown<br>de: model use unknown | AI model | AI model use unknown<br>de: AI model use unknown |
+| `workflows.context.card.tool` | {{model}} · {{seconds}} s<br>de: {{model}} · {{seconds}} s | AI model | kept |
+| `workflows.context.card.toolNoTimeout` | {{model}}<br>de: {{model}} | AI model | kept |
+| `workflows.context.resources.model` | Model<br>de: Model | data model | Data model<br>de: Data model |
+| `workflows.context.tool.model.embedding` | Local embedding model {{model}}.<br>de: Local embedding model {{model}}. | AI model | kept |
+| `workflows.context.tool.model.none` | No model.<br>de: No model. | AI model | No AI model.<br>de: No AI model. |
+| `workflows.context.tool.model.unknown` | Model use unknown.<br>de: Model use unknown. | AI model | AI model use unknown.<br>de: AI model use unknown. |
+| `workflows.node.fromModelVersion` | From the model version<br>de: From the model version | data model | From the data model version<br>de: From the data model version |
+
+Notes:
+
+- `authoring.capabilities.intro` also said "every Thread records the version it relied
+  on" right after "model", which reads as a model version. It now says "override
+  version".
+- `ontologyViewer.exactReference` and `ontologyViewer.versions` had German "Modellversion"
+  where the English says only "version". The German now says "Version" too.
+- `threads.hosting.facts.*` and `threads.hosting.fit.fits`/`lacksTitle` sit right under the
+  field now called "AI model" and keep "this model". `fit.notChecked` and `capabilityHint`
+  do not, and say "AI model".
+- `threads.turn.*`, `threads.header.importedExample` and `workflows.context.card.tool*`
+  only insert a value such as "agent Codex, gpt-…"; nothing to change.
+
+## 2. Web app guide (`frontend/public/guide`, English only)
+
+| File | Old | Class | New |
+|---|---|---|---|
+| glossary.html (Agent) | An AI model, such as Claude Code or Codex, that works in a Thread. It reads documents and the model through DMW's tools | AI model (Claude Code and Codex are agents, not models) and data model | An AI agent, such as Claude Code or Codex, … reads documents and the data model through DMW's tools |
+| glossary.html (Change set) | a change to the model | data model | a change to the data model |
+| glossary.html (Checks) | whether the model contradicts itself | data model | whether the data model contradicts itself |
+| glossary.html (Possible duplicate) | one the model already has | data model | one the data model already has |
+| glossary.html (term heading) | Datamodel, ontology, term | data model | Data model, ontology, term |
+| glossary.html (Fork) | newer versions of the model and the Workflow | data model | newer versions of the data model and the Workflow |
+| glossary.html (Capability override) | A fact your team states about a model | AI model | … about an AI model |
+| glossary.html (Provenance) | which model and who reviewed it | AI model | which AI model and who reviewed it |
+| glossary.html (Project) | its datamodel and the Workflows | data model | its data model and the Workflows |
+| index.html | Propose a change to the model | data model | Propose a change to the data model |
+| index.html | annotations, model changes, questions | data model | annotations, data model changes, questions |
+| index.html | documents into a datamodel | data model | documents into a data model |
+| lesson-1.html | Details shows the model, its usage and cost | AI model | Details shows the AI model, its usage and cost |
+| lesson-1.html | datamodel and the team's Workflows | data model | data model and the team's Workflows |
+| lesson-2.html | a new part of the model | data model | a new part of the data model |
+| lesson-2.html | When an agent proposes model changes | data model | … proposes data model changes |
+| lesson-2.html | whether the model contradicts itself | data model | whether the data model contradicts itself |
+| lesson-2.html (caption) | the model has a gap | data model | the data model has a gap |
+| lesson-2.html | one the model already has | data model | one the data model already has |
+| lesson-2.html | the reasoning stays with the model | data model | … stays with the data model |
+| lesson-2.html | browse the model as it was then | data model | browse the data model as it was then |
+| lesson-3.html | reviewed like the model | data model | reviewed like the data model |
+| lesson-3.html | looks up the terms of the model | data model | looks up the terms of the data model |
+| lesson-3.html | which question the model cannot answer yet | data model | which question the data model cannot answer yet |
+| lesson-3.html | the model or the data does not yet say | data model | the data model or the instance data does not yet say |
+| lesson-3.html | Run the fork on the newest versions of the model and this Workflow | data model | … of the data model and this Workflow (the UI label) |
+| lesson-3.html (summary) | which ones the model cannot answer yet | data model | which ones the data model cannot answer yet |
+| all pages | lesson title "Modelling and review" | other (the activity) | kept |
+| lesson-3.html:39, 41 | "Modelling mode: annotate and model" | other (seed Workflow name) | kept until the seed name changes (section 8) |
+| lesson-1.html:144, 162; lesson-3.html:41 (alt texts) | "model version", "model" | other (describe the screenshots as taken) | kept; refresh with the next screenshots |
+
+## 3. Web app hard-coded strings
+
+| Where | Old | Class | New |
+|---|---|---|---|
+| `frontend/src/features/threads/hosting/FallbackRoutesField.tsx:86` | `${title} · ${model}` (route title and AI model ID) | AI model | kept |
+| `frontend/src/features/workflows/model/processFixtures.ts:60, 73, 74` | "Propose model change", "Annotate and model", "…propose the model change it needs." | other (test fixture mirroring the seed) | kept; follows section 8 |
+
+## 4. Server messages users see
+
+Problem details that the web app shows under its own text (`PROBLEM_CODES_WITH_HELPFUL_DETAIL`
+in `frontend/src/errors/errorDescriptions.ts`), check summaries, MCP tool errors an agent
+reads and acts on, and generated change set titles.
+
+| Where | Old | Class | New |
+|---|---|---|---|
+| `server/src/dmw/kernel/errors.py:255` (and its copies `schema/error-codes.schema.json:154`, `connector/src/protocol/generated/problemSpecifications.ts:55`) | Model unavailable | AI model | AI model unavailable |
+| `server/src/dmw/threads/services/turns/sessions.py:121` | The chosen model lacks a capability the step requires, or it is unknown. | AI model | The chosen AI model lacks … |
+| `server/src/dmw/content/process/tools.py:370` | a tool that writes text with a model is an agent step | AI model | … with an AI model … |
+| `server/src/dmw/threads/preparation/step_catalogue/batch_catalogue.py:95` | Plan extraction units from frozen source vitae without calling a model. | AI model | … without calling an AI model. |
+| `server/src/dmw/seeding/saved_run_command.py:57` (CLI help) | without running any model | AI model | without running any AI model |
+| `server/src/dmw/threads/services/output_checks/human.py:75` | The model checks could not run; nothing was recorded. Try again. | data model | The data model checks could not run; … |
+| `server/src/dmw/content/services/change_sets/instance_data.py:160` | …, never model terms. | data model | …, never data model terms. |
+| `…/instance_data.py:167` | … is no class of the bound model, so nothing can have this type. | data model | … of the bound data model, … |
+| `…/instance_data.py:172` | … is no property of the bound model. | data model | … of the bound data model. |
+| `server/src/dmw/content/services/reviews/reviews.py:367` | The model at this head is logically inconsistent; … | data model | The data model at this head … |
+| `server/src/dmw/data/checks/check_graphs.py:283` | The model, data and context graphs hold more than … | data model | The data model, instance data and context graphs hold more than … |
+| `server/src/dmw/data/checks/shapes.py:52` | The model conforms to the shapes. | data model (but not always) | The checked graphs conform to the shapes. Shapes also check instance data and the process graph, so "the model" was not always true. |
+| `server/src/dmw/content/services/reviews/candidates.py:154` | The target is not a term of the model the change set is based on. | data model | … of the data model … |
+| `server/src/dmw/api/companion_proposals.py:223` (change set title) | Model change from ResearchSpace: {label} | data model | Data model change from ResearchSpace: {label} (new change sets only; stored titles stay) |
+| `server/src/dmw/content/services/process/item_resolution.py:76, 140` | The model version has no {kind} for this selector. / … no item with this ID. | data model | The data model version has … |
+| `server/src/dmw/content/services/project/ontology.py:193, 286` | The model version declares no term … / has no ontology module … | data model | The data model version … |
+| `server/src/dmw/seeding/change_set_history.py:179` (seed CLI) | more than N model versions to order | data model | … data model versions … |
+| `server/src/dmw/seeding/export_command.py:67, 87` (seed CLI) | commit ID of the model version; Exported N items of model version … | data model | … data model version … |
+| `server/src/dmw/threads/server_keys/service.py:145` | The provider did not list models with this key | AI model | kept (provider context) |
+| `server/src/dmw/threads/services/tool_turns/tool_turn_results.py:387` | another embedding model than the run named | AI model | kept ("embedding model") |
+| `server/src/dmw/threads/preparation/tool_turns.py:316` | embedding tools that run a local model from the connector's model folder | AI model | kept |
+| `server/src/dmw/content/process/tools.py:209` | an embedding tool names its model in a [model] table | AI model | kept (names the header table) |
+| `server/src/dmw/seeding/saved_runs.py:360` | `{agent} {version}, model {model_id}` (the value of `{{model}}` in `threads.header.importedExample`) | AI model | kept; follows an agent name, and is stored in recorded runs |
+| `server/src/dmw/api/companion_proposals.py:204, 207, 257` | A model edit names no single module. / A model graph … / A model opening … | other (`internal_error`, never shown) | kept |
+| `server/src/dmw/data/knowledge/persistence/stored_values.py:26`, `server/src/dmw/seeding/api_client.py:382, 393` | `{model.__name__}` | other (Pydantic class names) | kept |
+
+## 5. Connector CLI, consent page and turn errors
+
+| Where | Old | Class | New |
+|---|---|---|---|
+| `connector/src/tools/consent/describeTool.ts:45` (consent page and terminal question) | Model use | AI model | AI model use |
+| `connector/src/tools/consent/autoApproval.ts:61, 64` | model use {use} is not in the rule; …, model use {use} | AI model | AI model use … |
+| `connector/src/cli/commands/statusCommand.ts:80` | What each model can do: dmw-connector capabilities list | AI model | What each AI model can do: … |
+| `connector/src/turns/toolTurnAdmission.ts:39` | A tool that uses no model names a model. | AI model | A tool that uses no AI model names a model. |
+| `connector/src/turns/toolTurnAdmission.ts:48` | The model {id}@{revision} is not in this PC's model folder. … | AI model | The embedding model … |
+| `connector/src/protocol/generated/problemSpecifications.ts:55` | Model unavailable | AI model | AI model unavailable (generated from section 4) |
+| `connector/src/cli/commands/capabilitiesCommand.ts:16, 66, 90, 94, 102, 104` | usage `[model]`; (every model); The agent offers no model choice.; Models: …; reports the models …; the model listing of …; N model(s) listed. | AI model | kept: every line names its agent or API route |
+| `connector/src/cli/commands/keysCommand.ts:55` | model listing only; nothing is billed | AI model | kept (provider check) |
+| `connector/src/cli/commands/statusCommand.ts:112` | {route}: ready, N model(s) listed | AI model | kept (route line) |
+| `connector/src/routes/acp/acpTurnRoute.ts:92`, `connector/src/turns/turnAdmission.ts:49` | The agent / API route does not offer the requested model. | AI model | kept |
+| `connector/src/routes/acp/agentFailure.ts:20` | longer than the model's context | AI model | kept (follows "the agent's provider") |
+| `connector/src/tools/consent/describeTool.ts:32`, `connector/src/turns/toolTurnAdmission.ts:43` | a local embedding model; with a local model only | AI model | kept |
+| `connector/src/config/generated/connectorConfiguration*.ts` (config docs) | Model use approved automatically: none, or a local embedding model … | AI model | kept; generated from the configuration schema, change there with the next config edit |
+
+## 6. ResearchSpace pages (`tools/researchspace-config`)
+
+| Where | Old | Class | New |
+|---|---|---|---|
+| `dmw_researchspace/pages.py:159` (term page button) | Propose a model change in DMW | data model | Propose a data model change in DMW |
+| `dmw_researchspace/finder.py:25` (search page) | Search model labels and mention surface forms. | data model | Search data model labels and mention surface forms. |
+| `README.md:11` | quotes the button | data model | quotes the new button |
+| `dmw_researchspace/generate.py:57, 68, 101` (operator CLI errors) | At least one model graph is required; Model graph is absent …; Configured model graph … | data model | kept: "model graph" is the release's graph kind and the `--model-graph` option |
+
+## 7. Agent-facing texts, not changed
+
+An AI agent reads these, not a person in the web app. "model version" is just as ambiguous
+for an LLM. Proposal: the same rename ("data model version", "against the data model") in a
+follow-up, with the agent prompt tests.
+
+| Where | Old | Class | Proposal |
+|---|---|---|---|
+| `server/src/dmw/threads/preparation/rendering.py:241` | Instance data about document {d} against model {m}: | data model | … against the data model {m}: |
+| `server/src/dmw/api/mcp/tools/model.py:64, 205`, `term_reads.py:48`, `process_discovery.py:65, 137, 207`, `process_items.py:243` (MCP tool descriptions) | … at the Thread's model version … | data model | … at the Thread's data model version … |
+| `server/src/dmw/api/mcp/tools/outputs.py:364` | only terms of the project's model are used | data model | … of the project's data model … |
+| OpenAPI summaries and field descriptions under `server/src/dmw/api/routes/` (about 25 lines) | model version | data model | data model version, with `just api-generate` |
+
+## 8. Seed items: proposals only
+
+Seed items are versioned process data; none was edited. Proposed wording, for a seed
+change set. Verbs ("Model the entry …"), "modelling" as the activity or tag, and embedding
+models ("the pinned Embedding package and model") stay.
+
+| Seed file (`server/seed/…`) | Field | Old | Proposed |
+|---|---|---|---|
+| `library/items/steps/propose-the-model-change.json`, `processes/items/steps/propose-model-change.json` | name | Propose the model change | Propose the data model change |
+| `annual-reports/items/steps/propose-disclosure-model.json` | name | Propose the model change for the chapter | Propose the data model change for the chapter |
+| `annual-reports/items/steps/propose-seed-model.json` | name | Propose the seed model | Propose the seed data model |
+| `library/items/steps/plan-the-model-change.json` | name | Plan the model change | Plan the data model change |
+| `library/items/steps/plan-the-model-change.json` | description | Plan the model change in text, … | Plan the data model change in text, … |
+| `library/items/workflows/modelling-mode-annotate-and-model.json`, `processes/items/workflows/annotate-and-model.json` | name | Modelling mode: annotate and model | Modelling mode: annotate and extend the data model |
+| `library/items/workflows/modelling-mode-annotate-and-model.json`, `processes/items/workflows/annotate-and-model.json`, `annual-reports/prepared/workflows/find-disclosures.json` | description | … propose the model change … | … propose the data model change … |
+| `library/items/steps/assess-the-result.json` | description | Assess the proposed model change and check report … | Assess the proposed data model change and check report … |
+| `annual-reports/items/workflows/start-model.json` | description | Say what the model should cover; … | Say what the data model should cover; … |
+| `annual-reports/items/steps/draft-competency-questions.json`, `annual-reports/items/workflows/draft-competency-questions.json`, `library/items/workflows/draft-competency-questions.json`, `processes/items/steps/draft-competency-questions.json`, `processes/items/workflows/draft-competency-questions.json` | description | Turn what the expert wants the model to answer into … | Turn what the expert wants the data model to answer into … |
+| `annual-reports/items/steps/decide-links.json` | description | … which of the gathered links go into the model, … | … go into the data model, … |
+| `annual-reports/items/steps/propose-links.json` | description | Write the kept links between disclosures as model statements … | … as statements in the data model's terms … |
+| `annual-reports/prepared/steps/extract-disclosures.json`, `processes/items/steps/extract-knowledge.json` | description | … that a released model version can express … | … that a released data model version can express … |
+| `library/items/steps/extract-knowledge-from-the-entry.json` | description | … that the released model can express … | … that the released data model can express … |
+| `library/items/steps/extract-instance-data-from-the-entry.json` | description | … against the pinned model, … | … against the pinned data model, … |
+| `library/items/workflows/extraction-extract-instance-data.json` | description | Apply the pinned model to one entry … never changing the model. | Apply the pinned data model … never changing the data model. |
+| `annual-reports/prepared/steps/find-candidate-passages.json`, `annual-reports/prepared/workflows/select-candidate-passages.json` | description | … with no model and no cost … / by a tool with no model and no cost … | … with no AI model and no cost … |
+| `library/items/steps/read-the-pinned-ontology-files.json` | description | … compute each file's pin, without a model. | … without an AI model. |
+| `rg/rg-derived/items/artifacts/annotations-of-*.json` (4 files) | description | … kept as the evidence its model was built from. | … the evidence its data model was built from. |
+| `rg/rg-derived/items/capability-overrides/context-sizes-the-host-checked.json` | description | Claude Code and Codex do not report their models' context size, … | … their AI models' context size, … |
+| `tools/researchspace-config/reviewed-tool.py:17` (tool item header) | inputs.model_graphs description | One release model graph IRI per line. Instance graphs are never model inputs. | … Instance graphs are never data model inputs. |
+
+Kept as they are: "Annotate the entry for modelling", "… before modelling", "few-shot
+examples tagged modelling", "modelling mode", "Model the entry/chapter …" (verbs), and the
+embedding tools' "Embedding package and model" / "sentence-transformers model".
+
+## 9. Questions for Johannes
+
+- **Q-model-1, "model version".** A model version is a version of all project content: the
+  ontology, shapes, labels and questions, and also the Workflows, steps and prompts. "Data
+  model version" undersells that ("This data model version has no Workflows" reads oddly),
+  and the provenance panel already says "Content version" for the same thing. Default
+  applied: "data model version". Alternative: "project version" or "content version"
+  everywhere.
+- **Q-model-2, landing tagline.** "Model knowledge from your sources, together and step by
+  step" (`landing.header.subtitle`) uses "model" as a verb and is kept. The feature title
+  with the same words ("Model knowledge") was ambiguous on its own (a model's knowledge?)
+  and is now "Build a data model". Change the tagline too, for example "Build a data model
+  from your sources, together and step by step"?
+- **Q-model-3, spelling.** `docs/glossary.md` writes "Datamodel"; the UI and the guide now
+  say "data model". The glossary pass decides; `docs/glossary.md` is unchanged.
+- **Q-model-4, "AI provider".** Two error texts now say "AI provider" / "KI-Anbieter" for
+  the provider of an AI model (glossary: "model provider"). Keep, or plain "provider"?
