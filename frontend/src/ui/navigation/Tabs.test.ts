@@ -19,7 +19,7 @@ function Harness() {
       ],
       selected: view,
       onSelect: setView,
-      children: `Panel ${view}`,
+      children: view === "third" ? createElement("button", { type: "button" }, "Panel third") : `Panel ${view}`,
     },
   );
 }
@@ -63,5 +63,14 @@ describe("Tabs", () => {
     expect(container.querySelector('[role="tabpanel"]')?.textContent).toBe("Panel third");
     await press("Home");
     expect(container.querySelector('[role="tabpanel"]')?.textContent).toBe("Panel first");
+  });
+
+  it("puts a panel with nothing to focus in the tab order, and one with a control not", async () => {
+    const panel = () => container.querySelector<HTMLElement>('[role="tabpanel"]');
+    expect(panel()?.getAttribute("tabindex")).toBe("0");
+    await press("End");
+    expect(panel()?.hasAttribute("tabindex")).toBe(false);
+    await press("Home");
+    expect(panel()?.getAttribute("tabindex")).toBe("0");
   });
 });

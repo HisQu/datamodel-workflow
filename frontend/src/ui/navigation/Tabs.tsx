@@ -1,4 +1,5 @@
-import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { FOCUSABLE_SELECTOR } from "../focusable";
 import { switcherOptionClassName, type SwitcherSize } from "../styles/switcherStyles";
 
 export interface TabOption<K extends string> {
@@ -33,7 +34,8 @@ const MOVES: Readonly<Record<string, (index: number, count: number) => number>> 
 /**
  * Views of one thing, one shown at a time (WAI-ARIA tabs): the tab list names its panel,
  * the arrow keys, Home and End move between tabs and show them, and Tab moves into the
- * panel. For choosing a value or filtering a list use SegmentedControl.
+ * panel: to its first control, or to the panel itself when it has none (text only).
+ * For choosing a value or filtering a list use SegmentedControl.
  */
 export default function Tabs<K extends string>({ label, options, selected, onSelect, size = "small", header, toolbar, className, children }: TabsProps<K>) {
   const baseId = useId();
@@ -41,6 +43,8 @@ export default function Tabs<K extends string>({ label, options, selected, onSel
   const tabId = (key: K) => `${baseId}-tab-${key}`;
   const panelId = `${baseId}-panel`;
   const enabled = options.filter((option) => option.disabled !== true);
+  const panel = useRef<HTMLDivElement>(null);
+  const panelTakesFocus = useHasNothingToFocus(panel);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const move = MOVES[event.key];
     const current = enabled.findIndex((option) => option.key === selected);
@@ -84,9 +88,24 @@ export default function Tabs<K extends string>({ label, options, selected, onSel
         </div>
         {toolbar}
       </div>
-      <div role="tabpanel" id={panelId} aria-labelledby={tabId(selected)} className="mt-2">
+      <div ref={panel} role="tabpanel" id={panelId} aria-labelledby={tabId(selected)} tabIndex={panelTakesFocus ? 0 : undefined} className="mt-2">
         {children}
       </div>
     </div>
   );
+}
+
+/** Whether `element` holds nothing that takes focus, followed as its content changes (a panel loads later). */
+function useHasNothingToFocus(element: RefObject<HTMLElement | null>): boolean {
+  const [nothing, setNothing] = useState(false);
+  useLayoutEffect(() => {
+    const current = element.current;
+    if (current === null) return;
+    const check = () => { setNothing(current.querySelector(FOCUSABLE_SELECTOR) === null); };
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(current, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "href", "tabindex", "contenteditable"] });
+    return () => { observer.disconnect(); };
+  }, [element]);
+  return nothing;
 }

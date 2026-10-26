@@ -1,6 +1,5 @@
 import { useEffect, useState, type KeyboardEvent, type RefObject } from "react";
-
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+import { FOCUSABLE_SELECTOR } from "../focusable";
 
 /** The open modals' dialogs, the topmost last. */
 const openDialogs: HTMLElement[] = [];
@@ -55,7 +54,7 @@ export function handleModalKeys(event: KeyboardEvent<HTMLElement>, closeDisabled
 
 function trapTab(event: KeyboardEvent<HTMLElement>): void {
   if (event.key !== "Tab") return;
-  const focusable = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) => !element.closest("[inert]"));
+  const focusable = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter((element) => !element.closest("[inert]"));
   const first = focusable[0];
   const last = focusable.at(-1);
   if (first === undefined || last === undefined) {
