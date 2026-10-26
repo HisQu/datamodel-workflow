@@ -699,9 +699,10 @@ members of a pinning project run the library:
 
 1. A library is a project; reading it directly (its pages, `/content/items/{ref}`) takes
    membership of the library project, as for any project.
-2. Pinning a library takes reading it: the HTTP routes that propose or commit edits refuse
-   bindings that pin a library the caller may not read (`permission_denied`). The MCP
-   `propose_change_set` does not check it yet.
+2. Pinning a library takes reading it: the HTTP routes and the MCP `propose_change_set`
+   that propose or commit edits refuse bindings that pin a library the caller may not read
+   (`permission_denied`, one admission: `require_readable_libraries`, 2026-10-26). Only the
+   libraries the edits pin directly are checked, not their own pins.
 3. A member of the pinning project reaches the pinned versions only through the project:
    Workflow listing, Thread starts and runs, the process graph, imports. Opening a library
    item's own page still needs membership (follow-up: a read through the pinning project).

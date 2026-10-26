@@ -6,6 +6,7 @@ core-skills.md CSK-6, CSK-7): `propose_change_set` stores the description,
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -20,6 +21,7 @@ from dmw.api.mcp.tools.change_sets import (
     ResubmitInput,
 )
 from dmw.api.mcp.tools.outputs import ProposeChangeSet, ProposeInput
+from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.process import PromptContent, StepContent
 from dmw.content.public.project import CreateItem, OntologyModuleContent
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
@@ -27,7 +29,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
-from tests.support import at
+from tests.content.process.test_project_libraries import bindings_artifact, fictional_library
+from tests.support import FakeAccess, at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 
@@ -55,7 +58,7 @@ def world(processes_world: World) -> World:
     return processes_world
 
 
-def _modelling_step(prompt: str) -> StepContent:
+def _modelling_step(prompt: str, kinds: tuple[str, ...] = ("ontology_module",)) -> StepContent:
     return StepContent.model_validate(
         {
             "kind": "step",
@@ -74,7 +77,7 @@ def _modelling_step(prompt: str) -> StepContent:
                 },
                 "output": {
                     "kind": "change_set",
-                    "allowed_item_kinds": ["ontology_module"],
+                    "allowed_item_kinds": list(kinds),
                     "required": True,
                 },
                 "session": {"mode": "isolated"},
@@ -89,12 +92,12 @@ def _modelling_step(prompt: str) -> StepContent:
     )
 
 
-async def _context(world: World) -> ToolContext:
-    """A running turn of a one-step Workflow whose step proposes model changes."""
+async def _context(world: World, kinds: tuple[str, ...] = ("ontology_module",)) -> ToolContext:
+    """A running turn of a one-step Workflow whose step proposes changes of `kinds`."""
     proposal = Proposal(world)
     await proposal.add(OntologyModuleContent(kind="ontology_module", name="Core", turtle=CORE))
     prompt = await proposal.add(PromptContent(kind="prompt", name="Model", text="Model places."))
-    step = await proposal.add(_modelling_step(prompt))
+    step = await proposal.add(_modelling_step(prompt, kinds))
     pipeline = await proposal.add(workflow([use("model", step, start="automatic")]))
     version = await proposal.merge()
     loaded = await world.threads.starts.start(
@@ -126,6 +129,7 @@ async def _context(world: World) -> ToolContext:
         loaded=await world.threads.runner.load(thread_id),
         active=active,
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
+        access=FakeAccess(),
         settings=world.threads.settings.mcp_endpoint,
     )
 
@@ -283,3 +287,39 @@ async def test_proposal_tool_passes_the_client_key_to_content(world: World) -> N
             ),
         )
     assert refused.value.code is ErrorCode.INVALID_VALUE
+
+
+async def test_a_proposal_pins_only_libraries_the_host_may_read(world: World) -> None:
+    """Pinning a library takes reading it (Q-98, built provisionally): an agent proposing
+    or committing bindings is admitted as the HTTP routes admit its host."""
+    library, version, _step, _flow = await fictional_library(world.content)
+    readable = await _context(world, kinds=("artifact", "ontology_module"))
+    hidden = replace(readable, access=FakeAccess(unreadable=frozenset({library})))
+    pinned = bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)})
+    pin = {"operation": "create", "content": pinned.model_dump(mode="json", by_alias=True)}
+    places = {"kind": "ontology_module", "name": "Places", "turtle": PLACES}
+    first = {"operation": "create", "content": places}
+
+    with pytest.raises(DmwError) as proposing:
+        await ProposeChangeSet().run(
+            hidden, ProposeInput.model_validate({"title": "Pin it", "edits": [pin]})
+        )
+    opened = await ProposeChangeSet().run(
+        readable, ProposeInput.model_validate({"title": "Add places", "edits": [first]})
+    )
+    output = opened.output.model_dump()
+    with pytest.raises(DmwError) as committing:
+        await ProposeChangeSet().run(
+            hidden,
+            ProposeInput.model_validate(
+                {
+                    "title": "Pin it",
+                    "change_set_id": output["change_set_id"],
+                    "expected_head": output["head"],
+                    "edits": [pin],
+                }
+            ),
+        )
+
+    assert proposing.value.code is ErrorCode.PERMISSION_DENIED
+    assert committing.value.code is ErrorCode.PERMISSION_DENIED

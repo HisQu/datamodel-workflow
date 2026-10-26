@@ -11,6 +11,7 @@ from pydantic import Field
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
+from dmw.api.routes.content.dependencies import require_readable_libraries
 from dmw.api.routes.content.project_content.project_bodies import (
     CreateItemBody,
     ItemEditBody,
@@ -102,6 +103,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                 details={"item_kinds": ", ".join(refused), "allowed": ", ".join(sorted(allowed))},
             )
         edits = [edit.to_edit() for edit in arguments.edits]
+        await require_readable_libraries(context.access, context.principal, edits)
         change_sets = context.content.project_change_sets
         actor = context.principal.user_id
         if arguments.change_set_id is not None:
