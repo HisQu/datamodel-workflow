@@ -1,28 +1,45 @@
 import type { FoundFact } from "../facts/capabilityFacts.js";
 
 /**
- * Facts from Codex's model catalogue as `codex debug models` prints it: `{"models": [...]}`
- * with each model's `slug`, the ID its sessions offer. Only `context_window` is read, the
- * window the catalogue states for the model; other fields are left out. A model the
- * catalogue hides (`visibility` `hide`) is not offered, so it gets no facts. Output of
- * another shape gives no facts rather than an error: the catalogue is the agent's own.
- * `evidence` names the command that printed it.
+ * What a catalogue's output gave: its facts and how many rows were refused, counts only
+ * (R3-6); or output that is not a catalogue at all, which is a failed read.
  */
-export function codexModelFacts(output: string, evidence: string): FoundFact[] {
+export type CatalogueParse =
+  | { readonly kind: "parsed"; readonly facts: FoundFact[]; readonly rejected: number }
+  | { readonly kind: "malformed" };
+
+/**
+ * Codex's model catalogue as `codex debug models` prints it: `{"models": [...]}` with each
+ * model's `slug`, the ID its sessions offer. Only `context_window` is read, the window the
+ * catalogue states for the model; other fields are left out. A hidden model (`visibility`
+ * `hide`) is not offered and a model without a window states none: neither is refused. A
+ * row that is not an object, has no usable `slug` or states a window that is not a positive
+ * integer is refused and counted. `evidence` names the command that printed it.
+ */
+export function codexModelCatalogue(output: string, evidence: string): CatalogueParse {
   let parsed: unknown;
   try {
     parsed = JSON.parse(output);
   } catch {
-    return [];
+    return { kind: "malformed" };
   }
-  const models = isRecord(parsed) && Array.isArray(parsed["models"]) ? (parsed["models"] as unknown[]) : [];
-  return models.flatMap((model): FoundFact[] => {
-    if (!isRecord(model) || model["visibility"] === "hide") return [];
+  if (!isRecord(parsed) || !Array.isArray(parsed["models"])) return { kind: "malformed" };
+  const facts: FoundFact[] = [];
+  let rejected = 0;
+  for (const model of parsed["models"] as unknown[]) {
+    if (!isRecord(model)) {
+      rejected += 1;
+      continue;
+    }
+    if (model["visibility"] === "hide") continue;
     const slug = model["slug"];
     const window = model["context_window"];
-    if (typeof slug !== "string" || slug === "" || !isPositiveInteger(window)) return [];
-    return [{ modelId: slug, key: "context_tokens", value: window, evidence: `${evidence}: context_window` }];
-  });
+    if (typeof slug !== "string" || slug === "") rejected += 1;
+    else if (window === undefined || window === null) continue;
+    else if (!isPositiveInteger(window)) rejected += 1;
+    else facts.push({ modelId: slug, key: "context_tokens", value: window, evidence: `${evidence}: context_window` });
+  }
+  return { kind: "parsed", facts, rejected };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

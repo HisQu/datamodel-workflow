@@ -15,6 +15,10 @@ if (mode === "hang") {
   // More refused rows than the catalogue's share of a report, then one good row.
   const refused = Array.from({ length: 10001 }, () => ({ slug: "m".repeat(300), context_window: 1000 }));
   process.stdout.write(JSON.stringify({ models: [...refused, { slug: "fake-model-tail", context_window: 4096 }] }));
+} else if (mode === "not_json") {
+  process.stdout.write("this is not a catalogue");
+} else if (mode === "unusable") {
+  process.stdout.write(JSON.stringify({ models: [{ slug: "", context_window: 1000 }, { slug: "fictional-b", context_window: "64000" }, { slug: "fictional-c", context_window: -1 }] }));
 } else if (mode === "all_invalid") {
   process.stdout.write(JSON.stringify({ models: [1, 2, 3].map(() => ({ slug: "m".repeat(300), context_window: 1000 })) }));
 } else if (mode.startsWith("large:")) {

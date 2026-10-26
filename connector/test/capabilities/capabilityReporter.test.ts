@@ -258,6 +258,16 @@ note = "fictional owner override"
     }
   });
 
+  it("count rows the parser refused, and report malformed output as a failed read (R3-6)", async () => {
+    const unusable = reporterFor("", listed, {}, catalogueToml.replace('"]', '", "unusable"]'));
+    await unusable.reporter.discoverAgents();
+    expect(unusable.reporter.buildReport("0192f0d0-0000-7000-8000-00000000000f").agents[0]?.model_catalogue).toMatchObject({ state: "read", facts_reported: 0, facts_invalid: 3 });
+
+    const malformed = reporterFor("", listed, {}, catalogueToml.replace('"]', '", "not_json"]'));
+    await malformed.reporter.discoverAgents();
+    expect(malformed.reporter.buildReport("0192f0d0-0000-7000-8000-000000000010").agents[0]?.model_catalogue).toMatchObject({ state: "failed", facts_reported: 0 });
+  });
+
   it("drop a catalogue row the protocol would refuse and keep the others", async () => {
     const { reporter } = reporterFor("", listed, {}, catalogueToml.replace('"]', '", "bad_row"]'));
     await reporter.discoverAgents();

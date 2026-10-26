@@ -7,13 +7,14 @@ import { protocolTimestamp } from "../../protocol/identifiers.js";
 import { adapterEnvironment, adapterLaunch, codexAdapter, resolveAdapterPackage } from "../../routes/acp/adapterLaunch.js";
 import { environmentValue } from "../../routes/acp/agentEnvironment.js";
 import type { FoundFact } from "../facts/capabilityFacts.js";
-import { codexModelFacts } from "./codexModels.js";
+import { codexModelCatalogue, type CatalogueParse } from "./codexModels.js";
 
 /** What reading an agent's model catalogue gave (capabilities.md CAP-1, `reported`). */
 export type ModelCatalogueRead =
   | { readonly kind: "none" }
   | { readonly kind: "failed" }
-  | { readonly kind: "read"; readonly facts: readonly FoundFact[]; readonly readAt: string };
+  /** `rejected`: rows the format's parser refused, counted with the report's own checks (R3-6). */
+  | { readonly kind: "read"; readonly facts: readonly FoundFact[]; readonly rejected: number; readonly readAt: string };
 
 export interface ModelCatalogueOptions {
   readonly dataDirectory: string;
@@ -23,8 +24,8 @@ export interface ModelCatalogueOptions {
 /** A catalogue is a list of models; more than this is not one. */
 const maximumCatalogueBytes = 8 * 1024 * 1024;
 
-const formats: Readonly<Record<ModelCatalogue["format"], (output: string, evidence: string) => FoundFact[]>> = {
-  codex_models: codexModelFacts,
+const formats: Readonly<Record<ModelCatalogue["format"], (output: string, evidence: string) => CatalogueParse>> = {
+  codex_models: codexModelCatalogue,
 };
 
 export interface CatalogueCommand {
@@ -85,7 +86,10 @@ export async function readModelCatalogue(agentId: string, agent: AgentConfigurat
     return { kind: "failed" };
   }
   if (output === null) return { kind: "failed" };
-  return { kind: "read", facts: formats[catalogue.format](output, label), readAt: protocolTimestamp() };
+  // Output that is not a catalogue at all is a failed read, not an empty catalogue.
+  const parsed = formats[catalogue.format](output, label);
+  if (parsed.kind === "malformed") return { kind: "failed" };
+  return { kind: "read", facts: parsed.facts, rejected: parsed.rejected, readAt: protocolTimestamp() };
 }
 
 /**

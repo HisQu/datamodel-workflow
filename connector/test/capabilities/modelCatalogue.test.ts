@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { codexModelFacts } from "../../src/capabilities/catalogues/codexModels.js";
+import { codexModelCatalogue } from "../../src/capabilities/catalogues/codexModels.js";
 import { modelCatalogueOf, readModelCatalogue } from "../../src/capabilities/catalogues/modelCatalogue.js";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { fakeModelCatalogueScript, temporaryDirectory } from "../support/fixtures.js";
@@ -23,14 +23,27 @@ model_catalogue = { command = ["${process.execPath.replaceAll("\\", "/")}", "${f
 }
 
 describe("an agent's own model catalogue (CAP-1 reported)", () => {
-  it("reads each listed model's stated context window and nothing it does not state", () => {
-    const facts = codexModelFacts(
-      JSON.stringify({ models: [{ slug: "m1", context_window: 1000 }, { slug: "m2", context_window: 0 }, { slug: "m3", visibility: "hide", context_window: 5 }, { context_window: 7 }] }),
+  it("reads each listed model's stated window, counts refused rows and tells malformed output apart (R3-6)", () => {
+    const parsed = codexModelCatalogue(
+      JSON.stringify({
+        models: [
+          { slug: "m1", context_window: 1000 },
+          { slug: "m2", context_window: 0 },
+          { slug: "m3", visibility: "hide", context_window: 5 },
+          { context_window: 7 },
+          { slug: "m4" },
+          "not a row",
+        ],
+      }),
       "codex debug models",
     );
-    expect(facts).toEqual([{ modelId: "m1", key: "context_tokens", value: 1000, evidence: "codex debug models: context_window" }]);
-    expect(codexModelFacts("not json", "x")).toEqual([]);
-    expect(codexModelFacts(JSON.stringify([{ slug: "m1", context_window: 1 }]), "x")).toEqual([]);
+    // A hidden model and one without a window are not refused; the other three are.
+    expect(parsed).toEqual({ kind: "parsed", facts: [{ modelId: "m1", key: "context_tokens", value: 1000, evidence: "codex debug models: context_window" }], rejected: 3 });
+    // The reviewer's three unusable rows.
+    const unusable = JSON.stringify({ models: [{ slug: "", context_window: 1000 }, { slug: "fictional-b", context_window: "64000" }, { slug: "fictional-c", context_window: -1 }] });
+    expect(codexModelCatalogue(unusable, "x")).toEqual({ kind: "parsed", facts: [], rejected: 3 });
+    expect(codexModelCatalogue("not json", "x")).toEqual({ kind: "malformed" });
+    expect(codexModelCatalogue(JSON.stringify([{ slug: "m1", context_window: 1 }]), "x")).toEqual({ kind: "malformed" });
   });
 
   it("runs the configured command with the agent's environment and names it without its folder", async () => {

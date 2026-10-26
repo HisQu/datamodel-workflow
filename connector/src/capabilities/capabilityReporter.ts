@@ -366,7 +366,7 @@ function catalogueReport(catalogue: ModelCatalogueRead | undefined, budget: Cata
     state: "read",
     read_at: catalogue.readAt,
     facts_reported: budget?.reported ?? 0,
-    facts_invalid: budget?.invalid ?? 0,
+    facts_invalid: (budget?.invalid ?? 0) + catalogue.rejected,
     facts_over_budget: budget?.overBudget ?? 0,
   };
 }
