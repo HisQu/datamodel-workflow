@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readSourceDocument, type SourceDocument } from "../../../api/content/sourcesApi";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import i18n from "../../../i18n";
+import { READ_THROUGH } from "../../sources/document/sourceDocumentCache";
+import { SourceDocumentContext } from "../../sources/document/useSourceDocument";
 import ABoxView from "./ABoxView";
 import EvidenceText from "./EvidenceText";
 import { evidenceRanges, groupIndividuals } from "./aboxViewModel";
@@ -40,7 +42,7 @@ afterEach(async () => {
   container.remove();
   vi.clearAllMocks();
 });
-const render = async () => { await act(async () => { await Promise.resolve(); root.render(createElement(ABoxView, { extraction })); }); };
+const render = async () => { await act(async () => { await Promise.resolve(); root.render(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ABoxView, { extraction }))); }); };
 const click = async (element: Element | null | undefined) => {
   expect(element).toBeTruthy();
   await act(async () => { await Promise.resolve(); element?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });

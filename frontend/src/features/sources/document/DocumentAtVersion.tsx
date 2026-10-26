@@ -1,10 +1,8 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import { readSourceDocument } from "../../../api/content/sourcesApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
-import { useLoad } from "../../../shared/loading/useLoad";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ResizableSplitPane from "../../../ui/layout/ResizableSplitPane";
@@ -16,6 +14,8 @@ import StartThreadDialog from "../../threads/start/StartThreadDialog";
 import DocumentHeader, { type DocumentBeside } from "./DocumentHeader";
 import DocumentView from "./DocumentView";
 import SegmentFocus from "./SegmentFocus";
+import { documentDisplayName } from "./documentNames";
+import { useSourceDocument } from "./useSourceDocument";
 
 interface DocumentAtVersionProps {
   reference: DocumentVersionRef;
@@ -35,12 +35,8 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   const [starting, setStarting] = useState<{ segmentPath?: string } | null>(null);
   const besideThreadId = query.get(BESIDE_QUERY_KEY) === "thread" ? query.get(BESIDE_THREAD_QUERY_KEY) : null;
   const beside: DocumentBeside = query.get(BESIDE_QUERY_KEY) === "ontology" ? "ontology" : besideThreadId === null ? null : "thread";
-  const { documentId, version } = reference;
-  const load = useCallback(
-    (signal: AbortSignal) => readSourceDocument({ documentId, version }, signal),
-    [documentId, version],
-  );
-  const { state: document, reload } = useLoad(load);
+  const { documentId } = reference;
+  const { state: document, reload } = useSourceDocument(reference);
 
   const closeBeside = () => {
     const next = new URLSearchParams(query);
@@ -65,7 +61,7 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   } else {
     documentContent = <DocumentView document={document.value} focusedSegmentPath={segmentPath} />;
   }
-  const documentKey = document.status === "loaded" ? document.value.metadata["title"] ?? document.value.key : null;
+  const documentKey = document.status === "loaded" ? documentDisplayName(document.value) : null;
   const documentPane = (
     <div className="space-y-4">
       <DocumentHeader

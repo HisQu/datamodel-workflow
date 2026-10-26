@@ -195,44 +195,6 @@
   box-shadow: var(--app-shadow);
 }
 
-.app-hover-tooltip-anchor {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.app-hover-tooltip {
-  position: absolute;
-  left: calc(100% + var(--app-space-2));
-  top: 50%;
-  z-index: 40;
-  transform: translateY(-50%);
-  padding: var(--app-space-2) var(--app-space-3);
-  font-size: var(--app-font-size-xs);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity var(--app-transition);
-}
-
-.app-hover-tooltip-anchor:hover .app-hover-tooltip,
-.app-hover-tooltip-anchor:focus-within .app-hover-tooltip {
-  opacity: 1;
-  visibility: visible;
-}
-
-.app-hover-tooltip-sm {
-  width: 12rem;
-}
-
-.app-hover-tooltip-md {
-  width: 16rem;
-}
-
-.app-hover-tooltip-lg {
-  width: 20rem;
-}
-
 /* Placed by AnchoredTooltip in a portal, so no sidebar or scrolling pane clips it. */
 .app-anchored-tooltip {
   position: fixed;

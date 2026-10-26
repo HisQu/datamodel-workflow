@@ -37,7 +37,8 @@ describe("session and project item names", () => {
     const load = vi.fn(() => new Promise<string>((resolve) => { finish = resolve; }));
     const cache = new ItemNameCache("session-a", "project-a", load);
     const pending = cache.nameOf("item@version");
-    expect(cache.nameOf("item@version")).toBe(pending);
+    void cache.nameOf("item@version");
+    expect(load).toHaveBeenCalledTimes(1); // the second lookup shares the running one
     cache.clear();
     finish("Previous session's name");
     await expect(pending).resolves.toBeNull();

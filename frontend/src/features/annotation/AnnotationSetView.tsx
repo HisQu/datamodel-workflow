@@ -2,11 +2,8 @@ import { useCallback, useMemo } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readAuthoredItem } from "../../api/content/authoring/processAuthoringApi";
-import { readSourceDocument, type SourceDocument } from "../../api/content/sourcesApi";
-import { isAbortError } from "../../api/http/httpClient";
 import type { AnnotationSet } from "../../api/threads/liveMessages";
 import ErrorNotice from "../../errors/ErrorNotice";
-import { reportUiError, toUiError, type UiError } from "../../errors/uiError";
 import { useLoad } from "../../shared/loading/useLoad";
 import { parseContentAddress, parseDocumentVersionRef } from "../../shared/references/contentReferences";
 import { appPaths } from "../../shared/routing/appPaths";
@@ -14,22 +11,15 @@ import CopyReference from "../../ui/content/CopyReference";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ItemReferenceName from "../items/ItemReferenceName";
 import DocumentVersionName from "../sources/document/DocumentVersionName";
-import { documentDisplayName, segmentDisplayName } from "../sources/document/documentNames";
+import { segmentDisplayName } from "../sources/document/documentNames";
+import { useSourceDocument } from "../sources/document/useSourceDocument";
 import AnnotationTextEditor from "./AnnotationTextEditor";
 import { groupByDocument, placeAnnotations, type IndexedAnnotation } from "./annotationPlacement";
 
-/** One document version the annotations lie in, as read. Each is read on its own. */
-type DocumentText =
-  | { readonly status: "loaded"; readonly document: SourceDocument }
-  | { readonly status: "failed"; readonly error: UiError }
-  /** The annotations name the document without an exact version. */
-  | { readonly status: "notExact" };
-
-interface AnnotatedTexts {
-  readonly documents: ReadonlyMap<string, DocumentText>;
-  /** The label list version's name and the readable name of each of its label keys; without them, labels show by key. */
-  readonly labelListName: string | null;
-  readonly labelNames: ReadonlyMap<string, string>;
+interface LabelListNames {
+  readonly listName: string;
+  /** The readable name of each label key. */
+  readonly labels: ReadonlyMap<string, string>;
 }
 
 const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
@@ -37,6 +27,8 @@ const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
 /**
  * An annotation set (W-6) on the text it annotates: each segment of the exact document
  * version, its spans in label colours with the label names, as v1's span view showed them.
+ * Each document version loads, fails and retries on its own, through the session's
+ * document cache; label names come separately, and labels show by key until they do.
  *
  * Read-only for now. Editing in a review (it needs the edited answer to update the merged
  * proposal) turns on the editor's `editable` in `AnnotatedDocument`: each span's `id` is
@@ -46,24 +38,18 @@ const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
 export default function AnnotationSetView({ output }: { output: AnnotationSet }) {
   const { t } = useTranslation();
   const groups = useMemo(() => groupByDocument(output), [output]);
-  // Load by the references' text, so a new object holding the same set doesn't load again.
-  const documentReferences = [...groups.keys()].join(" ");
   const labelList = output.label_list;
-  const load = useCallback(async (signal: AbortSignal): Promise<AnnotatedTexts> => {
-    const [documents, labels] = await Promise.all([
-      Promise.all(documentReferences.split(" ").map(async (reference) => [reference, await readDocumentText(reference, signal)] as const)),
-      readAuthoredItem(labelList, signal).catch(() => null),
-    ]);
-    const definition = labels?.content?.kind === "label_list" ? labels.content.definition : null;
-    return {
-      documents: new Map(documents),
-      labelListName: labels?.name ?? null,
-      labelNames: new Map(definition?.labels.map((label) => [label.key, label.name]) ?? []),
-    };
-  }, [documentReferences, labelList]);
-  const { state, reload } = useLoad(load);
-  const texts = state.status === "loaded" ? state.value : null;
-  const main = texts?.documents.get(output.document);
+  const loadLabels = useCallback(async (signal: AbortSignal): Promise<LabelListNames | null> => {
+    // Without the label list (no access, or gone), labels show by their keys and the list by its ID.
+    const item = await readAuthoredItem(labelList, signal).catch(() => null);
+    if (item === null) {
+      return null;
+    }
+    const labels = item.content?.kind === "label_list" ? item.content.definition.labels : [];
+    return { listName: item.name, labels: new Map(labels.map((label) => [label.key, label.name])) };
+  }, [labelList]);
+  const { state: labels } = useLoad(loadLabels);
+  const names = labels.status === "loaded" ? labels.value : null;
 
   return (
     <section className="space-y-2 text-sm">
@@ -72,8 +58,8 @@ export default function AnnotationSetView({ output }: { output: AnnotationSet })
           i18nKey="threads.output.annotations"
           count={output.annotations.length}
           components={{
-            document: <DocumentVersionName reference={output.document} knownName={main?.status === "loaded" ? documentDisplayName(main.document) : null} />,
-            labels: <ItemReferenceName reference={output.label_list} knownName={texts?.labelListName ?? null} />,
+            document: <DocumentVersionName reference={output.document} />,
+            labels: <ItemReferenceName reference={output.label_list} knownName={names?.listName ?? null} />,
           }}
         />
       </p>
@@ -84,46 +70,20 @@ export default function AnnotationSetView({ output }: { output: AnnotationSet })
           <ReferenceRow term={t("threads.output.annotationLabelList")} reference={output.label_list} />
         </dl>
       </details>
-      {state.status === "loading" ? <LoadingIndicator label={t("threads.output.annotationsLoading")} className="justify-start" /> : null}
-      {state.status === "failed" ? (
-        <>
-          <ErrorNotice error={state.error} onRetry={reload} compact />
-          <UnplacedAnnotations annotations={output.annotations.map((annotation, index) => ({ index, annotation }))} labelNames={NO_LABEL_NAMES} />
-        </>
-      ) : null}
-      {texts === null ? null : [...groups]
+      {[...groups]
         // The set's document is named in the heading; its text shows only if annotations lie in it.
         .filter(([, annotations]) => annotations.length > 0 || groups.size === 1)
         .map(([reference, annotations]) => (
           <AnnotatedDocument
             key={reference}
             reference={reference}
-            text={texts.documents.get(reference) ?? { status: "notExact" }}
             annotations={annotations}
-            labelNames={texts.labelNames}
+            labelNames={names?.labels ?? NO_LABEL_NAMES}
             named={reference !== output.document}
-            onRetry={reload}
           />
         ))}
     </section>
   );
-}
-
-async function readDocumentText(reference: string, signal: AbortSignal): Promise<DocumentText> {
-  const version = parseDocumentVersionRef(reference);
-  if (version === null) {
-    return { status: "notExact" };
-  }
-  try {
-    return { status: "loaded", document: await readSourceDocument(version, signal) };
-  } catch (caught) {
-    if (isAbortError(caught)) {
-      throw caught;
-    }
-    const error = toUiError(caught);
-    reportUiError(error);
-    return { status: "failed", error };
-  }
 }
 
 function ReferenceRow({ term, reference }: { term: string; reference: string }) {
@@ -140,23 +100,23 @@ function ReferenceRow({ term, reference }: { term: string; reference: string }) 
 
 interface AnnotatedDocumentProps {
   reference: string;
-  text: DocumentText;
   annotations: readonly IndexedAnnotation[];
   labelNames: ReadonlyMap<string, string>;
   /** Whether to name the document: when it is not the one the heading names (W-15). */
   named: boolean;
-  onRetry: () => void;
 }
 
-function AnnotatedDocument({ reference, text, annotations, labelNames, named, onRetry }: AnnotatedDocumentProps) {
+function AnnotatedDocument({ reference, annotations, labelNames, named }: AnnotatedDocumentProps) {
   const { t } = useTranslation();
-  const document = text.status === "loaded" ? text.document : null;
-  const placement = useMemo(() => (document === null ? null : placeAnnotations(document, annotations)), [document, annotations]);
   const version = parseDocumentVersionRef(reference);
+  const { state, reload } = useSourceDocument(version);
+  const document = state.status === "loaded" ? state.value : null;
+  const placement = useMemo(() => (document === null ? null : placeAnnotations(document, annotations)), [document, annotations]);
   return (
     <div className="space-y-3">
-      {named ? <h4 className="text-xs font-semibold"><DocumentVersionName reference={reference} knownName={document === null ? null : documentDisplayName(document)} /></h4> : null}
-      {text.status === "failed" ? <ErrorNotice error={text.error} onRetry={onRetry} compact /> : null}
+      {named ? <h4 className="text-xs font-semibold"><DocumentVersionName reference={reference} /></h4> : null}
+      {state.status === "loading" ? <LoadingIndicator label={t("threads.output.annotationsLoading")} className="justify-start" /> : null}
+      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} compact /> : null}
       {placement?.segments.map((segment) => {
         const name = segment.segmentPath === "" ? null : segmentDisplayName(segment.segmentPath);
         return (
@@ -178,7 +138,8 @@ function AnnotatedDocument({ reference, text, annotations, labelNames, named, on
           </div>
         );
       })}
-      <UnplacedAnnotations annotations={placement?.unplaced ?? annotations} labelNames={labelNames} />
+      {/* Without a text to show them in (still loading, unreadable, or no exact version), its annotations are listed. */}
+      {state.status === "loading" ? null : <UnplacedAnnotations annotations={placement?.unplaced ?? annotations} labelNames={labelNames} />}
     </div>
   );
 }

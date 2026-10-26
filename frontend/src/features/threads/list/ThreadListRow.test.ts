@@ -4,26 +4,28 @@ import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import { readSourceDocument } from "../../../api/content/sourcesApi";
 import i18n from "../../../i18n";
+import { READ_THROUGH } from "../../sources/document/sourceDocumentCache";
+import { SourceDocumentContext } from "../../sources/document/useSourceDocument";
 import ThreadListRow from "./ThreadListRow";
 
-const loading = vi.hoisted(() => ({ load: null as ((signal: AbortSignal) => Promise<string>) | null }));
-vi.mock("../../../shared/loading/useLoad", () => ({ useLoad: (load: (signal: AbortSignal) => Promise<string>) => {
+const loading = vi.hoisted(() => ({ load: null as ((signal: AbortSignal) => Promise<unknown>) | null }));
+vi.mock("../../../shared/loading/useLoad", () => ({ useLoad: (load: (signal: AbortSignal) => Promise<unknown>) => {
   loading.load = load;
-  return { state: { status: "loaded", value: "The Tempest" } };
+  return { state: { status: "loaded", value: "The Tempest" }, refresh: () => undefined };
 } }));
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn().mockResolvedValue({ metadata: { title: "The Tempest" }, key: "tempest.txt" }) }));
 vi.mock("../data/useThreadRowFacts", () => ({ useThreadRowFacts: () => ({ status: "saved", unread: false, lastActivityAt: "2026-10-20T12:00:00Z" }) }));
 
 it("shows the pinned segment subject independently of the Thread title", async () => {
   await i18n.changeLanguage("en");
-  const markup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ThreadListRow, {
+  const markup = renderToStaticMarkup(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
     summary: {
       threadId: "thread", projectId: "project", title: "Review", parent: null, state: "saved", host: "host",
       lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", openTurn: null, openHumanStepEntry: null,
       lastTurnFailed: false, workflowStepFailed: false, subject: "play@old-blob#act.1/scene.2",
     },
     hostName: "Ada", selected: false,
-  })));
+  }))));
   expect(markup).toContain("Review");
   expect(markup).toContain("The Tempest");
   expect(markup).toContain("#act.1/scene.2");

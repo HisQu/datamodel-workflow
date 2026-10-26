@@ -10,8 +10,10 @@ export interface ShownTooltip<T> {
  * When an `AnchoredTooltip` shows, and what it says: while its element is hovered or
  * focused. Hover wins over focus, and leaving one keeps the other. It follows its element
  * when a pane scrolls or the window resizes, and Escape dismisses it (WCAG 1.4.13).
+ * `content` says which element's text to show, for a tooltip shared by several; one
+ * element alone needs none.
  */
-export function useAnchoredTooltip<T>() {
+export function useAnchoredTooltip<T = void>() {
   const [hovered, setHovered] = useState<ShownTooltip<T> | null>(null);
   const [focused, setFocused] = useState<ShownTooltip<T> | null>(null);
   const [, follow] = useReducer((tick: number) => tick + 1, 0);

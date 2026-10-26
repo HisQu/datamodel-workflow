@@ -1,13 +1,11 @@
-import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { readSourceDocument } from "../../../api/content/sourcesApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { useLoad } from "../../../shared/loading/useLoad";
 import { parseContentAddress, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import DocumentView from "../../sources/document/DocumentView";
+import { useSourceDocument } from "../../sources/document/useSourceDocument";
 import { BESIDE_QUERY_KEY, BESIDE_THREAD_QUERY_KEY } from "./besidePanes";
 
 interface SubjectDocumentPaneProps {
@@ -41,9 +39,7 @@ export default function SubjectDocumentPane({ subject, threadId }: SubjectDocume
 
 function LoadedDocument({ reference, segmentPath }: { reference: DocumentVersionRef; segmentPath: string | null }) {
   const { t } = useTranslation();
-  const { documentId, version } = reference;
-  const load = useCallback((signal: AbortSignal) => readSourceDocument({ documentId, version }, signal), [documentId, version]);
-  const { state, reload } = useLoad(load);
+  const { state, reload } = useSourceDocument(reference);
   if (state.status === "loading") {
     return <LoadingIndicator label={t("sources.document.loading")} className="py-10" />;
   }

@@ -23,7 +23,7 @@ export default function CopyReference({ value, label, className }: CopyReference
   const { t } = useTranslation();
   const { status, copy } = useCopyToClipboard();
   const descriptionId = useId();
-  const tooltip = useAnchoredTooltip<null>();
+  const tooltip = useAnchoredTooltip();
   const outcome = status === "idle" ? "" : t(`common.copyReference.${status}`);
   return (
     <span className={classNames("inline-flex shrink-0", className)}>
@@ -31,8 +31,8 @@ export default function CopyReference({ value, label, className }: CopyReference
         label={label ?? t("common.copyReference.label")}
         aria-describedby={descriptionId}
         onClick={() => { copy(value); }}
-        {...tooltip.hoverProps(null)}
-        {...tooltip.focusProps(null)}
+        {...tooltip.hoverProps()}
+        {...tooltip.focusProps()}
         className="h-6 w-6 p-1"
       >
         {status === "copied" ? <CheckIcon className="h-3.5 w-3.5" /> : <ClipboardDocumentIcon className="h-3.5 w-3.5" />}

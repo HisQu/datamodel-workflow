@@ -8,9 +8,9 @@ The one place to look up shared UI building blocks. Use them before writing new 
 |---|---|
 | `buttons/` | `AppButton` (variants `primary`, `secondary`, `danger`, `dangerSolid`, `ghost`; sizes `xs`, `sm`, `md`), `IconButton` (icon only, needs `label`), `TopbarControl` (top bar button or link) |
 | `feedback/` | `StatusMessage` (success, error, warning, info), `LoadingIndicator`, `ProgressBar`, `SpinnerIcon` |
-| `overlays/` | `ModalShell`, `DialogHeader`, `DialogFooter`, `DialogSection`, `DropdownPopover`, `DropdownChevron`, `HoverTooltip` |
+| `overlays/` | `ModalShell`, `DialogHeader`, `DialogFooter`, `DialogSection`, `DropdownPopover`, `DropdownChevron`, `AnchoredTooltip` with `useAnchoredTooltip` (on hover and focus, in a portal; the element names or describes the same text for screen readers) |
 | `layout/` | `ActionBar`, `DefinitionListItem`, `ExpandableSection`, `ResizableSplitPane` |
-| `content/` | `MarkdownRenderer` (no raw HTML), `EntityTable` |
+| `content/` | `MarkdownRenderer` (no raw HTML), `EntityTable`, `CopyReference` (copy an ID in place of showing it) |
 | `controls/` | `LanguageThemeControls`, `VersionSelector` |
 | `styles/` | `classNames`, `formStyles` (class tokens for labels, inputs, selects, help and error text) |
 

@@ -9,6 +9,8 @@ import type { AnnotationSet, HumanStepRequestedPayload, ThreadEntry } from "../.
 import i18n from "../../../i18n";
 import { ItemNameCache } from "../../items/itemNameCache";
 import { ItemNameContext } from "../../items/itemNameContext";
+import { SourceDocumentCache } from "../../sources/document/sourceDocumentCache";
+import { SourceDocumentContext } from "../../sources/document/useSourceDocument";
 import { HumanStepRequestedBody } from "./HumanStepEntries";
 import { StepOutputBody } from "./TurnEntries";
 
@@ -34,7 +36,9 @@ let root: Root;
 
 async function render(element: ReactElement) {
   await act(async () => {
-    root.render(createElement(ItemNameContext.Provider, { value: new ItemNameCache(null, null) }, createElement(MemoryRouter, null, element)));
+    // As in the app: one document cache for the session.
+    root.render(createElement(ItemNameContext.Provider, { value: new ItemNameCache(null, null) },
+      createElement(SourceDocumentContext.Provider, { value: new SourceDocumentCache() }, createElement(MemoryRouter, null, element))));
     await Promise.resolve();
   });
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
@@ -83,7 +87,7 @@ describe("Thread annotation entries", () => {
     ["a review step input", createElement(HumanStepRequestedBody, { entry: { number: 5 } as ThreadEntry, payload })],
   ])("shows %s on the text of the exact document version, by names", async (_kind, element) => {
     await render(element);
-    expect(readSourceDocument).toHaveBeenCalledWith({ documentId: "0d0c0000-0000-4000-8000-000000000001", version: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2" }, expect.anything());
+    expect(vi.mocked(readSourceDocument).mock.calls.map(([version]) => version)).toEqual([{ documentId: "0d0c0000-0000-4000-8000-000000000001", version: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2" }]);
     const heading = host.querySelector("section > p")?.textContent;
     expect(heading).toBe("2 annotations of V12/0003 with labels from Fictional labels @b2c3d4");
     expect([...host.querySelectorAll("h4")].map((name) => name.textContent)).toEqual(["head", "petition 1"]);
@@ -95,6 +99,48 @@ describe("Thread annotation entries", () => {
     expect(visible).not.toContain(documentRef);
     expect(visible).not.toContain(labelListRef);
     expect(host.querySelector("details")?.textContent).toContain(documentRef);
+  });
+
+  it("reads a document version once for a result and the review that shows it again", async () => {
+    await render(createElement("div", null,
+      createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output } }),
+      createElement(HumanStepRequestedBody, { entry: { number: 5 } as ThreadEntry, payload })));
+    expect(host.querySelectorAll("section:has(> details)")).toHaveLength(2);
+    expect(readSourceDocument).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows each document's text as it arrives, with label keys until the names do", async () => {
+    const otherRef = "0d0c0000-0000-4000-8000-000000000009@f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1";
+    const loaded = await readSourceDocument({ documentId: "", version: "" });
+    const labels = await readAuthoredItem(labelListRef);
+    let nameLabels: (value: typeof labels) => void = () => undefined;
+    vi.mocked(readAuthoredItem).mockReturnValue(new Promise((resolve) => { nameLabels = resolve; }));
+    // The other document's read stalls.
+    vi.mocked(readSourceDocument).mockImplementation((version) => (version.documentId.endsWith("9") ? new Promise(() => undefined) : Promise.resolve(loaded)));
+    const twoDocuments: AnnotationSet = {
+      ...output,
+      annotations: [...output.annotations, { segment: `${otherRef}#head`, start: 0, end: 3, quote: "Eve", label: "person", note: "" }],
+    };
+    await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output: twoDocuments } }));
+    const spans = () => [...host.querySelectorAll("ul[aria-label^='Annotations in'] li")].map((item) => item.textContent);
+    expect(spans()).toEqual(["person: Ada Curator Fictional petitioner", "diocese: Valdorien."]);
+    expect(host.textContent).toContain("Loading the annotated text");
+    await act(async () => { nameLabels(labels); await Promise.resolve(); });
+    expect(spans()).toEqual(["Person: Ada Curator Fictional petitioner", "Diözese: Valdorien."]);
+  });
+
+  it("names the document in the heading too once the text is read again after a failure", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const loaded = await readSourceDocument({ documentId: "", version: "" });
+    vi.mocked(readSourceDocument).mockReset().mockRejectedValueOnce(new Error("fictional failure")).mockResolvedValue(loaded);
+    await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output } }));
+    expect(host.querySelector("section > p")?.textContent).toContain("annotations of 0d0c0000…");
+    const retry = [...host.querySelectorAll("button")].find((button) => button.textContent === i18n.t("errors.retry"));
+    if (retry === undefined) throw new Error("Missing retry");
+    await act(async () => { retry.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(host.querySelector("section > p")?.textContent).toContain("annotations of V12/0003");
+    expect(host.querySelectorAll("ul[aria-label^='Annotations in']")).toHaveLength(2);
   });
 
   it("names the document, model version and evidence segments of instance data", async () => {

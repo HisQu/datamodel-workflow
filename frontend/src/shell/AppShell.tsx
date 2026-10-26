@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router";
 import UnsavedDraftGuard from "../features/processAuthoring/draft/UnsavedDraftGuard";
 import ItemNameProvider from "../features/items/ItemNameProvider";
+import SourceDocumentProvider from "../features/sources/document/SourceDocumentProvider";
 import CorpusSelectionProvider from "../features/sources/corpus/CorpusSelectionProvider";
 import ThreadLiveProvider from "../features/threads/live/ThreadLiveProvider";
 import ProjectProvider from "../projects/ProjectProvider";
@@ -30,11 +31,13 @@ export default function AppShell() {
   return (
     <ProjectProvider>
       <ItemNameProvider>
-        <CorpusSelectionProvider>
-          <ThreadLiveProvider>
-            <ShellLayout />
-          </ThreadLiveProvider>
-        </CorpusSelectionProvider>
+        <SourceDocumentProvider>
+          <CorpusSelectionProvider>
+            <ThreadLiveProvider>
+              <ShellLayout />
+            </ThreadLiveProvider>
+          </CorpusSelectionProvider>
+        </SourceDocumentProvider>
       </ItemNameProvider>
     </ProjectProvider>
   );
