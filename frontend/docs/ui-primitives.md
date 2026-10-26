@@ -7,12 +7,18 @@ The one place to look up shared UI building blocks. Use them before writing new 
 | Folder | Primitives |
 |---|---|
 | `buttons/` | `AppButton` (variants `primary`, `secondary`, `danger`, `dangerSolid`, `ghost`; sizes `xs`, `sm`, `md`), `IconButton` (icon only, needs `label`), `TopbarControl` (top bar button or link) |
-| `feedback/` | `StatusMessage` (success, error, warning, info), `LoadingIndicator`, `ProgressBar`, `SpinnerIcon` |
-| `overlays/` | `ModalShell`, `DialogHeader`, `DialogFooter`, `DialogSection`, `DropdownPopover`, `DropdownChevron`, `AnchoredTooltip` with `useAnchoredTooltip` (on hover and focus, in a portal; the element names or describes the same text for screen readers) |
-| `layout/` | `ActionBar`, `DefinitionListItem`, `ExpandableSection`, `ResizableSplitPane` |
-| `content/` | `MarkdownRenderer` (no raw HTML), `EntityTable`, `CopyReference` (copy an ID in place of showing it) |
+| `feedback/` | `StatusMessage` (success, error, warning, info), `Chip` (a state or kind; tones, sizes `compact`, `small`, `regular`), `LoadStatus` (a pane's loading and failure), `EmptyState`, `LoadingIndicator`, `ProgressBar`, `SpinnerIcon` |
+| `overlays/` | `ModalShell` (focus in, kept in and given back; nested dialogs stack, only the topmost handles Tab and Escape), `ConfirmAction` (in place of native confirms), `DialogHeader`, `DropdownPopover`, `DropdownChevron`, `AnchoredTooltip` with `useAnchoredTooltip` (on hover and focus, in a portal; the element names or describes the same text for screen readers) |
+| `layout/` | `ActionBar`, `CollapsibleColumn`, `DefinitionListItem`, `ExpandableSection`, `ResizableSplitPane` |
+| `content/` | `MarkdownRenderer` (no raw HTML), `EntityTable`, `CopyReference` (copy an ID in place of showing it), `CopyButton`, `ReferenceDisplay`, `ChangeRow` and `ChangeMark` (one look for added, removed and changed) |
+| `content/source/` | `SourceView` (source text shown or edited: `inline` light block with copy and "open full view", or `full` editor; `error` for an editable view's validation) and `SourceDiff` (comparison), on one lazily loaded Monaco |
+| `forms/` | `Field` (a labelled control with hint and error), `FieldGroup` (a named group; `legendHidden` where the place already names it), `OptionLabel`, `ChoiceCard`, `Section`, `MarkdownField` |
+| `navigation/` | `Tabs` (views of one thing; a panel with nothing to focus takes focus), `SegmentedControl` (choosing a value or a filter) |
 | `controls/` | `LanguageThemeControls`, `VersionSelector` |
-| `styles/` | `classNames`, `formStyles` (class tokens for labels, inputs, selects, help and error text) |
+| `styles/` | `classNames`, `formStyles` (class tokens for labels, inputs, selects, help and error text), `chipStyles`, `changeStyles`, `switcherStyles`, `buttonStyles` |
+
+Which job each one owns, and the lint check that keeps hand-built copies out, is in
+`shared-components.json` (rule `dmw-ui/shared-components`).
 
 Errors are shown with `ErrorNotice` (`src/errors/`), never with a hand-made `StatusMessage`.
 Views that arrive later use `ComingInMilestone` (`src/milestones/`).
