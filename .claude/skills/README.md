@@ -6,6 +6,8 @@ Adapted copies from pstack, pinned and reviewed (see [NOTICE.md](NOTICE.md)):
 - **`/blast-radius`:** before designing against a claim about existing code, or before merging a diff you don't trust. Checks v1 and HisQu for reuse first.
 - **`/correct`:** when the same mistake has been corrected twice. Makes it impossible by types, lint, import-linter or a test.
 
+The shared design lens, [architect/references/design-red-flags.md](architect/references/design-red-flags.md), is the one owner and level check for designing, building and reviewing (AGENTS.md, `owner-and-level-first`). Builder and reviewer briefs name it.
+
 Anthropic's skill, unchanged and pinned (see [NOTICE.md](NOTICE.md)):
 
 - **`/frontend-design`:** when building or reshaping UI. Grounds visual choices in the subject, avoids templated defaults, and treats interface text as design content: plain, specific, one job per element.

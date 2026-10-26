@@ -11,13 +11,11 @@ Johannes (or whoever directs the session) keeps correcting agents in this repo f
 
 Assume every contributor is an agent that sees only the files it opened, copies the nearest example, and takes the shortest path that compiles. Design the repo so a change that looks right from one file is right for the whole repo.
 
-<!-- DMW adaptation: DMW boundaries for every step of this skill. -->
+<!-- DMW adaptation: DMW's workspace, delegation and decision rules apply by reference; only this skill's own boundaries are listed. -->
 ## DMW boundaries
 
-- Never commit, push or open a pull request yourself. Where this skill says "commit", propose the commit (files, message) to the parent agent or the user. Commit messages carry no AI attribution.
-- Work in this checkout. Never create a separate git checkout; throwaway experiments go in a scratch folder outside the repo, deleted afterwards.
-- Subagents start with the `t3-agents` MCP `spawn_agent` (or T3's `delegate_task` where that is the harness's tool), never the plain Agent tool. Pass AGENTS.md's rules in each handoff.
-- When a fix would decide something hard to reverse (a new dependency, a module boundary, a data shape, a deleted capability), stop and present the options with their trade-offs. Johannes designs; you give input.
+- Follow [AGENTS.md](../../../AGENTS.md) for workspace, delegation and decision rules, including who commits and who decides what is hard to reverse.
+- Throwaway experiments go in a scratch folder outside the repo, deleted afterwards.
 
 ## Find the mistake classes
 
@@ -27,25 +25,18 @@ First, read recent commits and reverts (`git log`), AGENTS.md, `docs/open-questi
 ## Fix each class at the highest level that works
 
 <!-- DMW adaptation: enforcers named for DMW's stack; written rules follow the top-down doc order. -->
-1. **Eliminate it with architecture.** Give each piece of state one owner and each task one supported way. Hide internals so the wrong import fails: an import-linter contract in `server/pyproject.toml` for the Python server, module boundaries and package exports for TypeScript. Replace hand-synced lists with one source of truth. Delete old ways and dead code an agent would copy.
+1. **Eliminate it with architecture.** Leave one owner per job ([the shared design lens](../architect/references/design-red-flags.md#one-owner-per-job)). Hide internals so the wrong import fails: an import-linter contract in `server/pyproject.toml` for the Python server, module boundaries and package exports for TypeScript. Delete old ways and dead code an agent would copy.
 2. **Enforce it with types so the bad state can't be written.** If bad code still compiles, add a lint rule, import-linter contract or `just check` step whose error names the file, type, or function to use instead. If the pattern is already common, fail only when a change adds more.
 3. **Test the behavior.** Fix or delete any test that still passes when the behavior it checks breaks, or that fails when only the internals change.
-4. **Write the rule down last, only for judgment calls.** Nothing fails when an agent skips it. Put it at the highest DMW document that owns it, in top-down order: requirements → architecture (with an ADR when hard to reverse) → component spec (`docs/components/`) → AGENTS.md for working rules. A lower document never decides what a higher one leaves open; raise that as a `Q-…` in `docs/open-questions.md`. Draft ADRs as *Proposed*; Johannes accepts them.
+4. **Write the rule down last, only for judgment calls.** Nothing fails when an agent skips it. Put it in the highest DMW document that owns it, following AGENTS.md's top-down order and decision rules; working rules go to AGENTS.md.
 
 ## Fix and prove
 
-<!-- DMW adaptation: commits are proposed, not made. -->
-Then fix the most frequent classes now, one proposed commit each. Prove each new check fails on a real past mistake. Run the same command locally and in CI (`just check` locally). Exceptions go on the offending line with a reason, an expiry date, and a human's approval.
+Then fix the most frequent classes now, one commit each. Prove each new check fails on a real past mistake. Run the same command locally and in CI (`just check` locally). Exceptions go on the offending line with a reason, an expiry date, and a human's approval.
 
-## Keep the rule table
+<!-- DMW adaptation: upstream's rule table in AGENTS.md is dropped; a check states its rule where it lives (AGENTS.md, `ratchet-baselines`). -->
+## When Johannes corrects you
 
-Last, keep a table in AGENTS.md that pairs each rule with what enforces it:
+Fix the mistake. If it already happened before, or a written rule already covers it, it is a repeat: fix it at the highest level above in the same change, and write a rule only for what no check can catch. A check states its rule in its error and its baseline reasons. Drop a written rule once its mistake can't happen.
 
-| Rule | Enforced by |
-| --- | --- |
-| *e.g. the API layer never imports the store's internals* | *import-linter contract `api-not-store-internals`* |
-| *a judgment call* | *written only: AGENTS.md / ADR-… / component spec* |
-
-When Johannes corrects you, fix the mistake and add the rule. If the rule was already there and nothing enforces it, that's a repeat, so fix it at the highest level in the same change. Drop a rule once its mistake can't happen.
-
-**Reply:** each class with its evidence, the level you picked, why a higher level didn't work, and the commits you propose.
+**Reply:** each class with its evidence, the level you picked, why a higher level didn't work, and the commits.
