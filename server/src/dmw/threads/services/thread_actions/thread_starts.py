@@ -24,7 +24,6 @@ from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.protocol.turns import TurnTools
 from dmw.threads.services.thread_log.log import EntryDraft
-from dmw.threads.services.turns.outlines import current_workflow
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import UserId
@@ -82,9 +81,13 @@ class ThreadStarts:
         await self.check_bindings(project_id, bindings)
         await self.check_references(project_id, workflow, settings=chosen)
         await self.check_workflow_lifecycle(
-            workflow, scope=RunScope.RUNNING_WORK if continuing_job else RunScope.NEW_WORK
+            workflow,
+            bindings.content_version,
+            scope=RunScope.RUNNING_WORK if continuing_job else RunScope.NEW_WORK,
         )
-        await context.outlines.outline(str(workflow) if workflow is not None else None)
+        await context.outlines.outline(
+            str(workflow) if workflow is not None else None, bindings.content_version
+        )
         thread_id = ThreadId.generate()
         record = await self._insert(
             thread_id=thread_id,
@@ -139,7 +142,7 @@ class ThreadStarts:
         prefix = source.path[:at_entry]
         point = fold_path(
             prefix,
-            await context.outlines.outline(current_workflow(prefix)),
+            await context.outlines.path_outline(prefix),
             first_own_number=source.thread.first_own_number,
         )
         if point.open_turn is not None:
@@ -154,9 +157,10 @@ class ThreadStarts:
         chosen_workflow = str(workflow) if workflow is not None else point.workflow
         await self.check_workflow_lifecycle(
             VersionRef.parse(chosen_workflow) if chosen_workflow is not None else None,
+            chosen_bindings.content_version,
             scope=RunScope.NEW_WORK,
         )
-        await context.outlines.outline(chosen_workflow)
+        await context.outlines.outline(chosen_workflow, chosen_bindings.content_version)
         new_id = ThreadId.generate()
         record = await self._insert(
             thread_id=new_id,
@@ -210,13 +214,14 @@ class ThreadStarts:
             )
 
     async def check_workflow_lifecycle(
-        self, workflow: VersionRef | None, *, scope: RunScope
+        self, workflow: VersionRef | None, content_version: str, *, scope: RunScope
     ) -> None:
-        """`item_retired` or `item_withdrawn` if the Workflow runs an item that may not
-        start this work (PG-6, Q-99 decided (c))."""
+        """`item_retired` or `item_withdrawn` if the Workflow, its pins resolved at the
+        bound `content_version`, runs an item that may not start this work (PG-6, Q-99
+        decided (c))."""
         if workflow is not None:
             await self._context.content.process_lifecycles.require_workflow_startable(
-                workflow, scope=scope
+                workflow, CollectionVersionRef.parse(content_version), scope=scope
             )
 
     async def check_bindings(self, project_id: ProjectId, bindings: ThreadBindings) -> None:

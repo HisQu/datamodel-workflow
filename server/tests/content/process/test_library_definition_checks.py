@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.content.process.bindings import ModuleKind
+from dmw.content.process.definition_values import PinnedItemSelector
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
@@ -16,6 +18,7 @@ from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import LABELS, new_reference
 from tests.content.process.test_project_libraries import (
     AUTHOR,
+    bindings_artifact,
     fictional_library,
     merged,
     pinning_project,
@@ -72,12 +75,49 @@ async def test_a_project_workflow_may_pin_steps_of_the_library_it_pins(
 
     view = await merged(mongo_content, project, [CreateItem(own)])
     saved = VersionRef.parse(new_reference(view, ProjectItemKind.WORKFLOW, own.name))
-    flat = await mongo_content.process_items.flatten_workflow(saved)
+    flat = await mongo_content.process_items.flatten_workflow(
+        saved, await mongo_content.project_content.latest_version(project)
+    )
 
     assert [step.key for step in flat.steps] == ["annotate", "review", "propose"]
     with pytest.raises(DmwError) as raised:
         await merged(mongo_content, ProjectId.generate(), [CreateItem(own)])
     assert raised.value.code is ErrorCode.DEFINITION_INVALID
+
+
+async def test_an_old_content_version_flattens_after_its_pin_is_removed(
+    mongo_content: ContentModule,
+) -> None:
+    """Flattening resolves pins at the content version it is given, as selectors do: a
+    later bindings edit that drops the library leaves the old version as it was."""
+    library, version, step, flow = await fictional_library(mongo_content)
+    project, _labels = await pinning_project(mongo_content, library, version)
+    library_flow = await mongo_content.process_items.open_workflow(VersionRef.parse(flow))
+    saved = await merged(mongo_content, project, [CreateItem(library_flow)])
+    own = VersionRef.parse(new_reference(saved, ProjectItemKind.WORKFLOW, library_flow.name))
+    bound = await mongo_content.project_content.latest_version(project)
+    found = await mongo_content.project_libraries.bindings(bound)
+    assert found is not None
+
+    await merged(
+        mongo_content,
+        project,
+        [
+            ReplaceItem(
+                item_id=found.reference.item_id, content=bindings_artifact(ModuleKind.PROJECT)
+            )
+        ],
+    )
+    latest = await mongo_content.project_content.latest_version(project)
+    old = await mongo_content.process_items.flatten_workflow(own, bound)
+    resolved = await mongo_content.process_items.resolve_item(
+        bound, PinnedItemSelector(version=step), ProjectItemKind.STEP
+    )
+
+    assert old.steps[0].step == resolved == VersionRef.parse(step)
+    with pytest.raises(DmwError) as unpinned:
+        await mongo_content.process_items.flatten_workflow(own, latest)
+    assert unpinned.value.code is ErrorCode.DEFINITION_INVALID
 
 
 async def test_a_library_workflow_changes_in_the_library_not_from_a_pinning_project(

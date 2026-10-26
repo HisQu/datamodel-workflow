@@ -205,25 +205,18 @@ class ProcessItemService(ItemResolution):
 
         return await in_worker_thread(reviewed)
 
-    async def flatten_workflow(self, reference: VersionRef) -> FlatWorkflow:
-        """The Workflow version's steps as one sequence; `DEFINITION_INVALID` if its tree
-        does not resolve or is deeper than `content.maximum_workflow_depth`."""
-        record = await self._project_content.collection_of_item(reference.item_id)
+    async def flatten_workflow(
+        self, reference: VersionRef, version: CollectionVersionRef
+    ) -> FlatWorkflow:
+        """The Workflow version's steps as one sequence, its pins resolved as at a run at
+        content version `version`: a Thread's bound version, or the head an author
+        inspects (PG-5). `DEFINITION_INVALID` if its tree does not resolve or is deeper
+        than `content.maximum_workflow_depth`."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         codec = self._context.item_files
-        main_branch = self._context.main_branch
 
         def flatten() -> FlatWorkflow:
-            # Pins resolve as at a run, in the Workflow's own repository and the libraries
-            # its `main` pins (PG-5); blobs are content-addressed, so any commit reads alike.
-            store = self._context.open_store(record.collection_id)
-            head = store.read_reference(main_branch)
-            read_blob = (
-                searched_modules(
-                    self._context, CollectionVersionRef(record.collection_id, head), store
-                ).read_blob
-                if head is not None
-                else store.read_blob
-            )
+            read_blob = searched_modules(self._context, version).read_blob
 
             def read(pinned: VersionRef) -> ProcessContent | None:
                 resolved = resolve_pinned(read_blob, codec, pinned)

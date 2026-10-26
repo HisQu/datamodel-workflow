@@ -53,7 +53,6 @@ from dmw.threads.protocol.turns import (
 )
 from dmw.threads.services.thread_log.locks import KeyedLocks
 from dmw.threads.services.thread_log.log import EntryDraft
-from dmw.threads.services.turns.outlines import current_workflow
 from dmw.threads.services.turns.runner_parts import LoadedThread
 from dmw.threads.services.turns.sessions import (
     choose_session,
@@ -117,7 +116,7 @@ class Runner:
                 "No Thread has this ID yet.",
                 details={"resource_kind": "thread", "thread_id": str(thread_id)},
             )
-        outline = await self._parts.outlines.outline(current_workflow(path))
+        outline = await self._parts.outlines.path_outline(path)
         view = fold_path(path, outline, first_own_number=thread.first_own_number)
         return LoadedThread(thread=thread, path=path, outline=outline, view=view)
 
