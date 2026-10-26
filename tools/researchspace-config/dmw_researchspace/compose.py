@@ -11,11 +11,19 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict
 from urllib.parse import unquote
+
+from dmw_researchspace.app_files import (
+    configuration_graphs,
+    remove_listed_templates,
+    template_name,
+    ui_prop,
+)
 
 CONFLICT_EXIT = 3
 DEFAULT_LABEL = "http://www.w3.org/2000/01/rdf-schema#label"
@@ -40,7 +48,7 @@ class ComposedManifest(TypedDict):
     generated_templates: list[str]
     configuration_graphs: list[str]
     removed_configuration_graphs: list[str]
-    """Installed before, gone now: `install` deletes them."""
+    """Installed before, gone now: listed for deletion in `install/graphs.json`."""
     projects: list[ComposedProject]
     configuration_digest: str
 
@@ -59,20 +67,13 @@ def read_folder(folder: Path) -> ProjectFolder:
         raise ValueError(f"Not a project folder (generate --project-key): {folder}")
     templates: dict[str, bytes] = {}
     for filename in manifest["generated_templates"]:
-        if Path(filename).name != filename or not filename.endswith(".html"):
-            raise ValueError("Unsafe generated template name")
-        templates[filename] = (folder / "data/templates" / filename).read_bytes()
-    predicates: list[str] = []
-    for line in (folder / "config/ui.prop").read_text(encoding="utf-8").splitlines():
-        name, _, value = line.partition(" = ")
-        if name == "preferredLabels":
-            predicates = [item.strip("<>") for item in value.split(",") if item]
+        templates[filename] = (folder / "data/templates" / template_name(filename)).read_bytes()
     return ProjectFolder(
         key=key,
         publication=manifest["publication"],
         templates=templates,
         configurations=(folder / "configurations.trig").read_text(encoding="utf-8"),
-        label_predicates=predicates,
+        label_predicates=list(manifest.get("label_predicates", [])),
         ui_languages=list(manifest.get("ui_languages", [])),
     )
 
@@ -104,52 +105,53 @@ def compose(folders: list[Path], output: Path) -> ComposedManifest:
         )
     predicates = _union([project.label_predicates for project in projects]) or [DEFAULT_LABEL]
     languages = _union([project.ui_languages for project in projects]) or ["en"]
-    ui_prop = (
-        "preferredLabels = "
-        + ",".join(f"<{p}>" for p in predicates)
-        + "\npreferredLanguages = "
-        + ",".join(languages)
-        + "\n"
-    )
+    settings = ui_prop(predicates, languages)
     configurations = "".join(project.configurations for project in projects)
     digest = hashlib.sha256()
     for filename in sorted(templates):
         digest.update(filename.encode() + b"\0" + templates[filename] + b"\0")
-    digest.update(ui_prop.encode() + b"\0" + configurations.encode())
-    graphs = sorted(
-        {
-            line[1:-3]
-            for line in configurations.splitlines()
-            if line.startswith("<") and line.endswith("> {")
-        }
-    )
-    manifest: ComposedManifest = {
-        "generated_templates": sorted(templates),
-        "configuration_graphs": graphs,
-        "removed_configuration_graphs": [],
-        "projects": [{"key": p.key, "publication": p.publication} for p in projects],
-        "configuration_digest": "sha256:" + digest.hexdigest(),
-    }
+    digest.update(settings.encode() + b"\0" + configurations.encode())
     output.mkdir(parents=True, exist_ok=True)
-    previous = output / "manifest.json"
-    if previous.exists():
-        before = json.loads(previous.read_text(encoding="utf-8"))
-        manifest["removed_configuration_graphs"] = sorted(
-            set(before.get("configuration_graphs", [])) - set(graphs)
-        )
-        for filename in before.get("generated_templates", []):
-            if Path(filename).name != filename or not filename.endswith(".html"):
-                raise ValueError("Unsafe generated template name")
-            (output / "data/templates" / filename).unlink(missing_ok=True)
+    before = remove_listed_templates(output)
     (output / "data/templates").mkdir(parents=True, exist_ok=True)
     for filename, content in templates.items():
         (output / "data/templates" / filename).write_bytes(content)
     (output / "config").mkdir(exist_ok=True)
-    (output / "config/ui.prop").write_text(ui_prop, encoding="utf-8")
+    (output / "config/ui.prop").write_text(settings, encoding="utf-8")
     (output / "configurations.trig").write_text(configurations, encoding="utf-8")
     (output / "coverage.json").unlink(missing_ok=True)
-    previous.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    earlier = before.get("configuration_graphs", [])
+    graphs, removed = write_install_set(output, earlier if isinstance(earlier, list) else [])
+    manifest: ComposedManifest = {
+        "generated_templates": sorted(templates),
+        "configuration_graphs": graphs,
+        "removed_configuration_graphs": removed,
+        "projects": [{"key": p.key, "publication": p.publication} for p in projects],
+        "configuration_digest": "sha256:" + digest.hexdigest(),
+    }
+    (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
+
+
+def write_install_set(output: Path, earlier: list[str]) -> tuple[list[str], list[str]]:
+    """`install/graphs.json` and one N-Triples file per configuration graph the app needs in
+    ResearchSpace's store, and the graphs of `earlier` it no longer has, to delete. DMW's
+    server sends them through the store's configured endpoint and token, so this tool names
+    neither. Returns the graphs and the removed ones."""
+    folder = output / "install"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir()
+    entries: list[dict[str, str]] = []
+    for graph in configuration_graphs(output):
+        name = f"{len(entries):05d}.nt"
+        (folder / name).write_bytes(graph.serialize(format="nt", encoding="utf-8"))
+        entries.append({"graph": str(graph.identifier), "file": name})
+    graphs = [entry["graph"] for entry in entries]
+    removed = sorted({str(graph) for graph in earlier} - set(graphs))
+    (folder / "graphs.json").write_text(
+        json.dumps({"install": entries, "remove": removed}, indent=2) + "\n", encoding="utf-8"
+    )
+    return graphs, removed
 
 
 def main() -> None:

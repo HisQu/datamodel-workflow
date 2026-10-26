@@ -11,6 +11,7 @@ from urllib.parse import quote, urlsplit
 
 from rdflib import OWL, RDF, RDFS, SH, Dataset, Graph, Literal, Namespace, URIRef
 
+from dmw_researchspace.app_files import remove_listed_templates, ui_prop
 from dmw_researchspace.finder import app_base, finder_page
 from dmw_researchspace.forms import ClassShape, compile_shape, form_page, iri, text
 from dmw_researchspace.forms import identifier as identifier
@@ -116,22 +117,10 @@ def generate(
     separately_supplied_shapes_graphs = [name for name in shapes_graphs if name not in scope.graphs]
     coverage: list[dict[str, object]] = []
     output.mkdir(parents=True, exist_ok=True)
-    previous = output / "manifest.json"
-    if previous.exists():
-        for filename in json.loads(previous.read_text(encoding="utf-8")).get(
-            "generated_templates", []
-        ):
-            if Path(filename).name != filename or not filename.endswith(".html"):
-                raise ValueError("Unsafe generated template name")
-            (output / "data/templates" / filename).unlink(missing_ok=True)
+    remove_listed_templates(output)
     (output / "config").mkdir(exist_ok=True)
     (output / "config/ui.prop").write_text(
-        "preferredLabels = "
-        + ",".join(f"<{p}>" for p in labels.predicates)
-        + "\npreferredLanguages = "
-        + ",".join(labels.languages)
-        + "\n",
-        encoding="utf-8",
+        ui_prop(list(labels.predicates), list(labels.languages)), encoding="utf-8"
     )
     configurations = Dataset()
     finder = base + "Finder"
@@ -252,6 +241,7 @@ def generate(
             {
                 "generated_templates": generated,
                 "project_key": project_key,
+                "label_predicates": list(labels.predicates),
                 "ui_languages": list(labels.languages),
                 "model_graphs": model_graphs,
                 "shapes_graphs": shapes_graphs,

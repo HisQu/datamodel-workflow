@@ -143,9 +143,11 @@ predicates and UI languages of all projects, in order). Templates it wrote befor
 longer has are removed; other files in the folder are left alone. Two projects that would
 install different pages for the same resource (a class or term both models name) are
 refused with exit code 3 and the resources and projects as JSON, and nothing is written.
-`install` then also deletes the configuration graphs the composed app no longer has
-(`removed_configuration_graphs`). DMW's server runs `generate`, `compose` and `install`
-itself when a release is published (K-13); the commands below remain for a manual stack.
+It also writes `install/graphs.json` with one N-Triples file per configuration graph
+(the composed configurations and the search overrides under `ldp/`) and the graphs to
+delete. DMW's server runs `generate` and `compose` itself when a release is published, then
+sends `install/` through the store's configured endpoint and token (K-13); this tool names
+neither. `install` and the commands below remain for a manual, single-project stack.
 
 ## Search and indexing
 

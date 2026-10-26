@@ -109,7 +109,14 @@ def test_two_projects_compose_into_one_app_and_off_removes_one(tmp_path: Path) -
     only = compose([other], runtime)
     assert templates(runtime) == templates(other) | {"search-override.html"}
     removed = set(only["removed_configuration_graphs"])
-    assert removed and all(g.startswith(APP_BASE + "projects/rg/") for g in removed)
+    assert removed
+    assert all(g.startswith(APP_BASE + "projects/rg/") for g in removed)
+    install = json.loads((runtime / "install/graphs.json").read_text())
+    assert set(install["remove"]) == removed
+    assert {entry["graph"] for entry in install["install"]} == set(only["configuration_graphs"])
+    first = install["install"][0]
+    nt = (runtime / "install" / first["file"]).read_text()
+    assert nt and all(line.endswith(" .") for line in nt.splitlines() if line)
 
 
 def test_shared_resources_are_refused_by_name_and_nothing_is_written(tmp_path: Path) -> None:
