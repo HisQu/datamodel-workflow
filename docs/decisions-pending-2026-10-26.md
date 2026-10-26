@@ -244,3 +244,36 @@ else approved. **Recommend:** accept with these defaults (Q1–Q5).
 process rules and conventions; the core vocabulary stays in code and is pinned into it from the code release, not
 copied; domain projects add reviewed extension terms and propose improvements upward. 3–5 days, after D5 and slice 2.
 **Recommend:** accept (Q1–Q3).
+
+## D26 · Does the data model proposal include shapes? (seed audit F07)
+
+**At stake:** the agreed build-out (D8 in v1-workflow-as-processes.md, W-13) proposes module patches, SHACL shapes
+and supporting ABox together, with competency questions separately. The library's "Propose the model change"
+step forbids shapes ("No shapes") and asks for a competency question instead; a separate "Draft shapes" Workflow
+exists and is checked.
+**Options:** (a) as agreed: one proposal bundles module patch + shapes + example ABox; questions separately;
+(b) keep shapes in their own Workflow, run after the model change.
+**Recommend (a):** a class without its shape can't be checked, and SHACL is the main gate; the separate
+"Draft shapes" Workflow stays for shapes on their own.
+
+## D27 · Extraction modes that only annotate (seed audit F03)
+
+**At stake:** three Workflows advertised as extraction ("Extract knowledge from the entry" in the library and the
+MVP 1 seed, "Extract disclosures" in MVP 2) still produce labelled text spans, not individuals and statements;
+only "Extraction: extract instance data" produces real ABox data (W-13: `submit_instance_data`).
+**Recommend:** keep the old versions as history, rename any annotation-only one to say what it does, and make the
+current extraction Workflows produce instance data with evidence, reviewed in the span and statement views.
+
+## D28 · Equivalent-term check: before or after proposing (seed audit F10)
+
+**At stake:** agreed (D10): compare the PROPOSED term cards with existing ontology terms before proposing, to
+catch duplicates early. Built: candidates are ranked against the entry text, and duplicate decisions come after
+the change set is proposed.
+**Recommend:** as agreed: embed the proposed term cards and compare before proposing; keep the entry-text
+candidates as extra context.
+
+## D29 · Trigger coverage on expanded text (seed audit F09)
+
+**At stake:** v1 checked label triggers against the raw and the abbreviation-expanded corpus; the library step
+checks only raw text (the tool accepts expanded text, nothing binds it).
+**Recommend:** bind the expanded corpus from the existing "Prepare the entry" expansion, so coverage matches v1.
