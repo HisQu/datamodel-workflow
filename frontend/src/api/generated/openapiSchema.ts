@@ -2674,8 +2674,7 @@ export interface paths {
         };
         /** The project's workspace with its mounted sources and their update state */
         get: operations["read_workspace_api_projects__project_id__workspace_get"];
-        /** The project's one shared cloud workspace; it comes with the project (SC-2) */
-        put: operations["open_workspace_api_projects__project_id__workspace_put"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -27753,108 +27752,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    open_workspace_api_projects__project_id__workspace_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceBody"];
-                };
-            };
-            /** @description `invalid_identifier` or `invalid_version_reference`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: corpus, version or document. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `content_limit_exceeded`. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

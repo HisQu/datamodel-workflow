@@ -18,7 +18,6 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.accounts import Action
 from dmw.content.public.git_host import device_branch, user_branch
-from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads import MountPolicy as ProtocolMountPolicy
@@ -75,10 +74,8 @@ class WorkspaceNotifier:
     async def ensure(self, project_id: ProjectId, actor: UserId) -> CollectionId:
         """The project's workspace, created with the project (content.md D-18, SC-2); a new
         one is announced to the connectors that may read it."""
-        hosting = self._content.hosting
-        existing = await hosting.list_repositories(project_id, CollectionKind.WORKSPACE)
-        workspace = await hosting.ensure_workspace(project_id, actor)
-        if not existing:
+        workspace, created = await self._content.hosting.ensure_workspace(project_id, actor)
+        if created:
             await self.changed(workspace.collection_id)
         return workspace.collection_id
 
@@ -100,7 +97,9 @@ class WorkspaceNotifier:
         if principal is None:
             return
         for project in await self._accounts.projects.list_visible(principal):
-            workspace = await self._content.hosting.ensure_workspace(project.id, principal.user_id)
+            workspace, _ = await self._content.hosting.ensure_workspace(
+                project.id, principal.user_id
+            )
             await self._push_changed(
                 connection, await self._content.workspaces.view(workspace.collection_id)
             )

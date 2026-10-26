@@ -211,9 +211,10 @@ async def test_the_workspace_is_created_once_and_found_after(tmp_path: Path) -> 
     # Spec: content.md D-18, "The workspace comes with the project (SC-2)".
     host = GitHostHarness(tmp_path).host
 
-    first = await host.ensure_workspace(PROJECT, ACTOR)
-    again = await host.ensure_workspace(PROJECT, UserId.generate())
+    first, created = await host.ensure_workspace(PROJECT, ACTOR)
+    again, created_again = await host.ensure_workspace(PROJECT, UserId.generate())
 
+    assert (created, created_again) == (True, False)
     assert first.kind is CollectionKind.WORKSPACE
     assert again.collection_id == first.collection_id
     assert len(await host.list_repositories(PROJECT, CollectionKind.WORKSPACE)) == 1

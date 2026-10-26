@@ -556,8 +556,9 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   workspace in the same request. Module B owns it (`GitRepositoryHost.ensure_workspace`,
   idempotent); the composition root calls it after module A has created the project. A
   project made earlier, or one whose workspace could not be created then, gets it when a
-  member's connector connects. No person creates or sees a workspace in the web app.
-  `PUT /api/projects/{id}/workspace` stays, idempotent, for API clients.
+  member's connector connects. No person creates or sees a workspace in the web app, and
+  the route that created one on first use (`PUT /api/projects/{id}/workspace`) is gone;
+  `GET` describes it.
 - **Tools get their files per run, pinned and recorded** (ADR-0022, "Project workspace and
   selective transfer"). A tool that needs a source's files has a `source_version` input
   ([processes.md](processes.md#as-built-source_version-inputs-m3-1-2026-10-21)): the
@@ -1004,8 +1005,8 @@ and of the push rules below. Code: `server/src/dmw/content/git_host/`, routes in
 Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md)
 and of who may change a workspace's mounts (contributors, as for project content).
 
-- **One workspace per project** (kind `workspace`, SC-2): `PUT /api/projects/{id}/workspace`
-  opens it, `GET` describes it for the caller. Shared state lives in `main`, which only the
+- **One workspace per project** (kind `workspace`, SC-2): it comes with the project (D-18);
+  `GET /api/projects/{id}/workspace` describes it for the caller. Shared state lives in `main`, which only the
   server merges. Each member saves to their own branch `users/<user id>/work`; a PC that
   diverged saves to `users/<user id>/dev/<first 12 hex of the connector ID>` (Windows paths
   are short). The intake namespace is `refs/namespaces/q/`.

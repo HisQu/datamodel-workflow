@@ -345,19 +345,17 @@ class StepContent(DefinitionModel):
     def name(self) -> str:
         return self.definition.name
 
-    @property
-    def reads_source_version(self) -> bool:
-        """Whether the step reads the Thread's bound source version, as a Workflow that
-        imports a hosted source's commits must (content.md D-18)."""
-        definition = self.definition
-        if isinstance(definition, ToolStepDefinition):
-            sources = definition.inputs.values()
-        elif isinstance(definition, AgentStepDefinition):
-            sources = definition.placeholders.values()
-        else:
-            return False
-        return any(
-            isinstance(source, SelectorSource)
-            and isinstance(source.selector, SourceVersionSelector)
-            for source in sources
-        )
+
+def reads_source_version(definition: StepDefinition) -> bool:
+    """Whether the step reads the Thread's bound source version, as a Workflow that imports a
+    hosted source's commits must (content.md D-18)."""
+    if isinstance(definition, ToolStepDefinition):
+        sources = definition.inputs.values()
+    elif isinstance(definition, AgentStepDefinition):
+        sources = definition.placeholders.values()
+    else:
+        return False
+    return any(
+        isinstance(source, SelectorSource) and isinstance(source.selector, SourceVersionSelector)
+        for source in sources
+    )

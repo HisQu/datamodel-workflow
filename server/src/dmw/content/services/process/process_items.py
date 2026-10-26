@@ -27,9 +27,9 @@ from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skill_rendering import BundledToolSummary, render_skill
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
-from dmw.content.process.steps import StepContent
+from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.tools import ToolContent
-from dmw.content.process.workflows import StepUse, WorkflowContent
+from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.reviews.model import ReviewDecisionKind
@@ -421,23 +421,27 @@ def _workflow_entries(
                 description=workflow.description,
                 step_count=len(workflow.steps),
                 library=library,
-                reads_source_version=_reads_source_version(store, workflow),
+                reads_source_version=_reads_source_version(context, store, reference),
             )
         )
     return entries
 
 
-def _reads_source_version(store: VersionStore, workflow: WorkflowContent) -> bool:
-    """Whether a step the Workflow pins, in the same module version, reads the bound
-    source version."""
-    for step in workflow.steps:
-        if not isinstance(step, StepUse):
-            continue
-        blob = store.read_blob(VersionRef.parse(step.step).version)
-        content = None if blob is None else parse_definition(blob).content
-        if isinstance(content, StepContent) and content.reads_source_version:
-            return True
-    return False
+def _reads_source_version(
+    context: ContentContext, store: VersionStore, reference: VersionRef
+) -> bool:
+    """Whether a step of the flattened Workflow, sub-workflows included, reads the bound
+    source version; `False` for a Workflow whose pins do not resolve."""
+    codec = context.item_files
+    try:
+        plan = flatten_workflow(
+            reference,
+            lambda pinned: read_definition(store, codec, pinned),
+            maximum_depth=codec.definition_limits.maximum_workflow_depth,
+        )
+    except DmwError:
+        return False
+    return any(reads_source_version(step.definition) for step in plan.steps)
 
 
 def _artifact_text(artifact: ArtifactContent) -> str:

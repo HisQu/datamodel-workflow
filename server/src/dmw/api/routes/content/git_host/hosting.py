@@ -74,19 +74,6 @@ async def list_sources(project_id: str, caller: Caller) -> list[RepositoryBody]:
     return [RepositoryBody.of(record) for record in records]
 
 
-@hosting_router.put(
-    "/projects/{project_id}/workspace",
-    summary="The project's one shared cloud workspace; it comes with the project (SC-2)",
-    responses=CONTENT_WRITE_RESPONSES,
-)
-async def open_workspace(project_id: str, request: Request, caller: Caller) -> WorkspaceBody:
-    project = ProjectId.parse(project_id)
-    await caller.require(Action.PROPOSE_CHANGE, project)
-    workspace = await workspace_notifier_of(request).ensure(project, caller.principal.user_id)
-    view = await caller.content.workspaces.view(workspace)
-    return WorkspaceBody.of(view, user_branch(caller.principal.user_id))
-
-
 @hosting_router.get(
     "/projects/{project_id}/workspace",
     summary="The project's workspace with its mounted sources and their update state",

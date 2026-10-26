@@ -442,17 +442,10 @@ class Pygit2VersionStore:
         self, changes: Sequence[TreeChange | WriteSourceFile]
     ) -> dict[_PathSegments, pygit2.Oid | None]:
         """Store the new blobs; map each changed path to its blob, or `None` to remove it."""
-        seen: set[str] = set()
-        for change in changes:
-            if change.path.text in seen:
-                raise DmwError(
-                    ErrorCode.INTERNAL_ERROR,
-                    "A commit changes the same path twice.",
-                    details={"repository_path": change.path.text},
-                )
-            seen.add(change.path.text)
+        if len({change.path.text for change in changes}) != len(changes):
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A commit changes the same path twice.")
         contents = [
-            change.content for change in changes if isinstance(change, WriteFile | WriteSourceFile)
+            change.content for change in changes if not isinstance(change, PlaceBlob | RemoveFile)
         ]
         packed = len(contents) >= PACKED_WRITE_MINIMUM
         if packed:

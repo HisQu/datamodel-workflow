@@ -27,7 +27,7 @@ from dmw.content.process.definition_rules import (
     ResolvedItem,
     require_valid_definitions,
 )
-from dmw.content.process.steps import HumanStepDefinition, StepContent
+from dmw.content.process.steps import HumanStepDefinition, StepContent, reads_source_version
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.tools import ToolContent, ToolRuntime
 from dmw.content.process.value_kinds import ValueKind
@@ -132,7 +132,7 @@ def test_the_workflow_converts_the_bound_source_version_into_the_bound_corpus() 
     assert isinstance(workflow, WorkflowContent)
     assert [step.key for step in workflow.steps] == ["convert_documents", "check_findings"]
     assert isinstance(convert, StepContent)
-    assert convert.reads_source_version
+    assert reads_source_version(convert.definition)
     assert isinstance(convert.definition, ToolStepDefinition)
     assert convert.definition.input_slots == {}
     assert isinstance(tool, ToolContent)

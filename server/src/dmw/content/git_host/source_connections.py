@@ -110,18 +110,14 @@ class SourceConnectionService:
                 if self._seed_baseline is None
                 else await self._seed_baseline(source_id, corpus_id)
             )
-            connection = SourceConnection(
-                connection_id=str(CollectionId.generate()),
+            connection = _new_connection(
                 source_id=source_id,
                 corpus_id=corpus_id,
                 branch=branch,
+                policy=policy,
                 workflow=workflow,
                 host=host,
-                policy=policy,
-                last_imported=None if baseline is None else baseline.commit,
-                requests=(),
-                available=None,
-                imported_selection=None if baseline is None else baseline.selection,
+                baseline=baseline,
             )
             connection = (
                 replace(connection, available=head)
@@ -146,18 +142,14 @@ class SourceConnectionService:
         host's `create`, content.md D-18): it has no commits and no events yet, so the
         first movement of `branch` is its first update."""
         await self._check(project_id, corpus_id, workflow, branch)
-        connection = SourceConnection(
-            connection_id=str(CollectionId.generate()),
+        connection = _new_connection(
             source_id=source_id,
             corpus_id=corpus_id,
             branch=branch,
+            policy=policy,
             workflow=workflow,
             host=host,
-            policy=policy,
-            last_imported=None,
-            requests=(),
-            available=None,
-            imported_selection=None,
+            baseline=None,
         )
         await self._store(source_id, ConnectionsFile(0, (connection,)))
         return connection
@@ -370,6 +362,32 @@ class SourceConnectionService:
 
     async def _store(self, source_id: CollectionId, data: ConnectionsFile) -> None:
         await asyncio.to_thread(write_connections, self._host.directory_of(source_id), data)
+
+
+def _new_connection(  # noqa: PLR0913 - the facts of one connection, by keyword
+    *,
+    source_id: CollectionId,
+    corpus_id: CollectionId,
+    branch: str,
+    policy: UpdatePolicy,
+    workflow: str,
+    host: UserId,
+    baseline: SourceBaseline | None,
+) -> SourceConnection:
+    """A connection with no requests yet, starting from a seeded import's baseline if any."""
+    return SourceConnection(
+        connection_id=str(CollectionId.generate()),
+        source_id=source_id,
+        corpus_id=corpus_id,
+        branch=branch,
+        workflow=workflow,
+        host=host,
+        policy=policy,
+        last_imported=None if baseline is None else baseline.commit,
+        requests=(),
+        available=None,
+        imported_selection=None if baseline is None else baseline.selection,
+    )
 
 
 def _with_request(

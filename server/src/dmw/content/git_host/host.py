@@ -183,20 +183,23 @@ class GitRepositoryHost:
         await self._records.collections.insert(record)
         return record
 
-    async def ensure_workspace(self, project_id: ProjectId, actor: UserId) -> CollectionRecord:
-        """The project's one workspace (SC-2), created if it has none yet. Two first callers
-        may race: the second finds the first one's."""
+    async def ensure_workspace(
+        self, project_id: ProjectId, actor: UserId
+    ) -> tuple[CollectionRecord, bool]:
+        """The project's one workspace (SC-2), and whether this call created it. Two first
+        callers may race: the second finds the first one's."""
         existing = await self.list_repositories(project_id, CollectionKind.WORKSPACE)
         if existing:
-            return existing[0]
+            return existing[0], False
         try:
-            return await self.create(
+            created = await self.create(
                 project_id=project_id, kind=CollectionKind.WORKSPACE, name="Workspace", actor=actor
             )
         except DmwError as error:
             if error.code is not ErrorCode.RESOURCE_ALREADY_EXISTS:
                 raise
-            return (await self.list_repositories(project_id, CollectionKind.WORKSPACE))[0]
+            return (await self.list_repositories(project_id, CollectionKind.WORKSPACE))[0], False
+        return created, True
 
     async def describe(self, repository_id: CollectionId) -> CollectionRecord:
         await self._records.ensure_ready()

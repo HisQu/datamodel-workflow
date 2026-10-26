@@ -133,7 +133,7 @@ def source():
                     "role": "contributor",
                 },
             )
-        workspace = request(client, "PUT", f"/projects/{project}/workspace")
+        workspace = request(client, "GET", f"/projects/{project}/workspace")
         sources = request(client, "GET", f"/projects/{project}/sources")
         source = next((s for s in sources if s["name"] == "RG demo"), None)
         if source is None:

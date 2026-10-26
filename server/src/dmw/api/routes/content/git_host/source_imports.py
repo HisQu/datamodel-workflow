@@ -11,6 +11,7 @@ awaiting acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update T
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+import asyncio
 from http import HTTPStatus
 from typing import Annotated, Final, Self
 
@@ -118,9 +119,8 @@ async def upload_documents(
     record = await caller.content.corpora.corpus(corpus)
     await caller.require(Action.PROPOSE_CHANGE, record.project_id)
     imports = caller.content.source_imports
-    files = read_upload_archive(
-        await bounded_import_body(request, caller.content.corpora.maximum_import_bytes)
-    )
+    body = await bounded_import_body(request, caller.content.corpora.maximum_import_bytes)
+    files = await asyncio.to_thread(read_upload_archive, body)
     source = await imports.upload_source(corpus)
     created = source is None
     if source is None:
