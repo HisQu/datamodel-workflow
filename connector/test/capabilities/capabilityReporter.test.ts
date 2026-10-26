@@ -315,6 +315,22 @@ note = "fictional owner override"
     expect(observed.map((fact) => [fact.subject.model_id, fact.value, fact.provenance])).toEqual([["fake-model-a", 128_000, "stated"]]);
   });
 
+  it("keep a file in a format they do not know, and write nothing to it (R3-8)", () => {
+    const dataDirectory = temporaryDirectory("reporter");
+    const file = path.join(dataDirectory, "capability-facts.json");
+    const future = JSON.stringify({ format: "dmw-connector-capability-facts/99", facts: [{ fictional: "a newer shape" }], future_state: "fictional" });
+    fs.writeFileSync(file, future);
+    const store = new FactStore(dataDirectory);
+    expect(store.facts()).toEqual([]);
+    store.probed("agent", "fake", [{ modelId: "fake-model-a", key: "tools", value: true, evidence: "fictional probe" }]);
+    expect(store.observed("agent", "fake", [{ modelId: "fake-model-a", key: "context_tokens", value: 1000, evidence: "fictional", provenance: "estimate" }])).toBe(false);
+    expect(fs.readFileSync(file, "utf8")).toBe(future);
+    expect(store.unsupportedFormat()).toBe("dmw-connector-capability-facts/99");
+    // A format outside the family is not named in a log.
+    fs.writeFileSync(file, JSON.stringify({ format: "C:/Users/someone/secret", facts: [] }));
+    expect(new FactStore(dataDirectory).unsupportedFormat()).toBe("an unknown format");
+  });
+
   it("drop the earlier format's route-wide windows on load and keep probes and models' own as estimates (R2-2)", () => {
     const dataDirectory = temporaryDirectory("reporter");
     const fact = (modelId: string | null, key: string, value: number | boolean, source: string) => ({

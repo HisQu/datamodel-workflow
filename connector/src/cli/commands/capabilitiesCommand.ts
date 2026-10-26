@@ -54,6 +54,8 @@ async function listFacts(context: CommandContext, gta: GtaSidecar): Promise<numb
     gta,
   });
   await reporter.discover();
+  const unsupported = new FactStore(context.paths.dataDirectory).unsupportedFormat();
+  if (unsupported !== null) printLine(`capability-facts.json is in ${unsupported}, which this connector does not read: it is kept, and probes are not stored.`);
   const facts = reporter.facts();
   if (facts.length === 0) printLine("No facts: no route answered, or none is configured.");
   const byRoute = new Map<string, CapabilityFact[]>();

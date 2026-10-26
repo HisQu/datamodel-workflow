@@ -9,6 +9,8 @@ const storeFormat = "dmw-connector-capability-facts/2";
 /** The format before facts carried their provenance (2026-10-26). */
 const earlierFormat = "dmw-connector-capability-facts/1";
 const keptSources: ReadonlySet<FactSource> = new Set(["probed", "observed"]);
+/** Formats of this file's family, safe to name in a log; anything else is not named. */
+const knownFamily = /^dmw-connector-capability-facts\/[0-9]{1,4}$/;
 
 interface StoredFacts {
   readonly format: typeof storeFormat | typeof earlierFormat;
@@ -69,7 +71,7 @@ export class FactStore {
   }
 
   private record(facts: readonly CapabilityFact[]): boolean {
-    if (facts.length === 0) return false;
+    if (facts.length === 0 || this.unsupportedFormat() !== null) return false;
     const stored = this.read();
     const merged = mergeFacts(stored, facts);
     const unchanged = JSON.stringify(merged.map(claimOf)) === JSON.stringify(stored.map(claimOf));
@@ -80,16 +82,32 @@ export class FactStore {
     return true;
   }
 
+  /**
+   * The format of a file this connector does not know, such as a newer connector's, in a
+   * sanitized form; `null` when it reads the file (R3-8). Such a file is kept: none of its
+   * facts is used and nothing is written to it, which blocks no turn.
+   */
+  unsupportedFormat(): string | null {
+    return this.inspect().unsupported;
+  }
+
   private read(): CapabilityFact[] {
+    return this.inspect().facts;
+  }
+
+  private inspect(): { readonly facts: CapabilityFact[]; readonly unsupported: string | null } {
     try {
       const stored = readJsonFile(this.filePath) as Partial<StoredFacts> | undefined;
-      if (!Array.isArray(stored?.facts)) return [];
+      const format: unknown = stored?.format;
+      if (typeof format === "string" && format !== storeFormat && format !== earlierFormat) {
+        return { facts: [], unsupported: knownFamily.test(format) ? format : "an unknown format" };
+      }
+      if (!Array.isArray(stored?.facts)) return { facts: [], unsupported: null };
       const facts = stored.facts.filter((fact) => keptSources.has(fact.source));
-      if (stored.format === storeFormat) return facts;
-      return stored.format === earlierFormat ? fromEarlierFormat(facts) : [];
+      return { facts: format === earlierFormat ? fromEarlierFormat(facts) : facts, unsupported: null };
     } catch {
       // A damaged file is evidence lost, not a reason to stop: the facts are found again.
-      return [];
+      return { facts: [], unsupported: null };
     }
   }
 
