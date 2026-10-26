@@ -384,7 +384,7 @@
     "byYou": "by you {{time}}",
     "commentFor": {
       "approve": "Comment (optional)",
-      "merge": "Reason for the merge (optional)",
+      "merge": "Warum diese Version übernehmen?",
       "request_changes": "What should change?",
       "resubmit": "What did you change? (optional)",
       "scrap": "Why scrap it?"

@@ -47,7 +47,7 @@ Not owned: who curates what (module A, Q-29), how checks run (module D), the Thr
 | `reviewer` | user ID |
 | `kind` | `approve`, `request_changes`, `scrap` or `merge` |
 | `covered_items` | the touched items (kind, ID) the reviewer curates, fixed when the decision is made |
-| `comment` | Markdown, up to 10000 characters; required for `request_changes` and `scrap` |
+| `comment` | Markdown, up to 10000 characters; required for `request_changes`, `scrap` and `merge` (its reason) |
 | `acknowledgement` | `merge` only: what the merging curator accepted knowingly (R-3) |
 | `at` | server time |
 
@@ -468,8 +468,10 @@ The web app sent that sentence as the merge reason whenever the curator typed no
 `creator_curates`, the proposer's merge is the only approval (R-2), so the sentence stated
 a fact that did not happen.
 
-- The merge reason is optional (`reason` defaults to empty). The web app sends only what
-  the curator typed.
+- The merge reason is the curator's own and required (FR-VERSION-3: each outcome with its
+  reason). The API refuses a missing or blank `reason`, like the comment of a request for
+  changes or a scrap. The form asks "Why merge this version?" and sends what the curator
+  typed; there is no default reason, since a default would state who approved.
 - Each merge decision in the review carries `merge_approvers`: who approved exactly the
   merged head before the merge, in order, derived from the append-only decisions (R-4).
   It is empty when the merge was the merging curator's only approval, and `null` on other
@@ -477,6 +479,6 @@ a fact that did not happen.
 - The web app words the record from it: "Merged by X …, without a separate approval", or
   "…, after approval by A and B", in English and German.
 
-Open: FR-VERSION-3 asks for each outcome "with reviewer, time and reason". A merge's reason
-is now the recorded approvals plus the curator's optional words. Whether a typed reason
-should be required again is part of decision D3 (who may merge).
+The approvers say who, the reason says why; both are recorded. Who may merge their own
+change is a project permission setting (Johannes, D3); it does not change the reason
+requirement.

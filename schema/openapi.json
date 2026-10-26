@@ -7705,9 +7705,9 @@
             "description": "Required when checks fail, did not run, or conflicts were found (R-3)."
           },
           "reason": {
-            "default": "",
-            "description": "Why, in the curator's words; optional. The record names who approved the merged head either way (`merge_approvers`).",
+            "description": "Why, in the curator's words; required and not blank (FR-VERSION-3). Who approved the merged head is recorded apart (`merge_approvers`).",
             "maxLength": 2000,
+            "minLength": 1,
             "title": "Reason",
             "type": "string"
           },
@@ -7731,7 +7731,7 @@
             "description": "How big the change is: major, minor or patch."
           }
         },
-        "required": ["reviewed_head"],
+        "required": ["reviewed_head", "reason"],
         "title": "MergeRequestBody",
         "type": "object"
       },

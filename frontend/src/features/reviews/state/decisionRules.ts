@@ -42,9 +42,9 @@ export function offeredActions(review: Review, mayPropose: boolean): readonly De
   return actions;
 }
 
-/** Request changes and scrap say why; the others may. */
+/** Request changes, scrap and merge say why (FR-VERSION-3); an approval may. */
 export function commentRequired(action: DecisionAction): boolean {
-  return action === "request_changes" || action === "scrap";
+  return action === "request_changes" || action === "scrap" || action === "merge";
 }
 
 /** Whether the action can be started now, before anything is typed. */

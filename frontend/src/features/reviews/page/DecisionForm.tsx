@@ -157,7 +157,7 @@ function sendDecision(
     case "merge":
       return mergeReview(changeSetId, {
         reviewedHead: review.head,
-        // No default reason: the record names who approved the merged head (merge_approvers).
+        // The curator's own reason, required (FR-VERSION-3); never a default that states who approved.
         reason: comment,
         acknowledgement: review.openFindings.needsAcknowledgement
           ? { checkRunId: review.checks?.checkRunId ?? null, conflictCheckId: review.conflictCheck?.conflictCheckId ?? null, note: input.note.trim() }

@@ -170,11 +170,12 @@ def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
     assert merged_list[0]["change_set"]["change_set_id"] == renamed["change_set"]["change_set_id"]
 
 
-def test_the_merge_record_names_who_approved_the_merged_head_and_needs_no_invented_reason(
+def test_the_merge_record_names_who_approved_the_merged_head_and_keeps_the_curators_reason(
     client: TestClient,
 ) -> None:
-    """A curator who merges without a separate approval is recorded as such (app audit F):
-    no reason is required, and `merge_approvers` lists only approvals that happened."""
+    """A curator who merges without a separate approval is recorded as such (app audit F),
+    and the reason is the curator's own: required and not blank (FR-VERSION-3).
+    `merge_approvers` lists only approvals that happened."""
     project_id, administrator, administrator_id, _ = _project_with_reader(client)
     _assign_curator(client, administrator, project_id, administrator_id, "few_shot_example")
 
@@ -187,12 +188,21 @@ def test_the_merge_record_names_who_approved_the_merged_head_and_needs_no_invent
         return f"/api/content/change-sets/{view['change_set']['change_set_id']}", view["head"]
 
     alone, alone_head = proposed("Monk alone")
+    merge = f"{alone}/merge"
+    no_reason = client.post(merge, headers=administrator, json={"reviewed_head": alone_head})
+    _assert_problem(no_reason, 422, "request_validation_failed")
+    blank = {"reviewed_head": alone_head, "reason": "  "}
+    _assert_problem(client.post(merge, headers=administrator, json=blank), 422, "invalid_value")
     merged = client.post(
-        f"{alone}/merge", headers=administrator, json={"reviewed_head": alone_head}
+        merge, headers=administrator, json={"reviewed_head": alone_head, "reason": "One monk."}
     )
     assert merged.status_code == 200, merged.text
     record = merged.json()["decisions"][0]
-    assert (record["kind"], record["comment"], record["merge_approvers"]) == ("merge", "", [])
+    assert (record["kind"], record["comment"], record["merge_approvers"]) == (
+        "merge",
+        "One monk.",
+        [],
+    )
 
     approved, approved_head = proposed("Monk approved first")
     decided = client.post(

@@ -37,20 +37,22 @@ describe("decision rules", () => {
     expect(offeredActions(inState("scrapped"), true)).toEqual([]);
   });
 
-  it("needs a comment to request changes or to scrap, not to approve", () => {
+  it("needs a reason to request changes, to scrap or to merge, not to approve (FR-VERSION-3)", () => {
     const review = fictionalReview();
     expect(actionReady("request_changes", review, loaded, typed("  "))).toBe(false);
     expect(actionReady("request_changes", review, loaded, typed("Name the source"))).toBe(true);
     expect(actionReady("scrap", review, loaded, typed(""))).toBe(false);
     expect(actionReady("approve", review, loaded, typed(""))).toBe(true);
+    expect(actionReady("merge", review, acknowledged, typed("  ", "Checked by hand"))).toBe(false);
+    expect(actionReady("merge", review, acknowledged, typed("Renamed on purpose", "Checked by hand"))).toBe(true);
   });
 
   it("starts a merge only when the caller can merge this head, and sends it only acknowledged with a note", () => {
     const review = fictionalReview();
     expect(actionAvailable("merge", review, loaded)).toBe(true);
-    expect(actionReady("merge", review, loaded, typed("", "Checked by hand"))).toBe(false);
-    expect(actionReady("merge", review, acknowledged, typed("", ""))).toBe(false);
-    expect(actionReady("merge", review, acknowledged, typed("", "Checked by hand"))).toBe(true);
+    expect(actionReady("merge", review, loaded, typed("Renamed on purpose", "Checked by hand"))).toBe(false);
+    expect(actionReady("merge", review, acknowledged, typed("Renamed on purpose", ""))).toBe(false);
+    expect(actionReady("merge", review, acknowledged, typed("Renamed on purpose", "Checked by hand"))).toBe(true);
 
     const waiting = fictionalReview({ summary: { ...review.summary, callerCanMerge: false } });
     expect(actionAvailable("merge", waiting, acknowledged)).toBe(false);

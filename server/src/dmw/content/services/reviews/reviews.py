@@ -184,6 +184,7 @@ class ReviewService:
                 project_is_shared=project_is_shared,
             )
         await self._current(change_set_id, reviewed_head)
+        self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
         decisions = await self._context.records.review_decisions.list_for(change_set_id)
         # A recorded merge decision is durable intent. Git and the state record can
         # each fail independently; retry the idempotent merge with its original audit.
@@ -348,14 +349,16 @@ class ReviewService:
             )
         return record
 
-    def _check_comment(self, kind: ReviewDecisionKind, comment: str) -> None:
+    def _check_comment(
+        self, kind: ReviewDecisionKind, comment: str, *, field: str = "comment"
+    ) -> None:
         maximum = self._context.maximum_comment_characters
         if len(comment) > maximum or (kind.needs_comment and not comment.strip()):
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
-                f"Requesting changes and scrapping need a comment; a comment has at most "
+                f"Requesting changes, scrapping and merging need a reason; a comment has at most "
                 f"{maximum} characters.",
-                details={"field": "comment", "setting": "content.maximum_comment_characters"},
+                details={"field": field, "setting": "content.maximum_comment_characters"},
             )
 
     async def _require_consistent(self, change_set_id: ChangeSetId, head: GitObjectId) -> None:

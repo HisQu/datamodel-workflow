@@ -7962,8 +7962,7 @@ export interface components {
             acknowledgement?: components["schemas"]["AcknowledgementBody"] | null;
             /**
              * Reason
-             * @description Why, in the curator's words; optional. The record names who approved the merged head either way (`merge_approvers`).
-             * @default
+             * @description Why, in the curator's words; required and not blank (FR-VERSION-3). Who approved the merged head is recorded apart (`merge_approvers`).
              */
             reason: string;
             /**

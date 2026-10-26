@@ -69,11 +69,11 @@ class AcknowledgementBody(_Body):
 class MergeRequestBody(_Body):
     reviewed_head: str = Field(description="The head the curator saw; anything newer is stale.")
     reason: str = Field(
-        default="",
+        min_length=1,
         max_length=MAXIMUM_NOTE_CHARACTERS,
         description=(
-            "Why, in the curator's words; optional. The record names who approved the merged "
-            "head either way (`merge_approvers`)."
+            "Why, in the curator's words; required and not blank (FR-VERSION-3). Who approved "
+            "the merged head is recorded apart (`merge_approvers`)."
         ),
     )
     acknowledgement: AcknowledgementBody | None = Field(

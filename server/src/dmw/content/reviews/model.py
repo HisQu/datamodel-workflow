@@ -41,7 +41,9 @@ class ReviewDecisionKind(StrEnum):
 
     @property
     def needs_comment(self) -> bool:
-        return self in {ReviewDecisionKind.REQUEST_CHANGES, ReviewDecisionKind.SCRAP}
+        """Every outcome is recorded with its reason (FR-VERSION-3); only an approval may
+        come without one. Who approved a merge is recorded apart (`merge_approvers`)."""
+        return self is not ReviewDecisionKind.APPROVE
 
 
 _EVENT_OF_DECISION: Final[Mapping[ReviewDecisionKind, ChangeSetEvent]] = MappingProxyType(
