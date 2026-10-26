@@ -125,11 +125,11 @@ function forkChoiceBody(choice: ForkChoice) {
   } satisfies ApiSchema<"ForkRequestBody">;
 }
 
-/** A kept step read data the fork binds at another version: a quiet note, never a reason to rerun it. */
+/** A kept step read an item that has a newer version now: a quiet note, never a reason to rerun it. */
 export interface KeptInputNote {
   readonly stepKey: string;
-  /** The placeholder or tool input; `null` for the content version. */
-  readonly input: string | null;
+  /** The placeholder or tool input that read it. */
+  readonly input: string;
   readonly read: string;
   readonly now: string;
 }
@@ -166,7 +166,7 @@ export function previewFork(threadId: string, choice: ForkChoice, signal?: Abort
         }),
         notes: readArray(preview["kept_input_changes"], "kept input changes", (item) => {
           const note = readObject(item, "kept input change");
-          return { stepKey: readString(note, "step_key"), input: readNullableString(note, "input"), read: readString(note, "read"), now: readString(note, "now") };
+          return { stepKey: readString(note, "step_key"), input: readString(note, "input"), read: readString(note, "read"), now: readString(note, "now") };
         }),
       };
     },

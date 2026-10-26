@@ -99,11 +99,10 @@
     "preview": {
       "continues": "runs from here",
       "failed": "failed; you can run it again",
-      "inputNote": "Made with {{input}} {{read}}; {{now}} is current.",
       "kept": "keeps its result",
       "later": "runs after that",
       "loading": "Working out what the fork keeps…",
-      "modelNote": "Made with model version {{read}}; the fork uses {{now}}.",
+      "olderVersion": "Made with an older version of",
       "title": "What the fork keeps",
       "waiting": "waits for its answer, as it did"
     },

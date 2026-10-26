@@ -21,7 +21,7 @@ from tests.threads.batch_support import (
     settle,
     started_turns,
 )
-from tests.threads.fictional_threads import LABELS
+from tests.threads.fictional_threads import ANNOTATION_PROMPT, LABELS
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 from tests.threads.services.mcp_calls.test_superseded_review import _confirm
@@ -57,7 +57,9 @@ def _assert_previewed(preview: ForkPreview, fork: LoadedThread) -> None:
     )
 
 
-async def test_a_kept_step_notes_the_label_list_the_fork_binds_anew(world: World) -> None:
+async def _reviewed(world: World) -> tuple[LoadedThread, str]:
+    """A Thread whose annotation step ran and whose review was confirmed; the label list
+    version the annotation step read."""
     pipeline, version = await content_annotation_workflow(world, review_output=True)
     async with connected(world) as socket:
         started = await world.threads.starts.start(
@@ -87,6 +89,25 @@ async def test_a_kept_step_notes_the_label_list_the_fork_binds_anew(world: World
         for use in request.versions_used.placeholders
         if use.placeholder == "labels"
     )
+    return parent, labels_read
+
+
+async def _forked_onto(world: World, parent: LoadedThread, newer: object, key: str) -> LoadedThread:
+    return await world.threads.starts.fork(
+        parent.thread.thread_id,
+        at_entry=parent.view.last_number,
+        title="On a newer model",
+        bindings=parent.view.bindings.model_copy(update={"content_version": str(newer)}),
+        workflow=None,
+        continue_with_step=None,
+        actor=world.host,
+        client_key=key,
+    )
+
+
+async def test_a_kept_step_notes_the_label_list_the_fork_binds_anew(world: World) -> None:
+    parent, labels_read = await _reviewed(world)
+    thread_id = parent.thread.thread_id
     old_labels = VersionRef.parse(labels_read)
     proposal = Proposal(world)
     new_labels = await proposal.replace(
@@ -116,11 +137,24 @@ async def test_a_kept_step_notes_the_label_list_the_fork_binds_anew(world: World
     )
 
     assert _origin(fork).kept_input_changes == (
-        KeptInputChange(step_key="annotate", input=None, read=str(version), now=str(newer)),
         KeptInputChange(step_key="annotate", input="labels", read=labels_read, now=new_labels),
     ), "the review is a human step: it read nothing to note"
     assert fork.view.step_progress["annotate"].state.value == "done", "nothing reruns by itself"
     _assert_previewed(preview, fork)
+
+
+async def test_no_note_when_the_model_moved_but_what_the_step_read_did_not(world: World) -> None:
+    """A newer content version alone is no note: the kept step's label list is the same
+    version in it."""
+    parent, _ = await _reviewed(world)
+    proposal = Proposal(world)
+    await proposal.add(ANNOTATION_PROMPT.model_copy(update={"name": "An unrelated prompt"}))
+    newer = await proposal.merge()
+    assert str(newer) != parent.view.bindings.content_version
+
+    fork = await _forked_onto(world, parent, newer, "fork-unrelated")
+
+    assert _origin(fork).kept_input_changes == ()
 
 
 async def test_the_preview_of_a_fork_onto_a_changed_workflow_is_that_fork(world: World) -> None:

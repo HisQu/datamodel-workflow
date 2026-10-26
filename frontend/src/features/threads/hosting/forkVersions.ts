@@ -2,7 +2,6 @@ import type { WorkflowListing } from "../../../api/content/workflowsApi";
 import type { ForkPreview, ForkPreviewStep } from "../../../api/threads/threadsApi";
 import type { ThreadBindings } from "../../../api/threads/liveMessages";
 import { parseCollectionVersionRef, VERSION_SEPARATOR } from "../../../shared/references/contentReferences";
-import { shortCommit } from "../../ontology/modelVersions";
 
 /**
  * Forking onto other versions (FR-THREAD-2, T-10, D6): the fork keeps its history but may
@@ -59,12 +58,6 @@ export function stepOutcome(preview: ForkPreview, step: ForkPreviewStep): StepOu
   if (step.state === "in_progress") return "waiting";
   if (step.state === "failed") return "failed";
   return "later";
-}
-
-/** `<id>@<version>` as its short version, for a kept step's note. */
-export function shortVersion(reference: string): string {
-  const separator = reference.indexOf(VERSION_SEPARATOR);
-  return separator === -1 ? reference : shortCommit(reference.slice(separator + 1));
 }
 
 function itemIdOf(reference: string): string {

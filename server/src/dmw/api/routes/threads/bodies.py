@@ -162,7 +162,7 @@ class ForkPreviewBody(_Body):
     steps: list[ForkPreviewStepBody]
     """The fork's Workflow steps in order; empty for a free Thread."""
     kept_input_changes: list[KeptInputChange]
-    """Kept steps that read data the fork binds at another version."""
+    """Kept steps that read an item which has another version at the fork's content version."""
 
     @classmethod
     def of(cls, preview: ForkPreview) -> Self:

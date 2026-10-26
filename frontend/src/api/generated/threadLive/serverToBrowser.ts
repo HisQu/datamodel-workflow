@@ -193,21 +193,21 @@ export type Triples = [string, ...string[]];
 export type Statements = InstanceStatement[];
 export type ResultRef = string;
 /**
- * The placeholder or tool input that read it; `None` for the content version.
+ * The placeholder or tool input that read it.
  */
-export type Input = string | null;
+export type Input = string;
 /**
- * That item's version at the fork's content version, or the fork's content version.
+ * That item's version at the fork's content version.
  */
 export type Now = string;
 /**
- * The item version the step read, or the content version it ran on.
+ * The item version the step read.
  */
 export type Read = string;
 export type StepKey = string;
 /**
- * Kept steps that read data the fork binds at another version, found once at the fork;
- * absent when there are none, and in older logs.
+ * Kept steps that read an item which has another version at the fork's content
+ * version, found once at the fork; absent when there are none, and in older logs.
  */
 export type KeptInputChanges = KeptInputChange[];
 export type Kind6 = "fork_origin";
@@ -1009,8 +1009,8 @@ export interface InstanceEvidence {
   start: Start;
 }
 /**
- * A step the fork keeps read data whose version differs from what the fork binds
- * (`threads.fork_notes`): a quiet note, never a reason to run the step again.
+ * A step the fork keeps read an item that has another version at the fork's content
+ * version (`threads.fork_notes`): a quiet note, never a reason to run the step again.
  */
 export interface KeptInputChange {
   input: Input;

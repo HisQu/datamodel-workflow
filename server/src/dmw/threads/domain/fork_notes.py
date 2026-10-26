@@ -2,12 +2,13 @@
 fork continuation and reruns; Johannes, 26 Oct evening: "Yes show a small note!").
 
 A fork keeps what the person keeps, with the versions it was made with; DMW never makes
-a kept step run again. When a kept step read data whose version differs from what the
-fork now binds, the fork records a note, such as "made with label list v1; v2 exists".
-Data here is what the step's selectors read (a project artifact, a label list, ontology
-terms) and the content version. The fork service resolves each read item at the fork's
-content version through module B and records the result once, with the fork decision. A
-version that cannot be compared is left out: the note never guesses.
+a kept step run again. When an item a kept step read (a project artifact, a label list,
+an ontology module) has another version at the fork's content version, the fork records a
+note, which the web app shows as "made with an older version of <the item's name>". A
+newer content version alone is no note: only what the step read counts. The fork service
+resolves each read item at the fork's content version through module B and records the
+result once, with the fork decision. A read that cannot be compared, and a step whose
+reads are not recorded, get no note: the note never guesses.
 
 Pure: what a step's last completed run read, and which of those reads differ.
 """
@@ -36,7 +37,6 @@ class RecordedReads:
     """What one run of a step read, as its request entry recorded it."""
 
     step_key: str
-    content_version: str
     reads: tuple[tuple[str, str], ...]
     """(placeholder or tool input, a reference its selector read), in recorded order."""
 
@@ -66,7 +66,7 @@ def recorded_reads(path: Sequence[ThreadEntry], step_key: str) -> RecordedReads 
                 if use.source == "selector"
                 for reference in use.references_read
             )
-            return RecordedReads(step_key, used.content_version, reads)
+            return RecordedReads(step_key, reads)
         tool_used = payload.versions_used
         tool_reads = tuple(
             (use.input, reference)
@@ -74,27 +74,18 @@ def recorded_reads(path: Sequence[ThreadEntry], step_key: str) -> RecordedReads 
             if use.source == "selector"
             for reference in use.references_read
         )
-        return RecordedReads(step_key, tool_used.content_version, tool_reads)
+        return RecordedReads(step_key, tool_reads)
     return None
 
 
 def kept_input_changes(
-    recorded: RecordedReads, content_version: str, current: Mapping[str, str | None]
+    recorded: RecordedReads, current: Mapping[str, str | None]
 ) -> tuple[KeptInputChange, ...]:
-    """The notes for one kept step: the content version if the fork binds another one, and
-    each read whose item has another version at the fork's content version. `current` maps
-    a reference read to that item's version there, or to `None` where it cannot be
-    compared (not an item of the model, or not found): such reads get no note."""
+    """The notes for one kept step: each read whose item has another version at the fork's
+    content version. `current` maps a reference read to that item's version there, or to
+    `None` where it cannot be compared (not an item of the model, or not found): such reads
+    get no note."""
     changes: list[KeptInputChange] = []
-    if recorded.content_version != content_version:
-        changes.append(
-            KeptInputChange(
-                step_key=recorded.step_key,
-                input=None,
-                read=recorded.content_version,
-                now=content_version,
-            )
-        )
     seen: set[str] = set()
     for name, reference in recorded.reads:
         now = current.get(reference)

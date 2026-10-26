@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
 import type { ForkPreview } from "../../../api/threads/threadsApi";
-import { boundCorpusId, changesVersions, forkOntoNewest, otherCorpusVersion, shortVersion, stepOutcome, type ForkVersions } from "./forkVersions";
+import { boundCorpusId, changesVersions, forkOntoNewest, otherCorpusVersion, stepOutcome, type ForkVersions } from "./forkVersions";
 
 const MODELLING = "0192f0e2-aaaa-7000-8000-000000000001";
 const OTHER = "0192f0e2-aaaa-7000-8000-000000000002";
@@ -77,9 +77,5 @@ describe("the fork preview (D37)", () => {
 
   it("names which steps keep their results and which run from the fork point", () => {
     expect(preview.steps.map((step) => stepOutcome(preview, step))).toEqual(["kept", "continues", "later"]);
-  });
-
-  it("shows a version by its short form", () => {
-    expect(shortVersion("0192f0e2-aaaa-7000-8000-000000000001@1111111111")).toBe("11111111");
   });
 });

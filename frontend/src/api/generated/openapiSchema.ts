@@ -6438,8 +6438,8 @@ export interface components {
             correction_base?: components["schemas"]["CorrectionBase"] | null;
             /**
              * Kept Input Changes
-             * @description Kept steps that read data the fork binds at another version, found once at the fork;
-             *     absent when there are none, and in older logs.
+             * @description Kept steps that read an item which has another version at the fork's content
+             *     version, found once at the fork; absent when there are none, and in older logs.
              * @default []
              */
             kept_input_changes: components["schemas"]["KeptInputChange"][];
@@ -7728,23 +7728,23 @@ export interface components {
         };
         /**
          * KeptInputChange
-         * @description A step the fork keeps read data whose version differs from what the fork binds
-         *     (`threads.fork_notes`): a quiet note, never a reason to run the step again.
+         * @description A step the fork keeps read an item that has another version at the fork's content
+         *     version (`threads.fork_notes`): a quiet note, never a reason to run the step again.
          */
         KeptInputChange: {
             /**
              * Input
-             * @description The placeholder or tool input that read it; `None` for the content version.
+             * @description The placeholder or tool input that read it.
              */
-            input: string | null;
+            input: string;
             /**
              * Now
-             * @description That item's version at the fork's content version, or the fork's content version.
+             * @description That item's version at the fork's content version.
              */
             now: string;
             /**
              * Read
-             * @description The item version the step read, or the content version it ran on.
+             * @description The item version the step read.
              */
             read: string;
             /** Step Key */

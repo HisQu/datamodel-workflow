@@ -28,7 +28,7 @@ it("previews a fork with the same request the fork sends, and reads what it keep
       bindings: { content_version: "0192f0e2-cccc-7000-8000-000000000001@c0ffee1", corpus_version: null, subject: null },
       continue_with_step: "confirm",
       steps: [{ step_key: "describe", state: "done", kept: true }, { step_key: "confirm", state: "due", kept: false }],
-      kept_input_changes: [{ step_key: "describe", input: null, read: "0192f0e2-cccc-7000-8000-000000000001@c0ffee1", now: "0192f0e2-cccc-7000-8000-000000000001@c0ffee2" }],
+      kept_input_changes: [{ step_key: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222" }],
     }),
   );
   vi.stubGlobal("fetch", fetch);
@@ -41,5 +41,5 @@ it("previews a fork with the same request the fork sends, and reads what it keep
   expect(typeof options?.body === "string" ? (JSON.parse(options.body) as unknown) : null).toEqual({ at_entry: 4, corpus_version: "0192f0e2-dddd-7000-8000-000000000001@d0c0002" });
   expect(preview.continueWithStep).toBe("confirm");
   expect(preview.steps.map((step) => step.kept)).toEqual([true, false]);
-  expect(preview.notes).toEqual([{ stepKey: "describe", input: null, read: "0192f0e2-cccc-7000-8000-000000000001@c0ffee1", now: "0192f0e2-cccc-7000-8000-000000000001@c0ffee2" }]);
+  expect(preview.notes).toEqual([{ stepKey: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222" }]);
 });

@@ -107,11 +107,10 @@
     "preview": {
       "continues": "läuft ab hier",
       "failed": "fehlgeschlagen; Sie können ihn erneut ausführen",
-      "inputNote": "Mit {{input}} {{read}} erstellt; aktuell ist {{now}}.",
       "kept": "behält sein Ergebnis",
       "later": "läuft danach",
       "loading": "Es wird ermittelt, was die Abzweigung behält …",
-      "modelNote": "Mit Modellversion {{read}} erstellt; die Abzweigung nutzt {{now}}.",
+      "olderVersion": "Erstellt mit einer älteren Version von",
       "title": "Was die Abzweigung behält",
       "waiting": "wartet wie zuvor auf seine Antwort"
     },

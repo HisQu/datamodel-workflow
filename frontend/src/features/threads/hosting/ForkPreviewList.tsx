@@ -1,17 +1,19 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { previewFork, type ForkChoice, type KeptInputNote } from "../../../api/threads/threadsApi";
+import { previewFork, type ForkChoice } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../../../ui/styles/formStyles";
+import ItemReferenceName from "../../items/ItemReferenceName";
 import { useThreadContext } from "../page/threadPageContext";
-import { shortVersion, stepOutcome } from "./forkVersions";
+import { stepOutcome } from "./forkVersions";
 
 /**
  * What the fork would keep and run (D37), from the server's own fork plan, so the preview
  * and the fork cannot differ: the steps that keep their results, the one that runs from the
- * fork point, and a quiet note on a kept step whose data the fork binds at another version.
+ * fork point, and a quiet note on a kept step that read an item which has a newer version now:
+ * by the item's name, with the exact versions in the tooltip only.
  */
 export default function ForkPreviewList({ threadId, choice }: { threadId: string; choice: ForkChoice }) {
   const { t } = useTranslation();
@@ -39,8 +41,8 @@ export default function ForkPreviewList({ threadId, choice }: { threadId: string
             {preview.notes
               .filter((note) => note.stepKey === step.stepKey)
               .map((note) => (
-                <p key={`${note.input ?? ""}:${note.read}`} className={FORM_HELP_TEXT_CLASS}>
-                  {noteText(t, note)}
+                <p key={`${note.input}:${note.read}`} className={FORM_HELP_TEXT_CLASS} title={`${note.read} → ${note.now}`}>
+                  {t("threads.fork.preview.olderVersion")} <ItemReferenceName reference={note.read} link={false} showVersion={false} fallback={note.input} />
                 </p>
               ))}
           </li>
@@ -48,10 +50,4 @@ export default function ForkPreviewList({ threadId, choice }: { threadId: string
       </ol>
     </div>
   );
-}
-
-function noteText(t: (key: string, values: Record<string, string>) => string, note: KeptInputNote): string {
-  const read = shortVersion(note.read);
-  const now = shortVersion(note.now);
-  return note.input === null ? t("threads.fork.preview.modelNote", { read, now }) : t("threads.fork.preview.inputNote", { input: note.input, read, now });
 }

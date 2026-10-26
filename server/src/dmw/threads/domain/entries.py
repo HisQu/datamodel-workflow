@@ -124,16 +124,16 @@ class RetainedStep(ThreadsModel):
 
 
 class KeptInputChange(ThreadsModel):
-    """A step the fork keeps read data whose version differs from what the fork binds
-    (`threads.fork_notes`): a quiet note, never a reason to run the step again."""
+    """A step the fork keeps read an item that has another version at the fork's content
+    version (`threads.fork_notes`): a quiet note, never a reason to run the step again."""
 
     step_key: StepKey
-    input: KeyName | None
-    """The placeholder or tool input that read it; `None` for the content version."""
+    input: KeyName
+    """The placeholder or tool input that read it."""
     read: VersionRefText
-    """The item version the step read, or the content version it ran on."""
+    """The item version the step read."""
     now: VersionRefText
-    """That item's version at the fork's content version, or the fork's content version."""
+    """That item's version at the fork's content version."""
 
 
 class ForkOriginPayload(ThreadsModel):
@@ -159,8 +159,8 @@ class ForkOriginPayload(ThreadsModel):
     kept_input_changes: tuple[KeptInputChange, ...] = Field(
         default=(), exclude_if=lambda value: not value
     )
-    """Kept steps that read data the fork binds at another version, found once at the fork;
-    absent when there are none, and in older logs."""
+    """Kept steps that read an item which has another version at the fork's content
+    version, found once at the fork; absent when there are none, and in older logs."""
     offer_entry: EntryNumber | None
     """The `fork_offered` entry this fork accepts, if any."""
     correction_base: CorrectionBase | None = Field(

@@ -220,7 +220,7 @@ class ForkPlanning:
             for _, reference in reads.reads:
                 if reference not in current:
                     current[reference] = await self._item_now(content_version, reference)
-            changes.extend(kept_input_changes(reads, bindings.content_version, current))
+            changes.extend(kept_input_changes(reads, current))
         return tuple(changes)
 
     async def _item_now(self, content_version: CollectionVersionRef, reference: str) -> str | None:
