@@ -562,3 +562,12 @@ On read access to `HisQu/GTA` for the fleet's Linux hosts:
 > The ontology processor scripts will probably better live in the DMW and we should also gie a PR that removes them
 > from the other repo and note that that goes up once they are fully incorporated and udnerstaood and refactored and
 > made clear to what they do and why and if thats useful for us
+
+## Old Docker databases and the demo (27 Oct)
+
+On deleting the two RG campaign databases (`dmw-rg-baseline`, `dmw-rgcamp-mongo`) and v1's refactor demo, with their
+data:
+
+> Yes
+>
+> Also is the demo up?
