@@ -88,7 +88,9 @@ TARGETS: Final = {
         gate_options=("--exchange-if-built",),
     ),
     # Any Linux test host: the checks that need no database. The WSL hosts first: office-pc and
-    # phuoc-yu are OWL-RS's timing hosts (Johannes, 26 Oct 2026).
+    # phuoc-yu are OWL-RS's timing hosts (Johannes, 26 Oct 2026). The connector's tests install
+    # GTA over SSH from the private HisQu/GTA repo, so a host without that access fails them
+    # (gamergrill, 26 Oct 2026); no fleet capability names that access yet.
     "linux": Target(
         kind="dmw.gate",
         where="a Linux test host, database-free checks only",
