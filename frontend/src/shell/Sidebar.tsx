@@ -4,7 +4,6 @@ import SourcesSidebar from "../features/sources/sidebar/SourcesSidebar";
 import ReviewsSidebar from "../features/reviews/list/ReviewsSidebar";
 import ThreadsSidebar from "../features/threads/list/ThreadsSidebar";
 import OntologySidebar from "../features/ontology/browse/OntologySidebar";
-import DataSidebar from "../features/knowledgeData/DataSidebar";
 import WorkflowsSidebar from "../features/workflows/library/WorkflowsSidebar";
 import IconButton from "../ui/buttons/IconButton";
 import { classNames } from "../ui/styles/classNames";
@@ -45,7 +44,6 @@ export default function Sidebar({ open, section, onClose }: SidebarProps) {
         {section === "threads" ? <ThreadsSidebar /> : null}
         {section === "reviews" ? <ReviewsSidebar /> : null}
         {section === "ontology" ? <OntologySidebar /> : null}
-        {section === "data" ? <DataSidebar /> : null}
         {section === "workflows" ? <WorkflowsSidebar /> : null}
       </div>
     </aside>

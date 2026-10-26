@@ -33,3 +33,25 @@ export async function loadAcceptedChoices(projectId: string, signal: AbortSignal
   }
   return acceptedChoices(summaries, details);
 }
+
+/** The results a release holds: each one's default unless the user changed it. */
+export function includedMembers(choices: readonly AcceptedChoice[], overrides: ReadonlyMap<string, boolean>): string[] {
+  return choices.filter((choice) => overrides.get(choice.source) ?? choice.defaultIncluded).map((choice) => choice.source);
+}
+
+/** Include or leave out one result. Including a revision leaves out the other revisions of its
+ * lineage: a release holds at most one (ADR-0025 §4). */
+export function withInclusion(
+  choices: readonly AcceptedChoice[],
+  overrides: ReadonlyMap<string, boolean>,
+  choice: AcceptedChoice,
+  included: boolean,
+): ReadonlyMap<string, boolean> {
+  const next = new Map(overrides);
+  if (included) {
+    for (const other of choices) {
+      if (other.lineage === choice.lineage) next.set(other.source, false);
+    }
+  }
+  return next.set(choice.source, included);
+}

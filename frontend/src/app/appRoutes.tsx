@@ -10,7 +10,7 @@ import VerifyEmailPage from "../features/auth/VerifyEmailPage";
 import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
 import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
 import DataIndexPage from "../features/knowledgeData/DataIndexPage";
-import DatasetPage from "../features/knowledgeData/datasets/DatasetPage";
+import ReleasePage from "../features/knowledgeData/releases/ReleasePage";
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import AccountApprovalsPage from "../features/profile/AccountApprovalsPage";
@@ -72,6 +72,7 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.ontology, element: <OntologyPage /> },
               { path: ROUTE_PATTERNS.ontologyVersion, element: <OntologyPage /> },
               { path: ROUTE_PATTERNS.ontologyTerm, element: <OntologyPage /> },
+              { path: ROUTE_PATTERNS.release, element: <ReleasePage /> },
               { path: ROUTE_PATTERNS.memories, element: <MemoriesPage /> },
               { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage /> },
               { path: ROUTE_PATTERNS.thread, element: <ThreadPage /> },
@@ -91,7 +92,6 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.item, element: <ItemPage /> },
               { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage /> },
               { path: ROUTE_PATTERNS.data, element: <DataIndexPage /> },
-              { path: ROUTE_PATTERNS.dataset, element: <DatasetPage /> },
               { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage /> },
               {
                 element: <ProfileLayout />,
