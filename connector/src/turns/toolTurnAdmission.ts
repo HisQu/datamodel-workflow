@@ -36,7 +36,7 @@ function modelUseProblem(request: ToolTurnStart["tool"], modelAvailable: (model:
   const model = request.model ?? null;
   switch (request.model_use) {
     case "none":
-      return model === null ? null : { code: "protocol_message_invalid", detail: "A tool that uses no model names a model." };
+      return model === null ? null : { code: "protocol_message_invalid", detail: "A tool that uses no AI model names a model." };
     case "embedding":
       if (model === null) return { code: "protocol_message_invalid", detail: "An embedding tool's run names no model." };
       if (model.location !== "local") {
@@ -45,7 +45,7 @@ function modelUseProblem(request: ToolTurnStart["tool"], modelAvailable: (model:
       if (!modelAvailable(model)) {
         return {
           code: "tool_runtime_unavailable",
-          detail: `The model ${model.id}@${model.revision} is not in this PC's model folder. Its owner fetches it once with \`just embedding-model-fetch ${model.id} ${model.revision}\`.`,
+          detail: `The embedding model ${model.id}@${model.revision} is not in this PC's model folder. Its owner fetches it once with \`just embedding-model-fetch ${model.id} ${model.revision}\`.`,
         };
       }
       return null;
