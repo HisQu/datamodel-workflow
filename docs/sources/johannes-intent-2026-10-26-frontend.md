@@ -122,3 +122,31 @@ On the path to the target (one import card with Lokal or Cloud, the workspace cr
 On F6, whose backup:
 
 > Where i decide C but you need to check how that is implemented currently, you can ask the orchestrator on it if necessary
+
+## Sign-off: wiki, backup out of scope, permissions, settings page; hand over (F1 to F10)
+
+On the help wiki having to explain writing back:
+
+> The wiki jsut needs to be general overall wiki on the functionality of the DMW and have some good articles easy to read for humans and to understand how to use the DMW no fillers or edundancies
+
+On export targets being installation configuration for security reasons:
+
+> Yes thats why only one Researchspace for now. We can still work on that later if necessary
+
+On neither backup being built, and DMW holding no credentials for outside repositories:
+
+> We ll put it out of spec for now then, to connect to another github/gitlab instance, otherwise we ll chase this too long, it should jsut be kept in midn to be possible later. We need the save checkpoint for a proejct anyways and already have forking projects use that, so we can make that to disk for now, users then just doing the sync by hand for now
+
+With a screenshot of the projects page as Cora in RG_test (members, two invite forms, a permission history of fifteen "became curator of every …" lines):
+
+> I don't see a permission overview button yet, so i have no idea how to do that permission thing, like i can'T configure defaults for stuff either.
+>
+> I would have expected somethign that is tate of the art
+
+On the project menu with "Einstellungen" at the top:
+
+> Yes settings are useful to have at its own page
+> - so yes industry standard handeling where possible for components that should be standard ;)
+> Now i want to move on to actualyl connecting and importing data (äääh documents)
+>
+> But i feel liek there is too many thigns already so please propagade the thigns to do to the main orchestrator and you ll hear back from me when they are done and the instance that is running is updated (let it know to let me know :))

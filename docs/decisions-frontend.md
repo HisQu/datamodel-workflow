@@ -5,7 +5,8 @@ Johannes's decisions on the web app's screens, as `F1`, `F2` …. His words are 
 
 These decisions are collected here first. None goes to the orchestrator until Johannes signs
 off on it ([his words](sources/johannes-intent-2026-10-26-frontend.md#how-frontend-decisions-are-passed-on)).
-Each item's **Passed on** line says whether it has.
+Each item's **Passed on** line says whether it has. He signed off F1 to F10 on 26 Oct,
+evening, and asked for them to be handed over ([his words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)).
 
 ## F1 · Where "manage projects" lives
 
@@ -39,7 +40,11 @@ the other projects below, each with a gear icon on hover for its settings; at th
 "Alle Projekte…" and "Neues Projekt…". No flyout submenus, which are fiddly with a mouse and
 fail on touch. Slack and Linear put "Settings" in the workspace menu the same way.
 
-**Passed on.** No, waiting for his sign-off.
+**Decision on the extension (26 Oct, evening).** Settings get their own page, reached from
+the project menu as proposed; standard components follow industry practice.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)
+
+**Passed on.** Yes, 26 Oct, evening.
 
 ## F2 · Releasing and exporting move to the Ontology page
 
@@ -74,6 +79,8 @@ for the design documents, and QLever may later be swapped for NRESE. DMW handles
 ResearchSpace side without any manual step.
 [His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
 Not decided yet: whether a file download stays beside it (proposal: yes, it isn't a store).
+Confirmed: only one ResearchSpace for now; per-project targets can come later if needed
+([his words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)).
 Export targets per project: today the targets are in the installation's config file
 because each holds an address and a write token; letting project members enter addresses
 would let the server send data anywhere. With one ResearchSpace per installation (F5) a
@@ -89,7 +96,7 @@ Today ResearchSpace has no export target of its own: it reads the QLever store i
 and the service restarted outside DMW (`docs/demo/mvp3/README.md:63-75`: "Exporting alone
 does not switch the installed configuration").
 
-**Passed on.** No.
+**Passed on.** Yes, 26 Oct, evening.
 
 ## F3 · The name of the Quellen section
 
@@ -105,7 +112,7 @@ section); keep Quellen.
 Earlier he leaned to it: "Documents actually makes the most sense".
 [His words](sources/johannes-intent-2026-10-26-frontend.md#releases-on-the-ontology-page-the-sections-name-and-the-setup-card-f2-to-f4)
 
-**Passed on.** No.
+**Passed on.** Yes, 26 Oct, evening.
 
 ## F4 · The setup card on Quellen: import Local or Cloud, workspace elsewhere
 
@@ -168,7 +175,7 @@ The mount form is part of M3-11, built provisionally and awaiting acceptance
   together.
 [His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
 
-**Passed on.** No.
+**Passed on.** Yes, 26 Oct, evening.
 
 ## F5 · A ResearchSpace for the project, started from its settings
 
@@ -191,7 +198,7 @@ one!"). Projects switch publishing to it on in their settings.
 [His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
 Who starts and keeps it running is F9.
 
-**Passed on.** No.
+**Passed on.** Yes, 26 Oct, evening.
 
 ## F6 · Backing up a project to the owner's Git account
 
@@ -224,7 +231,15 @@ backup mirror (configured off, no repository created)". DMW's Git host also hold
 credentials for outside repositories: the mirror reads public `https://` URLs only
 (`content.md:936-937`). The per-project part changes SC-21.
 
-**Passed on.** No.
+**Revised (26 Oct, evening).** Connecting to an outside GitHub or GitLab is out of scope for
+now; the design keeps it possible later. A project's backup is its save checkpoint (the
+mechanism project forks already use, ADR-0027 and D13), written to disk; users sync it by
+hand for now.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)
+Follows from this, to confirm with him: the installation's GitHub mirror (SC-20, SC-21) and
+F8's write-back also wait, since both need the outside connection.
+
+**Passed on.** Yes, 26 Oct, evening.
 
 ## F7 · Help inside the app
 
@@ -242,9 +257,12 @@ the field that needs it, for example "Wie muss der Ordner aussehen?" next to a l
 
 **Decision (26 Oct, evening).** The proposal, accepted. The help pages are a DMW wiki or
 reference that isn't built yet; it must also explain writing corrections back (F8).
+**Refined (26 Oct, evening).** One general wiki on how DMW works: good, easy articles for
+people learning to use it, without filler or repetition.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)
 [His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
 
-**Passed on.** No.
+**Passed on.** Yes, 26 Oct, evening.
 
 ## F8 · Writing corrections back to a cloud source
 
@@ -269,7 +287,7 @@ parts are new:
 - **Upstream changes in between.** If the original changed meanwhile, the write-back
   becomes a branch or pull request there, not a direct push.
 
-**Passed on.** No.
+**Passed on.** Yes, 26 Oct, evening.
 
 ## F9 · DMW runs and supervises its own services
 
@@ -286,7 +304,7 @@ He asks for the design stage: an ADR for him to accept.
 On containers he said on 21 Oct: use them if needed, lightweight, industry standard and
 swappable, with a research task first if unsure ([his words](sources/johannes-intent-2026-10-21.md)).
 
-**Passed on.** No.
+**Passed on.** Yes, 26 Oct, evening.
 
 ## F10 · Permissions on screen
 
@@ -302,4 +320,12 @@ from the project menu (F1). F8's write-back switch lives there, off by default.
 Not decided yet: which switches stay installation-wide (for example who may create
 projects) and where an administrator sets those.
 
-**Passed on.** No.
+**Added (26 Oct, evening).** He finds no permission overview and cannot set defaults. He
+expects a state-of-the-art permission screen in the project settings.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)
+Defects in his screenshot of the projects page (RG_test): the permission history shows
+internal names (`ontology_module`, `few_shot_example`, `capability_overrides`,
+`knowledge_data`, `label_list`, `competency_question`), and creating the project writes
+fifteen "became curator of every …" lines instead of one.
+
+**Passed on.** Yes, 26 Oct, evening.
