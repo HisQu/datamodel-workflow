@@ -22,6 +22,7 @@ MONGO_CONTAINER: Final = "dmw-mongo"
 MONGO_VOLUME: Final = "dmw-mongo-data"
 MONGO_IMAGE: Final = "mongo:8.0"
 MONGO_START_TIMEOUT_SECONDS: Final = 60
+DOCKER_RESPONSE_TIMEOUT_SECONDS: Final = 30
 
 
 def _say(text: str) -> None:
@@ -157,25 +158,24 @@ def container_exists_as_expected(
             raise ContainerUnresolvedError(message)
 
 
-def _container_for(port: int, record: ContainerRecord) -> tuple[MongoContainer, bool, bool]:
+def _checked_container(port: int, recorded: MongoContainer | None) -> tuple[MongoContainer, bool]:
     """This port's container, checked against Docker: the recorded one, or the one a first
-    start chooses. Also whether it exists, and whether it still needs recording."""
-    recorded = record.recorded(port)
+    start chooses. Also whether it exists."""
     container = recorded or container_for_port(port)
-    return container, container_exists_as_expected(container, port), recorded is None
+    return container, container_exists_as_expected(container, port)
 
 
 def start_database(port: int, record: ContainerRecord) -> int:
     answers = port_answers(port)
-    if shutil.which("docker") is None:
-        if answers:
-            _say(f"MongoDB already answers on 127.0.0.1:{port}.")
-            return 0
-        _say(f"Nothing answers on 127.0.0.1:{port}, and Docker is not installed.")
-        _say(_native_service_hint("start"))
-        return 1
     try:
-        container, exists, unrecorded = _container_for(port, record)
+        recorded = record.recorded(port)
+    except ContainerUnresolvedError as error:
+        _say(str(error))
+        return 1
+    if not _docker_available():
+        return _start_without_docker(port, answers=answers, recorded=recorded)
+    try:
+        container, exists = _checked_container(port, recorded)
     except ContainerUnresolvedError as error:
         _say(str(error))
         return 1
@@ -185,11 +185,11 @@ def start_database(port: int, record: ContainerRecord) -> int:
             # The installed service, or another program: nothing of DMW's to record.
             _say(f"MongoDB already answers on 127.0.0.1:{port}.")
             return 0
-        if unrecorded:
+        if recorded is None:
             record.record(container, port)
         _say(f"MongoDB runs in the container {container.name} on 127.0.0.1:{port}.")
         return 0
-    if unrecorded:
+    if recorded is None:
         # The first start chooses once; the record keeps the choice stable from then on.
         record.record(container, port)
     if state is None:
@@ -203,13 +203,44 @@ def start_database(port: int, record: ContainerRecord) -> int:
     return _wait_for_container_mongo(container, port)
 
 
-def stop_database(port: int, record: ContainerRecord) -> int:
-    if shutil.which("docker") is None:
-        _say("Docker is not installed. A natively installed MongoDB runs as a service:")
-        _say(_native_service_hint("stop"))
+def _start_without_docker(port: int, *, answers: bool, recorded: MongoContainer | None) -> int:
+    if answers and recorded is None:
+        # The installed service needs no Docker, installed or not, running or not.
+        _say(f"MongoDB already answers on 127.0.0.1:{port}.")
         return 0
+    if recorded is not None:
+        _say(
+            f"Docker is not installed or does not respond, so the container {recorded.name} "
+            "recorded for this installation cannot be checked or started. Start Docker "
+            "Desktop (or the Docker service) and run this again."
+        )
+        return 1
+    _say(f"Nothing answers on 127.0.0.1:{port}, and Docker is not installed or does not respond.")
+    _say("Start Docker Desktop (or the Docker service), or the installed MongoDB:")
+    _say(_native_service_hint("start"))
+    return 1
+
+
+def stop_database(port: int, record: ContainerRecord) -> int:
     try:
-        container, exists, _unrecorded = _container_for(port, record)
+        recorded = record.recorded(port)
+    except ContainerUnresolvedError as error:
+        _say(str(error))
+        return 1
+    if not _docker_available():
+        if recorded is None:
+            _say("Docker is not installed or does not respond.")
+            _say("A natively installed MongoDB runs as a service:")
+            _say(_native_service_hint("stop"))
+            return 0
+        _say(
+            f"Docker is not installed or does not respond, so the container {recorded.name} "
+            "recorded for this installation cannot be stopped. Start Docker Desktop (or the "
+            "Docker service) and run this again."
+        )
+        return 1
+    try:
+        container, exists = _checked_container(port, recorded)
     except ContainerUnresolvedError as error:
         _say(str(error))
         return 1
@@ -220,6 +251,22 @@ def stop_database(port: int, record: ContainerRecord) -> int:
     _say(f"No container {container.name}. A natively installed MongoDB runs as a service:")
     _say(_native_service_hint("stop"))
     return 0
+
+
+def _docker_available() -> bool:
+    """Docker is installed and its daemon responds; Docker Desktop may be installed but not
+    started."""
+    docker = shutil.which("docker")
+    if docker is None:
+        return False
+    try:
+        completed = subprocess.run(  # noqa: S603 - fixed command
+            [docker, "version", "--format", "{{.Server.Version}}"],
+            capture_output=True, text=True, check=False, timeout=DOCKER_RESPONSE_TIMEOUT_SECONDS,
+        )  # fmt: skip
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return completed.returncode == 0
 
 
 def _container_state(container: MongoContainer) -> str | None:
