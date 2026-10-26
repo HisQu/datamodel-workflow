@@ -950,7 +950,10 @@ stays in the history; it may still get one answer, which is kept and settles not
 progress, no output for later steps, no content proposal and no knowledge data
 (`path_rules.superseded_requests`). The web app shows "Superseded by a newer output" on
 the old request. Logs written before this change, where the agent step reran while a
-review waited, fold as they did.
+review waited, fold as they did. An earlier form wrote the withdrawal as a separate
+`superseded` workflow event; it existed only on the unreleased branch `wt/runner-forks`
+(4b2ba7b7 to f592cb30), was never merged or pushed, and no stored log holds it, so there is
+no reader for it.
 
 **A fork of a fork (RF-01, after the Sol review).** Progress is tracked for the path's
 current Workflow only. A continuation an ancestor's fork recorded for another Workflow
@@ -1008,7 +1011,9 @@ the model does not hold, and a step whose reads are not recorded, get no note. H
 read nothing to note. The notes apply also when the fork keeps the progress as it is. The
 web app names the item, never its version IDs: "Made with an older version of *RG core
 labels*" (`ItemReferenceName` without its version; items have no version labels), with the
-exact versions in the tooltip only.
+exact versions in the tooltip only. The Thread shows the same line on the kept step in its
+step list (`ThreadBody.kept_input_changes`, folded from the Thread's own fork entry, never
+resolved again), until that step runs again.
 
 **The fork dialog previews the fork (D37).** `POST /threads/{t}/fork-preview` takes the
 fork's own request (`ForkRequestBody`, which the fork's body extends) and returns the steps
@@ -1017,6 +1022,9 @@ step that runs from the fork point, and the notes. It writes nothing. The fork a
 preview share one planner (`threads/services/thread_actions/fork_planning.py`):
 `ForkPlan.origin` is the `fork_origin` entry the fork appends, and the preview folds that
 same entry onto the path, so the two cannot differ. The dialog builds one request for both.
+Each previewed step carries the step version the fork's Workflow runs under its key, and
+the dialog names it from that Workflow's definitions (its step's name, else its key's name
+there), never from the Thread's current Workflow and never by its key.
 
 Code: `threads/domain/fork_continuation.py` (the rule), `threads/domain/path_progress.py`
 (step progress per key, split out of the fold), `threads/domain/path_fold.py`,
