@@ -5,9 +5,9 @@ libraries a proposal pins and checking those pins all read it from here:
 
 - `bindings_changes(edits)`: every edit that writes or removes an artifact, and the
   bindings it leaves in that artifact (`None`: removed, or another kind of artifact).
-- `bindings_after(stored, changes)`: the bindings of the tree once the changes apply to
-  the stored bindings artifact, and the changes that would leave a second one (a
-  project has at most one).
+- `bindings_after(stored, edits)`: the bindings of the tree once the edits apply to the
+  stored bindings artifact, and the edits that would leave a second one (a project has
+  at most one).
 
 Pure.
 """
@@ -70,12 +70,12 @@ def bindings_changes(edits: Sequence[ItemEdit]) -> tuple[BindingsChange, ...]:
     return tuple(changes)
 
 
-def bindings_after(stored: BindingsAt | None, changes: Sequence[BindingsChange]) -> BindingsAfter:
-    """The bindings of the tree once `changes` apply to the `stored` bindings artifact."""
+def bindings_after(stored: BindingsAt | None, edits: Sequence[ItemEdit]) -> BindingsAfter:
+    """The bindings of the tree once `edits` apply to the `stored` bindings artifact."""
     held: dict[ItemId | int, tuple[int | None, ProjectBindings]] = {}
     if stored is not None:
         held[stored.reference.item_id] = (None, stored.bindings)
-    for change in changes:
+    for change in bindings_changes(edits):
         key: ItemId | int = change.item_id if change.item_id is not None else change.edit_index
         if change.bindings is None:
             held.pop(key, None)

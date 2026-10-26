@@ -8,8 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import TypeAdapter, ValidationError
 
-from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.bindings import module_of, project_bindings_of
+from dmw.content.process.bindings import module_of
 from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES
 from dmw.content.process.definition_rules import (
     DefinitionContext,
@@ -20,9 +19,9 @@ from dmw.content.process.definition_rules import (
 from dmw.content.process.vocabulary_types import class_parents
 from dmw.content.project.bindings_edits import (
     SECOND_BINDINGS,
-    BindingsChange,
     bindings_after,
 )
+from dmw.content.project.edit_operations import CreateItem
 from dmw.content.project.item_contents import ItemContent
 from dmw.content.project.item_kinds import item_paths
 from dmw.content.project.project_repository import ontology_module_files
@@ -117,12 +116,7 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
         codec.serialise(item_id, content)
     except DmwError as error:
         return [DefinitionProblem("content", error.message)]
-    changes = (
-        (BindingsChange(0, item_id, project_bindings_of(content)),)
-        if isinstance(content, ArtifactContent)
-        else ()
-    )
-    after = bindings_after(stored_bindings, changes)
+    after = bindings_after(stored_bindings, [CreateItem(content, item_id=item_id)])
     if after.second:
         return [DefinitionProblem("content", SECOND_BINDINGS)]
     if not isinstance(content, PROCESS_CONTENT_TYPES):
@@ -146,17 +140,11 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
 
 
 def _own_model_classes(modules: SearchedModules, codec: ItemFileCodec) -> ClassParents:
-    """`types` name classes of the project's own model, not of a library (P-18)."""
+    """The classes of the project's own model at its version, for `types` (P-18): types
+    name the project's classes, not a library's."""
     version, store = modules.own
-    return model_classes_at(store, version.commit, codec)
-
-
-def model_classes_at(
-    store: VersionStore, commit: GitObjectId, codec: ItemFileCodec
-) -> ClassParents:
-    """The classes of the model at the commit, for checking `types` (P-18)."""
     return class_parents(
         triple
-        for content in ontology_module_files(store, commit).values()
+        for content in ontology_module_files(store, version.commit).values()
         for triple in codec.rdf.parse(content).graph.triples
     )

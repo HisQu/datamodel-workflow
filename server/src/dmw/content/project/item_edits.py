@@ -32,7 +32,7 @@ from dmw.content.process.definition_rules import (
 )
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.vocabulary_types import class_parents
-from dmw.content.project.bindings_edits import SECOND_BINDINGS, bindings_after, bindings_changes
+from dmw.content.project.bindings_edits import SECOND_BINDINGS, bindings_after
 from dmw.content.project.edit_operations import (
     CreateItem,
     PatchRdfItem,
@@ -174,7 +174,7 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
                 plan.removed += 1
                 if kind is ProjectItemKind.ONTOLOGY_MODULE:
                     plan.modules[item_id] = None
-    after = bindings_after(context.stored_bindings, bindings_changes(edits))
+    after = bindings_after(context.stored_bindings, edits)
     if after.second:
         raise invalid_definitions(
             [DefinitionProblem(f"edits.{index}.content", SECOND_BINDINGS) for index in after.second]
