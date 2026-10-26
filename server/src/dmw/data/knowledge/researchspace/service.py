@@ -265,6 +265,6 @@ class ResearchSpacePublishing:
         if not self.available:
             raise DmwError(
                 ErrorCode.RESEARCHSPACE_NOT_CONFIGURED,
-                "This installation has no ResearchSpace.",
-                details={"setting": "data.researchspace.export_target"},
+                "ResearchSpace is not configured on this installation.",
+                details={"setting": self._parts.settings.missing_setting},
             )

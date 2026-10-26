@@ -1,4 +1,4 @@
-"""`ResearchSpaceConfigurator` over the reviewed tool `tools/researchspace-config` (K-13):
+"""`ResearchSpaceConfigurator` over the installation's ResearchSpace configuration tool (K-13):
 its `generate` per project and its `compose` for the installation. The tool keeps its own
 environment (rdflib); DMW passes it files and reads its JSON answer."""
 

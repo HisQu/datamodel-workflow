@@ -65,7 +65,10 @@ release published to ResearchSpace from the Ontology page's **Release…** dialo
 its configuration regenerated and applied, and ResearchSpace restarted; the dialog waits
 until it answers. Before the first release, switch "Publish releases to ResearchSpace" on in
 the project's settings. The demo configuration needs `[data.researchspace]` set: the
-ResearchSpace export target, the RG label predicates and the clearly labelled date shape as
+ResearchSpace export target, the configuration tool (`tool_command = ["uv", "run",
+"--no-sync", "--directory", "<checkout>/tools/researchspace-config", "python", "-m"]`, as
+`just configure-local` writes it; the platform ships no tool, so without it publishing is
+off), the RG label predicates and the clearly labelled date shape as
 a separately supplied shape (it is absent from dataset packages; the remaining C9 fallback,
 not a reviewed RG SHACL demonstration). Measured before F2: generation and installation
 about **1 second**, restart to HTTP-ready **12.45 seconds**.

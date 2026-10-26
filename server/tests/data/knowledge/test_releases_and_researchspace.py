@@ -152,6 +152,7 @@ async def published(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterato
         bearer_token = ""
         [data.researchspace]
         export_target = "researchspace-store"
+        tool_command = ["python", "-m"]
         [[data.researchspace.separately_supplied_shapes]]
         project_id = "{fictional.PROJECT}"
         graph = "urn:dmw:FIXTURE:shapes"

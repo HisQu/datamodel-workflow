@@ -69,7 +69,7 @@ class ComposeResearchSpaceRuntime:
         if self._store is None:
             raise DmwError(
                 ErrorCode.RESEARCHSPACE_NOT_CONFIGURED,
-                "This installation has no ResearchSpace.",
+                "ResearchSpace is not configured on this installation.",
                 details={"setting": "data.researchspace.export_target"},
             )
         try:

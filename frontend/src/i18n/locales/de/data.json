@@ -147,7 +147,7 @@
     "newestVersion": "{{name}} ({{time}}, neueste)",
     "next": "Weiter",
     "noModelVersion": "Dieses Projekt hat noch keine Datenmodellversion. Eine Veröffentlichung wird gegen eine geprüft.",
-    "noResearchSpace": "Diese Installation hat kein ResearchSpace.",
+    "noResearchSpace": "ResearchSpace ist auf dieser Installation nicht eingerichtet.",
     "none": "Noch keine Veröffentlichung.",
     "notToResearchSpace": "Nicht in ResearchSpace veröffentlicht.",
     "number": "Veröffentlichung {{number}}",

@@ -148,17 +148,26 @@ class ResearchSpaceSettings(SettingsSection):
     """Each project's generated folder, `projects/<project id>/`."""
     installed_directory: pathlib.Path
     """The folder the ResearchSpace stack mounts; the composed app is written there."""
-    tool_command: tuple[str, ...] = Field(min_length=1)
-    """Runs `python -m` in `tools/researchspace-config`'s environment; the module and its
-    arguments follow."""
+    tool_command: tuple[str, ...]
+    """Runs `python -m` in the environment of the installation's ResearchSpace configuration
+    tool; the module and its arguments follow. Set per installation; empty: no ResearchSpace."""
     timeout_seconds: PositiveInt
     """For each tool command and for applying the configuration."""
     separately_supplied_shapes: tuple[SuppliedShapesSettings, ...]
     runtime: ComposeRuntimeSettings
 
     @property
+    def missing_setting(self) -> str | None:
+        """The first setting publishing to ResearchSpace still needs; `None` once it has all."""
+        if self.export_target == "":
+            return "data.researchspace.export_target"
+        if not self.tool_command:
+            return "data.researchspace.tool_command"
+        return None
+
+    @property
     def configured(self) -> bool:
-        return self.export_target != ""
+        return self.missing_setting is None
 
 
 class CompanionAppDataSettings(SettingsSection):

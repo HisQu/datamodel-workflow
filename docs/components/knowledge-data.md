@@ -558,6 +558,9 @@ configuration and restarted it by hand (`docs/demo/mvp3/README.md`, `scripts/dem
 - **Ports.** Generating stays in the reviewed tool `tools/researchspace-config`; DMW calls
   it through `ResearchSpaceConfigurator` (`generate(project, input) → folder`,
   `compose(folders) → configuration`). Its first adapter runs the tool's commands.
+  The tool is bound per installation (`data.researchspace.tool_command`, which `just
+  configure-local` writes for a checkout); the platform ships none, so without it the
+  installation has no ResearchSpace.
   Applying is one narrow port, the seam the F9 supervisor implements later:
 
   | Port | Operation | Meaning |

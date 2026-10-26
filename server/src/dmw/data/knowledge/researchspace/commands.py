@@ -1,6 +1,6 @@
 """Running one command of a ResearchSpace adapter, bounded in time (K-13). Its output is
-the tool's or Docker's own; neither holds secrets (the tool's install token is fixed and
-fictional, `tools/researchspace-config/dmw_researchspace/install.py`)."""
+the tool's or Docker's own; neither holds secrets (the configuration tool's install token
+is fixed and fictional)."""
 
 from __future__ import annotations
 

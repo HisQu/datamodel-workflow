@@ -50,11 +50,7 @@ def test_prefixed_session_cookies_require_secure(tmp_path: Path, prefix: str) ->
 def test_the_developer_researchspace_runtime_is_refused_off_loopback(tmp_path: Path) -> None:
     """ADR-0030: the server drives Docker for ResearchSpace only on a developer PC."""
     off_loopback = '[server]\nhost = "0.0.0.0"\n'
-    researchspace = (
-        '[[data.exports.targets]]\nid = "rs"\ntitle = "RS store"\nkind = "graph_store"\n'
-        'endpoint = "http://127.0.0.1:10216"\nbearer_token = ""\n'
-        '[data.researchspace]\nexport_target = "rs"\n'
-    )
+    researchspace = _RESEARCHSPACE_STORE + 'tool_command = ["python", "-m"]\n'
     developer = settings_with_local_configuration(tmp_path, researchspace)
     assert developer.data.researchspace.configured
     with pytest.raises(DmwError) as refused:
@@ -62,6 +58,26 @@ def test_the_developer_researchspace_runtime_is_refused_off_loopback(tmp_path: P
     assert refused.value.code is ErrorCode.CONFIGURATION_INVALID
     without = settings_with_local_configuration(tmp_path, off_loopback)
     assert not without.data.researchspace.configured
+
+
+_RESEARCHSPACE_STORE = (
+    '[[data.exports.targets]]\nid = "rs"\ntitle = "RS store"\nkind = "graph_store"\n'
+    'endpoint = "http://127.0.0.1:10216"\nbearer_token = ""\n'
+    '[data.researchspace]\nexport_target = "rs"\n'
+)
+
+
+def test_researchspace_is_off_until_the_installation_names_its_configuration_tool(
+    tmp_path: Path,
+) -> None:
+    """The platform ships no configuration tool (knowledge-data.md K-13): a bare install
+    has no ResearchSpace, and one with only a store says which setting is missing."""
+    shipped = settings_with_local_configuration(tmp_path, "").data.researchspace
+    assert shipped.tool_command == ()
+    assert shipped.missing_setting == "data.researchspace.export_target"
+    store_only = settings_with_local_configuration(tmp_path, _RESEARCHSPACE_STORE)
+    assert not store_only.data.researchspace.configured
+    assert store_only.data.researchspace.missing_setting == "data.researchspace.tool_command"
 
 
 def test_local_file_overrides_defaults_setting_by_setting(tmp_path: Path) -> None:

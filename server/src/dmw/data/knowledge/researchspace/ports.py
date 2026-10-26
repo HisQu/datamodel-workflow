@@ -2,7 +2,7 @@
 
 `PublishingRules` reads which projects publish, a rule module A owns.
 `ResearchSpaceConfigurator` turns a project's live release into its pages and composes the
-installation's app; its first adapter runs the reviewed tool `tools/researchspace-config`.
+installation's app; its first adapter runs the installation's configuration tool.
 `ResearchSpaceRuntime` is the one narrow seam to the running ResearchSpace: make it use a
 configuration, and say how it is. Who starts and supervises the stack is F9; its supervisor
 implements this port later.

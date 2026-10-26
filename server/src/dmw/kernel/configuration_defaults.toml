@@ -573,7 +573,7 @@ targets = []
 
 # The installation's one ResearchSpace (K-13). Projects switch publishing to it on in their
 # settings; a publication exports the release, regenerates the project's pages and makes
-# ResearchSpace use them. Empty export_target: no ResearchSpace.
+# ResearchSpace use them. Empty export_target or tool_command: no ResearchSpace.
 [data.researchspace]
 # The graph_store target above whose store ResearchSpace reads.
 export_target = ""
@@ -585,8 +585,9 @@ ui_languages = ["en"]
 configuration_directory = "data/researchspace"
 # The folder compose.researchspace.yml mounts (relative to the server directory).
 installed_directory = "../.local/researchspace"
-# Runs `python -m` in tools/researchspace-config's own environment.
-tool_command = ["uv", "run", "--no-sync", "--directory", "../tools/researchspace-config", "python", "-m"]
+# Runs `python -m` in the ResearchSpace configuration tool's own environment. Set per
+# installation (`just configure-local` writes this checkout's); empty: no ResearchSpace.
+tool_command = []
 timeout_seconds = 300
 # Shapes graphs for forms while releases carry none (M3-9-G2): project_id, graph, file.
 separately_supplied_shapes = []
