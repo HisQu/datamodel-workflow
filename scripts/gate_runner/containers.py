@@ -195,6 +195,8 @@ def test_against_databases(
         ),
         "COMPOSE_PROJECT_NAME": gate_run.exchange_project,
         "DMW_NRESE_IMAGE": nrese_image,
+        # Progress as each test ends, not when a pipe buffer fills.
+        "PYTHONUNBUFFERED": "1",
     }
     compose = [docker, "compose", "-f", "compose.exchange.yml", "-f", ".gate-override.yml"]
     (snapshot / ".gate-override.yml").write_text(

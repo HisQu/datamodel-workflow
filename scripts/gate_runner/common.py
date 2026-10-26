@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import codecs
+import io
 import os
 import re
 import shutil
@@ -31,6 +33,8 @@ OPT_IN_EXCLUSIONS: Final = {
 }
 EXCHANGE_TEST: Final = "tests/data/knowledge/test_real_exchange.py"
 OUTCOME_REPORT: Final = ".gate-outcomes.xml"
+UTF8_DECODER: Final = codecs.getincrementaldecoder("utf-8")
+PIPE_CHUNK_BYTES: Final = 65536
 
 
 class GateError(Exception):
@@ -48,26 +52,22 @@ def run(
         env = dict(os.environ if env is None else env)
         env.pop("UV_NO_SYNC", None)
     process = subprocess.Popen(  # noqa: S603 - argv built here, no shell
-        argv,
-        cwd=cwd,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+        argv, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0
     )
     assert process.stdout is not None
-    lines: list[str] = []
-    for line in process.stdout:
-        lines.append(line)
+    # Echo what arrives, not whole lines: a line of test dots can take minutes to fill.
+    decoder = io.IncrementalNewlineDecoder(UTF8_DECODER(errors="replace"), translate=True)
+    parts: list[str] = []
+    while chunk := os.read(process.stdout.fileno(), PIPE_CHUNK_BYTES):
+        parts.append(text := decoder.decode(chunk))
         if not quiet:
-            print(line, end="", flush=True)
+            print(text, end="", flush=True)
+    parts.append(decoder.decode(b"", final=True))
     code = process.wait()
     if code != 0:
         message = f"`{' '.join(argv)}` failed (exit {code})."
         raise GateError(message)
-    return "".join(lines)
+    return "".join(parts)
 
 
 def snapshot_slot(number: int) -> str:

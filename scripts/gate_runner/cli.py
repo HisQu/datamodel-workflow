@@ -85,6 +85,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> in
         f"--junitxml={OUTCOME_REPORT}",
         "-p",
         "no:cacheprovider",
+        "--override-ini=console_output_style=count",
     ]
     pytest += arguments.tests or []
     exclusions = [*OPT_IN_EXCLUSIONS]
