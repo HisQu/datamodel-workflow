@@ -11,7 +11,7 @@ from urllib.parse import quote, urlsplit
 
 from rdflib import OWL, RDF, RDFS, SH, Dataset, Graph, Literal, Namespace, URIRef
 
-from dmw_researchspace.finder import FINDER, finder_page
+from dmw_researchspace.finder import app_base, finder_page
 from dmw_researchspace.forms import ClassShape, compile_shape, form_page, iri, text
 from dmw_researchspace.forms import identifier as identifier
 from dmw_researchspace.labels import DEFAULT_UI_LANGUAGES, Labels
@@ -38,7 +38,14 @@ def generate(
     publication: str | None = None,
     shapes_graphs: list[str] | None = None,
     dmw_origin: str | None = None,
+    project_key: str | None = None,
+    shapes_files: list[tuple[str, Path]] | None = None,
 ) -> None:
+    """`project_key` puts the search page, forms and configurations under the project's
+    own IRIs, so several projects' folders compose into one app (`compose.py`).
+    `shapes_files` supplies shapes graphs from Turtle or TriG files, each named by its
+    IRI, for releases that carry none (M3-9-G2)."""
+    base = app_base(project_key)
     if publication is None:
         raise ValueError("A publication IRI is required")
     publication = iri(publication)
@@ -52,7 +59,9 @@ def generate(
             raise ValueError("DMW origin must be an HTTP(S) origin")
         dmw_origin = dmw_origin.rstrip("/")
     model_graphs = sorted({iri(name) for name in model_graphs})
-    shapes_graphs = sorted({iri(name) for name in shapes_graphs or []})
+    shapes_graphs = sorted(
+        {iri(name) for name in [*(shapes_graphs or []), *(g for g, _ in shapes_files or [])]}
+    )
     if not model_graphs:
         raise ValueError("At least one model graph is required")
     settings = tomllib.loads(config.read_text(encoding="utf-8"))
@@ -61,6 +70,11 @@ def generate(
     predicates = [iri(p) for p in settings["label_predicates"]]
     data = Dataset()
     data.parse(release, format="nquads" if release.suffix == ".nq" else "trig")
+    for name, path in shapes_files or []:
+        supplied = data.graph(URIRef(iri(name)))
+        if len(supplied):
+            raise ValueError(f"Supplied shapes graph is already in the release: {name}")
+        supplied.parse(path, format="turtle" if path.suffix == ".ttl" else "trig")
     model = Graph()
     for name in model_graphs:
         graph = data.graph(URIRef(iri(name)))
@@ -120,7 +134,8 @@ def generate(
         encoding="utf-8",
     )
     configurations = Dataset()
-    write_template(output, FINDER, finder_page(labels, scope))
+    finder = base + "Finder"
+    write_template(output, finder, finder_page(labels, scope))
 
     def model_page(term: str) -> str:
         # Ontology terms can have external namespaces. Their DMW resource is the
@@ -134,7 +149,7 @@ def generate(
 
     for type_iri in sorted(classes):
         key = identifier(type_iri)
-        config_iri = URIRef(BASE + "config/" + key)
+        config_iri = URIRef(base + "config/" + key)
         graph = configurations.graph(config_iri)
         title = text(model, URIRef(type_iri), (RDFS.label,), type_iri.rsplit("/", 1)[-1])
         shape = shapes.get(type_iri)
@@ -198,15 +213,17 @@ def generate(
             )
         )
         if shape is not None:
-            form_iri = BASE + "forms/" + key
+            form_iri = base + "forms/" + key
             graph.add((config_iri, CONFIG.resource_form, URIRef(form_iri)))
-            write_template(output, form_iri, form_page(shape, publication, scope, labels))
+            write_template(output, form_iri, form_page(shape, publication, scope, labels, base))
         # A class is a model term: its page always stays read-only.
         write_template(output, type_iri, model_page(type_iri))
         write_template(
             output,
             "Template:" + type_iri,
-            resource_page(labels, scope, type_iri if shape else None, dmw_origin=dmw_origin),
+            resource_page(
+                labels, scope, type_iri if shape else None, dmw_origin=dmw_origin, base=base
+            ),
         )
     terms = {str(s) for s in model.subjects() if isinstance(s, URIRef)}
     for term in sorted(terms - classes):
@@ -225,15 +242,17 @@ def generate(
     )
     generated_resources = (
         terms
-        | {FINDER}
+        | {finder}
         | {"Template:" + term for term in classes}
-        | {BASE + "forms/" + identifier(term) for term in shapes}
+        | {base + "forms/" + identifier(term) for term in shapes}
     )
     generated = sorted(quote(term, safe="") + ".html" for term in generated_resources)
     (output / "manifest.json").write_text(
         json.dumps(
             {
                 "generated_templates": generated,
+                "project_key": project_key,
+                "ui_languages": list(labels.languages),
                 "model_graphs": model_graphs,
                 "shapes_graphs": shapes_graphs,
                 "separately_supplied_shapes_graphs": separately_supplied_shapes_graphs,
@@ -273,6 +292,10 @@ def main() -> None:
     parser.add_argument("--shapes-graph", action="append", default=[])
     parser.add_argument("--publication", required=True)
     parser.add_argument("--dmw-origin")
+    parser.add_argument("--project-key")
+    parser.add_argument(
+        "--shapes-file", nargs=2, action="append", default=[], metavar=("GRAPH", "PATH")
+    )
     args = parser.parse_args()
     try:
         generate(
@@ -283,6 +306,8 @@ def main() -> None:
             args.publication,
             args.shapes_graph,
             args.dmw_origin,
+            args.project_key,
+            [(graph, Path(path)) for graph, path in args.shapes_file],
         )
     except ValueError as error:
         parser.error(str(error))

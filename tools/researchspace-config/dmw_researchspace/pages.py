@@ -9,12 +9,12 @@ import html
 
 from rdflib import DCTERMS, PROV, RDF, Literal
 
-from dmw_researchspace.finder import FINDER_LINK
+from dmw_researchspace.finder import APP_BASE, finder_link
 from dmw_researchspace.forms import identifier
 from dmw_researchspace.labels import Labels, local_name
 from dmw_researchspace.release_scope import ReleaseScope
 
-BASE = "http://www.researchspace.org/resource/dmw/"
+BASE = APP_BASE
 LINK = 'rel="noopener noreferrer"'
 
 TITLE = "{{#each bindings}}{{label.value}}{{/each}}"
@@ -133,11 +133,12 @@ def resource_page(
     *,
     model_graphs: list[str] | None = None,
     dmw_origin: str | None = None,
+    base: str = BASE,
 ) -> str:
     actions = [f'<a class="btn btn-default" href="[[this]]" {LINK}>Open in DMW</a>']
     if type_iri is not None:
         actions.append(
-            f'<semantic-link class="btn btn-default" iri="{BASE}forms/{identifier(type_iri)}" '
+            f'<semantic-link class="btn btn-default" iri="{base}forms/{identifier(type_iri)}" '
             'urlqueryparam-subject="[[this]]">Open form</semantic-link>'
         )
     elif model_graphs is None:
@@ -164,7 +165,7 @@ def resource_page(
     if model_graphs is None:
         provenance = query(provenance_query(labels, scope), PROVENANCE)
     return f"""<div class="page__body">
-{FINDER_LINK}
+{finder_link(base)}
 <h1>{query(title_query(labels, scope), TITLE)}</h1>
 <p><small class="text-muted">[[this]]</small></p>
 <p>{" ".join(actions)}</p>

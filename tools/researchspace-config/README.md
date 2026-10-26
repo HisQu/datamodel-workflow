@@ -128,6 +128,25 @@ ResearchSpace instance pages link to their DMW `/id` IRI; model term pages link 
 containing release model graph (the DMW item version), including for external ontology
 namespaces.
 
+## Several projects in one ResearchSpace (K-13)
+
+DMW runs one ResearchSpace per installation; each project that publishes to it gets its own
+pages (F5, `docs/components/knowledge-data.md` K-13). `--project-key <key>` puts the search
+page, forms and resource configurations under `dmw/projects/<key>/`, so several projects'
+folders do not collide. `--shapes-file <graph IRI> <path>` supplies a shapes graph from a
+Turtle or TriG file for releases that carry none (M3-9-G2); it is recorded like
+`--shapes-graph`.
+
+`python -m dmw_researchspace.compose --output <mounted folder> <project folder>…` writes the
+installed app: every project's templates, their configurations and one `ui.prop` (the label
+predicates and UI languages of all projects, in order). Templates it wrote before and no
+longer has are removed; other files in the folder are left alone. Two projects that would
+install different pages for the same resource (a class or term both models name) are
+refused with exit code 3 and the resources and projects as JSON, and nothing is written.
+`install` then also deletes the configuration graphs the composed app no longer has
+(`removed_configuration_graphs`). DMW's server runs `generate`, `compose` and `install`
+itself when a release is published (K-13); the commands below remain for a manual stack.
+
 ## Search and indexing
 
 Generated resource pages and correction forms have a **Search resources** link to
