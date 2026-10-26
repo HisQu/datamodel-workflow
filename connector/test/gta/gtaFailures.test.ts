@@ -10,11 +10,23 @@ import * as processes from "../../src/childProcess/processTree.js";
 import { defaultConfiguration } from "../support/gtaTestInstallation.js";
 import { eventually, temporaryDirectory } from "../support/fixtures.js";
 
-function fakeSidecar(routes: () => Promise<GtaRouteConfig[]> = () => Promise.resolve([]), stallRefresh = false): { gta: GtaSidecar; requests: string[] } {
+/** Success-only tests: a reply under full-suite load may take seconds, and nothing there should time out. */
+const generousRequestTimeoutSeconds = 30;
+
+interface FakeSidecarOptions {
+  readonly routes?: () => Promise<GtaRouteConfig[]>;
+  /** The fake answers no initialize after the first, so a route refresh can only time out. */
+  readonly stallRefresh?: boolean;
+  readonly requestTimeoutSeconds?: number;
+  /** How late the fake answers `routes.status`. */
+  readonly replyDelayMilliseconds?: number;
+}
+
+function fakeSidecar({ routes = () => Promise.resolve([]), stallRefresh = false, requestTimeoutSeconds = generousRequestTimeoutSeconds, replyDelayMilliseconds = 0 }: FakeSidecarOptions = {}): { gta: GtaSidecar; requests: string[] } {
   const spawn = processes.spawnProcessTree;
   const requests: string[] = [];
   vi.spyOn(processes, "spawnProcessTree").mockImplementation((launch) => {
-    const child = spawn({ ...launch, command: process.execPath, args: [fileURLToPath(new URL("../fakes/stalledGta.mjs", import.meta.url)), ...(stallRefresh ? ["--stall-refresh"] : [])] });
+    const child = spawn({ ...launch, command: process.execPath, args: [fileURLToPath(new URL("../fakes/stalledGta.mjs", import.meta.url)), ...(stallRefresh ? ["--stall-refresh"] : []), `--reply-delay=${String(replyDelayMilliseconds)}`] });
     const write = child.stdin.write.bind(child.stdin);
     vi.spyOn(child.stdin, "write").mockImplementation((chunk: unknown) => {
       requests.push(String(chunk));
@@ -23,7 +35,7 @@ function fakeSidecar(routes: () => Promise<GtaRouteConfig[]> = () => Promise.res
     return child;
   });
   return { requests, gta: new GtaSidecar({
-    gta: { ...defaultConfiguration.gta, restart_initial_delay_milliseconds: 10, request_timeout_seconds: 0.1 },
+    gta: { ...defaultConfiguration.gta, restart_initial_delay_milliseconds: 10, request_timeout_seconds: requestTimeoutSeconds },
     cacheDirectory: path.join(temporaryDirectory("gta-failure"), "cache"),
     install: () => Promise.resolve({ interpreter: process.execPath, environmentDigest: "fake" }),
     routes, connectorVersion: "test", logger: silentLogger,
@@ -53,7 +65,7 @@ it("settles a stalled completion on abort, sends cancel, and restarts without re
 
 it("recovers after a transient route read failure without marking it fresh", async () => {
   const routes = vi.fn<() => Promise<GtaRouteConfig[]>>().mockResolvedValue([]);
-  const { gta } = fakeSidecar(routes);
+  const { gta } = fakeSidecar({ routes });
   try {
     await gta.routesStatus();
     vi.spyOn(Date, "now").mockReturnValue(Date.now() + 11_000);
@@ -68,7 +80,9 @@ it("recovers after a transient route read failure without marking it fresh", asy
 
 it("bounds route reinitialization and permits a later refresh", async () => {
   const routes = vi.fn<() => Promise<GtaRouteConfig[]>>().mockResolvedValue([]);
-  const { gta } = fakeSidecar(routes, true);
+  // The stalled refresh must time out, so this bound stays short; it is still twenty times
+  // the 0.1 s that the test's successful replies once had to beat.
+  const { gta } = fakeSidecar({ routes, stallRefresh: true, requestTimeoutSeconds: 2 });
   try {
     await gta.routesStatus();
     vi.spyOn(Date, "now").mockReturnValue(Date.now() + 11_000);
@@ -76,6 +90,16 @@ it("bounds route reinitialization and permits a later refresh", async () => {
     await expect(gta.routesStatus()).rejects.toThrow("route refresh in time");
     await expect(gta.routesStatus()).resolves.toEqual([]);
     expect(routes).toHaveBeenCalledTimes(3);
+  } finally {
+    await gta.stop();
+  }
+});
+
+it("waits for a slow but answering GTA instead of failing it", async () => {
+  // A reply that takes 300 ms, as on a loaded PC: the 0.1 s bound these tests once used failed it.
+  const { gta } = fakeSidecar({ replyDelayMilliseconds: 300 });
+  try {
+    await expect(gta.routesStatus()).resolves.toEqual([]);
   } finally {
     await gta.stop();
   }
