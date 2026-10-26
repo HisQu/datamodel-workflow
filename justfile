@@ -220,7 +220,7 @@ nrese-down:
 check: check-except-server-tests check-server-tests
 
 # Every check of `just check` but the server tests; `just gate` runs those once, against its databases.
-check-except-server-tests: check-core-boundary check-python-size check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
+check-except-server-tests: check-core-boundary check-agents-size check-python-size check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
@@ -262,6 +262,10 @@ check-code-map:
 # Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
 check-core-boundary:
     python scripts/check_core_boundary.py
+
+# Fail if AGENTS.md passes 200 lines: every agent reads it whole (Johannes, 26 Oct 2026).
+check-agents-size:
+    python scripts/check_agents_size.py
 
 # Fail if a Python file passes 500 lines or a file over the limit grows (scripts/python_size_baseline.toml lists today's).
 check-python-size:

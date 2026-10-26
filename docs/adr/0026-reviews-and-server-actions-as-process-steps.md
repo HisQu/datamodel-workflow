@@ -1,7 +1,8 @@
 # ADR-0026: Every action that changes the data model is a process step
 
-- Status: Proposed (revision 2). Johannes chose the widened scope on 2026-10-26 (D1);
-  this revision awaits his acceptance.
+- Status: Accepted (revision 2), Johannes, 2026-10-26 (D23), with Q6–Q9 as recommended. On Q8 he asked
+  for a proper migration with no deprecated routes left beside the steps, rather than thin adapters. The
+  exact reading is being confirmed with him ([his words](../sources/johannes-intent-2026-10-26.md#answers-to-d23d37-evening)).
 - Date: 2026-10-25; revised 2026-10-26 after decisions D1 to D3
 - Decider: Johannes
 - Requirements: FR-VERSION-3 to FR-VERSION-6, FR-WF-1 to FR-WF-6, FR-DATA-3, FR-DATA-4,

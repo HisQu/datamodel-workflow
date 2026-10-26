@@ -78,7 +78,8 @@ NRESE disappear from the screen; which store ResearchSpace runs on is a system d
 for the design documents, and QLever may later be swapped for NRESE. DMW handles the
 ResearchSpace side without any manual step.
 [His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
-Not decided yet: whether a file download stays beside it (proposal: yes, it isn't a store).
+**Decided (26 Oct, late evening):** a file download stays beside it ([his words](sources/johannes-intent-2026-10-26-frontend.md#the-download-beside-researchspace-and-which-permissions-are-installation-wide-f2-f10)). Passed on
+26 Oct, late evening ([his words](sources/johannes-intent-2026-10-26-frontend.md#passing-on-the-download-and-the-permission-split-f2-f10)).
 Confirmed: only one ResearchSpace for now; per-project targets can come later if needed
 ([his words](sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)).
 Export targets per project: today the targets are in the installation's config file
@@ -306,6 +307,8 @@ swappable, with a research task first if unsure ([his words](sources/johannes-in
 
 **Passed on.** Yes, 26 Oct, evening.
 
+**Design.** [ADR-0030](adr/0030-dmw-supervises-its-services.md), proposed 26 Oct, for his acceptance.
+
 ## F10 · Permissions on screen
 
 **At stake.** Roles per project are on the projects page (members, "Projektadministration",
@@ -329,3 +332,28 @@ internal names (`ontology_module`, `few_shot_example`, `capability_overrides`,
 fifteen "became curator of every …" lines instead of one.
 
 **Passed on.** Yes, 26 Oct, evening.
+
+**Installation-wide or per project (26 Oct, late evening).** He asked for an overview and
+decided: follow industry-leading practice.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#the-download-beside-researchspace-and-which-permissions-are-installation-wide-f2-f10)
+The permissions today (`server/src/dmw/accounts/domain/permissions.py`,
+`server/src/dmw/kernel/config/accounts.py:55-140`): account roles administrator and member;
+project roles reader, contributor and project administrator; curators per item kind;
+switches in the config file for sign-up approval, members creating projects, a project
+limit, and creators curating every item kind; server key use granted by administrators.
+Decided elsewhere and not built: merging one's own change per change kind as a project
+setting (D3, ADR-0028), personal skills in shared Threads as a permission setting
+(20 Oct), F5's ResearchSpace switch and F8's write-back switch.
+
+**The split, passed on as his direction (26 Oct, late evening).** As GitHub and GitLab do it: the installation
+sets defaults and limits, and each project chooses within them.
+- Installation, administrators: accounts and sign-up approval; who may create projects and
+  how many; server keys and who may use them; ResearchSpace and other connections; the
+  defaults for new projects (base role of new members, creator curates, merge rules).
+- Project, project administrators: members and roles; curators per item kind; merge rules
+  per change kind; ResearchSpace publishing on or off; write-back on or off; personal
+  skills in shared Threads.
+- Personal, each user on their own PC: which tools may run there (D7, D38) and the
+  connector's permission profile.
+
+Passed on 26 Oct, late evening ([his words](sources/johannes-intent-2026-10-26-frontend.md#passing-on-the-download-and-the-permission-split-f2-f10)).
