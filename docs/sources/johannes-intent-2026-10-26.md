@@ -313,3 +313,9 @@ On "jscpd as a pinned development tool for the duplicate-code check":
 
 > Ye sure, we can also do insustry leading code standard checks too if there is good tooling so we don'T need to
 > reinvent the wheel
+
+## The size of AGENTS.md (evening)
+
+> But 147 lines soudns ok ish, as long as it doesnt scale much higher right?
+
+> make the limit 200 lines
