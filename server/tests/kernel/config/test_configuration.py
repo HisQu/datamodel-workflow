@@ -47,6 +47,23 @@ def test_prefixed_session_cookies_require_secure(tmp_path: Path, prefix: str) ->
     assert raised.value.code is ErrorCode.CONFIGURATION_INVALID
 
 
+def test_the_developer_researchspace_runtime_is_refused_off_loopback(tmp_path: Path) -> None:
+    """ADR-0030: the server drives Docker for ResearchSpace only on a developer PC."""
+    off_loopback = '[server]\nhost = "0.0.0.0"\n'
+    researchspace = (
+        '[[data.exports.targets]]\nid = "rs"\ntitle = "RS store"\nkind = "graph_store"\n'
+        'endpoint = "http://127.0.0.1:10216"\nbearer_token = ""\n'
+        '[data.researchspace]\nexport_target = "rs"\n'
+    )
+    developer = settings_with_local_configuration(tmp_path, researchspace)
+    assert developer.data.researchspace.configured
+    with pytest.raises(DmwError) as refused:
+        settings_with_local_configuration(tmp_path, off_loopback + researchspace)
+    assert refused.value.code is ErrorCode.CONFIGURATION_INVALID
+    without = settings_with_local_configuration(tmp_path, off_loopback)
+    assert not without.data.researchspace.configured
+
+
 def test_local_file_overrides_defaults_setting_by_setting(tmp_path: Path) -> None:
     settings = settings_with_local_configuration(tmp_path, "[server]\nport = 8101\n")
 

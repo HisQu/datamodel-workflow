@@ -20,6 +20,11 @@
     "title": "Installation settings"
   },
   "onlyAdministrators": "Only administrators administer the installation.",
-  "pages": {"accounts": "Accounts", "installation": "Installation", "serverKeys": "Server keys"},
+  "pages": {
+    "accounts": "Accounts",
+    "installation": "Installation",
+    "researchSpace": "ResearchSpace",
+    "serverKeys": "Server keys"
+  },
   "title": "Administration"
 }

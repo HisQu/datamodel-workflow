@@ -185,7 +185,13 @@ export type Code =
   | "correction_base_stale"
   | "export_target_changed"
   | "export_interrupted"
-  | "stored_data_invalid";
+  | "stored_data_invalid"
+  | "researchspace_not_configured"
+  | "researchspace_not_enabled"
+  | "researchspace_projects_conflict"
+  | "researchspace_configuration_failed"
+  | "researchspace_unavailable"
+  | "researchspace_interrupted";
 export type Detail = string;
 export type JsonValue = unknown;
 export type Instance = string;

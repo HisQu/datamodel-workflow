@@ -21,6 +21,7 @@ from dmw.accounts.domain.project_settings import (
 )
 from dmw.accounts.domain.values import checked_reason, invalid_value
 from dmw.accounts.services.shared_lookups import existing_project
+from dmw.kernel.events import ProjectRulesChanged
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId, UserId
 
 
@@ -61,7 +63,15 @@ class ProjectRules:
 
 @final
 class ProjectSettingsService:
-    __slots__ = ("_access", "_clock", "_curatable_kinds", "_history", "_installed", "_storage")
+    __slots__ = (
+        "_access",
+        "_clock",
+        "_curatable_kinds",
+        "_events",
+        "_history",
+        "_installed",
+        "_storage",
+    )
 
     def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
@@ -72,7 +82,9 @@ class ProjectSettingsService:
         history: PermissionHistoryService,
         installed: InstalledSettings,
         curatable_kinds: frozenset[ItemKindName],
+        events: EventBus,
     ) -> None:
+        self._events = events
         self._curatable_kinds = tuple(sorted(curatable_kinds, key=lambda kind: kind.name))
         self._storage = storage
         self._access = access
@@ -96,7 +108,7 @@ class ProjectSettingsService:
         )
         await existing_project(self._storage.projects, project_id)
         reason = checked_reason(reason)
-        changed = (await self._current(project_id)).changed_rules(settings)
+        changed = (await self.in_force(project_id)).changed_rules(settings)
         if not changed:
             raise invalid_value(
                 field="settings", rule="changed", message="The rules already have these values."
@@ -105,6 +117,9 @@ class ProjectSettingsService:
             project_id,
             ProjectSettingsChange(settings=settings, changed=changed, reason=reason),
             actor=principal.user_id,
+        )
+        await self._events.publish(
+            ProjectRulesChanged(project_id, frozenset(name.value for name in changed))
         )
         return await self._rules(project_id)
 
@@ -131,11 +146,26 @@ class ProjectSettingsService:
         """The four-eyes fact for module B (ST-2), from the merge rules' `executable` row.
         The caller has checked access to the project."""
         return executable_items_need_second_reviewer(
-            await self._current(project_id),
+            await self.in_force(project_id),
             member_count=await self._storage.memberships.count_for_project(project_id),
         )
 
-    async def _current(self, project_id: ProjectId) -> ProjectSettings:
+    async def in_force_everywhere(self) -> dict[ProjectId, ProjectSettings]:
+        """Every project's rules now, for an installation-wide reader such as ResearchSpace's
+        composition (knowledge-data.md K-13)."""
+        installation = await self._installed.current()
+        return {
+            project.id: self._in_force(
+                project.id,
+                await self._storage.permission_events.settings_records(project.id),
+                installation,
+            )
+            for project in await self._storage.projects.list_by_ids(None)
+        }
+
+    async def in_force(self, project_id: ProjectId) -> ProjectSettings:
+        """The project's rules now, also for other modules through their ports. The caller
+        has checked access to the project."""
         return self._in_force(
             project_id,
             await self._storage.permission_events.settings_records(project_id),

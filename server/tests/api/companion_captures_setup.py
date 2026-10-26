@@ -250,31 +250,20 @@ def build_capture_world(api: ApiWorld) -> CaptureWorld:
             json={"kind": "accept", "comment": "Fictional source checked."},
         )
     )
-    dataset = _ok(
+    released = _ok(
         api.client.post(
-            f"/api/projects/{api.project_id}/datasets",
+            f"/api/projects/{api.project_id}/releases",
             headers=api.headers,
             json={
-                "title": "Fictional captures",
-                "description": "",
-                "licence": "CC-BY-4.0",
-                "keywords": [],
-            },
-        ),
-        201,
-    )
-    versions = f"/api/datasets/{dataset['dataset_id']}/versions"
-    version = _ok(
-        api.client.post(
-            versions,
-            headers=api.headers,
-            json={
+                "metadata": {"title": "Fictional captures", "licence": "CC-BY-4.0"},
                 "members": [base["source"]],
                 "expected_latest_version": 0,
             },
         ),
         201,
     )
+    versions = f"/api/datasets/{released['dataset_id']}/versions"
+    version = _ok(api.client.get(f"{versions}/1", headers=api.headers))
     receipt = _ok(
         api.client.post(f"{versions}/1/exports", headers=api.headers, json={"target_id": TARGET}),
         201,

@@ -73,13 +73,13 @@ def test_an_annotation_becomes_knowledge_data_that_only_its_curator_accepts(
     assert client.get(path, headers=reader).status_code == 200
     hidden = client.get(path, headers=outsider)
     assert (hidden.status_code, hidden.json()["code"]) == (404, "resource_not_found")
-    metadata: dict[str, JsonValue] = {
-        "title": "Fictional register people",
-        "description": "Invented people and places.",
-        "licence": "CC-BY-4.0",
-        "keywords": ["fictional"],
-    }
     refused = client.post(
-        f"/api/projects/{world.project_id}/datasets", headers=reader, json=metadata
+        f"/api/projects/{world.project_id}/releases",
+        headers=reader,
+        json={
+            "metadata": {"title": "Fictional register people", "licence": "CC-BY-4.0"},
+            "members": [f"{thread_id}#{entry}"],
+            "expected_latest_version": 0,
+        },
     )
     assert refused.status_code == 403, refused.text

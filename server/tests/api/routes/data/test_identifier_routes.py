@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.data import DatasetId
 from tests.api.routes.data.knowledge_world import annotated, curated, ok
 from tests.support import at
 
@@ -40,26 +41,14 @@ def test_browser_iri_returns_contextual_view_while_machine_reads_stay_json(
     machine = world.client.get(path, headers={**world.headers, "Accept": "application/json"})
     assert machine.status_code == 200
     assert machine.json()["kind"] == "extraction_graph"
-    dataset = ok(
-        world.client.post(
-            f"/api/projects/{world.project_id}/datasets",
-            headers=world.headers,
-            json={
-                "title": "Fictional release",
-                "description": "",
-                "licence": "CC0",
-                "keywords": [],
-            },
-        ),
-        201,
-    )
-    dataset_id = str(dataset["dataset_id"])
+    # The redirect names the release page; that page's read checks access and existence.
+    dataset_id = str(DatasetId.generate())
     browser_dataset = world.client.get(
         f"/id/datasets/{dataset_id}",
         headers={**world.headers, "Accept": "text/html"},
         follow_redirects=False,
     )
-    assert browser_dataset.headers["location"] == f"/data/datasets/{dataset_id}"
+    assert browser_dataset.headers["location"] == f"/ontology/releases/{dataset_id}"
 
     extraction = ok(
         world.client.get(f"/api/knowledge-data/extractions/{thread}/{entry}", headers=world.headers)
@@ -99,23 +88,19 @@ def test_a_version_iri_chooses_its_representation_by_q_value(api_world: ApiWorld
     world = api_world
     client = world.client
     source, _path, reader = curated(world)
-    dataset = ok(
+    released = ok(
         client.post(
-            f"/api/projects/{world.project_id}/datasets",
+            f"/api/projects/{world.project_id}/releases",
             headers=world.headers,
-            json={"title": "Fictional", "description": "", "licence": "CC0-1.0", "keywords": []},
+            json={
+                "metadata": {"title": "Fictional", "licence": "CC0-1.0"},
+                "members": [source],
+                "expected_latest_version": 0,
+            },
         ),
         201,
     )
-    version = ok(
-        client.post(
-            f"/api/datasets/{dataset['dataset_id']}/versions",
-            headers=world.headers,
-            json={"members": [source], "expected_latest_version": 0},
-        ),
-        201,
-    )
-    iri_path = str(version["iri"]).removeprefix("http://dmw.example.invalid")
+    iri_path = str(at(released, "version", "iri")).removeprefix("http://dmw.example.invalid")
 
     chosen = {
         accept: client.get(iri_path, headers={**reader, "Accept": accept}).headers["content-type"]

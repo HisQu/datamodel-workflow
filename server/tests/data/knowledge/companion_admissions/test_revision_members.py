@@ -28,6 +28,7 @@ from tests.data.knowledge.companion_admissions.support import (
     instance_facts,
     replace_value,
 )
+from tests.data.knowledge.curation_support import new_dataset, next_version
 
 if TYPE_CHECKING:
     from dmw.data import KnowledgeData
@@ -64,14 +65,16 @@ async def test_a_carried_forward_revision_is_the_base_of_a_save_on_its_graph(
     await knowledge.extractions.decide(
         revision, kind=CurationDecisionKind.ACCEPT, comment="", curator=EDITOR
     )
-    dataset = await knowledge.datasets.create(
+    dataset = await new_dataset(
+        knowledge,
         ProjectId.parse(fictional.PROJECT),
         DatasetMetadata(
             title="Fictional revisions", description="", licence="CC0-1.0", keywords=()
         ),
         EDITOR,
     )
-    version = await knowledge.datasets.create_version(
+    version = await next_version(
+        knowledge,
         DatasetId.parse(dataset.dataset_id),
         members=[revision],
         expected_latest_version=0,

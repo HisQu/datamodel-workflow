@@ -20,7 +20,7 @@ from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
@@ -29,10 +29,12 @@ if TYPE_CHECKING:
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.project.project_repository import StoredItemFile
     from dmw.content.services.context import ContentContext
-    from dmw.content.versioning.ports import VersionStore
+    from dmw.content.versioning.ports import CommitSummary, VersionStore
     from dmw.kernel.ids import ItemId, ProjectId, UserId
 
 PROJECT_CONTENT_NAME: Final = "Project content"
+_HISTORY_PAGE: Final = 256
+"""Commits read from the store at a time while walking `main`."""
 
 
 @final
@@ -109,6 +111,27 @@ class ProjectContentService:
             )
         return CollectionVersionRef(collection_id=record.collection_id, commit=head)
 
+    async def merged_version(
+        self, project_id: ProjectId, commit: GitObjectId
+    ) -> CollectionVersionRef:
+        """`commit` as a model version, if it is on `main`'s first-parent history: a merged
+        version, not a draft. `resource_not_found` otherwise."""
+        latest = await self.latest_version(project_id)
+
+        def find() -> bool:
+            store = self._context.open_store(latest.collection_id)
+            return any(
+                summary.commit == commit for summary in _first_parent_line(store, latest.commit)
+            )
+
+        if not await in_worker_thread(find):
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "This commit is no merged model version of the project.",
+                details={"resource_kind": "project_content_version", "commit": str(commit)},
+            )
+        return CollectionVersionRef(collection_id=latest.collection_id, commit=commit)
+
     async def list_items(
         self, version: CollectionVersionRef, *, offset: int, limit: int
     ) -> ProjectItemListing:
@@ -162,18 +185,14 @@ class ProjectContentService:
 
         def read() -> bool:
             store = self._context.open_store(record.collection_id)
-            commit = store.read_reference(self._context.main_branch)
             paths = item_paths(item.kind, reference.item_id)
-            while commit is not None:
-                for summary in store.first_parent_history(commit, 256):
-                    for path in paths:
-                        file = store.read_file(summary.commit, path)
-                        if file is not None and file.blob == reference.version:
-                            return True
-                    commit = summary.parents[0] if summary.parents else None
-                if commit is None:
-                    break
-            return False
+            head = store.read_reference(self._context.main_branch)
+            return any(
+                (file := store.read_file(summary.commit, path)) is not None
+                and file.blob == reference.version
+                for summary in _first_parent_line(store, head)
+                for path in paths
+            )
 
         return await in_worker_thread(read)
 
@@ -223,3 +242,14 @@ def _item_version_not_found(reference: str) -> DmwError:
         "No item version matches this reference.",
         details={"resource_kind": "item_version", "reference": reference},
     )
+
+
+def _first_parent_line(store: VersionStore, head: GitObjectId | None) -> Iterator[CommitSummary]:
+    """`head` and its first-parent ancestors (`main`'s merged versions), newest first, read
+    a page at a time."""
+    commit = head
+    while commit is not None:
+        page = store.first_parent_history(commit, _HISTORY_PAGE)
+        yield from page
+        last = page[-1] if page else None
+        commit = last.parents[0] if last is not None and last.parents else None

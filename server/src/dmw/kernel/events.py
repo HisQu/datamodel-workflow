@@ -24,7 +24,7 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
-    from dmw.kernel.ids import ConnectorId, UserId
+    from dmw.kernel.ids import ConnectorId, ProjectId, UserId
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -41,6 +41,15 @@ class ConnectorRevoked(DomainEvent):
 
     connector_id: ConnectorId
     user_id: UserId
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectRulesChanged(DomainEvent):
+    """Module A recorded a change of a project's rules (accounts.md ST-1); `rules` names the
+    rules that changed. Module D applies `publish_to_researchspace` (knowledge-data.md K-13)."""
+
+    project_id: ProjectId
+    rules: frozenset[str]
 
 
 type _Dispatch = Callable[[DomainEvent], Awaitable[None]]

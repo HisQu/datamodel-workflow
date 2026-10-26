@@ -18,6 +18,7 @@ from pydantic import Field, JsonValue
 
 from dmw.data.knowledge.domain.datasets import DatasetMetadata, DatasetRecord, DatasetVersion
 from dmw.data.knowledge.domain.exports import EXPORT_STATE_MACHINE, ExportRecord, ExportState
+from dmw.data.knowledge.persistence.guarded_transitions import guarded_transition
 from dmw.data.knowledge.persistence.stored_values import stored_value
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
@@ -234,23 +235,16 @@ class MongoExportRecords:
     ) -> ExportRecord:
         """Write `changed`, whose state must be where `event` leads from the record's
         state; only if the stored state is still the record's."""
-        target = EXPORT_STATE_MACHINE.apply(record.state, event)
-        if changed.state is not target:
-            raise DmwError(
-                ErrorCode.INTERNAL_ERROR,
-                "An export change names another state than its event leads to.",
-                details={"state_machine": "dataset_export", "event": event.value},
-            )
-        updated = await self._collection.find_one_and_update(
-            {"_id": uuid.UUID(record.export_id), "state": record.state.value},
-            {"$set": {"state": target.value, "export": changed.model_dump(mode="json")}},
+        updated = await guarded_transition(
+            self._collection,
+            EXPORT_STATE_MACHINE,
+            key=uuid.UUID(record.export_id),
+            state=record.state,
+            event=event,
+            changed_state=changed.state,
+            payload_field="export",
+            payload=changed.model_dump(mode="json"),
         )
-        if updated is None:
-            raise DmwError(
-                ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "The export moved on meanwhile; read it again.",
-                details={"state_machine": "dataset_export", "state": record.state.value},
-            )
         return _export(updated)
 
 

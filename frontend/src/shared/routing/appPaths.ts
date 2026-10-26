@@ -43,6 +43,7 @@ export const ROUTE_PATTERNS = {
   administrationAccounts: "/administration/accounts",
   administrationServerKeys: "/administration/server-keys",
   administrationInstallation: "/administration/installation",
+  administrationResearchSpace: "/administration/researchspace",
   projects: "/projects",
   projectSettings: "/projects/:projectId/settings",
   /** The Documents section (web-app.md WA-7); the code keeps its older name "sources". */
@@ -55,6 +56,7 @@ export const ROUTE_PATTERNS = {
   ontology: "/ontology",
   ontologyVersion: "/ontology/:ontologyVersion",
   ontologyTerm: "/ontology/:ontologyVersion/terms/:termIri",
+  release: "/ontology/releases/:datasetId",
   memories: "/memories",
   threads: "/threads",
   thread: "/threads/:threadId",
@@ -74,7 +76,6 @@ export const ROUTE_PATTERNS = {
   item: "/items/:itemReference",
   itemEdit: "/items/:itemReference/edit",
   data: "/data",
-  dataset: "/data/datasets/:datasetId",
   extraction: "/data/extractions/:threadId/:entry",
 } as const;
 
@@ -115,6 +116,7 @@ export const appPaths = {
   administrationServerKeys: () => ROUTE_PATTERNS.administrationServerKeys,
   /** Administrators: what members may do and the rules new projects start with (ST-1). */
   administrationInstallation: () => ROUTE_PATTERNS.administrationInstallation,
+  administrationResearchSpace: () => ROUTE_PATTERNS.administrationResearchSpace,
   /** The signed-in user's personal memories (memory.md MEM-7). */
   profileMemories: () => ROUTE_PATTERNS.profileMemories,
   /** The pairing page, with the code to look up if there is one. */
@@ -188,9 +190,11 @@ export const appPaths = {
   item: (reference: string) => `/items/${encodePathSegment(reference)}`,
   /** A form for the next version of a step or an artifact, starting from this version. */
   itemEdit: (reference: string) => `/items/${encodePathSegment(reference)}/edit`,
-  /** Knowledge data: datasets and extraction results (knowledge-data.md). */
+  /** Knowledge data: extraction results (knowledge-data.md). */
   data: () => ROUTE_PATTERNS.data,
-  dataset: (datasetId: string) => `${ROUTE_PATTERNS.data}/datasets/${encodePathSegment(datasetId)}`,
+  /** A release series on the Ontology page (K-12): its versions, `#version-<n>` for one. */
+  release: (datasetId: string, number?: number) =>
+    `${ROUTE_PATTERNS.ontology}/releases/${encodePathSegment(datasetId)}${number === undefined ? "" : `#version-${String(number)}`}`,
   /** An extraction result, named by the Thread entry that holds its output. */
   extraction: (threadId: string, entry: number) =>
     `${ROUTE_PATTERNS.data}/extractions/${encodePathSegment(threadId)}/${String(entry)}`,

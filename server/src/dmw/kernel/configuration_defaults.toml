@@ -133,6 +133,8 @@ creator_curates = true
 [accounts.project_defaults]
 new_member_role = "contributor"
 personal_skills_in_shared_threads = true
+# F5: releases may go to the installation's ResearchSpace ([data.researchspace]).
+publish_to_researchspace = false
 
 [accounts.project_defaults.merge_rules]
 editorial = { contributor = "allowed", project_administrator = "allowed" }
@@ -568,3 +570,33 @@ request_timeout_seconds = 60
 #     bearer_token (empty: none; QLever needs its ACCESS_TOKEN and PERSIST_UPDATES).
 #   directory: directory, which receives <dataset>-v<n>.nq and .trig for `qlever index`.
 targets = []
+
+# The installation's one ResearchSpace (K-13). Projects switch publishing to it on in their
+# settings; a publication exports the release, regenerates the project's pages and makes
+# ResearchSpace use them. Empty export_target: no ResearchSpace.
+[data.researchspace]
+# The graph_store target above whose store ResearchSpace reads.
+export_target = ""
+# The web app's origin for "Correct in DMW" links, such as http://127.0.0.1:5173.
+dmw_origin = ""
+label_predicates = ["http://www.w3.org/2000/01/rdf-schema#label"]
+ui_languages = ["en"]
+# Each project's generated pages, one folder per project.
+configuration_directory = "data/researchspace"
+# The folder compose.researchspace.yml mounts (relative to the server directory).
+installed_directory = "../.local/researchspace"
+# Runs `python -m` in tools/researchspace-config's own environment.
+tool_command = ["uv", "run", "--no-sync", "--directory", "../tools/researchspace-config", "python", "-m"]
+timeout_seconds = 300
+# Shapes graphs for forms while releases carry none (M3-9-G2): project_id, graph, file.
+separately_supplied_shapes = []
+
+# Makes ResearchSpace reload its configuration: what `just rs-restart` does, with the server
+# running `docker compose`. For a developer PC only (server.host on loopback); an
+# installation refuses it and needs the DMW supervisor (ADR-0030).
+[data.researchspace.runtime]
+kind = "developer_compose"
+compose_file = "../compose.researchspace.yml"
+service = "researchspace"
+ready_url = "http://127.0.0.1:10217/"
+ready_timeout_seconds = 90

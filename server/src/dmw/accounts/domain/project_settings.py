@@ -1,5 +1,7 @@
 """A project's rules (accounts.md ST-1): who joins with which role, who may merge their own
-change (ADR-0028), and whether personal skills reach shared Threads (J-2).
+change (ADR-0028), whether personal skills reach shared Threads (J-2), and whether the
+project publishes its releases to the installation's ResearchSpace (F5, knowledge-data.md
+K-13; module D applies it).
 
 Each change records the whole set of rules as it stands afterwards, with the rules it
 changed and why. The rules in force are the newest record up to a time, so the permission
@@ -29,6 +31,7 @@ class ProjectRuleName(StrEnum):
     NEW_MEMBER_ROLE = "new_member_role"
     MERGE_RULES = "merge_rules"
     PERSONAL_SKILLS_IN_SHARED_THREADS = "personal_skills_in_shared_threads"
+    PUBLISH_TO_RESEARCHSPACE = "publish_to_researchspace"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -56,6 +59,8 @@ class ProjectSettings:
     merge_rules: Mapping[ChangeKind, MergeRule]
     """One rule per kind of change (ADR-0028-D3)."""
     personal_skills_in_shared_threads: bool
+    publish_to_researchspace: bool
+    """Releases may go to the installation's ResearchSpace, with the project's own pages."""
 
     @classmethod
     def from_defaults(cls, defaults: ProjectDefaultSettings) -> Self:
@@ -69,6 +74,7 @@ class ProjectSettings:
                 for kind, rule in defaults.merge_rules.items()
             },
             personal_skills_in_shared_threads=defaults.personal_skills_in_shared_threads,
+            publish_to_researchspace=defaults.publish_to_researchspace,
         )
 
     def changed_rules(self, other: ProjectSettings) -> frozenset[ProjectRuleName]:

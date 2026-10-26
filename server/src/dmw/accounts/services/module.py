@@ -150,6 +150,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         history=history,
         installed=installed,
         curatable_kinds=curatable_item_kinds,
+        events=events,
     )
     sender = email_sender if email_sender is not None else _configured_sender(settings.email)
     outbox = EmailOutbox(

@@ -27,6 +27,8 @@ class ProjectSettingsDocument(StoredDocument):
     new_member_role: ProjectRole
     merge_rules: dict[ChangeKind, MergeRuleDocument]
     personal_skills_in_shared_threads: bool
+    publish_to_researchspace: bool = False
+    """Absent from records made before the rule existed: off."""
 
     @classmethod
     def of(cls, settings: ProjectSettings) -> Self:
@@ -39,6 +41,7 @@ class ProjectSettingsDocument(StoredDocument):
                 for kind, rule in settings.merge_rules.items()
             },
             personal_skills_in_shared_threads=settings.personal_skills_in_shared_threads,
+            publish_to_researchspace=settings.publish_to_researchspace,
         )
 
     def domain(self) -> ProjectSettings:
@@ -51,6 +54,7 @@ class ProjectSettingsDocument(StoredDocument):
                 for kind, rule in self.merge_rules.items()
             },
             personal_skills_in_shared_threads=self.personal_skills_in_shared_threads,
+            publish_to_researchspace=self.publish_to_researchspace,
         )
 
 

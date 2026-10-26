@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { listContentVersions, type ContentVersion } from "../../api/content/workflowsApi";
+import type { ContentVersion } from "../../api/content/workflowsApi";
 import { useProjects } from "../../projects/projectContext";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -8,7 +8,7 @@ import VersionSelector from "../../ui/controls/VersionSelector";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import CopyReference from "../../ui/content/CopyReference";
 import { shortReference } from "../../shared/references/shortReferences";
-import { hasNoContentYet, versionName } from "./modelVersions";
+import { listModelVersions, versionName } from "./modelVersions";
 import type { OntologySelection } from "./ontologySelection";
 import OntologyVersionView from "./OntologyVersionView";
 import Chip from "../../ui/feedback/Chip";
@@ -49,14 +49,13 @@ export default function OntologyBrowser({ selection, onSelectionChange, storageS
 
 function ProjectOntology({ projectId, selection, onSelectionChange, storageScope, versionPicker }: OntologyBrowserProps & { projectId: string }) {
   const { t, i18n } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
+  const load = useCallback((signal: AbortSignal) => listModelVersions(projectId, signal), [projectId]);
   const { state: versions, reload } = useLoad(load);
 
-  // A project without content yet fails with "no content": that is an empty list, not an error.
-  if (versions.status === "loading" || (versions.status === "failed" && !hasNoContentYet(versions.error))) {
+  if (versions.status !== "loaded") {
     return <LoadStatus state={versions} loadingLabel={t("ontologyViewer.loadingVersions")} loadingClassName="py-10" onRetry={reload} />;
   }
-  const versionList = versions.status === "loaded" ? versions.value : [];
+  const versionList = versions.value;
   const latest = versionList[0] ?? null;
   const selectedVersion = selection.version ?? latest?.commit ?? null;
   if (selectedVersion === null) {

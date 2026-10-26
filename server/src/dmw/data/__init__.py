@@ -82,8 +82,19 @@ from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance
 from dmw.data.knowledge.graphs.packages import PackageFormat
 from dmw.data.knowledge.graphs.release_graphs import ModelModule, SourceDocument, SourceSegment
 from dmw.data.knowledge.module import KnowledgeData
-from dmw.data.knowledge.services.datasets import DatasetView
+from dmw.data.knowledge.researchspace.domain import Publication, PublicationState
+from dmw.data.knowledge.researchspace.ports import (
+    Configuration,
+    ProjectFolder,
+    ReleaseInput,
+    ResearchSpaceConfigurator,
+    ResearchSpaceRuntime,
+    RuntimeStatus,
+)
+from dmw.data.knowledge.researchspace.service import PublishingView
+from dmw.data.knowledge.services.datasets import DatasetView, VersionRequest
 from dmw.data.knowledge.services.extractions import RecordedExtraction
+from dmw.data.knowledge.services.releases import ReleaseView
 from dmw.data.knowledge.store.ports import SolutionTable
 from dmw.data.module import DataModule, build_check_engine, open_data_module
 from dmw.data.native_workers import NativeComponentUnavailableError, NativeThreadsState
@@ -101,6 +112,7 @@ __all__ = [
     "CollectionVersionIri",
     "CompanionCapture",
     "CompanionProposal",
+    "Configuration",
     "CurationDecision",
     "CurationDecisionId",
     "CurationDecisionIri",
@@ -137,8 +149,12 @@ __all__ = [
     "NativeComponentUnavailableError",
     "NativeThreadsState",
     "PackageFormat",
+    "ProjectFolder",
     "ProjectIri",
     "ProvenanceMapping",
+    "Publication",
+    "PublicationState",
+    "PublishingView",
     "RecordedAgent",
     "RecordedAnnotation",
     "RecordedEvidence",
@@ -146,10 +162,15 @@ __all__ = [
     "RecordedRoute",
     "RecordedStatement",
     "ReleaseChecks",
+    "ReleaseInput",
+    "ReleaseView",
+    "ResearchSpaceConfigurator",
+    "ResearchSpaceRuntime",
     "ResolvedIri",
     "ResultKey",
     "ResultKeyText",
     "ResultReference",
+    "RuntimeStatus",
     "ShapesOutcome",
     "SolutionTable",
     "SourceDocument",
@@ -157,6 +178,7 @@ __all__ = [
     "TermsIri",
     "TermsOutcome",
     "ThreadIri",
+    "VersionRequest",
     "build_check_engine",
     "evidence_spans",
     "load_provenance_mapping",

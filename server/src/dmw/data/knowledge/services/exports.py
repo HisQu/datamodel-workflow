@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from dmw.data.knowledge.domain.datasets import DatasetVersion
     from dmw.data.knowledge.domain.exports import GraphReceipt
-    from dmw.data.knowledge.exporters.ports import DatasetExporter
+    from dmw.data.knowledge.exporters.ports import DatasetExporter, ExportPackage
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.data.knowledge.services.datasets import Datasets
     from dmw.kernel.ids import UserId
@@ -43,10 +43,6 @@ class Exports:
         self._datasets = datasets
         self._exporters = exporters
 
-    @property
-    def targets(self) -> tuple[DatasetExporter, ...]:
-        return tuple(self._exporters[target_id] for target_id in sorted(self._exporters))
-
     async def push(
         self,
         version: DatasetVersion,
@@ -54,6 +50,7 @@ class Exports:
         target_id: str,
         actor: UserId,
         captured: frozenset[str] = frozenset(),
+        package: ExportPackage | None = None,
     ) -> ExportRecord:
         """Export the version to the target and return the record: `succeeded` with a
         receipt per graph, or `failed` with the problem. Exporting again overwrites the
@@ -70,13 +67,7 @@ class Exports:
         written: what DMW publishes to a target was checked as a whole. Downloading the
         package stays possible: it reads an immutable version."""
         if not version.checks_passed:
-            release = version.release
-            raise DmwError(
-                ErrorCode.DATASET_VERSION_UNCHECKED,
-                f"Dataset version {release.number} was not checked as a whole, so it cannot "
-                "be exported; create a new version of the same results to check them.",
-                details={"dataset_id": release.dataset_id, "version": release.number},
-            )
+            raise unchecked(version)
         exporter = self._exporters.get(target_id)
         if exporter is None:
             raise DmwError(
@@ -84,7 +75,8 @@ class Exports:
                 "No export target has this ID.",
                 details={"resource_kind": TARGET_RESOURCE_KIND, "target_id": target_id},
             )
-        package = await self._datasets.export_package(version)
+        if package is None:
+            package = await self._datasets.export_package(version)
         await self._guard(version, exporter, package.graphs, captured)
         records = self._context.records.exports
         release = version.release
@@ -191,15 +183,19 @@ class Exports:
                 "state": state,
                 "finished_at": self._context.now(),
                 "graphs": receipts,
-                "problem": (
-                    ExportProblem(
-                        code=problem.code.identifier,
-                        detail=problem.message,
-                        details=dict(problem.details),
-                    )
-                    if problem is not None
-                    else None
-                ),
+                "problem": ExportProblem.of(problem) if problem is not None else None,
             }
         )
         return await self._context.records.exports.transition(record, event, finished)
+
+
+def unchecked(version: DatasetVersion) -> DmwError:
+    """What DMW publishes was checked as a whole (D4); a version without a passing report
+    is refused, with nothing written."""
+    release = version.release
+    return DmwError(
+        ErrorCode.DATASET_VERSION_UNCHECKED,
+        f"Dataset version {release.number} was not checked as a whole, so it cannot "
+        "be exported; create a new version of the same results to check them.",
+        details={"dataset_id": release.dataset_id, "version": release.number},
+    )

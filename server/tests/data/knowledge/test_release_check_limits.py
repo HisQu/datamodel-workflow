@@ -33,6 +33,7 @@ from tests.content.mongo_support import (
 )
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.companion_admissions.support import instance_facts
+from tests.data.knowledge.curation_support import new_dataset, next_version
 from tests.data.knowledge.passing_release_checks import PASSING_REPORT
 from tests.data.knowledge.test_release_context_and_guard import FakeModuleB
 
@@ -119,15 +120,16 @@ async def _refusal(knowledge: KnowledgeData) -> tuple[ReleaseChecks, DatasetId]:
     await knowledge.extractions.decide(
         facts.key, kind=CurationDecisionKind.ACCEPT, comment="", curator=CURATOR
     )
-    dataset = await knowledge.datasets.create(
+    dataset = await new_dataset(
+        knowledge,
         ProjectId.parse(fictional.PROJECT),
         DatasetMetadata(title="Fictional", description="", licence="CC0-1.0", keywords=()),
         CURATOR,
     )
     dataset_id = DatasetId.parse(dataset.dataset_id)
     with pytest.raises(DmwError) as refused:
-        await knowledge.datasets.create_version(
-            dataset_id, members=[facts.key], expected_latest_version=0, actor=CURATOR
+        await next_version(
+            knowledge, dataset_id, members=[facts.key], expected_latest_version=0, actor=CURATOR
         )
     assert refused.value.code is ErrorCode.DATASET_CHECKS_FAILED
     return ReleaseChecks.model_validate(refused.value.details["checks"]), dataset_id

@@ -471,7 +471,9 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
 - **Project** (`project_settings_changed`): `new_member_role` (preselected in the add and
   invite forms), `merge_rules` (ADR-0028-D3: kind of change × the author's role →
   `allowed`, `only_without_other_curator`, `only_when_alone`, `never`; the shipped defaults
-  are ADR-0028's) and `personal_skills_in_shared_threads` (J-2, default allowed). A new
+  are ADR-0028's), `personal_skills_in_shared_threads` (J-2, default allowed) and
+  `publish_to_researchspace` (F5, default off; module D reads it through its port and
+  applies it, knowledge-data.md K-13). A change publishes `ProjectRulesChanged`. A new
   project's **first record copies the installation's `new_projects`** at creation, so a later
   change to the defaults leaves existing projects alone. Projects older than rules get that
   record once at start-up (no actor). Action `manage_project_settings`, project

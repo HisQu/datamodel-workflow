@@ -10,7 +10,8 @@ import VerifyEmailPage from "../features/auth/VerifyEmailPage";
 import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
 import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
 import DataIndexPage from "../features/knowledgeData/DataIndexPage";
-import DatasetPage from "../features/knowledgeData/datasets/DatasetPage";
+import ReleasePage from "../features/knowledgeData/releases/ReleasePage";
+import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/ResearchSpaceAdministrationPage";
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import AccountsPage from "../features/administration/AccountsPage";
@@ -78,6 +79,7 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.ontology, element: <OntologyPage />, handle: helpHandle("ontology") },
               { path: ROUTE_PATTERNS.ontologyVersion, element: <OntologyPage />, handle: helpHandle("ontology") },
               { path: ROUTE_PATTERNS.ontologyTerm, element: <OntologyPage />, handle: helpHandle("ontology") },
+              { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },
               { path: ROUTE_PATTERNS.memories, element: <MemoriesPage />, handle: helpHandle("memories") },
               { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage />, handle: helpHandle("threads") },
               { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
@@ -97,7 +99,6 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: helpHandle("workflows") },
               { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage />, handle: helpHandle("workflows") },
               { path: ROUTE_PATTERNS.data, element: <DataIndexPage />, handle: helpHandle("data") },
-              { path: ROUTE_PATTERNS.dataset, element: <DatasetPage />, handle: helpHandle("data") },
               { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
               {
                 element: <ProfileLayout />,
@@ -113,6 +114,7 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.administrationAccounts, element: <AccountsPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationInstallation, element: <InstallationSettingsPage />, handle: helpHandle("administration") },
+                  { path: ROUTE_PATTERNS.administrationResearchSpace, element: <ResearchSpaceAdministrationPage />, handle: helpHandle("administration") },
                 ],
               },
               { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: helpHandle("connectors") },
