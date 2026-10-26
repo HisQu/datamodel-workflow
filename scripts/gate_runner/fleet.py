@@ -58,6 +58,8 @@ class Target:
     # Added to the requirements the kind already sets (tables merge key by key).
     requires: tuple[tuple[str, object], ...] = ()
     gate_options: tuple[str, ...] = ()
+    # Hosts the fleet should try first, best first.
+    prefer: tuple[str, ...] = ()
     linux: bool = True
 
 
@@ -82,7 +84,8 @@ TARGETS: Final = {
         requires=(("has", ["docker"]), ("os", "linux")),
         gate_options=("--exchange-if-built",),
     ),
-    # Any Linux test host, the WSL ones included: the checks that need no database.
+    # Any Linux test host: the checks that need no database. The WSL hosts first: office-pc and
+    # phuoc-yu are OWL-RS's timing hosts (Johannes, 26 Oct 2026).
     "linux": Target(
         kind="dmw.gate",
         where="a Linux test host, database-free checks only",
@@ -91,6 +94,7 @@ TARGETS: Final = {
         est_min=15,
         requires=(("os", "linux"),),
         gate_options=("--static-only",),
+        prefer=("khaleesi-wsl", "gamergrill"),
     ),
 }
 
@@ -135,6 +139,8 @@ def job(
         "requires": {**dict(target.requires), "cores": target.cores, "ram_gb": target.ram_gb},
         "inputs": [{"name": "checkout", "source": {"git": checkout.as_posix(), "rev": commit}}],
     }
+    if target.prefer:
+        spec["prefer"] = list(target.prefer)
     if owner := os.environ.get("FLEET_OWNER"):
         spec["owner"] = owner
     return spec

@@ -68,6 +68,7 @@ def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docke
     assert "--exchange-if-built" in full["steps"][0]
     assert "has" not in static["requires"]
     assert "--static-only" in static["steps"][0]
+    assert static["prefer"] == ["khaleesi-wsl", "gamergrill"]
     assert static["steps"][0][-2:] == ["--workers", "3"]
 
 
