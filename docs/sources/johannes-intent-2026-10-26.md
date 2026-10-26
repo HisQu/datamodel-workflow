@@ -443,3 +443,11 @@ On importing v1's accounts:
 On carrying passwords over or sending invitations:
 
 > Carry passwords
+
+## Tests defend the spec (late evening)
+
+On what a test review should ask:
+
+> It especially should ask if it defends the design spec that we decided on, that is the main ask, there can be many
+> tests that are just there to protect some design decision that might even be stupid, keep things in that palce not
+> being able to unify the code later, that would be sad
