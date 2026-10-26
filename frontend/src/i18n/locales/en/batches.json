@@ -73,7 +73,7 @@
     "chunked": "Change sets of N items",
     "concurrency": "At once",
     "concurrencyDefault": "as the connector allows",
-    "connectorHint": "Every model call runs on your connector. If it goes offline, the batch pauses and resumes when it is back; finished calls are never repeated.",
+    "connectorHint": "Every AI model call runs on your connector. If it goes offline, the batch pauses and resumes when it is back; finished calls are never repeated.",
     "documents": "Which documents",
     "field": "Field",
     "humanSteps": "Steps that need a person",

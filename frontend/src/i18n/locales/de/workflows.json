@@ -25,7 +25,7 @@
       "whole": "whole"
     },
     "accessHelp": {
-      "file": "The tool reads the file itself; nothing enters a model's context.",
+      "file": "The tool reads the file itself; nothing enters an AI model's context.",
       "search": "An MCP tool the agent calls when it needs to; only the results enter the context.",
       "selection": "A selector picks part of it, within its limit.",
       "session": "The agent session keeps it from turn to turn.",
@@ -35,7 +35,11 @@
     "agentLimits": "At most {{rounds}} tool rounds and {{runs}} tool runs, {{seconds}} s.",
     "card": {
       "agent": "≈ {{tokens}} tokens known · {{tools}} tools",
-      "model": {"embedding": "local embedding", "none": "no model", "unknown": "model use unknown"},
+      "model": {
+        "embedding": "local embedding",
+        "none": "no AI model",
+        "unknown": "AI model use unknown"
+      },
       "tool": "{{model}} · {{seconds}} s",
       "toolNoTimeout": "{{model}}"
     },
@@ -113,7 +117,7 @@
       "earlier_step": "Earlier step",
       "examples": "Examples",
       "label_list": "Label list",
-      "model": "Model",
+      "model": "Data model",
       "process_items": "Process items",
       "reference_vocabularies": "Reference vocabularies",
       "skills": "Skills",
@@ -142,8 +146,8 @@
       "limits": "Timeout {{seconds}} s · memory {{memory}} MB · output {{output}} MB",
       "model": {
         "embedding": "Local embedding model {{model}}.",
-        "none": "No model.",
-        "unknown": "Model use unknown."
+        "none": "No AI model.",
+        "unknown": "AI model use unknown."
       },
       "unknownLimit": "?"
     },
@@ -253,7 +257,7 @@
     "collapseNamed": "{{name}} zuklappen",
     "expand": "Aufklappen",
     "expandNamed": "{{name}} aufklappen",
-    "fromModelVersion": "From the model version",
+    "fromModelVersion": "From the data model version",
     "isCollapsed": "Zugeklappt",
     "isExpanded": "Aufgeklappt",
     "isInput": "Eingabe der Pipeline",

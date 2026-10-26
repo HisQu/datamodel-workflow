@@ -136,7 +136,7 @@
   },
   "openResearchSpace": "Open in ResearchSpace",
   "provenance": {
-    "recordedOnly": "Every value here was recorded by DMW when it happened; none comes from what the model wrote.",
+    "recordedOnly": "Every value here was recorded by DMW when it happened; none comes from what the AI model wrote.",
     "rows": {
       "agent": "Agent",
       "contentVersion": "Content version",
@@ -148,7 +148,7 @@
       "inputDigest": "Input digest",
       "label": "Label",
       "mapping": "Provenance mapping",
-      "model": "Model",
+      "model": "AI model",
       "ontologyTerms": "Ontology terms",
       "prompt": "Prompt version",
       "quote": "Quote",

@@ -136,7 +136,7 @@
   },
   "openResearchSpace": "Open in ResearchSpace",
   "provenance": {
-    "recordedOnly": "Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des Modells.",
+    "recordedOnly": "Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des KI-Modells.",
     "rows": {
       "agent": "Agent",
       "contentVersion": "Inhaltsversion",
@@ -148,7 +148,7 @@
       "inputDigest": "Prüfsumme der Eingabe",
       "label": "Label",
       "mapping": "Provenienz-Abbildung",
-      "model": "Modell",
+      "model": "KI-Modell",
       "ontologyTerms": "Ontologiebegriffe",
       "prompt": "Prompt-Version",
       "quote": "Zitat",

@@ -16,7 +16,7 @@
       },
       {
         "desc": "Erstellen Sie eine formale Ontologie der Strukturen und Beziehungen in Ihren Dokumenten.",
-        "title": "Wissen modellieren"
+        "title": "Ein Datenmodell aufbauen"
       },
       {
         "desc": "Teilen Sie Threads mit Kolleginnen und Kollegen, prüfen Sie Änderungen vor der Übernahme und behalten Sie jede Version.",
@@ -42,7 +42,7 @@
     "annotatedTitle": "Annotierte Entitäten",
     "doc": "Ein Dokument",
     "modelDesc": "Beziehungen und Struktur",
-    "modelTitle": "Wissensmodell"
+    "modelTitle": "Datenmodell"
   },
   "workflow": {
     "steps": [

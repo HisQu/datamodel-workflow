@@ -34,8 +34,8 @@
       "title": "Please sign in"
     },
     "capability_mismatch": {
-      "message": "The chosen model lacks what the step needs. Choose another agent or model for this Thread.",
-      "title": "The model cannot do this step"
+      "message": "The chosen AI model lacks what the step needs. Choose another agent or model for this Thread.",
+      "title": "The AI model cannot do this step"
     },
     "configuration_invalid": {
       "message": "Its configuration has an error. Please tell the person who runs this DMW installation.",
@@ -70,7 +70,7 @@
       "title": "Someone changed this in the meantime"
     },
     "context_limit_exceeded": {
-      "message": "The step's input is larger than the model can take. Narrow the step's input or choose a model with a larger context.",
+      "message": "The step's input is larger than the AI model can take. Narrow the step's input or choose a model with a larger context.",
       "title": "Too much input"
     },
     "corpus_import_invalid": {
@@ -154,8 +154,8 @@
       "title": "The server does not allow this action"
     },
     "model_unavailable": {
-      "message": "The agent or API on the host's PC does not offer the chosen model. The host can choose another.",
-      "title": "Model not available"
+      "message": "The agent or API on the host's PC does not offer the chosen AI model. The host can choose another.",
+      "title": "AI model not available"
     },
     "output_invalid": {
       "message": "The result does not fit the step's output format. The details say what is wrong.",
@@ -178,11 +178,11 @@
       "title": "Project limit reached"
     },
     "provider_rate_limited": {
-      "message": "The model provider asks to slow down. Try again in a moment.",
+      "message": "The AI provider asks to slow down. Try again in a moment.",
       "title": "Provider limit reached"
     },
     "provider_request_failed": {
-      "message": "The model provider answered with an error. The details say what it reported.",
+      "message": "The AI provider answered with an error. The details say what it reported.",
       "title": "Provider request failed"
     },
     "rate_limited": {
