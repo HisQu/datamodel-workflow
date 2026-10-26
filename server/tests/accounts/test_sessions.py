@@ -1,4 +1,4 @@
-"""Login, sessions, expiry, logout, disabling and rehash on login."""
+"""Login, sessions, expiry, logout, disabling, rehash on login and a reset during login."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import (
+    EmailTemplate,
     Password,
     PasswordCredentials,
     SecretToken,
@@ -16,11 +17,13 @@ from dmw.accounts import (
     build_accounts_module,
 )
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
+from dmw.accounts.persistence.sessions import SessionRepository
 from dmw.accounts.persistence.users import USERS_COLLECTION_NAME, UserRepository
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError
+from tests.accounts.signup_support import last_email, signup_accounts, token_in
 from tests.accounts.support import (
     CLIENT_ADDRESS,
     PASSWORD,
@@ -33,7 +36,9 @@ from tests.accounts.support import (
 )
 
 if TYPE_CHECKING:
-    from dmw.accounts import AccountsModule
+    from pathlib import Path
+
+    from dmw.accounts import AccountsModule, Session
     from dmw.kernel.config import DmwSettings
     from tests.accounts.support import ControlledClock
 
@@ -183,3 +188,56 @@ async def test_login_rehashes_a_password_after_the_parameters_change(
     assert Argon2PasswordHasher(stronger_hashing).needs_rehash(before.password_hash)
     assert not Argon2PasswordHasher(stronger_hashing).needs_rehash(after.password_hash)
     await log_in(accounts, administrator)
+
+
+@pytest.mark.parametrize("reset_during", ["rehash", "session_insert"])
+async def test_a_login_that_checked_the_old_password_starts_no_session_after_a_reset(
+    tmp_path: Path, clock: ControlledClock, monkeypatch: pytest.MonkeyPatch, *, reset_during: str
+) -> None:
+    """Spec: final review of the seed format (P1): a login checks the old password; before it
+    writes its session, the owner resets the password, which ends every session. The login is
+    refused like a wrong password, and no session of it stays active."""
+    async with signup_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        await accounts.password_resets.request(administrator.email, CLIENT_ADDRESS)
+        reset = token_in(await last_email(accounts, EmailTemplate.PASSWORD_RESET))
+        new_password = Password("the owner's new fictional passphrase")
+        started: list[tuple[SessionRepository, Session]] = []
+        resets: list[None] = []
+        original_rehash = UserRepository.replace_password_hash
+        original_insert = SessionRepository.insert
+
+        async def reset_meanwhile() -> None:
+            if not resets:
+                resets.append(None)
+                await accounts.password_resets.confirm(reset, new_password)
+
+        async def rehash(self: UserRepository, *args: object, **kwargs: object) -> bool:
+            if reset_during == "rehash":
+                await reset_meanwhile()
+            return await original_rehash(self, *args, **kwargs)  # type: ignore[arg-type]
+
+        async def insert(self: SessionRepository, session: Session, *args: object) -> None:
+            if reset_during == "session_insert":
+                await reset_meanwhile()
+            started.append((self, session))
+            await original_insert(self, session, *args)  # type: ignore[arg-type]
+
+        with monkeypatch.context() as interleaved:
+            interleaved.setattr(Argon2PasswordHasher, "needs_rehash", lambda _self, _hash: True)
+            interleaved.setattr(UserRepository, "replace_password_hash", rehash)
+            interleaved.setattr(SessionRepository, "insert", insert)
+            with pytest.raises(DmwError) as refused:
+                await log_in(accounts, administrator)
+
+        assert resets
+        assert refused.value.code is ErrorCode.INVALID_CREDENTIALS
+        for repository, session in started:
+            stored = await repository.find_by_id(session.id)
+            assert stored is not None
+            assert stored.stored_state is not SessionState.ACTIVE
+        await accounts.sessions.log_in_with_password(
+            PasswordCredentials(email=administrator.email, password=new_password),
+            SessionTransport.BEARER,
+            client_address=CLIENT_ADDRESS,
+        )

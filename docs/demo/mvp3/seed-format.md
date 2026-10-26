@@ -123,7 +123,8 @@ a proof never passes to a credential set after its link was issued. Links issued
 before generations existed count as issued at the initial one. A proof write that
 keeps losing to other changes gives up after three attempts with
 `email_link_conflict`; the link is used only after a successful proof, so it can
-be tried again.
+be tried again. A login starts its session only while the account is still at the
+generation whose password it checked; a reset meanwhile refuses it like a wrong password.
 
 Existing emails are never duplicated. Verified ownership on both sides can match
 an existing account. Other existing emails remain unmatched external attribution;
