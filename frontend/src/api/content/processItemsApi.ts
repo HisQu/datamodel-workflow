@@ -10,6 +10,9 @@ import {
   readString,
   type JsonObject,
 } from "../http/jsonDecoding";
+import { MODEL_USES } from "./authoring/stepCatalogueApi";
+import { decodeStepDefinition, type StepDefinition, type ToolStepDefinition } from "./authoring/stepDecoders";
+import { VALUE_KINDS, type ItemSelector, type PlaceholderSource, type Selector } from "./authoring/selectorDecoders";
 import type {
   ArtifactSummary,
   ItemTarget,
@@ -18,6 +21,7 @@ import type {
   SelectorRead,
   StepKind,
   StepSummary,
+  ToolSummary,
   WorkflowStepRole,
   WorkflowStepStart,
   WorkflowDefinition,
@@ -26,7 +30,7 @@ import type {
 
 /**
  * Reads process items for the Workflow view from `GET /content/items/{version ref}`
- * (module B). A Workflow, a step or an artifact becomes the summary the view draws
+ * (module B). A Workflow, a step, a tool or an artifact becomes the summary the view draws
  * (`processDefinitions.ts`); every other kind is `other`. Both `dmw-workflow/1` and `/2`
  * and both `dmw-step/1` and `/2` are read: `/1` has no roles, sub-workflows, exports or
  * tool steps (processes.md P-1, P-13).
@@ -35,6 +39,7 @@ import type {
 export type ProcessItem =
   | { readonly kind: "workflow"; readonly workflow: WorkflowDefinition }
   | { readonly kind: "step"; readonly step: StepSummary }
+  | { readonly kind: "tool"; readonly tool: ToolSummary }
   | { readonly kind: "artifact"; readonly artifact: ArtifactSummary }
   | { readonly kind: "other"; readonly item: NamedItem };
 
@@ -58,22 +63,6 @@ export interface ListedItem {
   readonly name: string;
 }
 
-/**
- * The latest version, kind and name of each wanted item, for selectors that float
- * (`{item}`, `{role}`). Reads the project's item listing page by page and stops once every
- * item is found; an item missing from the result has no version.
- */
-export async function findLatestItems(projectId: string, itemIds: ReadonlySet<string>, signal?: AbortSignal): Promise<ReadonlyMap<string, ListedItem>> {
-  const found = new Map<string, ListedItem>();
-  await readListing(projectId, signal, (itemId, item) => {
-    if (itemIds.has(itemId)) {
-      found.set(itemId, item);
-    }
-    return found.size < itemIds.size;
-  });
-  return found;
-}
-
 /** The schema of a project's bindings artifact (process-governance.md PG-5). */
 const BINDINGS_SCHEMA = "dmw-bindings/1";
 /** Artifacts read at once while looking for the bindings. */
@@ -82,16 +71,10 @@ const BINDINGS_READ_BATCH = 8;
 /**
  * Which item fills each role in the project (role name → item ID), from its bindings
  * artifact: at most one per project. No route names that artifact, so this reads the
- * project's artifacts a batch at a time until it finds it; empty if the project has none.
+ * given artifacts (`VersionRef`s, from the project's listing) a batch at a time until it
+ * finds it; empty if the project has none.
  */
-export async function findRoleBindings(projectId: string, signal?: AbortSignal): Promise<ReadonlyMap<string, string>> {
-  const artifacts: string[] = [];
-  await readListing(projectId, signal, (_itemId, item) => {
-    if (item.kind === "artifact") {
-      artifacts.push(item.reference);
-    }
-    return true;
-  });
+export async function readRoleBindings(artifacts: readonly string[], signal?: AbortSignal): Promise<ReadonlyMap<string, string>> {
   for (let start = 0; start < artifacts.length; start += BINDINGS_READ_BATCH) {
     const batch = artifacts.slice(start, start + BINDINGS_READ_BATCH);
     const roles = await Promise.all(
@@ -116,6 +99,16 @@ function decodeRoleBindings(body: unknown): ReadonlyMap<string, string> | null {
     return new Map();
   }
   return new Map(Object.entries(roles).flatMap(([role, item]) => (typeof item === "string" ? [[role, item] as const] : [])));
+}
+
+/** Every item of the project's latest content version, by item ID: the whole listing, page by page. */
+export async function readItemListing(projectId: string, signal?: AbortSignal): Promise<ReadonlyMap<string, ListedItem>> {
+  const items = new Map<string, ListedItem>();
+  await readListing(projectId, signal, (itemId, item) => {
+    items.set(itemId, item);
+    return true;
+  });
+  return items;
 }
 
 /** Calls `visit` for each listed item, page by page, until it returns `false` or the listing ends. */
@@ -163,12 +156,16 @@ export function decodeProcessItem(body: unknown): ProcessItem {
     return { kind: "workflow", workflow: decodeWorkflow(reference, definition) };
   }
   if (kind === "step" && definition !== null) {
-    return { kind: "step", step: decodeStep(reference, readObject(definition["definition"], "step definition")) };
+    return { kind: "step", step: decodeStep(reference, definition["definition"]) };
+  }
+  if (kind === "tool" && definition !== null) {
+    return { kind: "tool", tool: decodeTool(reference, definition) };
   }
   if (kind === "artifact") {
     return { kind: "artifact", artifact: { reference, name, madeBy: decodeMadeBy(item["made_by"]) } };
   }
-  return { kind: "other", item: { reference, name, kind } };
+  const labels = kind === "label_list" && definition !== null ? definition["labels"] : undefined;
+  return { kind: "other", item: { reference, name, kind, labelCount: Array.isArray(labels) ? labels.length : null } };
 }
 
 function decodeWorkflow(reference: string, content: JsonObject): WorkflowDefinition {
@@ -212,58 +209,73 @@ function decodeBindings(value: unknown, context: string): Readonly<Record<string
   );
 }
 
-function decodeStep(reference: string, definition: JsonObject): StepSummary {
-  const kind = readOneOf(definition, "kind", STEP_KINDS);
-  const tool = definition["tool"];
+function decodeStep(reference: string, value: unknown): StepSummary {
+  return stepSummaryOf(reference, decodeStepDefinition(value));
+}
+
+/** A step version as the Workflow view reads it, from its whole definition. */
+export function stepSummaryOf(reference: string, definition: StepDefinition): StepSummary {
+  // Agent steps fill placeholders; tool steps fill tool inputs. Both use selector sources.
+  const sources = definition.kind === "agent" ? definition.placeholders : definition.kind === "tool" ? definition.inputs : {};
   return {
     reference,
-    name: readString(definition, "name"),
-    description: readString(definition, "description"),
-    kind,
-    tool: kind === "tool" && typeof tool === "string" ? tool : null,
-    // Agent steps fill placeholders; tool steps fill tool inputs. Both use selector sources.
-    selectorReads: [...selectorReadsOf(definition["placeholders"]), ...(kind === "tool" ? selectorReadsOf(definition["inputs"]) : [])],
-    proposes: proposedTarget(definition["propose"]),
+    name: definition.name,
+    description: definition.description,
+    kind: definition.kind,
+    tool: definition.kind === "tool" ? definition.tool : null,
+    selectorReads: selectorReadsOf(sources),
+    proposes: definition.kind === "tool" ? proposedTarget(definition.propose) : null,
+    definition,
   };
 }
 
 /** Every selector source, with the items it names (floating `{item}`, pinned `{version}`, or `{role}`). */
-function selectorReadsOf(sources: unknown): readonly SelectorRead[] {
-  if (!isJsonObject(sources)) {
-    return [];
-  }
-  const reads: SelectorRead[] = [];
-  for (const [input, source] of Object.entries(sources)) {
-    const selector = isJsonObject(source) && source["source"] === "selector" ? source["selector"] : null;
-    if (!isJsonObject(selector) || typeof selector["kind"] !== "string") {
-      continue;
-    }
-    const targets = Object.values(selector).flatMap((value) => (Array.isArray(value) ? value : [value]).map(itemTargetOf).filter((target) => target !== null));
-    reads.push({ input, selector: selector["kind"], targets });
-  }
-  return reads;
+function selectorReadsOf(sources: Readonly<Record<string, PlaceholderSource>>): readonly SelectorRead[] {
+  return Object.entries(sources).flatMap(([input, source]) => (source.source === "selector" ? [{ input, selector: source.selector, targets: selectorTargets(source.selector) }] : []));
 }
 
-/** The item a step's `propose.as.item` names, if it proposes one. */
-function proposedTarget(propose: unknown): ItemTarget | null {
-  const as = isJsonObject(propose) ? propose["as"] : null;
-  return isJsonObject(as) ? itemTargetOf(as["item"]) : null;
+/** The items a selector names, in its own order. */
+export function selectorTargets(selector: Selector): readonly ItemTarget[] {
+  switch (selector.kind) {
+    case "label_list":
+      return [itemTargetOf(selector.label_list)];
+    case "item":
+      return [itemTargetOf(selector.item)];
+    case "ontology_terms":
+      return [...selector.modules.map(itemTargetOf), ...(selector.annotation_properties_from == null ? [] : [itemTargetOf(selector.annotation_properties_from)])];
+    case "few_shot_examples":
+      return selector.examples.source === "items" ? selector.examples.items.map(itemTargetOf) : [];
+    case "earlier_results":
+    case "subject_text":
+    case "competency_questions":
+    case "source_scope":
+    case "source_version":
+      return [];
+  }
 }
 
-function itemTargetOf(value: unknown): ItemTarget | null {
-  if (!isJsonObject(value) || Object.keys(value).length !== 1) {
-    return null;
+/** The item a tool step's `propose.as.item` names, if it proposes a version of one. */
+function proposedTarget(propose: ToolStepDefinition["propose"]): ItemTarget | null {
+  const as = propose?.as;
+  return as !== undefined && "item" in as && as.item !== "new" ? itemTargetOf(as.item) : null;
+}
+
+function itemTargetOf(selector: ItemSelector): ItemTarget {
+  if ("item" in selector) {
+    return { by: "item", item: selector.item };
   }
-  if (typeof value["item"] === "string") {
-    return { by: "item", item: value["item"] };
-  }
-  if (typeof value["version"] === "string") {
-    return { by: "version", version: value["version"] };
-  }
-  if (typeof value["role"] === "string") {
-    return { by: "role", role: value["role"] };
-  }
-  return null;
+  return "role" in selector ? { by: "role", role: selector.role } : { by: "version", version: selector.version };
+}
+
+/** A tool item: its outputs and whether it loads a model. */
+function decodeTool(reference: string, content: JsonObject): ToolSummary {
+  const outputs = isJsonObject(content["outputs"]) ? content["outputs"] : {};
+  return {
+    reference,
+    name: readString(content, "name"),
+    outputs: Object.fromEntries(Object.entries(outputs).map(([name, output]) => [name, readOneOf(readObject(output, `tool output ${name}`), "kind", VALUE_KINDS)])),
+    modelUse: readOneOf(content, "model_use", MODEL_USES),
+  };
 }
 
 /** A version merged from a change set that names no Workflow (seeded, or edited by hand) has no producer. */

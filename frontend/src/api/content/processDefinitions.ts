@@ -1,11 +1,14 @@
 import { VERSION_SEPARATOR } from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
+import type { Selector, ValueKind } from "./authoring/selectorDecoders";
+import type { ModelUse } from "./authoring/stepCatalogueApi";
+import type { StepDefinition } from "./authoring/stepDecoders";
 
 /**
  * Process items as the Workflow view reads them (`docs/components/processes.md` P-1, P-7,
  * P-13): a Workflow with its steps' roles and exports, a step's kind and the items its
- * selectors read, and an artifact with the Workflow that made it. Only what the view
- * draws; the full definitions stay on the item page.
+ * selectors read, its whole definition for the card's ports and settings, the tool a tool
+ * step runs, and an artifact with the Workflow that made it.
  *
  * `dmw-workflow/1` has no roles: every step of a `/1` Workflow is part of the main
  * pipeline, as `/1` files are read as `/2` (P-1).
@@ -79,6 +82,19 @@ export interface StepSummary {
   readonly selectorReads: readonly SelectorRead[];
   /** The item its `propose` makes a new version of, or `null` if it proposes no item. */
   readonly proposes: ItemTarget | null;
+  /** The whole definition: its input slots, output, response and settings. */
+  readonly definition: StepDefinition;
+}
+
+/** A tool a tool step runs: what it gives, and whether it uses an LLM or an embedding model. */
+export interface ToolSummary {
+  /** A tool `VersionRef`, or `builtin:<name>@<version>`. */
+  readonly reference: string;
+  readonly name: string;
+  /** Output name → its value kind. */
+  readonly outputs: Readonly<Record<string, ValueKind>>;
+  /** `null` where only the tool's interface was read, as for a version added in the editor. */
+  readonly modelUse: ModelUse | null;
 }
 
 /**
@@ -106,9 +122,8 @@ export function targetKey(target: ItemTarget): string {
 export interface SelectorRead {
   /** The placeholder or tool input it fills. */
   readonly input: string;
-  /** The selector's `kind`, such as `item`, `label_list` or `competency_questions`. */
-  readonly selector: string;
-  /** The items it names; empty for a selector over the model version as a whole. */
+  readonly selector: Selector;
+  /** The items it names; empty for a selector over the content version as a whole. */
   readonly targets: readonly ItemTarget[];
 }
 
@@ -127,18 +142,28 @@ export interface NamedItem {
   readonly reference: string;
   readonly name: string;
   readonly kind: string;
+  /** For a label list: how many labels it has; `null` for other kinds or when not read. */
+  readonly labelCount: number | null;
 }
 
 /**
  * Everything a Workflow pins, read once: the Workflows (itself, sub-workflows and the
- * producers of its artifacts) and steps by `VersionRef`, and the items selectors name by
- * `targetKey`. Anything missing is drawn as unresolved, never guessed.
+ * producers of its artifacts) and steps by `VersionRef`, the tools its tool steps run, and
+ * the items selectors name by `targetKey`. Anything missing is drawn as unresolved, never
+ * guessed.
  */
 export interface ProcessCatalogue {
   readonly workflows: ReadonlyMap<string, WorkflowDefinition>;
   readonly steps: ReadonlyMap<string, StepSummary>;
+  /** By the tool reference a tool step names. */
+  readonly tools: ReadonlyMap<string, ToolSummary>;
   readonly artifacts: ReadonlyMap<string, ArtifactSummary>;
   readonly namedItems: ReadonlyMap<string, NamedItem>;
+  /**
+   * Items of each kind in the project's latest content version, for counts such as "4
+   * questions"; `null` when no step needs them or they could not be read.
+   */
+  readonly itemCounts: ReadonlyMap<string, number> | null;
   /**
    * By artifact item ID: the project's Workflow whose step proposes that artifact, for an
    * artifact whose shown version no Workflow run made (seeded, or edited by hand).

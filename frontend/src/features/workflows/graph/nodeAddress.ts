@@ -12,5 +12,9 @@ export function nodeAddress(node: GraphNode): string | null {
       return appPaths.item(node.artifact.reference);
     case "selection":
       return node.item === null ? null : appPaths.item(node.item.reference);
+    case "terms":
+      return appPaths.ontology();
+    case "item":
+      return appPaths.item(node.item.reference);
   }
 }

@@ -1,0 +1,84 @@
+"""HTTP view settings of the signed-in user: own only, typed, CSRF-guarded. Fictional data."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from tests.accounts.support import PASSWORD
+from tests.api.account_signup import verify_and_approve
+from tests.api.routes.accounts.test_accounts_routes import (
+    ADMINISTRATOR_EMAIL,
+    MEMBER_EMAIL,
+    _accept,
+    _bearer,
+    _invite,
+    _log_in_with_bearer,
+    _open_client,
+    _set_up_administrator,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+pytestmark = pytest.mark.mongo_integration
+
+PATH = "/api/accounts/users/me/preferences"
+
+
+def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> None:
+    with _open_client(tmp_path) as client:
+        _set_up_administrator(client)
+        administrator = _log_in_with_bearer(client, ADMINISTRATOR_EMAIL)
+        assert _accept(client, _invite(client, administrator, MEMBER_EMAIL)).status_code == 201
+        verify_and_approve(client, MEMBER_EMAIL, _bearer(administrator))
+        member = _log_in_with_bearer(client, MEMBER_EMAIL)
+
+        assert client.get(PATH, headers=_bearer(member)).json() == {
+            "workflow_graph_density": "standard"
+        }
+        changed = client.patch(
+            PATH, headers=_bearer(member), json={"workflow_graph_density": "compact"}
+        )
+        assert changed.status_code == 200, changed.text
+        assert changed.json() == {"workflow_graph_density": "compact"}
+        assert client.get(PATH, headers=_bearer(member)).json() == changed.json()
+        assert client.get(PATH, headers=_bearer(administrator)).json() == {
+            "workflow_graph_density": "standard"
+        }
+        # A setting left out stays as it is.
+        assert client.patch(PATH, headers=_bearer(member), json={}).json() == changed.json()
+
+
+def test_unknown_settings_and_values_are_refused(tmp_path: Path) -> None:
+    with _open_client(tmp_path) as client:
+        _set_up_administrator(client)
+        token = _log_in_with_bearer(client, ADMINISTRATOR_EMAIL)
+        unknown_value = client.patch(
+            PATH, headers=_bearer(token), json={"workflow_graph_density": "tiny"}
+        )
+        assert unknown_value.status_code == 422
+        unknown_setting = client.patch(PATH, headers=_bearer(token), json={"theme": "dark"})
+        assert unknown_setting.status_code == 422
+        assert client.get(PATH, headers=_bearer(token)).json() == {
+            "workflow_graph_density": "standard"
+        }
+
+
+def test_settings_need_a_session_and_a_cookie_change_needs_its_csrf_token(tmp_path: Path) -> None:
+    with _open_client(tmp_path) as client:
+        _set_up_administrator(client)
+        assert client.get(PATH).status_code == 401
+        login = client.post(
+            "/api/accounts/sessions",
+            json={
+                "email": ADMINISTRATOR_EMAIL,
+                "password": PASSWORD.plaintext,
+                "transport": "cookie",
+            },
+        )
+        assert login.status_code == 201
+        assert client.get(PATH).status_code == 200
+        refused = client.patch(PATH, json={"workflow_graph_density": "detailed"})
+        assert refused.json()["code"] == "csrf_token_invalid"

@@ -20,15 +20,16 @@ export interface StepPorts {
 export type PortCatalogue = ReadonlyMap<string, StepPorts>;
 
 /**
- * A step's ports. Agent steps give `answer` and, by their output, `result`; human steps
- * give `comment` and, by their response, `choice` or the reviewed input as `result`; tool
+ * A step's ports, as the server's `output_part_kinds` gives them. Agent steps give
+ * `answer` and, by their output, `result`; human steps give `comment` and, by their
+ * response, `choice`, the reviewed input as `result` or a workspace file as `result`; tool
  * steps give their tool's outputs (`null` while the tool is unknown) and `result` when they
  * propose an output.
  */
 export function stepPorts(step: StepDefinition, toolOutputs: Readonly<Record<string, ValueKind>> | null): StepPorts {
   switch (step.kind) {
     case "agent": {
-      const result: ValueKind | null = step.output.kind === "annotations" ? "annotations" : step.output.kind === "change_set" ? "change_set" : null;
+      const result: ValueKind | null = step.output.kind === "text" ? null : step.output.kind;
       return { inputs: step.inputs, outputs: { answer: ["text"], ...(result === null ? {} : { result: [result] }) } };
     }
     case "human": {
@@ -38,6 +39,8 @@ export function stepPorts(step: StepDefinition, toolOutputs: Readonly<Record<str
         outputs["choice"] = ["choice"];
       } else if (response.kind === "review_output") {
         outputs["result"] = step.inputs[response.input]?.accepts ?? [];
+      } else if (response.kind === "workspace_file") {
+        outputs["result"] = ["workspace_file"];
       }
       return { inputs: step.inputs, outputs };
     }

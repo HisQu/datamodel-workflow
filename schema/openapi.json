@@ -15561,6 +15561,29 @@
         "title": "UserMention",
         "type": "object"
       },
+      "UserPreferencesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"}
+        },
+        "required": ["workflow_graph_density"],
+        "title": "UserPreferencesBody",
+        "type": "object"
+      },
+      "UserPreferencesChangeBody": {
+        "additionalProperties": false,
+        "description": "The settings to change; a setting left out stays as it is.",
+        "properties": {
+          "workflow_graph_density": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WorkflowGraphDensity"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "title": "UserPreferencesChangeBody",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {"title": "Context", "type": "object"},
@@ -15851,6 +15874,12 @@
         "required": ["kind", "event", "step_key", "workflow"],
         "title": "WorkflowEventPayload",
         "type": "object"
+      },
+      "WorkflowGraphDensity": {
+        "description": "How much a collapsed card of the Workflow graph shows (processes.md P-14).",
+        "enum": ["compact", "standard", "detailed"],
+        "title": "WorkflowGraphDensity",
+        "type": "string"
       },
       "WorkflowListingBody": {
         "additionalProperties": false,
@@ -17032,6 +17061,108 @@
           }
         },
         "summary": "All accounts",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/users/me/preferences": {
+      "get": {
+        "operationId": "read_preferences_api_accounts_users_me_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/UserPreferencesBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Your view settings",
+        "tags": ["accounts"]
+      },
+      "patch": {
+        "operationId": "change_preferences_api_accounts_users_me_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/UserPreferencesChangeBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/UserPreferencesBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Change some of your view settings",
         "tags": ["accounts"]
       }
     },

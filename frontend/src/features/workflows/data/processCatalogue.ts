@@ -1,4 +1,5 @@
 import {
+  builtInToolName,
   itemIdOf,
   referenceOfStep,
   targetKey,
@@ -7,6 +8,7 @@ import {
   type NamedItem,
   type ProcessCatalogue,
   type StepSummary,
+  type ToolSummary,
   type WorkflowDefinition,
 } from "../../../api/content/processDefinitions";
 import type { ListedItem, ProcessItem } from "../../../api/content/processItemsApi";
@@ -15,10 +17,10 @@ import { reportUiError, toUiError } from "../../../errors/uiError";
 
 /**
  * Reads a Workflow and everything the view can open from it: its steps, sub-workflows,
- * the items its steps' selectors name (by ID, version or role), and the Workflows that
- * made those artifacts, wave by wave with the reads of one wave in parallel. Only the
- * Workflow itself must be readable; any other item that fails stays out of the catalogue
- * and is drawn as unresolved.
+ * the tools its tool steps run, the items its steps' selectors name (by ID, version or
+ * role), and the Workflows that made those artifacts, wave by wave with the reads of one
+ * wave in parallel. Only the Workflow itself must be readable; any other item that fails
+ * stays out of the catalogue and is drawn as unresolved.
  */
 
 export interface ProcessReader {
@@ -29,6 +31,10 @@ export interface ProcessReader {
   findRoleBindings(): Promise<ReadonlyMap<string, string>>;
   /** The `VersionRef`s of the project's Workflows. */
   listWorkflows(): Promise<readonly string[]>;
+  /** The built-in tools by `builtin:<name>@<version>`; empty without a project. */
+  readBuiltInTools(): Promise<ReadonlyMap<string, ToolSummary>>;
+  /** Items of each kind in the project's latest content version; empty without a project. */
+  countItemsByKind(): Promise<ReadonlyMap<string, number>>;
 }
 
 export interface LoadedProcess {
@@ -46,14 +52,19 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
   }
   const catalogue = new CatalogueReader(reader, reference, root.workflow);
   await catalogue.read(followWorkflow(root.workflow), true);
+  // Counts need only the steps read so far; tools wait for the producers' steps too.
+  const counts = countsIfNeeded(catalogue.steps, reader);
   const declaredProducers = await findDeclaredProducers(catalogue, reader);
+  const [tools, itemCounts] = await Promise.all([readTools(catalogue.steps, reader), counts]);
   return {
     workflow: root.workflow,
     catalogue: {
       workflows: catalogue.workflows,
       steps: catalogue.steps,
+      tools,
       artifacts: catalogue.artifacts,
       namedItems: catalogue.namedItems,
+      itemCounts,
       declaredProducers,
     },
   };
@@ -121,9 +132,8 @@ class CatalogueReader {
         this.artifacts.set(pending.key, item.artifact);
         return item.artifact.madeBy === null ? [] : [{ kind: "process", reference: item.artifact.madeBy.workflow }];
       }
-      if (item.kind === "other") {
-        this.namedItems.set(pending.key, item.item);
-      }
+      // A selector may name any item: a step, a Workflow or a tool is named like the rest.
+      this.namedItems.set(pending.key, namedItemOf(item));
       return [];
     }
     if (item.kind === "workflow") {
@@ -138,8 +148,8 @@ class CatalogueReader {
   }
 
   /**
-   * Floating targets become the latest version of the item: an artifact is read for who
-   * made it; any other item is known from the listing alone.
+   * Floating targets become the latest version of the item. An artifact is read for who
+   * made it and a label list for its labels; any other item is known from the listing.
    */
   private async resolve(wanted: readonly Wanted[]): Promise<Pending[]> {
     const pending: Pending[] = [];
@@ -162,10 +172,10 @@ class CatalogueReader {
     const latest = await this.reader.findLatestItems(new Set(floating.values()));
     for (const [key, itemId] of floating) {
       const listed = latest.get(itemId);
-      if (listed?.kind === "artifact") {
+      if (listed?.kind === "artifact" || listed?.kind === "label_list") {
         pending.push({ reference: listed.reference, key });
       } else if (listed !== undefined) {
-        this.namedItems.set(key, { reference: listed.reference, name: listed.name, kind: listed.kind });
+        this.namedItems.set(key, { reference: listed.reference, name: listed.name, kind: listed.kind, labelCount: null });
       }
     }
     return pending;
@@ -174,6 +184,20 @@ class CatalogueReader {
   private roleBindings(): Promise<ReadonlyMap<string, string>> {
     this.roles ??= this.reader.findRoleBindings();
     return this.roles;
+  }
+}
+
+/** Any item but an artifact, as a selector's source: its name and kind. */
+function namedItemOf(item: Exclude<ProcessItem, { kind: "artifact" }>): NamedItem {
+  switch (item.kind) {
+    case "other":
+      return item.item;
+    case "step":
+      return { reference: item.step.reference, name: item.step.name, kind: "step", labelCount: null };
+    case "workflow":
+      return { reference: item.workflow.reference, name: item.workflow.name, kind: "workflow", labelCount: null };
+    case "tool":
+      return { reference: item.tool.reference, name: item.tool.name, kind: "tool", labelCount: null };
   }
 }
 
@@ -223,6 +247,55 @@ async function findDeclaredProducers(catalogue: CatalogueReader, reader: Process
     true,
   );
   return producers;
+}
+
+const isBuiltIn = (tool: string) => builtInToolName(tool) !== null;
+
+/** The tool of every tool step: built-in ones from the step catalogue, tool items read. */
+async function readTools(steps: ReadonlyMap<string, StepSummary>, reader: ProcessReader): Promise<ReadonlyMap<string, ToolSummary>> {
+  const references = new Set([...steps.values()].flatMap((step) => (step.tool === null ? [] : [step.tool])));
+  if (references.size === 0) {
+    return new Map();
+  }
+  const [builtIn, items] = await Promise.all([
+    [...references].some(isBuiltIn) ? orNothing(reader.readBuiltInTools()) : Promise.resolve(null),
+    readWave(
+      [...references].filter((reference) => !isBuiltIn(reference)).map((reference) => ({ reference, key: null })),
+      reader,
+    ),
+  ]);
+  const tools = new Map<string, ToolSummary>();
+  for (const reference of references) {
+    const tool = isBuiltIn(reference) ? builtIn?.get(reference) : undefined;
+    if (tool !== undefined) {
+      tools.set(reference, tool);
+    }
+  }
+  for (const { pending, item } of items) {
+    if (item?.kind === "tool") {
+      tools.set(pending.reference, item.tool);
+    }
+  }
+  return tools;
+}
+
+/** The project's item counts, read only for a step whose selector reads a kind as a whole. */
+async function countsIfNeeded(steps: ReadonlyMap<string, StepSummary>, reader: ProcessReader): Promise<ReadonlyMap<string, number> | null> {
+  const needed = [...steps.values()].some((step) => step.selectorReads.some((read) => read.selector.kind === "competency_questions"));
+  return needed ? orNothing(reader.countItemsByKind()) : null;
+}
+
+/** A read the view can do without: its failure is reported and leaves the fact unknown. */
+async function orNothing<T>(read: Promise<T>): Promise<T | null> {
+  try {
+    return await read;
+  } catch (caught) {
+    if (isAbortError(caught)) {
+      throw caught;
+    }
+    reportUiError(toUiError(caught));
+    return null;
+  }
 }
 
 async function readWave(wave: readonly Pending[], reader: ProcessReader) {

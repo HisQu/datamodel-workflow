@@ -407,6 +407,29 @@ email. Routes: `/api/accounts/registration`, `registrations`, `email-verificatio
 `/confirmation`), `password-resets` (and `/confirmation`), `users/pending`,
 `users/{id}/approve` and `/reject`. Texts, en and de, are in `accounts/email/templates.py`.
 
+## As built: each user's view settings (D14, 2026-10-26)
+
+Johannes, on the Workflow graph: "maybe make the view a bit configurable for information
+density, in form of some usersettings that are also saved in the cloud database for the
+user" ([johannes-intent-2026-10-26.md](../sources/johannes-intent-2026-10-26.md), D14).
+Before this, A kept no view settings; the Thread view's tool-call display is browser-local
+([web-app.md](web-app.md) WA-4).
+
+A keeps a small, typed set of view settings with each account, in the user's own record
+(`preferences` on `accounts_users`), so they follow the user to every device. Today it has
+one setting, `workflow_graph_density`: `compact` (kind and name), `standard` (and one key
+fact, the default) or `detailed` (and what the step does; every input starts expanded).
+Every setting has a default, so a record stored before a setting existed reads as the
+default; a new setting is one more typed field. Only the user reads and changes their own
+settings: `GET /api/accounts/users/me/preferences`, and `PATCH` with the settings to
+change (a setting left out stays; unknown settings and values are refused with 422; a
+cookie session needs its CSRF token). Each setting is written as its own field, so two
+changes of different settings never undo each other. The web app changes the density from
+the graph's toolbar and from Profile.
+
+Tests: `tests/accounts/test_user_preferences.py`,
+`tests/api/routes/accounts/test_preferences_routes.py`.
+
 ## Permission history (Q-67)
 
 Earlier approvals keep counting after a curator assignment is removed. A records every

@@ -9,8 +9,11 @@ import {
   GUIDELINE_ITEM,
   LABEL_LIST,
   LABEL_LIST_ITEM,
+  EXPAND_TOOL,
   PREPARE_SUBJECT,
+  RUN_CHECKS,
   STEPS,
+  TOOLS,
   WORKFLOWS,
 } from "../model/processFixtures";
 import { loadProcess, type ProcessReader } from "./processCatalogue";
@@ -26,6 +29,8 @@ function fixtureReader(reads: string[], { guideline = GUIDELINE, roles = new Map
     ...STEPS.map((step) => [step.reference, { kind: "step", step }] as const),
     [guideline.reference, { kind: "artifact", artifact: guideline }],
     [CORPUS_DESCRIPTION.reference, { kind: "artifact", artifact: CORPUS_DESCRIPTION }],
+    [LABEL_LIST.reference, { kind: "other", item: LABEL_LIST }],
+    [EXPAND_TOOL, { kind: "tool", tool: TOOLS[0] ?? missing() }],
   ]);
   const listing = new Map<string, ListedItem>([
     [GUIDELINE_ITEM, { kind: "artifact", reference: guideline.reference, name: guideline.name }],
@@ -35,12 +40,18 @@ function fixtureReader(reads: string[], { guideline = GUIDELINE, roles = new Map
   return {
     readItem: (reference) => {
       reads.push(reference);
-      return Promise.resolve(items.get(reference) ?? { kind: "other", item: { reference, name: reference, kind: "other" } });
+      return Promise.resolve(items.get(reference) ?? { kind: "other", item: { reference, name: reference, kind: "other", labelCount: null } });
     },
     findLatestItems: (itemIds) => Promise.resolve(new Map([...listing].filter(([id]) => itemIds.has(id)))),
     findRoleBindings: () => Promise.resolve(roles),
     listWorkflows: () => Promise.resolve(WORKFLOWS.map((workflow) => workflow.reference)),
+    readBuiltInTools: () => Promise.resolve(new Map(TOOLS.filter((tool) => tool.reference === RUN_CHECKS).map((tool) => [tool.reference, tool]))),
+    countItemsByKind: () => Promise.resolve(new Map([["competency_question", 4]])),
   };
+}
+
+function missing(): never {
+  throw new Error("fixture missing");
 }
 
 describe("loadProcess", () => {
@@ -54,12 +65,30 @@ describe("loadProcess", () => {
     expect(new Set(reads).size).toBe(reads.length);
   });
 
-  it("resolves roles through the project's bindings, and knows non-artifacts from the listing alone", async () => {
+  it("resolves roles through the project's bindings, and reads a label list for its labels", async () => {
     const reads: string[] = [];
     const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader(reads));
     expect(catalogue.artifacts.get("role:corpus_description")).toEqual(CORPUS_DESCRIPTION);
     expect(catalogue.namedItems.get("role:label_list")).toEqual(LABEL_LIST);
-    expect(reads).not.toContain(LABEL_LIST.reference);
+    expect(reads).toContain(LABEL_LIST.reference);
+  });
+
+  it("reads the tool of each tool step, built-in ones from the step catalogue, and the counts it needs", async () => {
+    const reads: string[] = [];
+    const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader(reads));
+    expect([...catalogue.tools.keys()].sort()).toEqual([EXPAND_TOOL, RUN_CHECKS].sort());
+    expect(reads).not.toContain(RUN_CHECKS);
+    expect(catalogue.itemCounts?.get("competency_question")).toBe(4);
+  });
+
+  it("names an item of any kind a selector reads, such as a step", async () => {
+    const reader = fixtureReader([]);
+    const named: ProcessReader = {
+      ...reader,
+      readItem: (reference) => (reference === "abbreviation-table@1" ? Promise.resolve({ kind: "step", step: STEPS[0] ?? missing() }) : reader.readItem(reference)),
+    };
+    const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, named);
+    expect(catalogue.namedItems.get("abbreviation-table@1")).toMatchObject({ kind: "step", name: "Expand abbreviations" });
   });
 
   it("leaves a role the project does not bind unresolved", async () => {

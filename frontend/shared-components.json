@@ -3,7 +3,7 @@
     {
       "check": "chip",
       "file": "features/workflows/graph/NodeControls.tsx",
-      "reason": "Owned by the workflow-graph package, which is changing it now (2026-10-26); it renders Chip with STEP_PROGRESS_TONE when it next touches these chips, then STEP_PROGRESS_CHIP goes."
+      "reason": "The graph's chips (on request, a step's state) are 11 px with no vertical padding, and the card geometry (workflows/model/cardGeometry.ts) sizes card headers from that. No Chip size matches (compact is 10 px, small 12 px), so Chip would change the graph's look. It renders Chip with STEP_PROGRESS_TONE once Chip has a size for graph cards or the geometry follows compact; then STEP_PROGRESS_CHIP goes."
     },
     {
       "check": "field",
@@ -28,7 +28,7 @@
     {
       "check": "tabs",
       "file": "features/workflows/view/ProcessView.tsx",
-      "reason": "The Graph and List switch sits beside the workflow canvas, which the workflow-graph package is changing now (2026-10-26); it moves to Tabs with that work, and its app-flow-display-tabs styling goes with it."
+      "reason": "The Graph and List switch shares one wrapping toolbar row with the context, expand-all, density and legend controls, and app-flow-display-tabs gives its selected tab the accent colour. Tabs would put its own panel around the canvas and its own look on the switch, a visible change to the graph. It moves to Tabs once Tabs can take that toolbar and selection style; app-flow-display-tabs goes then."
     },
     {
       "check": "source-view",

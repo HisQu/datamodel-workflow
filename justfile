@@ -247,6 +247,10 @@ ci-cloud branch="v2":
 check-ci:
     python scripts/check_workflow_actions.py
 
+# Check in a browser that every edge of a Workflow graph ends on its ports and stays on the canvas, also loaded while hidden, in a scaled host and in the editor (`?mode=edit`), for a stored Workflow or a fictional one (`fixture:dense-32`; frontend/scripts/check-graph-ports.mjs); needs the app running and DMW_CHECK_EMAIL, DMW_CHECK_PASSWORD of an account with fictional data.
+check-graph-ports workflow project="" $DMW_CHECK_ORIGIN=origin:
+    node frontend/scripts/check-graph-ports.mjs {{quote(workflow)}} {{project}}
+
 # Write docs/code-map.md: what lives where, what may depend on what, and who owns it (scripts/code_map.py).
 code-map:
     python scripts/code_map.py

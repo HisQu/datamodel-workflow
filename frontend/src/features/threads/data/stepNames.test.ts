@@ -1,12 +1,13 @@
 import { expect, it } from "vitest";
 import type { StepSummary, StepUse, SubWorkflowUse, WorkflowDefinition } from "../../../api/content/processDefinitions";
 import type { LoadedProcess } from "../../workflows/data/processCatalogue";
+import { agentStepSummary } from "../../workflows/model/processFixtures";
 import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "./stepNames";
 
 const stepUse = (key: string, step: string): StepUse => ({ kind: "step", key, role: "main", step, start: "automatic", inputBindings: {} });
 const subWorkflow = (key: string, workflow: string): SubWorkflowUse => ({ kind: "workflow", key, role: "main", workflow });
 const workflow = (reference: string, name: string, steps: WorkflowDefinition["steps"]): WorkflowDefinition => ({ reference, name, description: "", steps, exports: {} });
-const step = (reference: string, name: string): StepSummary => ({ reference, name, description: "", kind: "agent", tool: null, selectorReads: [], proposes: null });
+const step = (reference: string, name: string): StepSummary => ({ ...agentStepSummary(reference), name });
 
 const inner = workflow("prepare@1", "Prepare the document", [stepUse("expand", "expand@1")]);
 const root = workflow("modelling@1", "Modelling mode", [
@@ -18,8 +19,10 @@ const process: LoadedProcess = {
   catalogue: {
     workflows: new Map([["modelling@1", root], ["prepare@1", inner]]),
     steps: new Map([["expand@1", step("expand@1", "Expand the entry")], ["review@2", step("review@2", "Review the annotations")]]),
+    tools: new Map(),
     artifacts: new Map(),
     namedItems: new Map(),
+    itemCounts: null,
     declaredProducers: new Map(),
   },
 };
