@@ -150,3 +150,17 @@ On the project menu with "Einstellungen" at the top:
 > Now i want to move on to actualyl connecting and importing data (äääh documents)
 >
 > But i feel liek there is too many thigns already so please propagade the thigns to do to the main orchestrator and you ll hear back from me when they are done and the instance that is running is updated (let it know to let me know :))
+
+## The download beside ResearchSpace, and which permissions are installation-wide (F2, F10)
+
+On "whether a plain file download stays next to "In ResearchSpace veröffentlichen" (F2)":
+
+> Yes
+
+On "which permission switches stay installation-wide (F10)":
+
+> that depends on what the permission are for, can you give me an overview? I would say just  follow industry leading standards on that
+
+On "the service-supervision ADR (F9), which the orchestrator will bring to you to accept":
+
+> Good i ll check with her in her thread
