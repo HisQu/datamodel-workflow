@@ -65,24 +65,53 @@ export class PageAccess {
 export interface PageRequestHeaders {
   readonly host?: string | undefined;
   readonly origin?: string | undefined;
+  readonly referer?: string | undefined;
   readonly "sec-fetch-site"?: string | undefined;
+  readonly "sec-fetch-mode"?: string | undefined;
+  readonly "sec-fetch-dest"?: string | undefined;
   readonly "content-type"?: string | undefined;
+}
+
+/** The page's own origin, and the DMW web app the connector is paired with (TA-4). */
+export interface PageOrigins {
+  readonly page: string;
+  readonly webApp: string;
 }
 
 /**
  * Why a request may not reach the page, or `null`. Against other web pages and DNS
  * rebinding: the `Host` must be the page's own loopback address, a present `Origin` must be
- * the page's origin, and a browser must not call it `cross-site`. A write must be JSON,
- * which no form can send and no other origin can send without a preflight the page never
- * answers.
+ * the page's origin, and a browser must call the request `same-origin` or `none` (typed or
+ * opened from outside a page). The one exception is the paired web app's link. A write must
+ * be JSON, which no form can send and no other origin can send without a preflight the page
+ * never answers.
  */
-export function requestProblem(headers: PageRequestHeaders, pageOrigin: string, isWrite: boolean): string | null {
-  if (headers.host === undefined || `http://${headers.host}` !== pageOrigin) return "The Host header is not this page's address.";
-  if (headers.origin !== undefined && headers.origin !== pageOrigin) return "The request comes from another origin.";
+export function requestProblem(method: string, path: string, headers: PageRequestHeaders, origins: PageOrigins): string | null {
+  if (headers.host === undefined || `http://${headers.host}` !== origins.page) return "The Host header is not this page's address.";
+  if (headers.origin !== undefined && headers.origin !== origins.page) return "The request comes from another origin.";
   const site = headers["sec-fetch-site"];
-  if (site !== undefined && site !== "same-origin" && site !== "none") return "The browser says the request comes from another site.";
-  if (isWrite && headers["content-type"]?.split(";")[0]?.trim() !== "application/json") return "A write must be JSON.";
+  if (site !== undefined && site !== "same-origin" && site !== "none" && !isLinkFromWebApp(method, path, headers, origins.webApp)) {
+    return "The browser says the request comes from another site, and not from a link in the DMW web app this connector is paired with.";
+  }
+  if (method === "POST" && headers["content-type"]?.split(";")[0]?.trim() !== "application/json") return "A write must be JSON.";
   return null;
+}
+
+/**
+ * The web app's **Approve on this PC** (TA-4): a top-level navigation to the page itself
+ * whose `Referer` is the paired web app. A browser sets `Referer` and the `Sec-Fetch-*`
+ * headers itself, so no other site can claim them. From a deployed server the link is
+ * `cross-site`, from a local one `same-site`; any other page on either stays refused.
+ */
+function isLinkFromWebApp(method: string, path: string, headers: PageRequestHeaders, webApp: string): boolean {
+  return method === "GET" && path === "/"
+    && headers["sec-fetch-mode"] === "navigate" && headers["sec-fetch-dest"] === "document"
+    && originOf(headers.referer) === webApp;
+}
+
+function originOf(url: string | undefined): string | null {
+  if (url === undefined || !URL.canParse(url)) return null;
+  return new URL(url).origin;
 }
 
 /** Allows one action per interval, such as opening the browser for a sign-in link. */

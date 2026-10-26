@@ -816,8 +816,8 @@ per-version answer to `tool-consent.json`, now with how it was given (`via`: `te
   page's own `localStorage` (its origin includes the port, so no other local site reads
   it) and sent as a bearer header. Sessions end with `run` or after 12 hours.
 - **Against other web pages on the PC:** requests must name `Host: 127.0.0.1:<port>` (no
-  DNS rebinding), a present `Origin` must be the page's own, and `Sec-Fetch-Site` must not be
-  `cross-site`. There are no cookies, so a foreign page has no ambient credential to abuse
+  DNS rebinding), a present `Origin` must be the page's own, and `Sec-Fetch-Site` must be
+  `same-origin` or `none`, except for the web app's link (TA-4). There are no cookies, so a foreign page has no ambient credential to abuse
   (the bearer header is the CSRF token), and no CORS headers, so a foreign page cannot
   send that header or read an answer. Writes take JSON only. The page sends a strict
   Content-Security-Policy (no inline script, no framing) and `Referrer-Policy: no-referrer`.
@@ -892,3 +892,33 @@ The capability report carries the page's address (`approval_page.url`, a
 `tool_consent_required`, the web app offers **Approve on this PC**, which opens that
 address when the viewer's connector reports one. The browser then shows the locked page
 or the signed-in one; the server never takes part. **Retry step** stays separate.
+
+### As built: who may open the page (2026-10-26, app audit)
+
+The audit found that **Approve on this PC** never worked in a real browser. The page took
+only `Sec-Fetch-Site: same-origin` or `none`, but a link from the web app at
+`127.0.0.1:5173` is `same-site` (ports do not count), and from a deployed server it is
+`cross-site`. The browser showed the raw JSON refusal.
+
+**The rule.** A request whose `Sec-Fetch-Site` is `same-site` or `cross-site` reaches the
+page only if it is the paired web app's link: a `GET /` with `Sec-Fetch-Mode: navigate`
+and `Sec-Fetch-Dest: document`, whose `Referer` has the origin the connector is paired
+with. The web app's link sends `referrerpolicy="origin"` and `rel="noopener"` (no
+`noreferrer`). Everything else stays as TA-1 says: `same-origin` or `none`, the `Host` and
+`Origin` checks, JSON writes and a session from a one-time link for every answer.
+
+**Why this is safe.** The browser sets `Referer` and the `Sec-Fetch-*` headers; a page
+cannot set them for its own requests. So another site, including another server on
+`127.0.0.1`, can neither open the page nor load its files or call its API, and a frame is
+still refused. The paired web app can only open the page; signing in still needs
+the one-time link that the connector prints and opens itself, so the link adds no way to
+act. Why not the alternatives: accepting `same-site` or `cross-site` as such would let any
+page open the approval page and prompt the owner to sign in; a key in the reported address
+would put a secret on the server, which TA-4 rules out.
+
+**Limits.** A browser set to send no `Referer` sees the refusal page; so does a web app
+opened under another host name than the one the connector paired with (`localhost`
+against `127.0.0.1`). The refusal page names both ways that work: the button in DMW at
+the paired address, and `dmw-connector tools page` on the PC. Any refused navigation
+(403, 404, 500) now gets that readable page. The page's script still gets JSON. Tool
+consent's design may change with decision D7; this fixes the link as built.

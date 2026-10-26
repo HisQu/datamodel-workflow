@@ -11,6 +11,8 @@ import { temporaryDirectory } from "../support/fixtures.js";
 import { consentSettings, toolTurnStartMessage } from "../support/toolTurnFixtures.js";
 
 const origin = "http://127.0.0.1:40123";
+const webApp = "http://127.0.0.1:5173";
+const origins = { page: origin, webApp };
 
 describe("who may use the approval page (connector.md TA-1)", () => {
   it("trades a one-time token for a session once, and lets both expire", () => {
@@ -33,13 +35,30 @@ describe("who may use the approval page (connector.md TA-1)", () => {
 
   it("refuses other hosts, other origins, cross-site requests and writes that are not JSON", () => {
     const json = "application/json";
-    expect(requestProblem({ host: "127.0.0.1:40123", origin, "content-type": json }, origin, true)).toBeNull();
-    expect(requestProblem({ host: "127.0.0.1:40123", "sec-fetch-site": "none" }, origin, false)).toBeNull();
-    expect(requestProblem({ host: "attacker.example:40123" }, origin, false)).toMatch(/Host/);
-    expect(requestProblem({ host: "localhost:40123" }, origin, false)).toMatch(/Host/);
-    expect(requestProblem({ host: "127.0.0.1:40123", origin: "http://127.0.0.1:5173", "content-type": json }, origin, true)).toMatch(/another origin/);
-    expect(requestProblem({ host: "127.0.0.1:40123", "sec-fetch-site": "cross-site", "content-type": json }, origin, true)).toMatch(/another site/);
-    expect(requestProblem({ host: "127.0.0.1:40123", origin, "content-type": "text/plain" }, origin, true)).toMatch(/JSON/);
+    expect(requestProblem("POST", "/api/answer", { host: "127.0.0.1:40123", origin, "content-type": json }, origins)).toBeNull();
+    expect(requestProblem("GET", "/", { host: "127.0.0.1:40123", "sec-fetch-site": "none" }, origins)).toBeNull();
+    expect(requestProblem("GET", "/", { host: "attacker.example:40123" }, origins)).toMatch(/Host/);
+    expect(requestProblem("GET", "/", { host: "localhost:40123" }, origins)).toMatch(/Host/);
+    expect(requestProblem("POST", "/api/answer", { host: "127.0.0.1:40123", origin: webApp, "content-type": json }, origins)).toMatch(/another origin/);
+    expect(requestProblem("POST", "/api/answer", { host: "127.0.0.1:40123", "sec-fetch-site": "cross-site", "content-type": json }, origins)).toMatch(/another site/);
+    expect(requestProblem("POST", "/api/answer", { host: "127.0.0.1:40123", origin, "content-type": "text/plain" }, origins)).toMatch(/JSON/);
+  });
+
+  it("opens from the paired web app's link only: a top-level navigation to the page, named by the browser", () => {
+    const navigation = { host: "127.0.0.1:40123", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" };
+    // A local web app is same-site with the page (ports do not count); a deployed one is cross-site.
+    expect(requestProblem("GET", "/", { ...navigation, "sec-fetch-site": "same-site", referer: `${webApp}/` }, origins)).toBeNull();
+    const deployed = { page: origin, webApp: "https://dmw.example.org" };
+    expect(requestProblem("GET", "/", { ...navigation, "sec-fetch-site": "cross-site", referer: "https://dmw.example.org/" }, deployed)).toBeNull();
+
+    const otherSite = { ...navigation, "sec-fetch-site": "cross-site", referer: "https://attacker.example/" };
+    expect(requestProblem("GET", "/", otherSite, origins)).toMatch(/another site/);
+    expect(requestProblem("GET", "/", { ...navigation, "sec-fetch-site": "same-site", referer: "http://127.0.0.1:3000/" }, origins)).toMatch(/another site/);
+    expect(requestProblem("GET", "/", { ...navigation, "sec-fetch-site": "same-site" }, origins)).toMatch(/another site/);
+    const fromWebApp = { "sec-fetch-site": "same-site", referer: `${webApp}/` };
+    expect(requestProblem("GET", "/", { host: "127.0.0.1:40123", ...fromWebApp, "sec-fetch-mode": "navigate", "sec-fetch-dest": "iframe" }, origins)).toMatch(/another site/);
+    expect(requestProblem("GET", "/api/view", { host: "127.0.0.1:40123", ...fromWebApp, "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" }, origins)).toMatch(/another site/);
+    expect(requestProblem("GET", "/page.js", { ...navigation, ...fromWebApp }, origins)).toMatch(/another site/);
   });
 });
 
@@ -52,7 +71,7 @@ describe("the approval page server", () => {
     const start = toolTurnStartMessage().payload;
     store.recordRequest(consentRequestOf({ ...start, provenance: { author: "Fictional author", reviewers: ["Fictional curator"] } }, null, new Date()));
     const links: string[] = [];
-    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), logger: silentLogger, onSignInLinkRequested: (link) => links.push(link) });
+    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: silentLogger, onSignInLinkRequested: (link) => links.push(link) });
     return { page, store, start, links };
   }
 
@@ -81,6 +100,26 @@ describe("the approval page server", () => {
     expect(shell.headers["access-control-allow-origin"]).toBeUndefined();
     expect((await request(target, "GET", "/", { host: "rebound.example.invalid" })).status).toBe(403);
     expect((await request(target, "OPTIONS", "/api/answer", { origin: "http://127.0.0.1:5173" })).headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
+  it("opens from the web app's Approve on this PC, and shows a readable page to any other site", async () => {
+    const { page: target } = await started();
+    const navigation = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" };
+    const opened = await request(target, "GET", "/", { ...navigation, "sec-fetch-site": "same-site", referer: `${webApp}/` });
+    expect(opened.status).toBe(200);
+    expect(opened.body).toContain('<script src="/page.js"');
+
+    const refused = await request(target, "GET", "/", { ...navigation, "sec-fetch-site": "cross-site", referer: "https://attacker.example/" });
+    expect(refused.status).toBe(403);
+    expect(refused.headers["content-type"]).toMatch(/^text\/html/);
+    expect(refused.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(refused.body).toContain("This page did not open.");
+    expect(refused.body).toContain("dmw-connector tools page");
+    expect(refused.body).not.toContain("<script");
+    const missing = await request(target, "GET", "/nowhere", { ...navigation, "sec-fetch-site": "none" });
+    expect([missing.status, missing.headers["content-type"]]).toEqual([404, "text/html; charset=utf-8"]);
+    const fetched = await request(target, "GET", "/api/view", { "sec-fetch-site": "cross-site", "sec-fetch-dest": "empty" });
+    expect([fetched.status, JSON.parse(fetched.body)]).toEqual([403, { problem: expect.stringMatching(/another site/) as unknown }]);
   });
 
   it("shows waiting tools and takes answers only with a session from a one-time link", async () => {

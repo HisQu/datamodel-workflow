@@ -92,7 +92,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     gta.onStateChange((state) => { logger.log("info", "gta_state", { state }); });
     const factStore = new FactStore(input.dataDirectory);
     const consentStore = new ToolConsentStore(input.serverDirectory);
-    const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, logger, input.say ?? (() => undefined));
+    const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined));
     approvalPage = page;
     const reporter = new CapabilityReporter({
       configuration,

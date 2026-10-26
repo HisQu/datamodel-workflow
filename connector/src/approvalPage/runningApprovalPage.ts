@@ -27,6 +27,7 @@ export async function startApprovalPage(
   settings: ToolConsentConfiguration,
   store: ToolConsentStore,
   serverDirectory: string,
+  webAppOrigin: string,
   logger: Logger,
   say: (line: string) => void,
   open: (url: string) => void = openInBrowser,
@@ -37,6 +38,7 @@ export async function startApprovalPage(
     page = await ApprovalPageServer.start(settings.page.port, {
       store,
       settings,
+      webAppOrigin,
       logger: logger.child({ component: "approval_page" }),
       onSignInLinkRequested: (link) => {
         say(`Sign-in link for the tool approval page (one use, 10 minutes): ${link}`);

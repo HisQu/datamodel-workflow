@@ -7,6 +7,7 @@ import type { ToolConsentStore } from "../tools/consent/consentStore.js";
 import { PageAccess, requestProblem, Throttle } from "./pageAccess.js";
 import { pageAssets } from "./pageAssets.js";
 import { applyPageAction, approvalPageView, pageActionOf } from "./pageView.js";
+import { refusalPageHtml } from "./refusalPage.js";
 
 const maximumBodyBytes = 16 * 1024;
 const signInLinkIntervalMilliseconds = 10 * 1000;
@@ -26,6 +27,8 @@ const securityHeaders: Readonly<Record<string, string>> = {
 export interface ApprovalPageOptions {
   readonly store: ToolConsentStore;
   readonly settings: ToolConsentConfiguration;
+  /** The DMW web app the connector is paired with: its **Approve on this PC** link may open the page (TA-4). */
+  readonly webAppOrigin: string;
   readonly logger: Logger;
   /** Someone asked for a sign-in link (the locked page, or `tools page`); show it to the owner. */
   readonly onSignInLinkRequested: (link: string) => void;
@@ -65,7 +68,7 @@ export class ApprovalPageServer {
       // A failed request (an aborted upload, an unreadable answers file) must never stop `run`.
       page.handle(request, response).catch((error: unknown) => {
         options.logger.log("error", "approval_page_request_failed", { problem: error instanceof Error ? error.message : "unknown" });
-        if (!response.headersSent) page.send(response, 500, { problem: "The page could not do that; see the connector log." });
+        if (!response.headersSent) page.refuse(request, response, 500, "The page could not do that; see the connector log.");
         else response.destroy();
       });
     });
@@ -91,10 +94,10 @@ export class ApprovalPageServer {
     const method = request.method ?? "GET";
     const path = new URL(request.url ?? "/", this.origin).pathname;
     const isWrite = method === "POST";
-    const problem = requestProblem(request.headers, this.origin, isWrite);
+    const problem = requestProblem(method, path, request.headers, { page: this.origin, webApp: this.options.webAppOrigin });
     if (problem !== null) {
       this.options.logger.log("warn", "approval_page_request_refused", { path, problem });
-      this.send(response, 403, { problem });
+      this.refuse(request, response, 403, problem);
       return;
     }
     if (method === "GET") {
@@ -109,7 +112,7 @@ export class ApprovalPageServer {
       }
     }
     if (!isWrite) {
-      this.send(response, path.startsWith("/api/") ? 401 : 404, { problem: "Not found, or not signed in." });
+      this.refuse(request, response, path.startsWith("/api/") ? 401 : 404, "Not found, or not signed in.");
       return;
     }
     const body = await readJsonBody(request);
@@ -150,6 +153,16 @@ export class ApprovalPageServer {
     this.send(response, 200, approvalPageView(this.options.store, this.options.settings));
   }
 
+  /** A refusal: a readable page for a browser opening an address, JSON for the page's script. */
+  refuse(request: http.IncomingMessage, response: http.ServerResponse, status: number, problem: string): void {
+    if (!isDocumentNavigation(request)) {
+      this.send(response, status, { problem });
+      return;
+    }
+    response.writeHead(status, { ...securityHeaders, "Content-Type": "text/html; charset=utf-8" });
+    response.end(refusalPageHtml(problem, this.options.webAppOrigin));
+  }
+
   send(response: http.ServerResponse, status: number, body: unknown): void {
     response.writeHead(status, { ...securityHeaders, "Content-Type": "application/json; charset=utf-8" });
     response.end(JSON.stringify(body));
@@ -159,6 +172,17 @@ export class ApprovalPageServer {
     response.writeHead(200, { ...securityHeaders, "Content-Type": contentType });
     response.end(body);
   }
+}
+
+/**
+ * Whether the browser is opening an address to show it: `Sec-Fetch-Dest: document`, or for
+ * a browser that sends no fetch metadata, a GET outside the API that accepts HTML.
+ */
+function isDocumentNavigation(request: http.IncomingMessage): boolean {
+  const destination = request.headers["sec-fetch-dest"];
+  if (destination !== undefined) return destination === "document";
+  const path = new URL(request.url ?? "/", "http://page").pathname;
+  return request.method === "GET" && !path.startsWith("/api/") && (request.headers.accept?.includes("text/html") ?? false);
 }
 
 async function readJsonBody(request: http.IncomingMessage): Promise<unknown> {
