@@ -326,3 +326,6 @@ On "jscpd as a pinned development tool for the duplicate-code check":
 
 > i would love for the code to be modular so that we can just run the modules that are touched rather than
 > rerunning everything and making the overall process much faster that way
+
+> thats what i mean with ownership levels and abstraction levels anyways, it makes more sense so that we have better
+> control over the code and also changes are more easy t make too
