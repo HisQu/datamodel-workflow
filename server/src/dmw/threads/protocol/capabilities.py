@@ -251,19 +251,24 @@ class CapabilityFact(ProtocolModel):
     """Which response field, probe or turn said so, such as
     `anthropic_models: capabilities.image_input.supported`. Never a key or a path."""
     provenance: FactProvenance = FactProvenance.STATED
-    """Connectors that predate it send none: `stated`, except an observed context window
-    (`legacy_provenance`)."""
+    """Connectors that predate it send none: `stated`, except an agent route's observed
+    context window (`legacy_provenance`)."""
 
     @model_validator(mode="before")
     @classmethod
     def legacy_provenance(cls, data: object) -> object:
         """A fact without `provenance` comes from a connector that predates it (R3-1). Such
-        a connector sent each ACP `usage_update.size` as `observed` `context_tokens`, which
-        no adapter marks as the provider's: that one is an estimate. Decided from the
-        fact's structure alone, for incoming and stored reports alike."""
+        a connector sent each ACP `usage_update.size` as an agent route's `observed`
+        `context_tokens`, which no adapter marks as the provider's: that one is an estimate.
+        An API-key route's observed window was GTA's, from the provider's own overflow
+        error, and stays stated (R4-1). Decided from the fact's structure alone (route
+        kind, source, key), for incoming and stored reports alike."""
+        if not isinstance(data, dict) or "provenance" in data:
+            return data
+        subject = data.get("subject")
+        route_kind = subject.get("route_kind") if isinstance(subject, dict) else None
         if (
-            isinstance(data, dict)
-            and "provenance" not in data
+            route_kind == RouteKind.AGENT.value
             and data.get("source") == FactSource.OBSERVED.value
             and data.get("key") == "context_tokens"
         ):

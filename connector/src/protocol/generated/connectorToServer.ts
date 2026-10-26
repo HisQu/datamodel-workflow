@@ -230,8 +230,8 @@ export type Evidence = string;
 export type Key = string;
 export type ObservedAt1 = string;
 /**
- * Connectors that predate it send none: `stated`, except an observed context window
- * (`legacy_provenance`).
+ * Connectors that predate it send none: `stated`, except an agent route's observed
+ * context window (`legacy_provenance`).
  */
 export type FactProvenance = "stated" | "estimate";
 /**

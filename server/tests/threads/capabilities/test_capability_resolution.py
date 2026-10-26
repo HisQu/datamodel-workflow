@@ -303,6 +303,22 @@ def test_an_older_connectors_unmarked_observed_window_is_an_estimate() -> None:
     assert reported.facts[0].provenance is FactProvenance.STATED
 
 
+def test_an_older_connectors_unmarked_api_route_window_stays_stated() -> None:
+    """R4-1: an older connector sent GTA's provider-stated overflow window as an unmarked
+    API-key `observed` `context_tokens`; it still decides, incoming and stored."""
+    gta_window = {
+        **_as_dict(_fact("context_tokens", 64_000, "observed")),
+        "evidence": "gta: context_window_tokens",
+    }
+    report = _report(gta_window)
+    stored = CapabilityReport.model_validate(report.model_dump(mode="json"))
+    for loaded in (report, stored):
+        assert loaded.facts[0].provenance is FactProvenance.STATED
+        evaluation = _needs(loaded, 150_000)
+        assert (evaluation.outcome, evaluation.blocks) == (RequirementOutcome.NOT_MET, True)
+        assert evaluation.basis().value == 64_000
+
+
 def _as_dict(value: JsonValue) -> dict[str, JsonValue]:
     assert isinstance(value, dict)
     return value
