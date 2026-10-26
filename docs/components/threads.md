@@ -408,8 +408,8 @@ stateDiagram-v2
 ```
 
 `reopened`, `superseded` and the two `retained_*` events were added on 2026-10-26: a rerun
-reopens the later steps and withdraws a waiting human request after it, and a fork keeps
-steps as they were
+reopens the later steps and withdraws a waiting human request after it (the rerun's
+request entry names it in `supersedes`), and a fork keeps steps as they were
 ([As built: fork continuation and reruns](#as-built-fork-continuation-and-reruns-2026-10-26)).
 
 Host offer: `pending → accepted | declined | withdrawn | expired` (expiry observed, as in
@@ -817,10 +817,10 @@ review of the chain makes the proposal (D22 (3), since 2026-10-26). Step names p
   label list and subject. The answer leads back to the agent's output entry: its
   `answers_entry` is the review request, whose reviewed input names that entry.
 - An answer proposes the output its request showed. If the agent step runs again while
-  the review waits, a `superseded` event withdraws that request first; an answer to it
-  proposes nothing, and the review asked again for the new output proposes (RF-03, since
-  2026-10-26). Older logs without the event keep the earlier behaviour: the waiting request
-  stays, and its answer proposes the output it showed.
+  the review waits, the rerun's request withdraws that request (`supersedes`); an answer to
+  it proposes nothing, and the review asked again for the new output proposes (RF-03, since
+  2026-10-26). Older logs without it keep the earlier behaviour: the waiting request stays,
+  and its answer proposes the output it showed.
 - Each answer and each skip makes at most one proposal. A retried answer (same client
   key) appends nothing, so it proposes nothing again. A skip proposes nothing for an output
   an answer or an earlier skip already settled. If the review step is asked again and
@@ -934,17 +934,23 @@ becomes due through progress in this Thread. So a review step asks again by itse
 `automatic` agent step after it runs again when it is reached. The runner records
 `completed` again once every step is done or skipped.
 
-**A rerun supersedes a waiting human step after it (RF-03, after the Sol review).** When a
-participant runs an agent or tool step again while a later human step waits, the server
-first appends a `workflow_event` `superseded` naming the waiting request, then requests
-the rerun. A human step is still not asked while another one waits (`thread_busy`). The
-fold withdraws the request (`in_progress -> not_due`), so the step is asked again by
-itself once the rerun finishes, against the new output. The old request stays in the
-history; it may still get one answer, which is kept and settles nothing: no progress, no
-output for later steps, no content proposal and no knowledge data. Only the server writes
-the event. The web app shows "Superseded by a newer output" on the old request. Logs
-written before this change, where the agent step reran while a review waited, fold as
-they did.
+**A rerun supersedes a waiting human step after it (RF-03 and R2-01, after the Sol
+reviews).** When a participant runs an agent or tool step again while a later human step
+waits, the rerun's own request entry (`turn_requested` or `tool_turn_requested`) names the
+waiting request in `supersedes`. A run under the Workflow key does so whatever step
+version it pins, since it moves that step's progress. One entry carries both, so the
+withdrawal never takes effect without the rerun: the server prepares the rerun first and
+writes nothing if it is refused, and it appends the entry on the head it prepared from,
+so an answer appended in between makes the rerun conflict (`thread_log_conflict`) and the
+answer settles the review. An answer that comes after the rerun is a late answer to a
+superseded request. A human step is still not asked while another one waits
+(`thread_busy`). The fold withdraws the request (`in_progress -> not_due`), so the step is
+asked again by itself once the rerun finishes, against the new output. The old request
+stays in the history; it may still get one answer, which is kept and settles nothing: no
+progress, no output for later steps, no content proposal and no knowledge data
+(`path_rules.superseded_requests`). The web app shows "Superseded by a newer output" on
+the old request. Logs written before this change, where the agent step reran while a
+review waited, fold as they did.
 
 **A fork of a fork (RF-01, after the Sol review).** Progress is tracked for the path's
 current Workflow only. A continuation an ancestor's fork recorded for another Workflow
