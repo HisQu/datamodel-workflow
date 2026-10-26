@@ -190,7 +190,7 @@ class OntologyService:
         if details is None:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
-                "The model version declares no term with this IRI.",
+                "The data model version declares no term with this IRI.",
                 details={"resource_kind": "ontology_term", "iri": iri},
             )
         context = self._context
@@ -283,7 +283,7 @@ class OntologyService:
         if missing:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
-                "The model version has no ontology module with this ID.",
+                "The data model version has no ontology module with this ID.",
                 details={"resource_kind": "item", "item_id": str(min(missing, key=str))},
             )
         return model_graph(selected)

@@ -157,19 +157,22 @@ def _refusal(triple: RdfTriple, kinds: dict[str, OntologyTermKind]) -> str | Non
     if not _is_entity(subject):
         return (
             f"The subject <{subject.value}> is not an individual of this extraction: "
-            "extraction creates individuals only (`entity:<local name>`), never model terms."
+            "extraction creates individuals only (`entity:<local name>`), never data model terms."
         )
     name = subject.value.removeprefix(LOCAL_ENTITY_NAMESPACE)
     if not LOCAL_ENTITY_NAME.match(name):
         return f"'{name}' is no valid local name."
     if predicate == RDF_TYPE:
         if not isinstance(value, Iri) or kinds.get(value.value) is not OntologyTermKind.CLASS:
-            return f"{_shown(value)} is no class of the bound model, so nothing can have this type."
+            return (
+                f"{_shown(value)} is no class of the bound data model, "
+                "so nothing can have this type."
+            )
         return None
     if kinds.get(predicate.value) not in _PROPERTY_KINDS and predicate.value not in (
         _ALLOWED_ANNOTATIONS
     ):
-        return f"<{predicate.value}> is no property of the bound model."
+        return f"<{predicate.value}> is no property of the bound data model."
     if isinstance(value, Iri) and _is_entity(value):
         name = value.value.removeprefix(LOCAL_ENTITY_NAMESPACE)
         if not LOCAL_ENTITY_NAME.match(name):

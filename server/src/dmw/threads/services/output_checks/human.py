@@ -72,7 +72,7 @@ async def check_human_output(
             # not run is one of B's problems below and refuses the answer.
             raise DmwError(
                 ErrorCode.DEPENDENCY_UNAVAILABLE,
-                "The model checks could not run; nothing was recorded. Try again.",
+                "The data model checks could not run; nothing was recorded. Try again.",
             )
         problems.extend(model_problems(checked))
         result = result.model_copy(
