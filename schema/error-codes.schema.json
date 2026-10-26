@@ -87,6 +87,9 @@
     "dependency_unavailable": {
       "const": {"status": 503, "title": "Dependency unavailable"}
     },
+    "email_link_conflict": {
+      "const": {"status": 409, "title": "Email link conflict"}
+    },
     "email_link_invalid": {
       "const": {"status": 400, "title": "Email link invalid"}
     },
@@ -326,6 +329,7 @@
     "account_pending",
     "self_registration_closed",
     "email_link_invalid",
+    "email_link_conflict",
     "project_creation_not_allowed",
     "project_limit_reached",
     "content_version_conflict",

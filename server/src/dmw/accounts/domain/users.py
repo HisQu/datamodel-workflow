@@ -78,6 +78,8 @@ PENDING_ACCOUNT_STATES: Final = frozenset(
 RESETTABLE_STATES: Final = frozenset({AccountState.ACTIVE, *PENDING_ACCOUNT_STATES})
 """Disabled and rejected accounts get no reset link: a new password would not let them in."""
 
+INITIAL_CREDENTIAL_GENERATION: Final = 0
+
 
 class MessageLocale(StrEnum):
     """The language of the mails a user gets. English is the fallback."""
@@ -102,6 +104,9 @@ class User:
     """Explicit email-link proof. Older accounts have unknown proof, even if active."""
     invited: bool = False
     """A seed's passwordless historical actor; no membership or login is granted."""
+    credential_generation: int = INITIAL_CREDENTIAL_GENERATION
+    """Counts the credentials set so far: a claim or a reset each add one, in the same
+    write. Email links carry the count they were issued at and prove nothing after it."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

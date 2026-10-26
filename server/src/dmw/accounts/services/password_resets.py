@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.email_tokens import EmailTokenPurpose
 from dmw.accounts.domain.users import RESETTABLE_STATES
-from dmw.accounts.services.shared_lookups import existing_user
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.credentials import Password, PasswordPolicy, SecretToken
@@ -71,10 +70,14 @@ class PasswordResetService:
         connector: whoever took the account over loses both (security review L-2)."""
         # A password that breaks the policy must not use up the link.
         self._policy.check(new_password)
-        used = await self._issuer.use(token, EmailTokenPurpose.RESET_PASSWORD)
-        user = await existing_user(self._users, used.user_id)
-        await self._users.set_password_hash(user.id, await self._hasher.hash(new_password))
-        await self._sessions.revoke_all_of(user.id)
-        await self._connectors.revoke_all_of(user.id)
-        # The new password ended any placeholder: prove the email on the account as it is now.
-        await self._registration.mark_email_verified(await existing_user(self._users, user.id))
+        link = await self._issuer.check(token, EmailTokenPurpose.RESET_PASSWORD)
+        # The password, the email proof and the next credential generation are one write at
+        # the link's generation, so a claim or another reset since voids the link.
+        await self._registration.prove_email(
+            link.user_id,
+            generation=link.credential_generation,
+            password_hash=await self._hasher.hash(new_password),
+        )
+        await self._sessions.revoke_all_of(link.user_id)
+        await self._connectors.revoke_all_of(link.user_id)
+        await self._issuer.finish(link)

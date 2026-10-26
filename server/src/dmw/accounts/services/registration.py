@@ -12,7 +12,7 @@ password-reset link instead; a sign-up never sets its password or name.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.email_tokens import EmailTokenPurpose
 from dmw.accounts.domain.users import (
@@ -32,7 +32,12 @@ from dmw.kernel.ids import UserId
 from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
-    from dmw.accounts.domain.credentials import Password, PasswordPolicy, SecretToken
+    from dmw.accounts.domain.credentials import (
+        Password,
+        PasswordHash,
+        PasswordPolicy,
+        SecretToken,
+    )
     from dmw.accounts.domain.users import MessageLocale
     from dmw.accounts.domain.values import DisplayName, EmailAddress
     from dmw.accounts.email.outbox import EmailOutbox
@@ -42,6 +47,9 @@ if TYPE_CHECKING:
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.request_throttle import ClientAddress, RequestThrottle
     from dmw.kernel.config import SignUpSettings
+
+_PROOF_ATTEMPTS: Final = 3
+"""Conditional proof writes before `EMAIL_LINK_CONFLICT`; each miss needs another change."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -176,47 +184,56 @@ class RegistrationService:
 
     async def confirm_verification(self, token: SecretToken) -> User:
         """Use a verification link once; the account moves on (or stays, if it already
-        has). `EMAIL_LINK_INVALID` for any link that does not work."""
-        # Read the account before the link is used: an invitation claiming the placeholder
-        # after this read makes the proof miss, and one before it withdrew the link.
-        holder = await self._issuer.holder(token, EmailTokenPurpose.VERIFY_EMAIL)
-        user = await existing_user(self._users, holder)
-        await self._issuer.use(token, EmailTokenPurpose.VERIFY_EMAIL)
-        return await self.mark_email_verified(user)
-
-    async def mark_email_verified(self, user: User) -> User:
-        """The owner of `user`, as read, proved the email (a verification or a reset link).
-        `EMAIL_LINK_INVALID` if a credential claimed the placeholder since: the proof does
-        not pass to the claimant, who verifies their own email."""
-        event = (
-            None
-            if user.state is not AccountState.PENDING_VERIFICATION
-            else AccountEvent.VERIFY_EMAIL_OPEN
-            if self._settings.approval is SignUpApproval.NONE
-            else AccountEvent.VERIFY_EMAIL
-        )
-        target = user.state if event is None else ACCOUNT_STATE_MACHINE.apply(user.state, event)
-        verified = await self._users.mark_email_verified(user, target=target)
-        if verified is None:
-            current = await existing_user(self._users, user.id)
-            if current.invited is not user.invited:
-                raise email_link_invalid()
-            # Someone else moved the account first: prove the email on it as it is now.
-            return await self.mark_email_verified(current)
-        if event is None:
-            return verified
-        await self._history.account_changed(verified, user.state, actor=user.id)
-        if verified.state is AccountState.PENDING_APPROVAL:
-            self._mail(verified, EmailTemplate.AWAITING_APPROVAL, APP_START_PAGE)
+        has). `EMAIL_LINK_INVALID` for any link that does not work. The link is used only
+        once the proof is written, so after `EMAIL_LINK_CONFLICT` it can be tried again."""
+        link = await self._issuer.check(token, EmailTokenPurpose.VERIFY_EMAIL)
+        verified = await self.prove_email(link.user_id, generation=link.credential_generation)
+        await self._issuer.finish(link)
         return verified
 
-    async def withdraw_verification(self, user_id: UserId) -> None:
-        """Before a credential claims a placeholder: no link mailed for it verifies the claim."""
-        await self._issuer.withdraw(user_id, EmailTokenPurpose.VERIFY_EMAIL)
+    async def prove_email(
+        self,
+        user_id: UserId,
+        *,
+        generation: int,
+        password_hash: PasswordHash | None = None,
+    ) -> User:
+        """The email's owner proved it with a link issued at credential `generation`. One
+        conditional write requires that generation, records the proof and moves the
+        account on; a reset's `password_hash` is set in the same write.
+        `EMAIL_LINK_INVALID` once a credential was set after the link: the proof never
+        passes to it. `EMAIL_LINK_CONFLICT` if other changes to the account came first on
+        every attempt."""
+        for _ in range(_PROOF_ATTEMPTS):
+            user = await existing_user(self._users, user_id)
+            if user.credential_generation != generation:
+                raise email_link_invalid()
+            event = (
+                None
+                if user.state is not AccountState.PENDING_VERIFICATION
+                else AccountEvent.VERIFY_EMAIL_OPEN
+                if self._settings.approval is SignUpApproval.NONE
+                else AccountEvent.VERIFY_EMAIL
+            )
+            target = user.state if event is None else ACCOUNT_STATE_MACHINE.apply(user.state, event)
+            proven = await self._users.mark_email_verified(
+                user, target=target, generation=generation, password_hash=password_hash
+            )
+            if proven is None:
+                continue  # The state or the generation changed meanwhile: read it again.
+            if event is not None:
+                await self._history.account_changed(proven, user.state, actor=user.id)
+                if proven.state is AccountState.PENDING_APPROVAL:
+                    self._mail(proven, EmailTemplate.AWAITING_APPROVAL, APP_START_PAGE)
+            return proven
+        raise DmwError(
+            ErrorCode.EMAIL_LINK_CONFLICT,
+            "The account changed while this link was used. Try the link again.",
+        )
 
     async def send_password_reset(self, user: User) -> None:
         """Mail a reset link; confirming it proves the email before it sets a password."""
-        link = await self._issuer.issue_link(user.id, EmailTokenPurpose.RESET_PASSWORD)
+        link = await self._issuer.issue_link(user, EmailTokenPurpose.RESET_PASSWORD)
         self._outbox.submit(account_email(user, EmailTemplate.PASSWORD_RESET, link))
 
     async def _answer_existing(self, user: User) -> None:
@@ -232,7 +249,7 @@ class RegistrationService:
         # Disabled and rejected accounts get nothing; the answer is the same anyway.
 
     async def _send_verification(self, user: User) -> None:
-        link = await self._issuer.issue_link(user.id, EmailTokenPurpose.VERIFY_EMAIL)
+        link = await self._issuer.issue_link(user, EmailTokenPurpose.VERIFY_EMAIL)
         self._outbox.submit(account_email(user, EmailTemplate.EMAIL_VERIFICATION, link))
 
     def _mail(self, user: User, template: EmailTemplate, page: str) -> None:

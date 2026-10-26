@@ -207,7 +207,6 @@ class InvitationService:
     ) -> AcceptedInvitation:
         """`claim` takes over the seed placeholder with `user.id` instead of inserting."""
         if claim:
-            await self._registration.withdraw_verification(user.id)
             claimed = await self._storage.users.claim_invited(
                 user.id,
                 password_hash=password_hash,

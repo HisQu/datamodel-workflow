@@ -10,6 +10,7 @@ from pydantic import Field
 
 from dmw.accounts.domain.email_tokens import EmailToken, EmailTokenPurpose, EmailTokenState
 from dmw.accounts.domain.identifiers import EmailTokenId
+from dmw.accounts.domain.users import INITIAL_CREDENTIAL_GENERATION
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
@@ -51,6 +52,8 @@ class _EmailTokenDocument(StoredDocument):
     issued_at: datetime
     expires_at: datetime
     finished_at: datetime | None
+    credential_generation: int = INITIAL_CREDENTIAL_GENERATION
+    """Tokens stored before credential generations existed have none: the initial one."""
 
 
 def _token_from(document: Document) -> EmailToken:
@@ -63,6 +66,7 @@ def _token_from(document: Document) -> EmailToken:
         issued_at=stored.issued_at,
         expires_at=stored.expires_at,
         finished_at=stored.finished_at,
+        credential_generation=stored.credential_generation,
     )
 
 
@@ -95,25 +99,17 @@ class EmailTokenRepository:
             issued_at=token.issued_at,
             expires_at=token.expires_at,
             finished_at=token.finished_at,
+            credential_generation=token.credential_generation,
         )
         if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new email token is not unique.")
 
-    async def use(
-        self, token_digest: TokenDigest, purpose: EmailTokenPurpose, *, now: datetime
-    ) -> EmailToken | None:
-        """Mark a pending, unexpired token used, in one conditional write; None if the
-        digest names no such token now. Two concurrent uses: exactly one wins."""
-        document = await self._collection.find_one_and_update(
-            {
-                "token_digest": token_digest.hexadecimal,
-                "purpose": purpose.value,
-                "stored_state": EmailTokenState.PENDING.value,
-                "expires_at": {"$gt": now},
-            },
+    async def finish_pending(self, token_id: EmailTokenId, *, now: datetime) -> None:
+        """Mark the token used if it is still pending; otherwise leave it as it is."""
+        await self._collection.update_one(
+            {"_id": token_id.value, "stored_state": EmailTokenState.PENDING.value},
             {"$set": {"stored_state": EmailTokenState.USED.value, "finished_at": now}},
         )
-        return _token_from(document) if document is not None else None
 
     async def find_by_digest(self, token_digest: TokenDigest) -> EmailToken | None:
         document = await self._collection.find_one({"token_digest": token_digest.hexadecimal})

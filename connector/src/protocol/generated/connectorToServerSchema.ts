@@ -1073,6 +1073,7 @@ export const connectorToServerSchema: object = {
             "account_pending",
             "self_registration_closed",
             "email_link_invalid",
+            "email_link_conflict",
             "project_creation_not_allowed",
             "project_limit_reached",
             "content_version_conflict",

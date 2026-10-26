@@ -8997,6 +8997,7 @@
               "account_pending",
               "self_registration_closed",
               "email_link_invalid",
+              "email_link_conflict",
               "project_creation_not_allowed",
               "project_limit_reached",
               "content_version_conflict",
@@ -15786,7 +15787,16 @@
               },
               "application/problem+json": {}
             },
-            "description": "`email_link_invalid`: unknown, used, replaced by a newer link, or expired."
+            "description": "`email_link_invalid`: unknown, used, replaced by a newer link, expired, or issued before the account's credential changed."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`email_link_conflict`: the account changed while the link was used; the link is unused, so try it again."
           },
           "422": {
             "content": {
@@ -16233,7 +16243,16 @@
               },
               "application/problem+json": {}
             },
-            "description": "`email_link_invalid`: unknown, used, replaced by a newer link, or expired."
+            "description": "`email_link_invalid`: unknown, used, replaced by a newer link, expired, or issued before the account's credential changed."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`email_link_conflict`: the account changed while the link was used; the link is unused, so try it again."
           },
           "422": {
             "content": {

@@ -4,6 +4,7 @@ fresh test MongoDB with one fictional curator, and the transport to it."""
 from __future__ import annotations
 
 from contextlib import contextmanager
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from fastapi.testclient import TestClient
@@ -92,7 +93,11 @@ def running_application(
             users = test_client.portal.call(resources.accounts.users.list_users, principal)
             if verify_administrator:
                 test_client.portal.call(
-                    resources.accounts.registration.mark_email_verified, users[0]
+                    partial(
+                        resources.accounts.registration.prove_email,
+                        users[0].id,
+                        generation=users[0].credential_generation,
+                    )
                 )
             yield test_client
     finally:

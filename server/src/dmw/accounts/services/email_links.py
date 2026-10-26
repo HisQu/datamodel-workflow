@@ -16,11 +16,11 @@ from dmw.accounts.domain.identifiers import EmailTokenId
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from datetime import datetime, timedelta
+    from datetime import timedelta
 
+    from dmw.accounts.domain.users import User
     from dmw.accounts.persistence.email_tokens import EmailTokenRepository
     from dmw.accounts.ports import Clock
-    from dmw.kernel.ids import UserId
 
 _PAGES: Final = {
     EmailTokenPurpose.VERIFY_EMAIL: "/verify",
@@ -71,46 +71,44 @@ class EmailTokenIssuer:
     def links(self) -> WebAppLinks:
         return self._links
 
-    async def issue_link(self, user_id: UserId, purpose: EmailTokenPurpose) -> str:
-        """A new token of `purpose`, superseding the user's older ones, as a page link."""
-        now = await self.withdraw(user_id, purpose)
+    async def issue_link(self, user: User, purpose: EmailTokenPurpose) -> str:
+        """A new token of `purpose`, superseding the user's older ones, as a page link. It
+        carries the user's credential generation as read: a later credential voids it."""
+        now = self._clock.now()
+        await self._tokens.supersede_pending(user.id, purpose, now=now)
         token = SecretToken.issue(purpose.token_purpose)
         await self._tokens.insert(
             EmailToken(
                 id=EmailTokenId.generate(),
-                user_id=user_id,
+                user_id=user.id,
                 purpose=purpose,
                 stored_state=EmailTokenState.PENDING,
                 issued_at=now,
                 expires_at=now + self._lifetime,
                 finished_at=None,
+                credential_generation=user.credential_generation,
             ),
             token.digest(),
         )
         return self._links.page(f"{_PAGES[purpose]}?token={quote(token.value, safe='')}")
 
-    async def withdraw(self, user_id: UserId, purpose: EmailTokenPurpose) -> datetime:
-        """Supersede the user's pending tokens of `purpose`; return when that happened."""
-        now = self._clock.now()
-        await self._tokens.supersede_pending(user_id, purpose, now=now)
-        return now
-
-    async def holder(self, token: SecretToken, purpose: EmailTokenPurpose) -> UserId:
-        """Whose token of `purpose` this is, without using it; `EMAIL_LINK_INVALID` if none."""
+    async def check(self, token: SecretToken, purpose: EmailTokenPurpose) -> EmailToken:
+        """The usable token of `purpose`, without using it; `EMAIL_LINK_INVALID` if none."""
         found = (
             await self._tokens.find_by_digest(token.digest())
             if token.has_purpose(purpose.token_purpose)
             else None
         )
-        if found is None or found.purpose is not purpose:
+        if (
+            found is None
+            or found.purpose is not purpose
+            or found.observed_state(self._clock.now()) is not EmailTokenState.PENDING
+        ):
             raise email_link_invalid()
-        return found.user_id
+        return found
 
-    async def use(self, token: SecretToken, purpose: EmailTokenPurpose) -> EmailToken:
-        """Use the token once; `EMAIL_LINK_INVALID` if it is not a usable one of `purpose`."""
-        if not token.has_purpose(purpose.token_purpose):
-            raise email_link_invalid()
-        used = await self._tokens.use(token.digest(), purpose, now=self._clock.now())
-        if used is None:
-            raise email_link_invalid()
-        return used
+    async def finish(self, token: EmailToken) -> None:
+        """Mark a checked token used once its proof is written. The proof's credential
+        generation already keeps it from proving twice; a concurrent use, a newer link or
+        its expiry meanwhile leaves it finished or unusable all the same."""
+        await self._tokens.finish_pending(token.id, now=self._clock.now())
