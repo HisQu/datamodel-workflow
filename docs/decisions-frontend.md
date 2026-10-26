@@ -306,6 +306,8 @@ swappable, with a research task first if unsure ([his words](sources/johannes-in
 
 **Passed on.** Yes, 26 Oct, evening.
 
+**Design.** [ADR-0030](adr/0030-dmw-supervises-its-services.md), proposed 26 Oct, for his acceptance.
+
 ## F10 · Permissions on screen
 
 **At stake.** Roles per project are on the projects page (members, "Projektadministration",
