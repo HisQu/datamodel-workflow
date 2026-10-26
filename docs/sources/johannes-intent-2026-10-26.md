@@ -423,3 +423,23 @@ until 2031):
 
 > cam ypu handle that we must strive for best security and upgradeability going forward, but i fear the useraccoutn
 > thing hasn't been propagated to the agent?
+
+## The fleet gate, conflicting rules and v1 accounts (late evening)
+
+On which machines can run the whole gate:
+
+> Then i would assume thats being worked on NOW :D
+
+On the gate not knowing the fleet yet, and briefs saying "run `just gate`":
+
+> Ok before we split and scatter brain more, make sure we don'T have conflicting rules, i thought we had that covered
+> by moving to Lords Command
+
+On importing v1's accounts:
+
+> Yes we should do that but its not priority now, we should just do it tho maybe even sol agent proposal is enough
+> for this as its a one time thing that just runs once
+
+On carrying passwords over or sending invitations:
+
+> Carry passwords
