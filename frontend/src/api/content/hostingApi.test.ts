@@ -1,28 +1,29 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { configureSourceMirror, createSourceConnection, mountHostedSource, readProjectWorkspace } from "./hostingApi";
+import { importFromCloud, uploadDocuments } from "./hostingApi";
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
-it("sends the existing mount, mirror and connection wire contracts", async () => {
-  // Spec: M3-9-C1 screens must call the existing Git-host routes without inventing fields.
-  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(Response.json({ repository: { repository_id: "workspace", name: "Workspace" }, mounts: [] }))
-    .mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(Response.json({ connection_id: "connection" }));
-  vi.stubGlobal("fetch", fetch);
-  await mountHostedSource("workspace", { sourceId: "source", name: "fiction", policy: "on_demand", selection: ["rg_json"] });
-  await configureSourceMirror("source", "https://example.invalid/fiction.git", "main", 60);
-  await createSourceConnection("source", { corpusId: "corpus", branch: "main", policy: "automatic", workflow: "workflow@pinned" });
-  expect(fetch.mock.calls.map(([url, options]) => [url, options?.method, typeof options?.body === "string" ? JSON.parse(options.body) as unknown : null])).toEqual([
-    ["/api/workspaces/workspace/mounts", "POST", { source_id: "source", name: "fiction", policy: "on_demand", selection: ["rg_json"] }],
-    ["/api/sources/source/mirror", "PUT", { remote: "https://example.invalid/fiction.git", branches: ["main"], interval_seconds: 60 }],
-    ["/api/sources/source/connections", "POST", { corpus_id: "corpus", branch: "main", policy: "automatic", workflow: "workflow@pinned" }],
-  ]);
-});
+const imported = { source: { repository_id: "source", name: "fiction" }, connection_id: "connection" };
 
-it("treats only a missing workspace as uncreated, preserving other failures", async () => {
-  // Spec: the workspace GET's resource_not_found is the initial creation state.
-  const missing = (kind: string) => Response.json({ code: "resource_not_found", status: 404, details: { resource_kind: kind } }, { status: 404, headers: { "Content-Type": "application/problem+json" } });
-  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(missing("workspace")).mockResolvedValueOnce(missing("project"));
+it("sends one Cloud import and one upload in the server's wire contracts", async () => {
+  // Spec: content.md D-18: Cloud is one call; an upload is a tar with the Workflow as a query.
+  const fetch = vi.fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(Response.json(imported, { status: 201 }))
+    .mockResolvedValueOnce(Response.json({ ...imported, created_source: true, commit: "c".repeat(40), file_count: 2 }));
   vi.stubGlobal("fetch", fetch);
-  expect(await readProjectWorkspace("project")).toBeNull();
-  await expect(readProjectWorkspace("missing-project")).rejects.toMatchObject({ uiError: { kind: "problem", problem: { details: { resource_kind: "project" } } } });
+
+  const cloud = await importFromCloud("project", { remote: "https://example.invalid/fiction.git", corpusId: "corpus", policy: "on_demand", branch: "main", intervalSeconds: null, workflow: "workflow@pinned" });
+  const upload = await uploadDocuments("corpus", new Blob(["tar"]), "workflow@pinned");
+
+  expect(cloud).toEqual({ sourceId: "source", sourceName: "fiction", connectionId: "connection" });
+  expect(upload).toMatchObject({ createdSource: true, fileCount: 2 });
+  const [cloudCall, uploadCall] = fetch.mock.calls;
+  const cloudBody = cloudCall?.[1]?.body;
+  expect([cloudCall?.[0], cloudCall?.[1]?.method, typeof cloudBody === "string" ? JSON.parse(cloudBody) as unknown : null]).toEqual([
+    "/api/projects/project/source-imports", "POST",
+    { remote: "https://example.invalid/fiction.git", corpus_id: "corpus", policy: "on_demand", branch: "main", interval_seconds: null, workflow: "workflow@pinned" },
+  ]);
+  expect([uploadCall?.[0], uploadCall?.[1]?.method, new Headers(uploadCall?.[1]?.headers).get("content-type")]).toEqual([
+    "/api/corpora/corpus/source-imports?workflow=workflow%40pinned", "POST", "application/x-tar",
+  ]);
 });

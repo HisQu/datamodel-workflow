@@ -1,0 +1,157 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as corporaApi from "../../../api/content/corporaApi";
+import * as hostingApi from "../../../api/content/hostingApi";
+import i18n from "../../../i18n";
+import CloudImportForm from "./CloudImportForm";
+import ImportDialog from "./ImportDialog";
+import LocalImportForm from "./LocalImportForm";
+
+const corpus = { corpusId: "corpus", name: "Fictional plays", latestVersion: { collectionId: "corpus", commit: "v1" }, segmentation: {} };
+const fixture = vi.hoisted(() => ({ permissions: new Set<string>() }));
+vi.mock("../../../projects/projectContext", () => ({
+  useProjects: () => ({ selectedProjectId: "project" }),
+  chosenProjectPermits: (_projects: unknown, action: string) => fixture.permissions.has(action),
+}));
+vi.mock("../corpus/corpusSelectionContext", () => ({
+  useCorpusSelection: () => ({ corpora: { status: "loaded", value: [corpus] }, selectedCorpus: corpus, selectCorpus: vi.fn(), reloadCorpora: vi.fn() }),
+}));
+vi.mock("../../../api/content/workflowsApi", () => ({
+  listWorkflows: vi.fn(() => Promise.resolve({ version: "content@v", workflows: [
+    { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false },
+    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true },
+  ] })),
+}));
+vi.mock("../../../api/content/hostingApi", () => ({
+  uploadDocuments: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: true, commit: "c".repeat(40), fileCount: 2 })),
+  importFromCloud: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "letters", connectionId: "connection" })),
+  fetchSourceMirror: vi.fn(() => Promise.resolve("fetched")),
+}));
+vi.mock("../../../api/content/corporaApi", () => ({
+  createCorpus: vi.fn(),
+  importJsonLines: vi.fn(() => Promise.resolve({ version: { collectionId: "corpus", commit: "v2" }, createdVersion: true, addedCount: 1, modifiedCount: 0, removedCount: 0, unchangedCount: 0, segmentationChanged: false })),
+}));
+
+let host: HTMLDivElement;
+let root: Root;
+
+async function render(element: ReturnType<typeof createElement>) {
+  await act(async () => { root.render(createElement(MemoryRouter, null, element)); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); });
+}
+function file(path: string, text: string): File {
+  const made = new File([text], path.split("/").pop() ?? path);
+  Object.defineProperty(made, "webkitRelativePath", { value: path.includes("/") ? path : "" });
+  return made;
+}
+async function pick(files: readonly File[], folder: boolean) {
+  const inputs = [...document.body.querySelectorAll<HTMLInputElement>("input[type=file]")];
+  const input = inputs.find((candidate) => candidate.hasAttribute("webkitdirectory") === folder);
+  if (input === undefined) throw new Error("Missing file input");
+  Object.defineProperty(input, "files", { value: files, configurable: true });
+  await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })); await Promise.resolve(); });
+}
+async function type(label: string, value: string) {
+  const field = [...document.body.querySelectorAll("label")].find((element) => element.textContent === label);
+  const input = field === undefined ? null : document.getElementById(field.htmlFor);
+  if (!(input instanceof HTMLInputElement)) throw new Error(`Missing ${label}`);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+}
+async function click(label: string) {
+  const button = [...document.body.querySelectorAll("button")].find((element) => element.textContent === label);
+  if (button === undefined) throw new Error(`Missing ${label}`);
+  await act(async () => { button.click(); await Promise.resolve(); });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+}
+function tarNames(archive: Blob): Promise<string[]> {
+  return archive.arrayBuffer().then((buffer) => {
+    const bytes = new Uint8Array(buffer);
+    const names: string[] = [];
+    for (let offset = 0; offset + 512 <= bytes.length && bytes[offset] !== 0; ) {
+      const size = Number.parseInt(new TextDecoder().decode(bytes.subarray(offset + 124, offset + 135)), 8);
+      names.push(new TextDecoder().decode(bytes.subarray(offset, offset + 100)).replace(/\0.*$/s, ""));
+      offset += 512 + Math.ceil(size / 512) * 512;
+    }
+    return names;
+  });
+}
+
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  fixture.permissions = new Set(["propose_change", "manage_curators"]);
+  vi.clearAllMocks();
+  await i18n.changeLanguage("en");
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  host.remove();
+});
+
+describe("Lokal", () => {
+  // Spec: web-app.md WA-5, content.md D-18.
+  it("uploads a folder's files, without the folder's own name, with the first Workflow that reads a source version", async () => {
+    await render(createElement(LocalImportForm, { projectId: "project", onImported: vi.fn() }));
+    await pick([file("Plays/b/c.md", "# c"), file("Plays/a.txt", "a")], true);
+    expect(document.body.textContent).toContain("Plays · 2 files");
+
+    await click("Import");
+
+    expect(hostingApi.uploadDocuments).toHaveBeenCalledOnce();
+    const [corpusId, archive, workflow] = vi.mocked(hostingApi.uploadDocuments).mock.calls[0] ?? [];
+    expect([corpusId, workflow]).toEqual(["corpus", "ingest@pinned"]);
+    expect(await tarNames(archive as Blob)).toEqual(["a.txt", "b/c.md"]);
+    expect(corporaApi.importJsonLines).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("Its update Thread for “Fictional plays” appears under Source connections.");
+  });
+
+  it("imports one JSON Lines file directly into the chosen corpus", async () => {
+    await render(createElement(LocalImportForm, { projectId: "project", onImported: vi.fn() }));
+    const records = file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n");
+    await pick([records], false);
+
+    await click("Import");
+
+    expect(corporaApi.importJsonLines).toHaveBeenCalledWith("corpus", records, "upsert", corpus.latestVersion, null);
+    expect(hostingApi.uploadDocuments).not.toHaveBeenCalled();
+  });
+});
+
+describe("Cloud", () => {
+  // Spec: web-app.md WA-5: one form, one action, the advanced fields at their defaults; then one fetch.
+  it("creates the source, mirror and connection in one call, then fetches once", async () => {
+    await render(createElement(CloudImportForm, { projectId: "project", onImported: vi.fn() }));
+    await type("Repository address", "https://example.invalid/team/letters.git");
+
+    await click("Connect and import");
+
+    expect(hostingApi.importFromCloud).toHaveBeenCalledWith("project", {
+      remote: "https://example.invalid/team/letters.git", corpusId: "corpus", policy: "automatic", branch: "main", intervalSeconds: null, workflow: "ingest@pinned",
+    });
+    expect(hostingApi.fetchSourceMirror).toHaveBeenCalledWith("source");
+    expect(document.body.textContent).toContain("“letters” now updates “Fictional plays”.");
+  });
+});
+
+describe("the dialog", () => {
+  it("offers Cloud only to those who may connect a source, and nothing to a reader", async () => {
+    fixture.permissions = new Set(["propose_change"]);
+    await render(createElement(ImportDialog, { onClose: vi.fn(), onImported: vi.fn() }));
+    const cloud = [...document.body.querySelectorAll("button")].find((button) => button.textContent === "Cloud");
+    expect(cloud?.disabled).toBe(true);
+
+    fixture.permissions = new Set();
+    await render(createElement(ImportDialog, { key: "reader", onClose: vi.fn(), onImported: vi.fn() }));
+    expect(document.body.textContent).toContain("Choose a project in which you may propose changes to import documents.");
+    expect(document.body.querySelectorAll("input[type=file]")).toHaveLength(0);
+  });
+});

@@ -6,6 +6,8 @@ import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { parseDocumentAddress } from "../../../shared/references/contentReferences";
+import { buttonClassName } from "../../../ui/styles/buttonStyles";
+import { classNames } from "../../../ui/styles/classNames";
 import { FORM_SECTION_TITLE_CLASS } from "../../../ui/styles/formStyles";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import CorpusSelector from "../corpus/CorpusSelector";
@@ -35,18 +37,18 @@ export default function SourcesSidebar() {
       {corpora?.status === "loaded" && selectedCorpus === null ? (
         <p className="app-text-muted px-1 text-xs">{t("sources.sidebar.noCorpus")}</p>
       ) : null}
+      {mayImport && projects.selectedProjectId !== null ? (
+        <Link to={appPaths.sourcesImport()} className={classNames(buttonClassName("secondary", "sm"), "w-full justify-center gap-2")}>
+          <ArrowUpTrayIcon className="h-4 w-4" aria-hidden="true" />
+          {t("sources.import.button")}
+        </Link>
+      ) : null}
       {selectedCorpus === null ? null : (
         <>
           <CorpusSelector />
           <CorpusDocuments key={`${selectedCorpus.corpusId}@${selectedCorpus.latestVersion.commit}`} corpus={selectedCorpus} />
         </>
       )}
-      {mayImport ? (
-        <Link to={appPaths.sourcesImport()} className="app-link flex items-center gap-2 px-1 text-sm">
-          <ArrowUpTrayIcon className="h-4 w-4" aria-hidden="true" />
-          {t("sources.sidebar.import")}
-        </Link>
-      ) : null}
     </div>
   );
 }

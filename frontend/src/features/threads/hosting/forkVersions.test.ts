@@ -17,8 +17,8 @@ const CURRENT: ForkVersions = {
 const LATEST: WorkflowListing = {
   version: "0192f0e2-cccc-7000-8000-000000000001@c0ffee2",
   workflows: [
-    { reference: `${OTHER}@0007`, name: "Other", description: "", stepCount: 1 },
-    { reference: `${MODELLING}@0002`, name: "Modelling", description: "", stepCount: 6 },
+    { reference: `${OTHER}@0007`, name: "Other", description: "", stepCount: 1, readsSourceVersion: false },
+    { reference: `${MODELLING}@0002`, name: "Modelling", description: "", stepCount: 6, readsSourceVersion: false },
   ],
 };
 

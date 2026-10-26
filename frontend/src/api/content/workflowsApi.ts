@@ -1,5 +1,5 @@
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
+import { readArray, readBoolean, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
 
 /**
  * The project's model versions and the Workflow library at each (module B,
@@ -29,6 +29,8 @@ export interface WorkflowSummary {
   readonly name: string;
   readonly description: string;
   readonly stepCount: number;
+  /** A step reads the bound source version: the Workflow can update a corpus from a hosted source. */
+  readonly readsSourceVersion: boolean;
 }
 
 /** The project's model versions, newest first. */
@@ -80,6 +82,7 @@ export function listWorkflows(projectId: string, commit: string | null, signal?:
             name: readString(workflow, "name"),
             description: readString(workflow, "description"),
             stepCount: readInteger(workflow, "step_count"),
+            readsSourceVersion: readBoolean(workflow, "reads_source_version"),
           };
         }),
       };

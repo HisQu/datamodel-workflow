@@ -41,11 +41,43 @@
     "version": "Version {{version}}"
   },
   "import": {
+    "advanced": "Erweitert",
+    "asDocuments": "Die Dateien werden hochgeladen. Der Aktualisierungs-Workflow wandelt sie in einem Thread um, und Kuratierende prüfen das Ergebnis.",
+    "asJsonLines": "Eine JSON-Lines-Datei wird direkt importiert, als neue Korpusversion.",
+    "button": "Importieren",
+    "cloud": {
+      "branch": "Branch",
+      "interval": "Nach neuen Commits sehen",
+      "intervals": {
+        "asked": "Nur auf Anfrage",
+        "daily": "Täglich",
+        "hourly": "Stündlich",
+        "weekly": "Wöchentlich"
+      },
+      "policies": {"automatic": "Automatisch", "on_demand": "Auf Anfrage"},
+      "policy": "Aktualisierung",
+      "policyHints": {
+        "automatic": "Jeder neue Commit wird in einem Thread importiert.",
+        "on_demand": "Neue Commits warten, bis jemand sie anfordert."
+      },
+      "remote": "Adresse des Repositorys",
+      "remoteHint": "Eine öffentliche https://-Adresse. DMW liest nur daraus.",
+      "submit": "Verbinden und importieren",
+      "working": "Verbinden und abrufen … Ein großes Repository kann einige Minuten dauern."
+    },
+    "cloudNotPermitted": "Ein Repository verbinden darf, wer in diesem Projekt Kuratierende verwaltet.",
     "corpus": "Korpus",
-    "file": "JSON-Lines-Datei",
-    "fileHint": "Ein Dokument je Zeile: {\"key\": \"…\", \"text\": \"…\", \"metadata\": {…}}. Schlüssel müssen eindeutig sein; Metadaten sind optional.",
+    "files": "Datei oder Ordner",
+    "filesHint": "Eine JSON-Lines-Datei oder Textdokumente: TXT, Markdown, HTML, DOCX, PDF.",
+    "folderHelp": "Wie muss der Ordner aussehen?",
     "importing": "Wird importiert…",
-    "intro": "Importieren Sie eine JSON-Lines-Datei in ein Korpus dieses Projekts. Jeder Import erzeugt eine neue Korpusversion; unveränderte Dokumente behalten ihre Versionen.",
+    "intro": "Von diesem PC oder aus einem Git-Repository, dem DMW folgt.",
+    "kind": "Woher",
+    "kindHints": {
+      "cloud": "Ein Git-Repository, dem DMW folgt",
+      "local": "Eine Datei oder ein Ordner von diesem PC"
+    },
+    "kinds": {"cloud": "Cloud", "local": "Lokal"},
     "mode": "Importmodus",
     "modes": {
       "replace_all": "Alles ersetzen: Dokumente, die in der Datei fehlen, werden entfernt",
@@ -53,15 +85,27 @@
     },
     "newCorpus": "Neues Korpus…",
     "newCorpusName": "Name des neuen Korpus",
+    "noWorkflow": "Dieses Projekt hat keinen Workflow, der Dateien importiert, etwa „Ingest text documents“. Füge zuerst einen hinzu oder importiere eine JSON-Lines-Datei.",
     "notPermitted": "Wählen Sie ein Projekt, in dem Sie Änderungen vorschlagen dürfen, um Dokumente zu importieren.",
     "replaceSegmentation": "Segmentierung dieses Korpus ersetzen (segmentiert jedes Dokument neu)",
     "result": {
+      "connected": "„{{source}}“ aktualisiert jetzt „{{corpus}}“.",
+      "connectedTitle": "Verbunden",
       "counts": "Hinzugefügt {{added}}, geändert {{modified}}, entfernt {{removed}}, unverändert {{unchanged}}.",
       "documentsVersion": "Das Korpus ist jetzt bei Version {{version}}.",
+      "firstFetch": {
+        "failed": "Der erste Abruf ist fehlgeschlagen; die Verbindung ist gespeichert. Prüfe Adresse und Branch.",
+        "fetched": "Der erste Abruf ist da; sein Aktualisierungs-Thread erscheint unter Quellverbindungen.",
+        "unchanged": "Der erste Abruf fand auf diesem Branch noch keine Commits."
+      },
       "open": "Dokumente öffnen",
       "segmentationChanged": "Diese Version wendet die neue Segmentierung auf jedes Dokument an.",
       "title": "Import abgeschlossen",
-      "unchanged": "Nichts geändert; das Korpus bleibt bei Version {{version}}."
+      "unchanged": "Nichts geändert; das Korpus bleibt bei Version {{version}}.",
+      "uploadTitle": "Hochgeladen",
+      "uploadUnchanged": "„{{source}}“ enthält diese Dateien schon; es gibt nichts Neues zu importieren.",
+      "uploaded_one": "{{count}} Datei ist jetzt Commit {{commit}} von „{{source}}“. Der Aktualisierungs-Thread für „{{corpus}}“ erscheint unter Quellverbindungen.",
+      "uploaded_other": "{{count}} Dateien sind jetzt Commit {{commit}} von „{{source}}“. Der Aktualisierungs-Thread für „{{corpus}}“ erscheint unter Quellverbindungen."
     },
     "segmentation": "Segmentierung",
     "segmentationHint": "Wie Dokumente in Segmente geteilt werden, im Format dmw-segmentation/1. Grenzmuster sind reguläre Ausdrücke in RE2-Syntax.",
@@ -69,9 +113,12 @@
     "submit": "Importieren",
     "templates": {
       "flat": "Ein Segment je Dokument",
+      "fromInput": "Segmente vom Konverter",
       "headAndNumberedParts": "Kopf und nummerierte Teile"
     },
-    "title": "Dokumente importieren"
+    "title": "Dokumente importieren",
+    "workflow": "Aktualisierungs-Workflow",
+    "workflowHint": "Wandelt jede neue Fassung der Dateien in einem Thread um."
   },
   "index": {
     "intro": "Wählen Sie links ein Dokument aus der Liste, oder öffnen Sie eines über seine Referenz.",
@@ -111,42 +158,8 @@
     "startWorkflow": "Workflow mit diesem Segment starten",
     "title": "Segment {{segmentPath}}"
   },
-  "setup": {
-    "chooseWorkflow": "Workflow für Quellaktualisierungen auswählen",
-    "connect": "Verbindung erstellen",
-    "connected": "Verbindung erstellt.",
-    "connectionTitle": "Quelle mit einem Korpus verbinden",
-    "corpus": "Korpus",
-    "createSource": "Quelle erstellen",
-    "createWorkspace": "Arbeitsbereich erstellen",
-    "fetch": {"fetched": "Quelle abgerufen.", "unchanged": "Die Quelle ist aktuell."},
-    "fetchNow": "Gespeicherten Spiegel abrufen",
-    "fetching": "In Bearbeitung… Große Quellen können mehrere Minuten brauchen.",
-    "hostHelp": "Du hostest die Aktualisierungs-Threads. Der Workflow legt den Konverter fest.",
-    "interval": "Abrufintervall in Sekunden (leer: auf Anfrage)",
-    "mirrorHelp": "Speichern ersetzt die Zweigliste des Spiegels durch diesen Zweig. Der Abruf nutzt die gespeicherten Einstellungen; Änderungen zuerst speichern.",
-    "mirrorSaved": "Spiegeleinstellungen gespeichert. Die Quelle kann jetzt abgerufen werden.",
-    "mount": "Quelle einbinden",
-    "mountName": "Name der Einbindung",
-    "noCorpora": "Zuerst ein Korpus erstellen oder importieren",
-    "noSelection": "Keine Pfade ausgewählt",
-    "noWorkspace": "Dieses Projekt hat noch keinen Arbeitsbereich.",
-    "remote": "Öffentliche Upstream-URL",
-    "saveMirror": "Spiegel für diesen Zweig speichern",
-    "selection": "Pfade im gemeinsamen Arbeitsbereich (einer pro Zeile)",
-    "selectionHelp": "Zum Beispiel rg_json. Gilt für alle verbundenen PCs dieses Projekts. Leer hält keine Quelldateien auf den PCs.",
-    "source": "Gehostete Quelle",
-    "sourceName": "Name der Quelle",
-    "sourceTitle": "Gehostete Quelle und Spiegel",
-    "title": "Quellen und Arbeitsbereich einrichten",
-    "updateAvailable": "Quellaktualisierung verfügbar",
-    "workflow": "Aktualisierungsworkflow",
-    "workspaceReady": "Der Projektarbeitsbereich ist bereit.",
-    "workspaceTitle": "Projektarbeitsbereich"
-  },
   "sidebar": {
     "chooseProject": "Wählen Sie ein Projekt, um seine Dokumente zu sehen.",
-    "import": "Dokumente importieren",
     "noCorpus": "Dieses Projekt hat noch kein Korpus."
   }
 }
