@@ -24,7 +24,7 @@ vi.mock("../../../shared/loading/useLoad", () => ({
   },
 }));
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
-vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ openHumanStepEntry: null, mayWrite: false }) }));
+vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ openHumanStepEntry: null, supersededRequests: new Set<number>(), mayWrite: false }) }));
 
 const output: AnnotationSet = {
   output_kind: "annotations",
