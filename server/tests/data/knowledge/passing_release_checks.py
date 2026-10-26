@@ -28,9 +28,9 @@ class PassingReleaseChecks:
         return CollectionVersionRef.parse(fictional.CONTENT_VERSION)
 
     async def check_instance_data(
-        self, content_version: CollectionVersionRef, statements: Sequence[str]
+        self, content_version: CollectionVersionRef, statements: Sequence[str], published: bytes
     ) -> InstanceDataCheck:
-        del content_version, statements
+        del content_version, statements, published
         return InstanceDataCheck(problems=(), shapes=PASSING_REPORT)
 
     async def check_consistency(

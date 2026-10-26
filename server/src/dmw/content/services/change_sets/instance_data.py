@@ -9,7 +9,9 @@ the model. Then the shapes of the version run on the whole graph. Nothing is rec
 unless both pass, so the agent fixes a refusal in the same paid turn.
 
 A release runs the same checks again on each member, against one model version, and the
-consistency checks on all members merged (knowledge-data.md, D4).
+consistency checks on all members merged (knowledge-data.md, D4). There the shapes run on
+the member as it is published, with its stable IRIs, so a shape that reads IRIs judges the
+frozen RDF; the terms are still checked on the statements.
 """
 
 from __future__ import annotations
@@ -82,8 +84,16 @@ class InstanceDataService:
         self._ontology = ontology
 
     async def check(
-        self, content_version: CollectionVersionRef, *, prefixes: str, statements: Sequence[str]
+        self,
+        content_version: CollectionVersionRef,
+        *,
+        prefixes: str,
+        statements: Sequence[str],
+        published: bytes | None = None,
     ) -> CheckedInstanceData:
+        """The terms gate on `statements`, then the shapes: on `published` if given (the same
+        triples as N-Triples with the IRIs they are published with, as a release has them),
+        else on the statements' own triples."""
         model = await self._ontology.model_graph(content_version)
         kinds = {iri: term.kind for iri, term in model.terms.items()}
         syntax = self._context.item_files.rdf.syntax
@@ -118,7 +128,12 @@ class InstanceDataService:
         )
         if problems:
             return CheckedInstanceData(lines, _distinct(problems), None)
-        report = await self._run_shapes(content_version, lines)
+        graph = (
+            published
+            if published is not None
+            else "\n".join(line for statement in lines for line in statement).encode()
+        )
+        report = await self._run_shapes(content_version, graph)
         return CheckedInstanceData(lines, _shape_problems(report), report)
 
     async def check_consistency(
@@ -128,10 +143,7 @@ class InstanceDataService:
         instance data (N-Triples), such as a release's members merged (D4)."""
         return await self._run(content_version, graph, consistency=True)
 
-    async def _run_shapes(
-        self, content_version: CollectionVersionRef, lines: tuple[tuple[str, ...], ...]
-    ) -> CheckReport:
-        graph = "\n".join(line for statement in lines for line in statement).encode()
+    async def _run_shapes(self, content_version: CollectionVersionRef, graph: bytes) -> CheckReport:
         return await self._run(content_version, graph, consistency=False)
 
     async def _run(

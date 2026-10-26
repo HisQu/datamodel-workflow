@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 from fastapi.testclient import TestClient
+from pymongo import MongoClient
 
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
@@ -39,6 +40,8 @@ if TYPE_CHECKING:
     from httpx2 import Response
     from pydantic import JsonValue
 
+    from dmw.kernel.config import DmwSettings
+
 pytestmark = pytest.mark.mongo_integration
 
 PASSWORD: Final = "correct horse battery staple"  # noqa: S105 - fictional
@@ -52,8 +55,8 @@ def stand_in() -> Iterator[GraphStoreStandIn]:
 
 
 @pytest.fixture
-def api_world(tmp_path: Path, stand_in: GraphStoreStandIn) -> Iterator[ApiWorld]:
-    settings = mongo_test_settings(
+def settings(tmp_path: Path, stand_in: GraphStoreStandIn) -> DmwSettings:
+    return mongo_test_settings(
         tmp_path,
         database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
         extra_configuration=(
@@ -68,6 +71,10 @@ def api_world(tmp_path: Path, stand_in: GraphStoreStandIn) -> Iterator[ApiWorld]
             f"{CREATOR_CURATES_NOTHING}"
         ),
     )
+
+
+@pytest.fixture
+def api_world(settings: DmwSettings) -> Iterator[ApiWorld]:
     try:
         with TestClient(create_app(settings)) as client:
             yield build_api_world(client)
@@ -283,6 +290,7 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
     package = client.get(f"{versions}/1/package", headers=reader)
     again = client.get(f"{versions}/1/package", headers=world.headers)
     assert package.status_code == 200, package.text
+    assert package.headers["dmw-release-checks"] == "pass"
     assert package.headers["content-type"].startswith("application/n-quads")
     assert package.content == again.content
     assert package.headers["etag"] == f'"{version["package_digest"]}"'
@@ -400,3 +408,53 @@ def test_signed_out_html_iri_hands_off_to_login_and_machine_auth_stays_401(
     machine = world.client.get(path, headers={"Accept": "application/json"})
     assert machine.status_code == 401
     assert machine.json()["code"] == "authentication_required"
+
+
+def test_a_version_made_before_release_checks_downloads_labelled_and_is_not_exported(
+    api_world: ApiWorld, settings: DmwSettings
+) -> None:
+    """D4: a version stored without a check report stays valid and readable; its download
+    says `unchecked`, and sending it to a target is refused with nothing written."""
+    world = api_world
+    client = world.client
+    source, _path, reader = _curated(world)
+    dataset = _ok(
+        client.post(
+            f"/api/projects/{world.project_id}/datasets",
+            headers=world.headers,
+            json={"title": "Fictional", "description": "", "licence": "CC0-1.0", "keywords": []},
+        ),
+        201,
+    )
+    versions = f"/api/datasets/{dataset['dataset_id']}/versions"
+    _ok(
+        client.post(
+            versions,
+            headers=world.headers,
+            json={"members": [source], "expected_latest_version": 0},
+        ),
+        201,
+    )
+    # As a version made before the release checks is stored: without a report.
+    mongo: MongoClient[dict[str, object]] = MongoClient(
+        settings.mongo.connection_url.get_secret_value()
+    )
+    with mongo:
+        updated = mongo[settings.mongo.database_name]["data_dataset_versions"].update_one(
+            {"number": 1}, {"$unset": {"version.checks": ""}}
+        )
+    assert updated.modified_count == 1
+
+    package = client.get(f"{versions}/1/package", headers=reader)
+    exported = client.post(
+        f"{versions}/1/exports", headers=world.headers, json={"target_id": "nrese-stand-in"}
+    )
+
+    assert package.status_code == 200, package.text
+    assert package.headers["dmw-release-checks"] == "unchecked"
+    assert "-v1-unchecked.nq" in package.headers["content-disposition"]
+    assert _ok(client.get(f"{versions}/1", headers=reader))["checks"] is None
+    listed = _ok(client.get(f"/api/datasets/{dataset['dataset_id']}", headers=reader))
+    assert at(listed, "versions", 0, "checks_status") is None
+    assert (exported.status_code, exported.json()["code"]) == (409, "dataset_version_unchecked")
+    assert _ok(client.get(f"{versions}/1/exports", headers=reader))["items"] == []

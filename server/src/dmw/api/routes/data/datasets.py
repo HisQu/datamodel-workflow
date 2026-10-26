@@ -12,6 +12,7 @@ from fastapi import APIRouter, Query, Response
 from dmw.accounts import Action
 from dmw.api.routes.accounts.dependencies import AUTHENTICATED_ROUTE_RESPONSES
 from dmw.api.routes.data.bodies import (
+    RELEASE_CHECKS_HEADER,
     DatasetBody,
     DatasetListBody,
     DatasetMetadataBody,
@@ -21,6 +22,7 @@ from dmw.api.routes.data.bodies import (
     ExportTargetBody,
     ExportTargetListBody,
     VersionRequestBody,
+    release_checks_label,
 )
 from dmw.api.routes.data.dependencies import (
     DATA_READ_RESPONSES,
@@ -131,7 +133,15 @@ async def read_dataset_version(dataset_id: str, number: int, caller: Caller) -> 
     responses={
         **DATA_READ_RESPONSES,
         200: {
-            "description": "The package; `ETag` is its digest.",
+            "description": "The package; `ETag` is its digest. `DMW-Release-Checks` is `pass`, "
+            "or `unchecked` for a version made before the release checks (D4), whose file name "
+            "then ends in `-unchecked`.",
+            "headers": {
+                RELEASE_CHECKS_HEADER: {
+                    "description": "`pass` or `unchecked`.",
+                    "schema": {"type": "string", "enum": ["pass", "unchecked"]},
+                }
+            },
             "content": {"application/n-quads": {}, "application/trig": {}},
         },
     },
@@ -146,13 +156,16 @@ async def download_package(
     version = await _version(dataset_id, number, caller, Action.READ_PROJECT)
     content = await caller.knowledge.datasets.package(version, package_format)
     release = version.release
-    file_name = f"{release.dataset_id}-v{release.number}.{package_format.file_extension}"
+    label = release_checks_label(version)
+    suffix = "" if version.checks_passed else f"-{label}"
+    file_name = f"{release.dataset_id}-v{release.number}{suffix}.{package_format.file_extension}"
     return Response(
         content=content,
         media_type=package_format.media_type,
         headers={
             "Content-Disposition": f'attachment; filename="{file_name}"',
             "ETag": f'"{version.package_digest}"',
+            RELEASE_CHECKS_HEADER: label,
         },
     )
 

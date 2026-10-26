@@ -7614,7 +7614,7 @@
         "properties": {
           "extraction": {"title": "Extraction", "type": "string"},
           "problems": {
-            "description": "Why it did not pass: at most `MAXIMUM_PROBLEMS_PER_MEMBER`, and only for the first\n`MAXIMUM_MEMBERS_WITH_PROBLEMS` members that did not pass, so a refusal stays readable\nhowever many members fail. Empty for a member that passed.",
+            "description": "Why it did not pass, as far as the report's byte budget lists reasons. Empty for a\nmember that passed.",
             "items": {"$ref": "#/components/schemas/MemberProblem"},
             "title": "Problems",
             "type": "array"
@@ -7642,7 +7642,12 @@
         "additionalProperties": false,
         "description": "What the checker refused: a term the model lacks, a shapes violation, a check that\ncould not run. `statement` counts from 0; `None` is about the whole member.",
         "properties": {
-          "reason": {"maxLength": 2000, "minLength": 1, "title": "Reason", "type": "string"},
+          "reason": {
+            "description": "As the checker gave it; a report shortens it to its budget (`release_report_budget`).",
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
           "statement": {
             "anyOf": [
               {"minimum": 0, "type": "integer"},
@@ -10032,14 +10037,14 @@
       },
       "ReleaseChecks": {
         "additionalProperties": false,
-        "description": "The check report of a release: what ran, on which model version, and what it found.\nCompact, since a release may have thousands of members: per member only its status and\nreasons; the checks that ran are named once.",
+        "description": "The check report of a release: what ran, on which model version, and what it found.\nCompact, since a release may have thousands of members: per member only its status and\nreasons; the checks that ran are named once; the checkers' texts within one byte budget\n(`release_report_budget`).",
         "properties": {
           "consistency": {
             "$ref": "#/components/schemas/CheckReport",
             "description": "The consistency and unsatisfiable-classes checks on the model version plus every\nmember's instance data, merged, with the members' stable IRIs."
           },
           "content_version": {
-            "description": "The one model version every member was checked against: the project's newest at\nrelease time. Its ontology modules are the release's model graphs.",
+            "description": "The one model version every member was checked against: a snapshot, the project's\nnewest when the checks started; a merge while they run does not change it. Its ontology\nmodules are the release's model graphs.",
             "title": "Content Version",
             "type": "string"
           },
@@ -10055,12 +10060,24 @@
             "title": "Shapes Checks",
             "type": "array"
           },
+          "shortened": {
+            "description": "Whether the budget shortened a text or left out a finding, an involved triple or a\nreason. Statuses, counts, summaries and rule sets are always complete.",
+            "title": "Shortened",
+            "type": "boolean"
+          },
           "status": {
             "$ref": "#/components/schemas/CheckStatus",
             "description": "Of the members and the merged checks, as computed when the release was checked."
           }
         },
-        "required": ["content_version", "status", "shapes_checks", "members", "consistency"],
+        "required": [
+          "content_version",
+          "status",
+          "shapes_checks",
+          "members",
+          "consistency",
+          "shortened"
+        ],
         "title": "ReleaseChecks",
         "type": "object"
       },
@@ -23450,7 +23467,16 @@
               "application/n-quads": {},
               "application/trig": {}
             },
-            "description": "The package; `ETag` is its digest."
+            "description": "The package; `ETag` is its digest. `DMW-Release-Checks` is `pass`, or `unchecked` for a version made before the release checks (D4), whose file name then ends in `-unchecked`.",
+            "headers": {
+              "DMW-Release-Checks": {
+                "description": "`pass` or `unchecked`.",
+                "schema": {
+                  "enum": ["pass", "unchecked"],
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {

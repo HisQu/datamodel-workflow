@@ -38,14 +38,15 @@ class ContentReleaseSources:
         return await self._content.project_content.latest_version(project_id)
 
     async def check_instance_data(
-        self, content_version: CollectionVersionRef, statements: Sequence[str]
+        self, content_version: CollectionVersionRef, statements: Sequence[str], published: bytes
     ) -> InstanceDataCheck:
         checked = await self._content.instance_data.check(
-            content_version, prefixes="", statements=statements
+            content_version, prefixes="", statements=statements, published=published
         )
         return InstanceDataCheck(
             problems=tuple(
-                MemberProblem.of(problem.index, problem.reason) for problem in checked.problems
+                MemberProblem(statement=problem.index, reason=problem.reason)
+                for problem in checked.problems
             ),
             shapes=checked.report,
         )

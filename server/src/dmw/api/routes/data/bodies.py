@@ -6,7 +6,7 @@ No `from __future__ import annotations`: FastAPI reads these annotations at runt
 """
 
 from datetime import datetime
-from typing import Literal, Self
+from typing import Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -328,6 +328,15 @@ class VersionRequestBody(_Body):
         min_length=1, description="Accepted extraction results, as `<thread>#<n>`."
     )
     expected_latest_version: int = Field(ge=0, description="0 before the first version.")
+
+
+RELEASE_CHECKS_HEADER: Final = "DMW-Release-Checks"
+"""On every package response: `pass`, or `unchecked` for a version made before the release
+checks (D4). The package bytes cannot say it: they are fixed by the version's digest."""
+
+
+def release_checks_label(version: DatasetVersion) -> str:
+    return "pass" if version.checks_passed else "unchecked"
 
 
 class DatasetVersionBody(_Body):

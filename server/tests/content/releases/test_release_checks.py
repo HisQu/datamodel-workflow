@@ -65,6 +65,18 @@ ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;
     inference=InferenceMode.NONE,
 )
 
+URN_ONLY: Final = ShapesContent(
+    kind="shapes",
+    name="Persons keep their working-state names",
+    turtle=PREFIXES
+    + """
+ex:UrnShape a sh:NodeShape ; sh:targetClass ex:Person ; sh:pattern "^urn:dmw:entity:" ;
+    sh:message "A person must keep its working-state name." .
+""",
+    inference=InferenceMode.NONE,
+)
+"""Stands in for any shape that reads IRIs (`sh:pattern`, `sh:targetNode`)."""
+
 
 class _World:
     def __init__(self, content: ContentModule, knowledge: KnowledgeData) -> None:
@@ -253,3 +265,28 @@ async def test_a_passing_release_stores_its_report_and_checks_older_members_agai
     assert version.release.context.model_versions == (str(newer),)
     stored = await knowledge.datasets.version(world.datasets[-1], 1)
     assert stored == version, "the report is stored with the version"
+
+
+async def test_member_shapes_judge_the_published_iris_not_the_working_state_names(
+    content_module: ContentModule, knowledge: KnowledgeData
+) -> None:
+    """An IRI-sensitive shape (here `sh:pattern` on the person's own IRI) passes on the
+    submitted `urn:dmw:entity:` names; the release publishes stable IRIs, so it runs on
+    those and refuses, rather than reporting a pass the frozen RDF would not earn."""
+    world = _World(content_module, knowledge)
+    model = await world.merged(MODEL, URN_ONLY)
+    document = await world.document()
+    triples = _person("ada")
+    submitted = await content_module.instance_data.check(
+        model, prefixes="", statements=["\n".join(triples)]
+    )
+    assert submitted.problems == (), "the working-state names pass at submission"
+    member = await world.accepted(model, document, 7, *triples)
+
+    with pytest.raises(DmwError) as refused:
+        await world.release(member)
+
+    (checked,) = _refused_checks(refused.value).members
+    assert checked.status is MemberCheckStatus.FAILED
+    assert any("must keep its working-state name" in p.reason for p in checked.problems)
+    assert any("/entities/ada" in p.reason for p in checked.problems), "the published IRI"

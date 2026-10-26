@@ -39,10 +39,11 @@ class ReleaseSources(Protocol):
         ...
 
     async def check_instance_data(
-        self, content_version: CollectionVersionRef, statements: Sequence[str]
+        self, content_version: CollectionVersionRef, statements: Sequence[str], published: bytes
     ) -> InstanceDataCheck:
-        """The checks a submission of instance data passes (K-9: the model's terms, then the
-        shapes), on these statements' `urn:dmw:entity:` triples, at `content_version`."""
+        """The checks a submission of instance data passes (K-9), at `content_version`: the
+        model's terms on these statements' `urn:dmw:entity:` triples, then the shapes on
+        `published`, the same triples with their stable IRIs as N-Triples."""
         ...
 
     async def check_consistency(

@@ -7899,9 +7899,8 @@ export interface components {
             extraction: string;
             /**
              * Problems
-             * @description Why it did not pass: at most `MAXIMUM_PROBLEMS_PER_MEMBER`, and only for the first
-             *     `MAXIMUM_MEMBERS_WITH_PROBLEMS` members that did not pass, so a refusal stays readable
-             *     however many members fail. Empty for a member that passed.
+             * @description Why it did not pass, as far as the report's byte budget lists reasons. Empty for a
+             *     member that passed.
              */
             problems: components["schemas"]["MemberProblem"][];
             status: components["schemas"]["MemberCheckStatus"];
@@ -7923,7 +7922,10 @@ export interface components {
          *     could not run. `statement` counts from 0; `None` is about the whole member.
          */
         MemberProblem: {
-            /** Reason */
+            /**
+             * Reason
+             * @description As the checker gave it; a report shortens it to its budget (`release_report_budget`).
+             */
             reason: string;
             /** Statement */
             statement: number | null;
@@ -9411,7 +9413,8 @@ export interface components {
          * ReleaseChecks
          * @description The check report of a release: what ran, on which model version, and what it found.
          *     Compact, since a release may have thousands of members: per member only its status and
-         *     reasons; the checks that ran are named once.
+         *     reasons; the checks that ran are named once; the checkers' texts within one byte budget
+         *     (`release_report_budget`).
          */
         ReleaseChecks: {
             /**
@@ -9421,8 +9424,9 @@ export interface components {
             consistency: components["schemas"]["CheckReport"];
             /**
              * Content Version
-             * @description The one model version every member was checked against: the project's newest at
-             *     release time. Its ontology modules are the release's model graphs.
+             * @description The one model version every member was checked against: a snapshot, the project's
+             *     newest when the checks started; a merge while they run does not change it. Its ontology
+             *     modules are the release's model graphs.
              */
             content_version: string;
             /**
@@ -9436,6 +9440,12 @@ export interface components {
              *     pinned libraries'), by version reference; empty if none ran.
              */
             shapes_checks: string[];
+            /**
+             * Shortened
+             * @description Whether the budget shortened a text or left out a finding, an involved triple or a
+             *     reason. Statuses, counts, summaries and rule sets are always complete.
+             */
+            shortened: boolean;
             /** @description Of the members and the merged checks, as computed when the release was checked. */
             status: components["schemas"]["CheckStatus"];
         };
@@ -20483,9 +20493,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The package; `ETag` is its digest. */
+            /** @description The package; `ETag` is its digest. `DMW-Release-Checks` is `pass`, or `unchecked` for a version made before the release checks (D4), whose file name then ends in `-unchecked`. */
             200: {
                 headers: {
+                    /** @description `pass` or `unchecked`. */
+                    "DMW-Release-Checks"?: "pass" | "unchecked";
                     [name: string]: unknown;
                 };
                 content: {
