@@ -1,0 +1,150 @@
+// @vitest-environment happy-dom
+import { act, createElement, useEffect } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AnnotationSet } from "../../api/threads/liveMessages";
+import AnnotationSetView from "./AnnotationSetView";
+import { NO_ANSWER_PROBLEMS, type AnswerProblems } from "./annotationEditing";
+import { useAnnotationSetEditing, type AnnotationSetEditing } from "./useAnnotationSetEditing";
+
+// Fictional text. "𝔄" is one code point but two UTF-16 units: the server counts code points.
+const head = "𝔄 Ada Curator";
+const petition = "cler. Valdorien. dioc.";
+const headLength = Array.from(head).length;
+const sourceDocument = {
+  fullText: `${head}\n${petition}`,
+  segments: [
+    { segmentPath: "head", segmentType: "head", text: head, start: 0, end: headLength },
+    { segmentPath: "petition.1", segmentType: "petition", text: petition, start: headLength + 1, end: headLength + 1 + petition.length },
+  ],
+};
+
+vi.mock("../sources/document/useSourceDocument", () => ({
+  useSourceDocument: () => ({ state: { status: "loaded", value: sourceDocument }, reload: () => undefined, refresh: () => undefined }),
+}));
+vi.mock("../../api/content/authoring/processAuthoringApi", () => ({
+  readAuthoredItem: () => Promise.resolve({
+    name: "Labels",
+    content: { kind: "label_list", definition: { labels: [{ key: "person", name: "Person" }, { key: "place", name: "Ort" }] } },
+  }),
+}));
+vi.mock("../sources/document/DocumentVersionName", () => ({ default: () => "the document" }));
+vi.mock("../items/ItemReferenceName", () => ({ default: () => "the labels" }));
+
+const reviewed: AnnotationSet = {
+  output_kind: "annotations",
+  document: "doc@v1",
+  label_list: "labels@v1",
+  annotations: [
+    { segment: "doc@v1#head", start: 2, end: 13, quote: "Ada Curator", label: "person", note: "petitioner" },
+    { segment: "doc@v1#petition.1", start: headLength + 7, end: headLength + 17, quote: "Valdorien.", label: "place", note: "seat of the diocese" },
+  ],
+};
+
+let host: HTMLDivElement;
+let root: Root;
+let latest: AnnotationSetEditing | null = null;
+const onEdit = vi.fn();
+
+function Review({ problems }: { problems: AnswerProblems }) {
+  const review = useAnnotationSetEditing(reviewed, onEdit);
+  useEffect(() => { latest = review; });
+  return review === null ? null : createElement(AnnotationSetView, { output: review.edited, editing: review.editor, problems });
+}
+
+async function render(problems: AnswerProblems = NO_ANSWER_PROBLEMS) {
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(Review, { problems })));
+    await Promise.resolve();
+  });
+}
+
+async function run(action: () => void) {
+  await act(async () => { action(); await Promise.resolve(); });
+}
+
+function edited(): AnnotationSet {
+  if (latest === null) throw new Error("Nothing reviewed");
+  return latest.edited;
+}
+
+/** Select `quote` in the shown text of the segment that holds it, as a mouse would. */
+async function selectText(quote: string) {
+  const node = [...host.querySelectorAll("[data-annotation-source='true']")]
+    .flatMap((element) => [...element.childNodes])
+    .find((child) => child.textContent?.includes(quote) === true);
+  if (node === undefined) throw new Error(`Missing text ${quote}`);
+  const start = node.textContent?.indexOf(quote) ?? 0;
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, start + quote.length);
+  window.getSelection()?.removeAllRanges();
+  window.getSelection()?.addRange(range);
+  await run(() => { node.parentElement?.dispatchEvent(new MouseEvent("mouseup", { bubbles: true })); });
+}
+
+function button(name: string): HTMLButtonElement {
+  const found = [...host.querySelectorAll("button")].find((candidate) => candidate.getAttribute("aria-label") === name || candidate.textContent === name);
+  if (found === undefined) throw new Error(`Missing button ${name}`);
+  return found;
+}
+
+async function chooseLabel(label: string) {
+  const select = host.querySelector("select");
+  if (select === null) throw new Error("Missing label select");
+  await run(() => {
+    select.value = label;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  latest = null;
+  onEdit.mockClear();
+});
+afterEach(async () => {
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+describe("reviewing an annotation set in the span editor", () => {
+  it("adds, relabels and removes spans; the edited set is in the server's offsets and keeps the agent's notes", async () => {
+    await render();
+    await run(() => undefined); // the label list loads
+    expect(latest?.changed).toBe(false);
+
+    // Add: select text after the astral character and choose a label.
+    await selectText("Curator");
+    await chooseLabel("person");
+    await run(() => { button("threads.output.annotationAdd").click(); });
+    // The new span is selected: relabel it at once.
+    await chooseLabel("place");
+    // Remove the agent's span in the petition.
+    await run(() => { button("Ort: Valdorien.").click(); });
+    await run(() => { button("threads.output.annotationDelete").click(); });
+
+    expect(edited().annotations).toEqual([
+      reviewed.annotations[0],
+      { segment: "doc@v1#head", start: 6, end: 13, quote: "Curator", label: "place", note: "" },
+    ]);
+    expect(edited().document).toBe(reviewed.document);
+    expect(edited().label_list).toBe(reviewed.label_list);
+    expect(latest?.changed).toBe(true);
+    // Each edit tells the answer form, which forgets an earlier refusal.
+    expect(onEdit).toHaveBeenCalledTimes(3);
+  });
+
+  it("shows the server's reasons on the span they concern", async () => {
+    const reason = "The quote does not occur at the supplied offsets in the segment.";
+    await render({ byIndex: new Map([[1, [reason]]]), general: ["At most 50 annotations."] });
+    const items = [...host.querySelectorAll("li")].filter((item) => item.textContent.includes(reason));
+    expect(items.map((item) => item.querySelector("q")?.textContent)).toEqual(["Valdorien."]);
+    expect(host.textContent).toContain("At most 50 annotations.");
+  });
+});

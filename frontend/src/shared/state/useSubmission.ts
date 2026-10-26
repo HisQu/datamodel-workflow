@@ -12,7 +12,8 @@ export type SubmissionState =
 type SubmissionEvent =
   | { readonly type: "started" }
   | { readonly type: "succeeded" }
-  | { readonly type: "failed"; readonly error: UiError };
+  | { readonly type: "failed"; readonly error: UiError }
+  | { readonly type: "reset" };
 
 const started = (): SubmissionState => ({ status: "submitting" });
 
@@ -23,13 +24,15 @@ export const transitionSubmission = defineStateMachine<SubmissionState, Submissi
     failed: (_state, event) => ({ status: "failed", error: event.error }),
   },
   succeeded: { started },
-  failed: { started },
+  failed: { started, reset: () => ({ status: "idle" }) },
 });
 
 export interface SubmissionHandle {
   readonly state: SubmissionState;
   /** Runs `action` unless a submission is already running. */
   readonly submit: (action: () => Promise<void>) => void;
+  /** Forget a failure once what was sent has changed, so its error no longer shows. */
+  readonly reset: () => void;
 }
 
 export function useSubmission(): SubmissionHandle {
@@ -58,5 +61,9 @@ export function useSubmission(): SubmissionHandle {
     );
   }, []);
 
-  return { state, submit };
+  const reset = useCallback(() => {
+    dispatch({ type: "reset" });
+  }, []);
+
+  return { state, submit, reset };
 }

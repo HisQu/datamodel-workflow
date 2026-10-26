@@ -35,9 +35,12 @@ export interface AnnotationPlacement {
   readonly unplaced: readonly IndexedAnnotation[];
 }
 
-/** The document versions the annotations lie in, the set's document first (W-15). */
+/**
+ * The document versions of the set, the set's document first (W-15): those it anchors
+ * (`documents`) and those its annotations lie in, each with its annotations.
+ */
 export function groupByDocument(set: AnnotationSet): ReadonlyMap<string, readonly IndexedAnnotation[]> {
-  const groups = new Map<string, IndexedAnnotation[]>([[set.document, []]]);
+  const groups = new Map<string, IndexedAnnotation[]>([set.document, ...(set.documents ?? [])].map((document) => [document, []]));
   set.annotations.forEach((annotation, index) => {
     const address = parseContentAddress(annotation.segment);
     const document = address?.document.version == null ? set.document : formatDocumentAddress(address.document);

@@ -31,6 +31,8 @@ export interface EditableAnnotationEntity extends AnnotationEntityLike {
   id: string;
   /** What the annotator wrote about the span: in its tooltip and the list under the text. */
   note?: string;
+  /** Why the server refused the span: shown with it under the text, its label tag outlined. */
+  problems?: readonly string[];
 }
 
 interface AnnotationTextEditorProps {
@@ -119,7 +121,9 @@ export default function AnnotationTextEditor({
   );
   const nameOf = (type: string) => labelNames?.get(type) ?? type;
   const describe = (annotation: SpannedAnnotationEntity<EditableAnnotationEntity>) => `${nameOf(annotation.type)}: ${annotation.value}`;
-  const noteIdOf = (annotation: SpannedAnnotationEntity<EditableAnnotationEntity>) => (annotation.note ? `${noteIdPrefix}-note-${annotation.id}` : undefined);
+  // A span with a note or problems has something to say: it is listed, and its tag takes focus.
+  const noteIdOf = (annotation: SpannedAnnotationEntity<EditableAnnotationEntity>) =>
+    annotation.note || (annotation.problems?.length ?? 0) > 0 ? `${noteIdPrefix}-note-${annotation.id}` : undefined;
 
   const maxLane = annotationLanes.reduce((maximum, { lane }) => Math.max(maximum, lane), 0);
   const selectedEntity = entities.find((entity) => entity.id === selectedId) || null;
@@ -269,13 +273,15 @@ export default function AnnotationTextEditor({
       maxWidth: getAnnotationLabelMaxWidth(annotation.value, annotationFont),
       ...getAnnotationLabelColorStyle(labelOption),
     };
+    const hasSay = noteIdOf(annotation) !== undefined;
     const className = classNames(
       // Not selectable, so a copied passage holds the text without its label tags.
       "absolute z-10 box-border inline-flex min-w-0 -translate-x-1/2 select-none items-center justify-center truncate rounded-sm border px-0.5 py-0.5 text-[9px] font-semibold leading-none shadow-sm ring-1",
       selectedId === annotation.id && "outline outline-2 outline-offset-1 outline-blue-500",
-      !editable && (annotation.note ? "cursor-help underline decoration-dotted" : "cursor-default")
+      selectedId !== annotation.id && (annotation.problems?.length ?? 0) > 0 && "outline outline-2 outline-offset-1 outline-[var(--app-danger)]",
+      !editable && (hasSay ? "cursor-help underline decoration-dotted" : "cursor-default")
     );
-    if (!editable && !annotation.note) {
+    if (!editable && !hasSay) {
       return (
         <span key={`${annotation.id}-label`} aria-hidden="true" style={style} className={className} {...tooltip.hoverProps([annotation])}>
           {displayName}

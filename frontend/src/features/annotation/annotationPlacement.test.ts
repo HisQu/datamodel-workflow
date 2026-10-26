@@ -75,4 +75,15 @@ describe("placing annotations in segments", () => {
     expect([...groups.keys()]).toEqual(["doc@v1", "other@v2"]);
     expect(groups.get("doc@v1")?.map(({ index }) => index)).toEqual([1]);
   });
+
+  it("holds every document the set anchors, even one without annotations, so a review can add to it", () => {
+    const set: AnnotationSet = {
+      output_kind: "annotations",
+      document: "doc@v1",
+      documents: ["doc@v1", "chapter@v3"],
+      label_list: "labels@v1",
+      annotations: [annotation(0, 1, "b")],
+    };
+    expect([...groupByDocument(set)].map(([document, annotations]) => [document, annotations.length])).toEqual([["doc@v1", 1], ["chapter@v3", 0]]);
+  });
 });

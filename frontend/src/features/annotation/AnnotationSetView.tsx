@@ -1,11 +1,11 @@
-import { useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo, type ComponentProps } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readAuthoredItem } from "../../api/content/authoring/processAuthoringApi";
 import type { AnnotationSet } from "../../api/threads/liveMessages";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
-import { parseContentAddress, parseDocumentVersionRef } from "../../shared/references/contentReferences";
+import { formatSegmentRef, parseContentAddress, parseDocumentVersionRef } from "../../shared/references/contentReferences";
 import { appPaths } from "../../shared/routing/appPaths";
 import CopyReference from "../../ui/content/CopyReference";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
@@ -13,16 +13,31 @@ import ItemReferenceName from "../items/ItemReferenceName";
 import DocumentVersionName from "../sources/document/DocumentVersionName";
 import { segmentDisplayName } from "../sources/document/documentNames";
 import { useSourceDocument } from "../sources/document/useSourceDocument";
+import { NO_ANSWER_PROBLEMS, type AnswerProblems } from "./annotationEditing";
+import { createAnnotationLabelOptions, type AnnotationLabelOption } from "./annotationLabels";
+import { SpanProblems } from "./AnnotationSpanList";
 import AnnotationTextEditor from "./AnnotationTextEditor";
-import { groupByDocument, placeAnnotations, type IndexedAnnotation } from "./annotationPlacement";
+import { documentOffsetsOf, groupByDocument, placeAnnotations, type AnnotatedSegment, type IndexedAnnotation } from "./annotationPlacement";
+import type { AnnotationSetEditor } from "./useAnnotationSetEditing";
 
 interface LabelListNames {
   readonly listName: string;
   /** The readable name of each label key. */
   readonly labels: ReadonlyMap<string, string>;
+  /** The labels a span may take, in the list's order. */
+  readonly options: AnnotationLabelOption[];
 }
 
 const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
+const NO_LABEL_OPTIONS: AnnotationLabelOption[] = [];
+
+interface AnnotationSetViewProps {
+  readonly output: AnnotationSet;
+  /** Edit the set, as a review does (W-11); without it, the view is read-only. */
+  readonly editing?: AnnotationSetEditor;
+  /** Why the server refused the edited set, shown on the spans they concern. */
+  readonly problems?: AnswerProblems;
+}
 
 /**
  * An annotation set (W-6) on the text it annotates: each segment of the exact document
@@ -30,12 +45,13 @@ const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
  * Each document version loads, fails and retries on its own, through the session's
  * document cache; label names come separately, and labels show by key until they do.
  *
- * Read-only for now. Editing in a review (it needs the edited answer to update the merged
- * proposal) turns on the editor's `editable` in `AnnotatedDocument`: each span's `id` is
- * its index in the set, and `documentOffsetsOf` turns a selected span back into the
- * server's offsets.
+ * With `editing`, a review edits the set in v1's span editor: each span's `id` is its index
+ * in the set, and `documentOffsetsOf` turns a selected span back into the server's
+ * offsets. Every document of the set then shows, so spans can be added to any of them.
  */
-export default function AnnotationSetView({ output }: { output: AnnotationSet }) {
+export default memo(AnnotationSetView);
+
+function AnnotationSetView({ output, editing, problems = NO_ANSWER_PROBLEMS }: AnnotationSetViewProps) {
   const { t } = useTranslation();
   const groups = useMemo(() => groupByDocument(output), [output]);
   const labelList = output.label_list;
@@ -46,7 +62,11 @@ export default function AnnotationSetView({ output }: { output: AnnotationSet })
       return null;
     }
     const labels = item.content?.kind === "label_list" ? item.content.definition.labels : [];
-    return { listName: item.name, labels: new Map(labels.map((label) => [label.key, label.name])) };
+    return {
+      listName: item.name,
+      labels: new Map(labels.map((label) => [label.key, label.name])),
+      options: createAnnotationLabelOptions(labels.map((label) => label.key)),
+    };
   }, [labelList]);
   const { state: labels } = useLoad(loadLabels);
   const names = labels.status === "loaded" ? labels.value : null;
@@ -70,16 +90,24 @@ export default function AnnotationSetView({ output }: { output: AnnotationSet })
           <ReferenceRow term={t("threads.output.annotationLabelList")} reference={output.label_list} />
         </dl>
       </details>
+      {problems.general.length === 0 ? null : (
+        <ul className="app-error-text list-disc pl-5 text-xs">
+          {problems.general.map((reason) => <li key={reason}>{reason}</li>)}
+        </ul>
+      )}
       {[...groups]
-        // The set's document is named in the heading; its text shows only if annotations lie in it.
-        .filter(([, annotations]) => annotations.length > 0 || groups.size === 1)
+        // The set's document is named in the heading; read-only, its text shows only if annotations lie in it.
+        .filter(([, annotations]) => editing !== undefined || annotations.length > 0 || groups.size === 1)
         .map(([reference, annotations]) => (
           <AnnotatedDocument
             key={reference}
             reference={reference}
             annotations={annotations}
             labelNames={names?.labels ?? NO_LABEL_NAMES}
+            labelOptions={names?.options ?? NO_LABEL_OPTIONS}
             named={reference !== output.document}
+            editing={editing}
+            problems={problems.byIndex}
           />
         ))}
     </section>
@@ -102,16 +130,33 @@ interface AnnotatedDocumentProps {
   reference: string;
   annotations: readonly IndexedAnnotation[];
   labelNames: ReadonlyMap<string, string>;
+  labelOptions: AnnotationLabelOption[];
   /** Whether to name the document: when it is not the one the heading names (W-15). */
   named: boolean;
+  editing: AnnotationSetEditor | undefined;
+  /** The server's reasons, by annotation index. */
+  problems: ReadonlyMap<number, readonly string[]>;
 }
 
-function AnnotatedDocument({ reference, annotations, labelNames, named }: AnnotatedDocumentProps) {
+function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, named, editing, problems }: AnnotatedDocumentProps) {
   const { t } = useTranslation();
   const version = parseDocumentVersionRef(reference);
   const { state, reload } = useSourceDocument(version);
   const document = state.status === "loaded" ? state.value : null;
-  const placement = useMemo(() => (document === null ? null : placeAnnotations(document, annotations)), [document, annotations]);
+  const placement = useMemo(() => {
+    if (document === null) {
+      return null;
+    }
+    const placed = placeAnnotations(document, annotations);
+    if (problems.size === 0) {
+      return placed;
+    }
+    const withProblems = (segment: AnnotatedSegment) => ({
+      ...segment,
+      annotations: segment.annotations.map((span) => ({ ...span, problems: problems.get(Number(span.id)) })),
+    });
+    return { ...placed, segments: placed.segments.map(withProblems) };
+  }, [document, annotations, problems]);
   return (
     <div className="space-y-3">
       {named ? <h4 className="text-xs font-semibold"><DocumentVersionName reference={reference} /></h4> : null}
@@ -119,6 +164,18 @@ function AnnotatedDocument({ reference, annotations, labelNames, named }: Annota
       {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} compact /> : null}
       {placement?.segments.map((segment) => {
         const name = segment.segmentPath === "" ? null : segmentDisplayName(segment.segmentPath);
+        // A span is added in a segment the server can name; a document without segments has none.
+        const editProps: Partial<ComponentProps<typeof AnnotationTextEditor>> = editing === undefined || version === null || segment.segmentPath === "" ? {} : {
+          editable: true,
+          selectedId: editing.selectedId,
+          onSelectAnnotation: editing.select,
+          onUpdateAnnotationType: editing.relabel,
+          onDeleteAnnotation: editing.remove,
+          onAddAnnotation: (added) => {
+            const offsets = documentOffsetsOf(segment, added);
+            editing.add({ segment: formatSegmentRef(version, segment.segmentPath), ...offsets, quote: added.value, label: added.type });
+          },
+        };
         return (
           <div key={segment.segmentPath}>
             {name === null || version === null ? null : (
@@ -130,6 +187,8 @@ function AnnotatedDocument({ reference, annotations, labelNames, named }: Annota
               text={segment.text}
               entities={segment.annotations}
               labelNames={labelNames}
+              labelOptions={labelOptions}
+              {...editProps}
               selectLabel={t("threads.output.annotationLabel")}
               addLabel={t("threads.output.annotationAdd")}
               deleteLabel={t("threads.output.annotationDelete")}
@@ -139,13 +198,19 @@ function AnnotatedDocument({ reference, annotations, labelNames, named }: Annota
         );
       })}
       {/* Without a text to show them in (still loading, unreadable, or no exact version), its annotations are listed. */}
-      {state.status === "loading" ? null : <UnplacedAnnotations annotations={placement?.unplaced ?? annotations} labelNames={labelNames} />}
+      {state.status === "loading" ? null : <UnplacedAnnotations annotations={placement?.unplaced ?? annotations} labelNames={labelNames} problems={problems} />}
     </div>
   );
 }
 
+interface UnplacedAnnotationsProps {
+  annotations: readonly IndexedAnnotation[];
+  labelNames: ReadonlyMap<string, string>;
+  problems: ReadonlyMap<number, readonly string[]>;
+}
+
 /** Annotations the text can't show: their label, quote and segment, as v1 listed them. */
-function UnplacedAnnotations({ annotations, labelNames }: { annotations: readonly IndexedAnnotation[]; labelNames: ReadonlyMap<string, string> }) {
+function UnplacedAnnotations({ annotations, labelNames, problems }: UnplacedAnnotationsProps) {
   const { t } = useTranslation();
   if (annotations.length === 0) {
     return null;
@@ -161,6 +226,7 @@ function UnplacedAnnotations({ annotations, labelNames }: { annotations: readonl
               {labelNames.get(annotation.label) ?? annotation.label}: <q>{annotation.quote}</q>
               {segmentPath === null ? null : <span className="app-text-muted" title={annotation.segment}> ({segmentDisplayName(segmentPath)})</span>}
               {annotation.note === "" ? null : <span className="app-text-muted"> {annotation.note}</span>}
+              <SpanProblems reasons={problems.get(index)} />
             </li>
           );
         })}
