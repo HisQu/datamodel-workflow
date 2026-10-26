@@ -58,7 +58,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
   let connection: AcpAgentConnection | null = null;
   try {
     const setup = effectiveAgentSetup(agent, turn.agent_setup);
-    const environment = adapterEnvironment(agentId, agent, dependencies.dataDirectory, process.env, setup);
+    const environment = adapterEnvironment(agentId, agent, dependencies.dataDirectory, setup);
     // The dedicated folder can hold servers too (OB-3a copied them there), so it is read
     // for switching them off; only `extend` records the personal layer.
     const personal = inspectPersonalLayer(agent, environment);

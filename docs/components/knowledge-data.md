@@ -239,7 +239,8 @@ only, as Git authors are (content D-3); no names or e-mail addresses enter the g
 ### K-6 · Storage: Oxigraph on disk behind a port
 
 Port `KnowledgeGraphStore`: `replace_graphs(quads by graph)`, `missing_graphs`, `select`
-(a read-only SELECT or ASK query over named graphs, bounded; `SERVICE` is refused). One
+(a read-only SELECT or ASK query over named graphs, bounded; `SERVICE` is refused by
+module D's one SPARQL guard, `data/sparql_guard.py`). One
 call is one SPARQL update (`DROP`, `CREATE`, `INSERT DATA`), which Oxigraph applies as one
 transaction. The adapter is pyoxigraph's on-disk
 `Store`, owned by one dedicated thread, because its objects may not change threads

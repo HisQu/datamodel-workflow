@@ -5,7 +5,7 @@ import type { AgentConfiguration } from "../../../config/generated/connectorConf
 import { jcsDigest } from "../../../protocol/canonicalJson.js";
 import type { AgentSetupKind, AgentSetupRecord, PersonalLayerRecord } from "../../../protocol/messages.js";
 import { claudeAdapter, codexAdapter, profileVariableOf } from "../adapterLaunch.js";
-import { environmentValue } from "../agentEnvironment.js";
+import { environmentValue } from "../../../childProcess/environment.js";
 import { inspectClaudePersonalLayer } from "./claudePersonalLayer.js";
 import { inspectCodexPersonalLayer } from "./codexPersonalLayer.js";
 import type { PersonalLayerFacts } from "./personalLayerFiles.js";

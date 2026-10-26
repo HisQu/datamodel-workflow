@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { silentLogger } from "../../src/logging/logger.js";
-import { PythonEnvironments, pythonProcessEnvironment, wheelOnlyRefusal } from "../../src/tools/python/pythonEnvironments.js";
+import { childEnvironment } from "../../src/childProcess/environment.js";
+import { PythonEnvironments, wheelOnlyRefusal } from "../../src/tools/python/pythonEnvironments.js";
 import { PythonToolRuntime } from "../../src/tools/python/pythonToolRuntime.js";
 import { temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
@@ -16,8 +17,8 @@ describe("tool environments install without credentials and from wheels only (se
   const connector = { PATH: "/usr/bin", HOME: "/home/fictional", SSH_AUTH_SOCK: "/tmp/agent.sock", GIT_SSH_COMMAND: "ssh -i key", GIT_SSH: "ssh", OPENAI_API_KEY: "sk-fictional-0000", GITHUB_TOKEN: "ghp_fictional" };
 
   it("gives uv for tools no SSH agent or Git variables, and the connector's own Git installs only the SSH ones", () => {
-    expect(pythonProcessEnvironment("none", connector)).toEqual({ PATH: "/usr/bin", HOME: "/home/fictional" });
-    expect(pythonProcessEnvironment("with_ssh", connector)).toEqual({ PATH: "/usr/bin", HOME: "/home/fictional", SSH_AUTH_SOCK: "/tmp/agent.sock", GIT_SSH_COMMAND: "ssh -i key", GIT_SSH: "ssh" });
+    expect(childEnvironment({ kind: "uv", gitOverSsh: false }, {}, connector)).toEqual({ PATH: "/usr/bin", HOME: "/home/fictional" });
+    expect(childEnvironment({ kind: "uv", gitOverSsh: true }, {}, connector)).toEqual({ PATH: "/usr/bin", HOME: "/home/fictional", SSH_AUTH_SOCK: "/tmp/agent.sock", GIT_SSH_COMMAND: "ssh -i key", GIT_SSH: "ssh" });
   });
 
   it("turns uv's resolver messages into problems that name the package and no path", () => {

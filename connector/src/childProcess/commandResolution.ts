@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { environmentValue } from "./environment.js";
+
 /** How to start a configured command, found on `PATH` like a shell would. */
 export type CommandResolution =
   | { readonly kind: "found"; readonly command: string; readonly args: readonly string[]; readonly windowsVerbatimArguments: boolean }
@@ -30,13 +32,13 @@ export function resolveCommand(
     return { kind: "not_found", reason: `${program} is a cmd.exe script and an argument has characters cmd.exe would expand` };
   }
   const line = [executable, ...args].map((part) => `"${part}"`).join(" ");
-  return { kind: "found", command: environment["ComSpec"] ?? "cmd.exe", args: ["/d", "/s", "/c", `"${line}"`], windowsVerbatimArguments: true };
+  return { kind: "found", command: environmentValue(environment, "COMSPEC") ?? "cmd.exe", args: ["/d", "/s", "/c", `"${line}"`], windowsVerbatimArguments: true };
 }
 
 function findExecutable(program: string, environment: NodeJS.ProcessEnv, platform: NodeJS.Platform): string | null {
-  const extensions = platform === "win32" ? ["", ...(environment["PATHEXT"] ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean)] : [""];
+  const extensions = platform === "win32" ? ["", ...(environmentValue(environment, "PATHEXT") ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean)] : [""];
   const hasDirectory = program.includes("/") || program.includes("\\");
-  const pathVariable = platform === "win32" ? (environment["Path"] ?? environment["PATH"]) : environment["PATH"];
+  const pathVariable = platform === "win32" ? environmentValue(environment, "PATH") : environment["PATH"];
   const delimiter = platform === "win32" ? ";" : ":";
   const directories = hasDirectory ? [""] : (pathVariable ?? "").split(delimiter).filter(Boolean);
   for (const directory of directories) {
