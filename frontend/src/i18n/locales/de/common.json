@@ -2,7 +2,7 @@
   "addedLine": "Hinzugefügt:",
   "cancel": "Abbrechen",
   "close": "Schließen",
-  "copyReference": {"copied": "Copied", "failed": "Couldn't copy", "label": "Copy reference"},
+  "copyReference": {"copied": "Kopiert", "failed": "Kopieren fehlgeschlagen", "label": "Referenz kopieren"},
   "loading": "Wird geladen …",
   "removedLine": "Entfernt:",
   "unchangedLines_one": "{{count}} unveränderte Zeile",

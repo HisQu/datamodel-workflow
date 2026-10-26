@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { CapabilityClaim, RouteOption } from "../../../api/threads/routeOptions";
+import { formatDate } from "../../../shared/formatting/dateTimes";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { prefillQuery } from "../../processAuthoring/capabilities/overrideDrafts";
@@ -75,8 +76,8 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
 }
 
 function ClaimSource({ claim }: { claim: CapabilityClaim }) {
-  const { t } = useTranslation();
-  const date = claim.observedAt === null ? "" : ` · ${claim.observedAt.slice(0, 10)}`;
+  const { t, i18n } = useTranslation();
+  const date = claim.observedAt === null ? "" : ` · ${formatDate(claim.observedAt, i18n.resolvedLanguage)}`;
   return (
     <span>
       <span className="font-semibold">{t(`threads.hosting.facts.sources.${claim.source}`)}</span>

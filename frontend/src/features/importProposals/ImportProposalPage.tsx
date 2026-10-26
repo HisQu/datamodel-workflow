@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useState } from "react";
+import ReferenceDisplay from "../../ui/content/ReferenceDisplay";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { getImportProposal, type ImportProposal, type ImportedDocument } from "../../api/content/importProposalsApi";
@@ -59,7 +60,7 @@ function ImportProposalHeader({ value }: { value: ImportProposal }) {
       <p className="app-text-muted text-sm">
         {t("importProposals.page.into", { corpus: value.corpusName })} ·{" "}
         {t("reviews.page.proposed", { name: people.nameOf(changeSet.openedBy), time: formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage) })} ·{" "}
-        <span className="font-mono text-xs">{value.head.slice(0, 10)}</span>
+        <ReferenceDisplay kind="gitObject" value={value.head} copy={t("reviews.page.copyHead")} className="text-xs" />
       </p>
       {changeSet.originThreadEntries.map((reference) => {
         const [threadId = "", fragment = ""] = reference.split("#");

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { shortReference } from "../../../shared/references/shortReferences";
 import type { TFunction } from "i18next";
 import {
   FACT_SOURCES,
@@ -85,7 +86,7 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
         <p className="app-text-muted text-xs">
           {status.gta === null
             ? t("connectors.routes.gtaNotStarted")
-            : t("connectors.routes.gta", { version: status.gta.version ?? "?", revision: status.gta.revision?.slice(0, 12) ?? "?" })}
+            : t("connectors.routes.gta", { version: status.gta.version ?? "?", revision: status.gta.revision === null ? "?" : shortReference("gitObject", status.gta.revision) })}
         </p>
       ) : null}
     </section>

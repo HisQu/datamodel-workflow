@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { FindingItem, TermChangeKind } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { shortName } from "../diff/plainTriples";
+import { iriLocalName } from "../../../shared/references/shortReferences";
 import type { ConflictRow } from "./conflictRows";
 
 type TermLabels = Readonly<Record<string, string>>;
@@ -43,7 +43,7 @@ export default function ConflictRowView({
           {renamed.map((term) => (
             <span key={term.iri}>
               {". "}
-              {t("reviews.conflicts.renamed", { term: shortName(term.iri), renamedTo: shortName(term.renamedTo ?? "") })}
+              {t("reviews.conflicts.renamed", { term: iriLocalName(term.iri), renamedTo: iriLocalName(term.renamedTo ?? "") })}
             </span>
           ))}
           {row.via.map((reference) => (
@@ -60,7 +60,7 @@ export default function ConflictRowView({
   }
 
   const finding = row.finding;
-  const term = finding.term !== null ? shortName(finding.term) : "";
+  const term = finding.term !== null ? iriLocalName(finding.term) : "";
   let text: string | null | undefined;
   if (finding.kind === "possible_duplicate") {
     text = finding.message;
@@ -78,7 +78,7 @@ export default function ConflictRowView({
       {finding.renamedTo !== null && finding.term !== null ? (
         <span className="app-text-muted">
           {" "}
-          {t("reviews.conflicts.renamed", { term: shortName(finding.term), renamedTo: shortName(finding.renamedTo) })}
+          {t("reviews.conflicts.renamed", { term: iriLocalName(finding.term), renamedTo: iriLocalName(finding.renamedTo) })}
         </span>
       ) : null}
     </li>
@@ -105,7 +105,7 @@ function ItemName({ item, inChangeSet, onFocusItem }: { item: FindingItem; inCha
 
 /** A term by the end of its IRI; its label, if it says something else, and the IRI on hover. */
 function TermName({ iri, labels }: { iri: string; labels: TermLabels }) {
-  const name = shortName(iri);
+  const name = iriLocalName(iri);
   const label = labels[iri];
   return (
     <span className="font-medium" title={label === undefined || label === name ? iri : `${label}\n${iri}`}>

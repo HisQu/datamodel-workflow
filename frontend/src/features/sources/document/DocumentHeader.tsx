@@ -3,7 +3,7 @@ import { formatDocumentVersionRef, type DocumentVersionRef } from "../../../shar
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import ActionBar from "../../../ui/layout/ActionBar";
-import { formatVersionForDisplay } from "./documentVersions";
+import { shortReference } from "../../../shared/references/shortReferences";
 
 export type DocumentBeside = "ontology" | "thread" | null;
 
@@ -30,7 +30,7 @@ export default function DocumentHeader({ reference, documentKey, beside, onToggl
             {t("sources.document.title", { documentKey: documentKey ?? reference.documentId })}
           </h2>
           <span className="app-chip px-2 py-1 text-sm" title={reference.version}>
-            {t("sources.document.version", { version: formatVersionForDisplay(reference.version) })}
+            {t("sources.document.version", { version: shortReference("gitObject", reference.version) })}
           </span>
           <CopyReference value={formatDocumentVersionRef(reference)} />
         </div>

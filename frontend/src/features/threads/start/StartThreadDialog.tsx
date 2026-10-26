@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { shortReference } from "../../../shared/references/shortReferences";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
@@ -94,7 +95,7 @@ function StartThreadForm({ projectId, subject, workflow, onClose, entries, onEnt
           {versions.value.map((version, index) => (
             <option key={version.commit} value={version.commit}>
               {index === 0 ? `${t("threads.start.newest")} · ` : ""}
-              {version.message === "" ? version.commit.slice(0, 10) : version.message} · {formatDateTime(version.committedAt, i18n.resolvedLanguage)}
+              {version.message === "" ? shortReference("gitObject", version.commit) : version.message} · {formatDateTime(version.committedAt, i18n.resolvedLanguage)}
             </option>
           ))}
         </select>

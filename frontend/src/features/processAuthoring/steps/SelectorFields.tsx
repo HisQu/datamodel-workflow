@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { shortReference } from "../../../shared/references/shortReferences";
 import { useTranslation } from "react-i18next";
 import type { ApiSchema } from "../../../api/apiSchema";
 import type { ListedProjectItem } from "../../../api/content/authoring/processAuthoringApi";
@@ -139,7 +140,7 @@ export function ItemChoice({ label, selector, items, options, onChange }: { labe
             ))}
           </optgroup>
         ))}
-        {listed === undefined && itemId !== "" ? <option value={itemId}>{t("authoring.selector.notAtMain", { item: itemId.slice(0, 8) })}</option> : null}
+        {listed === undefined && itemId !== "" ? <option value={itemId}>{t("authoring.selector.notAtMain", { item: shortReference("itemId", itemId) })}</option> : null}
       </select>
       <label className={FORM_OPTION_ROW_CLASS}>
         <input

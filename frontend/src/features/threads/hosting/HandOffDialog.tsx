@@ -9,6 +9,7 @@ import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import CopyButton from "../../../ui/content/CopyButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
@@ -103,7 +104,7 @@ export default function HandOffDialog({ members, lastEntryNumber, onClose }: Han
             <p>{t("threads.handOff.offerLinkHint", { recipient: nameOf(offer.toUser), expires: formatDateTime(offer.expiresAt, i18n.resolvedLanguage) })}</p>
             <code className="app-code-line mt-2 block break-all px-2 py-1 font-mono text-xs">{offerLink}</code>
             <div className="mt-2 flex gap-2">
-              <AppButton variant="secondary" size="xs" onClick={() => { void navigator.clipboard.writeText(offerLink); }}>{t("threads.handOff.copyLink")}</AppButton>
+              <CopyButton value={offerLink}>{t("threads.handOff.copyLink")}</CopyButton>
               {offer.state === "pending" ? (
                 <AppButton variant="danger" size="xs" disabled={busy} onClick={() => { withdraw(offer); }}>{t("threads.handOff.withdraw")}</AppButton>
               ) : null}

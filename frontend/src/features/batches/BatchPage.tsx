@@ -19,12 +19,12 @@ import {
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import ItemReferenceName from "../items/ItemReferenceName";
-import { shortVersion } from "../items/itemReferences";
 import { useSession } from "../../session/sessionContext";
+import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import CopyReference from "../../ui/content/CopyReference";
+import ReferenceDisplay from "../../ui/content/ReferenceDisplay";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ProgressBar from "../../ui/feedback/ProgressBar";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
@@ -59,7 +59,7 @@ export default function BatchPage() {
 }
 
 function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { session } = useSession();
   const isStarter = session.status === "signedIn" && session.session.account.userId === batch.createdBy;
   const { state, submit } = useSubmission();
@@ -85,7 +85,7 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
           <strong>{t(`batches.state.${batch.state}`)}</strong>
           {batch.pauseReason === null ? null : ` · ${t(`batches.pauseReason.${batch.pauseReason}`)}`}
           {batch.held ? ` · ${t("batches.held")}` : null}
-          {batch.heldUntil === null ? null : ` ${t("batches.heldUntil", { time: new Date(batch.heldUntil).toLocaleString() })}`}
+          {batch.heldUntil === null ? null : ` ${t("batches.heldUntil", { time: formatDateTime(batch.heldUntil, i18n.resolvedLanguage) })}`}
           {" · "}
           {batch.connectorOnline ? t("batches.connectorOnline") : t("batches.connectorOffline")}
         </p>
@@ -95,8 +95,7 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
             <ItemReferenceName reference={batch.workflow} link={false} />
           </Link>
           {" · "}
-          {t("batches.corpusVersion")}: <span className="font-mono">@{shortVersion(batch.corpusVersion)}</span>
-          <CopyReference value={batch.corpusVersion} />
+          {t("batches.corpusVersion")}: <ReferenceDisplay kind="version" prefix="@" value={batch.corpusVersion} />
         </p>
       </header>
       <section className="app-card space-y-2 p-4">

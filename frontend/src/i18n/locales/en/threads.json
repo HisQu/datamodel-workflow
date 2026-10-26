@@ -47,7 +47,6 @@
   },
   "entry": {
     "agent": "Agent",
-    "copied": "Copied",
     "copyReference": "Copy reference {{reference}}",
     "forkHere": "Fork at entry #{{number}}",
     "system": "DMW"

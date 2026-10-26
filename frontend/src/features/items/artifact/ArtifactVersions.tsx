@@ -12,7 +12,7 @@ import TextDiff from "../../../ui/content/TextDiff";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import FieldChangeList from "../../reviews/diff/FieldChangeList";
 import { fieldDiff } from "../../reviews/diff/fieldDiff";
-import { shortVersion } from "../itemReferences";
+import { shortReference } from "../../../shared/references/shortReferences";
 import MadeByText from "./MadeByText";
 import { CONTROL_ROW_TEXT_CLASS } from "../../processAuthoring/shared/authoringStyles";
 
@@ -40,7 +40,7 @@ function VersionEntry({ version, number, previous, shown }: { version: ItemVersi
       <p className={CONTROL_ROW_TEXT_CLASS}>
         <span className="font-semibold">{t("authoring.artifactPage.version", { number })}</span>
         <Link to={appPaths.item(version.reference)} className="app-link font-mono text-xs underline" aria-current={shown ? "page" : undefined}>
-          @{shortVersion(version.reference)}
+          @{shortReference("version", version.reference)}
         </Link>
         {shown ? <span className="app-chip px-1.5 py-0 text-xs">{t("authoring.artifactPage.shown")}</span> : null}
         {previous === null ? null : (

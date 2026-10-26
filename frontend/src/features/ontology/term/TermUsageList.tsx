@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import ReferenceDisplay from "../../../ui/content/ReferenceDisplay";
 import { Link } from "react-router";
 import type { TermUsage } from "../../../api/content/ontologyApi";
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
@@ -33,9 +34,7 @@ export default function TermUsageList({ usage }: { usage: readonly TermUsage[] }
                   {entry.via !== null ? (
                     <span className="app-text-muted ml-2 text-xs">
                       {t("ontologyViewer.usage.via")}{" "}
-                      <Link className="app-action-link font-mono" to={appPaths.item(entry.via)}>
-                        {entry.via.slice(0, 8)}
-                      </Link>
+                      <ReferenceDisplay kind="itemId" value={entry.via} href={appPaths.item(entry.via)} copy={false} />
                     </span>
                   ) : null}
                 </li>

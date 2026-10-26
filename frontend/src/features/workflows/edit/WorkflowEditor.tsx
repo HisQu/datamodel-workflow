@@ -7,7 +7,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { shortVersion } from "../../items/itemReferences";
+import { shortReference } from "../../../shared/references/shortReferences";
 import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
@@ -150,7 +150,7 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
       <div className="app-card flex flex-wrap items-center gap-3 p-2 text-sm" role="toolbar" aria-label={t("workflows.edit.toolbar")}>
         <span className="min-w-0 flex-1">
           {[
-            t("workflows.edit.status", { version: shortVersion(base.reference) }),
+            t("workflows.edit.status", { version: shortReference("version", base.reference) }),
             t("authoring.definition.changes", { count: changes.length }),
             t("workflows.edit.problems", { count: problems.count }),
           ].join(" · ")}

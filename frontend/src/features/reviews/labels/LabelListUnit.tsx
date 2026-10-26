@@ -10,7 +10,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import { localName } from "../outline/reviewOutline";
+import { iriLocalName } from "../../../shared/references/shortReferences";
 import { brokenLinks, labelListDiff, relinkedDefinition, type BrokenLink, type LabelField } from "./labelListDiff";
 
 function readVersion(reference: string | null, signal: AbortSignal): Promise<ItemVersion | null> {
@@ -39,7 +39,7 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
   const diff = useMemo(() => labelListDiff(before, after), [before, after]);
   const links = useMemo(() => brokenLinks(after, item.itemId, review.conflictCheck?.findings ?? []), [after, item.itemId, review.conflictCheck]);
   const labels = review.conflictCheck?.termLabels ?? {};
-  const termName = (iri: string) => labels[iri] ?? localName(iri);
+  const termName = (iri: string) => labels[iri] ?? iriLocalName(iri);
   if (state.status === "loading") {
     return <LoadingIndicator label={t("reviews.item.loadingDefinition")} />;
   }

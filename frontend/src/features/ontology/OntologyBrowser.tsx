@@ -9,7 +9,8 @@ import VersionSelector from "../../ui/controls/VersionSelector";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import CopyReference from "../../ui/content/CopyReference";
-import { hasNoContentYet, shortCommit, versionName } from "./modelVersions";
+import { shortReference } from "../../shared/references/shortReferences";
+import { hasNoContentYet, versionName } from "./modelVersions";
 import type { OntologySelection } from "./ontologySelection";
 import OntologyVersionView from "./OntologyVersionView";
 
@@ -82,7 +83,7 @@ function ProjectOntology({ projectId, selection, onSelectionChange, storageScope
             options={[
               ...versionList.map((version) => ({ value: version.commit, label: versionLabel(version) })),
               // A pinned version older than the listed page stays choosable.
-              ...(shown === undefined ? [{ value: selectedVersion, label: shortCommit(selectedVersion) }] : []),
+              ...(shown === undefined ? [{ value: selectedVersion, label: shortReference("gitObject", selectedVersion) }] : []),
             ]}
             onChange={(version) => {
               if (version !== "") {

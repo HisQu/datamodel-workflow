@@ -3,6 +3,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import CopyReference from "../../../ui/content/CopyReference";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import { shortReference } from "../../../shared/references/shortReferences";
 import type { ToolApproval } from "./toolApproval";
 import { useApprovalPage } from "./useApprovalPage";
 
@@ -47,7 +48,7 @@ export default function ToolApprovalNotice({ approval, onRetry, hostConnectorId 
           </p>
         )}
         <p className="mt-2 flex flex-wrap items-center gap-1 text-xs">
-          {t("threads.toolApproval.version", { tool: approval.toolName, version: approval.shortVersion })}
+          {t("threads.toolApproval.version", { tool: approval.toolName, version: shortReference("version", approval.toolReference) })}
           <CopyReference value={approval.toolReference} label={t("threads.toolApproval.copyVersion")} />
         </p>
         <p className="mt-3 text-xs font-semibold">{t("threads.toolApproval.inCheckout")}</p>

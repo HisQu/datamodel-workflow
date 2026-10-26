@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FIELD_ACTIONS, type FieldAction, type FieldComparison, type FieldValue } from "../../../api/content/curationApi";
 import { classNames } from "../../../ui/styles/classNames";
-import { localName } from "../outline/reviewOutline";
+import { iriLocalName } from "../../../shared/references/shortReferences";
 import { predicateKey } from "./candidateModel";
 
 /**
@@ -50,7 +50,7 @@ export default function CompareFields({
             return (
               <tr key={field.predicate} className="border-t align-top">
                 <th scope="row" className="py-1 pr-2 text-left font-medium" title={field.predicate}>
-                  {key !== null ? t(`reviews.curation.fields.${key}`) : localName(field.predicate)}
+                  {key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)}
                 </th>
                 <td className={classNames("py-1 pr-2", field.differs ? "app-diff-existing rounded" : "")}>
                   <Values values={field.termValues} labels={labels} />
@@ -64,7 +64,7 @@ export default function CompareFields({
                       <span className="app-text-muted text-xs">{t("reviews.curation.compare.nothingToAdd")}</span>
                     ) : (
                       <fieldset className="flex flex-wrap gap-x-2 text-xs">
-                        <legend className="sr-only">{key !== null ? t(`reviews.curation.fields.${key}`) : localName(field.predicate)}</legend>
+                        <legend className="sr-only">{key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)}</legend>
                         {FIELD_ACTIONS.map((action) => (
                           <label key={action} className="flex items-center gap-1">
                             <input
@@ -110,7 +110,7 @@ function Values({ values, labels }: { values: readonly FieldValue[]; labels: Rea
     <ul className="space-y-0.5">
       {values.map((value) => (
         <li key={`${value.text}@${value.language ?? ""}`} className="line-clamp-3 break-words" title={value.text}>
-          {value.isIri ? (labels[value.text] ?? localName(value.text)) : `“${value.text}”`}
+          {value.isIri ? (labels[value.text] ?? iriLocalName(value.text)) : `“${value.text}”`}
           {value.language !== null ? <span className="app-text-muted text-xs"> {value.language}</span> : null}
         </li>
       ))}

@@ -7,7 +7,8 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { localName, type OutlineRow } from "../outline/reviewOutline";
+import { iriLocalName } from "../../../shared/references/shortReferences";
+import type { OutlineRow } from "../outline/reviewOutline";
 import { bulkKeepableCandidates, bulkMarkableRows } from "./bulkSelection";
 
 /**
@@ -62,8 +63,8 @@ export default function BulkDecisions({
           options={keepable.map((view) => ({
             id: view.candidate.candidateId,
             label: t("reviews.collaboration.bulk.keepRow", {
-              term: view.termSummary?.label ?? localName(view.candidate.term),
-              target: view.targetSummary?.label ?? localName(view.candidate.target),
+              term: view.termSummary?.label ?? iriLocalName(view.candidate.term),
+              target: view.targetSummary?.label ?? iriLocalName(view.candidate.target),
               score: view.candidate.scores.total.toFixed(2),
             }),
           }))}

@@ -50,7 +50,6 @@
   },
   "entry": {
     "agent": "Agent",
-    "copied": "Kopiert",
     "copyReference": "Referenz {{reference}} kopieren",
     "forkHere": "Bei Eintrag #{{number}} abzweigen",
     "system": "DMW"

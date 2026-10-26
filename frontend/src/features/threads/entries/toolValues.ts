@@ -1,4 +1,5 @@
 import { enumMembers } from "../../../api/apiSchema";
+import { shortReference } from "../../../shared/references/shortReferences";
 import { readCheckRun, type CheckResult, type CheckRun, type CheckStatus } from "../../../api/content/reviewDecoders";
 import { isJsonObject, JsonContractError } from "../../../api/http/jsonDecoding";
 import type { ToolValueOutput, TurnUsage } from "../../../api/threads/liveMessages";
@@ -60,7 +61,7 @@ export type ValuePreview =
 /** A short view of a value; `none` when only the JSON says it well. */
 export function valuePreview(kind: ValueKind, value: unknown): ValuePreview {
   if (kind === "source_version" && isJsonObject(value) && value["format"] === "dmw-source-version/1" && typeof value["source"] === "string" && typeof value["commit"] === "string" && typeof value["selected_count"] === "number" && typeof value["selected_bytes"] === "number") {
-    return { kind: "text", text: i18n.t("threads.toolTurn.sourceVersionSummary", { source: value["source"], commit: value["commit"].slice(0, 8), files: value["selected_count"], bytes: value["selected_bytes"] }) };
+    return { kind: "text", text: i18n.t("threads.toolTurn.sourceVersionSummary", { source: value["source"], commit: shortReference("gitObject", value["commit"]), files: value["selected_count"], bytes: value["selected_bytes"] }) };
   }
   if ((kind === "text" || kind === "choice") && typeof value === "string") {
     return { kind: "text", text: value };

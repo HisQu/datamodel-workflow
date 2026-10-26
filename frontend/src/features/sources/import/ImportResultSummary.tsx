@@ -2,14 +2,14 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import { formatVersionForDisplay } from "../document/documentVersions";
+import { shortReference } from "../../../shared/references/shortReferences";
 import type { CorpusImportOutcome } from "./corpusImport";
 
 /** What an import changed: the new corpus version, and how many documents it touched. */
 export default function ImportResultSummary({ outcome }: { outcome: CorpusImportOutcome }) {
   const { t } = useTranslation();
   const { result } = outcome;
-  const version = formatVersionForDisplay(result.version.commit);
+  const version = shortReference("gitObject", result.version.commit);
 
   return (
     <StatusMessage tone="success" title={t("sources.import.result.title")}>

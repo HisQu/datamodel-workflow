@@ -1,0 +1,31 @@
+{
+  "baseline": [],
+  "checks": [
+    {
+      "id": "clipboard",
+      "owners": ["ui/content/useCopyToClipboard.ts"],
+      "selectors": ["MemberExpression[object.name='navigator'][property.name='clipboard']"],
+      "use": "CopyReference, CopyButton or useCopyToClipboard (src/ui/content/), which report a failed copy"
+    },
+    {
+      "id": "date-format",
+      "owners": ["shared/formatting/"],
+      "selectors": [
+        "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
+        "CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
+        "CallExpression[callee.property.name='toLocaleString'][callee.object.type='NewExpression'][callee.object.callee.name='Date']"
+      ],
+      "use": "formatDateTime, formatDate or formatTimeAgo (src/shared/formatting/), in the user's language"
+    },
+    {
+      "id": "reference-format",
+      "owners": ["shared/references/shortReferences.ts"],
+      "selectors": [
+        "FunctionDeclaration[id.name=/^(short(Version|Commit|Hash|Name|Id)|localName|formatVersionForDisplay)$/]"
+      ],
+      "use": "shortReference or iriLocalName (src/shared/references/shortReferences.ts), or ReferenceDisplay"
+    }
+  ],
+  "description": "One shared component or helper per presentation job (Johannes, D16). Each check names an AST selector for a hand-built copy, the files that own the job, and what to use instead. Checked by ESLint (dmw/shared-components, scripts/eslint-shared-components.mjs). The baseline lists today's exceptions with a reason and only shrinks.",
+  "sourceRoot": "src"
+}
