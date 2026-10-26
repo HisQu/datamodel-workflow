@@ -41,7 +41,7 @@ AUTHOR: Final = UserId.generate()
 ROLE: Final = "label_list"
 
 
-def _bindings(
+def bindings_artifact(
     module: ModuleKind,
     *,
     libraries: Mapping[str, str] | None = None,
@@ -100,7 +100,7 @@ async def fictional_library(
     """A library: its bindings, a prompt, a step reading the label list by role, a review
     step and the Workflow wiring them. Returns its project, version, step and Workflow."""
     library = ProjectId.generate()
-    await merged(content, library, [CreateItem(_bindings(ModuleKind.LIBRARY))])
+    await merged(content, library, [CreateItem(bindings_artifact(ModuleKind.LIBRARY))])
     view = await merged(
         content,
         library,
@@ -125,7 +125,7 @@ async def pinning_project(
     project = ProjectId.generate()
     view = await merged(content, project, [CreateItem(LABELS)])
     labels = new_reference(view, ProjectItemKind.LABEL_LIST, LABELS.name)
-    bindings = _bindings(
+    bindings = bindings_artifact(
         ModuleKind.PROJECT,
         libraries={str(library): str(version)},
         roles={ROLE: labels.split("@")[0]},
@@ -202,12 +202,12 @@ async def test_bindings_pin_only_existing_libraries_and_bind_only_own_items(
             await content_module.project_change_sets.propose_change_set(
                 project_id=pinning,
                 title=f"Pin {case}",
-                edits=[CreateItem(_bindings(ModuleKind.PROJECT, libraries=libraries))]
+                edits=[CreateItem(bindings_artifact(ModuleKind.PROJECT, libraries=libraries))]
                 if case != "itself"
                 else [
                     ReplaceItem(
                         item_id=await _bindings_item(content_module, library),
-                        content=_bindings(ModuleKind.LIBRARY, libraries=libraries),
+                        content=bindings_artifact(ModuleKind.LIBRARY, libraries=libraries),
                     )
                 ],
                 actor=AUTHOR,
@@ -217,7 +217,11 @@ async def test_bindings_pin_only_existing_libraries_and_bind_only_own_items(
         await content_module.project_change_sets.propose_change_set(
             project_id=ProjectId.generate(),
             title="Bind a role to nothing",
-            edits=[CreateItem(_bindings(ModuleKind.PROJECT, roles={ROLE: str(ItemId.generate())}))],
+            edits=[
+                CreateItem(
+                    bindings_artifact(ModuleKind.PROJECT, roles={ROLE: str(ItemId.generate())})
+                )
+            ],
             actor=AUTHOR,
         )
     assert raised.value.code is ErrorCode.DEFINITION_INVALID
@@ -260,7 +264,7 @@ async def test_a_library_tool_comes_with_every_tool_of_its_library_version(
     a tool from a pinned library version is sent with that version's tool files; a
     project's own tool is not."""
     library = ProjectId.generate()
-    await merged(content_module, library, [CreateItem(_bindings(ModuleKind.LIBRARY))])
+    await merged(content_module, library, [CreateItem(bindings_artifact(ModuleKind.LIBRARY))])
     expand = parse_tool(TOOL_FILE.encode()).content
     guideline = guideline_tool()
     assert isinstance(guideline, ToolContent)

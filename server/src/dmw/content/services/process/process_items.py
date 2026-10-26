@@ -19,6 +19,7 @@ from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
+from dmw.content.process.bindings import module_of
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.definition_rules import resolve_pinned
@@ -43,7 +44,6 @@ from dmw.content.services.process.process_repository import (
 from dmw.content.services.process.project_libraries import (
     ProjectLibraryService,
     bindings_at,
-    module_of,
     searched_modules,
 )
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of

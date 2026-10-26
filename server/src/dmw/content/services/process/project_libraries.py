@@ -24,8 +24,10 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.artifacts import ArtifactContent, parse_artifact
 from dmw.content.process.bindings import (
     BINDINGS_SCHEMA,
+    BindingsAt,
     ModuleKind,
     ProjectBindings,
+    module_of,
     project_bindings_of,
 )
 from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind, item_paths
@@ -48,14 +50,6 @@ if TYPE_CHECKING:
 MAXIMUM_LIBRARY_DEPTH: Final = 8
 """Libraries pinning libraries: how deep the closure is followed."""
 _JSON_SUFFIX: Final = ".json"
-
-
-@dataclass(frozen=True, slots=True)
-class BindingsAt:
-    """A project's bindings artifact at one content version."""
-
-    reference: VersionRef
-    bindings: ProjectBindings
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,22 +85,6 @@ def read_bindings(store: VersionStore, commit: GitObjectId) -> BindingsAt | None
             details={"references": [str(at.reference) for at in found]},
         )
     return found[0] if found else None
-
-
-def bindings_after(edits: Sequence[ItemEdit], current: BindingsAt | None) -> ProjectBindings | None:
-    """The bindings a project has once `edits` apply: those an edit writes, else those at
-    the base."""
-    for item_edit in reversed(edits):
-        content = getattr(item_edit, "content", None)
-        written = project_bindings_of(content) if isinstance(content, ArtifactContent) else None
-        if written is not None:
-            return written
-    return None if current is None else current.bindings
-
-
-def module_of(bindings: ProjectBindings | None) -> ModuleKind:
-    """The module kind the bindings declare; a project without bindings is a project."""
-    return ModuleKind.PROJECT if bindings is None else bindings.module
 
 
 def pinned_projects(edits: Sequence[ItemEdit]) -> frozenset[ProjectId]:

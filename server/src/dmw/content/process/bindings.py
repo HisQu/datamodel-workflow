@@ -25,6 +25,7 @@ where the repository is read (`definition_checks.py`, `services/project_librarie
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
@@ -33,7 +34,7 @@ from pydantic import Field
 from dmw.content.process.definition_values import DefinitionModel, RoleName
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.reference_texts import CollectionVersionRefText, ItemIdText, ProjectIdText
-from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -72,6 +73,19 @@ class ProjectBindings(DefinitionModel):
         """The item bound to `role`; `None` if the project binds no item to it."""
         target = self.roles.get(role)
         return None if target is None else ItemId.parse(target)
+
+
+@dataclass(frozen=True, slots=True)
+class BindingsAt:
+    """A project's bindings artifact at one content version."""
+
+    reference: VersionRef
+    bindings: ProjectBindings
+
+
+def module_of(bindings: ProjectBindings | None) -> ModuleKind:
+    """The module kind the bindings declare; a project without bindings is a project."""
+    return ModuleKind.PROJECT if bindings is None else bindings.module
 
 
 def project_bindings_of(artifact: ArtifactContent) -> ProjectBindings | None:

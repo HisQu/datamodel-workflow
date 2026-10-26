@@ -34,8 +34,6 @@ from dmw.content.services.change_sets.question_imports import propose_question_i
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import (
     ProjectLibraryService,
-    bindings_after,
-    module_of,
     read_bindings,
     searched_modules_with,
 )
@@ -429,19 +427,19 @@ class ProjectChangeSetService:
 
         def plan_edits() -> PlannedItemEdits:
             store = self._context.open_store(collection_id)
-            bindings = bindings_after(edits, read_bindings(store, at_commit))
             own = (CollectionVersionRef(collection_id, at_commit), store)
-            pinned = searched_modules_with(self._context, own, bindings)
             context = ItemEditContext(
                 stored_file_at=lambda path: store.read_file(at_commit, path),
                 read_blob=store.read_blob,
-                read_pinned_blob=pinned.read_blob,
+                pinned_blob_reader=lambda after: (
+                    searched_modules_with(self._context, own, after).read_blob
+                ),
                 blob_id_of=store.blob_id_of,
                 codec=self._context.item_files,
                 catalogue=self._context.step_catalogue,
                 new_item_id=ItemId.generate,
                 maximum_edits_per_commit=self._context.maximum_edits_per_commit,
-                module=module_of(bindings),
+                stored_bindings=read_bindings(store, at_commit),
                 ontology_modules=lambda: ontology_module_files(store, at_commit),
             )
             return plan_item_edits(edits, context)

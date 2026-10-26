@@ -16,7 +16,13 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.bindings import ModuleKind
+from dmw.content.process.bindings import (
+    BINDINGS_SCHEMA,
+    BindingsAt,
+    ProjectBindings,
+    module_of,
+    project_bindings_of,
+)
 from dmw.content.process.definition_files import (
     PROCESS_CONTENT_TYPES,
     is_definition_file,
@@ -24,7 +30,9 @@ from dmw.content.process.definition_files import (
 )
 from dmw.content.process.definition_rules import (
     DefinitionContext,
+    DefinitionProblem,
     EditedDefinition,
+    invalid_definitions,
     require_valid_definitions,
     resolve_pinned,
 )
@@ -49,7 +57,6 @@ if TYPE_CHECKING:
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.process.definition_context import BlobReader
     from dmw.content.process.definition_files import ProcessContent
-    from dmw.content.process.definition_rules import ResolvedItem
     from dmw.content.process.vocabulary_types import ClassParents
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.project.item_contents import AnyItemContent
@@ -78,16 +85,16 @@ class ItemEditContext:
 
     stored_file_at: Callable[[RepositoryPath], StoredFile | None]
     read_blob: Callable[[GitObjectId], bytes | None]
-    read_pinned_blob: BlobReader
-    """Reads a blob a pinned reference names where a run finds it: in the repository, then
-    in the library versions the project pins once the edits apply (PG-5)."""
+    pinned_blob_reader: Callable[[ProjectBindings | None], BlobReader]
+    """For the bindings the project has once the edits apply, a reader of the blobs pinned
+    references name where a run finds them: the repository, then those libraries (PG-5)."""
     blob_id_of: Callable[[bytes], GitObjectId]
     codec: ItemFileCodec
     catalogue: StepCatalogue
     new_item_id: Callable[[], ItemId]
     maximum_edits_per_commit: int
-    module: ModuleKind = ModuleKind.PROJECT
-    """The project's module kind after the edits: its bindings' (PG-5)."""
+    stored_bindings: BindingsAt | None = None
+    """The bindings artifact in the tree the edits apply to (PG-5)."""
     ontology_modules: Callable[[], Mapping[ItemId, bytes]] = no_ontology_modules
     """The ontology module files the edits apply to, by item, read only when a definition
     has `types` (P-18)."""
@@ -102,6 +109,9 @@ class _Plan:
     definitions: list[EditedDefinition]
     modules: dict[ItemId, bytes | None] = field(default_factory=dict)
     """Ontology modules this commit writes, or removes (`None`)."""
+    bindings: dict[ItemId, _BindingsItem] = field(default_factory=dict)
+    """The bindings artifacts of the tree once the edits apply, by item: the stored one,
+    overlaid with those this commit writes, rewrites as another artifact or removes."""
     replaced: int = 0
     removed: int = 0
 
@@ -114,6 +124,8 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
             details={"setting": "content.maximum_edits_per_commit"},
         )
     plan = _Plan(changes=[], created=[], edited=set(), written={}, definitions=[])
+    if (base := context.stored_bindings) is not None:
+        plan.bindings[base.reference.item_id] = _BindingsItem(None, base.bindings)
     for index, edit in enumerate(edits):
         match edit:
             case CreateItem(content=content, item_id=given_item_id):
@@ -171,15 +183,22 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
                 plan.removed += 1
                 if kind is ProjectItemKind.ONTOLOGY_MODULE:
                     plan.modules[item_id] = None
+                plan.bindings.pop(item_id, None)
+    bindings = _final_bindings(plan)
+    read_pinned_blob = context.pinned_blob_reader(bindings)
     require_valid_definitions(
         plan.definitions,
         DefinitionContext(
-            resolve=lambda reference: _resolved_item(context, plan, reference),
+            resolve=lambda reference: resolve_pinned(
+                lambda blob: plan.written.get(blob) or read_pinned_blob(blob),
+                context.codec,
+                reference,
+            ),
             item_exists=lambda kind, item_id: _item_exists(context, plan, kind, item_id),
             catalogue=context.catalogue,
             maximum_workflow_depth=context.codec.definition_limits.maximum_workflow_depth,
             vocabulary=context.codec.capability_vocabulary,
-            module=context.module,
+            module=module_of(bindings),
             model_classes=cache(lambda: _model_classes(context, plan)),
         ),
     )
@@ -208,6 +227,12 @@ def _write(  # noqa: PLR0913 - the plan, then what one edit writes where
     blob = context.blob_id_of(file_content)
     if isinstance(content, OntologyModuleContent):
         plan.modules[item_id] = file_content
+    if isinstance(content, ArtifactContent):
+        written = project_bindings_of(content)
+        if written is None:
+            plan.bindings.pop(item_id, None)
+        else:
+            plan.bindings[item_id] = _BindingsItem(edit_index, written)
     if isinstance(content, PROCESS_CONTENT_TYPES):
         definition: ProcessContent = content
         plan.definitions.append(
@@ -334,13 +359,26 @@ def _required(context: ItemEditContext, blob: GitObjectId) -> bytes:
     return content
 
 
-def _resolved_item(
-    context: ItemEditContext, plan: _Plan, reference: VersionRef
-) -> ResolvedItem | None:
-    """The item a pinned reference names: written by this commit, else where a run finds
-    it."""
-    return resolve_pinned(
-        lambda blob: plan.written.get(blob) or context.read_pinned_blob(blob),
-        context.codec,
-        reference,
+@dataclass(frozen=True, slots=True)
+class _BindingsItem:
+    edit_index: int | None
+    """The edit that writes it; `None` for the stored one."""
+    bindings: ProjectBindings
+
+
+def _final_bindings(plan: _Plan) -> ProjectBindings | None:
+    """The project's bindings once the edits apply; `DEFINITION_INVALID` if the tree would
+    hold more than one bindings artifact."""
+    if len(plan.bindings) <= 1:
+        return next((item.bindings for item in plan.bindings.values()), None)
+    raise invalid_definitions(
+        [
+            DefinitionProblem(
+                f"edits.{item.edit_index}.content",
+                f"A project has at most one {BINDINGS_SCHEMA} artifact; remove or replace the "
+                "other one in the same commit.",
+            )
+            for item in plan.bindings.values()
+            if item.edit_index is not None
+        ]
     )
