@@ -20,7 +20,25 @@ const sessions = new Map();
 
 function remember(key, value) {
   record[key] = value;
-  if (recordFile) fs.writeFileSync(recordFile, JSON.stringify(record));
+  if (recordFile) writeRecordAtomically(JSON.stringify(record));
+}
+
+/**
+ * The test polls the record while this agent runs: written in place, it could read half a
+ * file. A rename swaps whole files; Windows may refuse it for a moment while the test reads.
+ */
+function writeRecordAtomically(text) {
+  const temporary = `${recordFile}.${String(process.pid)}.tmp`;
+  fs.writeFileSync(temporary, text);
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      fs.renameSync(temporary, recordFile);
+      return;
+    } catch (error) {
+      if (attempt >= 20 || !["EPERM", "EBUSY", "EACCES"].includes(error.code)) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+    }
+  }
 }
 
 const modelOption = {
