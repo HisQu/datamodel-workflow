@@ -25,7 +25,7 @@
       "whole": "whole"
     },
     "accessHelp": {
-      "file": "The tool reads the file itself; nothing enters an AI model's context.",
+      "file": "The tool reads the file itself; nothing enters an LLM's context.",
       "search": "An MCP tool the agent calls when it needs to; only the results enter the context.",
       "selection": "A selector picks part of it, within its limit.",
       "session": "The agent session keeps it from turn to turn.",

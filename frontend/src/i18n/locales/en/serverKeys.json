@@ -25,7 +25,7 @@
   "hostPaysHelp": "Only if you have checked the provider's terms: one person's key use paying for another's prompts is against many providers' terms and can get the key banned. Each Thread's host still has to opt in.",
   "intro": "API keys the server uses for people without a connector. Keys are encrypted and never shown again. Only the people you grant may use them, within their budget.",
   "issueGrant": "Grant key use",
-  "keyDetails": "…{{hint}} · {{models}} AI models · added {{time}}",
+  "keyDetails": "…{{hint}} · {{models}} LLMs · added {{time}}",
   "keyHelp": "The server checks the key with the provider before storing it. Revoking a key here does not revoke it at the provider.",
   "keysTitle": "Keys",
   "kind": "Kind",

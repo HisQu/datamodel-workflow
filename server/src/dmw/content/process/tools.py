@@ -367,7 +367,7 @@ def parse_tool(content: bytes) -> StoredTool:
         )
     if fields.get("model_use") == "completion":
         problems.append(
-            "model_use 'completion' is reserved: a tool that writes text with an AI model is an "
+            "model_use 'completion' is reserved: a tool that writes text with an LLM is an "
             "agent step."
         )
     try:

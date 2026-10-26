@@ -25,7 +25,7 @@
   "hostPaysHelp": "Nur wenn du die Bedingungen des Anbieters geprüft hast: Wenn die Schlüsselnutzung einer Person die Anfragen einer anderen bezahlt, verstößt das bei vielen Anbietern gegen die Bedingungen und kann zur Sperre des Schlüssels führen. Der Host jedes Threads muss außerdem zustimmen.",
   "intro": "API-Schlüssel, die der Server für Personen ohne Connector nutzt. Schlüssel werden verschlüsselt und nie wieder angezeigt. Nur Personen mit Freigabe dürfen sie nutzen, im Rahmen ihres Budgets.",
   "issueGrant": "Nutzung freigeben",
-  "keyDetails": "…{{hint}} · {{models}} KI-Modelle · hinzugefügt {{time}}",
+  "keyDetails": "…{{hint}} · {{models}} LLMs · hinzugefügt {{time}}",
   "keyHelp": "Der Server prüft den Schlüssel beim Anbieter, bevor er ihn speichert. Ein Widerruf hier widerruft ihn nicht beim Anbieter.",
   "keysTitle": "Schlüssel",
   "kind": "Art",

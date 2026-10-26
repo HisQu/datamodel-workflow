@@ -34,8 +34,8 @@
       "title": "Bitte anmelden"
     },
     "capability_mismatch": {
-      "message": "Dem gewählten KI-Modell fehlt, was der Schritt braucht. Wählen Sie für diesen Thread einen anderen Agenten oder ein anderes Modell.",
-      "title": "Das KI-Modell kann diesen Schritt nicht"
+      "message": "Dem gewählten LLM fehlt, was der Schritt braucht. Wählen Sie für diesen Thread einen anderen Agenten oder ein anderes LLM.",
+      "title": "Das LLM kann diesen Schritt nicht"
     },
     "configuration_invalid": {
       "message": "Seine Konfiguration enthält einen Fehler. Bitte informieren Sie die Person, die diese DMW-Installation betreut.",
@@ -70,7 +70,7 @@
       "title": "Inzwischen hat jemand etwas geändert"
     },
     "context_limit_exceeded": {
-      "message": "Die Eingabe des Schritts ist größer, als das KI-Modell aufnehmen kann. Grenzen Sie die Eingabe ein oder wählen Sie ein Modell mit größerem Kontext.",
+      "message": "Die Eingabe des Schritts ist größer, als das LLM aufnehmen kann. Grenzen Sie die Eingabe ein oder wählen Sie ein LLM mit größerem Kontext.",
       "title": "Zu viel Eingabe"
     },
     "corpus_import_invalid": {
@@ -154,8 +154,8 @@
       "title": "Der Server erlaubt diese Aktion nicht"
     },
     "model_unavailable": {
-      "message": "Der Agent oder die API auf dem PC des Hosts bietet das gewählte KI-Modell nicht an. Der Host kann ein anderes wählen.",
-      "title": "KI-Modell nicht verfügbar"
+      "message": "Der Agent oder die API auf dem PC des Hosts bietet das gewählte LLM nicht an. Der Host kann ein anderes wählen.",
+      "title": "LLM nicht verfügbar"
     },
     "output_invalid": {
       "message": "Das Ergebnis passt nicht zum Ausgabeformat des Schritts. Die Details sagen, was falsch ist.",
@@ -178,11 +178,11 @@
       "title": "Projektgrenze erreicht"
     },
     "provider_rate_limited": {
-      "message": "Der KI-Anbieter bittet, langsamer zu machen. Versuchen Sie es gleich noch einmal.",
+      "message": "Der LLM-Anbieter bittet, langsamer zu machen. Versuchen Sie es gleich noch einmal.",
       "title": "Anbieterlimit erreicht"
     },
     "provider_request_failed": {
-      "message": "Der KI-Anbieter hat mit einem Fehler geantwortet. Die Details sagen, was er gemeldet hat.",
+      "message": "Der LLM-Anbieter hat mit einem Fehler geantwortet. Die Details sagen, was er gemeldet hat.",
       "title": "Anfrage an den Anbieter fehlgeschlagen"
     },
     "rate_limited": {

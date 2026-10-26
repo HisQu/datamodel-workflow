@@ -118,7 +118,7 @@ async def ensure_capable(
     if missing:
         raise _mismatch(
             [evaluation.capability for evaluation in missing],
-            "The chosen AI model lacks a capability the step requires, or it is unknown.",
+            "The chosen LLM lacks a capability the step requires, or it is unknown.",
             unknown=[
                 evaluation.capability
                 for evaluation in missing

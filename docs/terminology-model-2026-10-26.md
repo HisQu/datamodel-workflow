@@ -1,4 +1,4 @@
-# "Model" in the UI: data model or AI model (2026-10-26)
+# "Model" in the UI: data model or LLM (2026-10-26)
 
 Johannes, on the capability overrides page (2026-10-26): "i also dislike the overuse of the
 term model: Model of what. We have the datamodels, we have the LLMs we need to make those
@@ -7,37 +7,42 @@ for its semantics and context".
 
 ## Terms used
 
-The orchestrator's default, open for the glossary pass:
+The orchestrator's default, then Johannes (D15, 2026-10-26): "Datenmodell, KI Modell is ok
+but maybe better just LLM because its a term people know and there might be other AI
+models ...". So LLMs are "LLM" in both languages; "AI model" stays only for the tool
+texts, whose models are embedding models and not LLMs (Q-model-5). Where the thing is an
+agent (Claude Code, Codex), the text says "agent".
 
 | Meaning | English | German |
 |---|---|---|
 | The ontology, shapes, labels and questions DMW versions (model change, ontology module, its terms) | data model | Datenmodell |
 | A version of all project content: data model, Workflows, steps, prompts, artifacts ("model version" before) | content version | Inhaltsversion |
-| An LLM or embedding model: what a connector route runs, its capabilities, context window, provider | AI model | KI-Modell |
+| An LLM: what an agent or API route runs, its capabilities, context window, provider | LLM | LLM ("das LLM") |
+| Another AI model, used by a tool rather than an agent (today: embedding models) | AI model | KI-Modell |
 
 Where the text already makes the meaning plain, the short form stays. Examples are a label
-under a field called "AI model", or "the agent's default model". A bare "model" whose
-meaning has to be guessed is gone from the areas listed below. The provider of an AI model
-is "AI provider" / "KI-Anbieter" in the two error texts that said "model provider".
+under a field called "LLM", or "the agent's default model". A bare "model" whose
+meaning has to be guessed is gone from the areas listed below. The provider of an LLM is
+"LLM provider" / "LLM-Anbieter" in the two error texts that said "model provider".
 
 "Content version" / "Inhaltsversion" was already the UI's word for the same thing (the
 provenance panel, the capability overrides and step forms). It is applied provisionally,
 awaiting Johannes (Q-model-1).
 
 To swap a term later, search for "data model", "Datenmodell", "content version",
-"Inhaltsversion", "AI model", "KI-Modell" and "AI provider". No i18n key, code identifier, API field, stored value or seed item was renamed.
+"Inhaltsversion", "LLM", "LLM provider", "LLM-Anbieter", and "AI model" for the tool texts. No i18n key, code identifier, API field, stored value or seed item was renamed.
 
 ## Counts
 
-| Area | Data model: changed / kept | Content version: changed | AI model: changed / kept | Ambiguous (kept, question below) | Other (kept) |
-|---|---|---|---|---|---|
-| Web app locale keys (en + de) | 8 / 1 | 8 | 25 / 14 | 1 | 0 |
-| Web app guide (`frontend/public/guide`) | 21 / 0 | 2 | 4 / 0 | 0 | 3 rows |
-| Web app hard-coded strings | 0 / 0 | 0 | 0 / 1 | 0 | 1 row |
-| Server messages users see | 9 / 0 | 7 | 5 / 5 | 0 | 6 |
-| Connector CLI, consent page, turn errors | 0 / 0 | 0 | 7 / 14 | 0 | 0 |
-| ResearchSpace pages | 3 / 3 | 0 | 0 / 0 | 0 | 0 |
-| **Total** | **41 / 4** | **17** | **41 / 34** | **1** | |
+| Area | Data model: changed / kept | Content version: changed | LLM or agent: changed / kept | AI model (tools): changed / kept | Ambiguous (kept, question below) | Other (kept) |
+|---|---|---|---|---|---|---|
+| Web app locale keys (en + de) | 8 / 1 | 8 | 20 / 11 | 5 / 3 | 1 | 0 |
+| Web app guide (`frontend/public/guide`) | 21 / 0 | 2 | 4 / 0 | 0 / 0 | 0 | 3 rows |
+| Web app hard-coded strings | 0 / 0 | 0 | 0 / 1 | 0 / 0 | 0 | 1 row |
+| Server messages users see | 9 / 0 | 7 | 5 / 2 | 0 / 3 | 0 | 6 |
+| Connector CLI, consent page, turn errors | 0 / 0 | 0 | 2 / 11 | 5 / 3 | 0 | 0 |
+| ResearchSpace pages | 3 / 3 | 0 | 0 / 0 | 0 / 0 | 0 | 0 |
+| **Total** | **41 / 4** | **17** | **31 / 25** | **10 / 9** | **1** | |
 
 Not changed, listed as proposals: 34 seed item names and descriptions (section 8), and 9
 agent-facing texts plus the OpenAPI descriptions (section 7).
@@ -53,41 +58,41 @@ went from 58 to 56 (the two `ontologyViewer` keys), untranslated stays at 456.
 
 | Key | Old | Class | New |
 |---|---|---|---|
-| `authoring.capabilities.entriesHint` | Each matches agents by their own name, or APIs by their host, and models by ID; * matches anything, and an agent's default model only with *.<br>de: Jede trifft Agenten über ihren eigenen Namen oder APIs über ihren Host und Modelle über die ID; * trifft alles, das Standardmodell eines Agenten nur mit *. | AI model | Each matches agents by their own name, or APIs by their host, and AI models by ID; * matches anything, and an agent's default model only with *.<br>de: Jede trifft Agenten über ihren eigenen Namen oder APIs über ihren Host und KI-Modelle über die ID; * trifft alles, das Standardmodell eines Agenten nur mit *. |
-| `authoring.capabilities.intro` | What your team asserts about models: capabilities their providers do not report, or judgements such as "not good enough for reasoning steps here". Overrides come first when DMW matches a step to a model, and every Thread records the version it relied on.<br>de: Was Ihr Team über Modelle festhält: Fähigkeiten, die die Anbieter nicht melden, oder Urteile wie „für Reasoning-Schritte hier nicht gut genug“. Overrides gehen vor, wenn DMW einem Schritt ein Modell zuordnet, und jeder Thread hält die Version fest, auf die er sich stützte. | AI model | What your team asserts about AI models: capabilities their providers do not report, or judgements such as "not good enough for reasoning steps here". Overrides come first when DMW matches a step to a model, and every Thread records the override version it relied on.<br>de: Was Ihr Team über KI-Modelle festhält: Fähigkeiten, die die Anbieter nicht melden, oder Urteile wie „für Reasoning-Schritte hier nicht gut genug“. Overrides gehen vor, wenn DMW einem Schritt ein Modell zuordnet, und jeder Thread hält die Version der Overrides fest, auf die er sich stützte. |
-| `authoring.capabilities.modelMatch` | Model ID (glob)<br>de: Modell-ID (Glob) | AI model | AI model ID (glob)<br>de: KI-Modell-ID (Glob) |
+| `authoring.capabilities.entriesHint` | Each matches agents by their own name, or APIs by their host, and models by ID; * matches anything, and an agent's default model only with *.<br>de: Jede trifft Agenten über ihren eigenen Namen oder APIs über ihren Host und Modelle über die ID; * trifft alles, das Standardmodell eines Agenten nur mit *. | LLM | Each matches agents by their own name, or APIs by their host, and LLMs by ID; * matches anything, and an agent's default model only with *.<br>de: Jede trifft Agenten über ihren eigenen Namen oder APIs über ihren Host und LLMs über die ID; * trifft alles, das Standardmodell eines Agenten nur mit *. |
+| `authoring.capabilities.intro` | What your team asserts about models: capabilities their providers do not report, or judgements such as "not good enough for reasoning steps here". Overrides come first when DMW matches a step to a model, and every Thread records the version it relied on.<br>de: Was Ihr Team über Modelle festhält: Fähigkeiten, die die Anbieter nicht melden, oder Urteile wie „für Reasoning-Schritte hier nicht gut genug“. Overrides gehen vor, wenn DMW einem Schritt ein Modell zuordnet, und jeder Thread hält die Version fest, auf die er sich stützte. | LLM | What your team asserts about LLMs: capabilities their providers do not report, or judgements such as "not good enough for reasoning steps here". Overrides come first when DMW matches a step to an LLM, and every Thread records the override version it relied on.<br>de: Was Ihr Team über LLMs festhält: Fähigkeiten, die die Anbieter nicht melden, oder Urteile wie „für Reasoning-Schritte hier nicht gut genug“. Overrides gehen vor, wenn DMW einem Schritt ein LLM zuordnet, und jeder Thread hält die Version der Overrides fest, auf die er sich stützte. |
+| `authoring.capabilities.modelMatch` | Model ID (glob)<br>de: Modell-ID (Glob) | LLM | LLM ID (glob)<br>de: LLM-ID (Glob) |
 | `authoring.step.agent.destinations.content_change_set` | to a content change set (modelling)<br>de: in ein Änderungspaket (Modellierung) | data model | to a content change set (data modelling)<br>de: in ein Änderungspaket (Datenmodellierung) |
-| `batches.start.connectorHint` | Every model call runs on your connector. If it goes offline, the batch pauses and resumes when it is back; finished calls are never repeated.<br>de: Jeder Modellaufruf läuft auf deinem Connector. Geht er offline, pausiert der Lauf und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt. | AI model | Every AI model call runs on your connector. If it goes offline, the batch pauses and resumes when it is back; finished calls are never repeated.<br>de: Jeder Aufruf eines KI-Modells läuft auf deinem Connector. Geht er offline, pausiert der Lauf und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt. |
-| `connectors.routes.models` | Models<br>de: Modelle | AI model | AI models<br>de: KI-Modelle |
-| `data.provenance.recordedOnly` | Every value here was recorded by DMW when it happened; none comes from what the model wrote.<br>de: Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des Modells. | AI model | Every value here was recorded by DMW when it happened; none comes from what the AI model wrote.<br>de: Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des KI-Modells. |
-| `data.provenance.rows.model` | Model<br>de: Modell | AI model | AI model<br>de: KI-Modell |
-| `errors.problem.capability_mismatch.message` | The chosen model lacks what the step needs. Choose another agent or model for this Thread.<br>de: Dem gewählten Modell fehlt, was der Schritt braucht. Wählen Sie für diesen Thread einen anderen Agenten oder ein anderes Modell. | AI model | The chosen AI model lacks what the step needs. Choose another agent or model for this Thread.<br>de: Dem gewählten KI-Modell fehlt, was der Schritt braucht. Wählen Sie für diesen Thread einen anderen Agenten oder ein anderes Modell. |
-| `errors.problem.capability_mismatch.title` | The model cannot do this step<br>de: Das Modell kann diesen Schritt nicht | AI model | The AI model cannot do this step<br>de: Das KI-Modell kann diesen Schritt nicht |
-| `errors.problem.context_limit_exceeded.message` | The step's input is larger than the model can take. Narrow the step's input or choose a model with a larger context.<br>de: Die Eingabe des Schritts ist größer, als das Modell aufnehmen kann. Grenzen Sie die Eingabe ein oder wählen Sie ein Modell mit größerem Kontext. | AI model | The step's input is larger than the AI model can take. Narrow the step's input or choose a model with a larger context.<br>de: Die Eingabe des Schritts ist größer, als das KI-Modell aufnehmen kann. Grenzen Sie die Eingabe ein oder wählen Sie ein Modell mit größerem Kontext. |
-| `errors.problem.model_unavailable.message` | The agent or API on the host's PC does not offer the chosen model. The host can choose another.<br>de: Der Agent oder die API auf dem PC des Hosts bietet das gewählte Modell nicht an. Der Host kann ein anderes wählen. | AI model | The agent or API on the host's PC does not offer the chosen AI model. The host can choose another.<br>de: Der Agent oder die API auf dem PC des Hosts bietet das gewählte KI-Modell nicht an. Der Host kann ein anderes wählen. |
-| `errors.problem.model_unavailable.title` | Model not available<br>de: Modell nicht verfügbar | AI model | AI model not available<br>de: KI-Modell nicht verfügbar |
-| `errors.problem.provider_rate_limited.message` | The model provider asks to slow down. Try again in a moment.<br>de: Der Modellanbieter bittet, langsamer zu machen. Versuchen Sie es gleich noch einmal. | AI model | The AI provider asks to slow down. Try again in a moment.<br>de: Der KI-Anbieter bittet, langsamer zu machen. Versuchen Sie es gleich noch einmal. |
-| `errors.problem.provider_request_failed.message` | The model provider answered with an error. The details say what it reported.<br>de: Der Modellanbieter hat mit einem Fehler geantwortet. Die Details sagen, was er gemeldet hat. | AI model | The AI provider answered with an error. The details say what it reported.<br>de: Der KI-Anbieter hat mit einem Fehler geantwortet. Die Details sagen, was er gemeldet hat. |
+| `batches.start.connectorHint` | Every model call runs on your connector. If it goes offline, the batch pauses and resumes when it is back; finished calls are never repeated.<br>de: Jeder Modellaufruf läuft auf deinem Connector. Geht er offline, pausiert der Lauf und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt. | LLM | Every LLM call runs on your connector. If it goes offline, the batch pauses and resumes when it is back; finished calls are never repeated.<br>de: Jeder LLM-Aufruf läuft auf deinem Connector. Geht er offline, pausiert der Lauf und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt. |
+| `connectors.routes.models` | Models<br>de: Modelle | LLM | LLMs<br>de: LLMs |
+| `data.provenance.recordedOnly` | Every value here was recorded by DMW when it happened; none comes from what the model wrote.<br>de: Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des Modells. | LLM | Every value here was recorded by DMW when it happened; none comes from what the LLM wrote.<br>de: Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des LLM. |
+| `data.provenance.rows.model` | Model<br>de: Modell | LLM | LLM<br>de: LLM |
+| `errors.problem.capability_mismatch.message` | The chosen model lacks what the step needs. Choose another agent or model for this Thread.<br>de: Dem gewählten Modell fehlt, was der Schritt braucht. Wählen Sie für diesen Thread einen anderen Agenten oder ein anderes Modell. | LLM | The chosen LLM lacks what the step needs. Choose another agent or LLM for this Thread.<br>de: Dem gewählten LLM fehlt, was der Schritt braucht. Wählen Sie für diesen Thread einen anderen Agenten oder ein anderes LLM. |
+| `errors.problem.capability_mismatch.title` | The model cannot do this step<br>de: Das Modell kann diesen Schritt nicht | LLM | The LLM cannot do this step<br>de: Das LLM kann diesen Schritt nicht |
+| `errors.problem.context_limit_exceeded.message` | The step's input is larger than the model can take. Narrow the step's input or choose a model with a larger context.<br>de: Die Eingabe des Schritts ist größer, als das Modell aufnehmen kann. Grenzen Sie die Eingabe ein oder wählen Sie ein Modell mit größerem Kontext. | LLM | The step's input is larger than the LLM can take. Narrow the step's input or choose an LLM with a larger context.<br>de: Die Eingabe des Schritts ist größer, als das LLM aufnehmen kann. Grenzen Sie die Eingabe ein oder wählen Sie ein LLM mit größerem Kontext. |
+| `errors.problem.model_unavailable.message` | The agent or API on the host's PC does not offer the chosen model. The host can choose another.<br>de: Der Agent oder die API auf dem PC des Hosts bietet das gewählte Modell nicht an. Der Host kann ein anderes wählen. | LLM | The agent or API on the host's PC does not offer the chosen LLM. The host can choose another.<br>de: Der Agent oder die API auf dem PC des Hosts bietet das gewählte LLM nicht an. Der Host kann ein anderes wählen. |
+| `errors.problem.model_unavailable.title` | Model not available<br>de: Modell nicht verfügbar | LLM | LLM not available<br>de: LLM nicht verfügbar |
+| `errors.problem.provider_rate_limited.message` | The model provider asks to slow down. Try again in a moment.<br>de: Der Modellanbieter bittet, langsamer zu machen. Versuchen Sie es gleich noch einmal. | LLM | The LLM provider asks to slow down. Try again in a moment.<br>de: Der LLM-Anbieter bittet, langsamer zu machen. Versuchen Sie es gleich noch einmal. |
+| `errors.problem.provider_request_failed.message` | The model provider answered with an error. The details say what it reported.<br>de: Der Modellanbieter hat mit einem Fehler geantwortet. Die Details sagen, was er gemeldet hat. | LLM | The LLM provider answered with an error. The details say what it reported.<br>de: Der LLM-Anbieter hat mit einem Fehler geantwortet. Die Details sagen, was er gemeldet hat. |
 | `landing.features.items.2.title` | Model knowledge<br>de: Wissen modellieren | data model | Build a data model<br>de: Ein Datenmodell aufbauen |
 | `landing.header.subtitle` | Model knowledge from your sources, together and step by step<br>de: Wissen aus Ihren Quellen modellieren, gemeinsam und Schritt für Schritt | ambiguous | kept |
 | `landing.heroCard.modelTitle` | Knowledge model<br>de: Wissensmodell | data model | Data model<br>de: Datenmodell |
 | `landing.workflow.steps.2.desc` | Model classes and relations, check them against competency questions, and review every change together.<br>de: Modellieren Sie Klassen und Relationen, prüfen Sie sie mit Kompetenzfragen und begutachten Sie jede Änderung gemeinsam. | data model | kept |
 | `ontologyViewer.exactReference` | Copy the exact reference of this version<br>de: Genaue Referenz dieser Modellversion | data model | en kept<br>de: Genaue Referenz dieser Version kopieren |
 | `ontologyViewer.versions` | Versions<br>de: Modellversionen | data model | en kept<br>de: Versionen |
-| `serverKeys.keyDetails` | …{{hint}} · {{models}} models · added {{time}}<br>de: …{{hint}} · {{models}} Modelle · hinzugefügt {{time}} | AI model | …{{hint}} · {{models}} AI models · added {{time}}<br>de: …{{hint}} · {{models}} KI-Modelle · hinzugefügt {{time}} |
+| `serverKeys.keyDetails` | …{{hint}} · {{models}} models · added {{time}}<br>de: …{{hint}} · {{models}} Modelle · hinzugefügt {{time}} | LLM | …{{hint}} · {{models}} LLMs · added {{time}}<br>de: …{{hint}} · {{models}} LLMs · hinzugefügt {{time}} |
 | `threads.fork.onNewest` | Run the fork on the newest versions of the model and this Workflow<br>de: Die Abzweigung mit den neuesten Versionen des Modells und dieses Workflows ausführen | content version | Run the fork on the newest content version and the newest version of this Workflow<br>de: Die Abzweigung mit der neuesten Inhaltsversion und der neuesten Version dieses Workflows ausführen |
-| `threads.header.importedExample` | Example run, recorded {{date}} with {{model}}. Nothing here runs again.<br>de: Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}}. Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt. | AI model | kept |
-| `threads.hosting.capabilityHint` | DMW checks per step whether the model can do what the step needs, and says so in the Thread if not.<br>de: DMW prüft je Schritt, ob das Modell kann, was der Schritt braucht, und sagt es im Thread, wenn nicht. | AI model | DMW checks per step whether the AI model can do what the step needs, and says so in the Thread if not.<br>de: DMW prüft je Schritt, ob das KI-Modell kann, was der Schritt braucht, und sagt es im Thread, wenn nicht. |
-| `threads.hosting.facts.assertHint` | Nobody has said whether this model can do the following. If your team knows, assert it in a capability override; curators review it like any change.<br>de: Niemand hat gesagt, ob dieses Modell Folgendes kann. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest; Kuratoren prüfen ihn wie jede Änderung. | AI model | kept |
-| `threads.hosting.facts.none` | Nothing yet: neither the agent nor the provider has said what this model can do.<br>de: Noch nichts: Weder der Agent noch der Anbieter hat gesagt, was dieses Modell kann. | AI model | kept |
-| `threads.hosting.facts.title_one` | What DMW knows about this model ({{count}} fact)<br>de: Was DMW über dieses Modell weiß ({{count}} Fakt) | AI model | kept |
-| `threads.hosting.facts.title_other` | What DMW knows about this model ({{count}} facts)<br>de: Was DMW über dieses Modell weiß ({{count}} Fakten) | AI model | kept |
-| `threads.hosting.fallback.model` | Model of the fallback route<br>de: Modell der Ausweichroute | AI model | AI model of the fallback route<br>de: KI-Modell der Ausweichroute |
-| `threads.hosting.fit.fits` | This model has what every turn of this Thread requires.<br>de: Dieses Modell kann, was jeder Turn dieses Threads verlangt. | AI model | kept |
-| `threads.hosting.fit.lacksTitle` | This model cannot run every turn of this Thread<br>de: Dieses Modell kann nicht jeden Turn dieses Threads ausführen | AI model | kept |
-| `threads.hosting.fit.notChecked` | DMW could not check the models now; it checks each step when it runs.<br>de: DMW konnte die Modelle gerade nicht prüfen; es prüft jeden Schritt, wenn er läuft. | AI model | DMW could not check the AI models now; it checks each step when it runs.<br>de: DMW konnte die KI-Modelle gerade nicht prüfen; es prüft jeden Schritt, wenn er läuft. |
-| `threads.hosting.fit.unknownExplained` | Unknown means no agent, provider listing, probe or turn has said so yet. DMW does not guess: assert it in a capability override, or probe it on your PC.<br>de: Unbekannt heißt: Weder Agent noch Modellliste des Anbieters, Test oder Turn hat es bisher gesagt. DMW rät nicht: Halten Sie es in einem Capability-Override fest oder testen Sie es auf Ihrem PC. | AI model | kept |
-| `threads.hosting.model` | Model<br>de: Modell | AI model | AI model<br>de: KI-Modell |
+| `threads.header.importedExample` | Example run, recorded {{date}} with {{model}}. Nothing here runs again.<br>de: Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}}. Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt. | LLM | kept |
+| `threads.hosting.capabilityHint` | DMW checks per step whether the model can do what the step needs, and says so in the Thread if not.<br>de: DMW prüft je Schritt, ob das Modell kann, was der Schritt braucht, und sagt es im Thread, wenn nicht. | LLM | DMW checks per step whether the LLM can do what the step needs, and says so in the Thread if not.<br>de: DMW prüft je Schritt, ob das LLM kann, was der Schritt braucht, und sagt es im Thread, wenn nicht. |
+| `threads.hosting.facts.assertHint` | Nobody has said whether this model can do the following. If your team knows, assert it in a capability override; curators review it like any change.<br>de: Niemand hat gesagt, ob dieses Modell Folgendes kann. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest; Kuratoren prüfen ihn wie jede Änderung. | LLM | kept |
+| `threads.hosting.facts.none` | Nothing yet: neither the agent nor the provider has said what this model can do.<br>de: Noch nichts: Weder der Agent noch der Anbieter hat gesagt, was dieses Modell kann. | LLM | kept |
+| `threads.hosting.facts.title_one` | What DMW knows about this model ({{count}} fact)<br>de: Was DMW über dieses Modell weiß ({{count}} Fakt) | LLM | kept |
+| `threads.hosting.facts.title_other` | What DMW knows about this model ({{count}} facts)<br>de: Was DMW über dieses Modell weiß ({{count}} Fakten) | LLM | kept |
+| `threads.hosting.fallback.model` | Model of the fallback route<br>de: Modell der Ausweichroute | LLM | LLM of the fallback route<br>de: LLM der Ausweichroute |
+| `threads.hosting.fit.fits` | This model has what every turn of this Thread requires.<br>de: Dieses Modell kann, was jeder Turn dieses Threads verlangt. | LLM | kept |
+| `threads.hosting.fit.lacksTitle` | This model cannot run every turn of this Thread<br>de: Dieses Modell kann nicht jeden Turn dieses Threads ausführen | LLM | kept |
+| `threads.hosting.fit.notChecked` | DMW could not check the models now; it checks each step when it runs.<br>de: DMW konnte die Modelle gerade nicht prüfen; es prüft jeden Schritt, wenn er läuft. | LLM | DMW could not check the LLMs now; it checks each step when it runs.<br>de: DMW konnte die LLMs gerade nicht prüfen; es prüft jeden Schritt, wenn er läuft. |
+| `threads.hosting.fit.unknownExplained` | Unknown means no agent, provider listing, probe or turn has said so yet. DMW does not guess: assert it in a capability override, or probe it on your PC.<br>de: Unbekannt heißt: Weder Agent noch Modellliste des Anbieters, Test oder Turn hat es bisher gesagt. DMW rät nicht: Halten Sie es in einem Capability-Override fest oder testen Sie es auf Ihrem PC. | LLM | kept |
+| `threads.hosting.model` | Model<br>de: Modell | LLM | LLM<br>de: LLM |
 | `threads.output.instanceData_one` | {{count}} statement of instance data about {{document}} against the model {{model}}<br>de: {{count}} Aussage der Instanzdaten zu {{document}} nach dem Modell {{model}} | data model | {{count}} statement of instance data about {{document}} against the data model {{model}}<br>de: {{count}} Aussage der Instanzdaten zu {{document}} nach dem Datenmodell {{model}} |
 | `threads.output.instanceData_other` | {{count}} statements of instance data about {{document}} against the model {{model}}<br>de: {{count}} Aussagen der Instanzdaten zu {{document}} nach dem Modell {{model}} | data model | {{count}} statements of instance data about {{document}} against the data model {{model}}<br>de: {{count}} Aussagen der Instanzdaten zu {{document}} nach dem Datenmodell {{model}} |
 | `threads.start.loadingVersions` | Loading model versions…<br>de: Modellversionen werden geladen … | content version | Loading content versions…<br>de: Inhaltsversionen werden geladen … |
@@ -95,20 +100,20 @@ went from 58 to 56 (the two `ontologyViewer` keys), untranslated stays at 456.
 | `threads.start.noVersionBody` | A Thread works on an exact version of the project's model. This project has none yet; one is made with the first change set.<br>de: Ein Thread arbeitet auf einer genauen Version des Projektmodells. Dieses Projekt hat noch keine; sie entsteht mit dem ersten Änderungssatz. | content version | A Thread works on an exact content version of the project. This project has none yet; one is made with the first change set.<br>de: Ein Thread arbeitet auf einer genauen Inhaltsversion des Projekts. Dieses Projekt hat noch keine; sie entsteht mit dem ersten Änderungssatz. |
 | `threads.start.noVersionTitle` | No model version yet<br>de: Noch keine Modellversion | content version | No content version yet<br>de: Noch keine Inhaltsversion |
 | `threads.start.noWorkflows` | This model version has no Workflows.<br>de: Diese Modellversion hat keine Workflows. | content version | This content version has no Workflows.<br>de: Diese Inhaltsversion hat keine Workflows. |
-| `threads.toolTurn.modelUse` | Model use<br>de: Modellnutzung | AI model | AI model use<br>de: KI-Modellnutzung |
-| `threads.turn.agentRoute` | agent {{agent}}, {{model}}<br>de: Agent {{agent}}, {{model}} | AI model | kept |
-| `threads.turn.apiRoute` | API {{route}}, {{model}}<br>de: API {{route}}, {{model}} | AI model | kept |
-| `threads.turn.defaultModel` | the agent's default model<br>de: Standardmodell des Agenten | AI model | kept |
+| `threads.toolTurn.modelUse` | Model use<br>de: Modellnutzung | AI model (tool, not an LLM) | AI model use<br>de: KI-Modellnutzung |
+| `threads.turn.agentRoute` | agent {{agent}}, {{model}}<br>de: Agent {{agent}}, {{model}} | LLM | kept |
+| `threads.turn.apiRoute` | API {{route}}, {{model}}<br>de: API {{route}}, {{model}} | LLM | kept |
+| `threads.turn.defaultModel` | the agent's default model<br>de: Standardmodell des Agenten | LLM | kept |
 | `threads.versions.contentVersion` | Model version<br>de: Modellversion | content version | Content version<br>de: Inhaltsversion |
-| `workflows.context.accessHelp.file` | The tool reads the file itself; nothing enters a model's context.<br>de: The tool reads the file itself; nothing enters a model's context. | AI model | The tool reads the file itself; nothing enters an AI model's context.<br>de: The tool reads the file itself; nothing enters an AI model's context. |
-| `workflows.context.card.model.none` | no model<br>de: no model | AI model | no AI model<br>de: no AI model |
-| `workflows.context.card.model.unknown` | model use unknown<br>de: model use unknown | AI model | AI model use unknown<br>de: AI model use unknown |
-| `workflows.context.card.tool` | {{model}} · {{seconds}} s<br>de: {{model}} · {{seconds}} s | AI model | kept |
-| `workflows.context.card.toolNoTimeout` | {{model}}<br>de: {{model}} | AI model | kept |
+| `workflows.context.accessHelp.file` | The tool reads the file itself; nothing enters a model's context.<br>de: The tool reads the file itself; nothing enters a model's context. | LLM | The tool reads the file itself; nothing enters an LLM's context.<br>de: The tool reads the file itself; nothing enters an LLM's context. |
+| `workflows.context.card.model.none` | no model<br>de: no model | AI model (tool, not an LLM) | no AI model<br>de: no AI model |
+| `workflows.context.card.model.unknown` | model use unknown<br>de: model use unknown | AI model (tool, not an LLM) | AI model use unknown<br>de: AI model use unknown |
+| `workflows.context.card.tool` | {{model}} · {{seconds}} s<br>de: {{model}} · {{seconds}} s | AI model (tool, not an LLM) | kept |
+| `workflows.context.card.toolNoTimeout` | {{model}}<br>de: {{model}} | AI model (tool, not an LLM) | kept |
 | `workflows.context.resources.model` | Model<br>de: Model | data model | Data model<br>de: Data model |
-| `workflows.context.tool.model.embedding` | Local embedding model {{model}}.<br>de: Local embedding model {{model}}. | AI model | kept |
-| `workflows.context.tool.model.none` | No model.<br>de: No model. | AI model | No AI model.<br>de: No AI model. |
-| `workflows.context.tool.model.unknown` | Model use unknown.<br>de: Model use unknown. | AI model | AI model use unknown.<br>de: AI model use unknown. |
+| `workflows.context.tool.model.embedding` | Local embedding model {{model}}.<br>de: Local embedding model {{model}}. | AI model (tool, not an LLM) | kept |
+| `workflows.context.tool.model.none` | No model.<br>de: No model. | AI model (tool, not an LLM) | No AI model.<br>de: No AI model. |
+| `workflows.context.tool.model.unknown` | Model use unknown.<br>de: Model use unknown. | AI model (tool, not an LLM) | AI model use unknown.<br>de: AI model use unknown. |
 | `workflows.node.fromModelVersion` | From the model version<br>de: From the model version | content version | From the content version<br>de: From the content version |
 
 Notes:
@@ -119,8 +124,8 @@ Notes:
 - `ontologyViewer.exactReference` and `ontologyViewer.versions` had German "Modellversion"
   where the English says only "version". The German now says "Version" too.
 - `threads.hosting.facts.*` and `threads.hosting.fit.fits`/`lacksTitle` sit right under the
-  field now called "AI model" and keep "this model". `fit.notChecked` and `capabilityHint`
-  do not, and say "AI model".
+  field now called "LLM" and keep "this model". `fit.notChecked` and `capabilityHint`
+  do not, and say "LLM".
 - `threads.turn.*`, `threads.header.importedExample` and `workflows.context.card.tool*`
   only insert a value such as "agent Codex, gpt-…"; nothing to change.
 
@@ -128,19 +133,19 @@ Notes:
 
 | File | Old | Class | New |
 |---|---|---|---|
-| glossary.html (Agent) | An AI model, such as Claude Code or Codex, that works in a Thread. It reads documents and the model through DMW's tools | AI model (Claude Code and Codex are agents, not models) and data model | An AI agent, such as Claude Code or Codex, … reads documents and the data model through DMW's tools |
+| glossary.html (Agent) | An AI model, such as Claude Code or Codex, that works in a Thread. It reads documents and the model through DMW's tools | agent (Claude Code and Codex are agents, not models) and data model | An AI agent, such as Claude Code or Codex, … reads documents and the data model through DMW's tools |
 | glossary.html (Change set) | a change to the model | data model | a change to the data model |
 | glossary.html (Checks) | whether the model contradicts itself | data model | whether the data model contradicts itself |
 | glossary.html (Possible duplicate) | one the model already has | data model | one the data model already has |
 | glossary.html (term heading) | Datamodel, ontology, term | data model | Data model, ontology, term |
 | glossary.html (Fork) | newer versions of the model and the Workflow | content version | with a newer content version and Workflow version |
-| glossary.html (Capability override) | A fact your team states about a model | AI model | … about an AI model |
-| glossary.html (Provenance) | which model and who reviewed it | AI model | which AI model and who reviewed it |
+| glossary.html (Capability override) | A fact your team states about a model | LLM | … about an LLM |
+| glossary.html (Provenance) | which model and who reviewed it | LLM | which LLM and who reviewed it |
 | glossary.html (Project) | its datamodel and the Workflows | data model | its data model and the Workflows |
 | index.html | Propose a change to the model | data model | Propose a change to the data model |
 | index.html | annotations, model changes, questions | data model | annotations, data model changes, questions |
 | index.html | documents into a datamodel | data model | documents into a data model |
-| lesson-1.html | Details shows the model, its usage and cost | AI model | Details shows the AI model, its usage and cost |
+| lesson-1.html | Details shows the model, its usage and cost | LLM | Details shows the LLM, its usage and cost |
 | lesson-1.html | datamodel and the team's Workflows | data model | data model and the team's Workflows |
 | lesson-2.html | a new part of the model | data model | a new part of the data model |
 | lesson-2.html | When an agent proposes model changes | data model | … proposes data model changes |
@@ -163,7 +168,7 @@ Notes:
 
 | Where | Old | Class | New |
 |---|---|---|---|
-| `frontend/src/features/threads/hosting/FallbackRoutesField.tsx:86` | `${title} · ${model}` (route title and AI model ID) | AI model | kept |
+| `frontend/src/features/threads/hosting/FallbackRoutesField.tsx:86` | `${title} · ${model}` (route title and LLM ID) | LLM | kept |
 | `frontend/src/features/workflows/model/processFixtures.ts:60, 73, 74` | "Propose model change", "Annotate and model", "…propose the model change it needs." | other (test fixture mirroring the seed) | kept; follows section 8 |
 
 ## 4. Server messages users see
@@ -174,11 +179,11 @@ reads and acts on, and generated change set titles.
 
 | Where | Old | Class | New |
 |---|---|---|---|
-| `server/src/dmw/kernel/errors.py:255` (and its copies `schema/error-codes.schema.json:154`, `connector/src/protocol/generated/problemSpecifications.ts:55`) | Model unavailable | AI model | AI model unavailable |
-| `server/src/dmw/threads/services/turns/sessions.py:121` | The chosen model lacks a capability the step requires, or it is unknown. | AI model | The chosen AI model lacks … |
-| `server/src/dmw/content/process/tools.py:370` | a tool that writes text with a model is an agent step | AI model | … with an AI model … |
-| `server/src/dmw/threads/preparation/step_catalogue/batch_catalogue.py:95` | Plan extraction units from frozen source vitae without calling a model. | AI model | … without calling an AI model. |
-| `server/src/dmw/seeding/saved_run_command.py:57` (CLI help) | without running any model | AI model | without running any AI model |
+| `server/src/dmw/kernel/errors.py:255` (and its copies `schema/error-codes.schema.json:154`, `connector/src/protocol/generated/problemSpecifications.ts:55`) | Model unavailable | LLM | LLM unavailable |
+| `server/src/dmw/threads/services/turns/sessions.py:121` | The chosen model lacks a capability the step requires, or it is unknown. | LLM | The chosen LLM lacks … |
+| `server/src/dmw/content/process/tools.py:370` | a tool that writes text with a model is an agent step | LLM | … with an LLM … |
+| `server/src/dmw/threads/preparation/step_catalogue/batch_catalogue.py:95` | Plan extraction units from frozen source vitae without calling a model. | LLM | … without calling an LLM. |
+| `server/src/dmw/seeding/saved_run_command.py:57` (CLI help) | without running any model | LLM | without running any LLM |
 | `server/src/dmw/threads/services/output_checks/human.py:75` | The model checks could not run; nothing was recorded. Try again. | data model | The data model checks could not run; … |
 | `server/src/dmw/content/services/change_sets/instance_data.py:160` | …, never model terms. | data model | …, never data model terms. |
 | `…/instance_data.py:167` | … is no class of the bound model, so nothing can have this type. | data model | … of the bound data model, … |
@@ -192,11 +197,11 @@ reads and acts on, and generated change set titles.
 | `server/src/dmw/content/services/project/ontology.py:193, 286` | The model version declares no term … / has no ontology module … | content version | The content version … |
 | `server/src/dmw/seeding/change_set_history.py:179` (seed CLI) | more than N model versions to order | content version | … content versions … |
 | `server/src/dmw/seeding/export_command.py:67, 87` (seed CLI) | commit ID of the model version; Exported N items of model version … | content version | … content version … |
-| `server/src/dmw/threads/server_keys/service.py:145` | The provider did not list models with this key | AI model | kept (provider context) |
-| `server/src/dmw/threads/services/tool_turns/tool_turn_results.py:387` | another embedding model than the run named | AI model | kept ("embedding model") |
-| `server/src/dmw/threads/preparation/tool_turns.py:316` | embedding tools that run a local model from the connector's model folder | AI model | kept |
-| `server/src/dmw/content/process/tools.py:209` | an embedding tool names its model in a [model] table | AI model | kept (names the header table) |
-| `server/src/dmw/seeding/saved_runs.py:360` | `{agent} {version}, model {model_id}` (the value of `{{model}}` in `threads.header.importedExample`) | AI model | kept; follows an agent name, and is stored in recorded runs |
+| `server/src/dmw/threads/server_keys/service.py:145` | The provider did not list models with this key | LLM | kept (provider context) |
+| `server/src/dmw/threads/services/tool_turns/tool_turn_results.py:387` | another embedding model than the run named | AI model (tool) | kept ("embedding model") |
+| `server/src/dmw/threads/preparation/tool_turns.py:316` | embedding tools that run a local model from the connector's model folder | AI model (tool) | kept |
+| `server/src/dmw/content/process/tools.py:209` | an embedding tool names its model in a [model] table | AI model (tool) | kept (names the header table) |
+| `server/src/dmw/seeding/saved_runs.py:360` | `{agent} {version}, model {model_id}` (the value of `{{model}}` in `threads.header.importedExample`) | LLM | kept; follows an agent name, and is stored in recorded runs |
 | `server/src/dmw/api/companion_proposals.py:204, 207, 257` | A model edit names no single module. / A model graph … / A model opening … | other (`internal_error`, never shown) | kept |
 | `server/src/dmw/data/knowledge/persistence/stored_values.py:26`, `server/src/dmw/seeding/api_client.py:382, 393` | `{model.__name__}` | other (Pydantic class names) | kept |
 
@@ -204,19 +209,19 @@ reads and acts on, and generated change set titles.
 
 | Where | Old | Class | New |
 |---|---|---|---|
-| `connector/src/tools/consent/describeTool.ts:45` (consent page and terminal question) | Model use | AI model | AI model use |
-| `connector/src/tools/consent/autoApproval.ts:61, 64` | model use {use} is not in the rule; …, model use {use} | AI model | AI model use … |
-| `connector/src/cli/commands/statusCommand.ts:80` | What each model can do: dmw-connector capabilities list | AI model | What each AI model can do: … |
-| `connector/src/turns/toolTurnAdmission.ts:39` | A tool that uses no model names a model. | AI model | A tool that uses no AI model names a model. |
-| `connector/src/turns/toolTurnAdmission.ts:48` | The model {id}@{revision} is not in this PC's model folder. … | AI model | The embedding model … |
-| `connector/src/protocol/generated/problemSpecifications.ts:55` | Model unavailable | AI model | AI model unavailable (generated from section 4) |
-| `connector/src/cli/commands/capabilitiesCommand.ts:16, 66, 90, 94, 102, 104` | usage `[model]`; (every model); The agent offers no model choice.; Models: …; reports the models …; the model listing of …; N model(s) listed. | AI model | kept: every line names its agent or API route |
-| `connector/src/cli/commands/keysCommand.ts:55` | model listing only; nothing is billed | AI model | kept (provider check) |
-| `connector/src/cli/commands/statusCommand.ts:112` | {route}: ready, N model(s) listed | AI model | kept (route line) |
-| `connector/src/routes/acp/acpTurnRoute.ts:92`, `connector/src/turns/turnAdmission.ts:49` | The agent / API route does not offer the requested model. | AI model | kept |
-| `connector/src/routes/acp/agentFailure.ts:20` | longer than the model's context | AI model | kept (follows "the agent's provider") |
-| `connector/src/tools/consent/describeTool.ts:32`, `connector/src/turns/toolTurnAdmission.ts:43` | a local embedding model; with a local model only | AI model | kept |
-| `connector/src/config/generated/connectorConfiguration*.ts` (config docs) | Model use approved automatically: none, or a local embedding model … | AI model | kept; generated from the configuration schema, change there with the next config edit |
+| `connector/src/tools/consent/describeTool.ts:45` (consent page and terminal question) | Model use | AI model (tool) | AI model use |
+| `connector/src/tools/consent/autoApproval.ts:61, 64` | model use {use} is not in the rule; …, model use {use} | AI model (tool) | AI model use … |
+| `connector/src/cli/commands/statusCommand.ts:80` | What each model can do: dmw-connector capabilities list | LLM | What each LLM can do: … |
+| `connector/src/turns/toolTurnAdmission.ts:39` | A tool that uses no model names a model. | AI model (tool) | A tool that uses no AI model names a model. |
+| `connector/src/turns/toolTurnAdmission.ts:48` | The model {id}@{revision} is not in this PC's model folder. … | AI model (tool) | The embedding model … |
+| `connector/src/protocol/generated/problemSpecifications.ts:55` | Model unavailable | LLM | LLM unavailable (generated from section 4) |
+| `connector/src/cli/commands/capabilitiesCommand.ts:16, 66, 90, 94, 102, 104` | usage `[model]`; (every model); The agent offers no model choice.; Models: …; reports the models …; the model listing of …; N model(s) listed. | LLM | kept: every line names its agent or API route |
+| `connector/src/cli/commands/keysCommand.ts:55` | model listing only; nothing is billed | LLM | kept (provider check) |
+| `connector/src/cli/commands/statusCommand.ts:112` | {route}: ready, N model(s) listed | LLM | kept (route line) |
+| `connector/src/routes/acp/acpTurnRoute.ts:92`, `connector/src/turns/turnAdmission.ts:49` | The agent / API route does not offer the requested model. | LLM | kept |
+| `connector/src/routes/acp/agentFailure.ts:20` | longer than the model's context | LLM | kept (follows "the agent's provider") |
+| `connector/src/tools/consent/describeTool.ts:32`, `connector/src/turns/toolTurnAdmission.ts:43` | a local embedding model; with a local model only | AI model (tool) | kept |
+| `connector/src/config/generated/connectorConfiguration*.ts` (config docs) | Model use approved automatically: none, or a local embedding model … | AI model (tool) | kept; generated from the configuration schema, change there with the next config edit |
 
 ## 6. ResearchSpace pages (`tools/researchspace-config`)
 
@@ -264,10 +269,10 @@ models ("the pinned Embedding package and model") stay.
 | `library/items/steps/extract-knowledge-from-the-entry.json` | description | … that the released model can express … | … that the released data model can express … |
 | `library/items/steps/extract-instance-data-from-the-entry.json` | description | … against the pinned model, … | … against the pinned data model, … |
 | `library/items/workflows/extraction-extract-instance-data.json` | description | Apply the pinned model to one entry … never changing the model. | Apply the pinned data model … never changing the data model. |
-| `annual-reports/prepared/steps/find-candidate-passages.json`, `annual-reports/prepared/workflows/select-candidate-passages.json` | description | … with no model and no cost … / by a tool with no model and no cost … | … with no AI model and no cost … |
-| `library/items/steps/read-the-pinned-ontology-files.json` | description | … compute each file's pin, without a model. | … without an AI model. |
+| `annual-reports/prepared/steps/find-candidate-passages.json`, `annual-reports/prepared/workflows/select-candidate-passages.json` | description | … with no model and no cost … / by a tool with no model and no cost … | … with no LLM and no cost … |
+| `library/items/steps/read-the-pinned-ontology-files.json` | description | … compute each file's pin, without a model. | … without an LLM. |
 | `rg/rg-derived/items/artifacts/annotations-of-*.json` (4 files) | description | … kept as the evidence its model was built from. | … the evidence its data model was built from. |
-| `rg/rg-derived/items/capability-overrides/context-sizes-the-host-checked.json` | description | Claude Code and Codex do not report their models' context size, … | … their AI models' context size, … |
+| `rg/rg-derived/items/capability-overrides/context-sizes-the-host-checked.json` | description | Claude Code and Codex do not report their models' context size, … | … their LLMs' context size, … |
 | `tools/researchspace-config/reviewed-tool.py:17` (tool item header) | inputs.model_graphs description | One release model graph IRI per line. Instance graphs are never model inputs. | … Instance graphs are never data model inputs. |
 
 Kept as they are: "Annotate the entry for modelling", "… before modelling", "few-shot
@@ -290,5 +295,9 @@ embedding tools' "Embedding package and model" / "sentence-transformers model".
   from your sources, together and step by step"?
 - **Q-model-3, spelling.** `docs/glossary.md` writes "Datamodel"; the UI and the guide now
   say "data model". The glossary pass decides; `docs/glossary.md` is unchanged.
-- **Q-model-4, "AI provider".** Two error texts now say "AI provider" / "KI-Anbieter" for
-  the provider of an AI model (glossary: "model provider"). Keep, or plain "provider"?
+- **Q-model-4, "AI provider": decided by D15.** The two error texts say "LLM provider" /
+  "LLM-Anbieter".
+- **Q-model-5, tool texts.** A tool's model use is "none" or an embedding model; a tool that
+  writes text with an LLM is refused (it is an agent step). So the tool texts keep "AI model"
+  ("AI model use", "no AI model"), the "other AI models" of D15. Alternative: "embedding
+  model" there, which is exact today but needs changing if tools gain other model kinds.

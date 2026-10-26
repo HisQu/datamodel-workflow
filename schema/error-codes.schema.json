@@ -151,7 +151,7 @@
       "const": {"status": 405, "title": "Method not allowed"}
     },
     "model_unavailable": {
-      "const": {"status": 422, "title": "AI model unavailable"}
+      "const": {"status": 422, "title": "LLM unavailable"}
     },
     "no_active_turn": {
       "const": {"status": 409, "title": "No active turn"}

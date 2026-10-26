@@ -102,7 +102,7 @@
     "gtaNotStarted": "GTA, über das die API-Routen laufen, ist noch nicht gestartet.",
     "kind": "Läuft über",
     "missingKey": "Schlüssel fehlt",
-    "models": "KI-Modelle",
+    "models": "LLMs",
     "noFacts": "noch keine",
     "none": "Keine eingerichtet",
     "providerStates": {
