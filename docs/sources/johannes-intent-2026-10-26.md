@@ -49,3 +49,30 @@ answers, the UX reviews and the design sketch are in `.local/ux-review/` and `.l
 > i also dislike the overuse of the term model: Model of what. We have the datamodels, we have the LLMs we need to
 > make those distinct, else it gets very confusing very fast, each model text in the UI should be checked for its
 > semantics and context
+
+> [on the tool-consent page] i also still don'T udnerstand the tool approval thing not being somethign that follows
+> the design of the app, and it seems very alien, there is no real way to review the tool, why do we even need this
+> approval page, why are not tools jsut there, approved by default, that the user built?
+
+> [the Thread's input annotations shown as a list of label chips, quotes and raw references]
+> WTF what happened to our beautiful annotation view we had earlier in v1, why is that not used, with the spans and
+> all, why we show some bullshit IDs this is unusable :/
+
+> [the Thread list rows] also here the thing is hardly readable, maybe its just thefont size, but there is like so
+> much whitespace around small extra information, we could put things like now to the bottom right having more space
+> for the actual label
+
+> [on "a small legend shows which labels were used and how often"] That is unecessary and wasnt part of the original
+> was it?
+
+> [on editing annotations only after the demo] ? what? I thought we have the actual workflow steps represented, why
+> is review not after the output comes in?
+
+> please review all of the steps again, because it seems like we have slipped up here and thigns are not in the
+> shape they were agreed upon in spec
+
+> maybe audit it with a few opus agents this time i feel like it might otherwise be never done, the Sol agents
+> alwaysh ave thigns they highlight even if they find things, they often miss the bigger picture
+> but for video review ofc sol is fine, but you review the APP not only the Video
+
+> we scrap the demo its not ready just finish the workload sso it becomes ready
