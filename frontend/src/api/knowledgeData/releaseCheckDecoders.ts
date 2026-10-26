@@ -1,0 +1,67 @@
+import { enumMembers, type ApiSchema } from "../apiSchema";
+import { readStringList } from "../content/contentDecoders";
+import { CHECK_STATUSES, readCheckResults, type CheckResult, type CheckStatus } from "../content/reviewDecoders";
+import { readArray, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+
+/**
+ * A release's check report (knowledge-data.md, D4): every member checked against one model
+ * version, and the merged release for consistency. Served with a dataset version, and in a
+ * `dataset_checks_failed` refusal's `details.checks`.
+ */
+
+export type MemberCheckStatus = ApiSchema<"MemberCheckStatus">;
+
+const MEMBER_CHECK_STATUSES = enumMembers<MemberCheckStatus>({ pass: true, fail: true, cannot_run: true, no_instance_data: true });
+
+export interface MemberProblem {
+  /** Counting from 0; `null` is about the whole member. */
+  readonly statement: number | null;
+  readonly reason: string;
+}
+
+export interface MemberCheck {
+  readonly extraction: string;
+  /** The model version the member was made against; may be older than the release's. */
+  readonly writtenAgainst: string | null;
+  readonly status: MemberCheckStatus;
+  /** Why it did not pass; listed for the first failing members only, so may be empty. */
+  readonly problems: readonly MemberProblem[];
+}
+
+export interface ReleaseChecks {
+  /** The one model version every member was checked against. */
+  readonly contentVersion: string;
+  readonly status: CheckStatus;
+  /** The shapes items that ran on each member, by version reference. */
+  readonly shapesChecks: readonly string[];
+  readonly members: readonly MemberCheck[];
+  /** The consistency checks on the merged release, each with the rules it ran. */
+  readonly consistency: readonly CheckResult[];
+  readonly engine: string;
+}
+
+export function readReleaseChecks(value: unknown): ReleaseChecks {
+  const checks = readObject(value, "release checks");
+  const consistency = readObject(checks["consistency"], "consistency report");
+  return {
+    contentVersion: readString(checks, "content_version"),
+    status: readOneOf(checks, "status", CHECK_STATUSES),
+    shapesChecks: readStringList(checks, "shapes_checks"),
+    members: readArray(checks["members"], "member checks", readMemberCheck),
+    consistency: readCheckResults(consistency["results"]),
+    engine: readString(consistency, "engine"),
+  };
+}
+
+function readMemberCheck(value: unknown): MemberCheck {
+  const member = readObject(value, "member check");
+  return {
+    extraction: readString(member, "extraction"),
+    writtenAgainst: readNullableString(member, "written_against"),
+    status: readOneOf(member, "status", MEMBER_CHECK_STATUSES),
+    problems: readArray(member["problems"], "member problems", (item) => {
+      const problem = readObject(item, "member problem");
+      return { statement: readNullableInteger(problem, "statement"), reason: readString(problem, "reason") };
+    }),
+  };
+}

@@ -81,6 +81,10 @@
       "message": "Your session may have changed in another tab. Reload the page and try again.",
       "title": "The request was not accepted"
     },
+    "dataset_checks_failed": {
+      "message": "The selected results do not pass their checks as one release. The report below says which result failed, against which model version, and why.",
+      "title": "Release checks failed"
+    },
     "dataset_member_invalid": {
       "message": "Choose one revision per lineage, using only accepted results of this project.",
       "title": "Not a member"
@@ -88,6 +92,10 @@
     "dataset_version_conflict": {
       "message": "Someone created a version of this dataset meanwhile. Reload it and try again.",
       "title": "Another version came first"
+    },
+    "dataset_version_unchecked": {
+      "message": "This version was not checked as a whole, so it cannot be exported. Create a new version of the same results to check them.",
+      "title": "Version not checked"
     },
     "definition_invalid": {
       "message": "The Workflow, step or prompt does not fit its format. The details say what to fix.",

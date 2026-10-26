@@ -167,6 +167,30 @@
     },
     "title": "Provenance of statement {{number}}"
   },
+  "releaseChecks": {
+    "against": "Every member was checked against model version",
+    "beforeCreate": "Creating a version checks the selected results as one release against the project's newest model version: each result's terms and shapes, then the merged results' consistency. A release that fails is not created.",
+    "engine": "Checked by {{engine}}.",
+    "exportRefused": "This version was not checked as a whole, so it cannot be sent to a target. Downloads stay available.",
+    "hide": "Hide the release checks",
+    "members": "Each member: the model's terms and shapes",
+    "merged": "The merged release: consistency",
+    "noInstanceData": "An annotation result: it states nothing of the model that shapes or rules could check.",
+    "noShapes": "This model version has no shapes, so only the model's terms were checked on each member.",
+    "older": "Made against an older model version, {{version}}; checked again against this one, not upgraded.",
+    "shapesRan_one": "{{count}} shapes item ran on each member:",
+    "shapesRan_other": "{{count}} shapes items ran on each member:",
+    "show": "Release checks: {{status}}. Show the report",
+    "statementProblem": "Statement {{number}}: {{reason}}",
+    "status": {
+      "cannot_run": "Could not run",
+      "fail": "Fail",
+      "no_instance_data": "Nothing to check",
+      "pass": "Pass"
+    },
+    "unchecked": "Not checked as a whole: made before release checks. It stays valid and downloads as before, but cannot be sent to a target. Create a new version of the same results to check them.",
+    "unlisted": "Reasons not listed: the report lists them for the first failing members only."
+  },
   "states": {
     "accepted": "Accepted",
     "proposed": "Proposed",

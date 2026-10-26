@@ -8,11 +8,14 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import MemberProblems from "./MemberProblems";
+import RefusedReleaseChecks from "./RefusedReleaseChecks";
 import { loadAcceptedChoices } from "./acceptedResults";
 
 /**
  * The next version of a dataset (K-5): exactly the accepted results picked here, with the
- * dataset's metadata as it is now. Once created, a version never changes.
+ * dataset's metadata as it is now. The server first checks them as one release against the
+ * project's newest model version (D4) and refuses with its report if they fail. Once
+ * created, a version never changes.
  */
 export default function NewVersionForm({ dataset, onCreated }: { dataset: Dataset; onCreated: () => void }) {
   const { t } = useTranslation();
@@ -47,6 +50,7 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
   return (
     <div className="space-y-2">
       <p className="app-text-muted text-sm">{t("data.dataset.oneRevision")}</p>
+      <p className="app-text-muted text-sm">{t("data.releaseChecks.beforeCreate")}</p>
       <ul className="space-y-1 text-sm">
         {results.map((result) => (
           <li key={result.source}>
@@ -66,6 +70,7 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
         <>
           <ErrorNotice error={submission.state.error} compact={true} />
           <MemberProblems error={submission.state.error} />
+          <RefusedReleaseChecks error={submission.state.error} />
         </>
       ) : null}
       <AppButton

@@ -41,7 +41,7 @@ export const ITEM_KINDS = enumMembers<ItemKind>({
 });
 export const CONFLICT_LEVELS = enumMembers<ConflictLevel>({ conflict: true, check: true, info: true });
 const CHANGE_SET_STATES = enumMembers<ChangeSetState>({ open: true, sent_back: true, merged: true, scrapped: true });
-const CHECK_STATUSES = enumMembers<CheckStatus>({ pass: true, fail: true, cannot_run: true });
+export const CHECK_STATUSES = enumMembers<CheckStatus>({ pass: true, fail: true, cannot_run: true });
 const TERM_CHANGE_KINDS = enumMembers<TermChangeKind>({
   removed: true,
   renamed: true,

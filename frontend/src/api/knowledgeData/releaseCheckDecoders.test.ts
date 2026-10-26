@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { readReleaseChecks } from "./releaseCheckDecoders";
+
+/** A refused release's report as the server sends it (`ReleaseChecks`, D4); fictional. */
+const REFUSED = {
+  content_version: "01a00000-0000-7000-8000-000000000001@" + "b".repeat(40),
+  status: "fail",
+  shapes_checks: ["01a00000-0000-7000-8000-000000000003@" + "c".repeat(40)],
+  members: [
+    {
+      extraction: "01a00000-0000-7000-8000-000000000002#7",
+      written_against: "01a00000-0000-7000-8000-000000000001@" + "a".repeat(40),
+      status: "fail",
+      problems: [{ statement: null, reason: "Shapes violation at <urn:dmw:entity:ada>: A person needs a name." }],
+    },
+    { extraction: "01a00000-0000-7000-8000-000000000002#17", written_against: null, status: "no_instance_data", problems: [] },
+  ],
+  consistency: {
+    engine: "fictional engine",
+    asserted_triple_count: 12,
+    inferred_triple_count: 20,
+    results: [
+      {
+        check_id: "consistency",
+        kind: "consistency",
+        status: "pass",
+        summary: "No contradiction found by the OWL 2 RL subset (8 rules).",
+        findings: [],
+        rule_set: { name: "OWL 2 RL subset", rules: ["cax-dw", "eq-diff1"] },
+      },
+    ],
+  },
+};
+
+describe("a release's check report", () => {
+  it("names the one model version, each member's result and reasons, and the rules that ran", () => {
+    const checks = readReleaseChecks(REFUSED);
+
+    expect(checks.contentVersion).toBe(REFUSED.content_version);
+    expect(checks.status).toBe("fail");
+    const [failed, annotation] = checks.members;
+    expect(failed?.writtenAgainst).not.toBe(checks.contentVersion);
+    expect(failed?.problems[0]?.reason).toContain("A person needs a name.");
+    expect(checks.shapesChecks).toEqual(REFUSED.shapes_checks);
+    expect(annotation).toMatchObject({ status: "no_instance_data", problems: [], writtenAgainst: null });
+    expect(checks.consistency[0]?.ruleSet).toEqual({ name: "OWL 2 RL subset", rules: ["cax-dw", "eq-diff1"] });
+    expect(checks.engine).toBe("fictional engine");
+  });
+
+  it("refuses a member status it does not know", () => {
+    const member = { ...REFUSED.members[1], status: "upgraded" };
+    expect(() => readReleaseChecks({ ...REFUSED, members: [member] })).toThrow();
+  });
+});

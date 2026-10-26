@@ -17,6 +17,7 @@ import ResearchSpaceLink from "../ResearchSpaceLink";
 import DatasetMetadataForm from "./DatasetMetadataForm";
 import ExportDialog from "./ExportDialog";
 import NewVersionForm from "./NewVersionForm";
+import VersionChecks from "./VersionChecks";
 
 /**
  * `/data/datasets/<dataset>`: a dataset's metadata and its immutable versions. A new
@@ -135,6 +136,9 @@ function VersionList({ dataset, onExport }: { dataset: Dataset; onExport: (versi
           <AppButton size="sm" onClick={() => { onExport(version); }}>
             {t("data.dataset.export")}
           </AppButton>
+          <div className="w-full">
+            <VersionChecks datasetId={dataset.datasetId} version={version} />
+          </div>
         </li>
       ))}
     </ul>
