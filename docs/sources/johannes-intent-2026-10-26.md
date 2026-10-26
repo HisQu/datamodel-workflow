@@ -76,3 +76,32 @@ answers, the UX reviews and the design sketch are in `.local/ux-review/` and `.l
 > but for video review ofc sol is fine, but you review the APP not only the Video
 
 > we scrap the demo its not ready just finish the workload sso it becomes ready
+
+## Answers to the decisions D1–D16 (docs/decisions-pending-2026-10-26.md)
+
+> D1: i agree with your recommendation
+> D2: yes exactly that the person step is the review! (after all, we need to hold to the same standards as for v1)
+> D3:  **· May the creator merge their own change?**
+> Ultimately this needs to be a setting for the project, and for minor steps yes the creator might take that action,
+> especially if they have the curator role. This is a permission system and setting question rather than a specific
+> one
+> D4: recommendation accepted
+> D5: Yes please!
+> D6: also agree recommendation, i think we already has da rudimentary version of this in v1 to be learned from
+> D8: yes that sounds reasonable, the datamodel of the process itself though would be nice to have as its own project
+> as well, while the on top extension can be done per domain/subproject the overall model might get bettered and
+> improved over time
+> D7: Problem for approval is mostly, how do i actually review a tool just from some text?
+> D9: yes please do that!
+> D13: that sounds also reasonable so i am signing this off
+> D10: yes agree, we should aim for completion for the demo
+> D11: This one can you elaborate what are v1s tools for this, what would we do as PRs what are the steps to do this
+> properly
+> D12: also unsure what that means, can you elaborate further, what is beyond the datamodel for the process, what is
+> covered possibly otherwise, where do we have redundancies?
+>
+> D14: Yes and maybe make the view a bit configurable for information density, in form of some usersettings that are
+> also saved in the cloud database for the user
+> D15: Datenmodell, KI Modell is ok but maybe better just LLM because its a term people know and there might be other
+> AI models ...
+> D16: i also need further elaboration to udnerstand implications and design decisions
