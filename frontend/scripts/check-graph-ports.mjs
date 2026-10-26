@@ -8,7 +8,8 @@
 // time it measures, in screen pixels, how far each edge's ends lie from the port they name,
 // and fails if any lies more than 2 px off or if no edge is drawn. Where every card is in
 // view along an axis, every edge must be too: an edge routed under the row must not run
-// out of the canvas. And no edge may pass through a card other than its own two.
+// out of the canvas. And no edge may pass through a card other than its own two. The view
+// must show the legend that explains the edges, the editor as well.
 //
 //   just check-graph-ports /workflows/<item id>@<version> [project id]
 //   just check-graph-ports "/workflows/<item id>@<version>?mode=edit" [project id]     (the editor)
@@ -169,11 +170,13 @@ try {
     }
     await page.waitForTimeout(1500);
     const edges = await page.evaluate(measure);
+    const legend = await page.locator(".app-flow-legend").count();
     const off = edges.filter((edge) => edge.start === null || edge.end === null || edge.start > TOLERANCE || edge.end > TOLERANCE || edge.cutOff || edge.through.length > 0);
     const worst = Math.max(0, ...edges.map((edge) => Math.max(edge.start ?? Infinity, edge.end ?? Infinity)));
-    const ok = edges.length > 0 && off.length === 0;
+    const ok = edges.length > 0 && off.length === 0 && legend > 0;
     failed ||= !ok;
     console.log(`${ok ? "ok  " : "FAIL"} ${run.name}: ${String(edges.length)} edges, worst ${worst.toFixed(1)} px, ${String(edges.filter((edge) => edge.cutOff).length)} cut off, ${String(edges.filter((edge) => edge.through.length > 0).length)} through a card`);
+    if (legend === 0) console.log("       no legend explains the edges");
     for (const edge of off) console.log(`       ${edge.edge}: start ${String(edge.start?.toFixed(1))}, end ${String(edge.end?.toFixed(1))}${edge.cutOff ? ", cut off by the canvas" : ""}${edge.through.length > 0 ? `, through ${edge.through.join(", ")}` : ""}`);
     await context.close();
   }

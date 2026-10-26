@@ -6,6 +6,7 @@ import type { NodeBox } from "../model/graphLayout";
 import { isExpandable, stepKeyOf, type GraphEdge, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
 import type { EditMarks } from "./canvasEditing";
 import type { DetailContext } from "./detailLines";
+import { EDGE_KINDS, edgeClassName } from "./edgeKinds";
 import type { NodeText } from "./nodeText";
 
 /**
@@ -55,11 +56,6 @@ export type PortFlowEdge = Edge<PortEdgeData, "port">;
 /** The handles a `then` arrow runs between: the cards' sides at header height. */
 export const THEN_HANDLES = { in: "then:in", out: "then:out" } as const;
 
-const MARKERS: Readonly<Record<GraphEdge["kind"], { readonly size: number; readonly color: string }>> = {
-  step_result: { size: 16, color: "var(--app-flow-edge-step)" },
-  read: { size: 14, color: "var(--app-flow-edge-read)" },
-  then: { size: 12, color: "var(--app-flow-edge-then)" },
-};
 
 /** The key of one of the Workflow's own steps, the ones the editor edits; `null` for any other node. */
 export function ownStepKey(node: GraphNode): string | null {
@@ -114,7 +110,6 @@ export function flowElements(
     if (route === undefined || sourceOrigin === undefined || targetOrigin === undefined) {
       return [];
     }
-    const dotted = edge.kind === "then" && onRequest.has(edge.target);
     return [
       {
         id: edge.id,
@@ -123,8 +118,8 @@ export function flowElements(
         target: edge.target,
         sourceHandle: edge.sourcePort ?? THEN_HANDLES.out,
         targetHandle: edge.targetPort ?? THEN_HANDLES.in,
-        className: `app-flow-edge app-flow-edge-${edge.kind}${dotted ? " app-flow-edge-optional" : ""}`,
-        markerEnd: { type: MarkerType.ArrowClosed, width: MARKERS[edge.kind].size, height: MARKERS[edge.kind].size, color: MARKERS[edge.kind].color },
+        className: edgeClassName(edge.kind, onRequest.has(edge.target)),
+        markerEnd: { type: MarkerType.ArrowClosed, width: EDGE_KINDS[edge.kind].marker, height: EDGE_KINDS[edge.kind].marker, color: EDGE_KINDS[edge.kind].color },
         data: { route, kind: edge.kind, sourceOrigin, targetOrigin },
         // Edges between steps inside an open frame are drawn above the frame.
         zIndex: Math.max(depthOf.get(edge.source) ?? 0, depthOf.get(edge.target) ?? 0),

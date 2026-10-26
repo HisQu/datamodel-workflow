@@ -18,34 +18,7 @@
   font-size: var(--app-font-size-xs);
 }
 
-/* React Flow's controls, in edit mode. */
-.app-flow .react-flow__controls {
-  border: var(--app-border-width) solid var(--app-border);
-  border-radius: var(--app-radius-sm);
-  overflow: hidden;
-}
-
-.app-flow .react-flow__controls-button {
-  display: flex;
-  width: 1.75rem;
-  height: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  background: var(--app-surface);
-  color: var(--app-text);
-}
-
-.app-flow .react-flow__controls-button:hover {
-  background: var(--app-surface-muted);
-}
-
-.app-flow .react-flow__controls-button svg {
-  width: 0.75rem;
-  height: 0.75rem;
-  fill: currentColor;
-}
-
-/* The read-only graph's zoom controls: a strip beside the canvas, so they never cover a node. */
+/* The graph's zoom controls: a strip beside the canvas, so they never cover a node. */
 .app-flow-controls {
   border-left: var(--app-border-width) solid var(--app-border);
   background: var(--app-surface);

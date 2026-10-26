@@ -4,6 +4,7 @@ import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import { useUserPreferences } from "../../profile/preferences/userPreferences";
 import type { CanvasEditing } from "../graph/canvasEditing";
+import GraphLegend from "../graph/GraphLegend";
 import WorkflowCanvas from "../graph/WorkflowCanvas";
 import { workflowGraph } from "../model/workflowGraph";
 import { definitionOfDraft, type Binding, type WorkflowRole } from "../model/workflowDraft";
@@ -40,15 +41,19 @@ export default function EditGraph({ draft, reference, catalogue, selectedKey, pr
     [selectedKey, onSelect, problemsByKey, changedKeys, onBind, onMove, onDropItem],
   );
   return (
-    <WorkflowCanvas
-      graph={graph}
-      catalogue={catalogue}
-      states={NO_STATES}
-      className="app-card overflow-hidden"
-      sizing="content"
-      density={preferences.workflowGraphDensity}
-      opened={NONE_OPEN}
-      editing={editing}
-    />
+    <div className="space-y-2">
+      {/* The editor draws the same edges as the read view, so it explains them the same way. */}
+      <GraphLegend />
+      <WorkflowCanvas
+        graph={graph}
+        catalogue={catalogue}
+        states={NO_STATES}
+        className="app-card overflow-hidden"
+        sizing="content"
+        density={preferences.workflowGraphDensity}
+        opened={NONE_OPEN}
+        editing={editing}
+      />
+    </div>
   );
 }
