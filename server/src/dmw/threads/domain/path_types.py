@@ -6,6 +6,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
+from dmw.content.public.process import OutputPartName
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -61,6 +63,17 @@ class WorkflowOutline:
     def reviewer_of(self, key: str, part: str) -> OutlineStep | None:
         """The first `review_output` step that reviews this step's output part."""
         return next((step for step in self.steps if step.reviews == (key, part)), None)
+
+    def last_reviewer_of(self, key: str, part: str) -> OutlineStep | None:
+        """The last review of a chain over this step's output part: each later review
+        reviews the earlier one's `result` (D22 (3))."""
+        reviewer = self.reviewer_of(key, part)
+        # An input binding names an earlier step only, so the chain ends.
+        while reviewer is not None and (
+            later := self.reviewer_of(reviewer.key, OutputPartName.RESULT)
+        ):
+            reviewer = later
+        return reviewer
 
 
 @dataclass(frozen=True, slots=True)

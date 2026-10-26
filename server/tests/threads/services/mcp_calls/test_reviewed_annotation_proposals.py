@@ -78,6 +78,14 @@ TWO_REVIEWS = WorkflowOutline(
     steps=(*REVIEWED.steps, replace(REVIEWED.steps[1], key="second_review")),
 )
 """Two `review_output` steps bound to the same result: the first one is the reviewer."""
+CHAINED = WorkflowOutline(
+    workflow=OUTLINE.workflow,
+    steps=(
+        *REVIEWED.steps,
+        replace(REVIEWED.steps[1], key="second_review", reviews=("review", "result")),
+    ),
+)
+"""A second review of the first review's result: the last one proposes (D22 (3))."""
 
 
 AGENT = _marks("Sonstwo", "place")
@@ -183,6 +191,43 @@ def test_only_the_first_review_step_settles_the_set() -> None:
     answer = log.answered(log.human_step("review", reviews=reviewed), EDITED)
     log.skipped("second_review")
     assert [due.origin_entry for due in all_due(_path(log), TWO_REVIEWS)] == [answer]
+
+
+def _first_review_answered(log: LogBuilder) -> tuple[int, int, HumanInputPayload]:
+    """The agent's output entry, the first review's answer entry and that answer."""
+    output, reviewed = _annotated(log)
+    first = log.answered(log.human_step("review", reviews=reviewed), EDITED)
+    shown = next(entry.payload for entry in log.entries if entry.number == first)
+    assert isinstance(shown, HumanInputPayload)
+    return output, first, shown
+
+
+def test_in_a_chain_of_reviews_the_last_one_proposes() -> None:
+    log = LogBuilder().started(workflow=True)
+    output, first, shown = _first_review_answered(log)
+    assert due_at(_path(log), CHAINED, first) is None, "the first review's answer goes on"
+    second = log.answered(log.human_step("second_review", reviews=shown), AGENT)
+
+    due = due_at(_path(log), CHAINED, second)
+
+    assert due is not None
+    assert (due.annotations, due.origin_entry, due.output_entry) == (AGENT, second, output)
+    assert due.request.step_key == "annotate", "the versions are the agent turn's"
+    assert [found.origin_entry for found in all_due(_path(log), CHAINED)] == [second]
+
+
+@pytest.mark.parametrize("asked", [False, True], ids=["never asked", "request withdrawn"])
+def test_skipping_the_last_review_proposes_the_earlier_reviews_answer(*, asked: bool) -> None:
+    log = LogBuilder().started(workflow=True)
+    output, first, shown = _first_review_answered(log)
+    if asked:
+        log.human_step("second_review", reviews=shown)
+    skip = log.skipped("second_review")
+
+    due = due_at(_path(log), CHAINED, skip)
+
+    assert due is not None
+    assert (due.annotations, due.origin_entry, due.output_entry) == (EDITED, first, output)
 
 
 def test_a_rerun_while_the_review_waits_is_not_grouped_with_the_reviewed_set() -> None:
