@@ -3,6 +3,9 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 
+// Two Node processes start here: 0.7 s alone, over vitest's 5 s default when the gate loads the CPU.
+const SPAWNS_NODE_TWICE_TIMEOUT_MS = 30_000;
+
 describe("standalone live validators", () => {
   it("is current and validates without runtime code generation", () => {
     const cwd = fileURLToPath(new URL("../../../", import.meta.url));
@@ -17,5 +20,5 @@ describe("standalone live validators", () => {
       } else console.log("valid");
     `], { encoding: "utf8", cwd });
     expect(output.trim()).toBe("valid");
-  });
+  }, SPAWNS_NODE_TWICE_TIMEOUT_MS);
 });
