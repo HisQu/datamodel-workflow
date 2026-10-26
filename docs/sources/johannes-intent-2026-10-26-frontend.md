@@ -56,3 +56,15 @@ On the proposed release dialog's third step, "**Where:** download, QLever or NRE
 On "**Projektarbeitsbereich**: creates the project workspace and "mounts" a hosted copy into it, with paths and an update rule":
 
 > Can you explain why a user needs to see this or know about this, why is this not done passively, i want to udnerstand the ideas here
+
+## Hosted source, mirror and connection; the target design (F4, F6, F7)
+
+On the two forms "Quelle mit einem Korpus verbinden" and "Gehostete Quelle und Spiegel":
+
+> I also don'T understand the difference between this and [the hosted source and mirror]
+>
+> I would have expected that we have our own git instance silently managed in the back, that we can create  a safe point from on the server. We have the ability to connect a git instance from the cloud, probably in the project folder that we can mirror our data and project workspaces to, privately by default, but owned by the owners conencted git account or organization. Thats probably a project wide setting
+>
+> For the Source itself i would have expected to be able to conenct either a cloud source repo, that is basically just imported from, we have no export flow back to it as far as i know? (We migth need to think about that if people want to makecorrection to the source data in our platform so that might become an option) Or we have it as a local folder to import documents from, for that we need a specified layout. And there should be a linked help articial from a DMW internal wiki/trivia page,that you might also access via a button next to the Projects button, liek a Help icon or something, or maybe in the Profile, maybe you can figure out a good UI/UX for that
+>
+> But i can'T really unerstand how  that is mirroring what is built here so far, how do we get to the target design, if that makes sense, else explain why it does not make sense if it doesnt

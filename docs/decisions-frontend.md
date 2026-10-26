@@ -131,6 +131,21 @@ Local. He doubts that creating a workspace belongs in this view.
 - The workspace leaves this view. It is created with the project; what goes onto the PCs
   is set in the project's settings or follows from the connected repositories.
 
+**His target for a source (26 Oct).** Two kinds of source: a cloud repository that DMW
+only imports from, or a local folder with a specified layout. A linked help article
+explains the layout. Nothing flows back to the cloud repository today; corrections made in
+DMW might later need a way back.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#hosted-source-mirror-and-connection-the-target-design-f4-f6-f7)
+
+**How the built pieces map onto it.** The engine fits; the screen shows one form per
+server call instead of one per task. "Gehostete Quelle" is DMW's own Git copy of the
+repository, and "Spiegel" pulls new commits into it from a public URL (public `https://`
+only, no credentials: `docs/components/content.md:936-937`). "Mit einem Korpus verbinden"
+is the import: each new commit is converted by a Workflow in an update Thread and becomes a
+reviewed corpus version. One "Cloud" form can create all three. Writing corrections back
+upstream is in no spec yet; corrections in DMW become new source revisions
+(`docs/glossary.md:14`).
+
 **Why mounts are visible today (his question, 26 Oct).**
 [His words](sources/johannes-intent-2026-10-26-frontend.md#why-a-user-sees-the-workspace-and-its-mounts-f4)
 A mount puts chosen files of a hosted repository, read-only and at a fixed commit, into the
@@ -142,6 +157,48 @@ pinned inputs through the existing source-scope/cache path, rather than a mount 
 whole source" (`docs/adr/0022-hosted-workspaces-and-a-source-control-port.md:104-106`).
 The mount form is part of M3-11, built provisionally and awaiting acceptance
 (`build-plan.md:420-423`).
+
+**Decision.** Open.
+
+**Passed on.** No.
+
+## F6 · Backing up a project to the owner's Git account
+
+**At stake.** He expects DMW's own Git host to run silently, and a project-wide setting to
+connect a cloud Git account or organisation that owns a private backup of the project's
+data and workspaces.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#hosted-source-mirror-and-connection-the-target-design-f4-f6-f7)
+The spec has DMW's Git host as primary (Q-114, ADR-0022), as he expects. The backup differs:
+SC-20 and SC-21 describe one backup for the whole installation, an allowlisted aggregate
+repository such as `HisQu/DMW-data`, set by an administrator, at most once a day
+(`docs/requirements-source-control.md:166-189`). It is not built ("configured off, no
+repository created", `docs/components/content.md:941-942`). Savepoints (ADR-0027, accepted,
+not built) snapshot a whole instance, not a project.
+
+**Options.**
+- A: per project, as he describes. The project's owner connects their Git account or
+  organisation in the project settings; private by default. Changes SC-21.
+- B: per installation, as the spec says. One administrator-owned backup repository.
+- C: both. The installation's backup stays; a project may add its own.
+
+**Decision.** Open. This is a source-control decision, not only a screen; it goes to the
+orchestrator once he decides.
+
+**Passed on.** No.
+
+## F7 · Help inside the app
+
+**At stake.** He wants a help article for the local folder layout, from a DMW wiki or
+reference page, reachable from a help button next to the projects button or in the profile.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#hosted-source-mirror-and-connection-the-target-design-f4-f6-f7)
+Today the help is the guide (three lessons and a glossary, `frontend/public/guide/`). It is
+linked only from the landing page and the profile
+(`frontend/src/features/profile/ProfileLayout.tsx:41`).
+
+**Proposal (not yet accepted).** A **?** button at the right end of the top bar, as in
+GitHub, Linear and VS Code's Help menu. It opens a short menu: "Hilfe zu dieser Seite"
+(the article for the current section), Anleitung, Glossar. Forms link their own article at
+the field that needs it, for example "Wie muss der Ordner aussehen?" next to a local import.
 
 **Decision.** Open.
 
