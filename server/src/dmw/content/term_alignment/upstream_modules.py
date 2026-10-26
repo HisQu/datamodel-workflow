@@ -6,14 +6,21 @@ unchanged, and records where it came from in an `artifact` of schema
 `dmw-upstream-modules/1` (`application/json`), bound by the role `upstream_modules`:
 
     {"description": "…",
+     "transformation": "…",
      "modules": [{"module": "<item id>", "repository": "https://github.com/…",
                   "commit": "<40 hex>", "path": "src/ontology/core.ttl",
-                  "sha256": "<64 hex>", "licence": "CC BY 4.0"}]}
+                  "sha256": "<64 hex>", "item_sha256": "<64 hex>",
+                  "licence": "CC BY 4.0"}]}
 
-`sha256` is the upstream file's, as UTF-8 with CRLF and CR normalised to LF, like a
-reference vocabulary's. The terms a pinned module brings are the upstream owner's, so the
-alignment rules (AL) leave them out: they are not `dmwt:NewTerm` in the change set that
-adds or moves the module's pin (an import or a repin). Aligning them is a separate,
+`sha256` is the upstream source file's, as UTF-8 with CRLF and CR normalised to LF, like a
+reference vocabulary's; for a file with LF line ends it is the hash of its bytes at the
+commit. The module item is not those bytes: `transformation` names how it was derived, and
+`item_sha256` is the hash of the item's stored `dmw-ontology-module/1` file, so the source
+and the derived item are each verifiable.
+
+The terms a pinned module brings are the upstream owner's, so the alignment rules (AL)
+leave them out: they are not `dmwt:NewTerm` in the change set that adds or moves the
+module's pin to another source file (an import or a repin). Aligning them is a separate,
 later Workflow run. A change set that edits a pinned module without moving its pin gets
 the full rules, so a local edit cannot slip a new term past them.
 
@@ -48,11 +55,21 @@ class UpstreamModule(DefinitionModel):
     commit: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$|^[0-9a-f]{64}$")]
     path: Annotated[str, StringConstraints(pattern=r"^[^/\\:][^\\:]{0,499}$")]
     sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    """The upstream source file's."""
+    item_sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")] | None = None
+    """The module item's stored file's, derived from the source by `transformation`."""
     licence: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None = None
+
+    @property
+    def source(self) -> tuple[str, str, str, str]:
+        """The upstream file the pin names; only a change to it moves the pin."""
+        return (self.repository, self.commit, self.path, self.sha256)
 
 
 class UpstreamModules(DefinitionModel):
     description: DefinitionText | None = None
+    transformation: DefinitionText | None = None
+    """How each module item was derived from its source file."""
     modules: tuple[UpstreamModule, ...] = Field(max_length=MAXIMUM_UPSTREAM_MODULES)
 
     def pin_of(self, module: str) -> UpstreamModule | None:
@@ -60,11 +77,14 @@ class UpstreamModules(DefinitionModel):
 
 
 def moved_pins(base: UpstreamModules | None, head: UpstreamModules | None) -> frozenset[str]:
-    """The module item IDs whose pin `head` adds or changes against `base`."""
+    """The module item IDs whose pin `head` adds, or moves to another source file, against
+    `base`. A new `item_sha256` alone moves nothing: it describes a local edit."""
     if head is None:
         return frozenset()
     return frozenset(
-        pin.module for pin in head.modules if base is None or base.pin_of(pin.module) != pin
+        pin.module
+        for pin in head.modules
+        if base is None or (old := base.pin_of(pin.module)) is None or old.source != pin.source
     )
 
 
