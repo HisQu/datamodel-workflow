@@ -6,7 +6,6 @@ from __future__ import annotations
 import codecs
 import io
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -15,11 +14,6 @@ from typing import Final, TextIO
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 LOCAL_FOLDER: Final = Path(".local")
-# Snapshot slots under LOCAL_FOLDER: `gate` for a lone gate, `gate-2` and on for gates beside it.
-SNAPSHOT_SLOT: Final = re.compile(r"gate(?:-\d+)?")
-# Inside a fleet job: snapshot slots in the host's DMW cache (scripts/fleet/README.md), so a
-# host's installed packages outlive the job's own directory.
-FLEET_SNAPSHOTS: Final = Path("~/fleet/cache/dmw-gate/gate-snapshots")
 TRACKED_FILES: Final = ".gate-tracked-files"
 OWNER_LABEL: Final = "dmw.owner=gate"
 RUN_LABEL: Final = "dmw.gate-run"
@@ -60,15 +54,10 @@ def run(
     stream = sys.stdout if output is None else output
     if not quiet:
         print(f"\n$ {' '.join(argv)}", file=stream, flush=True)
-    if in_snapshot(cwd):
-        # The snapshot owns its environments; a host's no-sync flag must not leak in.
-        env = dict(os.environ if env is None else env)
-        env.pop("UV_NO_SYNC", None)
     process = subprocess.Popen(  # noqa: S603 - argv built here, no shell
         argv,
         cwd=cwd,
         env=env,
-        # A fleet step on Windows has no valid stdin handle; the gate reads nothing from it.
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -90,22 +79,28 @@ def run(
     return "".join(parts)
 
 
+def capture(
+    argv: list[str], *, cwd: Path | None = None, timeout: float | None = None
+) -> subprocess.CompletedProcess[str]:
+    """Run a command quietly and return its outcome, whatever its exit code."""
+    return subprocess.run(  # noqa: S603 - argv built here, no shell
+        argv,
+        cwd=cwd,
+        # A fleet step on Windows has no valid stdin handle; the gate reads nothing from it.
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+        check=False,
+    )
+
+
 def snapshot_slot(number: int) -> str:
-    """The folder name of snapshot slot `number`, as SNAPSHOT_SLOT matches it."""
+    """The folder name of snapshot slot `number`: `gate` for a lone gate, `gate-2` and on for
+    gates beside it."""
     return "gate" if number == 1 else f"gate-{number}"
-
-
-def in_snapshot(path: Path) -> bool:
-    resolved = path.resolve()
-    for root in (ROOT / LOCAL_FOLDER, FLEET_SNAPSHOTS.expanduser()):
-        parts = (
-            resolved.relative_to(root.resolve()).parts
-            if resolved.is_relative_to(root.resolve())
-            else ()
-        )
-        if parts and SNAPSHOT_SLOT.fullmatch(parts[0]) is not None:
-            return True
-    return False
 
 
 def tool(name: str) -> str:

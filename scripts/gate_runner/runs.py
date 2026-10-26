@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import secrets
-import subprocess
 import time
 from dataclasses import dataclass, field
 from typing import Final
 
-from .common import OWNER_LABEL, RUN_LABEL, STARTED_LABEL, GateError
+from .common import OWNER_LABEL, RUN_LABEL, STARTED_LABEL, GateError, capture
 
 RUN_PREFIX: Final = "dmw-gate-"
 # Removal order: containers hold volumes and networks.
@@ -53,9 +52,7 @@ class LeftoverRun:
 
 
 def docker_lines(docker: str, *argv: str) -> list[str]:
-    result = subprocess.run(  # noqa: S603 - argv built here, no shell
-        [docker, *argv], capture_output=True, text=True, encoding="utf-8", check=False
-    )
+    result = capture([docker, *argv])
     if result.returncode != 0:
         message = f"`docker {' '.join(argv)}` failed: {result.stderr.strip()}"
         raise GateError(message)

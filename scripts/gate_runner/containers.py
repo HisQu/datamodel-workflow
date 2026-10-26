@@ -8,18 +8,16 @@ import json
 import os
 import re
 import socket
-import subprocess
 import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from .common import CPU_LIMIT, MEMORY_LIMIT, READY_TIMEOUT_SECONDS, GateError, run, tool
+from .common import CPU_LIMIT, MEMORY_LIMIT, READY_TIMEOUT_SECONDS, GateError, capture, run, tool
 from .runs import docker_lines, remove_run
 
 if TYPE_CHECKING:
-    import argparse
     from collections.abc import Callable
     from pathlib import Path
 
@@ -125,9 +123,9 @@ def mongo_ready(docker: str, container: str) -> bool:
         "--eval",
         "db.runCommand({ping: 1}).ok",
     ]
-    result = subprocess.run(ping, capture_output=True, text=True, check=False)  # noqa: S603
+    result = capture(ping)
     inspect = [docker, "container", "inspect", "--format", "{{.State.Running}}", container]
-    state = subprocess.run(inspect, capture_output=True, text=True, check=False)  # noqa: S603
+    state = capture(inspect)
     if result.returncode != 0 and state.stdout.strip() != "true":
         # Started with --rm, so its log is gone with it; waiting longer cannot help.
         message = (
@@ -180,13 +178,14 @@ def start_mongo(docker: str, gate_run: GateRun, image: str, snapshot: Path) -> s
 
 
 def test_against_databases(
-    arguments: argparse.Namespace,
     snapshot: Path,
     pytest: list[str],
     exchange: Exchange,
     mongo_image: str,
     nrese_image: str,
     gate_run: GateRun,
+    *,
+    with_exchange: bool,
 ) -> str:
     docker = tool("docker")
     environment = {
@@ -209,7 +208,7 @@ def test_against_databases(
         environment["DMW_TEST_MONGO_URL"] = f"mongodb://{mongo}"
         # Start everything first, then wait: the stacks come up side by side.
         readiness = [("MongoDB", lambda: mongo_ready(docker, gate_run.mongo_container))]
-        if not arguments.only_mongo:
+        if with_exchange:
             qlever_port, nrese_port = free_ports(2)
             environment |= {
                 exchange.qlever_port_variable: str(qlever_port),

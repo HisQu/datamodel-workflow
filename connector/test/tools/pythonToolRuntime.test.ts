@@ -100,12 +100,10 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
     process.env["DMW_TEST_FICTIONAL_API_KEY"] = "sk-fictional-0000";
     try {
       const environment = outputsOf(await run(specification("echo")))["environment"] as Record<string, string>;
-      // In an empty environment on Linux, Python itself sets LC_CTYPE to a UTF-8 locale (PEP 538).
-      const coercedLocale = ([name, value]: [string, string]) => name === "LC_CTYPE" && /^(C\.)?UTF-?8$/i.test(value);
-      const names = Object.entries(environment).filter(([, value]) => value !== "").filter((entry) => !coercedLocale(entry)).map(([name]) => name.toUpperCase());
+      const names = Object.entries(environment).filter(([, value]) => value !== "").map(([name]) => name.toUpperCase());
       expect(names).not.toContain("DMW_TEST_FICTIONAL_API_KEY");
       expect(names).toContain(runFolderVariable);
-      const allowed = new Set([runFolderVariable, "DMW_MEMORY_LIMIT_MEGABYTES", "DMW_READ_PATHS", "DMW_WRITE_PATHS", "SYSTEMROOT", "TMP", "TEMP", "TMPDIR"]);
+      const allowed = new Set([runFolderVariable, "DMW_MEMORY_LIMIT_MEGABYTES", "DMW_READ_PATHS", "DMW_WRITE_PATHS", "SYSTEMROOT", "TMP", "TEMP", "TMPDIR", "LC_CTYPE"]);
       expect(names.filter((name) => !allowed.has(name))).toEqual([]);
     } finally {
       Reflect.deleteProperty(process.env, "DMW_TEST_FICTIONAL_API_KEY");

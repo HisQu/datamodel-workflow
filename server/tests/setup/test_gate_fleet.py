@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import importlib
 import subprocess
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -22,8 +21,8 @@ DMW_PRIORITY_CEILING: Final = 550
 
 
 @pytest.fixture
-def fleet() -> ModuleType:
-    sys.path.insert(0, str(SCRIPTS))
+def fleet(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    monkeypatch.syspath_prepend(str(SCRIPTS))
     return importlib.import_module("gate_runner.fleet")
 
 
@@ -36,7 +35,7 @@ def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
     fleet: ModuleType, target: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
-    spec = fleet.job(target, COMMIT, Path("C:/checkout"), ["--only-mongo"])
+    spec = fleet.job(target, COMMIT, Path("C:/checkout"), ["--only-mongo"], None)
     step = spec["steps"][0]
 
     assert spec["kind"] == fleet.TARGETS[target].kind
@@ -57,8 +56,8 @@ def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
 def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docker(
     fleet: ModuleType,
 ) -> None:
-    full = fleet.job("docker-host", COMMIT, Path("/c"), [])
-    static = fleet.job("linux", COMMIT, Path("/c"), ["--workers", "3"])
+    full = fleet.job("docker-host", COMMIT, Path("/c"), [], None)
+    static = fleet.job("linux", COMMIT, Path("/c"), [], 3)
 
     for spec in (full, static):
         assert spec["steps"][0][:2] == ["sh", "-c"]
@@ -72,41 +71,69 @@ def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docke
     assert static["steps"][0][-2:] == ["--workers", "3"]
 
 
-def test_an_unreachable_coordinator_is_told_apart_from_a_failing_cli(
+def test_an_unreachable_coordinator_is_told_apart_from_a_refusal(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    answers = iter([completed(fleet.COORDINATOR_UNREACHABLE), completed(0, "[]"), completed(1)])
-    monkeypatch.setattr(fleet.subprocess, "run", lambda *_args, **_kwargs: next(answers))
+    answers = iter(
+        [
+            completed(fleet.COORDINATOR_UNREACHABLE),
+            completed(0, '{"submitted": ["dmw-gate-1"]}'),
+            completed(1),
+        ]
+    )
+    monkeypatch.setattr(fleet, "capture", lambda *_args, **_kwargs: next(answers))
+    spec = {"id": "dmw-gate-1"}
 
-    assert not fleet.coordinator_reachable("fleet")
-    assert fleet.coordinator_reachable("fleet")
-    with pytest.raises(fleet.GateError, match="fleet list"):
-        fleet.coordinator_reachable("fleet")
+    assert fleet.submit("fleet", spec) is None
+    assert fleet.submit("fleet", spec) == "dmw-gate-1"
+    with pytest.raises(fleet.GateError, match="refused"):
+        fleet.submit("fleet", spec)
+
+
+class FakeWaiter:
+    """`fleet wait`: still waiting for `slices` timeouts, then exit `code` with `stdout`."""
+
+    def __init__(self, slices: int, code: int, stdout: str) -> None:
+        self.slices, self.code, self.stdout = slices, code, stdout
+        self.returncode: int | None = None
+
+    def __enter__(self) -> FakeWaiter:
+        return self
+
+    def __exit__(self, *_exception: object) -> None:
+        return None
+
+    def communicate(self, timeout: float) -> tuple[str, None]:
+        if self.slices:
+            self.slices -= 1
+            raise subprocess.TimeoutExpired(["fleet", "wait"], timeout)
+        self.returncode = self.code
+        return self.stdout, None
 
 
 def test_waiting_survives_a_coordinator_restart_and_a_slow_queue(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def fake_run(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
-        verb = argv[1]
-        calls.append(verb)
-        if verb == "why":
-            return completed(0, "waits: kraris-gptler admits new work above its RAM floor")
-        if calls.count("wait") == 1:
-            raise subprocess.TimeoutExpired(argv, 1)
-        if calls.count("wait") == 2:  # the second wait meets a restart
-            return completed(fleet.COORDINATOR_UNREACHABLE)
-        return completed(0, '{"id": "j", "state": "done", "note": "", "results": "R"}')
+    done = '{"id": "j", "state": "done", "note": "", "results": "R"}'
+    # The first waiter sees the queue twice, then a coordinator restart; the second sees the end.
+    waiters = iter([FakeWaiter(2, fleet.COORDINATOR_UNREACHABLE, ""), FakeWaiter(0, 0, done)])
+    started: list[FakeWaiter] = []
 
-    calls: list[str] = []
-    monkeypatch.setattr(fleet.subprocess, "run", fake_run)
+    def popen(*_args: object, **_kwargs: object) -> FakeWaiter:
+        started.append(waiter := next(waiters))
+        return waiter
+
+    monkeypatch.setattr(fleet.subprocess, "Popen", popen)
+    reason = completed(0, "waits: kraris-gptler admits new work above its RAM floor")
+    monkeypatch.setattr(fleet, "capture", lambda *_args, **_kwargs: reason)
     monkeypatch.setattr(fleet, "RETRY_SECONDS", 0)
 
     ended = fleet.wait("fleet", "j", fleet.time.monotonic() + 60)
 
     assert ended["state"] == "done"
-    assert calls == ["wait", "why", "wait", "wait"]
-    assert "RAM floor" in capsys.readouterr().out
+    assert len(started) == 2  # one waiter per coordinator session, not one per slice
+    # The reason is printed once while it stays the same.
+    assert capsys.readouterr().out.count("RAM floor") == 1
 
 
 @pytest.mark.parametrize(

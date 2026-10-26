@@ -1,4 +1,4 @@
-# ruff: noqa: T201, S603
+# ruff: noqa: T201
 """The gate as a job on the fleet (OWL-RS's fleet-scheduler), through its CLI.
 
 `just gate` submits the committed HEAD as one job, built here from a target below, never from a
@@ -20,14 +20,14 @@ import subprocess
 import sys
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, TextIO, override
 
-from .common import GateError
+from .common import GateError, capture
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Mapping
 
 # The fleet CLI: `FLEET_CLI`, else `fleet` on PATH (fleet-scheduler/skills/fleet-jobs/SKILL.md).
 CLI_VARIABLE: Final = "FLEET_CLI"
@@ -37,10 +37,13 @@ COORDINATOR_UNREACHABLE: Final = 4
 PRIORITY: Final = 540
 PRIORITY_REASON: Final = "DMW's gate before a push (`just gate`); DMW stays at or below 550"
 GROUP: Final = "dmw"
+# Inside a job: snapshot slots in the host's DMW cache (scripts/fleet/README.md), so installed
+# packages outlive the job's own directory, which the fleet removes when the job ends.
+HOST_SNAPSHOTS: Final = Path("~/fleet/cache/dmw-gate/gate-snapshots")
 # The job's output, under $FLEET_OUT; the waiting side prints its summary line.
 LOG_NAME: Final = "gate.log"
 SUMMARY_PREFIX: Final = "GATE "
-# How long one `fleet wait` runs before this side reports why the job still waits.
+# How often the waiting side says why the job still waits.
 WAIT_SLICE_SECONDS: Final = 300
 RETRY_SECONDS: Final = 15
 LINUX_STEP: Final = 'eval "$(sh scripts/fleet/install-toolchain.sh env)" && exec python "$@"'
@@ -56,7 +59,7 @@ class Target:
     ram_gb: int
     est_min: int
     # Added to the requirements the kind already sets (tables merge key by key).
-    requires: tuple[tuple[str, object], ...] = ()
+    requires: Mapping[str, object] = field(default_factory=dict)
     gate_options: tuple[str, ...] = ()
     # Hosts the fleet should try first, best first.
     prefer: tuple[str, ...] = ()
@@ -81,7 +84,7 @@ TARGETS: Final = {
         cores=8,
         ram_gb=10,
         est_min=30,
-        requires=(("has", ["docker"]), ("os", "linux")),
+        requires={"has": ["docker"], "os": "linux"},
         gate_options=("--exchange-if-built",),
     ),
     # Any Linux test host: the checks that need no database. The WSL hosts first: office-pc and
@@ -92,7 +95,7 @@ TARGETS: Final = {
         cores=4,
         ram_gb=6,
         est_min=15,
-        requires=(("os", "linux"),),
+        requires={"os": "linux"},
         gate_options=("--static-only",),
         prefer=("khaleesi-wsl", "gamergrill"),
     ),
@@ -103,30 +106,14 @@ def fleet_cli() -> str | None:
     return os.environ.get(CLI_VARIABLE) or shutil.which("fleet")
 
 
-def coordinator_reachable(cli: str) -> bool:
-    listing = subprocess.run(
-        [cli, "list", "--json"],
-        capture_output=True,
-        text=True,
-        stdin=subprocess.DEVNULL,
-        check=False,
-    )
-    if listing.returncode == COORDINATOR_UNREACHABLE:
-        return False
-    if listing.returncode != 0:
-        message = f"`fleet list` failed (exit {listing.returncode}): {listing.stderr.strip()}"
-        raise GateError(message)
-    return True
-
-
 def job(
-    target_name: str, commit: str, checkout: Path, gate_options: list[str]
+    target_name: str, commit: str, checkout: Path, gate_options: list[str], workers: int | None
 ) -> dict[str, object]:
-    """The fleet job that runs the gate on `commit` of `checkout`, on the target's host."""
+    """The fleet job that runs the gate on `commit` of `checkout`, on the target's host. Without
+    a worker count, the gate uses as many workers as the job asks cores."""
     target = TARGETS[target_name]
     argv = ["scripts/gate.py", "--local", "--fleet-job", *target.gate_options, *gate_options]
-    if "--workers" not in gate_options:
-        argv += ["--workers", str(target.cores)]
+    argv += ["--workers", str(workers or target.cores)]
     step = ["sh", "-c", LINUX_STEP, "gate", *argv] if target.linux else ["python", *argv]
     spec: dict[str, object] = {
         "id": f"dmw-gate-{target_name}-{commit[:8]}-{secrets.token_hex(2)}",
@@ -136,7 +123,7 @@ def job(
         "priority_reason": PRIORITY_REASON,
         "est_min": target.est_min,
         "steps": [step],
-        "requires": {**dict(target.requires), "cores": target.cores, "ram_gb": target.ram_gb},
+        "requires": {**target.requires, "cores": target.cores, "ram_gb": target.ram_gb},
         "inputs": [{"name": "checkout", "source": {"git": checkout.as_posix(), "rev": commit}}],
     }
     if target.prefer:
@@ -146,11 +133,20 @@ def job(
     return spec
 
 
+def job_text(spec: dict[str, object]) -> str:
+    """The job as the fleet CLI reads it. The gate runs on bare Python, without the server's
+    dmw.kernel.json_forms (Q-133)."""
+    return json.dumps(spec, indent=2)  # noqa: TID251
+
+
 def run_on_fleet(
     cli: str, target_name: str, spec: dict[str, object], deadline_minutes: float
-) -> int:
-    """Submit the job, wait for it within the deadline, print its log; the gate's exit status."""
+) -> int | None:
+    """Submit the job, wait for it within the deadline, print its log; the gate's exit status,
+    or None when the coordinator can't be reached."""
     job_id = submit(cli, spec)
+    if job_id is None:
+        return None
     print(
         f"Gate submitted as fleet job {job_id} ({spec['kind']}, {TARGETS[target_name].where}); "
         f"waiting up to {deadline_minutes:g} min. `fleet why {job_id}` says what it waits for.",
@@ -159,28 +155,19 @@ def run_on_fleet(
     try:
         ended = wait(cli, job_id, time.monotonic() + deadline_minutes * 60)
     except KeyboardInterrupt:
-        subprocess.run([cli, "cancel", job_id], stdin=subprocess.DEVNULL, check=False)
+        capture([cli, "cancel", job_id])
         raise
     return report(job_id, ended)
 
 
-def job_text(spec: dict[str, object]) -> str:
-    """The job as the fleet CLI reads it. The gate runs on bare Python, without the server's
-    dmw.kernel.json_forms (Q-133)."""
-    return json.dumps(spec, indent=2)  # noqa: TID251
-
-
-def submit(cli: str, spec: dict[str, object]) -> str:
+def submit(cli: str, spec: dict[str, object]) -> str | None:
+    """The job's id, or None when the coordinator can't be reached."""
     with tempfile.TemporaryDirectory(prefix="dmw-gate-job-") as folder:
         path = Path(folder) / "job.json"
         path.write_text(job_text(spec), encoding="utf-8")
-        answer = subprocess.run(
-            [cli, "submit", str(path), "--json"],
-            capture_output=True,
-            text=True,
-            stdin=subprocess.DEVNULL,
-            check=False,
-        )
+        answer = capture([cli, "submit", str(path), "--json"])
+    if answer.returncode == COORDINATOR_UNREACHABLE:
+        return None
     if answer.returncode != 0:
         message = (
             f"the fleet refused the gate job: {answer.stderr.strip() or answer.stdout.strip()}"
@@ -194,32 +181,35 @@ def submit(cli: str, spec: dict[str, object]) -> str:
 
 
 def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
-    """`fleet wait` in slices until the job ends: its answer (state, note, results path).
+    """One `fleet wait` until the job ends: its answer (state, note, results path).
 
-    A coordinator restart ends a wait with exit 4: wait again. Between slices, say why the job
-    still waits. Past the deadline the job keeps its place, and the gate fails here."""
+    Every few minutes, say why the job still waits. A coordinator restart ends a wait with
+    exit 4: wait again. Past the deadline the job keeps its place, and the gate fails here."""
     last_reason = ""
-    while (remaining := deadline - time.monotonic()) > 0:
-        try:
-            waited = subprocess.run(
-                [cli, "wait", job_id, "--json"],
-                stdout=subprocess.PIPE,
-                text=True,
-                stdin=subprocess.DEVNULL,
-                timeout=min(remaining, WAIT_SLICE_SECONDS),
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            reason = why(cli, job_id)
-            if reason != last_reason:
-                print(f"  {job_id}: {reason}", flush=True)
-                last_reason = reason
-            continue
-        if waited.returncode == COORDINATOR_UNREACHABLE:
+    while time.monotonic() < deadline:
+        with subprocess.Popen(  # noqa: S603 - argv built here, no shell
+            [cli, "wait", job_id, "--json"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+        ) as waiter:
+            stdout = None
+            while stdout is None and (remaining := deadline - time.monotonic()) > 0:
+                try:
+                    stdout, _ = waiter.communicate(timeout=min(remaining, WAIT_SLICE_SECONDS))
+                except subprocess.TimeoutExpired:
+                    if (reason := why(cli, job_id)) != last_reason:
+                        print(f"  {job_id}: {reason}", flush=True)
+                        last_reason = reason
+            if stdout is None:
+                waiter.kill()
+                break
+        if waiter.returncode == COORDINATOR_UNREACHABLE:
             print(f"  {job_id}: the coordinator is not answering; waiting again.", flush=True)
             time.sleep(RETRY_SECONDS)
             continue
-        answer: dict[str, str] = json.loads(waited.stdout)
+        answer: dict[str, str] = json.loads(stdout)
         return answer
     message = (
         f"fleet job {job_id} did not end before the deadline. It keeps its place: "
@@ -229,9 +219,7 @@ def wait(cli: str, job_id: str, deadline: float) -> dict[str, str]:
 
 
 def why(cli: str, job_id: str) -> str:
-    answer = subprocess.run(
-        [cli, "why", job_id], capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False
-    )
+    answer = capture([cli, "why", job_id])
     return " ".join((answer.stdout or answer.stderr).split()) or "no answer"
 
 
@@ -276,7 +264,7 @@ class Tee(io.TextIOBase):
 @contextlib.contextmanager
 def logged_to_job_results() -> Iterator[None]:
     """Inside a fleet job: all the gate prints also goes to $FLEET_OUT/gate.log, which the fleet
-    fetches after the step and the waiting side reads."""
+    fetches after the step and the waiting side reads. (A Windows step has no shell to tee it.)"""
     results = os.environ.get("FLEET_OUT")
     if not results:
         message = "--fleet-job runs only inside a fleet job, which sets FLEET_OUT."
