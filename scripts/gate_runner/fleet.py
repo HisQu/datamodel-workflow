@@ -238,6 +238,7 @@ def report(job_id: str, ended: dict[str, str]) -> int:
         print(f"Gate log: {log}")
     if summary is None:
         summary = f"GATE FAILED: fleet job {job_id} ended {ended['state']} without a gate summary."
+    sys.stdout.flush()  # the summary stays the last line, also when stderr is not stdout
     print(f"\n{summary}", file=sys.stdout if ended["state"] == "done" else sys.stderr)
     return 0 if ended["state"] == "done" and summary.startswith("GATE PASSED") else 1
 
