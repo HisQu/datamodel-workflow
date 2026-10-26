@@ -198,6 +198,8 @@ describe("the ACP route against a scripted fake agent", () => {
     const test = setUp("switch_mid_turn", { agent_session: session });
     await test.run();
     expect(test.result.build().agent.model_id).toBe("fake-model-b");
+    // Its usage belongs to the model it ended on, too (R3-7).
+    expect(test.result.build().usage.records.map((record) => record.model_id)).toEqual(["fake-model-b"]);
     // Sizes before the change were model A's: the window starts over with B's.
     expect(test.observations.contextWindows).toEqual(["fake fake-model-b 64000"]);
 

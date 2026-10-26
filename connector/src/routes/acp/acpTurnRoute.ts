@@ -184,9 +184,9 @@ export class AcpTurnRoute implements TurnRoute {
     result.raiseProviderContact("possible");
     try {
       const response = await connection.prompt(acpSessionId, turn.input.map((block) => ({ type: "text", text: block.text })));
-      this.recordUsage(execution, session, response, mappingState.latestCumulativeCost);
-      // The model the session ended the turn on is the one that ran.
+      // The model the session ended the turn on is the one that ran, its usage too (R3-7).
       execution.result.setAgent({ ...execution.result.agentRan, model_id: mappingState.currentModelId });
+      this.recordUsage(execution, session, response, mappingState.latestCumulativeCost);
       if (response.stopReason !== "cancelled") this.observeContextWindow(session, mappingState.contextWindow);
       this.concludeFromStopReason(execution, response);
     } catch (error) {
