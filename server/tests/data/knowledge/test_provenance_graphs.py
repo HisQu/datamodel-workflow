@@ -148,23 +148,23 @@ def test_the_shipped_mapping_has_no_project_ontology() -> None:
 
 
 def test_the_rg_project_mapping_annotates_with_fco_without_making_factoids() -> None:
-    """dmw-provenance@2 (OMQ-2 (b)): fco:hasSource has domain fco:Factoid, so the
-    annotations link their span with its parent prov:wasDerivedFrom instead."""
+    """dmw-provenance@3 (OMQ-2 (c)): since FCO 0.8.0 fco:hasSource has domain
+    fco:ExtractedContent, so the annotations link their span with it and no annotation
+    is a factoid."""
     mapping = load_provenance_mapping(
         str(Path(__file__).parents[3] / "seed/rg/provenance-mapping.toml")
     )
     assertion = extraction_graphs(fictional.agent_facts(), mapping, IRIS).assertion
 
-    assert mapping.mapping_version == "dmw-provenance@2"
+    assert mapping.mapping_version == "dmw-provenance@3"
     assert mapping.core_ontology is not None
-    assert mapping.core_ontology.version_iri == "https://hisqu.de/fco/0.7.0"
+    assert mapping.core_ontology.version_iri == "https://hisqu.de/fco/0.8.0"
     types = {quad.object for quad in assertion if quad.predicate == RDF_TYPE}
     assert {Iri("https://hisqu.de/fco#ExtractedContent"), Iri("https://hisqu.de/fco#Fragment")} <= (
         types
     )
-    predicates = {quad.predicate for quad in assertion}
-    assert PROV["wasDerivedFrom"] in predicates
-    assert Iri("https://hisqu.de/fco#hasSource") not in predicates
+    assert Iri("https://hisqu.de/fco#Factoid") not in types
+    assert Iri("https://hisqu.de/fco#hasSource") in {quad.predicate for quad in assertion}
 
 
 def test_the_graphs_parse_as_rdf_with_no_blank_nodes() -> None:
@@ -188,6 +188,12 @@ def test_legacy_dataset_releases_keep_their_mapping_and_bytes(version: int) -> N
         str(Path(__file__).parents[3] / "seed/rg/provenance-mapping.toml")
     )
     old = mapping.model_dump(mode="json")
+    if version == 2:
+        old["mapping_version"] = "dmw-provenance@2"
+        old["core_ontology"]["version_iri"] = "https://hisqu.de/fco/0.7.0"
+        old["core_ontology"]["branch"] = "rgo-0.5.0-rg-vi-02029"
+        old["core_ontology"]["commit"] = "d084badac5d580a3077d4bf033b3ecd6d304f35c"
+        old["terms"]["source_property"] = "http://www.w3.org/ns/prov#wasDerivedFrom"
     if version == 1:
         old["mapping_version"] = "dmw-provenance@1"
         old["core_ontology"]["version_iri"] = "https://hisqu.de/ontology/0.1.0"
