@@ -157,14 +157,19 @@ class UserRepository:
             user=_user_from(stored), password_hash=PasswordHash(stored.password_hash)
         )
 
-    async def mark_email_verified(self, user_id: UserId) -> User:
+    async def mark_email_verified(self, user: User, *, target: AccountState) -> User | None:
+        """Record the email proof and move the account from `user.state` to `target`, in one
+        conditional write on the account as `user` read it. None if its state changed, or
+        if it was a placeholder and a credential claimed it since."""
         document = await self._collection.find_one_and_update(
-            {"_id": user_id.value}, {"$set": {"email_verified": True}}
+            {
+                "_id": user.id.value,
+                "state": user.state.value,
+                "invited": True if user.invited else {"$ne": True},
+            },
+            {"$set": {"email_verified": True, "state": target.value}},
         )
-        if document is None:
-            message = "Verified account no longer exists"
-            raise RuntimeError(message)
-        return _user_from(_UserDocument.from_document(document))
+        return _user_from(_UserDocument.from_document(document)) if document is not None else None
 
     async def mark_emails_verified(self, user_ids: Iterable[UserId]) -> None:
         """Accounts that no longer exist are left out."""
@@ -182,7 +187,8 @@ class UserRepository:
         account_role: AccountRole | None = None,
     ) -> User | None:
         """Invitation acceptance supplies the first credential, retaining the ID. Only an
-        unverified pending placeholder: the account still has to verify its email."""
+        unverified pending placeholder: the account still has to verify its email, and a
+        proof its owner gave the placeholder never passes to the invitation holder."""
         values: Document = {
             "password_hash": password_hash.encoded,
             "display_name": display_name.text,
@@ -196,6 +202,7 @@ class UserRepository:
                 "invited": True,
                 "password_hash": None,
                 "state": AccountState.PENDING_VERIFICATION.value,
+                "email_verified": {"$ne": True},
             },
             {"$set": values},
         )

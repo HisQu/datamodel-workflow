@@ -4,6 +4,7 @@ only; unmatched actors become passwordless invited members without project power
 
 from __future__ import annotations
 
+import contextlib
 from typing import TYPE_CHECKING
 
 import pytest
@@ -19,7 +20,8 @@ from dmw.accounts import (
     SessionTransport,
     build_accounts_module,
 )
-from dmw.accounts.persistence.users import USERS_COLLECTION_NAME
+from dmw.accounts.persistence.users import USERS_COLLECTION_NAME, UserRepository
+from dmw.accounts.services.email_links import EmailTokenIssuer
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -287,3 +289,69 @@ async def test_invitations_claim_only_an_unverified_pending_placeholder(
         assert invited.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
         (unchanged,) = [u for u in await accounts.users.list_users(admin) if u.id == actor.id]
         assert unchanged == actor
+
+
+@pytest.mark.parametrize("claim_after", ["link_used", "proof_written"])
+async def test_an_email_proof_never_carries_across_an_invitation_claim(
+    tmp_path: Path, clock: ControlledClock, monkeypatch: pytest.MonkeyPatch, *, claim_after: str
+) -> None:
+    """Spec: second review of the seed format: the placeholder's owner confirms a verification
+    link while an invitation holder claims the placeholder. Whichever comes first, the claimed
+    account is never verified or activated by the owner's link."""
+    async with signup_accounts(tmp_path, clock, self_registration="open") as accounts:
+        admin = principal_of(await set_up_administrator(accounts))
+        actor = await _placeholder_in(accounts, admin, "pending")
+        issued = await accounts.invitations.invite(
+            admin,
+            InvitationTerms(email=actor.email, account_role=AccountRole.MEMBER, membership=None),
+        )
+        await accounts.registration.request_verification(actor.email, CLIENT_ADDRESS)
+        link = token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
+        claims: list[DmwError | None] = []
+
+        async def claim() -> None:
+            try:
+                await accounts.invitations.accept(
+                    issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Holder")
+                )
+            except DmwError as error:
+                claims.append(error)
+            else:
+                claims.append(None)
+
+        hooked_class, hooked_name = (
+            (EmailTokenIssuer, "use")
+            if claim_after == "link_used"
+            else (UserRepository, "mark_email_verified")
+        )
+        original = getattr(hooked_class, hooked_name)
+
+        async def claim_meanwhile(self: object, *args: object, **kwargs: object) -> object:
+            result = await original(self, *args, **kwargs)
+            if not claims:
+                await claim()
+            return result
+
+        monkeypatch.setattr(hooked_class, hooked_name, claim_meanwhile)
+        with contextlib.suppress(DmwError):
+            await accounts.registration.confirm_verification(link)
+        monkeypatch.undo()
+
+        (account,) = [u for u in await accounts.users.list_users(admin) if u.id == actor.id]
+        if claim_after == "link_used":
+            assert claims == [None]
+            assert not account.invited
+            assert not account.email_verified
+            assert account.state is AccountState.PENDING_VERIFICATION
+        else:
+            (refused,) = claims
+            assert refused is not None
+            assert refused.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+            assert account.invited
+            assert account.state is AccountState.ACTIVE
+        with pytest.raises(DmwError):
+            await accounts.sessions.log_in_with_password(
+                PasswordCredentials(email=actor.email, password=PASSWORD),
+                SessionTransport.BEARER,
+                client_address=CLIENT_ADDRESS,
+            )

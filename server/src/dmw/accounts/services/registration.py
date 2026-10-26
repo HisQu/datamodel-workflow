@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.email_tokens import EmailTokenPurpose
 from dmw.accounts.domain.users import (
+    ACCOUNT_STATE_MACHINE,
     RESETTABLE_STATES,
     AccountEvent,
     AccountRole,
@@ -23,8 +24,8 @@ from dmw.accounts.domain.users import (
     User,
 )
 from dmw.accounts.email.messages import EmailTemplate, OutgoingEmail
-from dmw.accounts.services.email_links import APP_START_PAGE, SIGN_IN_PAGE
-from dmw.accounts.services.shared_lookups import apply_account_event, existing_user
+from dmw.accounts.services.email_links import APP_START_PAGE, SIGN_IN_PAGE, email_link_invalid
+from dmw.accounts.services.shared_lookups import existing_user
 from dmw.kernel.config import SelfRegistration, SignUpApproval
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
@@ -176,24 +177,42 @@ class RegistrationService:
     async def confirm_verification(self, token: SecretToken) -> User:
         """Use a verification link once; the account moves on (or stays, if it already
         has). `EMAIL_LINK_INVALID` for any link that does not work."""
-        used = await self._issuer.use(token, EmailTokenPurpose.VERIFY_EMAIL)
-        return await self.mark_email_verified(await existing_user(self._users, used.user_id))
+        # Read the account before the link is used: an invitation claiming the placeholder
+        # after this read makes the proof miss, and one before it withdrew the link.
+        holder = await self._issuer.holder(token, EmailTokenPurpose.VERIFY_EMAIL)
+        user = await existing_user(self._users, holder)
+        await self._issuer.use(token, EmailTokenPurpose.VERIFY_EMAIL)
+        return await self.mark_email_verified(user)
 
     async def mark_email_verified(self, user: User) -> User:
-        """The owner proved the email (a verification or a reset link)."""
-        user = await self._users.mark_email_verified(user.id)
-        if user.state is not AccountState.PENDING_VERIFICATION:
-            return user
+        """The owner of `user`, as read, proved the email (a verification or a reset link).
+        `EMAIL_LINK_INVALID` if a credential claimed the placeholder since: the proof does
+        not pass to the claimant, who verifies their own email."""
         event = (
-            AccountEvent.VERIFY_EMAIL_OPEN
+            None
+            if user.state is not AccountState.PENDING_VERIFICATION
+            else AccountEvent.VERIFY_EMAIL_OPEN
             if self._settings.approval is SignUpApproval.NONE
             else AccountEvent.VERIFY_EMAIL
         )
-        verified = await apply_account_event(self._users, user, event)
+        target = user.state if event is None else ACCOUNT_STATE_MACHINE.apply(user.state, event)
+        verified = await self._users.mark_email_verified(user, target=target)
+        if verified is None:
+            current = await existing_user(self._users, user.id)
+            if current.invited is not user.invited:
+                raise email_link_invalid()
+            # Someone else moved the account first: prove the email on it as it is now.
+            return await self.mark_email_verified(current)
+        if event is None:
+            return verified
         await self._history.account_changed(verified, user.state, actor=user.id)
         if verified.state is AccountState.PENDING_APPROVAL:
             self._mail(verified, EmailTemplate.AWAITING_APPROVAL, APP_START_PAGE)
         return verified
+
+    async def withdraw_verification(self, user_id: UserId) -> None:
+        """Before a credential claims a placeholder: no link mailed for it verifies the claim."""
+        await self._issuer.withdraw(user_id, EmailTokenPurpose.VERIFY_EMAIL)
 
     async def send_password_reset(self, user: User) -> None:
         """Mail a reset link; confirming it proves the email before it sets a password."""

@@ -16,7 +16,7 @@ from dmw.accounts.domain.identifiers import EmailTokenId
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from datetime import timedelta
+    from datetime import datetime, timedelta
 
     from dmw.accounts.persistence.email_tokens import EmailTokenRepository
     from dmw.accounts.ports import Clock
@@ -73,8 +73,7 @@ class EmailTokenIssuer:
 
     async def issue_link(self, user_id: UserId, purpose: EmailTokenPurpose) -> str:
         """A new token of `purpose`, superseding the user's older ones, as a page link."""
-        now = self._clock.now()
-        await self._tokens.supersede_pending(user_id, purpose, now=now)
+        now = await self.withdraw(user_id, purpose)
         token = SecretToken.issue(purpose.token_purpose)
         await self._tokens.insert(
             EmailToken(
@@ -89,6 +88,23 @@ class EmailTokenIssuer:
             token.digest(),
         )
         return self._links.page(f"{_PAGES[purpose]}?token={quote(token.value, safe='')}")
+
+    async def withdraw(self, user_id: UserId, purpose: EmailTokenPurpose) -> datetime:
+        """Supersede the user's pending tokens of `purpose`; return when that happened."""
+        now = self._clock.now()
+        await self._tokens.supersede_pending(user_id, purpose, now=now)
+        return now
+
+    async def holder(self, token: SecretToken, purpose: EmailTokenPurpose) -> UserId:
+        """Whose token of `purpose` this is, without using it; `EMAIL_LINK_INVALID` if none."""
+        found = (
+            await self._tokens.find_by_digest(token.digest())
+            if token.has_purpose(purpose.token_purpose)
+            else None
+        )
+        if found is None or found.purpose is not purpose:
+            raise email_link_invalid()
+        return found.user_id
 
     async def use(self, token: SecretToken, purpose: EmailTokenPurpose) -> EmailToken:
         """Use the token once; `EMAIL_LINK_INVALID` if it is not a usable one of `purpose`."""

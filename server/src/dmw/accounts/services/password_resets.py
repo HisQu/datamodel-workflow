@@ -76,4 +76,5 @@ class PasswordResetService:
         await self._users.set_password_hash(user.id, await self._hasher.hash(new_password))
         await self._sessions.revoke_all_of(user.id)
         await self._connectors.revoke_all_of(user.id)
-        await self._registration.mark_email_verified(user)
+        # The new password ended any placeholder: prove the email on the account as it is now.
+        await self._registration.mark_email_verified(await existing_user(self._users, user.id))
