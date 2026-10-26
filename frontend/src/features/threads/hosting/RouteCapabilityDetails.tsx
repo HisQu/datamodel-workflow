@@ -5,6 +5,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { prefillQuery } from "../../processAuthoring/capabilities/overrideDrafts";
 import { assertableGaps } from "./capabilityFacts";
+import { hintText } from "./routeFitText";
 
 /**
  * What DMW knows about the chosen model, and where each fact came from (capabilities.md
@@ -36,9 +37,16 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
             {option.capabilities.map((capability) => (
               <tr key={capability.key} className="align-top">
                 <td className="pr-2 font-mono" title={capability.description ?? t("threads.hosting.facts.outsideVocabulary")}>{capability.key}</td>
-                <td className="pr-2">{capability.decided === null ? t("threads.hosting.facts.conflict") : valueText(t, capability.decided.value)}</td>
+                <td className="pr-2">
+                  {capability.decided !== null
+                    ? valueText(t, capability.decided.value)
+                    : capability.hint !== null
+                      ? hintText(t, capability.hint.value)
+                      : t("threads.hosting.facts.conflict")}
+                </td>
                 <td>
                   {capability.decided === null ? null : <ClaimSource claim={capability.decided} />}
+                  {capability.decided === null && capability.hint !== null ? <ClaimSource claim={capability.hint} /> : null}
                   {capability.disagreeing.map((claim) => (
                     <p key={`${claim.source}-${claim.evidence}`} className="app-text-muted">
                       {t("threads.hosting.facts.disagrees", { value: valueText(t, claim.value) })} <ClaimSource claim={claim} />

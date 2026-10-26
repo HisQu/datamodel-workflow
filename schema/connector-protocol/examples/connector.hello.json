@@ -12,6 +12,7 @@
           "agent_id": "claude-code",
           "agent_info": {"name": "claude-agent-acp", "title": "Claude Code", "version": "0.9.0"},
           "mcp_transports": {"http": true, "sse": true, "stdio": true},
+          "model_catalogue": null,
           "models": [
             {"display_name": "Fictional model (large)", "model_id": "fictional-model-large"}
           ],
@@ -28,6 +29,7 @@
           "agent_id": "codex",
           "agent_info": {"name": "codex-acp", "title": "Codex", "version": "0.4.0"},
           "mcp_transports": {"http": true, "sse": false, "stdio": true},
+          "model_catalogue": null,
           "models": [],
           "models_observed_at": null,
           "problem": null,
@@ -64,6 +66,7 @@
           "evidence": "acp initialize: promptCapabilities.image",
           "key": "image_input",
           "observed_at": "2026-10-19T11:57:00.000Z",
+          "provenance": "stated",
           "source": "reported",
           "subject": {"model_id": null, "route_id": "claude-code", "route_kind": "agent"},
           "value": true
@@ -72,6 +75,7 @@
           "evidence": "acp: every agent takes stdio MCP servers",
           "key": "tools",
           "observed_at": "2026-10-19T11:57:00.000Z",
+          "provenance": "stated",
           "source": "reported",
           "subject": {"model_id": null, "route_id": "claude-code", "route_kind": "agent"},
           "value": true
@@ -80,6 +84,7 @@
           "evidence": "acp session: a thought_level config option",
           "key": "reasoning",
           "observed_at": "2026-10-19T11:58:00.000Z",
+          "provenance": "stated",
           "source": "reported",
           "subject": {
             "model_id": "fictional-model-large",
@@ -92,6 +97,7 @@
           "evidence": "connector.toml: fictional",
           "key": "context_tokens",
           "observed_at": "2026-10-19T11:57:00.000Z",
+          "provenance": "stated",
           "source": "override_host",
           "subject": {"model_id": null, "route_id": "claude-code", "route_kind": "agent"},
           "value": 200000
@@ -100,6 +106,7 @@
           "evidence": "gta: native_tool_calls",
           "key": "native_tool_calls",
           "observed_at": "2026-10-19T10:00:00.000Z",
+          "provenance": "stated",
           "source": "probed",
           "subject": {
             "model_id": "fictional-open-model",
@@ -112,6 +119,7 @@
           "evidence": "gta: context_window_tokens",
           "key": "context_tokens",
           "observed_at": "2026-10-19T11:30:00.000Z",
+          "provenance": "stated",
           "source": "reported",
           "subject": {
             "model_id": "fictional-open-model",

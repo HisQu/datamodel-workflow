@@ -98,6 +98,8 @@
       "openai": "OpenAI",
       "openai_compatible": "OpenAI-compatible"
     },
+    "catalogueFailed": "Its model catalogue could not be read.",
+    "catalogueLeftOut": "Model catalogue: {{reported}} facts reported; {{invalid}} invalid and {{overBudget}} over the report's limit left out.",
     "gta": "API routes run through GTA {{version}} ({{revision}}).",
     "gtaNotStarted": "GTA, which runs the API routes, has not started yet.",
     "kind": "Runs through",

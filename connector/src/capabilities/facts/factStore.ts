@@ -5,11 +5,13 @@ import type { CapabilityFact, FactSource, FactSubject } from "../../protocol/mes
 import { readJsonFile, writeJsonFileAtomically } from "../../storage/atomicJsonFile.js";
 import { factIdentity, factsOf, mergeFacts, type FoundFact } from "./capabilityFacts.js";
 
-const storeFormat = "dmw-connector-capability-facts/1";
+const storeFormat = "dmw-connector-capability-facts/2";
+/** The format before facts carried their provenance (2026-10-26). */
+const earlierFormat = "dmw-connector-capability-facts/1";
 const keptSources: ReadonlySet<FactSource> = new Set(["probed", "observed"]);
 
 interface StoredFacts {
-  readonly format: typeof storeFormat;
+  readonly format: typeof storeFormat | typeof earlierFormat;
   readonly facts: CapabilityFact[];
 }
 
@@ -81,8 +83,10 @@ export class FactStore {
   private read(): CapabilityFact[] {
     try {
       const stored = readJsonFile(this.filePath) as Partial<StoredFacts> | undefined;
-      if (stored?.format !== storeFormat || !Array.isArray(stored.facts)) return [];
-      return stored.facts.filter((fact) => keptSources.has(fact.source));
+      if (!Array.isArray(stored?.facts)) return [];
+      const facts = stored.facts.filter((fact) => keptSources.has(fact.source));
+      if (stored.format === storeFormat) return facts;
+      return stored.format === earlierFormat ? fromEarlierFormat(facts) : [];
     } catch {
       // A damaged file is evidence lost, not a reason to stop: the facts are found again.
       return [];
@@ -99,9 +103,24 @@ export class FactStore {
 }
 
 /**
+ * The earlier format's facts as this one reads them. Its observed context windows of
+ * agents came from this connector's `usage_update` observations, which ACP marks as
+ * nobody's statement: a route-wide one (`model_id` `null`) would hold for every model, so
+ * it is dropped; a model's own is kept as the estimate it was. Probes, other observations
+ * and the host's overrides (never stored here) are untouched.
+ */
+function fromEarlierFormat(facts: readonly CapabilityFact[]): CapabilityFact[] {
+  const isAgentWindow = (fact: CapabilityFact): boolean =>
+    fact.source === "observed" && fact.key === "context_tokens" && fact.subject.route_kind === "agent";
+  return facts
+    .filter((fact) => !(isAgentWindow(fact) && fact.subject.model_id === null))
+    .map((fact) => (isAgentWindow(fact) ? { ...fact, provenance: "estimate" } : fact));
+}
+
+/**
  * A repeated observation of the same value does not rewrite the file: compared without its
  * time, and in a fixed order, since the file is written with its keys sorted.
  */
 function claimOf(fact: CapabilityFact): readonly unknown[] {
-  return [factIdentity(fact), fact.value, fact.evidence];
+  return [factIdentity(fact), fact.value, fact.evidence, fact.provenance ?? "stated"];
 }

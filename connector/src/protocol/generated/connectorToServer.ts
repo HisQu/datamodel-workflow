@@ -61,6 +61,17 @@ export type Version1 = string | null;
 export type Http = boolean;
 export type Sse = boolean;
 export type Stdio = boolean;
+/**
+ * Rows the protocol would refuse, such as a model ID over 200 characters: left out.
+ */
+export type FactsInvalid = number;
+/**
+ * Valid rows left out because the report's fact limit was reached.
+ */
+export type FactsOverBudget = number;
+export type FactsReported = number;
+export type ReadAt = string | null;
+export type ModelCatalogueState = "read" | "failed";
 export type DisplayName = string;
 export type ModelId = string;
 export type Models = OfferedModel[];
@@ -218,6 +229,10 @@ export type ConnectorVersion1 = string;
 export type Evidence = string;
 export type Key = string;
 export type ObservedAt1 = string;
+/**
+ * `stated` from connectors that predate it.
+ */
+export type FactProvenance = "stated" | "estimate";
 /**
  * Where a fact the connector reports comes from (capabilities.md CAP-1). The server
  * adds the project's and the installation's overrides.
@@ -684,6 +699,10 @@ export interface AgentReport {
   agent_id: AgentId;
   agent_info: AgentInfo | null;
   mcp_transports: McpTransports | null;
+  /**
+   * `null`: the agent has no catalogue, or the connector predates it.
+   */
+  model_catalogue?: ModelCatalogueReport | null;
   models: Models;
   models_observed_at: ModelsObservedAt;
   problem: Problem | null;
@@ -711,6 +730,17 @@ export interface McpTransports {
   http: Http;
   sse: Sse;
   stdio: Stdio;
+}
+/**
+ * What came of an agent's model catalogue, in counts only: never a row, an argument or
+ * a path (capabilities.md, R2-4).
+ */
+export interface ModelCatalogueReport {
+  facts_invalid: FactsInvalid;
+  facts_over_budget: FactsOverBudget;
+  facts_reported: FactsReported;
+  read_at: ReadAt;
+  state: ModelCatalogueState;
 }
 export interface OfferedModel {
   display_name: DisplayName;
@@ -777,6 +807,7 @@ export interface CapabilityFact {
   evidence: Evidence;
   key: Key;
   observed_at: ObservedAt1;
+  provenance?: FactProvenance;
   source: FactSource;
   subject: FactSubject;
   value: FactValue;

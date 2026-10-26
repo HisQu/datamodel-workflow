@@ -90,8 +90,25 @@ fetch = "deny"
         },
       },
     });
+  /** Another turn through the same route and sessions, such as one that continues a session. */
+  const runNext = async (overrides: Partial<TurnStart>): Promise<TurnResultBuilder> => {
+    const next = turnStartMessage({ permission_profile: "notes-read", ...overrides });
+    const nextResult = new TurnResultBuilder(next.payload);
+    await route.run({
+      turn: next.payload,
+      startMessageId: next.message_id,
+      result: nextResult,
+      stopSignal: new AbortController().signal,
+      events: {
+        progress: () => undefined,
+        beforeProviderContact: () => Promise.resolve(),
+        providerOutputArrived: () => { nextResult.raiseProviderContact("confirmed"); },
+      },
+    });
+    return nextResult;
+  };
   const readRecord = (): FakeAgentRecord => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as FakeAgentRecord) : {});
-  return { run, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace };
+  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace };
 }
 
 describe("the ACP route against a scripted fake agent", () => {
@@ -158,15 +175,37 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(server).toMatchObject({ name: "dmw", env: [{ name: "DMW_MCP_URL", value: "https://dmw.example.invalid/mcp" }, { name: "DMW_MCP_TOKEN", value: "dmwm_fictional-token-for-tests-only" }] });
   });
 
-  it("observes a window only for an identified model, the largest the turn stated", async () => {
+  it("observes a window only for an identified model: the last size the turn stated", async () => {
     const later = setUp("estimate_after_answer");
     await later.run();
-    expect(later.observations.contextWindows).toEqual(["fake fake-model-a 200000"]);
+    expect(later.observations.contextWindows).toEqual(["fake fake-model-a 120000"]);
 
     const unnamed = setUp("no_model_option");
     await unnamed.run();
     expect(unnamed.result.build()).toMatchObject({ outcome: "completed", agent: { model_id: null } });
     expect(unnamed.observations.contextWindows).toEqual([]);
+  });
+
+  it("files the window under the model the agent confirms, not the one the route asked for (R2-3)", async () => {
+    const aliased = setUp("model_alias", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b" } });
+    await aliased.run();
+    expect(aliased.result.build().agent.model_id).toBe("fake-model-b-2026-10");
+    expect(aliased.observations.contextWindows).toEqual(["fake fake-model-b-2026-10 200000"]);
+  });
+
+  it("follows a model change within a turn and into the turn that continues the session (R2-3)", async () => {
+    const session = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0de1" };
+    const test = setUp("switch_mid_turn", { agent_session: session });
+    await test.run();
+    expect(test.result.build().agent.model_id).toBe("fake-model-b");
+    // Sizes before the change were model A's: the window starts over with B's.
+    expect(test.observations.contextWindows).toEqual(["fake fake-model-b 64000"]);
+
+    // The next turn names no switch: the session's restated options say it is still on B.
+    const continued = await test.runNext({ agent_session: { mode: "continue", key: session.key } });
+    expect(continued.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b" } });
+    expect(test.observations.contextWindows).toEqual(["fake fake-model-b 64000", "fake fake-model-b 200000"]);
+    await test.registry.close(session.key);
   });
 
   it("selects the requested model, and fails before any prompt when it is not offered", async () => {

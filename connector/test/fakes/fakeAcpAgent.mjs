@@ -82,6 +82,12 @@ async function completeTurn(client, sessionId, session) {
   await update(client, sessionId, { sessionUpdate: "usage_update", used: 1200, size: 200000, cost: { amount: 0.25, currency: "USD" } });
   // An adapter's estimate again after the answer, smaller than the window it stated.
   if (scenario === "estimate_after_answer") await update(client, sessionId, { sessionUpdate: "usage_update", used: 1200, size: 120000 });
+  // The session moves to another model during its first turn (an adapter reconciling a switch).
+  session.prompts = (session.prompts ?? 0) + 1;
+  if (scenario === "switch_mid_turn" && session.prompts === 1) {
+    await update(client, sessionId, { sessionUpdate: "config_option_update", configOptions: [{ ...modelOption, currentValue: "fake-model-b" }] });
+    await update(client, sessionId, { sessionUpdate: "usage_update", used: 900, size: 64000 });
+  }
   return { stopReason: "end_turn", usage: { totalTokens: 1500, inputTokens: 1200, outputTokens: 300, cachedReadTokens: 100, thoughtTokens: 40 } };
 }
 
@@ -122,7 +128,10 @@ agent({ name: "fake-acp-agent" })
   })
   .onRequest(methods.agent.session.setConfigOption, (context) => {
     remember("setConfigOption", context.params);
-    return { configOptions: [{ ...modelOption, currentValue: context.params.value }] };
+    if (context.params.configId !== modelOption.id) return { configOptions: [modelOption] };
+    // An agent may select the model under an ID of its own, as some resolve aliases.
+    const selected = scenario === "model_alias" ? `${context.params.value}-2026-10` : context.params.value;
+    return { configOptions: [{ ...modelOption, currentValue: selected }] };
   })
   .onRequest(methods.agent.session.prompt, (context) => {
     const session = sessions.get(context.params.sessionId);

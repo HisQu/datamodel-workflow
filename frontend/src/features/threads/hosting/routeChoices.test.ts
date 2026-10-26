@@ -54,22 +54,24 @@ describe("how a route fits the Thread's turns (Q-63)", () => {
     expect(routeFitOf([KNOWN, UNLISTED], { kind: "agent", agent_id: "unlisted", model_id: null })).toEqual({
       kind: "lacks",
       gaps: [
-        { stepKey: null, capability: "text", known: "unknown" },
-        { stepKey: "annotate", capability: "tools", known: "unknown" },
-        { stepKey: "annotate", capability: "reasoning", known: "no" },
+        { stepKey: null, capability: "text", known: "unknown", hint: null },
+        { stepKey: "annotate", capability: "tools", known: "unknown", hint: null },
+        { stepKey: "annotate", capability: "reasoning", known: "no", hint: null },
       ],
     });
   });
 
   it("warns without blocking when what is missing is only unknown (D17)", () => {
+    // The agent's estimate travels with the gap, to be shown, never matched (R2-1).
+    const estimated = { capability: "context_tokens", equals: null, atLeast: 32000, outcome: "unknown", matchedKey: null, source: null, evidence: null, hint: 200000 } as const;
     const unknownOnly: RouteOption = {
       ...UNLISTED,
-      fits: [{ stepKey: "annotate", requirements: [], gaps: [{ capability: "context_tokens", known: "unknown" }] }],
+      fits: [{ stepKey: "annotate", requirements: [estimated], gaps: [{ capability: "context_tokens", known: "unknown" }] }],
       runsEveryTurn: true,
     };
     expect(routeFitOf([unknownOnly], unknownOnly.route)).toEqual({
       kind: "uncertain",
-      gaps: [{ stepKey: "annotate", capability: "context_tokens", known: "unknown" }],
+      gaps: [{ stepKey: "annotate", capability: "context_tokens", known: "unknown", hint: 200000 }],
     });
     expect(routeFitOf([{ ...unknownOnly, available: false }], unknownOnly.route)).toMatchObject({ kind: "lacks" });
   });

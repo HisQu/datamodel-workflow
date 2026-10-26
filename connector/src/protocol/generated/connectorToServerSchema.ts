@@ -116,6 +116,14 @@ export const connectorToServerSchema: object = {
             {"type": "null"}
           ]
         },
+        "model_catalogue": {
+          "anyOf": [
+            {"$ref": "#/$defs/ModelCatalogueReport"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "`null`: the agent has no catalogue, or the connector predates it."
+        },
         "models": {
           "items": {"$ref": "#/$defs/OfferedModel"},
           "title": "Models",
@@ -488,6 +496,11 @@ export const connectorToServerSchema: object = {
           "title": "Observed At",
           "type": "string"
         },
+        "provenance": {
+          "$ref": "#/$defs/FactProvenance",
+          "default": "stated",
+          "description": "`stated` from connectors that predate it."
+        },
         "source": {"$ref": "#/$defs/FactSource"},
         "subject": {"$ref": "#/$defs/FactSubject"},
         "value": {"$ref": "#/$defs/FactValue"}
@@ -696,6 +709,12 @@ export const connectorToServerSchema: object = {
       "title": "ErrorMessage",
       "type": "object"
     },
+    "FactProvenance": {
+      "description": "Whether a fact's value is what its source states, or only an estimate it passed on.",
+      "enum": ["stated", "estimate"],
+      "title": "FactProvenance",
+      "type": "string"
+    },
     "FactSource": {
       "description": "Where a fact the connector reports comes from (capabilities.md CAP-1). The server\nadds the project's and the installation's overrides.",
       "enum": ["reported", "probed", "observed", "override_host"],
@@ -869,6 +888,44 @@ export const connectorToServerSchema: object = {
       "required": ["kind", "message_index", "text"],
       "title": "MessageDeltaEvent",
       "type": "object"
+    },
+    "ModelCatalogueReport": {
+      "description": "What came of an agent's model catalogue, in counts only: never a row, an argument or\na path (capabilities.md, R2-4).",
+      "properties": {
+        "facts_invalid": {
+          "description": "Rows the protocol would refuse, such as a model ID over 200 characters: left out.",
+          "minimum": 0,
+          "title": "Facts Invalid",
+          "type": "integer"
+        },
+        "facts_over_budget": {
+          "description": "Valid rows left out because the report's fact limit was reached.",
+          "minimum": 0,
+          "title": "Facts Over Budget",
+          "type": "integer"
+        },
+        "facts_reported": {"minimum": 0, "title": "Facts Reported", "type": "integer"},
+        "read_at": {
+          "anyOf": [
+            {
+              "examples": ["2026-10-19T12:00:00.000Z"],
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "title": "Read At"
+        },
+        "state": {"$ref": "#/$defs/ModelCatalogueState"}
+      },
+      "required": ["state", "read_at", "facts_reported", "facts_invalid", "facts_over_budget"],
+      "title": "ModelCatalogueReport",
+      "type": "object"
+    },
+    "ModelCatalogueState": {
+      "enum": ["read", "failed"],
+      "title": "ModelCatalogueState",
+      "type": "string"
     },
     "ModelListSource": {
       "enum": ["configured", "provider_list"],

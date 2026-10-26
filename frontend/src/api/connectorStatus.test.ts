@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { TFunction } from "i18next";
+
+import { catalogueNote } from "../features/connectors/management/catalogueNote";
 import { decodeConnectorStatus, routeKey } from "./connectorStatus";
 
 const subject = (routeKind: string, routeId: string) => ({ route_kind: routeKind, route_id: routeId, model_id: null });
@@ -38,6 +41,28 @@ describe("a connector's reported routes (Q-93)", () => {
     expect(status.apiRoutes[1]).toMatchObject({ api: null, providerState: null });
     expect(status.factSources[routeKey("api_key", "openai")]).toEqual({ reported: 2, probed: 1 });
     expect(status.gta).toEqual({ version: "0.4.0a1", revision: "f3c5aa3793fafdb9ac81e58d6cf31e4125ab3957" });
+  });
+});
+
+describe("an agent's model catalogue in the report (R2-4, R2-5)", () => {
+  it("is counts only, and says what was left out", () => {
+    const agent = (catalogue: unknown) => ({ agent_id: "codex", status: "ready", agent_info: null, models: [], model_catalogue: catalogue });
+    const status = decodeConnectorStatus({
+      online: true,
+      last_seen_at: null,
+      report_received_at: "2026-10-26T09:00:00.000Z",
+      report: {
+        agents: [agent({ state: "read", read_at: "2026-10-26T09:00:00.000Z", facts_reported: 3, facts_invalid: 2, facts_over_budget: 5 }), { ...agent(undefined), agent_id: "old" }],
+        permission_profiles: [],
+        api_routes: [],
+        facts: [],
+      },
+    });
+    expect(status.agents.map((reported) => reported.catalogue)).toEqual([{ state: "read", reported: 3, invalid: 2, overBudget: 5 }, null]);
+    const t = ((key: string, values?: Record<string, unknown>) => `${key} ${JSON.stringify(values ?? {})}`) as unknown as TFunction;
+    expect(catalogueNote(t, status.agents[0]?.catalogue ?? null)).toBe('connectors.routes.catalogueLeftOut {"reported":3,"invalid":2,"overBudget":5}');
+    expect(catalogueNote(t, { state: "read", reported: 4, invalid: 0, overBudget: 0 })).toBeNull();
+    expect(catalogueNote(t, { state: "failed", reported: 0, invalid: 0, overBudget: 0 })).toBe("connectors.routes.catalogueFailed {}");
   });
 });
 

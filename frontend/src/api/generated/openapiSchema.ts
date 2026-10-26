@@ -3517,6 +3517,8 @@ export interface components {
             agent_id: string;
             agent_info: components["schemas"]["AgentInfo"] | null;
             mcp_transports: components["schemas"]["McpTransports"] | null;
+            /** @description `null`: the agent has no catalogue, or the connector predates it. */
+            model_catalogue?: components["schemas"]["ModelCatalogueReport"] | null;
             /** Models */
             models: components["schemas"]["OfferedModel"][];
             /**
@@ -4190,6 +4192,11 @@ export interface components {
              * @example 2026-10-19T12:00:00.000Z
              */
             observed_at: string;
+            /**
+             * @description `stated` from connectors that predate it.
+             * @default stated
+             */
+            provenance: components["schemas"]["FactProvenance"];
             source: components["schemas"]["FactSource"];
             subject: components["schemas"]["FactSubject"];
             value: components["schemas"]["FactValue"];
@@ -6207,6 +6214,12 @@ export interface components {
             statements: number;
         };
         /**
+         * FactProvenance
+         * @description Whether a fact's value is what its source states, or only an estimate it passed on.
+         * @enum {string}
+         */
+        FactProvenance: "stated" | "estimate";
+        /**
          * FactSource
          * @description Where a fact the connector reports comes from (capabilities.md CAP-1). The server
          *     adds the project's and the installation's overrides.
@@ -8066,6 +8079,33 @@ export interface components {
          */
         MirrorStatus: "unchanged" | "fetched";
         /**
+         * ModelCatalogueReport
+         * @description What came of an agent's model catalogue, in counts only: never a row, an argument or
+         *     a path (capabilities.md, R2-4).
+         */
+        ModelCatalogueReport: {
+            /**
+             * Facts Invalid
+             * @description Rows the protocol would refuse, such as a model ID over 200 characters: left out.
+             */
+            facts_invalid: number;
+            /**
+             * Facts Over Budget
+             * @description Valid rows left out because the report's fact limit was reached.
+             */
+            facts_over_budget: number;
+            /** Facts Reported */
+            facts_reported: number;
+            /** Read At */
+            read_at: string | null;
+            state: components["schemas"]["ModelCatalogueState"];
+        };
+        /**
+         * ModelCatalogueState
+         * @enum {string}
+         */
+        ModelCatalogueState: "read" | "failed";
+        /**
          * ModelListSource
          * @enum {string}
          */
@@ -9470,6 +9510,8 @@ export interface components {
             equals: boolean | number | string | null;
             /** Evidence */
             evidence: string | null;
+            /** @description For an unknown requirement, the estimate an agent reported, if any. */
+            hint?: components["schemas"]["RequirementHint"] | null;
             /**
              * Matched Key
              * @description The key whose value decided: the capability itself, or an alternative the
@@ -9487,6 +9529,19 @@ export interface components {
             source: components["schemas"]["CapabilitySource"] | null;
             /** Value */
             value: boolean | number | string | null;
+        };
+        /**
+         * RequirementHint
+         * @description An estimate the agent reported for an unknown requirement: shown, never matched (D17).
+         */
+        RequirementHint: {
+            /** Evidence */
+            evidence: string;
+            /** Observed At */
+            observed_at: string | null;
+            source: components["schemas"]["CapabilitySource"];
+            /** Value */
+            value: boolean | number | string;
         };
         /**
          * RequirementOutcome
@@ -9568,6 +9623,7 @@ export interface components {
             description: string | null;
             /** Disagreeing */
             disagreeing: components["schemas"]["CapabilityClaimBody"][];
+            hint?: components["schemas"]["CapabilityClaimBody"] | null;
             /** Key */
             key: string;
         };

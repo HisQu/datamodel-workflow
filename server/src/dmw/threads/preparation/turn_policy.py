@@ -30,10 +30,11 @@ def reply_requirements(tools: TurnTools) -> tuple[CapabilityRequirement, ...]:
 def reply_context_requirement(
     blocks: Sequence[InputBlock], characters_per_token: int
 ) -> AtLeastRequirement:
-    """A prepared `reply` needs a context window at least as large as its input, estimated
-    at `characters_per_token`; a continued session holds more, so this is a lower bound.
-    With no fact about the model's window it is unknown, and the turn runs with a warning
-    (D17). Built provisionally, awaiting acceptance: steps state their own minimum."""
+    """A prepared `reply` requires an estimated minimum for the prepared input, at
+    `characters_per_token`: only the newly prepared text, not what a continued session
+    holds, tool schemas or results, or room for the answer. With no fact about the model's
+    window it is unknown, and the turn runs with a warning (D17). Built provisionally,
+    awaiting acceptance: steps state their own minimum."""
     text = "".join(block.text for block in blocks)
     return AtLeastRequirement(
         capability="context_tokens", at_least=estimated_tokens(text, characters_per_token)

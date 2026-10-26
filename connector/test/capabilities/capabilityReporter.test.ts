@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ApiCapabilitySource } from "../../src/capabilities/apiRouteReports.js";
 import { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
-import { checkOutbound } from "../../src/protocol/validation.js";
+import { checkOutbound, reportFactLimit } from "../../src/protocol/validation.js";
 import { FactStore } from "../../src/capabilities/facts/factStore.js";
 import type { GtaRouteCapabilities } from "../../src/gta/gtaContract.js";
 import { JsonRpcError } from "../../src/gta/jsonRpcConnection.js";
@@ -185,6 +185,51 @@ describe("context windows of agents (D17: discovered, never a constant)", () => 
     expect(facts.every((fact) => fact.evidence.endsWith("context_window") && !fact.evidence.includes("/"))).toBe(true);
   });
 
+  it("are validated before the allowance is counted, and what was left out is counted, never shown (R2-4)", async () => {
+    const tail = reporterFor("", listed, {}, catalogueToml.replace('"]', '", "invalid_prefix"]'));
+    await tail.reporter.discoverAgents();
+    const report = tail.reporter.buildReport("0192f0d0-0000-7000-8000-00000000000b");
+    expect((report.facts ?? []).filter((fact) => fact.key === "context_tokens").map((fact) => fact.subject.model_id)).toEqual(["fake-model-tail"]);
+    expect(report.agents[0]?.model_catalogue).toMatchObject({ state: "read", facts_reported: 1, facts_invalid: 10_001, facts_over_budget: 0 });
+
+    const none = reporterFor("", listed, {}, catalogueToml.replace('"]', '", "all_invalid"]'));
+    await none.reporter.discoverAgents();
+    const empty = none.reporter.buildReport("0192f0d0-0000-7000-8000-00000000000c");
+    expect(empty.agents[0]?.model_catalogue).toMatchObject({ state: "read", facts_reported: 0, facts_invalid: 3, facts_over_budget: 0 });
+    expect(typeof empty.agents[0]?.model_catalogue?.read_at).toBe("string");
+    expect(JSON.stringify(empty)).not.toContain("m".repeat(201));
+  });
+
+  it("share one budget: several large catalogues leave the host's overrides in (R2-5)", async () => {
+    const large = (prefix: string) =>
+      `model_catalogue = { command = ["${process.execPath.replaceAll("\\", "/")}", "${fakeCatalogue}", "large:15000:${prefix}"], format = "codex_models" }`;
+    const second = `
+[agents.second]
+command = ${JSON.stringify(testConfiguration().agents["fake"]?.command)}
+profile = "user"
+${large("second")}
+
+[[agents.second.capability_overrides]]
+model = "*"
+key = "tools"
+value = false
+note = "fictional owner override"
+`;
+    const { reporter } = reporterFor(second, listed, { "fictional-key": "fictional-key-value-not-real" }, large("first"));
+    await reporter.discover();
+    const report = reporter.buildReport("0192f0d0-0000-7000-8000-00000000000d");
+    const facts = report.facts ?? [];
+    expect(facts.length).toBe(reportFactLimit);
+    expect(facts.some((fact) => fact.source === "override_host" && fact.subject.route_id === "second" && fact.key === "tools" && fact.value === false)).toBe(true);
+    expect(facts.some((fact) => fact.subject.route_kind === "api_key")).toBe(true);
+    const budgets = report.agents.map((agent) => agent.model_catalogue);
+    for (const budget of budgets) expect(budget?.facts_over_budget).toBeGreaterThan(0);
+    const reported = budgets.reduce((sum, budget) => sum + (budget?.facts_reported ?? 0), 0);
+    expect(Math.abs((budgets[0]?.facts_reported ?? 0) - (budgets[1]?.facts_reported ?? 0))).toBeLessThanOrEqual(1);
+    expect(reported + facts.filter((fact) => !fact.evidence.startsWith("codex_models catalogue")).length).toBe(reportFactLimit);
+    expect(checkOutbound(buildConnectorMessage("capabilities.changed", { report }, null, "0192f0d0-0000-7000-8000-00000000000d"))).toEqual([]);
+  });
+
   it("drop a catalogue row the protocol would refuse and keep the others", async () => {
     const { reporter } = reporterFor("", listed, {}, catalogueToml.replace('"]', '", "bad_row"]'));
     await reporter.discoverAgents();
@@ -203,20 +248,20 @@ describe("context windows of agents (D17: discovered, never a constant)", () => 
     expect(new Set(evidence)).toEqual(new Set(["codex_models catalogue of node: context_window"]));
   });
 
-  it("keep the largest a turn observed, unless a smaller one is authoritative, across a restart", async () => {
+  it("are stored as the last size a turn reported, an estimate the server does not decide with (R2-1)", async () => {
     const first = reporterFor("", listed, {});
     await first.reporter.discoverAgents();
     let changes = 0;
     first.reporter.onChange(() => { changes += 1; });
     first.reporter.observeContextWindow("fake", "fake-model-a", { tokens: 200_000, authoritative: false });
     first.reporter.observeContextWindow("fake", "fake-model-a", { tokens: 200_000, authoritative: false });
-    first.reporter.observeContextWindow("fake", "fake-model-a", { tokens: 120_000, authoritative: false });
     expect(changes).toBe(1);
     const window = () => first.reporter.facts().find((fact) => fact.key === "context_tokens" && fact.source === "observed");
-    expect(window()?.value).toBe(200_000);
-    expect(window()?.evidence).toContain("at least");
+    // A smaller later size replaces it: an estimate is no lower bound.
+    first.reporter.observeContextWindow("fake", "fake-model-a", { tokens: 120_000, authoritative: false });
+    expect(window()).toMatchObject({ value: 120_000, provenance: "estimate", evidence: "acp usage_update: size at the end of a completed turn" });
     first.reporter.observeContextWindow("fake", "fake-model-a", { tokens: 128_000, authoritative: true });
-    expect(window()?.value).toBe(128_000);
+    expect(window()).toMatchObject({ value: 128_000, provenance: "stated" });
     first.reporter.observeContextWindow("fake", "fake-model-a", { tokens: 300_000, authoritative: false });
     expect(window()?.value).toBe(128_000);
 
@@ -229,7 +274,35 @@ describe("context windows of agents (D17: discovered, never a constant)", () => 
       gta: fakeGta(listed),
     });
     const observed = restarted.facts().filter((fact) => fact.key === "context_tokens" && fact.source === "observed");
-    expect(observed.map((fact) => [fact.subject.model_id, fact.value])).toEqual([["fake-model-a", 128_000]]);
+    expect(observed.map((fact) => [fact.subject.model_id, fact.value, fact.provenance])).toEqual([["fake-model-a", 128_000, "stated"]]);
+  });
+
+  it("drop the earlier format's route-wide windows on load and keep probes and models' own as estimates (R2-2)", () => {
+    const dataDirectory = temporaryDirectory("reporter");
+    const fact = (modelId: string | null, key: string, value: number | boolean, source: string) => ({
+      subject: { route_kind: "agent", route_id: "fake", model_id: modelId },
+      key,
+      value,
+      source,
+      observed_at: "2026-10-26T09:00:00.000Z",
+      evidence: "acp usage_update: size, after a completed turn",
+    });
+    fs.writeFileSync(
+      path.join(dataDirectory, "capability-facts.json"),
+      JSON.stringify({
+        format: "dmw-connector-capability-facts/1",
+        facts: [
+          fact(null, "context_tokens", 200_000, "observed"),
+          fact("fake-model-a", "context_tokens", 200_000, "observed"),
+          fact(null, "reasoning", true, "probed"),
+        ],
+      }),
+    );
+    const loaded = new FactStore(dataDirectory).facts().map((stored) => [stored.subject.model_id, stored.key, stored.source, stored.provenance ?? "stated"]);
+    expect(loaded).toEqual([
+      ["fake-model-a", "context_tokens", "observed", "estimate"],
+      [null, "reasoning", "probed", "stated"],
+    ]);
   });
 
   it("are published from the catalogue though the probe session never opens, which is ended at its deadline", async () => {

@@ -14,6 +14,7 @@ import {
   type PromptResponse,
   type RequestPermissionRequest,
   type RequestPermissionResponse,
+  type SessionConfigOption,
   type SessionNotification,
 } from "@agentclientprotocol/sdk";
 
@@ -116,8 +117,10 @@ export class AcpAgentConnection {
     this.handlersBySession.delete(sessionId);
   }
 
-  async setConfigOption(sessionId: string, configId: string, value: string): Promise<void> {
-    await this.connection.agent.request(methods.agent.session.setConfigOption, { sessionId, configId, value });
+  /** Sets one option; the agent answers with every option and its current value. */
+  async setConfigOption(sessionId: string, configId: string, value: string): Promise<SessionConfigOption[]> {
+    const response = await this.connection.agent.request(methods.agent.session.setConfigOption, { sessionId, configId, value });
+    return response.configOptions;
   }
 
   async setMode(sessionId: string, modeId: string): Promise<void> {

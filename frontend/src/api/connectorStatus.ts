@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
-import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 
 /**
  * A connector's presence and its latest capability report (`ConnectorStatusBody`;
@@ -45,6 +45,17 @@ export interface ReportedAgent {
   /** What the agent calls itself, if it said. */
   readonly title: string | null;
   readonly models: readonly OfferedModel[];
+  /** What came of the agent's own model catalogue, in counts; `null` without one. */
+  readonly catalogue: ReportedCatalogue | null;
+}
+
+export interface ReportedCatalogue {
+  readonly state: "read" | "failed";
+  readonly reported: number;
+  /** Rows the protocol would refuse: left out. */
+  readonly invalid: number;
+  /** Valid rows left out at the report's fact limit. */
+  readonly overBudget: number;
 }
 
 export interface ReportedApiRoute {
@@ -155,6 +166,18 @@ function decodeAgent(agent: JsonObject): ReportedAgent {
     status: readOneOf(agent, "status", AGENT_STATUSES),
     title: described === null ? null : (readNullableString(described, "title") ?? readString(described, "name")),
     models: readModels(agent),
+    catalogue: decodeCatalogue(agent["model_catalogue"]),
+  };
+}
+
+function decodeCatalogue(catalogue: unknown): ReportedCatalogue | null {
+  if (catalogue === undefined || catalogue === null) return null;
+  const read = readObject(catalogue, "model catalogue");
+  return {
+    state: readOneOf(read, "state", ["read", "failed"] as const),
+    reported: readInteger(read, "facts_reported"),
+    invalid: readInteger(read, "facts_invalid"),
+    overBudget: readInteger(read, "facts_over_budget"),
   };
 }
 

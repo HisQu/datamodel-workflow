@@ -214,6 +214,7 @@
     "fit": {
       "defaultToolsDropped": "This route has no tools, so replies in this Thread start without the memory tools.",
       "fits": "This model has what every turn of this Thread requires.",
+      "hint": "this agent reported about {{value}}; DMW can't confirm it",
       "lacksTitle": "This model cannot run every turn of this Thread",
       "no": "lacks {{capability}}",
       "notChecked": "DMW could not check the models now; it checks each step when it runs.",

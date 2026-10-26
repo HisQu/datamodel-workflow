@@ -240,17 +240,8 @@ export type AtLeast = number | null;
 export type Capability = string;
 export type Equals = boolean | number | string | null;
 export type Evidence1 = string | null;
-/**
- * The key whose value decided: the capability itself, or an alternative the
- * vocabulary names (`skills` met by `tools`).
- */
-export type MatchedKey = string | null;
+export type Evidence2 = string;
 export type ObservedAt = string | null;
-export type RequirementOutcome = "met" | "not_met" | "unknown";
-/**
- * The `capability_overrides` item version that decided, if a project override did.
- */
-export type Override = string | null;
 /**
  * Where a resolved capability came from, in resolution order (CAP-3).
  */
@@ -261,7 +252,19 @@ export type CapabilitySource =
   | "reported"
   | "probed"
   | "observed";
-export type Value = boolean | number | string | null;
+export type Value = boolean | number | string;
+/**
+ * The key whose value decided: the capability itself, or an alternative the
+ * vocabulary names (`skills` met by `tools`).
+ */
+export type MatchedKey = string | null;
+export type ObservedAt1 = string | null;
+export type RequirementOutcome = "met" | "not_met" | "unknown";
+/**
+ * The `capability_overrides` item version that decided, if a project override did.
+ */
+export type Override = string | null;
+export type Value1 = boolean | number | string | null;
 export type Requirements = RequirementBasis[];
 /**
  * Message entries this turn hands over.
@@ -1024,11 +1027,24 @@ export interface RequirementBasis {
   capability: Capability;
   equals: Equals;
   evidence: Evidence1;
+  /**
+   * For an unknown requirement, the estimate an agent reported, if any.
+   */
+  hint?: RequirementHint | null;
   matched_key: MatchedKey;
-  observed_at: ObservedAt;
+  observed_at: ObservedAt1;
   outcome: RequirementOutcome;
   override: Override;
   source: CapabilitySource | null;
+  value: Value1;
+}
+/**
+ * An estimate the agent reported for an unknown requirement: shown, never matched (D17).
+ */
+export interface RequirementHint {
+  evidence: Evidence2;
+  observed_at: ObservedAt;
+  source: CapabilitySource;
   value: Value;
 }
 /**

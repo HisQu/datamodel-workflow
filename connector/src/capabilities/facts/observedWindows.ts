@@ -1,29 +1,27 @@
+import type { FactProvenance } from "../../protocol/messages.js";
 import type { ContextWindowObservation } from "../../routes/acp/contextWindows.js";
 import type { FoundFact } from "./capabilityFacts.js";
 
-/** The evidence of an observation the agent marked as the model's own window. */
-export const authoritativeWindowEvidence = "acp usage_update: size, stated by the agent as the model's window";
-const largestWindowEvidence = "acp usage_update: size, the largest seen in completed turns (at least this many)";
-
-/** A stored observed window, as `observedWindowFact` compares it. */
+/** A stored observed window of one model, as `observedWindowFact` compares it. */
 export interface StoredWindow {
   readonly tokens: number;
-  readonly evidence: string;
+  readonly provenance: FactProvenance;
 }
 
 /**
- * The observed fact to keep for a model, given what is stored. An estimate never replaces
- * a larger stored one, nor an authoritative one, so the fact reads "observed at least N";
- * an authoritative statement replaces it either way. `null`: keep what is stored.
+ * The observed fact to store for a model after a completed turn: the size the adapter
+ * reported last, as an estimate (a hint the server shows and never matches, D17) unless the
+ * adapter marked it as the provider's. An estimate never replaces a stated size.
+ * `null`: keep what is stored.
  */
 export function observedWindowFact(modelId: string, observation: ContextWindowObservation, stored: StoredWindow | null): FoundFact | null {
-  if (!observation.authoritative && stored !== null && (stored.evidence === authoritativeWindowEvidence || stored.tokens >= observation.tokens)) {
-    return null;
-  }
+  const provenance: FactProvenance = observation.authoritative ? "stated" : "estimate";
+  if (stored !== null && stored.provenance === "stated" && provenance === "estimate") return null;
   return {
     modelId,
     key: "context_tokens",
     value: observation.tokens,
-    evidence: observation.authoritative ? authoritativeWindowEvidence : largestWindowEvidence,
+    evidence: "acp usage_update: size at the end of a completed turn",
+    provenance,
   };
 }

@@ -57,7 +57,11 @@ class ResolvedCapabilityBody(_Body):
     """The vocabulary's description; `None` for a reported key outside the vocabulary,
     which is shown but cannot be required (CAP-5)."""
     decided: CapabilityClaimBody | None
-    """`None` when overrides of the same source disagree: the capability is then unknown."""
+    """`None` when nothing stated says it, or overrides of the same source disagree: the
+    capability is then unknown."""
+    hint: CapabilityClaimBody | None = None
+    """When nothing stated decides, an estimate an agent reported: shown, never matched
+    (D17)."""
     disagreeing: list[CapabilityClaimBody]
     """Later sources whose value differs, shown next to the decision (CAP-3)."""
 
@@ -71,6 +75,7 @@ class ResolvedCapabilityBody(_Body):
             if resolved.decided is not None
             else None,
             disagreeing=[CapabilityClaimBody.of(claim) for claim in resolved.disagreeing],
+            hint=CapabilityClaimBody.of(resolved.hint) if resolved.hint is not None else None,
         )
 
 

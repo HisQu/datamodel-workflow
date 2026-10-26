@@ -87,6 +87,16 @@ class FactSource(StrEnum):
     """The PC owner's assertion in `connector.toml`."""
 
 
+class FactProvenance(StrEnum):
+    """Whether a fact's value is what its source states, or only an estimate it passed on."""
+
+    STATED = "stated"
+    """What the agent, provider, probe or owner states: it decides (CAP-3)."""
+    ESTIMATE = "estimate"
+    """A value the source does not mark as the provider's own, such as an ACP
+    `usage_update.size` no adapter marks: a hint that is shown and never decides (D17)."""
+
+
 class AgentProfileKind(StrEnum):
     """Whether the agent runs with a profile of its own (CN-3) or the user's normal one."""
 
@@ -158,6 +168,25 @@ class McpTransports(ProtocolModel):
     stdio: bool
 
 
+class ModelCatalogueState(StrEnum):
+    READ = "read"
+    FAILED = "failed"
+    """The command failed, ran past its time or printed more than allowed."""
+
+
+class ModelCatalogueReport(ProtocolModel):
+    """What came of an agent's model catalogue, in counts only: never a row, an argument or
+    a path (capabilities.md, R2-4)."""
+
+    state: ModelCatalogueState
+    read_at: Timestamp | None
+    facts_reported: Annotated[int, Field(ge=0)]
+    facts_invalid: Annotated[int, Field(ge=0)]
+    """Rows the protocol would refuse, such as a model ID over 200 characters: left out."""
+    facts_over_budget: Annotated[int, Field(ge=0)]
+    """Valid rows left out because the report's fact limit was reached."""
+
+
 class AgentReport(ProtocolModel):
     """One configured agent. Facts the connector could not observe are `null`."""
 
@@ -174,6 +203,8 @@ class AgentReport(ProtocolModel):
     """When the model list was seen, in the most recent session; `null` before any."""
     profile_kind: AgentProfileKind
     runtime: AgentRuntime = AgentRuntime.ACP
+    model_catalogue: ModelCatalogueReport | None = None
+    """`null`: the agent has no catalogue, or the connector predates it."""
 
 
 class ApiRouteReport(ProtocolModel):
@@ -219,6 +250,8 @@ class CapabilityFact(ProtocolModel):
     evidence: ShortText
     """Which response field, probe or turn said so, such as
     `anthropic_models: capabilities.image_input.supported`. Never a key or a path."""
+    provenance: FactProvenance = FactProvenance.STATED
+    """`stated` from connectors that predate it."""
 
 
 class ProfileReport(ProtocolModel):

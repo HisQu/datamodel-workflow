@@ -222,6 +222,7 @@
     "fit": {
       "defaultToolsDropped": "Diese Route hat keine Tools, daher beginnen Antworten in diesem Thread ohne die Erinnerungs-Tools.",
       "fits": "Dieses Modell kann, was jeder Turn dieses Threads verlangt.",
+      "hint": "dieser Agent hat etwa {{value}} gemeldet; DMW kann es nicht bestätigen",
       "lacksTitle": "Dieses Modell kann nicht jeden Turn dieses Threads ausführen",
       "no": "kein {{capability}}",
       "notChecked": "DMW konnte die Modelle gerade nicht prüfen; es prüft jeden Schritt, wenn er läuft.",

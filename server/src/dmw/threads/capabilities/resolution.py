@@ -4,8 +4,9 @@ CAP-3), so the route picker and the runner never disagree.
 Each capability key resolves, in this order, to the first that says something: a project
 override, the installation's override file, the host's override, what the agent or the
 provider reported, what a probe showed, what finished turns showed. Facts about a model
-come before facts about the whole route within one source. What nothing says stays
-unknown; unknown counts as missing when a requirement is matched.
+come before facts about the whole route within one source. An estimate (provenance
+`estimate`) never decides: when nothing stated says the key, it stays unknown and the
+estimate is kept as its hint (D17). What nothing states stays unknown, which warns.
 
 Facts are the reporting connector's own and scoped to one configured route of it (research
 IMP-002): two routes are never assumed to serve a model the same way. Overrides speak for
@@ -23,6 +24,7 @@ from dmw.threads.domain.capability_basis import CapabilitySource
 from dmw.threads.protocol.capabilities import (
     AgentStatus,
     ApiRouteStatus,
+    FactProvenance,
     FactSource,
     RouteKind,
 )
@@ -55,15 +57,20 @@ class CapabilityClaim:
     observed_at: datetime | None
     evidence: str
     override: str | None
+    estimate: bool = False
+    """The source passed the value on as an estimate: a hint, never a decision."""
 
 
 @dataclass(frozen=True, slots=True)
 class ResolvedCapability:
     key: str
     decided: CapabilityClaim | None
-    """`None`: overrides of the same source and specificity disagree, so it is unknown."""
+    """`None`: nothing stated says it, or overrides of the same source and specificity
+    disagree, so it is unknown."""
     other_claims: tuple[CapabilityClaim, ...]
     """What later sources say, shown next to the decision when they disagree."""
+    hint: CapabilityClaim | None = None
+    """The first estimate, when nothing stated decides: shown, never matched."""
 
     @property
     def value(self) -> bool | int | str | None:
@@ -118,7 +125,12 @@ def route_capabilities(
         ).items():
             claims.setdefault(key, []).append(
                 CapabilityClaim(
-                    fact.value, source, parse_timestamp(fact.observed_at), fact.evidence, None
+                    fact.value,
+                    source,
+                    parse_timestamp(fact.observed_at),
+                    fact.evidence,
+                    None,
+                    estimate=fact.provenance is FactProvenance.ESTIMATE,
                 )
             )
     return RouteCapabilities(
@@ -126,14 +138,21 @@ def route_capabilities(
         unavailable_reason=None,
         route_identity=identity,
         capabilities={
-            key: ResolvedCapability(
-                key=key,
-                decided=None if key in conflicts else ordered[0],
-                other_claims=tuple(ordered[1:]) if key not in conflicts else tuple(ordered),
-            )
+            key: _resolved(key, ordered, conflicted=key in conflicts)
             for key, ordered in claims.items()
         },
     )
+
+
+def _resolved(key: str, ordered: list[CapabilityClaim], *, conflicted: bool) -> ResolvedCapability:
+    """The first stated claim decides; an estimate is only the hint of an unknown (D17)."""
+    if conflicted:
+        return ResolvedCapability(key=key, decided=None, other_claims=tuple(ordered))
+    decided = next((claim for claim in ordered if not claim.estimate), None)
+    if decided is None:
+        return ResolvedCapability(key=key, decided=None, other_claims=(), hint=ordered[0])
+    others = tuple(claim for claim in ordered if claim is not decided)
+    return ResolvedCapability(key=key, decided=decided, other_claims=others)
 
 
 def route_identity(route: TurnRoute, report: CapabilityReport) -> str:

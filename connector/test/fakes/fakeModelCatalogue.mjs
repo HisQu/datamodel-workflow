@@ -11,6 +11,17 @@ if (mode === "hang") {
 } else if (mode === "bad_row") {
   // One row the protocol would refuse (a model ID over 200 characters) among good ones.
   process.stdout.write(JSON.stringify({ models: [{ slug: "m".repeat(300), context_window: 1000 }, { slug: "fake-model-a", context_window: 120000 }] }));
+} else if (mode === "invalid_prefix") {
+  // More refused rows than the catalogue's share of a report, then one good row.
+  const refused = Array.from({ length: 10001 }, () => ({ slug: "m".repeat(300), context_window: 1000 }));
+  process.stdout.write(JSON.stringify({ models: [...refused, { slug: "fake-model-tail", context_window: 4096 }] }));
+} else if (mode === "all_invalid") {
+  process.stdout.write(JSON.stringify({ models: [1, 2, 3].map(() => ({ slug: "m".repeat(300), context_window: 1000 })) }));
+} else if (mode.startsWith("large:")) {
+  // `large:<count>:<prefix>`: many fictional models, each with a window.
+  const [, count, prefix] = mode.split(":");
+  const models = Array.from({ length: Number(count) }, (_, index) => ({ slug: `${prefix}-${index}`, context_window: 1000 + index }));
+  process.stdout.write(JSON.stringify({ models }));
 } else if (mode === "flood") {
   process.stdout.write("x".repeat(9 * 1024 * 1024));
 } else {

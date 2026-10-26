@@ -228,6 +228,35 @@ def test_requirements_are_met_lacking_or_unknown_and_only_lacking_blocks() -> No
     ]
 
 
+def test_an_estimate_never_meets_or_blocks_and_is_shown_as_the_hint() -> None:
+    """R2-1, D17: a size an agent passed on without saying it is the provider's."""
+    fact = _fact("context_tokens", 128_000, "observed")
+    assert isinstance(fact, dict)
+    estimate: JsonValue = {**fact, "provenance": "estimate"}
+    routed = ApiKeyRoute(kind="api_key", route_id="kisski", model_id=MODEL)
+    for at_least in (150_000, 100_000):
+        (evaluation,) = evaluate_requirements(
+            [AtLeastRequirement(capability="context_tokens", at_least=at_least)],
+            route_capabilities(routed, _report(estimate), ()),
+            VOCABULARY,
+        )
+        assert evaluation.outcome is RequirementOutcome.UNKNOWN, at_least
+        assert not evaluation.blocks
+        basis = evaluation.basis()
+        assert basis.value is None
+        assert basis.hint is not None
+        assert (basis.hint.value, basis.hint.source) == (128_000, CapabilitySource.OBSERVED)
+
+    stated = route_capabilities(
+        routed, _report(estimate, _fact("context_tokens", 64_000, "reported")), ()
+    )
+    (decided,) = evaluate_requirements(
+        [AtLeastRequirement(capability="context_tokens", at_least=100_000)], stated, VOCABULARY
+    )
+    assert (decided.outcome, decided.blocks) == (RequirementOutcome.NOT_MET, True)
+    assert decided.basis().hint is None
+
+
 def test_a_route_without_its_key_or_model_is_unavailable() -> None:
     assert (
         route_capabilities(ROUTE, _report(key_present=False), ()).unavailable_reason

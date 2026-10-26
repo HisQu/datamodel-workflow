@@ -55,6 +55,7 @@ export type ToolRuntimeKind = ToConnector.ToolRuntimeKind;
 // Connector to server.
 export type CapabilityReport = ToServer.CapabilityReport;
 export type AgentReport = ToServer.AgentReport;
+export type ModelCatalogueReport = ToServer.ModelCatalogueReport;
 export type ApiRouteReport = ToServer.ApiRouteReport;
 export type ProfileReport = ToServer.ProfileReport;
 export type OfferedModel = ToServer.OfferedModel;
@@ -62,6 +63,7 @@ export type CapabilityFact = ToServer.CapabilityFact;
 export type FactSubject = ToServer.FactSubject;
 export type FactSource = ToServer.FactSource;
 export type FactValue = ToServer.FactValue;
+export type FactProvenance = ToServer.FactProvenance;
 export type TurnFinished = ToServer.TurnFinished;
 /** An agent turn's or a tool turn's `turn.finished` payload (feature `tool_runs/1`). */
 export type TurnFinishedPayload = ConnectorPayloadOfType<"turn.finished">;

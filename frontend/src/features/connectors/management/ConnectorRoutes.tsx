@@ -8,6 +8,7 @@ import {
   type ReportedApiRoute,
 } from "../../../api/connectorStatus";
 import { classNames } from "../../../ui/styles/classNames";
+import { catalogueNote } from "./catalogueNote";
 
 type Tone = "success" | "warning" | "danger";
 
@@ -42,7 +43,7 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
         tone: agent.status === "ready" ? ("success" as const) : ("danger" as const),
         models: agent.models.length,
         sources: status.factSources[key] ?? {},
-        note: null,
+        note: catalogueNote(t, agent.catalogue),
       };
     }),
     ...status.apiRoutes.map((route) => apiRouteRow(t, route, status)),

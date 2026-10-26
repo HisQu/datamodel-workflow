@@ -132,6 +132,15 @@ export function modelConfigOption(options: readonly SessionConfigOption[]): (Ses
   return options.find((option): option is SessionConfigOption & { type: "select" } => option.category === "model" && option.type === "select");
 }
 
+/**
+ * The model the session has selected now, as the agent states it in its config options:
+ * its own ID, never one DMW guesses (an alias stays the agent's). `null` without one.
+ */
+export function currentModelIdOf(options: readonly SessionConfigOption[]): string | null {
+  const value = modelConfigOption(options)?.currentValue;
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
 export function selectOptionsOf(option: SessionConfigOption & { type: "select" }): SessionConfigSelectOption[] {
   return option.options.flatMap((entry) => ("options" in entry ? entry.options : [entry]));
 }
