@@ -271,7 +271,9 @@ configuration (`[[data.exports.targets]]`, id, title, kind and kind's settings):
   exporting again overwrites them.
 - Bearer tokens are configuration secrets: never logged, never in records or problems.
 - ResearchSpace reads its data from QLever or NRESE, so it needs no adapter of its own for
-  the forward direction. FactGrid gets nothing special (FR-DATA-6).
+  the forward direction. FactGrid gets nothing special (FR-DATA-6). Since K-13 the screen
+  offers ResearchSpace only; publishing to it pushes through its store's target and then
+  applies its configuration.
 
 ### K-8 · The backward direction: designed, not built (FR-DATA-5)
 
@@ -453,6 +455,109 @@ remain staged until all affected spans carry forward. Revision identity is the o
 result plus corpus change set; a retry's timestamp, note or curator does not create
 another revision. The first revision's provenance is retained.
 
+### K-12 · Releasing from the Ontology page (F2, 2026-10-26)
+
+Johannes: "Ok then this is missleading, and i would also not add a tab for that, i would
+expect that to be covered by the Ontology page and have a button there that says like
+export7or release or something"
+([his words](../sources/johannes-intent-2026-10-26-frontend.md#releases-on-the-ontology-page-the-sections-name-and-the-setup-card-f2-to-f4);
+[decision F2](../decisions-frontend.md#f2--releasing-and-exporting-move-to-the-ontology-page)).
+A release is a dataset version (K-5); only the place and the steps change.
+
+- **No create-dataset step.** Daten loses "Neuer Datensatz" and its dataset list; Daten is
+  the extraction results waiting for a curator. A project's datasets are its **release
+  series**. The first release creates the project's dataset; every later one is its next
+  version. A project that already has several datasets (made before F2) continues the one
+  changed most recently; the others stay listed and readable.
+- **The button.** "Veröffentlichen…" / "Release…" at the top right of the Ontology page,
+  for members who may `propose_change`. It opens one dialog in three steps:
+  1. **What.** The data model version, the newest preselected, any merged one selectable;
+     the release is checked against it (D4). The accepted results, the newest accepted
+     revision of each lineage preselected (the picker of K-5).
+  2. **Metadata.** Title, licence (required, NFR-2) and description, taken from the last
+     release. Keywords carry over unchanged; no field shows them.
+  3. **Where.** ResearchSpace (K-13), checked by default when the installation has one
+     and the project publishes to it; otherwise unavailable, with the reason and, for
+     project administrators, the way to the project setting. QLever and NRESE are not on
+     screen: the store behind ResearchSpace is system design (K-13).
+  After "Veröffentlichen", the dialog shows the checks and, once made, the release with its
+  **file download** (N-Quads, TriG) and the ResearchSpace state. *The download stays as
+  proposed; whether it stays is open with Johannes (F2, "Not decided yet").*
+- **Server.** `POST /projects/{p}/releases` takes the metadata, the members, the model
+  version (`model_version`, a commit on the project content's `main`; empty: the newest)
+  and `expected_latest_version` (0 for the first release). It checks the members first; a
+  release that fails its checks creates neither dataset nor version. The dataset record is
+  written only after the version passes, so a refused first release leaves nothing behind.
+  It returns the version. The other dataset routes stay for API clients.
+- **Sidebar.** The Ontology sidebar lists **Releases** below the model versions, newest
+  first: number, title, time and the ResearchSpace state. Each links to the release page
+  `/ontology/releases/{d}#version-{n}`, which shows the metadata, each version's checks,
+  its download and its ResearchSpace state, with "In ResearchSpace veröffentlichen" for a
+  checked version that is not live there. The export-target picker is gone from screen;
+  `GET /knowledge-data/export-targets` and `POST …/exports` stay as API (companion apps).
+
+### K-13 · One ResearchSpace per installation, published per project (F5, 2026-10-26)
+
+Johannes: "Yes ofc not more than one!"; "i would hope the DMW can handle all the
+Researchspace connections seemless, it owns it as a frontend/export to plattform anyways"
+([his words](../sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10);
+[decision F5](../decisions-frontend.md#f5--a-researchspace-for-the-project-started-from-its-settings)).
+Before, an export only wrote the graphs; someone then regenerated ResearchSpace's
+configuration and restarted it by hand (`docs/demo/mvp3/README.md`, `scripts/demo/generate.py`).
+
+- **Installation.** `[data.researchspace]` names the one ResearchSpace: the `graph_store`
+  export target of the store it reads (`export_target`; empty: the installation has no
+  ResearchSpace), the generator's settings and the runtime adapter. Which store that is
+  (QLever today, NRESE perhaps later) is system design, not a user choice.
+- **Project setting.** Each project switches "In ResearchSpace veröffentlichen" on or off
+  (`GET`/`PUT /projects/{p}/knowledge-data/researchspace`, off by default). It is module D's
+  setting, stored by module D (`data_researchspace_projects`), and shown on the project
+  settings page through `ResearchSpaceProjectSetting` (web). Changing it needs
+  `manage_members`, the project administrators' action: *built provisionally, awaiting
+  acceptance*, until the permission screen (F10) names a settings action.
+- **Own graphs and pages.** A project's releases are its own named graphs (K-10). Its
+  pages, forms and search are generated into its own folder, scoped to its live release,
+  with its own search page and form IRIs (`dmw/projects/{key}/…`). The installed
+  configuration is the composition of every live project's folder. Two projects that would
+  install different pages for the same resource (a shared class or term IRI) are refused
+  by name, not overwritten (open point below).
+- **Publishing.** `POST /datasets/{d}/versions/{n}/researchspace` (`propose_change`; the
+  project must publish to ResearchSpace) runs one **publication**, recorded in
+  `data_researchspace_publications` with a state machine (States and lifecycle):
+  1. *exporting:* the version is pushed to the export target (K-7, with its guard and
+     receipt);
+  2. *configuring:* DMW regenerates that project's configuration from the version (its
+     package, its model graphs, the installation's label settings and any separately
+     supplied shapes, M3-9-G2) and composes the installation's configuration;
+  3. *applying:* `ResearchSpaceRuntime.apply_configuration` makes ResearchSpace use it;
+  4. *published*, or *failed* with the step's problem. The version becomes the project's
+     **live** release. A server stopped mid-way fails it as `researchspace_interrupted`;
+     publishing again repeats every step (all are overwrites).
+  Publications run one at a time per installation. Switching a project off composes and
+  applies the configuration without it; its graphs stay in the store (no published data is
+  deleted).
+- **Ports.** Generating stays in the reviewed tool `tools/researchspace-config`; DMW calls
+  it through `ResearchSpaceConfigurator` (`generate(project, input) → folder`,
+  `compose(folders) → configuration`). Its first adapter runs the tool's commands.
+  Applying is one narrow port, the seam the F9 supervisor implements later:
+
+  | Port | Operation | Meaning |
+  |---|---|---|
+  | `ResearchSpaceRuntime` | `apply_configuration(configuration)` | install the composed configuration graphs and make ResearchSpace reload; return once it answers or the wait ends |
+  | | `status()` | `running`, `stopped`, `unreachable` or `not_configured`, for the setting and the dialog |
+
+  The first adapter, `ComposeResearchSpaceRuntime`, does what `just rs-restart` does today
+  (`docker compose -f compose.researchspace.yml restart researchspace`), after the tool's
+  install step, and then waits for ResearchSpace's address to answer. Who starts and keeps
+  the containers running is F9 (an ADR, separate); nothing here starts or stops a stack.
+- **Host needs of the first adapter** (named, not decided): the server process runs the
+  `docker` CLI against the Docker engine of the ResearchSpace stack, which is
+  administrator-equivalent access to that host; and it runs the tool through `uv` with the
+  tool's own environment. Whether the server may hold Docker access is a security
+  decision for F9.
+- **Open.** Pages for resources two projects share; per-project label predicates and UI
+  languages (installation-wide for now); the file download (F2).
+
 ## States and lifecycle
 
 ```mermaid
@@ -469,6 +574,21 @@ stateDiagram-v2
   running --> succeeded: every graph written
   running --> failed: a target error, or the server stopped
   requested --> failed: target unknown or disabled
+```
+
+A ResearchSpace publication (K-13):
+
+```mermaid
+stateDiagram-v2
+  [*] --> requested
+  requested --> exporting: export
+  exporting --> configuring: graphs written
+  configuring --> applying: configuration composed
+  applying --> published: ResearchSpace uses it
+  requested --> failed: no ResearchSpace, or the project does not publish
+  exporting --> failed
+  configuring --> failed
+  applying --> failed: or the server stopped
 ```
 
 Dataset versions have no states: a version exists and never changes.
@@ -489,6 +609,9 @@ and its parts, and the types in their signatures. Errors are `DmwError`; not fou
 | `datasets.create_version` | dataset, members, expected latest, actor → version with its check report | `dataset_version_conflict`, `dataset_member_invalid`, `dataset_checks_failed`, `content_limit_exceeded` | no |
 | `datasets.package` | version, format → bytes | `stored_data_invalid` | yes |
 | `exports.push` | version, target, actor → export record | not found, `dataset_version_unchecked`, `export_target_changed`, `export_target_failed` | no (but repeatable) |
+| `releases.release` | project, metadata, members, model version, expected latest, actor → version (K-12) | as `create_version` | no |
+| `researchspace.setting` · `set_publishing` | project · project, on/off, actor → setting (K-13) | `researchspace_not_configured` | yes |
+| `researchspace.publish` | version, actor → publication record (K-13) | `researchspace_not_configured`, `researchspace_not_enabled`, `dataset_version_unchecked`, `export_target_changed`, `researchspace_projects_conflict`, `researchspace_unavailable` | no (but repeatable) |
 | `queries.select` | project, SPARQL → solutions | `invalid_value`, `content_limit_exceeded` | yes |
 | `identifiers` | pure IRI forms and their parser | `invalid_identifier` | yes |
 
@@ -498,14 +621,19 @@ HTTP (`dmw.api.routes.data`), behind module A's session:
 |---|---|
 | `GET /projects/{p}/knowledge-data/extractions` · `GET /knowledge-data/extractions/{t}/{n}` · `GET /projects/{p}/datasets` · `GET /datasets/{d}` · `…/versions/{n}` · `…/package` · `…/exports` · `GET /knowledge-data/export-targets` · `POST /projects/{p}/knowledge-data/sparql` · `GET {base path}/…` | `read_project` |
 | `POST /knowledge-data/extractions/{t}/{n}/decisions` | `review_change` on the label list item (its curator, FR-ACCESS-3; Q-75) |
-| `POST /projects/{p}/datasets` · `PATCH /datasets/{d}` · `POST /datasets/{d}/versions` · `POST …/versions/{n}/exports` | `propose_change` (Q-76) |
+| `POST /projects/{p}/datasets` · `PATCH /datasets/{d}` · `POST /datasets/{d}/versions` · `POST …/versions/{n}/exports` · `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `propose_change` (Q-76) |
+| `GET /projects/{p}/knowledge-data/researchspace` · `GET …/versions/{n}/researchspace` | `read_project` |
+| `PUT /projects/{p}/knowledge-data/researchspace` | `manage_members` (K-13, built provisionally) |
 | `POST /threads/{t}/entries/{n}/knowledge-data` | `propose_change` in the Thread's project |
 
 New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422),
 `dataset_checks_failed` (422, the release's check report in `details.checks`),
 `dataset_version_unchecked` (409, an export of a version without a passing check report),
 `export_target_failed` (502), `export_interrupted` (500, recorded only),
-`stored_data_invalid` (500).
+`stored_data_invalid` (500); since K-13 `researchspace_not_configured` (409),
+`researchspace_not_enabled` (409), `researchspace_projects_conflict` (409, the shared
+resources in `details.resources`), `researchspace_unavailable` (502, recorded) and
+`researchspace_interrupted` (500, recorded only).
 
 `dataset_member_invalid` for refused members has a fixed message and lists each problem in
 `details.problems`, in one of two shapes. Clients word them in their own language.
@@ -523,6 +651,8 @@ New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422
 | `DocumentCollection` | kernel | the four collections above |
 | `KnowledgeGraphStore` | here | Oxigraph on disk, one thread |
 | `DatasetExporter` | here | one adapter per target kind |
+| `ResearchSpaceConfigurator` | here (K-13) | `generate`, `compose`; adapter: the tool's commands |
+| `ResearchSpaceRuntime` | here (K-13); F9's supervisor later | `apply_configuration`, `status`; adapter: Compose |
 | `Clock` | kernel | |
 
 ## Invariants
@@ -545,7 +675,10 @@ Section `[data.knowledge]`: `store_directory`, `provenance_mapping_file`, `proje
 `maximum_listed_extractions`, `maximum_members_per_version`, `maximum_package_quads`,
 `maximum_query_solutions`. `[data.identifiers]`: `iri_base`. `[data.exports]`:
 `request_timeout_seconds`, and `targets` (empty by default; the file download is always
-available).
+available). `[data.researchspace]` (K-13): `export_target` (empty: no ResearchSpace),
+`dmw_origin`, `label_predicates`, `ui_languages`, `configuration_directory`,
+`tool_command`, `timeout_seconds`, `separately_supplied_shapes`, and `[data.researchspace.runtime]`
+(`compose_file`, `service`, `ready_url`, `ready_timeout_seconds`).
 
 ## Testing
 
