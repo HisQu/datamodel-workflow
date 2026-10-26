@@ -935,8 +935,9 @@ becomes due through progress in this Thread. So a review step asks again by itse
 `completed` again once every step is done or skipped.
 
 **A rerun supersedes a waiting human step after it (RF-03, after the Sol review).** When a
-participant runs a step again while a later human step waits, the server first appends a
-`workflow_event` `superseded` naming the waiting request, then requests the rerun. The
+participant runs an agent or tool step again while a later human step waits, the server
+first appends a `workflow_event` `superseded` naming the waiting request, then requests
+the rerun. A human step is still not asked while another one waits (`thread_busy`). The
 fold withdraws the request (`in_progress -> not_due`), so the step is asked again by
 itself once the rerun finishes, against the new output. The old request stays in the
 history; it may still get one answer, which is kept and settles nothing: no progress, no
