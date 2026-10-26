@@ -1,12 +1,11 @@
-"""Refresh registry manifest digests in the compose files and Dockerfiles.
+"""Refresh the image digests versions.toml pins, and their copies.
 
 Run: python scripts/refresh_image_digests.py [--check]
-Tags live in the preceding `# tag:` comment. Pin the multi-platform manifest, so Docker
-still selects the host platform. Requires Docker Buildx; does not pull image layers.
-
-An image no tag can name (a moved `latest`, a private build, a local build) carries a
-`# hand-pinned: <why>` comment instead. It is never refreshed and the reason stays visible.
-A YAML alias of an image defined above (`image: *name`) needs no pin of its own.
+Each [[image]] with a `tag` is resolved to its multi-platform manifest digest, so Docker still
+selects the host platform. An image with `hand_pinned` instead is never refreshed. A changed
+digest is written to versions.toml and to every copy (pinned_versions.IMAGE_FILES and
+DOCUMENT_FILES); server/tests/setup/test_pins.py checks that none was missed. Requires Docker
+Buildx; does not pull image layers.
 """
 
 from __future__ import annotations
@@ -16,22 +15,10 @@ import re
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-FILES = (
-    "compose.yaml",
-    "compose.exchange.yml",
-    "compose.researchspace.yml",
-    "frontend/Dockerfile",
-    "server/Dockerfile",
-)
-IMAGE_LINE = re.compile(
-    r"^(?P<prefix>\s*(?:FROM\s+|COPY\s+--from=|image:\s*(?:&\S+\s+)?))(?P<image>\S+)(?P<suffix>.*)$"
-)
+import pinned_versions
+
 DIGEST = re.compile(r"^Digest:\s+(sha256:[0-9a-f]{64})\s*$", re.MULTILINE)
-TAG_COMMENT = "# tag: "
-HAND_PINNED_COMMENT = "# hand-pinned: "
 
 
 def resolve_digest(tag: str) -> str:
@@ -53,59 +40,36 @@ def resolve_digest(tag: str) -> str:
     return match.group(1)
 
 
-def refresh_file(content: str, digests: dict[str, str]) -> str:
-    lines: list[str] = []
-    for line in content.splitlines():
-        match = IMAGE_LINE.match(line)
-        if match is None:
-            lines.append(line)
-            continue
-        image = match["image"]
-        # COPY from a local build stage is not a registry image.
-        if match["prefix"].lstrip().startswith("COPY") and ":" not in image and "/" not in image:
-            lines.append(line)
-            continue
-        previous = lines[-1].strip() if lines else ""
-        # An alias of an image defined above, or an image that is pinned by hand on purpose.
-        if image.startswith("*") or previous.startswith(HAND_PINNED_COMMENT):
-            lines.append(line)
-            continue
-        if previous.startswith(TAG_COMMENT):
-            tag = previous.removeprefix(TAG_COMMENT)
-        elif "@" in image:
-            message = f"Pinned image {image} has no preceding tag comment."
-            raise ValueError(message)
-        else:
-            tag = image
-            indentation = line[: len(line) - len(line.lstrip())]
-            lines.append(f"{indentation}{TAG_COMMENT}{tag}")
-        if "@" in tag or ":" not in tag.rsplit("/", 1)[-1]:
-            message = f"Expected an explicit image tag, got {tag}."
-            raise ValueError(message)
-        if tag not in digests:
-            digests[tag] = resolve_digest(tag)
-        repository = tag.rsplit(":", 1)[0]
-        lines.append(f"{match['prefix']}{repository}@{digests[tag]}{match['suffix']}")
-    return "\n".join(lines) + "\n"
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--check", action="store_true", help="Fail if current tags resolve to different pins."
+        "--check", action="store_true", help="Fail if a tag now resolves to another digest."
     )
     args = parser.parse_args()
-    digests: dict[str, str] = {}
-    # Resolve all tags successfully before changing any file.
-    updates = {ROOT / name: refresh_file((ROOT / name).read_text(), digests) for name in FILES}
-    stale = [path for path, content in updates.items() if path.read_text() != content]
-    if args.check and stale:
+    root = pinned_versions.REPOSITORY_ROOT
+    # Resolve every tag before changing any file.
+    moved = {
+        image.digest: digest
+        for image in pinned_versions.load().images.values()
+        if image.tagged is not None and (digest := resolve_digest(image.tagged)) != image.digest
+    }
+    for old, new in moved.items():
+        sys.stdout.write(f"{old} -> {new}\n")
+    if args.check and moved:
         parser.exit(1, "Image digests are stale. Run python scripts/refresh_image_digests.py.\n")
-    if not args.check:
-        for path in stale:
-            path.write_text(updates[path])
-    for tag, digest in digests.items():
-        sys.stdout.write(f"{tag} -> {digest}\n")
+    if args.check:
+        return
+    files = [
+        root / pinned_versions.VERSIONS_FILE,
+        *pinned_versions.copies(pinned_versions.IMAGE_FILES + pinned_versions.DOCUMENT_FILES),
+    ]
+    for path in files:
+        content = path.read_bytes().decode()
+        updated = content
+        for old, new in moved.items():
+            updated = updated.replace(old, new)
+        if updated != content:
+            path.write_bytes(updated.encode())
 
 
 if __name__ == "__main__":

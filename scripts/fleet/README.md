@@ -2,7 +2,8 @@
 
 DMW's gate jobs on the fleet scheduler (OWL-RS's) bring their own uv, Node and `just`. They are
 installed in user space under `~/fleet/cache/dmw-gate/` on each Linux host, at the versions and
-SHA-256 checksums pinned in [dmw-gate-toolchain.toml](dmw-gate-toolchain.toml). Nothing is
+SHA-256 checksums of the `[[tool]]` entries in [versions.toml](../../versions.toml), the one file
+that pins every DMW tool version. Nothing is
 installed with sudo or as a system package, and no shell profile or anyone's PATH changes.
 
 ## What is installed
@@ -11,13 +12,13 @@ installed with sudo or as a system package, and no shell profile or anyone's PAT
 |---|---|
 | `tools/<name>-<version>/` | the unpacked release of uv, Node and `just`, with the checked SHA-256 in `.dmw-sha256` |
 | `bin/` | links to `uv`, `uvx`, `node`, `npm`, `npx`, `just`, and `python`/`python3` (uv's own Python) |
-| `python/` | the Python the manifest names, installed by uv (never the host's `python3`) |
+| `python/` | the Python versions.toml names, installed by uv (never the host's `python3`) |
 | `uv-cache/`, `npm-cache/`, `uv-tools/`, `xdg-cache/`, `xdg-data/` | caches that DMW jobs write |
 
-Versions follow the repository: uv as CI pins it, Node 24 as CI and `scripts/local_setup.py`
-require, `just` as the justfile is run with on the main PC. To change one, edit the manifest with
-the checksum from the release's own checksum file (the manifest names each source), commit, and
-run the install job again. No tool updates itself.
+CI, the local setup and the fleet use the same versions; `just check` fails when a copy disagrees
+with versions.toml. To change one, edit versions.toml with the checksum from the release's own
+checksum file (the file names each source), commit, and run the install job again. No tool
+updates itself.
 
 ## How a job uses it
 
@@ -32,8 +33,8 @@ folder, inside the job only:
 
     eval "$(sh scripts/fleet/install-toolchain.sh env)"
 
-`prune` removes tool versions the manifest no longer names, then shrinks uv's and npm's caches
-until the folder is near `cache_limit_mb` (about 1 GB). Run it as a job of its own.
+`prune` removes tool versions versions.toml no longer names, then shrinks uv's and npm's caches
+until the folder is near `cache_limit_mb` in the script (1 GB). Run it as a job of its own.
 
 ## Uninstall
 

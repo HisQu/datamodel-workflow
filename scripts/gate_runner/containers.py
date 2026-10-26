@@ -62,14 +62,6 @@ def published_port(compose_text: str, service: str) -> int:
     return int(port[1])
 
 
-def pinned_mongo_image(compose_text: str) -> str:
-    image = re.search(r"^\s*image: (mongo@sha256:[0-9a-f]{64})\s*$", compose_text, re.MULTILINE)
-    if image is None:
-        message = "compose.yaml pins no mongo image by digest."
-        raise GateError(message)
-    return image[1]
-
-
 def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))

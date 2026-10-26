@@ -1,9 +1,9 @@
 # DMW server image: slim, non-root, dependencies from the committed lock file only.
 # Build context: this directory (server/).
 
-# tag: python:3.13-slim
+# pinned in versions.toml: image "server"
 FROM python@sha256:d98cc29d3266e535dd9da1099688d9cb3ca4753813571e071763d17725460962 AS build
-# tag: ghcr.io/astral-sh/uv:0.9.17
+# pinned in versions.toml: image "uv"
 COPY --from=ghcr.io/astral-sh/uv@sha256:5cb6b54d2bc3fe2eb9a8483db958a0b9eebf9edff68adedb369df8e7b98711a2 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -16,7 +16,7 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
 
-# tag: python:3.13-slim
+# pinned in versions.toml: image "server"
 FROM python@sha256:d98cc29d3266e535dd9da1099688d9cb3ca4753813571e071763d17725460962 AS runtime
 RUN groupadd --system --gid 10001 dmw \
     && useradd --system --uid 10001 --gid dmw --no-create-home --shell /usr/sbin/nologin dmw \

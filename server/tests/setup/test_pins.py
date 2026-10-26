@@ -3,17 +3,24 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import re
+import sys
 import tomllib
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 REPOSITORY: Final = Path(__file__).resolve().parents[3]
 SERVER_DEFAULTS: Final = REPOSITORY / "server/src/dmw/kernel/configuration_defaults.toml"
 CONNECTOR_SCHEMA: Final = REPOSITORY / "connector/schema/connector-config.schema.json"
 FULL_COMMIT: Final = re.compile(r"[0-9a-f]{40}")
-IMAGE_DIGEST: Final = re.compile(r"adfreiburg/qlever@(sha256:[0-9a-f]{64})")
+IMAGE_LINE: Final = re.compile(
+    r"^\s*(?:FROM\s+|COPY\s+--from=|image:\s*(?:&\S+\s+)?)(?P<image>\S+)"
+)
 
 
 def _read(relative: str) -> str:
@@ -37,17 +44,6 @@ def test_the_gta_pin_of_the_server_equals_the_connectors() -> None:
     assert defaults["gta_requirement"] == connector["requirement"]
     assert defaults["gta_exclude_newer"] == connector["exclude_newer"]
     assert FULL_COMMIT.search(connector["requirement"]) is not None
-
-
-def test_the_qlever_digest_is_the_same_in_every_compose_file() -> None:
-    digests = [
-        digest
-        for name in ("compose.exchange.yml", "compose.researchspace.yml")
-        for digest in IMAGE_DIGEST.findall(_read(name))
-    ]
-
-    assert len(digests) == 3
-    assert len(set(digests)) == 1
 
 
 def test_the_nrese_image_tag_derives_from_the_commit_in_the_justfile_alone() -> None:
@@ -74,3 +70,127 @@ def test_the_embedding_version_of_the_justfile_is_the_one_tools_are_built_with()
 
     assert declared is not None
     assert declared[1] == embedding["version"]
+
+
+# ---------------------------------------------------------------- versions.toml
+
+
+def _pinned_versions() -> ModuleType:
+    """scripts/pinned_versions.py, the one reader of versions.toml, as the scripts import it."""
+    scripts = str(REPOSITORY / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    return importlib.import_module("pinned_versions")
+
+
+PINNED: Final = _pinned_versions()
+VERSIONS: Final = PINNED.load(REPOSITORY)
+
+
+def _image_problems(path: Path) -> list[str]:
+    """Each image line names its versions.toml entry in the comment above and runs its digest."""
+    problems: list[str] = []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for number, line in enumerate(lines):
+        match = IMAGE_LINE.match(line)
+        if match is None or match["image"].startswith(("*", "${")):
+            continue  # no image, a YAML alias, or an image built locally
+        if line.lstrip().startswith("COPY") and re.fullmatch(r"[\w.-]+", match["image"]):
+            continue  # a build stage of the same Dockerfile
+        where = f"{path.relative_to(REPOSITORY).as_posix()}:{number + 1}"
+        pointer = re.fullmatch(r'\s*# pinned in versions\.toml: image "([^"]+)"', lines[number - 1])
+        image = VERSIONS.images.get(pointer[1]) if pointer else None
+        if image is None:
+            problems.append(f"{where}: {match['image']} names no image of versions.toml above it")
+        elif match["image"] != image.reference:
+            problems.append(f"{where}: {match['image']}, versions.toml pins {image.reference}")
+    return problems
+
+
+def test_every_image_dmw_runs_is_the_one_versions_toml_pins() -> None:
+    files = PINNED.copies(PINNED.IMAGE_FILES, REPOSITORY)
+
+    assert [problem for path in files for problem in _image_problems(path)] == []
+    assert {path.name for path in files} >= {"compose.yaml", "Dockerfile", "server.yml"}
+
+
+def test_ci_uses_the_pinned_tools_and_actions() -> None:
+    problems: list[str] = []
+    for path in sorted((REPOSITORY / ".github" / "workflows").glob("*.y*ml")):
+        text = path.read_text(encoding="utf-8")
+        for action, ref in re.findall(r"uses:\s*([\w.-]+/[\w.-]+)\S*@(\S+)", text):
+            if VERSIONS.actions.get(action) != ref:
+                problems.append(
+                    f"{path.name}: {action}@{ref}, versions.toml: {VERSIONS.actions.get(action)}"
+                )
+        expected = {"node-version": VERSIONS.tools["node"], "version": VERSIONS.tools["uv"]}
+        for key, value in re.findall(
+            r"^\s*(node-version|version):\s*\"?([^\"\s]+)", text, re.MULTILINE
+        ):
+            if value != expected[key]:
+                problems.append(f"{path.name}: {key} {value}, versions.toml: {expected[key]}")
+        problems += [f"{path.name}: python-version" for _ in re.findall("python-version", text)]
+
+    assert problems == []
+
+
+def test_node_engines_and_the_web_build_image_follow_the_pinned_node() -> None:
+    floor = f">={VERSIONS.node_major}.0.0"
+    for package in ("frontend", "connector"):
+        manifest = json.loads(_read(f"{package}/package.json"))
+        lock = json.loads(_read(f"{package}/package-lock.json"))
+
+        assert manifest["engines"]["node"] == floor, package
+        assert lock["packages"][""]["engines"]["node"] == floor, package
+    assert VERSIONS.images["web-build"].tag.startswith(f"{VERSIONS.tools['node']}-")
+
+
+def test_python_pins_follow_versions_toml() -> None:
+    python = VERSIONS.python
+    major, minor = (int(part) for part in python.split("."))
+    for path in sorted(
+        [REPOSITORY / "server/pyproject.toml", *REPOSITORY.glob("tools/*/pyproject.toml")]
+    ):
+        project = tomllib.loads(path.read_text(encoding="utf-8"))
+        name = path.parent.name
+        requires = project.get("project", {}).get("requires-python")
+
+        assert requires in {None, f">={python},<{major}.{minor + 1}"}, name
+        assert project["tool"]["ruff"]["target-version"] == f"py{major}{minor}", name
+        assert project["tool"]["mypy"]["python_version"] == python, name
+    justfile = _read("justfile")
+
+    assert _read("server/.python-version").strip() == python
+    assert re.findall(r'^python_version := "([^"]+)"$', justfile, re.MULTILINE) == [python]
+    assert f"--python {python}" not in justfile
+    assert VERSIONS.images["server"].tag.startswith(f"{python}-")
+    assert VERSIONS.images["uv"].tag == VERSIONS.tools["uv"]
+
+
+def test_install_instructions_name_the_pinned_versions() -> None:
+    mongo = VERSIONS.images["mongo"]
+    series = {".".join(mongo.tag.split(".")[:parts]) for parts in (1, 2, 3)}
+    rules = (
+        (r"\bmongo:(\d+\.\d[\w.@:-]*)", {f"{mongo.tag}@{mongo.digest}"}),
+        (r"\bMongoDB(?: Community Server)? (\d[\d.]*\d|\d)\b", series),
+        (r"MongoDB\.Server --exact --version (\S+)", {mongo.tag}),
+        (r"\bNode(?:\.js)? (\d+)\b|nvm install (\d+)", {str(VERSIONS.node_major)}),
+        (r"\bPython (3\.\d+)\b", {VERSIONS.python}),
+    )
+    named = [
+        (path.relative_to(REPOSITORY).as_posix(), found, allowed)
+        for path in PINNED.copies(PINNED.DOCUMENT_FILES, REPOSITORY)
+        for pattern, allowed in rules
+        for match in re.finditer(pattern, path.read_text(encoding="utf-8"))
+        for found in match.groups()
+        if found
+    ]
+
+    assert [f"{name}: {found}" for name, found, allowed in named if found not in allowed] == []
+    assert len(named) >= 10  # the instructions it governs are still where it looks
+
+
+def test_each_fleet_download_is_the_pinned_tool_version() -> None:
+    for tool in tomllib.loads(_read("versions.toml"))["tool"]:
+        assert tool["version"] in tool["url"], tool["name"]
+        assert tool["version"] in tool["checksum_source"], tool["name"]

@@ -8,6 +8,8 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING
 
+import pinned_versions
+
 from .common import (
     CHECK_RECIPE,
     CPU_LIMIT,
@@ -26,7 +28,7 @@ from .common import (
     run,
     tool,
 )
-from .containers import Exchange, pinned_mongo_image, test_against_databases
+from .containers import Exchange, test_against_databases
 from .outcomes import forbidden_outcomes
 from .snapshot import install_node_packages, refresh_snapshot, remove_tree
 
@@ -70,7 +72,8 @@ def main(argv: list[str] | None = None) -> int:
 def gate(arguments: argparse.Namespace) -> int:
     git, docker = tool("git"), tool("docker")
     head = run([git, "rev-parse", "--short", "HEAD"], ROOT, quiet=True).strip()
-    mongo_image = pinned_mongo_image(git_show(ROOT, "compose.yaml"))
+    versions = pinned_versions.parse(git_show(ROOT, pinned_versions.VERSIONS_FILE))
+    mongo_image = versions.images["mongo"].reference
     exchange = Exchange.read(git_show(ROOT, "compose.exchange.yml"))
     nrese_image = nrese_image_tag()
     snapshot = ROOT / SNAPSHOT_FOLDER

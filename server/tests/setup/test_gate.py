@@ -92,16 +92,11 @@ def test_missing_outcome_report_fails_closed(gate: ModuleType, tmp_path: Path) -
 
 
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)
-def test_the_gate_reads_ports_token_and_mongo_digest_from_the_compose_files(
-    gate: ModuleType,
-) -> None:
+def test_the_gate_reads_ports_and_token_from_the_exchange_compose_file(gate: ModuleType) -> None:
     exchange = gate.Exchange.read((REPOSITORY / "compose.exchange.yml").read_text(encoding="utf-8"))
-    mongo = gate.pinned_mongo_image((REPOSITORY / "compose.yaml").read_text(encoding="utf-8"))
 
     assert (exchange.qlever_port, exchange.nrese_port) == (7019, 7020)
     assert exchange.token == "fictional-exchange-token"  # noqa: S105 - the compose file's fictional token
-    assert mongo.startswith("mongo@sha256:")
-    assert len(mongo) == len("mongo@sha256:") + 64
 
 
 @pytest.mark.parametrize("gate", ["containers"], indirect=True)

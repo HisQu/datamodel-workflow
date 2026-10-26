@@ -186,7 +186,7 @@ Tests marked `mongo_integration` need a real MongoDB and are skipped (and listed
 skipped) unless `DMW_TEST_MONGO_URL` is set:
 
 ```sh
-docker run --detach --rm --name dmw-test-mongo --publish 127.0.0.1:27018:27017 mongo:8.0
+docker run --detach --rm --name dmw-test-mongo --publish 127.0.0.1:27018:27017 \n  mongo:9.0.4@sha256:dc28ed5a9d0fc616903c3f463bb1e53b92b49f441721b91926e87d90bf957ce8
 DMW_TEST_MONGO_URL=mongodb://127.0.0.1:27018 uv run pytest
 ```
 
