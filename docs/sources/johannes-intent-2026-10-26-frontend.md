@@ -164,3 +164,9 @@ On "which permission switches stay installation-wide (F10)":
 On "the service-supervision ADR (F9), which the orchestrator will bring to you to accept":
 
 > Good i ll check with her in her thread
+
+## Passing on the download and the permission split (F2, F10)
+
+On "Shall I pass the download (F2) and this permission split (F10) to the orchestrator now, so they're built with the rest?":
+
+> you may pass on those directions
