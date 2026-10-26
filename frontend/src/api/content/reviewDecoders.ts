@@ -42,7 +42,7 @@ export const ITEM_KINDS = enumMembers<ItemKind>({
 });
 export const CONFLICT_LEVELS = enumMembers<ConflictLevel>({ conflict: true, check: true, info: true });
 const CHANGE_SET_STATES = enumMembers<ChangeSetState>({ open: true, sent_back: true, merged: true, scrapped: true });
-const CHECK_STATUSES = enumMembers<CheckStatus>({ pass: true, fail: true, cannot_run: true });
+export const CHECK_STATUSES = enumMembers<CheckStatus>({ pass: true, fail: true, cannot_run: true });
 const TERM_CHANGE_KINDS = enumMembers<TermChangeKind>({
   removed: true,
   renamed: true,
@@ -100,12 +100,22 @@ export interface ItemChange {
   readonly changedFields: readonly string[] | null;
 }
 
+/** What a reasoning check ran, as the engine names it (checks.md): a pass shows no more. */
+export interface RuleSet {
+  readonly name: string;
+  readonly rules: readonly string[];
+}
+
 export interface CheckResult {
   readonly checkId: string;
   readonly kind: string;
   readonly status: CheckStatus;
   readonly summary: string;
   readonly findingMessages: readonly string[];
+  /** Every finding the check found; `findingMessages` lists at most the engine's limit, a stored report fewer. */
+  readonly findingCount: number;
+  /** `null` for shapes and questions, and in runs stored before the engine named its rules. */
+  readonly ruleSet: RuleSet | null;
 }
 
 export interface CheckRun {
@@ -265,7 +275,7 @@ function readProcessResults(run: JsonObject): readonly CheckResult[] | null {
   return run["process_results"] === undefined ? null : readCheckResults(run["process_results"]);
 }
 
-function readCheckResults(value: unknown): readonly CheckResult[] {
+export function readCheckResults(value: unknown): readonly CheckResult[] {
   return readArray(value, "check results", (item) => {
     const result = readObject(item, "check result");
     return {
@@ -276,8 +286,16 @@ function readCheckResults(value: unknown): readonly CheckResult[] {
       findingMessages: readArray(result["findings"], "findings", (finding) =>
         readString(readObject(finding, "finding"), "message"),
       ),
+      findingCount: readInteger(result, "finding_count"),
+      ruleSet: readRuleSet(result["rule_set"]),
     };
   });
+}
+
+function readRuleSet(value: unknown): RuleSet | null {
+  if (value === undefined || value === null) return null;
+  const ruleSet = readObject(value, "rule set");
+  return { name: readString(ruleSet, "name"), rules: readStringList(ruleSet, "rules") };
 }
 
 function readCounts(object: JsonObject, member: string): Record<ConflictLevel, number> {

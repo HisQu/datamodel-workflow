@@ -22,6 +22,7 @@ from dmw.kernel.checks import (
     CheckStatus,
     FindingSeverity,
     InvolvedTriple,
+    RuleSet,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId
@@ -48,6 +49,11 @@ class _FindingDocument(StoredDocument):
     involved_triples: tuple[_InvolvedTripleDocument, ...]
 
 
+class _RuleSetDocument(StoredDocument):
+    name: str
+    rules: tuple[str, ...]
+
+
 class _ResultDocument(StoredDocument):
     check_id: str
     kind: CheckKind
@@ -57,6 +63,8 @@ class _ResultDocument(StoredDocument):
     findings: tuple[_FindingDocument, ...]
     finding_count: int
     solution_count: int | None
+    rule_set: _RuleSetDocument | None = None
+    """Absent in runs stored before the engine named its rules."""
 
 
 class _ReportDocument(StoredDocument):
@@ -160,6 +168,11 @@ def _report_document(report: CheckReport) -> _ReportDocument:
                 ),
                 finding_count=result.finding_count,
                 solution_count=result.solution_count,
+                rule_set=(
+                    _RuleSetDocument(name=result.rule_set.name, rules=result.rule_set.rules)
+                    if result.rule_set is not None
+                    else None
+                ),
             )
             for result in report.results
         ),
@@ -207,6 +220,11 @@ def _report(stored: _ReportDocument) -> CheckReport:
                 ),
                 finding_count=result.finding_count,
                 solution_count=result.solution_count,
+                rule_set=(
+                    RuleSet(name=result.rule_set.name, rules=result.rule_set.rules)
+                    if result.rule_set is not None
+                    else None
+                ),
             )
             for result in stored.results
         ),

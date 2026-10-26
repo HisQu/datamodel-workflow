@@ -35,6 +35,7 @@ PARITY_LIMITS: Final = CheckLimits(
     maximum_run_seconds=3_600,
     maximum_query_solutions=100_000,
     maximum_findings_per_check=100_000,
+    maximum_checks_per_run=1_000,
 )
 
 type ResultRow = tuple[str, str, str, str, str, str]

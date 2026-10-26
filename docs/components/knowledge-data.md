@@ -218,7 +218,8 @@ only, as Git authors are (content D-3); no names or e-mail addresses enter the g
   results of the dataset's project. The version freezes the metadata, the members with
   their graph digests, the curation decisions that accepted them, the mapping and the IRI
   base, and stores the digest and quad count of its N-Quads package. It never changes;
-  there is no update route.
+  there is no update route. Since D4 (2026-10-26) the members are first checked as one
+  release, and the version stores the check report ("As built: release checks" below).
 - The version's **metadata graph** `<{base}/datasets/{d}/versions/{n}>`: `dcat:Dataset`,
   `dcterms:title`, `dcterms:description`, `dcterms:license`, `dcat:keyword`,
   `dcterms:issued`, `dcterms:creator` (the user), `dcterms:isVersionOf` the dataset,
@@ -377,7 +378,8 @@ QLever's default graph is the union of its named graphs (RS-2).
 
 - **Model graphs.** One per ontology module version of the project content versions the
   members were written against (the instance data's model; for annotations the turn's content
-  version), named by the module's item-version IRI (ID-3). Blank nodes become IRIs
+  version), named by the module's item-version IRI (ID-3). Since D4: of the one model version
+  the release was checked against. Blank nodes become IRIs
   `…/versions/{blob}/blank-nodes/{label}` (RDF 1.1 skolemisation, canonical labels from
   content D-9), so no blank-node algorithm is needed to serialise the package.
 - **Source graphs.** One per document version of the members, named by the document's
@@ -484,9 +486,9 @@ and its parts, and the types in their signatures. Errors are `DmwError`; not fou
 | `extractions.decide` | result, accept or reject, comment, curator → `ExtractionView` | `illegal_state_transition`, `invalid_value` | no |
 | `extractions.list` · `view` | project, state filter · result | not found | yes |
 | `datasets.create` · `update` · `list` · `view` | project, metadata, actor | `invalid_value` | no |
-| `datasets.create_version` | dataset, members, expected latest, actor → version | `dataset_version_conflict`, `dataset_member_invalid`, `content_limit_exceeded` | no |
+| `datasets.create_version` | dataset, members, expected latest, actor → version with its check report | `dataset_version_conflict`, `dataset_member_invalid`, `dataset_checks_failed`, `content_limit_exceeded` | no |
 | `datasets.package` | version, format → bytes | `stored_data_invalid` | yes |
-| `exports.push` | version, target, actor → export record | not found, `export_target_failed` | no (but repeatable) |
+| `exports.push` | version, target, actor → export record | not found, `dataset_version_unchecked`, `export_target_changed`, `export_target_failed` | no (but repeatable) |
 | `queries.select` | project, SPARQL → solutions | `invalid_value`, `content_limit_exceeded` | yes |
 | `identifiers` | pure IRI forms and their parser | `invalid_identifier` | yes |
 
@@ -500,6 +502,8 @@ HTTP (`dmw.api.routes.data`), behind module A's session:
 | `POST /threads/{t}/entries/{n}/knowledge-data` | `propose_change` in the Thread's project |
 
 New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422),
+`dataset_checks_failed` (422, the release's check report in `details.checks`),
+`dataset_version_unchecked` (409, an export of a version without a passing check report),
 `export_target_failed` (502), `export_interrupted` (500, recorded only),
 `stored_data_invalid` (500).
 
@@ -532,6 +536,8 @@ New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422
 5. Only accepted results of the dataset's project are members.
 6. An IRI, once issued, names the same thing forever and resolves on its server.
 7. No secret, no user name and no e-mail address enters a graph, a record or a log line.
+8. Only a version whose members passed their checks together, against one model version,
+   leaves DMW through an export (D4).
 
 ## Configuration
 
@@ -665,3 +671,127 @@ Tests in `test_lineages.py`, `acceptedResults.test.ts` and `NewVersionForm.test.
 cover conflicting lineages, carried results, head and older-state releases, unchanged
 earlier package bytes, manual selection, and server error display. Concurrent acceptance
 within a lineage remains the separate K-9b limit above, to address after the demo.
+
+### As built: release checks (D4, 2026-10-26)
+
+Johannes accepted D4 ([decisions](../decisions-pending-2026-10-26.md#d4--a-release-checks-the-whole-not-only-each-part),
+[answer](../sources/johannes-intent-2026-10-26.md)): a release checks the whole, not only each
+part. In his words of 20 Oct: "SHACL and RDF rules are the semantic layer … They are the main
+gate … we can't just omit SHACL for ABox acceptance".
+
+**Behaviour change.** Before, SHACL ran once, when each instance-data result was submitted
+(K-9), against the model version its Thread was pinned to. A release froze accepted results,
+possibly made against different model versions, without checking them together, and the
+consistency check never ran on what was published. Now `datasets.create_version` checks the
+release first (`services/release_checks.py`), through module B's existing checker
+(`InstanceDataService`, behind the `ReleaseSources` port; no second checker):
+
+1. **One model version.** Every member is checked against the project's newest merged model
+   version (the head of `main`) when the checks start: the release's content version, a
+   snapshot that a merge during the checks does not change. The report and the web app show
+   its reference. Its ontology modules are the release's model graphs (K-10), so the published
+   model is the one checked.
+2. **Each member's terms** pass the gate every submission passes (`check_terms`): its
+   statements use only the model's terms for its own `entity:` individuals. A member made
+   against an older version is checked again, never upgraded silently. An annotation result
+   states nothing of the model, so it is `no_instance_data`.
+3. **The whole, in one run** (`check_published`): the version's shapes (and its pinned
+   libraries') and the consistency and unsatisfiable-classes checks, on the model plus every
+   member's instance data merged as it is published, with the members' stable IRIs (K-9,
+   Q-118). So a shape that reads IRIs (`sh:pattern`, `sh:targetNode`) judges the frozen RDF,
+   not the working-state `urn:dmw:entity:` names, and a shape whose target's data comes from
+   another member sees it (Sol review, two rounds, 2026-10-26). Each consistency result names
+   the rule set that ran (checks.md): today the `OWL 2 RL subset` of eight rules with a false
+   head over the `reasonable` closure, so a pass says only that these rules found nothing.
+4. **Back to the members.** Each listed shapes violation becomes a reason of every member
+   whose published triples it involves: a member that holds one of its involved triples (the
+   reason names that statement), or that names its focus node. A violation no member names
+   stays in the merged shapes report only. Each member carries its terms outcome and its
+   shapes outcome apart. The engine lists at most `maximum_findings_per_check` findings per
+   check: when a failed shapes check lists fewer than it found, a member no listed violation
+   involves gets the shapes outcome `not_determined` (status `not_determined`), never a pass
+   and never an assumed failure, and the report's `attribution_complete` is false; the
+   release's status counts every finding. The web app shows each check's findings as "5 shown
+   · 100 listed · 400 in total", says when members were named from a partial listing, and says
+   apart when the byte budget left texts out (`shortened`). (Sol review, round 3: 400 failing
+   members read 100 fail, 300 pass before.)
+
+A release passes if every member passes (or has no instance data) and the merged shapes and
+consistency checks pass. Otherwise nothing is created: `dataset_checks_failed` (422) carries
+the whole report in `details.checks`. A check that could not run (`cannot_run`, such as a time
+limit) refuses the release too; a transient one may pass when tried again. A passing release
+stores its report as `DatasetVersion.checks`: the content version, the status, each member's
+status, reasons and the model version it was made against, the merged shapes report and the
+merged consistency report with its rule sets. `GET …/versions/{n}` serves it; the dataset's
+version list carries `checks_status` and `checked_against`.
+
+**Report size.** A version may have up to 10,000 members and is one MongoDB document, and a
+refusal sends the report whole, while the checkers quote data of any length and a model may
+hold many checks. Three settings bound it, each with one owner in module D's configuration
+(Johannes's decision on the Sol review's proposal, round 3):
+
+| Setting | Default | Bounds |
+|---|---|---|
+| `data.checks.maximum_checks_per_run` | 1000 | the checks one engine run may hold (checks.md) |
+| `data.knowledge.maximum_check_report_text_bytes` | 256 KiB | every listed text together: summaries, findings, reasons, as the JSON they become (U+0001 takes six bytes) |
+| `data.knowledge.maximum_check_report_bytes` | 4 MiB | the whole report as MongoDB stores it (`DatabaseConnection.stored_size`, the BSON size) |
+
+In this order (`release_report_budget.py`, `ReleaseChecks.of`):
+
+1. **Before any check runs**, the member entries at their largest and the most checks a run
+   may hold must fit 4 MiB; otherwise the release is refused at once.
+2. **The run** holds at most 1,000 checks; one asking for more runs none.
+3. **The skeleton** (statuses, counts, IDs, rule sets and the member entries) counts first.
+   If it cannot fit, the release is refused.
+4. **The texts** fill what is left, at most 256 KiB. The summaries come first and are kept
+   for every check; if together they would take more than half, each is cut to an equal
+   share. A text over 2,000 characters ends in "[shortened from N characters]". An involved
+   triple over that is left out, and its finding says "[N involved triples left out …]".
+   Then the shapes findings, the consistency findings and the members' reasons fill the
+   rest, until the next does not fit; `shortened` says so.
+5. **The whole** is measured as stored; text space is taken back until it fits.
+
+Every refusal is one compact `cannot_run` result of kind `run`, which names what was requested
+and what was omitted (`too_many_checks` from the engine, `report_too_large` from the report),
+and the release's status is `cannot_run`: never a pass, never a silently shorter run. Ten
+thousand members with the most checks fit: 2.6 MB as stored (measured). (Before: summaries and
+result entries had no collective bound; 64,000 passing shapes made a 16.9 MB report, and 2,000
+summaries of U+0001 24 MB.)
+
+**Export.** `exports.push` refuses a version without a passing report as
+`dataset_version_unchecked` (409), with nothing written and no export record. The package
+download and the version's IRI stay available, as reads of an immutable version, but are
+labelled by the one function that builds both responses (`api/routes/data/package_responses.py`):
+`DMW-Release-Checks: pass` or `unchecked`, and an unchecked package's file name ends in
+`-unchecked`, in either RDF format. The web app's export dialog marks such downloads
+"(unchecked)". The package bytes cannot carry the label: an old version's digest fixes them.
+
+**Existing versions.** No migration. A version made before D4 has no `checks` and keeps its
+bytes, digest and reads; it can no longer be pushed to a target. To publish its results,
+create a new version of them, which runs the checks. A version made without module B (a test,
+an installation without project content) likewise has no report.
+
+**Web app.** The dataset page shows each version's release checks on request: the snapshot,
+each member with its status and reasons, the merged shapes results, the merged consistency
+results with the rule set's name and rules, and the engine; a note when the report was
+shortened. A version made before D4 says it was not checked as a whole and cannot be sent to a
+target, and the export dialog disables sending it. A refused new version shows the same
+report under the error. English and German.
+
+**Throughput.** A release is one run of the check engine for its shapes and consistency
+checks, plus a terms check per member that runs no engine.
+
+**Not built.** Choosing an older model version for a release: a release always checks against
+the newest. A fuller reasoner than the OWL 2 RL subset: see checks.md "Open points".
+
+Tests: `tests/content/releases/test_release_checks.py` (module B's real checker and engine,
+module D on MongoDB: a member failing the newer version's shapes is refused with which and
+why; two members consistent alone but contradictory merged are refused with the `cax-dw`
+finding; a passing release stores its report and checks an older member again; a shape that
+reads IRIs judges the published IRIs; a `sh:targetNode` whose required data comes from another
+member passes, and the same property truly missing is refused and names the member);
+`test_release_check_values.py` (the byte budget, in JSON bytes, with `x`, U+0001 and `ä`; cut
+summaries); `tests/data/knowledge/test_datasets_and_exports.py` (a version without a report
+keeps its bytes and reads but is not exported); `test_knowledge_data_routes.py` (the report
+through HTTP; both package routes in both formats say `pass`, or `unchecked` with the file
+name, and a pre-D4 version is not exported); `releaseCheckDecoders.test.ts`.

@@ -43,6 +43,7 @@ from tests.content.mongo_support import (
 )
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
+from tests.data.knowledge.passing_release_checks import PassingReleaseChecks
 from tests.support import unused_local_port
 
 if TYPE_CHECKING:
@@ -60,7 +61,7 @@ TEXT: Final = "Ada of Elsewhy, cleric of Fictitown."
 EX: Final = "http://example.invalid/fictional#"
 
 
-class FakeModuleB:
+class FakeModuleB(PassingReleaseChecks):
     """Module B's immutable versions, as the port hands them over."""
 
     def __init__(self) -> None:

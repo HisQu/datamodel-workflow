@@ -350,6 +350,12 @@ class ErrorCode(Enum):
     DATASET_MEMBER_INVALID = ErrorCodeSpecification(
         "dataset_member_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid dataset member"
     )
+    DATASET_CHECKS_FAILED = ErrorCodeSpecification(
+        "dataset_checks_failed", HTTPStatus.UNPROCESSABLE_CONTENT, "Dataset checks failed"
+    )
+    DATASET_VERSION_UNCHECKED = ErrorCodeSpecification(
+        "dataset_version_unchecked", HTTPStatus.CONFLICT, "Dataset version unchecked"
+    )
     EXPORT_TARGET_FAILED = ErrorCodeSpecification(
         "export_target_failed", HTTPStatus.BAD_GATEWAY, "Export target failed"
     )

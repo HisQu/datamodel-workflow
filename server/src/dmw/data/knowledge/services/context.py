@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
+    from dmw.data.knowledge.domain.release_report_budget import ReportLimits
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
     from dmw.data.knowledge.services.release_sources import LateReleaseSources
@@ -65,6 +66,8 @@ class KnowledgePolicy:
     maximum_package_quads: int
     maximum_query_characters: int
     maximum_query_solutions: int
+    report_limits: ReportLimits
+    """A release's check report (D4)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

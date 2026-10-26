@@ -28,6 +28,7 @@ from dmw.api.routes.data.dependencies import (
     Caller,
     DataCaller,
 )
+from dmw.api.routes.data.package_responses import RELEASE_CHECKS_HEADER, package_response
 from dmw.data import (
     DatasetId,
     DatasetMetadata,
@@ -131,7 +132,16 @@ async def read_dataset_version(dataset_id: str, number: int, caller: Caller) -> 
     responses={
         **DATA_READ_RESPONSES,
         200: {
-            "description": "The package; `ETag` is its digest.",
+            "description": "The package; `ETag` is the digest of these bytes (for N-Quads, the "
+            "version's `package_digest`). `DMW-Release-Checks` is `pass`, "
+            "or `unchecked` for a version made before the release checks (D4), whose file name "
+            "then ends in `-unchecked`.",
+            "headers": {
+                RELEASE_CHECKS_HEADER: {
+                    "description": "`pass` or `unchecked`.",
+                    "schema": {"type": "string", "enum": ["pass", "unchecked"]},
+                }
+            },
             "content": {"application/n-quads": {}, "application/trig": {}},
         },
     },
@@ -145,16 +155,7 @@ async def download_package(
 ) -> Response:
     version = await _version(dataset_id, number, caller, Action.READ_PROJECT)
     content = await caller.knowledge.datasets.package(version, package_format)
-    release = version.release
-    file_name = f"{release.dataset_id}-v{release.number}.{package_format.file_extension}"
-    return Response(
-        content=content,
-        media_type=package_format.media_type,
-        headers={
-            "Content-Disposition": f'attachment; filename="{file_name}"',
-            "ETag": f'"{version.package_digest}"',
-        },
-    )
+    return package_response(version, package_format, content)
 
 
 @datasets_router.get(

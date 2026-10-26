@@ -65,6 +65,7 @@ CHECK_LIMITS: Final = CheckLimits(
     maximum_run_seconds=60,
     maximum_query_solutions=100,
     maximum_findings_per_check=20,
+    maximum_checks_per_run=1_000,
 )
 IMPORT_LIMITS: Final = ImportLimits(
     maximum_import_bytes=1_000_000,

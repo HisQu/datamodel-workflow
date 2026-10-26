@@ -35,6 +35,9 @@ class CheckKind(StrEnum):
     COMPETENCY_QUESTION = "competency_question"
     CONSISTENCY = "consistency"
     UNSATISFIABLE_CLASSES = "unsatisfiable_classes"
+    RUN = "run"
+    """The run as a whole: the one `cannot_run` result of a run refused before any check
+    ran, such as one that asks for more checks than a run may hold."""
 
 
 class CheckStatus(StrEnum):
@@ -53,6 +56,10 @@ class CannotRunReason(StrEnum):
     INVALID_QUERY = "invalid_query"
     INVALID_EXPECTED_RESULT = "invalid_expected_result"
     ENGINE_FAILED = "engine_failed"
+    TOO_MANY_CHECKS = "too_many_checks"
+    """The run asks for more checks than `maximum_checks_per_run`; none ran."""
+    REPORT_TOO_LARGE = "report_too_large"
+    """What the report must hold cannot fit its stored size; nothing was checked or kept."""
 
     @property
     def is_transient(self) -> bool:
@@ -145,7 +152,8 @@ class CheckRequest:
     context_graphs: tuple[ContextGraph, ...] = ()
 
     def requested_check_ids(self) -> tuple[str, ...]:
-        """The IDs the report answers, in its order."""
+        """The IDs the report answers, in its order; unless the run holds more checks than
+        an engine allows, when the report has one `run` result instead (`TOO_MANY_CHECKS`)."""
         consistency = (
             (CONSISTENCY_CHECK_ID, UNSATISFIABLE_CLASSES_CHECK_ID)
             if self.run_consistency_checks
@@ -178,6 +186,17 @@ class CheckFinding:
 
 
 @dataclass(frozen=True, slots=True)
+class RuleSet:
+    """What a reasoning check ran, as the engine names it: a pass means none of these rules
+    found anything, which is no more than the rules can show."""
+
+    name: str
+    """Such as `OWL 2 RL subset`."""
+    rules: tuple[str, ...]
+    """Each rule's name, such as `cax-dw`."""
+
+
+@dataclass(frozen=True, slots=True)
 class CheckResult:
     check_id: str
     kind: CheckKind
@@ -189,6 +208,8 @@ class CheckResult:
     finding_count: int
     solution_count: int | None
     """For competency questions that ran: how many solutions (or triples) the query gave."""
+    rule_set: RuleSet | None = None
+    """For a consistency or unsatisfiable-classes check that ran: the rules it ran."""
 
 
 @dataclass(frozen=True, slots=True)

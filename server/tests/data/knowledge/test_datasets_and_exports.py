@@ -21,6 +21,7 @@ from dmw.data import (
     CurationState,
     DatasetId,
     DatasetMetadata,
+    DatasetVersion,
     ExportState,
     ExtractionFacts,
     PackageFormat,
@@ -38,6 +39,7 @@ from tests.content.mongo_support import (
 )
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
+from tests.data.knowledge.passing_release_checks import with_passing_checks
 from tests.support import unused_local_port
 
 if TYPE_CHECKING:
@@ -225,17 +227,46 @@ async def test_only_accepted_results_enter_a_version_and_a_version_never_changes
     assert b"Renamed" not in package
 
 
+async def test_a_version_without_a_check_report_keeps_its_bytes_but_is_not_exported(
+    knowledge: KnowledgeData,
+) -> None:
+    """D4: what leaves DMW was checked as a whole. A version made before the release checks
+    (or without module B, as here) has no report: it stays valid and readable, byte for
+    byte, but an export is refused with nothing written."""
+    member = await _accepted(knowledge, output_entry=7)
+    dataset = await knowledge.datasets.create(ProjectId.parse(fictional.PROJECT), METADATA, CURATOR)
+    version = await knowledge.datasets.create_version(
+        DatasetId.parse(dataset.dataset_id),
+        members=[_source(member)],
+        expected_latest_version=0,
+        actor=CURATOR,
+    )
+    stored_before_d4 = version.model_dump(mode="json", exclude={"checks"})
+
+    with pytest.raises(DmwError) as refused:
+        await knowledge.exports.push(version, target_id="stand-in", actor=CURATOR)
+
+    assert version.checks is None
+    assert refused.value.code is ErrorCode.DATASET_VERSION_UNCHECKED
+    assert await knowledge.exports.list_of(version) == []
+    assert DatasetVersion.model_validate(stored_before_d4) == version
+    package = await knowledge.datasets.package(version, PackageFormat.N_QUADS)
+    assert sha256_digest(package) == version.package_digest
+
+
 async def test_an_export_pushes_every_graph_and_a_failure_is_recorded(
     knowledge: KnowledgeData, stand_in: GraphStoreStandIn, tmp_path: Path
 ) -> None:
     project = ProjectId.parse(fictional.PROJECT)
     member = await _accepted(knowledge, output_entry=7)
     dataset = await knowledge.datasets.create(project, METADATA, CURATOR)
-    version = await knowledge.datasets.create_version(
-        DatasetId.parse(dataset.dataset_id),
-        members=[_source(member)],
-        expected_latest_version=0,
-        actor=CURATOR,
+    version = with_passing_checks(
+        await knowledge.datasets.create_version(
+            DatasetId.parse(dataset.dataset_id),
+            members=[_source(member)],
+            expected_latest_version=0,
+            actor=CURATOR,
+        )
     )
 
     pushed = await knowledge.exports.push(version, target_id="stand-in", actor=CURATOR)

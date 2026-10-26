@@ -46,11 +46,15 @@ class CheckEngine(Protocol):
 
 **Report** (`CheckReport`): the engine's name and versions, the number of asserted triples,
 the number after inference (if inference ran), and exactly one `CheckResult` per
-requested check, in request order, then the consistency checks. Its overall status is
+requested check, in request order, then the consistency checks; unless the run asks for
+more checks than `maximum_checks_per_run`: then none runs and the report has one result of
+kind `run`, `cannot_run` (`too_many_checks`). Its overall status is
 `fail` if any check failed, else `cannot_run` if any could not run, else `pass`.
 
 **Result** (`CheckResult`): `check_id`, `kind` (`shapes`, `competency_question`,
-`consistency`, `unsatisfiable_classes`), `status`, a one-line `summary`, and:
+`consistency`, `unsatisfiable_classes`), `status`, a one-line `summary`, for a reasoning
+check that ran the `rule_set` it ran (the engine's name for it and every rule, so a pass
+claims no more than those rules show; D4, 2026-10-26), and:
 
 | Status | Means | Carries |
 |---|---|---|
@@ -108,9 +112,12 @@ libraries only (Q-4, C-2).
    in two disjoint classes), `cls-nothing2` (a member of `owl:Nothing`), `cls-com` (in a
    class and its complement), `prp-irp` (irreflexive property used reflexively),
    `prp-asyp` (asymmetric property both ways), `prp-pdw` (disjoint properties on one
-   pair), `eq-diff1` (same and different).
+   pair), `eq-diff1` (same and different). The result's rule set is `OWL 2 RL subset` with
+   these eight rules: OWL 2 RL has more rules with a false head (`prp-npa1`, `prp-npa2`,
+   `prp-adp`, `cls-maxc1`, `cls-maxqc1`, `cls-maxqc2`, `eq-diff2`, `eq-diff3`, `eq-irp`,
+   `dt-not-type`), so a pass is no proof of consistency (AUD-12).
 6. **Unsatisfiable classes** (on the inferred graph): a named class that is a subclass of
-   `owl:Nothing`, or of two disjoint classes. Full DL classification is out of reach of
+   `owl:Nothing`, or of two disjoint classes (rule set `OWL 2 RL closure patterns`). Full DL classification is out of reach of
    RL; NRESE (or Konclude) fills it behind the same contract (Q-4).
 
 Inferred graphs, Oxigraph stores and parsed shapes are built at most once per run and
@@ -127,6 +134,7 @@ Section `[data.checks]` in `configuration_defaults.toml`:
 | `maximum_run_seconds` | 60 | wall-clock budget of one run |
 | `maximum_query_solutions` | 10000 | solutions (or triples) one query may return |
 | `maximum_findings_per_check` | 100 | findings listed per check |
+| `maximum_checks_per_run` | 1000 | checks one run may hold; a run asking for more runs none and answers with one `run` result, `cannot_run` (`too_many_checks`), naming the requested and omitted counts (D4; Sol review round 3: 64,000 passing shapes made a 16.9 MB report) |
 | `maximum_concurrent_runs` | 1 | runs at the same time; others wait their turn |
 | `shacl_engine` | `pyshacl_oxigraph` | which library runs shapes: `pyshacl_oxigraph`, `pyshacl_rdflib` or `rudof` ([SHACL engines](check-engines.md)) |
 
@@ -425,6 +433,25 @@ separate DL classification and realisation services.
 
 Q-39 (bounded worker process), Q-40 (merging with failing checks); NRESE as the engine
 (Q-4).
+
+**Fuller reasoning for releases (D4, 2026-10-26).** A release runs the consistency checks
+on its merged members (knowledge-data.md, "As built: release checks"). What runs there is
+the fullest reasoning available today: the `reasonable` OWL 2 RL closure and the eight
+false-head rules (`OWL 2 RL subset`), plus the four unsatisfiable-class patterns; each
+result names its rule set. The [NRESE A/B](../research/2026-10-21-nrese-check-ab.md) shows
+what is missing: `dt-not-type` (it makes the RG model plus the historians' taxonomy
+inconsistent, AB-3 a), `scm-int` (closed since in DMW's own pattern), and the DL cases
+(union, existential, cardinality; one DL-only inconsistency). Options, none built:
+
+| Option | Gains | Costs |
+|---|---|---|
+| (a) The remaining OWL 2 RL false-head rules as SPARQL in the embedded engine (`prp-npa1`, `prp-npa2`, `prp-adp`, `cls-maxc1`, `cls-maxqc1`, `cls-maxqc2`, `eq-diff2`, `eq-diff3`, `eq-irp`, `dt-not-type`) | complete RL inconsistency detection, the rule set becomes "OWL 2 RL"; no new infrastructure; module D alone | more SPARQL time on large closures (AB-4); `dt-not-type` needs literal value-space checks that `reasonable` does not do; new findings may appear on change sets that passed before |
+| (b) A `CheckEngine` adapter for NRESE's reasoning (`dmw-store-check/1`) | RL as in (a) plus EL/DL unsatisfiable classes and, through the repository route, DL consistency | a running NRESE service beside the server (Q-39's worker); upstream needs N-1 to N-4 of the A/B (DL `consistent` in the draft reply, named violations, no vacuous unsatisfiable list, a build revision) as pull requests to OWL-RS (rule:reuse-components) |
+| (c) GraphDB or another JVM reasoner | mature RL | rejected by rule:native-low-memory |
+
+Recommendation: (a) now, as the owner's next change of the embedded engine, because it needs
+no infrastructure and closes the gap the A/B found on real RG data; (b) when Q-39's worker
+exists. Johannes decides; until then the UI states "OWL 2 RL subset: 8 rules".
 
 ## Carry-over
 

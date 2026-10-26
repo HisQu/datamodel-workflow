@@ -217,4 +217,9 @@ def _result_value(result: CheckResult) -> JsonValue:
             }
             for finding in result.findings
         ],
+        "rule_set": (
+            {"name": result.rule_set.name, "rules": list(result.rule_set.rules)}
+            if result.rule_set is not None
+            else None
+        ),
     }

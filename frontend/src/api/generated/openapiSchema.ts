@@ -4207,7 +4207,7 @@ export interface components {
          * CannotRunReason
          * @enum {string}
          */
-        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed";
+        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed" | "too_many_checks" | "report_too_large";
         /** CapabilitiesRefreshRequestBody */
         CapabilitiesRefreshRequestBody: {
             /**
@@ -4590,6 +4590,24 @@ export interface components {
             expected_last_entry_number: number;
             settings: components["schemas"]["ThreadSettings"];
         };
+        /** CheckFinding */
+        CheckFinding: {
+            /**
+             * Focus
+             * @description The term the finding is about, in N-Triples syntax.
+             */
+            focus: string | null;
+            /** Involved Triples */
+            involved_triples: components["schemas"]["InvolvedTriple"][];
+            /** Message */
+            message: string;
+            /**
+             * Rule
+             * @description The shape constraint or OWL 2 RL rule that found it, such as `cax-dw`.
+             */
+            rule: string | null;
+            severity: components["schemas"]["FindingSeverity"];
+        };
         /** CheckFindingBody */
         CheckFindingBody: {
             /** Focus */
@@ -4606,7 +4624,48 @@ export interface components {
          * CheckKind
          * @enum {string}
          */
-        CheckKind: "shapes" | "competency_question" | "consistency" | "unsatisfiable_classes";
+        CheckKind: "shapes" | "competency_question" | "consistency" | "unsatisfiable_classes" | "run";
+        /** CheckReport */
+        CheckReport: {
+            /** Asserted Triple Count */
+            asserted_triple_count: number;
+            /**
+             * Engine
+             * @description The engine and its library versions, so a report says what produced it.
+             */
+            engine: string;
+            /**
+             * Inferred Triple Count
+             * @description Triples after OWL 2 RL closure, if any check needed it.
+             */
+            inferred_triple_count: number | null;
+            /** Results */
+            results: components["schemas"]["CheckResult"][];
+        };
+        /** CheckResult */
+        CheckResult: {
+            cannot_run_reason: components["schemas"]["CannotRunReason"] | null;
+            /** Check Id */
+            check_id: string;
+            /** Finding Count */
+            finding_count: number;
+            /**
+             * Findings
+             * @description At most the engine's listing limit; `finding_count` counts them all.
+             */
+            findings: components["schemas"]["CheckFinding"][];
+            kind: components["schemas"]["CheckKind"];
+            /** @description For a consistency or unsatisfiable-classes check that ran: the rules it ran. */
+            rule_set?: components["schemas"]["RuleSet"] | null;
+            /**
+             * Solution Count
+             * @description For competency questions that ran: how many solutions (or triples) the query gave.
+             */
+            solution_count: number | null;
+            status: components["schemas"]["CheckStatus"];
+            /** Summary */
+            summary: string;
+        };
         /** CheckResultBody */
         CheckResultBody: {
             cannot_run_reason: components["schemas"]["CannotRunReason"] | null;
@@ -4620,6 +4679,8 @@ export interface components {
             /** Findings */
             findings: components["schemas"]["CheckFindingBody"][];
             kind: components["schemas"]["CheckKind"];
+            /** @description For a consistency or unsatisfiable-classes check that ran: exactly the rules it ran, so a pass says no more than these rules can show. */
+            rule_set?: components["schemas"]["RuleSetBody"] | null;
             /** Solution Count */
             solution_count: number | null;
             status: components["schemas"]["CheckStatus"];
@@ -5624,6 +5685,8 @@ export interface components {
         };
         /** DatasetVersionBody */
         DatasetVersionBody: {
+            /** @description The release's check report (D4): every member against one model version, and the merged release for consistency, with exactly the rules that ran. Null for a version made before the release checks, which cannot be exported. */
+            checks: components["schemas"]["ReleaseChecks"] | null;
             /** Iri */
             iri: string;
             /** Package Digest */
@@ -5634,6 +5697,13 @@ export interface components {
         };
         /** DatasetVersionSummaryBody */
         DatasetVersionSummaryBody: {
+            /**
+             * Checked Against
+             * @description The model version every member was checked against, or null.
+             */
+            checked_against: string | null;
+            /** @description The release checks' status (D4); null for a version made before them, which cannot be exported. */
+            checks_status: components["schemas"]["CheckStatus"] | null;
             /**
              * Created At
              * Format: date-time
@@ -7547,6 +7617,16 @@ export interface components {
             project_id: string;
             role: components["schemas"]["ProjectRole"];
         };
+        /**
+         * InvolvedTriple
+         * @description A triple a finding rests on, in N-Triples syntax; `asserted` false if inferred.
+         */
+        InvolvedTriple: {
+            /** Asserted */
+            asserted: boolean;
+            /** N Triples */
+            n_triples: string;
+        };
         /** InvolvedTripleBody */
         InvolvedTripleBody: {
             /**
@@ -8064,6 +8144,49 @@ export interface components {
             /** Email */
             email: string;
             role: components["schemas"]["ProjectRole"];
+        };
+        /** MemberCheck */
+        MemberCheck: {
+            /** Extraction */
+            extraction: string;
+            /**
+             * Problems
+             * @description Why it did not pass, as far as the report's byte budget lists reasons. Empty for a
+             *     member that passed.
+             */
+            problems: components["schemas"]["MemberProblem"][];
+            /** @description `None` for an annotation result. */
+            shapes: components["schemas"]["ShapesOutcome"] | null;
+            status: components["schemas"]["MemberCheckStatus"];
+            /** @description `None` for an annotation result. */
+            terms: components["schemas"]["TermsOutcome"] | null;
+            /**
+             * Written Against
+             * @description The model version the member was made against, which may be older than the
+             *     release's: the instance data's model, or an annotation's turn content version.
+             */
+            written_against: string | null;
+        };
+        /**
+         * MemberCheckStatus
+         * @description A member's overall outcome: its terms and its shapes outcome together.
+         * @enum {string}
+         */
+        MemberCheckStatus: "pass" | "fail" | "cannot_run" | "not_determined" | "no_instance_data";
+        /**
+         * MemberProblem
+         * @description Why a member did not pass: a term the model lacks, or a shapes violation its
+         *     published triples are involved in. `statement` counts from 0; `None` is about the whole
+         *     member, or about a node it names.
+         */
+        MemberProblem: {
+            /**
+             * Reason
+             * @description As the checker gave it; a report shortens it to its budget (`release_report_budget`).
+             */
+            reason: string;
+            /** Statement */
+            statement: number | null;
         };
         /** MemberRoleBody */
         MemberRoleBody: {
@@ -8899,7 +9022,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid";
             /** Detail */
             detail: string;
             /** Details */
@@ -9575,6 +9698,55 @@ export interface components {
             self_registration: components["schemas"]["SelfRegistration"];
         };
         /**
+         * ReleaseChecks
+         * @description The check report of a release: what ran, on which model version, and what it found.
+         *     Compact, since a release may have thousands of members: per member only its status and
+         *     reasons; the checkers' texts within one byte budget (`release_report_budget`).
+         */
+        ReleaseChecks: {
+            /**
+             * Attribution Complete
+             * @description Whether every finding of every failed shapes check is listed, so each member's
+             *     shapes outcome is established. If not, members no listed violation involves are
+             *     `not_determined` (the engine's listing limit, before the byte budget).
+             */
+            attribution_complete: boolean;
+            /**
+             * @description The consistency and unsatisfiable-classes checks on the same merged graph, from the
+             *     same run.
+             */
+            consistency: components["schemas"]["CheckReport"];
+            /**
+             * Content Version
+             * @description The one model version every member was checked against: a snapshot, the project's
+             *     newest when the checks started; a merge while they run does not change it. Its ontology
+             *     modules are the release's model graphs.
+             */
+            content_version: string;
+            /**
+             * Members
+             * @description In member order.
+             */
+            members: components["schemas"]["MemberCheck"][];
+            /**
+             * @description The version's shapes (and its pinned libraries') on the merged release as it is
+             *     published, with the members' stable IRIs. Each violation also names the members it
+             *     involves (`MemberCheck.problems`).
+             */
+            shapes: components["schemas"]["CheckReport"];
+            /**
+             * Shortened
+             * @description Whether the budget shortened a text or left out a finding, an involved triple or a
+             *     reason. Statuses, counts and rule sets are always complete.
+             */
+            shortened: boolean;
+            /**
+             * @description Of the members, the shapes and the consistency checks, as computed when the release
+             *     was checked.
+             */
+            status: components["schemas"]["CheckStatus"];
+        };
+        /**
          * ReleaseContext
          * @description What a release's model and source graphs are built from (K-10): exact versions in
          *     module B, which never change, so the graphs rebuild byte for byte.
@@ -9594,7 +9766,8 @@ export interface components {
             graphs: string[];
             /**
              * Model Versions
-             * @description The project content versions whose ontology modules are model graphs.
+             * @description The project content versions whose ontology modules are model graphs: since the
+             *     release checks (D4), exactly the one the members were checked against.
              * @default []
              */
             model_versions: string[];
@@ -10085,6 +10258,36 @@ export interface components {
             /** Workspace File Steps */
             workspace_file_steps: string[];
         };
+        /**
+         * RuleSet
+         * @description What a reasoning check ran, as the engine names it: a pass means none of these rules
+         *     found anything, which is no more than the rules can show.
+         */
+        RuleSet: {
+            /**
+             * Name
+             * @description Such as `OWL 2 RL subset`.
+             */
+            name: string;
+            /**
+             * Rules
+             * @description Each rule's name, such as `cax-dw`.
+             */
+            rules: string[];
+        };
+        /** RuleSetBody */
+        RuleSetBody: {
+            /**
+             * Name
+             * @description The engine's name for the rules, such as `OWL 2 RL subset`.
+             */
+            name: string;
+            /**
+             * Rules
+             * @description Every rule the check ran, such as `cax-dw`.
+             */
+            rules: string[];
+        };
         /** SavedStepBody */
         SavedStepBody: {
             /** Created Prompt */
@@ -10546,6 +10749,12 @@ export interface components {
              */
             turtle: string;
         };
+        /**
+         * ShapesOutcome
+         * @description What the merged shapes say about one member.
+         * @enum {string}
+         */
+        ShapesOutcome: "pass" | "fail" | "cannot_run" | "not_determined";
         /** SignUpNotificationPreference */
         SignUpNotificationPreference: {
             /** Enabled */
@@ -11202,6 +11411,12 @@ export interface components {
             /** Term Kinds */
             term_kinds: ("class" | "object_property" | "datatype_property" | "annotation_property" | "individual")[];
         };
+        /**
+         * TermsOutcome
+         * @description Whether a member's statements use only the model's terms (the K-9 gate).
+         * @enum {string}
+         */
+        TermsOutcome: "pass" | "fail";
         /** TermsScope */
         TermsScope: {
             terms: components["schemas"]["TermsOf"];
@@ -20484,7 +20699,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20504,7 +20719,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -20590,7 +20805,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20610,7 +20825,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -20861,7 +21076,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20881,7 +21096,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -20917,9 +21132,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The package; `ETag` is its digest. */
+            /** @description The package; `ETag` is the digest of these bytes (for N-Quads, the version's `package_digest`). `DMW-Release-Checks` is `pass`, or `unchecked` for a version made before the release checks (D4), whose file name then ends in `-unchecked`. */
             200: {
                 headers: {
+                    /** @description `pass` or `unchecked`. */
+                    "DMW-Release-Checks"?: "pass" | "unchecked";
                     [name: string]: unknown;
                 };
                 content: {
@@ -21798,7 +22015,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -21818,7 +22035,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -24702,7 +24919,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -24722,7 +24939,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -25271,7 +25488,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -25291,7 +25508,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -29206,7 +29423,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`. */
+            /** @description `illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -29226,7 +29443,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`. */
+            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
             422: {
                 headers: {
                     [name: string]: unknown;

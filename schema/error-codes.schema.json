@@ -75,11 +75,17 @@
     "csrf_token_invalid": {
       "const": {"status": 403, "title": "CSRF token missing or invalid"}
     },
+    "dataset_checks_failed": {
+      "const": {"status": 422, "title": "Dataset checks failed"}
+    },
     "dataset_member_invalid": {
       "const": {"status": 422, "title": "Invalid dataset member"}
     },
     "dataset_version_conflict": {
       "const": {"status": 409, "title": "Dataset version conflict"}
+    },
+    "dataset_version_unchecked": {
+      "const": {"status": 409, "title": "Dataset version unchecked"}
     },
     "definition_invalid": {
       "const": {"status": 422, "title": "Invalid definition"}
@@ -396,6 +402,8 @@
     "rate_limited",
     "dataset_version_conflict",
     "dataset_member_invalid",
+    "dataset_checks_failed",
+    "dataset_version_unchecked",
     "export_target_failed",
     "correction_base_stale",
     "export_target_changed",

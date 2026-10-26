@@ -49,6 +49,7 @@ export function checkOutput(number: number, turnId: string, statuses: readonly (
           status,
           summary: `Fictional check ${String(index)} ${status}`,
           findings: [],
+          finding_count: 0,
         })),
       },
     },

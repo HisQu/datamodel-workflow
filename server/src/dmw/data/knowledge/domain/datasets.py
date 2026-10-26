@@ -8,6 +8,7 @@ from typing import Annotated, Final
 from pydantic import Field, StringConstraints
 
 from dmw.data.knowledge.domain.curation import CurationDecision
+from dmw.data.knowledge.domain.release_checks import ReleaseChecks
 from dmw.data.knowledge.domain.result_keys import ResultKeyText
 from dmw.data.knowledge.domain.values import (
     CurationDecisionIdText,
@@ -16,6 +17,7 @@ from dmw.data.knowledge.domain.values import (
     KnowledgeModel,
 )
 from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     ProjectIdText,
@@ -69,7 +71,8 @@ class ReleaseContext(KnowledgeModel):
     module B, which never change, so the graphs rebuild byte for byte."""
 
     model_versions: tuple[CollectionVersionRefText, ...] = ()
-    """The project content versions whose ontology modules are model graphs."""
+    """The project content versions whose ontology modules are model graphs: since the
+    release checks (D4), exactly the one the members were checked against."""
     documents: tuple[VersionRefText, ...] = ()
     """The document versions that are source graphs."""
     graphs: tuple[str, ...] = ()
@@ -102,3 +105,11 @@ class DatasetVersion(KnowledgeModel):
     package_digest: Digest
     """Of the canonical N-Quads package."""
     package_quads: Annotated[int, Field(ge=0)]
+    checks: ReleaseChecks | None = None
+    """The release's check report (D4); always passing, since a failing release is
+    refused. `None` in versions made before the release checks, or without module B: such
+    a version keeps its bytes but cannot be exported."""
+
+    @property
+    def checks_passed(self) -> bool:
+        return self.checks is not None and self.checks.status is CheckStatus.PASSED

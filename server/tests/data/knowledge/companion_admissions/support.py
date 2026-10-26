@@ -22,6 +22,7 @@ from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import OWL, RDF_TYPE, RDFS
 from dmw.kernel.refs import VersionRef
 from tests.data.knowledge import fictional_facts as fictional
+from tests.data.knowledge.passing_release_checks import PassingReleaseChecks
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 
 if TYPE_CHECKING:
@@ -69,7 +70,7 @@ def instance_facts(*, entry: int = 7, entity_root: str | None = None) -> Extract
     )
 
 
-class FictionalReleaseSources:
+class FictionalReleaseSources(PassingReleaseChecks):
     async def model_modules(
         self, content_version: CollectionVersionRef, *, blank_node: Callable[[VersionRef, str], Iri]
     ) -> Sequence[ModelModule]:

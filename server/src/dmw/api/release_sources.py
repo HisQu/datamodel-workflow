@@ -1,13 +1,14 @@
 """Adapter from project content (module B) to the port knowledge data (module D) declares
-for a release's model and source graphs (knowledge-data.md K-10), so D imports nothing of B
-(architecture §4.3)."""
+for a release's model and source graphs (knowledge-data.md K-10) and its checks (D4), so D
+imports nothing of B (architecture §4.3). The checks are B's own instance-data checker, the
+one every submission passes: no second checker."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.project import BlankNode, RdfLiteral, RdfTriple
-from dmw.data import ModelModule, SourceDocument, SourceSegment
+from dmw.data import MemberProblem, ModelModule, SourceDocument, SourceSegment
 from dmw.kernel import rdf
 
 if TYPE_CHECKING:
@@ -15,6 +16,8 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.corpus import Segment
+    from dmw.kernel.checks import CheckReport
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 _LANGUAGE_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"
@@ -23,12 +26,32 @@ _STRING = "http://www.w3.org/2001/XMLSchema#string"
 
 @final
 class ContentReleaseSources:
-    """`ReleaseSources` over the ontology and corpus services."""
+    """`ReleaseSources` over the ontology, corpus, project content and instance-data
+    services."""
 
     __slots__ = ("_content",)
 
     def __init__(self, content: ContentModule) -> None:
         self._content = content
+
+    async def latest_content_version(self, project_id: ProjectId) -> CollectionVersionRef:
+        return await self._content.project_content.latest_version(project_id)
+
+    async def check_terms(
+        self, content_version: CollectionVersionRef, statements: Sequence[str]
+    ) -> tuple[MemberProblem, ...]:
+        checked = await self._content.instance_data.check_terms(
+            content_version, prefixes="", statements=statements
+        )
+        return tuple(
+            MemberProblem(statement=problem.index, reason=problem.reason)
+            for problem in checked.problems
+        )
+
+    async def check_published(
+        self, content_version: CollectionVersionRef, graph: bytes
+    ) -> CheckReport:
+        return await self._content.instance_data.check_published(content_version, graph)
 
     async def model_modules(
         self,

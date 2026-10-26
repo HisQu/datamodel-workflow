@@ -1,5 +1,6 @@
 """Fixtures for project content: repositories in a temporary directory, records in memory,
-and the real embedded check engine (it needs no service)."""
+and the real embedded check engine (it needs no service). Tests that join content with
+knowledge data (impact, release checks) ask for `knowledge`: module D on the test MongoDB."""
 
 from __future__ import annotations
 
@@ -11,9 +12,15 @@ import pytest_asyncio
 
 from dmw.content import build_content_module_from_parts
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
-from dmw.data import build_check_engine
+from dmw.data import build_check_engine, open_data_module
+from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.in_memory_records import InMemoryContentRecords
+from tests.content.mongo_support import (
+    KNOWLEDGE_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
 from tests.content.support import FixedProjectCurators, version_store_provider
 from tests.support import settings_with_local_configuration
 
@@ -22,6 +29,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.content import ContentModule
+    from dmw.data import KnowledgeData
     from dmw.kernel.config import ContentSettings, DmwSettings
 
 
@@ -71,3 +79,19 @@ async def content_module(
         )
     finally:
         await check_engine.stop()
+
+
+@pytest_asyncio.fixture
+async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
+    """Disposable real knowledge data; MongoDB tests only."""
+    settings = mongo_test_settings(tmp_path, database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX)
+    try:
+        async with (
+            open_mongo_database_connection(settings.mongo) as connection,
+            open_data_module(
+                settings.data, connection, now=lambda: datetime.now(UTC), store_directory=None
+            ) as data,
+        ):
+            yield data.knowledge
+    finally:
+        drop_test_database(settings)

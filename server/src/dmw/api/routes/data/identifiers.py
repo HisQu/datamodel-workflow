@@ -17,10 +17,12 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
 from dmw.accounts import Action
+from dmw.api.content_negotiation import preferred
 from dmw.api.paths import api_path
 from dmw.api.routes.data.bodies import IriDescriptionBody
 from dmw.api.routes.data.browser_identifiers import browser_destination, prefers_html
 from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, DataCaller
+from dmw.api.routes.data.package_responses import package_response
 from dmw.api.routes.data.resolver_dependencies import ResolverCaller
 from dmw.data import (
     AgentIri,
@@ -38,6 +40,8 @@ from dmw.data import (
 from dmw.kernel.refs import ThreadEntryRef
 
 RDF_FORMATS: Final = [PackageFormat.N_QUADS.media_type, PackageFormat.TRIG.media_type]
+_JSON: Final = "application/json"
+"""Offered first: the JSON description wins ties and wildcards, as before RDF existed."""
 
 
 def identifiers_router() -> APIRouter:
@@ -68,11 +72,9 @@ def identifiers_router() -> APIRouter:
                 return RedirectResponse(destination, status_code=303, headers={"Vary": "Accept"})
         rdf_format = _requested_format(request.headers.get("accept", ""))
         if rdf_format is not None and not prefers_html(request.headers.get("accept", "")):
-            content = await _rdf(resolved, rdf_format, caller)
-            if content is not None:
-                return Response(
-                    content=content, media_type=rdf_format.media_type, headers={"Vary": "Accept"}
-                )
+            rdf = await _rdf(resolved, rdf_format, caller)
+            if rdf is not None:
+                return rdf
         description = await _description(resolved, iri, caller)
         return Response(
             content=description.model_dump_json(),
@@ -84,23 +86,29 @@ def identifiers_router() -> APIRouter:
 
 
 def _requested_format(accept: str) -> PackageFormat | None:
-    for package_format in PackageFormat:
-        if package_format.media_type in accept:
-            return package_format
-    return None
+    """The RDF format the header prefers over JSON by q-value (`content_negotiation`); `None`
+    for JSON, which wins ties and wildcards and is the answer when nothing is acceptable."""
+    chosen = preferred(accept, (_JSON, *(f.media_type for f in PackageFormat)))
+    return next((f for f in PackageFormat if f.media_type == chosen), None)
 
 
 async def _rdf(
     resolved: ResolvedIri, package_format: PackageFormat, caller: DataCaller
-) -> bytes | None:
+) -> Response | None:
+    """The RDF an IRI names. A dataset version's package is the download route's own
+    response (`package_response`): its file name and release-check label too (D4)."""
     match resolved:
         case ExtractionIri(source=source):
             record = await caller.extraction(source, Action.READ_PROJECT)
-            return caller.knowledge.extractions.serialise(record, package_format)
+            content = caller.knowledge.extractions.serialise(record, package_format)
+            return Response(
+                content=content, media_type=package_format.media_type, headers={"Vary": "Accept"}
+            )
         case DatasetIri(dataset_id=dataset_id, version=number) if number is not None:
             await caller.dataset(dataset_id, Action.READ_PROJECT)
             version = await caller.knowledge.datasets.version(dataset_id, number)
-            return await caller.knowledge.datasets.package(version, package_format)
+            content = await caller.knowledge.datasets.package(version, package_format)
+            return package_response(version, package_format, content, headers={"Vary": "Accept"})
         case _:
             return None
 

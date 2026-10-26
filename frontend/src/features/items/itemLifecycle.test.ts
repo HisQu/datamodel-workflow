@@ -15,7 +15,7 @@ describe("the lifecycle of a process item", () => {
 });
 
 describe("a check run's process section", () => {
-  const result = { check_id: "shapes@1", kind: "shapes", status: "fail", summary: "1 violation.", findings: [{ message: "PS-1: …" }] };
+  const result = { check_id: "shapes@1", kind: "shapes", status: "fail", summary: "1 violation.", findings: [{ message: "PS-1: …" }], finding_count: 1 };
 
   it("comes from the review's process section or a check report's process results", () => {
     const reviewed = readCheckRun({ check_run_id: "run", status: "fail", results: [], process: { results: [result] } });
@@ -27,6 +27,17 @@ describe("a check run's process section", () => {
   it("is null when the process graph was not checked", () => {
     expect(readCheckRun({ check_run_id: "run", status: "pass", results: [], process: null }).processResults).toBeNull();
     expect(readCheckRun({ check_run_id: "run", status: "pass", results: [] }).processResults).toBeNull();
+  });
+});
+
+describe("a reasoning check's rule set", () => {
+  it("is read when the engine named its rules, and null in runs stored before", () => {
+    const consistency = { check_id: "consistency", kind: "consistency", status: "pass", summary: "No contradiction.", findings: [], finding_count: 0 };
+    const named = readCheckRun({
+      check_run_id: "run", status: "pass", results: [{ ...consistency, rule_set: { name: "OWL 2 RL subset", rules: ["cax-dw", "eq-diff1"] } }],
+    });
+    expect(named.results[0]?.ruleSet).toEqual({ name: "OWL 2 RL subset", rules: ["cax-dw", "eq-diff1"] });
+    expect(readCheckRun({ check_run_id: "run", status: "pass", results: [consistency] }).results[0]?.ruleSet).toBeNull();
   });
 });
 

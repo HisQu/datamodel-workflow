@@ -1640,7 +1640,9 @@
           "invalid_shapes",
           "invalid_query",
           "invalid_expected_result",
-          "engine_failed"
+          "engine_failed",
+          "too_many_checks",
+          "report_too_large"
         ],
         "title": "CannotRunReason",
         "type": "string"
@@ -2253,6 +2255,37 @@
         "title": "ChangeSettingsBody",
         "type": "object"
       },
+      "CheckFinding": {
+        "additionalProperties": false,
+        "properties": {
+          "focus": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The term the finding is about, in N-Triples syntax.",
+            "title": "Focus"
+          },
+          "involved_triples": {
+            "items": {"$ref": "#/components/schemas/InvolvedTriple"},
+            "title": "Involved Triples",
+            "type": "array"
+          },
+          "message": {"title": "Message", "type": "string"},
+          "rule": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The shape constraint or OWL 2 RL rule that found it, such as `cax-dw`.",
+            "title": "Rule"
+          },
+          "severity": {"$ref": "#/components/schemas/FindingSeverity"}
+        },
+        "required": ["message", "severity", "focus", "rule", "involved_triples"],
+        "title": "CheckFinding",
+        "type": "object"
+      },
       "CheckFindingBody": {
         "additionalProperties": false,
         "properties": {
@@ -2283,9 +2316,85 @@
         "type": "object"
       },
       "CheckKind": {
-        "enum": ["shapes", "competency_question", "consistency", "unsatisfiable_classes"],
+        "enum": ["shapes", "competency_question", "consistency", "unsatisfiable_classes", "run"],
         "title": "CheckKind",
         "type": "string"
+      },
+      "CheckReport": {
+        "additionalProperties": false,
+        "properties": {
+          "asserted_triple_count": {"title": "Asserted Triple Count", "type": "integer"},
+          "engine": {
+            "description": "The engine and its library versions, so a report says what produced it.",
+            "title": "Engine",
+            "type": "string"
+          },
+          "inferred_triple_count": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "Triples after OWL 2 RL closure, if any check needed it.",
+            "title": "Inferred Triple Count"
+          },
+          "results": {
+            "items": {"$ref": "#/components/schemas/CheckResult"},
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": ["engine", "asserted_triple_count", "inferred_triple_count", "results"],
+        "title": "CheckReport",
+        "type": "object"
+      },
+      "CheckResult": {
+        "additionalProperties": false,
+        "properties": {
+          "cannot_run_reason": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CannotRunReason"},
+              {"type": "null"}
+            ]
+          },
+          "check_id": {"title": "Check Id", "type": "string"},
+          "finding_count": {"title": "Finding Count", "type": "integer"},
+          "findings": {
+            "description": "At most the engine's listing limit; `finding_count` counts them all.",
+            "items": {"$ref": "#/components/schemas/CheckFinding"},
+            "title": "Findings",
+            "type": "array"
+          },
+          "kind": {"$ref": "#/components/schemas/CheckKind"},
+          "rule_set": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RuleSet"},
+              {"type": "null"}
+            ],
+            "description": "For a consistency or unsatisfiable-classes check that ran: the rules it ran."
+          },
+          "solution_count": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "For competency questions that ran: how many solutions (or triples) the query gave.",
+            "title": "Solution Count"
+          },
+          "status": {"$ref": "#/components/schemas/CheckStatus"},
+          "summary": {"title": "Summary", "type": "string"}
+        },
+        "required": [
+          "check_id",
+          "kind",
+          "status",
+          "summary",
+          "cannot_run_reason",
+          "findings",
+          "finding_count",
+          "solution_count"
+        ],
+        "title": "CheckResult",
+        "type": "object"
       },
       "CheckResultBody": {
         "additionalProperties": false,
@@ -2308,6 +2417,13 @@
             "type": "array"
           },
           "kind": {"$ref": "#/components/schemas/CheckKind"},
+          "rule_set": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RuleSetBody"},
+              {"type": "null"}
+            ],
+            "description": "For a consistency or unsatisfiable-classes check that ran: exactly the rules it ran, so a pass says no more than these rules can show."
+          },
           "solution_count": {
             "anyOf": [
               {"type": "integer"},
@@ -3888,18 +4004,40 @@
       "DatasetVersionBody": {
         "additionalProperties": false,
         "properties": {
+          "checks": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReleaseChecks"},
+              {"type": "null"}
+            ],
+            "description": "The release's check report (D4): every member against one model version, and the merged release for consistency, with exactly the rules that ran. Null for a version made before the release checks, which cannot be exported."
+          },
           "iri": {"title": "Iri", "type": "string"},
           "package_digest": {"title": "Package Digest", "type": "string"},
           "package_quads": {"title": "Package Quads", "type": "integer"},
           "release": {"$ref": "#/components/schemas/DatasetRelease"}
         },
-        "required": ["iri", "release", "package_digest", "package_quads"],
+        "required": ["iri", "release", "package_digest", "package_quads", "checks"],
         "title": "DatasetVersionBody",
         "type": "object"
       },
       "DatasetVersionSummaryBody": {
         "additionalProperties": false,
         "properties": {
+          "checked_against": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The model version every member was checked against, or null.",
+            "title": "Checked Against"
+          },
+          "checks_status": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CheckStatus"},
+              {"type": "null"}
+            ],
+            "description": "The release checks' status (D4); null for a version made before them, which cannot be exported."
+          },
           "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
           "created_by": {"title": "Created By", "type": "string"},
           "iri": {"title": "Iri", "type": "string"},
@@ -3915,7 +4053,9 @@
           "created_by",
           "members",
           "package_digest",
-          "package_quads"
+          "package_quads",
+          "checks_status",
+          "checked_against"
         ],
         "title": "DatasetVersionSummaryBody",
         "type": "object"
@@ -6881,6 +7021,17 @@
         "title": "InvitedMembershipResponseBody",
         "type": "object"
       },
+      "InvolvedTriple": {
+        "additionalProperties": false,
+        "description": "A triple a finding rests on, in N-Triples syntax; `asserted` false if inferred.",
+        "properties": {
+          "asserted": {"title": "Asserted", "type": "boolean"},
+          "n_triples": {"title": "N Triples", "type": "string"}
+        },
+        "required": ["n_triples", "asserted"],
+        "title": "InvolvedTriple",
+        "type": "object"
+      },
       "InvolvedTripleBody": {
         "additionalProperties": false,
         "properties": {
@@ -7746,6 +7897,72 @@
         },
         "required": ["email", "role"],
         "title": "MemberAdditionBody",
+        "type": "object"
+      },
+      "MemberCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "extraction": {"title": "Extraction", "type": "string"},
+          "problems": {
+            "description": "Why it did not pass, as far as the report's byte budget lists reasons. Empty for a\nmember that passed.",
+            "items": {"$ref": "#/components/schemas/MemberProblem"},
+            "title": "Problems",
+            "type": "array"
+          },
+          "shapes": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ShapesOutcome"},
+              {"type": "null"}
+            ],
+            "description": "`None` for an annotation result."
+          },
+          "status": {"$ref": "#/components/schemas/MemberCheckStatus"},
+          "terms": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/TermsOutcome"},
+              {"type": "null"}
+            ],
+            "description": "`None` for an annotation result."
+          },
+          "written_against": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The model version the member was made against, which may be older than the\nrelease's: the instance data's model, or an annotation's turn content version.",
+            "title": "Written Against"
+          }
+        },
+        "required": ["extraction", "written_against", "status", "terms", "shapes", "problems"],
+        "title": "MemberCheck",
+        "type": "object"
+      },
+      "MemberCheckStatus": {
+        "description": "A member's overall outcome: its terms and its shapes outcome together.",
+        "enum": ["pass", "fail", "cannot_run", "not_determined", "no_instance_data"],
+        "title": "MemberCheckStatus",
+        "type": "string"
+      },
+      "MemberProblem": {
+        "additionalProperties": false,
+        "description": "Why a member did not pass: a term the model lacks, or a shapes violation its\npublished triples are involved in. `statement` counts from 0; `None` is about the whole\nmember, or about a node it names.",
+        "properties": {
+          "reason": {
+            "description": "As the checker gave it; a report shortens it to its budget (`release_report_budget`).",
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "statement": {
+            "anyOf": [
+              {"minimum": 0, "type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Statement"
+          }
+        },
+        "required": ["statement", "reason"],
+        "title": "MemberProblem",
         "type": "object"
       },
       "MemberRoleBody": {
@@ -9184,6 +9401,8 @@
               "rate_limited",
               "dataset_version_conflict",
               "dataset_member_invalid",
+              "dataset_checks_failed",
+              "dataset_version_unchecked",
               "export_target_failed",
               "correction_base_stale",
               "export_target_changed",
@@ -10166,6 +10385,56 @@
         "title": "RegistrationStatusBody",
         "type": "object"
       },
+      "ReleaseChecks": {
+        "additionalProperties": false,
+        "description": "The check report of a release: what ran, on which model version, and what it found.\nCompact, since a release may have thousands of members: per member only its status and\nreasons; the checkers' texts within one byte budget (`release_report_budget`).",
+        "properties": {
+          "attribution_complete": {
+            "description": "Whether every finding of every failed shapes check is listed, so each member's\nshapes outcome is established. If not, members no listed violation involves are\n`not_determined` (the engine's listing limit, before the byte budget).",
+            "title": "Attribution Complete",
+            "type": "boolean"
+          },
+          "consistency": {
+            "$ref": "#/components/schemas/CheckReport",
+            "description": "The consistency and unsatisfiable-classes checks on the same merged graph, from the\nsame run."
+          },
+          "content_version": {
+            "description": "The one model version every member was checked against: a snapshot, the project's\nnewest when the checks started; a merge while they run does not change it. Its ontology\nmodules are the release's model graphs.",
+            "title": "Content Version",
+            "type": "string"
+          },
+          "members": {
+            "description": "In member order.",
+            "items": {"$ref": "#/components/schemas/MemberCheck"},
+            "title": "Members",
+            "type": "array"
+          },
+          "shapes": {
+            "$ref": "#/components/schemas/CheckReport",
+            "description": "The version's shapes (and its pinned libraries') on the merged release as it is\npublished, with the members' stable IRIs. Each violation also names the members it\ninvolves (`MemberCheck.problems`)."
+          },
+          "shortened": {
+            "description": "Whether the budget shortened a text or left out a finding, an involved triple or a\nreason. Statuses, counts and rule sets are always complete.",
+            "title": "Shortened",
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckStatus",
+            "description": "Of the members, the shapes and the consistency checks, as computed when the release\nwas checked."
+          }
+        },
+        "required": [
+          "content_version",
+          "status",
+          "members",
+          "shapes",
+          "consistency",
+          "attribution_complete",
+          "shortened"
+        ],
+        "title": "ReleaseChecks",
+        "type": "object"
+      },
       "ReleaseContext": {
         "additionalProperties": false,
         "description": "What a release's model and source graphs are built from (K-10): exact versions in\nmodule B, which never change, so the graphs rebuild byte for byte.",
@@ -10186,7 +10455,7 @@
           },
           "model_versions": {
             "default": [],
-            "description": "The project content versions whose ontology modules are model graphs.",
+            "description": "The project content versions whose ontology modules are model graphs: since the\nrelease checks (D4), exactly the one the members were checked against.",
             "items": {"type": "string"},
             "title": "Model Versions",
             "type": "array"
@@ -11044,6 +11313,41 @@
         "title": "RouteOptionsBody",
         "type": "object"
       },
+      "RuleSet": {
+        "additionalProperties": false,
+        "description": "What a reasoning check ran, as the engine names it: a pass means none of these rules\nfound anything, which is no more than the rules can show.",
+        "properties": {
+          "name": {"description": "Such as `OWL 2 RL subset`.", "title": "Name", "type": "string"},
+          "rules": {
+            "description": "Each rule's name, such as `cax-dw`.",
+            "items": {"type": "string"},
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": ["name", "rules"],
+        "title": "RuleSet",
+        "type": "object"
+      },
+      "RuleSetBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The engine's name for the rules, such as `OWL 2 RL subset`.",
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "description": "Every rule the check ran, such as `cax-dw`.",
+            "items": {"type": "string"},
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": ["name", "rules"],
+        "title": "RuleSetBody",
+        "type": "object"
+      },
       "SavedStepBody": {
         "additionalProperties": false,
         "properties": {
@@ -11800,6 +12104,12 @@
         "required": ["kind", "name", "turtle"],
         "title": "ShapesContent",
         "type": "object"
+      },
+      "ShapesOutcome": {
+        "description": "What the merged shapes say about one member.",
+        "enum": ["pass", "fail", "cannot_run", "not_determined"],
+        "title": "ShapesOutcome",
+        "type": "string"
       },
       "SignUpNotificationPreference": {
         "additionalProperties": false,
@@ -12921,6 +13231,12 @@
         "required": ["term_kinds"],
         "title": "TermsOf",
         "type": "object"
+      },
+      "TermsOutcome": {
+        "description": "Whether a member's statements use only the model's terms (the K-9 gate).",
+        "enum": ["pass", "fail"],
+        "title": "TermsOutcome",
+        "type": "string"
       },
       "TermsScope": {
         "additionalProperties": false,
@@ -23526,7 +23842,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`."
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
           },
           "413": {
             "content": {
@@ -23544,7 +23860,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`."
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
           },
           "500": {
             "content": {
@@ -23631,7 +23947,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`."
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
           },
           "413": {
             "content": {
@@ -23649,7 +23965,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`."
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
           },
           "500": {
             "content": {
@@ -23908,7 +24224,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`."
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
           },
           "413": {
             "content": {
@@ -23926,7 +24242,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`."
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
           },
           "500": {
             "content": {
@@ -23971,7 +24287,16 @@
               "application/n-quads": {},
               "application/trig": {}
             },
-            "description": "The package; `ETag` is its digest."
+            "description": "The package; `ETag` is the digest of these bytes (for N-Quads, the version's `package_digest`). `DMW-Release-Checks` is `pass`, or `unchecked` for a version made before the release checks (D4), whose file name then ends in `-unchecked`.",
+            "headers": {
+              "DMW-Release-Checks": {
+                "description": "`pass` or `unchecked`.",
+                "schema": {
+                  "enum": ["pass", "unchecked"],
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -24832,7 +25157,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`."
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
           },
           "413": {
             "content": {
@@ -24850,7 +25175,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`."
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
           },
           "500": {
             "content": {
@@ -27918,7 +28243,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`."
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
           },
           "413": {
             "content": {
@@ -27936,7 +28261,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`."
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
           },
           "500": {
             "content": {
@@ -28507,7 +28832,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`."
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
           },
           "413": {
             "content": {
@@ -28525,7 +28850,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`."
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
           },
           "500": {
             "content": {
@@ -32471,7 +32796,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`) or `idempotency_key_conflict`."
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
           },
           "413": {
             "content": {
@@ -32489,7 +32814,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or `output_invalid`."
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
           },
           "500": {
             "content": {

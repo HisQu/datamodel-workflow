@@ -171,7 +171,7 @@ Reload **Sources** after the merge. Confirm **72,696 documents** and source
 upstream/imported `91513182…`, **Up to date**. The page can retain its earlier
 corpus reference until reload.
 
-### 4. Saved extractions, one B re-run, acceptance, release and export — PASS
+### 4. Saved extractions, one B re-run, acceptance, release and export — PASS before D4; release checks not rehearsed
 
 Show the two prepared accepted A runs in **Threads**:
 **Ready A: changed 10600001** (12 statements, 91.41 seconds in its original
@@ -215,6 +215,16 @@ result references, not just their statement counts. Create **version 1 with 2
 results**. Wait for its row, then **Export → ResearchSpace QLever → Export**.
 The video package had 3,119 quads / 13 graphs; future outputs can differ.
 
+**Since D4 (2026-10-26), not rehearsed on this stack.** Creating the version now checks
+both results as one release against the project's newest RG model version: each result's
+terms, then the model's shapes and the consistency rules on the merged results. RG has no
+reviewed shapes (C9), so the shapes part checks nothing; say so. The consistency part is the
+"OWL 2 RL subset: 8 rules", which the version row's **Release checks** report names. If the
+model moved since the saved A run, that result is checked again against the newest version,
+and a failure refuses the release with the reasons; do not present a refused release as a
+pass. A version made before D4 has no report and can no longer be exported; create a new one.
+The video and its "PASS" predate this check.
+
 Now run the checklist's `generate.py <dataset UUID> 1` and `just rs-restart`
 **outside DMW**. Allow ResearchSpace to become HTTP-ready before opening it.
 Export alone does not change the installed publication configuration.
@@ -254,14 +264,16 @@ change of the release. The datatype remains EDTF without a handwritten workaroun
 This current route corrects the new accepted B result, not carried r1. Its form
 configuration must come from version 1, as installed after step 4.
 
-### 7. Acceptance, corrected release and ordinary-page read-back — PASS
+### 7. Acceptance, corrected release and ordinary-page read-back — PASS before D4; release checks not rehearsed
 
 As Cora, **Data → Proposed → Reviewed by a participant → Open in the Thread**.
 The **Correct knowledge data** Thread records Hanna's real answer, human author
 and generation time. Return to the proposed ABox and inspect `1451-02-27` with
 the B evidence and the same individual IRIs. **Merge into the project's knowledge
 data**, confirm once and wait for **Accepted**. This is the B lineage's new head.
-No agent turn or human-edit SHACL re-check is claimed for the correction.
+No agent turn or human-edit SHACL re-check is claimed for the correction. Since D4 the
+corrected release itself runs the release checks of step 4 on both results; this was not
+rehearsed.
 
 Open the dataset. **New version** selects the corrected B head; the previous B
 revision is unchecked automatically. **Explicitly uncheck the independent old
