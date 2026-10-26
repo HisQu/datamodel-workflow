@@ -165,6 +165,14 @@ only: imported evidence grants no approval, membership or curator power.
 
 ## Verification and practical limits
 
+Final review follow-up (2026-10-26): the disposable MongoDB used port 27088 with owner
+label `dmw.owner=seed-format`. The accounts, seeding, seed, content, source-control and
+API route tests passed (1014, two live-Hydra tests skipped), as did the tools/rg tests
+(52). A reset during a login's rehash or session insert, a commit after a replay's last
+write (fresh and interrupted) and a volume edited for the conversion then restored each
+have a regression test that failed before its fix. Connector and web code were not
+touched; their checks were not run.
+
 Second review follow-up (2026-10-26): the disposable MongoDB used port 27087 with
 owner label `dmw.owner=seed-format`. The accounts, seeding, seed, content,
 source-control and API route tests passed (827, two live-Hydra tests skipped), as did
