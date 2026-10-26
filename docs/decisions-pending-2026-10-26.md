@@ -440,3 +440,18 @@ modes, its "allow once / always allow / deny" answers and its allow and deny rul
   verifies v1's Argon2id hashes and rehashes them at first login. The documented route is v1 8.2.1, then an 8.2
   staging restore, then v2's import into 9.0. Touching real v1 data still needs Johannes's go under the
   v1-transition exception.
+
+## Decided on 26 Oct, late evening: helper models and Lords briefs
+
+His words are in `docs/sources/johannes-intent-2026-10-26.md`, section "Astra, Terra, J1–J3 and agency".
+
+- **Astra:** for ideation and creative work. On code it reviews or suggests only where the scope asks for that wider
+  perspective. Review overall is Sol 6.1's job, or the latest Sol. Astra may orchestrate a few Sol reviewers,
+  supervised by its Opus orchestrator. Passed to OWL-RS, which owns the global Lords rule.
+- **Terra:** a small role in mundane video reviews, after a trial: Sol and Terra get the same review, and we compare.
+- **J2:** option (a). The duty lines move into the Lords role files, so briefs get shorter. The orchestrator stays in
+  control, the duties keep the guidance on owner and level, introspection and raising issues, and DMW may override
+  them.
+- **J3:** no fixed word count. A Sol research looks for an established report design
+  (`.local/ux-review/report-shape/report.md`); its result goes to the Lords orchestrator through OWL-RS.
+- **J1** stays open until the question has been explained to him.
