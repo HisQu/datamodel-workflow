@@ -10,7 +10,7 @@ at runtime.
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Query, Request
 
 from dmw.accounts import Action
 from dmw.api.resources import git_access_of, workspace_notifier_of
@@ -76,28 +76,14 @@ async def list_sources(project_id: str, caller: Caller) -> list[RepositoryBody]:
 
 @hosting_router.put(
     "/projects/{project_id}/workspace",
-    summary="The project's one shared cloud workspace; created on first use",
+    summary="The project's one shared cloud workspace; it comes with the project (SC-2)",
     responses=CONTENT_WRITE_RESPONSES,
 )
-async def open_workspace(
-    project_id: str, request: Request, caller: Caller, response: Response
-) -> WorkspaceBody:
+async def open_workspace(project_id: str, request: Request, caller: Caller) -> WorkspaceBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.PROPOSE_CHANGE, project)
-    hosting = caller.content.hosting
-    existing = await hosting.list_repositories(project, CollectionKind.WORKSPACE)
-    if not existing:
-        response.status_code = HTTPStatus.CREATED
-        existing = [
-            await hosting.create(
-                project_id=project,
-                kind=CollectionKind.WORKSPACE,
-                name="Workspace",
-                actor=caller.principal.user_id,
-            )
-        ]
-        await workspace_notifier_of(request).changed(existing[0].collection_id)
-    view = await caller.content.workspaces.view(existing[0].collection_id)
+    workspace = await workspace_notifier_of(request).ensure(project, caller.principal.user_id)
+    view = await caller.content.workspaces.view(workspace)
     return WorkspaceBody.of(view, user_branch(caller.principal.user_id))
 
 

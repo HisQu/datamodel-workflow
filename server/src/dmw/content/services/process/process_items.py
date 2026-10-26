@@ -29,7 +29,7 @@ from dmw.content.process.skill_rendering import BundledToolSummary, render_skill
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
 from dmw.content.process.steps import StepContent
 from dmw.content.process.tools import ToolContent
-from dmw.content.process.workflows import WorkflowContent
+from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.reviews.model import ReviewDecisionKind
@@ -64,6 +64,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
+    from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId, ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
@@ -85,6 +86,9 @@ class WorkflowListingEntry:
     step_count: int
     library: ProjectId | None = None
     """The library project the Workflow comes from; `None` for the project's own (PG-5)."""
+    reads_source_version: bool = False
+    """A step reads the bound source version: the Workflow can update a corpus from a
+    hosted source (content.md D-18)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -417,9 +421,23 @@ def _workflow_entries(
                 description=workflow.description,
                 step_count=len(workflow.steps),
                 library=library,
+                reads_source_version=_reads_source_version(store, workflow),
             )
         )
     return entries
+
+
+def _reads_source_version(store: VersionStore, workflow: WorkflowContent) -> bool:
+    """Whether a step the Workflow pins, in the same module version, reads the bound
+    source version."""
+    for step in workflow.steps:
+        if not isinstance(step, StepUse):
+            continue
+        blob = store.read_blob(VersionRef.parse(step.step).version)
+        content = None if blob is None else parse_definition(blob).content
+        if isinstance(content, StepContent) and content.reads_source_version:
+            return True
+    return False
 
 
 def _artifact_text(artifact: ArtifactContent) -> str:

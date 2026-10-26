@@ -2596,6 +2596,43 @@
         "title": "CleanupReportBody",
         "type": "object"
       },
+      "CloudImportBody": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "default": "main",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Branch",
+            "type": "string"
+          },
+          "corpus_id": {"title": "Corpus Id", "type": "string"},
+          "interval_seconds": {
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "Null: fetched only when someone asks.",
+            "title": "Interval Seconds"
+          },
+          "policy": {"$ref": "#/components/schemas/UpdatePolicy", "default": "automatic"},
+          "remote": {
+            "description": "A public https:// address.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Remote",
+            "type": "string"
+          },
+          "workflow": {
+            "description": "The update Workflow's version, '<item id>@<blob id>'.",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": ["remote", "corpus_id", "workflow"],
+        "title": "CloudImportBody",
+        "type": "object"
+      },
       "CollectionVersionBody": {
         "additionalProperties": false,
         "description": "One version of a collection: a corpus version or a model version.",
@@ -6544,6 +6581,16 @@
         },
         "required": ["author", "decisions"],
         "title": "ImportedReviewBody",
+        "type": "object"
+      },
+      "ImportedSourceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {"title": "Connection Id", "type": "string"},
+          "source": {"$ref": "#/components/schemas/RepositoryBody"}
+        },
+        "required": ["source", "connection_id"],
+        "title": "ImportedSourceBody",
         "type": "object"
       },
       "ImportedSourceFileBody": {
@@ -12354,6 +12401,30 @@
         "title": "SourceTreePage",
         "type": "object"
       },
+      "SourceUploadBody": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The new commit; null if nothing changed.",
+            "title": "Commit"
+          },
+          "connection_id": {"title": "Connection Id", "type": "string"},
+          "created_source": {
+            "description": "Whether this upload created the upload source.",
+            "title": "Created Source",
+            "type": "boolean"
+          },
+          "file_count": {"title": "File Count", "type": "integer"},
+          "source": {"$ref": "#/components/schemas/RepositoryBody"}
+        },
+        "required": ["source", "connection_id", "created_source", "commit", "file_count"],
+        "title": "SourceUploadBody",
+        "type": "object"
+      },
       "SourceVersionChangeBody": {
         "additionalProperties": false,
         "properties": {
@@ -15900,10 +15971,15 @@
         "properties": {
           "description": {"title": "Description", "type": "string"},
           "name": {"title": "Name", "type": "string"},
+          "reads_source_version": {
+            "description": "A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.",
+            "title": "Reads Source Version",
+            "type": "boolean"
+          },
           "reference": {"title": "Reference", "type": "string"},
           "step_count": {"title": "Step Count", "type": "integer"}
         },
-        "required": ["reference", "name", "description", "step_count"],
+        "required": ["reference", "name", "description", "step_count", "reads_source_version"],
         "title": "WorkflowListingEntryBody",
         "type": "object"
       },
@@ -23623,6 +23699,125 @@
         "tags": ["corpus change sets"]
       }
     },
+    "/api/corpora/{corpus_id}/source-imports": {
+      "post": {
+        "operationId": "upload_documents_api_corpora__corpus_id__source_imports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corpus_id",
+            "required": true,
+            "schema": {"title": "Corpus Id", "type": "string"}
+          },
+          {
+            "description": "The update Workflow, needed when this upload creates the source.",
+            "in": "query",
+            "name": "workflow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "The update Workflow, needed when this upload creates the source.",
+              "title": "Workflow"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-tar": {
+              "schema": {"format": "binary", "type": "string"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/SourceUploadBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Upload local documents as the next commit of the corpus's upload source",
+        "tags": ["source imports"]
+      }
+    },
     "/api/corpora/{corpus_id}/versions": {
       "get": {
         "operationId": "list_versions_api_corpora__corpus_id__versions_get",
@@ -25433,7 +25628,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Create a project; its creator becomes its project administrator",
+        "summary": "Create a project with its workspace; its creator becomes its project administrator",
         "tags": ["projects"]
       }
     },
@@ -30321,6 +30516,111 @@
         "tags": ["reviews"]
       }
     },
+    "/api/projects/{project_id}/source-imports": {
+      "post": {
+        "operationId": "import_from_cloud_api_projects__project_id__source_imports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/CloudImportBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ImportedSourceBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Import from a cloud repository: its hosted copy, mirror and connection, together",
+        "tags": ["source imports"]
+      }
+    },
     "/api/projects/{project_id}/sources": {
       "get": {
         "operationId": "list_sources_api_projects__project_id__sources_get",
@@ -30944,7 +31244,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "The project's one shared cloud workspace; created on first use",
+        "summary": "The project's one shared cloud workspace; it comes with the project (SC-2)",
         "tags": ["git host"]
       }
     },

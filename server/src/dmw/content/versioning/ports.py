@@ -11,6 +11,7 @@ compare-and-swap over any number of refs (`docs/components/content.md` D-5).
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Protocol, override
@@ -26,6 +27,10 @@ if TYPE_CHECKING:
 
 _PATH_SEGMENT_PATTERN: Final = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,254}")
 _REFERENCE_NAME_PATTERN: Final = re.compile(r"refs/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]+)+")
+SOURCE_PATH_SEGMENT: Final = r"[^/\\:\x00-\x1f]+"
+"""One name of a source path, as a regular expression: no `/`, `\\`, `:` or control character."""
+MAXIMUM_SOURCE_PATH_LENGTH: Final = 1000
+_MAXIMUM_SOURCE_SEGMENT_BYTES: Final = 255
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -44,6 +49,45 @@ class RepositoryPath:
                 ErrorCode.INTERNAL_ERROR,
                 "A repository path must be relative, '/'-separated and made of plain names.",
                 details={"repository_path": self.text},
+            )
+
+    @property
+    def segments(self) -> tuple[str, ...]:
+        return tuple(self.text.split("/"))
+
+    @override
+    def __str__(self) -> str:
+        return self.text
+
+
+def is_source_path(text: str) -> bool:
+    """Whether `text` names a file of a hosted source as people name their files: relative,
+    `/`-separated, no `.` or `..`, no `\\`, `:` or control character, at most 255 bytes a
+    name (content.md D-18). The connector checks the same before it writes a staged file."""
+    return 0 < len(text) <= MAXIMUM_SOURCE_PATH_LENGTH and all(
+        segment not in {"", ".", ".."}
+        and len(segment.encode("utf-8")) <= _MAXIMUM_SOURCE_SEGMENT_BYTES
+        and not any(
+            character in "\\:" or unicodedata.category(character) == "Cc" for character in segment
+        )
+        for segment in text.split("/")
+    )
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class SourceFilePath:
+    """A file's path in a hosted source. Wider than `RepositoryPath`, whose plain names
+    DMW's own items use: an uploaded folder keeps names with spaces or umlauts."""
+
+    text: str
+
+    def __post_init__(self) -> None:
+        if not is_source_path(self.text):
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A source path is relative and '/'-separated, without '.', '..', '\\', ':' "
+                "or control characters.",
+                details={"field": "path", "rule": "source_path", "path": self.text[:200]},
             )
 
     @property
@@ -101,6 +145,15 @@ type TreeChange = WriteFile | PlaceBlob | RemoveFile
 
 
 @dataclass(frozen=True, slots=True)
+class WriteSourceFile:
+    """Store `content` at a hosted source's `path`, which may name files as people do
+    (an upload, content.md D-18). Only a commit takes it; items never do."""
+
+    path: SourceFilePath
+    content: bytes
+
+
+@dataclass(frozen=True, slots=True)
 class CommitDescription:
     """Why a commit was made and by whom. `author` `None` means the server itself.
 
@@ -118,7 +171,7 @@ class NewCommit:
 
     parents: tuple[GitObjectId, ...]
     tree_base: GitObjectId | None
-    changes: tuple[TreeChange, ...]
+    changes: tuple[TreeChange | WriteSourceFile, ...]
     description: CommitDescription
 
 

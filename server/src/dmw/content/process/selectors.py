@@ -29,6 +29,11 @@ from dmw.content.process.definition_values import (
 )
 from dmw.content.process.label_lists import AbsoluteIri
 from dmw.content.process.term_properties import MAXIMUM_TERM_PROPERTIES
+from dmw.content.versioning.ports import (
+    MAXIMUM_SOURCE_PATH_LENGTH,
+    SOURCE_PATH_SEGMENT,
+    is_source_path,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -213,12 +218,9 @@ class SourceScopeSelector(DefinitionModel):
     scope: SourceScope
 
 
-_SOURCE_SEGMENT: Final = r"[^/\\:\x00-\x1f]+"
-
-
-def _plain_segments(path: str) -> str:
-    if any(segment in {".", ".."} for segment in path.split("/")):
-        message = "a source path has no '.' or '..' segment"
+def _source_path(path: str) -> str:
+    if not is_source_path(path):
+        message = "a source path has no '.' or '..' segment and at most 255 bytes a name"
         raise ValueError(message)
     return path
 
@@ -226,11 +228,13 @@ def _plain_segments(path: str) -> str:
 SourcePath = Annotated[
     str,
     StringConstraints(
-        min_length=1, max_length=1000, pattern=rf"^{_SOURCE_SEGMENT}(?:/{_SOURCE_SEGMENT})*$"
+        min_length=1,
+        max_length=MAXIMUM_SOURCE_PATH_LENGTH,
+        pattern=rf"^{SOURCE_PATH_SEGMENT}(?:/{SOURCE_PATH_SEGMENT})*$",
     ),
-    AfterValidator(_plain_segments),
+    AfterValidator(_source_path),
 ]
-"""A relative path in a source repository: `/`-separated, no `.` or `..` segment."""
+"""A relative path in a source repository; the rule is `versioning.ports.is_source_path`."""
 
 
 class SourceVersionSelector(DefinitionModel):

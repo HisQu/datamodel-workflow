@@ -5,10 +5,11 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 
 from http import HTTPStatus
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from dmw.accounts import CuratorAssignmentId, EmailAddress
 from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.resources import workspace_notifier_of
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
@@ -46,7 +47,7 @@ _CHANGING_RESPONSES: dict[int | str, dict[str, object]] = {
 
 @projects_router.post(
     "",
-    summary="Create a project; its creator becomes its project administrator",
+    summary="Create a project with its workspace; its creator becomes its project administrator",
     status_code=HTTPStatus.CREATED,
     responses={
         **AUTHENTICATED_ROUTE_RESPONSES,
@@ -61,9 +62,11 @@ _CHANGING_RESPONSES: dict[int | str, dict[str, object]] = {
     },
 )
 async def create_project(
-    body: ProjectCreationBody, principal: CurrentPrincipal, accounts: Accounts
+    body: ProjectCreationBody, request: Request, principal: CurrentPrincipal, accounts: Accounts
 ) -> ProjectBody:
-    return ProjectBody.of(await accounts.projects.create(principal, body.project_name()))
+    project = await accounts.projects.create(principal, body.project_name())
+    await workspace_notifier_of(request).project_created(project.id, principal.user_id)
+    return ProjectBody.of(project)
 
 
 @projects_router.get(

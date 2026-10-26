@@ -1,0 +1,167 @@
+"""Imports into a corpus from a hosted source, all or none (content.md D-18, F4).
+
+Two ways in, one result: a hosted source connected to the corpus, whose movements the
+connection's Workflow imports in update Threads.
+
+- **Cloud:** the source follows a public upstream; it, its mirror and the connection are
+  created in one step.
+- **Local:** the corpus's **upload source** (a source without a mirror, connected to the
+  corpus) receives each uploaded folder as one commit. The first upload creates it with
+  its connection, in one step as well.
+
+"One step" is the host's `create`: the mirror and the connection are written into the new
+repository before its record, so a failure leaves nothing. Built provisionally, awaiting
+acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update Threads.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final
+from urllib.parse import urlsplit
+
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.git_host.connection_records import UpdatePolicy
+from dmw.content.git_host.model import MirrorIn
+from dmw.content.versioning.ports import CommitDescription
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content.domain.collections import CollectionRecord
+    from dmw.content.git_host.connection_records import SourceConnection
+    from dmw.content.git_host.host import GitRepositoryHost
+    from dmw.content.git_host.source_connections import SourceConnectionService
+    from dmw.content.git_host.uploads import UploadedFile
+    from dmw.kernel.ids import CollectionId, ProjectId, UserId
+    from dmw.kernel.refs import GitObjectId
+
+_MAXIMUM_NAME_LENGTH: Final = 200
+_FALLBACK_SOURCE_NAME: Final = "Source"
+
+
+@dataclass(frozen=True, slots=True)
+class CloudImport:
+    """What the Cloud form asks for (web-app.md WA-5)."""
+
+    remote: str
+    corpus_id: CollectionId
+    policy: UpdatePolicy
+    branch: str
+    interval_seconds: int | None
+    workflow: str
+
+
+@dataclass(frozen=True, slots=True)
+class ImportedSource:
+    source: CollectionRecord
+    connection: SourceConnection
+
+
+@final
+class SourceImports:
+    __slots__ = ("_connections", "_host")
+
+    def __init__(self, host: GitRepositoryHost, connections: SourceConnectionService) -> None:
+        self._host = host
+        self._connections = connections
+
+    async def from_cloud(
+        self, *, project_id: ProjectId, request: CloudImport, actor: UserId
+    ) -> ImportedSource:
+        """A hosted source following `request.remote`, its mirror and its connection to the
+        corpus, created together. Nothing is fetched yet."""
+        mirror = MirrorIn(
+            remote=request.remote,
+            branches=(request.branch,),
+            interval_seconds=request.interval_seconds,
+        )
+        return await self._create(
+            project_id=project_id,
+            name=source_name_of(request.remote),
+            mirror=mirror,
+            corpus_id=request.corpus_id,
+            policy=request.policy,
+            branch=request.branch,
+            workflow=request.workflow,
+            actor=actor,
+        )
+
+    async def upload_source(self, corpus_id: CollectionId) -> ImportedSource | None:
+        """The corpus's upload source with its connection, if there is one."""
+        corpus = await self._host.describe(corpus_id)
+        for source in await self._host.list_repositories(corpus.project_id, CollectionKind.SOURCE):
+            if source.archived_at is not None:
+                continue
+            connection = await self._connections.connection_for(source.collection_id, corpus_id)
+            if connection is not None and await self._host.mirror_of(source.collection_id) is None:
+                return ImportedSource(source, connection)
+        return None
+
+    async def create_upload_source(
+        self, *, corpus_id: CollectionId, workflow: str, actor: UserId
+    ) -> ImportedSource:
+        """The corpus's upload source and its `automatic` connection, created together: an
+        upload is imported because someone uploaded it."""
+        corpus = await self._host.describe(corpus_id)
+        return await self._create(
+            project_id=corpus.project_id,
+            name=corpus.name,
+            mirror=None,
+            corpus_id=corpus_id,
+            policy=UpdatePolicy.AUTOMATIC,
+            branch=self._host.main_branch_name,
+            workflow=workflow,
+            actor=actor,
+        )
+
+    async def upload(
+        self, source: ImportedSource, files: Sequence[UploadedFile], actor: UserId
+    ) -> GitObjectId | None:
+        """The uploaded folder as the source's next commit; `None` if nothing changed."""
+        description = CommitDescription(message=f"Upload {len(files)} files", author=actor)
+        return await self._host.commit_files(source.source.collection_id, files, description)
+
+    async def _create(  # noqa: PLR0913 - the facts of one imported source, by keyword
+        self,
+        *,
+        project_id: ProjectId,
+        name: str,
+        mirror: MirrorIn | None,
+        corpus_id: CollectionId,
+        policy: UpdatePolicy,
+        branch: str,
+        workflow: str,
+        actor: UserId,
+    ) -> ImportedSource:
+        connections: list[SourceConnection] = []
+
+        async def prepare(source_id: CollectionId) -> None:
+            await self._host.write_mirror(source_id, mirror)
+            connections.append(
+                await self._connections.connect_new_source(
+                    source_id=source_id,
+                    project_id=project_id,
+                    corpus_id=corpus_id,
+                    branch=branch,
+                    policy=policy,
+                    workflow=workflow,
+                    host=actor,
+                )
+            )
+
+        record = await self._host.create(
+            project_id=project_id,
+            kind=CollectionKind.SOURCE,
+            name=name,
+            actor=actor,
+            prepare=prepare,
+        )
+        return ImportedSource(record, connections[0])
+
+
+def source_name_of(remote: str) -> str:
+    """A source's name from its upstream's address: the repository's name, such as
+    `rg-data` for `https://example.org/hisqu/rg-data.git`."""
+    last = urlsplit(remote).path.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git").strip()
+    return last[:_MAXIMUM_NAME_LENGTH] or _FALLBACK_SOURCE_NAME

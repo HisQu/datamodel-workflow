@@ -1514,6 +1514,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/corpora/{corpus_id}/source-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload local documents as the next commit of the corpus's upload source */
+        post: operations["upload_documents_api_corpora__corpus_id__source_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/corpora/{corpus_id}/versions": {
         parameters: {
             query?: never;
@@ -1835,7 +1852,7 @@ export interface paths {
         /** The projects the caller can see */
         get: operations["list_projects_api_projects_get"];
         put?: never;
-        /** Create a project; its creator becomes its project administrator */
+        /** Create a project with its workspace; its creator becomes its project administrator */
         post: operations["create_project_api_projects_post"];
         delete?: never;
         options?: never;
@@ -2578,6 +2595,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/source-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import from a cloud repository: its hosted copy, mirror and connection, together */
+        post: operations["import_from_cloud_api_projects__project_id__source_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/sources": {
         parameters: {
             query?: never;
@@ -2640,7 +2674,7 @@ export interface paths {
         };
         /** The project's workspace with its mounted sources and their update state */
         get: operations["read_workspace_api_projects__project_id__workspace_get"];
-        /** The project's one shared cloud workspace; created on first use */
+        /** The project's one shared cloud workspace; it comes with the project (SC-2) */
         put: operations["open_workspace_api_projects__project_id__workspace_put"];
         post?: never;
         delete?: never;
@@ -4800,6 +4834,33 @@ export interface components {
             purged: number;
             /** Retired */
             retired: number;
+        };
+        /** CloudImportBody */
+        CloudImportBody: {
+            /**
+             * Branch
+             * @default main
+             */
+            branch: string;
+            /** Corpus Id */
+            corpus_id: string;
+            /**
+             * Interval Seconds
+             * @description Null: fetched only when someone asks.
+             */
+            interval_seconds?: number | null;
+            /** @default automatic */
+            policy: components["schemas"]["UpdatePolicy"];
+            /**
+             * Remote
+             * @description A public https:// address.
+             */
+            remote: string;
+            /**
+             * Workflow
+             * @description The update Workflow's version, '<item id>@<blob id>'.
+             */
+            workflow: string;
         };
         /**
          * CollectionVersionBody
@@ -7308,6 +7369,12 @@ export interface components {
             author: components["schemas"]["ImportedActorBody"];
             /** Decisions */
             decisions: components["schemas"]["ImportedDecisionBody"][];
+        };
+        /** ImportedSourceBody */
+        ImportedSourceBody: {
+            /** Connection Id */
+            connection_id: string;
+            source: components["schemas"]["RepositoryBody"];
         };
         /** ImportedSourceFileBody */
         ImportedSourceFileBody: {
@@ -10913,6 +10980,24 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** SourceUploadBody */
+        SourceUploadBody: {
+            /**
+             * Commit
+             * @description The new commit; null if nothing changed.
+             */
+            commit: string | null;
+            /** Connection Id */
+            connection_id: string;
+            /**
+             * Created Source
+             * @description Whether this upload created the upload source.
+             */
+            created_source: boolean;
+            /** File Count */
+            file_count: number;
+            source: components["schemas"]["RepositoryBody"];
+        };
         /** SourceVersionChangeBody */
         SourceVersionChangeBody: {
             /** New */
@@ -12872,6 +12957,11 @@ export interface components {
             description: string;
             /** Name */
             name: string;
+            /**
+             * Reads Source Version
+             * @description A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.
+             */
+            reads_source_version: boolean;
             /** Reference */
             reference: string;
             /** Step Count */
@@ -20532,6 +20622,115 @@ export interface operations {
             };
         };
     };
+    upload_documents_api_corpora__corpus_id__source_imports_post: {
+        parameters: {
+            query?: {
+                /** @description The update Workflow, needed when this upload creates the source. */
+                workflow?: string | null;
+            };
+            header?: never;
+            path: {
+                corpus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-tar": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceUploadBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_versions_api_corpora__corpus_id__versions_get: {
         parameters: {
             query?: {
@@ -26915,6 +27114,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    import_from_cloud_api_projects__project_id__source_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloudImportBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedSourceBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

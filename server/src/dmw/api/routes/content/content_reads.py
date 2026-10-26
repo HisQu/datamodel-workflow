@@ -69,6 +69,10 @@ class WorkflowListingEntryBody(_Body):
     name: str
     description: str
     step_count: int
+    reads_source_version: bool = Field(
+        description="A step reads the Thread's bound source version: the Workflow can "
+        "update a corpus from a hosted source."
+    )
 
 
 class WorkflowListingBody(_Body):
@@ -85,6 +89,7 @@ class WorkflowListingBody(_Body):
                     name=entry.name,
                     description=entry.description,
                     step_count=entry.step_count,
+                    reads_source_version=entry.reads_source_version,
                 )
                 for entry in listing.workflows
             ],
