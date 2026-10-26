@@ -236,6 +236,13 @@ class Pygit2VersionStore:
             )
         return _object_id(target)
 
+    def can_hold_reference(self, name: ReferenceName) -> bool:
+        try:
+            self._repository.references.get(str(name))
+        except pygit2.GitError:
+            return False
+        return True
+
     def read_file(self, commit: GitObjectId, path: RepositoryPath) -> StoredFile | None:
         with _git_errors("read file"):
             tree = self._commit(commit).tree
@@ -395,21 +402,10 @@ class Pygit2VersionStore:
                     builder.remove(name)
             else:
                 builder.insert(name, subtree_id, FileMode.TREE)
-        if len(builder) == 0:
-            return None
-        return builder.write()
+        return builder.write() if len(builder) else None
 
     def _walk_files(self, tree: pygit2.Tree, prefix: _PathSegments) -> Iterator[StoredFile]:
-        # Iterating pygit2.Tree resolves every entry to a Blob/Tree object. Reading
-        # raw tree metadata avoids opening document blobs merely to list their IDs.
-        raw, offset = tree.read_raw(), 0
-        while offset < len(raw):
-            separator = raw.index(b" ", offset)
-            end = raw.index(b"\0", separator)
-            mode = raw[offset:separator]
-            name = raw[separator + 1 : end].decode("utf-8")
-            oid = pygit2.Oid(raw=raw[end + 1 : end + 21])
-            offset = end + 21
+        for mode, name, oid in _raw_entries(tree):
             segments = (*prefix, name)
             if mode == b"40000":
                 subtree = self._repository[oid]
@@ -420,15 +416,8 @@ class Pygit2VersionStore:
 
     def _walk_entries(self, tree: pygit2.Tree, prefix: _PathSegments) -> Iterator[TreeEntry]:
         """Like `_walk_files`, with every mode kept and each blob's size from its header."""
-        raw, offset = tree.read_raw(), 0
-        while offset < len(raw):
-            separator = raw.index(b" ", offset)
-            end = raw.index(b"\0", separator)
-            mode = raw[offset:separator].decode("ascii")
-            name = raw[separator + 1 : end].decode("utf-8")
-            oid = pygit2.Oid(raw=raw[end + 1 : end + 21])
-            offset = end + 21
-            segments = (*prefix, name)
+        for raw_mode, name, oid in _raw_entries(tree):
+            mode, segments = raw_mode.decode("ascii"), (*prefix, name)
             if mode == "40000":
                 subtree = self._repository[oid]
                 if isinstance(subtree, pygit2.Tree):
@@ -467,6 +456,17 @@ class Pygit2VersionStore:
                 case RemoveFile():
                     blobs[segments] = None
         return blobs
+
+
+def _raw_entries(tree: pygit2.Tree) -> Iterator[tuple[bytes, str, pygit2.Oid]]:
+    """Each entry's mode, name and ID, read raw: iterating a pygit2.Tree opens every blob."""
+    raw, offset = tree.read_raw(), 0
+    while offset < len(raw):
+        separator = raw.index(b" ", offset)
+        end = raw.index(b"\0", separator)
+        oid = pygit2.Oid(raw=raw[end + 1 : end + 21])
+        yield raw[offset:separator], raw[separator + 1 : end].decode("utf-8"), oid
+        offset = end + 21
 
 
 def _summary_of(commit: pygit2.Commit) -> CommitSummary:

@@ -40,7 +40,7 @@ from dmw.kernel.ids import CollectionId
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
     from datetime import datetime
     from pathlib import Path
 
@@ -346,26 +346,33 @@ class GitRepositoryHost:
             MirrorStatus.FETCHED if moved else MirrorStatus.UNCHANGED, tuple(moved)
         )
 
-    def intake_requests(self, repository_id: CollectionId) -> list[RefUpdateRequest]:
-        """The ref moves a received push left in the intake namespace, compared with the
-        accepted refs. Blocking; call in a worker thread."""
+    def unstorable_references(
+        self, repository_id: CollectionId, published: Mapping[ReferenceName, ReferenceName]
+    ) -> dict[str, str]:
+        """The pushed refs (mapped to where they would be published) the store cannot hold,
+        under the intake namespace or where published, with the reason. Asked before Git
+        receives, because Git writes refs the store may refuse. Blocking."""
         store = self._provider.open(repository_id)
-        accepted = store.list_references(_HEADS)
-        received = {
-            ReferenceName(str(name).removeprefix(INTAKE_PREFIX)): head
-            for name, head in store.list_references(INTAKE_PREFIX).items()
+        return {
+            str(pushed): "The server cannot store a branch under this name."
+            for pushed, target in published.items()
+            if not (
+                store.can_hold_reference(_intake_reference(pushed))
+                and store.can_hold_reference(target)
+            )
         }
-        requests = [
-            RefUpdateRequest(name, accepted.get(name), head)
-            for name, head in received.items()
-            if accepted.get(name) != head
+
+    def received_updates(
+        self, repository_id: CollectionId, pushed: Sequence[RefUpdateRequest]
+    ) -> list[RefUpdateRequest]:
+        """The pushed ref moves Git applied in the intake namespace. Only what the client
+        asked for: a ref missing from the intake is never read as a deletion. Blocking."""
+        store = self._provider.open(repository_id)
+        return [
+            request
+            for request in pushed
+            if store.read_reference(_intake_reference(request.ref)) == request.new
         ]
-        requests += [
-            RefUpdateRequest(name, head, None)
-            for name, head in accepted.items()
-            if name not in received
-        ]
-        return requests
 
     def reset_intake(self, repository_id: CollectionId) -> None:
         """Empty the intake namespace, then copy the accepted branches into it, so Git
@@ -373,7 +380,7 @@ class GitRepositoryHost:
         store = self._provider.open(repository_id)
         self._clear_intake(store)
         store_updates = [
-            ReferenceUpdate(ReferenceName(f"{INTAKE_PREFIX}{name}"), None, head)
+            ReferenceUpdate(_intake_reference(name), None, head)
             for name, head in store.list_references(_HEADS).items()
         ]
         if store_updates:
@@ -390,6 +397,10 @@ class GitRepositoryHost:
         ]
         if leftovers:
             store.update_references(leftovers)
+
+
+def _intake_reference(name: ReferenceName) -> ReferenceName:
+    return ReferenceName(f"{INTAKE_PREFIX}{name}")
 
 
 def _branch_reference_or_invalid(branch: str) -> ReferenceName:

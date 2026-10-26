@@ -5,12 +5,13 @@ this module applies B's push policy and keeps B the only writer of refs:
 
 - **Fetch** streams Git's answer. Internal refs (`refs/namespaces`, `refs/dmw`) are hidden.
   Partial clone filters are allowed, so a client can fetch only what it works on.
-- **Push** is checked before Git receives a byte: the list of ref commands is read first
-  and the push policy decides each ref. If any ref is refused, nothing is received and the
-  client gets Git's own `ng` report with the reason. Otherwise Git receives the pack into
-  an intake namespace, and `GitRepositoryHost.accept_push` moves the accepted refs (or
-  the proposal refs) through the same compare-and-swap merges use. One push per repository
-  at a time.
+- **Push** is checked before Git receives a byte: the list of ref commands is read first,
+  the push policy decides each ref and the store must be able to hold it. If any ref is
+  refused, nothing is received and the client gets Git's own `ng` report with the reason.
+  Otherwise Git receives the pack into an intake namespace, and
+  `GitRepositoryHost.accept_push` moves the pushed refs Git applied there (or the proposal
+  refs) through the same compare-and-swap merges use. If the host refuses one, the client
+  gets `ng` for it instead of Git's `ok`. One push per repository at a time.
 
 Built provisionally, awaiting acceptance (ADR-0022).
 """
@@ -29,7 +30,7 @@ from dmw.content.git_host.pkt_line import (
     PushCommand,
     PushCommands,
     parse_push_commands,
-    refusal_report,
+    push_report,
 )
 from dmw.content.git_host.push_policy import decide_push
 from dmw.content.versioning.ports import ReferenceName
@@ -151,47 +152,76 @@ class GitSmartHttp:
                 await asyncio.to_thread(self._host.reset_intake, repository_id)
                 return await self._collected(record, request, b"", None, settings=[])
             prefix, commands = await self._read_commands(body)
-            rules = [
-                (command, decide_push(record.kind, self._host.main_branch_name, pusher, update))
+            updates = {
+                command.ref: update
                 for command in commands.commands
                 if (update := _update_of(command)) is not None
-            ]
-            unknown = [c for c in commands.commands if _update_of(c) is None]
-            reasons = {c.ref: "This reference name is not supported." for c in unknown}
+            }
+            rules = {
+                ref: decide_push(record.kind, self._host.main_branch_name, pusher, update)
+                for ref, update in updates.items()
+            }
+            reasons = {
+                c.ref: "This reference name is not supported."
+                for c in commands.commands
+                if c.ref not in updates
+            }
             reasons |= {
-                command.ref: rule.reason or "Refused."
-                for command, rule in rules
+                ref: rule.reason or "Refused."
+                for ref, rule in rules.items()
                 if rule.verdict is PushVerdict.REFUSED
             }
+            if not reasons:
+                reasons = await asyncio.to_thread(
+                    self._host.unstorable_references,
+                    repository_id,
+                    {
+                        updates[ref].ref: rule.published_ref
+                        for ref, rule in rules.items()
+                        if rule.published_ref is not None
+                    },
+                )
             if reasons or not commands.commands:
                 await _drain(body, self._settings.maximum_push_bytes)
-                report = refusal_report(commands.commands, reasons, commands.capabilities)
-                return GitHttpAnswer(
-                    200,
-                    [("Content-Type", RECEIVE_RESULT_TYPE), ("Cache-Control", "no-cache")],
-                    _bytes(report),
+                others = "another ref in this push was refused"
+                return _report(
+                    commands, {c.ref: reasons.get(c.ref, others) for c in commands.commands}
                 )
             await asyncio.to_thread(self._host.reset_intake, repository_id)
             try:
                 settings = [("receive.fsckObjects", "true")]
-                if any(rule.require_fast_forward for _, rule in rules):
+                if any(rule.require_fast_forward for rule in rules.values()):
                     settings.append(("receive.denyNonFastForwards", "true"))
                 answer = await self._collected(record, request, prefix, body, settings=settings)
-                await self._publish(repository_id, pusher)
+                refused = await self._publish(repository_id, pusher, list(updates.values()))
             finally:
                 await asyncio.to_thread(self._host.clear_intake, repository_id)
-            return answer
+            # Git has said "ok" for the refs it received; the client hears what was published.
+            return _report(commands, refused) if refused else answer
 
-    async def _publish(self, repository_id: CollectionId, pusher: Pusher) -> None:
-        requests = await asyncio.to_thread(self._host.intake_requests, repository_id)
-        if not requests:
-            return
-        result = await self._host.accept_push(repository_id, pusher, requests)
+    async def _publish(
+        self, repository_id: CollectionId, pusher: Pusher, pushed: list[RefUpdateRequest]
+    ) -> dict[str, str]:
+        """Publish the pushed refs Git received. Returns why each pushed ref was not
+        published if the host refused one Git received; empty when Git's report holds."""
+        received = await asyncio.to_thread(self._host.received_updates, repository_id, pushed)
+        if not received:
+            return {}
+        result = await self._host.accept_push(repository_id, pusher, received)
+        if not result.refused:
+            return {}
         for outcome in result.refused:
             _logger.warning(
                 "A received push could not be published",
                 extra=log_fields(ref=str(outcome.request.ref), reason=outcome.reason),
             )
+        received_refs = {request.ref for request in received}
+        reasons = {
+            str(u.ref): "Git did not receive this ref."
+            for u in pushed
+            if u.ref not in received_refs
+        }
+        return reasons | {str(o.request.ref): o.reason or "Refused." for o in result.refused}
 
     async def _read_commands(self, body: AsyncIterator[bytes]) -> tuple[bytes, PushCommands]:
         buffered = b""
@@ -264,6 +294,15 @@ def _service_of(request: GitHttpRequest) -> str:
         ErrorCode.ROUTE_NOT_FOUND,
         "DMW's Git host serves smart HTTP only: info/refs?service=..., git-upload-pack, "
         "git-receive-pack.",
+    )
+
+
+def _report(commands: PushCommands, reasons: dict[str, str]) -> GitHttpAnswer:
+    """DMW's own `git-receive-pack` result: `ng` with the reason for the refs in `reasons`."""
+    return GitHttpAnswer(
+        200,
+        [("Content-Type", RECEIVE_RESULT_TYPE), ("Cache-Control", "no-cache")],
+        _bytes(push_report(commands.commands, reasons, commands.capabilities)),
     )
 
 

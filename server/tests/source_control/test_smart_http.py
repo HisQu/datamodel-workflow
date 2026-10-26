@@ -1,17 +1,23 @@
 """DMW's Git host over real smart HTTP, with the real `git` as the client (M3-10).
 
 SC-25 (authentication, no bypass of policy), SC-9 (limits), SC-6 (partial clone) and
-SC-28 (events for pushes), on a source, a corpus and a workspace. Fictional data only.
+SC-28 (events for pushes), on a source, a corpus and a workspace; a push never ends as
+"ok" without its refs published. Fictional data only.
 """
 
 from __future__ import annotations
 
 import os
+import sys
 from typing import TYPE_CHECKING
 
 import httpx2
 import pytest
 
+from dmw.content.git_host import host as host_module
+from dmw.content.git_host.host import GitRepositoryHost
+from dmw.content.git_host.model import PushRule, PushVerdict
+from dmw.content.git_host.push_policy import decide_push
 from tests.content.corpus.test_corpus_lookup_routes import OUTSIDER_EMAIL
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.source_control.live_git import (
@@ -24,6 +30,9 @@ from tests.source_control.live_git import (
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from dmw.content.domain.collections import CollectionKind
+    from dmw.content.git_host.model import Pusher, RefUpdateRequest
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -171,3 +180,81 @@ def test_a_partial_clone_filter_is_served(tmp_path: Path) -> None:
         assert partial.returncode == 0, partial.output
         missing = git("rev-list", "--objects", "--missing=print", "--all", cwd=tmp_path / "partial")
         assert any(line.startswith("?") for line in missing.output.splitlines())
+
+
+def test_a_push_publishes_only_the_refs_it_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with live_server(tmp_path / "server") as live:
+        workspace = live.api.put(
+            f"/api/projects/{live.project_id}/workspace", headers=live.administrator
+        ).json()["repository"]["repository_id"]
+        user = live.api.get("/api/accounts/sessions/current", headers=live.administrator).json()[
+            "user"
+        ]["id"]
+        remote = live.remote(workspace, live.issue_token())
+        work = new_local_repository(tmp_path / "work")
+        saved = commit_file(work, "notes.md", b"a note\n")
+        assert git("push", remote, f"HEAD:refs/heads/users/{user}/work", cwd=work).returncode == 0
+        # As when libgit2 silently lists no refs: the intake misses the accepted branches.
+        monkeypatch.setattr(GitRepositoryHost, "reset_intake", GitRepositoryHost.clear_intake)
+
+        device = commit_file(work, "notes.md", b"edited on another PC\n")
+        pushed = git("push", remote, f"HEAD:refs/heads/users/{user}/dev/pc2", cwd=work)
+
+        assert pushed.returncode == 0, pushed.output
+        heads = git("ls-remote", "--heads", remote, cwd=work).output
+        assert f"{saved}\trefs/heads/users/{user}/work" in heads
+        assert f"{device}\trefs/heads/users/{user}/dev/pc2" in heads
+
+
+def test_a_ref_the_host_refuses_after_git_received_it_is_reported_not_ok(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with live_server(tmp_path / "server") as live:
+        source = live.create_source()
+        remote = live.remote(source, live.issue_token())
+        work = new_local_repository(tmp_path / "work")
+        commit_file(work, "a.txt", b"fictional\n")
+
+        def held_back(
+            kind: CollectionKind, main: str, pusher: Pusher, request: RefUpdateRequest
+        ) -> PushRule:
+            if str(request.ref) == "refs/heads/held":
+                return PushRule(PushVerdict.REFUSED, None, reason="Held back by the host.")
+            return decide_push(kind, main, pusher, request)
+
+        # The policy check before Git receives passes; the host's own check refuses.
+        monkeypatch.setattr(host_module, "decide_push", held_back)
+        pushed = git("push", remote, "HEAD:refs/heads/kept", "HEAD:refs/heads/held", cwd=work)
+
+        assert pushed.returncode != 0
+        assert "Held back by the host." in pushed.output
+        heads = git("ls-remote", "--heads", remote, cwd=work).output
+        assert "refs/heads/kept" in heads
+        assert "refs/heads/held" not in heads
+
+
+def test_a_branch_the_store_cannot_hold_is_refused_before_git_receives_it(
+    tmp_path: Path,
+) -> None:
+    with live_server(tmp_path / "server") as live:
+        source = live.create_source()
+        remote = live.remote(source, live.issue_token())
+        work = new_local_repository(tmp_path / "work")
+        commit_file(work, "a.txt", b"fictional\n")
+        # Past MAX_PATH under any repository root: libgit2 cannot read it on Windows.
+        long_branch = "long/" + "/".join(["x" * 50] * 4)
+
+        pushed = git(
+            "push", remote, f"HEAD:refs/heads/{long_branch}", "HEAD:refs/heads/main", cwd=work
+        )
+
+        heads = git("ls-remote", "--heads", remote, cwd=work).output
+        if sys.platform == "win32":
+            assert pushed.returncode != 0
+            assert "cannot store a branch under this name" in pushed.output
+            assert heads == ""
+        else:
+            assert pushed.returncode == 0, pushed.output
+            assert f"refs/heads/{long_branch}" in heads

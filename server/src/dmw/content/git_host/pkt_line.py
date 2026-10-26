@@ -1,6 +1,7 @@
 """The small part of Git's pkt-line protocol the host reads and writes: the command list
-that opens a `git-receive-pack` request, and the report DMW sends when it refuses a push
-before any object is received.
+that opens a `git-receive-pack` request, and the report DMW sends in place of Git's when
+it refuses refs: before any object is received, or after Git received a ref the host would
+not publish.
 
 A request starts with pkt-lines `<old> <new> <ref>` (the first also carries `\\0` and the
 client's capabilities), then a flush packet `0000`, then the pack.
@@ -15,7 +16,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
 FLUSH: Final = b"0000"
 _ZERO_ID: Final = "0" * 40
@@ -84,16 +85,16 @@ def parse_push_commands(prefix: bytes) -> PushCommands | None:
             capabilities = frozenset(capability_text.decode("utf-8", "replace").split())
 
 
-def refusal_report(
-    commands: Sequence[PushCommand], reasons: dict[str, str], capabilities: frozenset[str]
+def push_report(
+    commands: Sequence[PushCommand], reasons: Mapping[str, str], capabilities: frozenset[str]
 ) -> bytes:
-    """A `git-receive-pack` result in which no ref moved: `ng` with the reason for each
-    refused ref, and for the others that another ref in the push was refused. Wrapped in
-    a side-band if the client asked for one."""
+    """A `git-receive-pack` result written by DMW: `ng` with the reason for each ref in
+    `reasons`, `ok` for the others. Wrapped in a side-band if the client asked for one."""
     lines = [_packet(b"unpack ok\n")]
     for command in commands:
-        reason = reasons.get(command.ref, "another ref in this push was refused")
-        lines.append(_packet(f"ng {command.ref} {_one_line(reason)}\n".encode()))
+        reason = reasons.get(command.ref)
+        status = f"ok {command.ref}" if reason is None else f"ng {command.ref} {_one_line(reason)}"
+        lines.append(_packet(f"{status}\n".encode()))
     inner = b"".join(lines) + FLUSH
     if any(name in capabilities for name in _SIDE_BAND_CAPABILITIES):
         return _packet(b"\x01" + inner) + FLUSH
