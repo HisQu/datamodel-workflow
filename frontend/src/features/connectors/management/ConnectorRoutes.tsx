@@ -43,7 +43,7 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
         tone: agent.status === "ready" ? ("success" as const) : ("danger" as const),
         models: agent.models.length,
         sources: status.factSources[key] ?? {},
-        note: catalogueNote(t, agent.catalogue),
+        note: agent.status === "ready" ? catalogueNote(t, agent.catalogue) : (agent.problem ?? catalogueNote(t, agent.catalogue)),
       };
     }),
     ...status.apiRoutes.map((route) => apiRouteRow(t, route, status)),

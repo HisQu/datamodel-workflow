@@ -593,9 +593,12 @@ ACP names no context window, so the connector reads two places, each a fact with
   model `slug`. `[agents.<name>] model_catalogue = { command, format }` names another.
   Evidence names the format and the program's name, never an argument. The report's facts
   share one budget (`capabilities/reportFacts.ts`): invalid ones are left out first, the
-  catalogues share what the other facts leave, and `AgentReport.model_catalogue` counts
-  what was left out. `capability-facts.json` is format `/2`; loading `/1` drops its
-  route-wide observed windows.
+  catalogues share what the other facts leave, one claim per identity (stated over
+  estimate, then the newer), and `AgentReport.model_catalogue` counts what was left out;
+  a route whose own facts exceed the limit is reported failed with `configuration_invalid`.
+  Every fact carries `provenance`. `capability-facts.json` is format `/2`; loading `/1`
+  drops its route-wide observed windows, and a file of an unknown format is kept unread
+  and unwritten. `AcpAgentConnection` keeps each session's config options for its life.
   `childProcess/boundedOutput.ts` runs it read only: input closed, the agent's start time
   limit, 8 MiB of output, the process tree ended on overrun. It runs when the agents are
   discovered (start), on `capabilities.refresh`, and again when a turn's `initialize` shows

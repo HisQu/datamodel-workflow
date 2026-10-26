@@ -47,6 +47,8 @@ export interface ReportedAgent {
   readonly models: readonly OfferedModel[];
   /** What came of the agent's own model catalogue, in counts; `null` without one. */
   readonly catalogue: ReportedCatalogue | null;
+  /** Why the agent does not work, as the connector says, such as facts that exceed the report. */
+  readonly problem: string | null;
 }
 
 export interface ReportedCatalogue {
@@ -167,6 +169,7 @@ function decodeAgent(agent: JsonObject): ReportedAgent {
     title: described === null ? null : (readNullableString(described, "title") ?? readString(described, "name")),
     models: readModels(agent),
     catalogue: decodeCatalogue(agent["model_catalogue"]),
+    problem: agent["problem"] === undefined || agent["problem"] === null ? null : readString(readObject(agent["problem"], "problem"), "detail"),
   };
 }
 

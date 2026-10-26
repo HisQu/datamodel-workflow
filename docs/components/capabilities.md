@@ -328,10 +328,19 @@ either (`gta/completion/local/codex/probe.py`).
   the protocol's `CapabilityFact` definition first (ID and evidence lengths, key pattern),
   so an invalid one neither takes room nor invalidates the report. Host overrides, stored
   probes and observations and what agents and API routes report come first; the agents'
-  catalogues share what is left of the schema's limit, after leaving out repeated claims,
-  in equal parts, a smaller one passing its unused part on. Each agent's report carries
-  `model_catalogue` (`state`, `facts_reported`, `facts_invalid`, `facts_over_budget`):
-  counts only, never a row. **Profile → Connectors** shows them when something was left out.
+  catalogues share what is left of the schema's limit in equal parts, a smaller one
+  passing its unused part on. One claim per identity (route, model, key, source) is kept:
+  an equivalent repeat is dropped, otherwise a stated claim wins over an estimate and a
+  newer one over an older. Facts are collected by iteration, never spread into a call. If
+  the facts that keep room exceed the limit themselves (host overrides expanded over a
+  long model list), the route they belong to is reported `failed` with
+  `configuration_invalid` and the count, so no known negative quietly becomes unknown.
+  Each agent's report carries `model_catalogue` (`state`, `facts_reported`,
+  `facts_invalid`, `facts_over_budget`): counts only, never a row. Output that is not a
+  catalogue is a failed read; rows the parser refuses (no usable slug, a window that is
+  not a positive integer) count as invalid, a hidden or windowless model does not.
+  **Profile → Connectors** shows the counts when something was left out, and an agent's
+  problem when it failed.
 - **Estimates are hints** (R2-1, D17). A fact has a `provenance`: `stated` (the default) or
   `estimate`. ACP marks no `usage_update.size` as the provider's, and claude-agent-acp
   also sends estimates (a seed until the answer states the window, and sometimes after),
@@ -341,15 +350,26 @@ either (`gta/completion/local/codex/probe.py`).
   confirm it"). Catalogue facts and an observation an adapter marks as the provider's
   (`authoritative`, provenance `stated`) decide as before; an estimate never replaces a
   stated one. No adapter marks one yet; a proposal to the adapter's owner is pending.
+  Within one source the server selects stated facts first, by specificity and recency,
+  and an estimate only when no statement decides (R3-2). The connector always sends
+  `provenance`; a report without it comes from an older connector, and the server reads
+  its `observed` `context_tokens`, which were `usage_update` sizes, as estimates, in new
+  and stored reports alike (R3-1). Any other fact without it stays stated.
 - An observation is filed under the model the session has confirmed at that moment: the
   model the agent's `setConfigOption` answer names (its own ID, perhaps an alias; DMW
   guesses none), then each `config_option_update`. A changed model starts the turn's
-  window over, so two models' sizes never mix; the turn's result names the model it ended
-  on, and a continued session starts from the options last stated. Without a confirmed
-  model nothing is recorded: never a route-wide fact.
+  window over, so two models' sizes never mix; the turn's result and its usage name the
+  model it ended on. The ACP connection keeps each session's options for its whole life,
+  including an update sent between turns, so a continued session starts from the options
+  last stated (R3-3). Without a confirmed model nothing is recorded: never a route-wide
+  fact.
 - The fact store's format is `dmw-connector-capability-facts/2`. Loading the earlier `/1`
   drops its route-wide observed `context_tokens` of agents (which held for every model)
-  and keeps the models' own as estimates; probes are untouched.
+  and keeps the models' own as estimates; probes are untouched. A file in a format the
+  connector does not know (a newer connector's) is kept as it is: none of its facts is
+  used, nothing is written to it, and the connector logs
+  `capability_facts_format_unsupported` with the format named only if it is of the file's
+  own family (R3-8). No turn is blocked.
 - The probe session of a refresh (`session/new`, `session/close`) is bounded by the
   agent's start time limit and the adapter ended after it; the catalogue is reported as
   soon as it is read, whatever the probe session does.
