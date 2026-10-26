@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { classNames } from "../../../ui/styles/classNames";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import FieldChangeList from "../../reviews/diff/FieldChangeList";
+import FieldChangeList from "../../items/changes/FieldChangeList";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
-import { fieldDiff } from "../../reviews/diff/fieldDiff";
+import { fieldDiff } from "../../../shared/diff/fieldDiff";
 import type { DefinitionCheck } from "./useDefinitionCheck";
 
 type PanelView = "file" | "changes";

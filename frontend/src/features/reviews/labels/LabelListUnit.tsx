@@ -1,21 +1,17 @@
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { decodeProcessItemContent, type LabelListContent } from "../../../api/content/authoring/processContentDecoders";
 import { commitItemEdits } from "../../../api/content/changeSetsApi";
-import { getItemVersion, type ItemVersion } from "../../../api/content/itemsApi";
+import type { ItemVersion } from "../../../api/content/itemsApi";
 import type { ItemChange, Review } from "../../../api/content/reviewDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { useLoad } from "../../../shared/loading/useLoad";
+import { useItemVersionPair } from "../../items/changes/useItemVersionPair";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import { brokenLinks, labelListDiff, relinkedDefinition, type BrokenLink, type LabelField } from "./labelListDiff";
-
-function readVersion(reference: string | null, signal: AbortSignal): Promise<ItemVersion | null> {
-  return reference === null ? Promise.resolve(null) : getItemVersion(reference, signal);
-}
 
 function labelList(version: ItemVersion | null): LabelListContent | null {
   const content = version === null ? null : decodeProcessItemContent("label_list", version.definition);
@@ -31,11 +27,10 @@ function labelList(version: ItemVersion | null): LabelListContent | null {
  */
 export default function LabelListUnit({ item, review, canEdit, onChanged }: { item: ItemChange; review: Review; canEdit: boolean; onChanged: () => void }) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => Promise.all([readVersion(item.oldReference, signal), readVersion(item.newReference, signal)]), [item.oldReference, item.newReference]);
-  const { state, reload } = useLoad(load);
+  const { state, reload } = useItemVersionPair(item);
   const versions = state.status === "loaded" ? state.value : null;
-  const before = labelList(versions?.[0] ?? null);
-  const after = labelList(versions?.[1] ?? null);
+  const before = labelList(versions?.before ?? null);
+  const after = labelList(versions?.after ?? null);
   const diff = useMemo(() => labelListDiff(before, after), [before, after]);
   const links = useMemo(() => brokenLinks(after, item.itemId, review.conflictCheck?.findings ?? []), [after, item.itemId, review.conflictCheck]);
   const labels = review.conflictCheck?.termLabels ?? {};
@@ -46,7 +41,7 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
   if (state.status === "failed") {
     return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
   }
-  const stored = versions?.[1]?.definition ?? null;
+  const stored = versions?.after?.definition ?? null;
   return (
     <div className="space-y-4">
       <section className="space-y-2" aria-labelledby="labels-diff">

@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { classNames } from "../../../ui/styles/classNames";
-import ItemReferenceName from "../../items/ItemReferenceName";
-import { isVersionReference } from "../../items/itemReferences";
-import type { FieldChange } from "./fieldDiff";
+import ItemReferenceName from "../ItemReferenceName";
+import { isVersionReference } from "../itemReferences";
+import type { FieldChange } from "../../../shared/diff/fieldDiff";
 
 const TONES = { added: "app-diff-existing", removed: "app-diff-new", changed: "app-diff-changed" } as const;
 const SIGNS = { added: "+", removed: "−", changed: "~" } as const;
@@ -37,7 +37,7 @@ export default function FieldChangeList({ changes, className }: { changes: reado
 }
 
 /** A leaf: a pinned reference by name, short text as it is, anything else as compact JSON. */
-export function FieldValue({ value }: { value: unknown }) {
+function FieldValue({ value }: { value: unknown }) {
   if (typeof value === "string" && isVersionReference(value)) {
     return <ItemReferenceName reference={value} />;
   }

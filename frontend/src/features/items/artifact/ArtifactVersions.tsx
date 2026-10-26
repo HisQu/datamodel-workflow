@@ -6,12 +6,12 @@ import { readAuthoredItem } from "../../../api/content/authoring/processAuthorin
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { lineDiff } from "../../../shared/text/lineDiff";
+import { lineDiff } from "../../../shared/diff/lineDiff";
 import AppButton from "../../../ui/buttons/AppButton";
 import TextDiff from "../../../ui/content/TextDiff";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import FieldChangeList from "../../reviews/diff/FieldChangeList";
-import { fieldDiff } from "../../reviews/diff/fieldDiff";
+import FieldChangeList from "../changes/FieldChangeList";
+import { fieldDiff } from "../../../shared/diff/fieldDiff";
 import { shortReference } from "../../../shared/references/shortReferences";
 import MadeByText from "./MadeByText";
 import { CONTROL_ROW_TEXT_CLASS } from "../../processAuthoring/shared/authoringStyles";

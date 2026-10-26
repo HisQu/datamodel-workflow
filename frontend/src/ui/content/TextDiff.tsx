@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { withCollapsedContext, type DiffLine } from "../../shared/text/lineDiff";
+import { withCollapsedContext, type DiffLine } from "../../shared/diff/lineDiff";
 import { classNames } from "../styles/classNames";
 
 /** Unchanged lines shown next to each change; longer unchanged runs fold. */
