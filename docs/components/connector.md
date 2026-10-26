@@ -591,12 +591,16 @@ ACP names no context window, so the connector reads two places, each a fact with
   For codex-acp it runs `codex debug models` with the program and `CODEX_HOME` its sessions
   use (`CODEX_PATH`, else the `@openai/codex` it depends on) and reads `context_window` per
   model `slug`. `[agents.<name>] model_catalogue = { command, format }` names another.
+  Evidence names the format and the program's name, never an argument. Facts the protocol
+  would refuse are left out of the report (`protocol/validation.ts`).
   `childProcess/boundedOutput.ts` runs it read only: input closed, the agent's start time
   limit, 8 MiB of output, the process tree ended on overrun. It runs when the agents are
   discovered (start), on `capabilities.refresh`, and again when a turn's `initialize` shows
   a newer agent version.
-- `routes/acp/sessionUpdateMapping.ts`: the last `usage_update.size` of a completed turn,
-  `observed`, for the model the turn ran (and the default model when the route named none).
+- `routes/acp/contextWindows.ts` and `capabilities/facts/observedWindows.ts`: the
+  largest `usage_update.size` of a completed turn, kept only while no larger or
+  authoritative one is stored ("at least N"), `observed`, for the model the turn ran by its
+  ID (the route's, or the default model the session named; none without an ID).
   `FactStore.observed` keeps it in `capability-facts.json`; a repeated value does not
   rewrite the file or send a report.
 

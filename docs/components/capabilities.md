@@ -313,7 +313,7 @@ either (`gta/completion/local/codex/probe.py`).
 | Source | Route | Evidence | When |
 |---|---|---|---|
 | `reported` | ACP agents with a model catalogue | the agent's own installed catalogue: Codex's `codex debug models`, field `context_window` per `slug` | at connector start, on **Look again on this PC** in **Go live…** (`capabilities.refresh`), when a turn shows a new agent version, and with `capabilities probe <agent>` |
-| `observed` | every ACP agent | ACP `usage_update.size` ("total context window size in tokens"), the last of a completed turn, for the model it ran | after each completed turn; kept in `capability-facts.json`, so it outlives a restart |
+| `observed` | every ACP agent | ACP `usage_update.size` ("total context window size in tokens"): the largest seen in completed turns, for the model they ran, read as "at least N" | after each completed turn; kept in `capability-facts.json`, so it outlives a restart |
 | `reported`, `observed` | API-key routes | GTA's listing and overflow facts | unchanged |
 
 - The catalogue command runs read only, with the agent's own environment (`CODEX_HOME`)
@@ -321,10 +321,25 @@ either (`gta/completion/local/codex/probe.py`).
   what codex-acp's sessions run. It sends no prompt and opens no session, within the
   agent's start time limit and 8 MiB of output. `[agents.<name>] model_catalogue =
   { command, format }` names another; `format` is a shape (`codex_models`), not a provider.
-  Hidden models and fields other than `context_window` are not read.
+  Hidden models and fields other than `context_window` are not read. The evidence names
+  the format and the program's name only (`codex_models catalogue of codex`), never an
+  argument, which could hold a secret, nor a folder.
+- Every fact is checked against the protocol's `CapabilityFact` definition before it is
+  reported (ID and evidence lengths, key pattern); one that fails is left out, so one bad
+  catalogue row cannot invalidate the whole report. A catalogue fills at most half of the
+  report's fact limit, both read from the protocol schema.
 - Claude Code has no catalogue that states windows. claude-agent-acp sends its window in
-  `usage_update` after each answer (from the provider's `modelUsage.contextWindow`); an
-  earlier update may carry its estimate, so only the last of a completed turn is kept.
+  `usage_update` after each answer (from the provider's `modelUsage.contextWindow`), but
+  also its estimate, before the answer and sometimes after it, and ACP marks neither. So
+  an observation keeps the largest a turn stated, never replaces a larger stored one, and
+  the fact reads "at least N". An observation marked authoritative would replace it either
+  way; no adapter marks one yet (a proposal to the adapter's owner is pending).
+- An observation is stored only for the model the turn ran, by its ID: the route's model,
+  or the default model the session named. A turn on a default model without an ID gives
+  none, since a fact on the whole route would hold for every model.
+- The probe session of a refresh (`session/new`, `session/close`) is bounded by the
+  agent's start time limit and the adapter ended after it; the catalogue is reported as
+  soon as it is read, whatever the probe session does.
 - The connector reports the facts; the server keeps the latest report per connector, so
   "What DMW knows about this model" shows each with its source, evidence and time.
 - **Look again on this PC** sends `capabilities.refresh` through
@@ -339,3 +354,11 @@ and the Thread shows a warning on that turn's entry. Route options keep unknown 
 (`known: "unknown"`), and `runs_every_turn` is true when no gap is `no`. **Go live…** shows
 them as a warning ("DMW does not know everything it needs yet") and leaves **Put live**
 enabled. Capability overrides stay for judgements and for facts nobody reports.
+
+**Replies need the window their input fills** (built provisionally, awaiting acceptance).
+A step states its own minimum; a `reply` had none, so with no context fact it got no
+warning. Preparation now adds `context_tokens at_least` the prepared input's estimated
+tokens (`threads.preparation.estimated_characters_per_token`), a lower bound when a
+session continues. Unknown warns on the turn as above; a known window that is smaller
+blocks, as for steps. Route options cannot know a reply's input before it is prepared, so
+**Go live…** shows no context gap for replies.
