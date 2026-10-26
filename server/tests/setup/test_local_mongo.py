@@ -172,6 +172,36 @@ def test_a_new_port_gets_a_new_container_with_its_own_volume(
     assert "dmw-mongo-27141-data:/data/db" in run
 
 
+def test_a_stopped_container_of_an_older_image_is_replaced_on_the_same_volume(
+    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """versions.toml moved MongoDB on: the next start runs the pinned image on the old data."""
+    stopped = published(mongo, OTHER_PORT, "dmw-mongo-27141-data")
+    docker = FakeDocker(mongo, {"dmw-mongo-27141": ("exited", stopped)})
+    docker.images["dmw-mongo-27141"] = "mongo:8.0"
+    docker.install(mongo, monkeypatch)
+
+    assert mongo.start_database(OTHER_PORT, settings_record(tmp_path)) == 0
+
+    removal, run = docker.calls
+    assert removal == ("rm", "dmw-mongo-27141")
+    assert run[:4] == ("run", "--detach", "--name", "dmw-mongo-27141")
+    assert "dmw-mongo-27141-data:/data/db" in run
+    assert run[-1] == mongo.MONGO_IMAGE
+
+
+def test_a_stopped_container_of_the_pinned_image_is_started(
+    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    stopped = published(mongo, OTHER_PORT, "dmw-mongo-27141-data")
+    docker = FakeDocker(mongo, {"dmw-mongo-27141": ("exited", stopped)})
+    docker.install(mongo, monkeypatch)
+
+    assert mongo.start_database(OTHER_PORT, settings_record(tmp_path)) == 0
+
+    assert docker.calls == [("start", "dmw-mongo-27141")]
+
+
 # ---------------------------------------------------------------- already answering
 
 

@@ -1,0 +1,114 @@
+# Every tool, service image and CI action version DMW pins: this file is their one owner.
+#
+# Scripts read it (scripts/pinned_versions.py; scripts/fleet/install-toolchain.sh). Files that
+# cannot read it (CI workflows, compose files, Dockerfiles, package.json `engines`, pyproject
+# files, the justfile, README commands) keep a literal copy, and server/tests/setup/test_pins.py
+# fails `just check` when a copy disagrees. To move a version: change it here, then the copies
+# the test names. `python scripts/refresh_image_digests.py` re-resolves each image tag's digest.
+#
+# install-toolchain.sh reads a strict subset of TOML: comments, `key = "string"`, one-line
+# string arrays and table-array headers. It installs the [[tool]] entries and skips the others.
+
+# The Python minor version of the server, the scripts and the tools.
+python = "3.13"
+
+# Each [[tool]] carries its Linux x86_64 release for the fleet hosts (scripts/fleet/README.md).
+# Each sha256 is copied from the release's own checksum file, named in `checksum_source`.
+
+[[tool]]
+name = "uv"
+version = "0.9.17"
+url = "https://github.com/astral-sh/uv/releases/download/0.9.17/uv-x86_64-unknown-linux-gnu.tar.gz"
+sha256 = "0114d54f9aafd07516cf1cadfe72afa970f5fd293fbe82dd924b8a7b42c984d8"
+checksum_source = "https://github.com/astral-sh/uv/releases/download/0.9.17/uv-x86_64-unknown-linux-gnu.tar.gz.sha256"
+bin = ["uv-x86_64-unknown-linux-gnu/uv", "uv-x86_64-unknown-linux-gnu/uvx"]
+
+[[tool]]
+name = "node"
+version = "24.22.1"
+url = "https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-x64.tar.gz"
+sha256 = "eb6728e77c576a35162c122c45ccadf224d89ff00abc8dae46cc2897c6002d7c"
+checksum_source = "https://nodejs.org/dist/v24.22.1/SHASUMS256.txt"
+bin = ["node-v24.22.1-linux-x64/bin/node", "node-v24.22.1-linux-x64/bin/npm", "node-v24.22.1-linux-x64/bin/npx"]
+
+[[tool]]
+name = "just"
+version = "1.43.0"
+url = "https://github.com/casey/just/releases/download/1.43.0/just-1.43.0-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "a1bc93654f31669fd964ea3011a5e5e9676b9b6f8adcd762606e5140632ea72d"
+checksum_source = "https://github.com/casey/just/releases/download/1.43.0/SHA256SUMS"
+bin = ["just"]
+
+# Images by multi-platform manifest digest, so Docker still picks the host's platform. `tag`
+# names the build the digest was resolved from; an image no tag can name carries `hand_pinned`
+# with the reason instead, and is never refreshed.
+
+[[image]]
+name = "mongo"
+repository = "mongo"
+tag = "9.0.4"
+digest = "sha256:dc28ed5a9d0fc616903c3f463bb1e53b92b49f441721b91926e87d90bf957ce8"
+
+[[image]]
+name = "qlever"
+repository = "adfreiburg/qlever"
+hand_pinned = "adfreiburg/qlever:latest as of 2026-10-20, QLever 8317448 (Q-79). The tag has moved on and no other tag names this build, so only the digest does."
+digest = "sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56"
+
+[[image]]
+name = "researchspace"
+repository = "ghcr.io/hisqu/rs-dmw-fork"
+hand_pinned = "the DMW fork's private build (dmw/4.1.0 at 0b34eaf2); tools/researchspace-config reads this digest."
+digest = "sha256:fddf86a9754805c1f2c886652a1f26998b813d1354891cb3a368ec8ac1ae2210"
+
+[[image]]
+name = "hydra-db"
+repository = "postgres"
+tag = "17-alpine"
+digest = "sha256:eee6c6e1b0894fa4fe0075eb054af9fd1cf39a35321c2d4110626cfe506411fb"
+
+[[image]]
+name = "hydra"
+repository = "oryd/hydra"
+tag = "v2.3.0"
+digest = "sha256:b94007e19a1f7f78157e7f4ea340da8a55b5f104a0f1198755c256f38ef32b4b"
+
+# The web app's build stage: the [[tool]] node version on Alpine.
+[[image]]
+name = "web-build"
+repository = "node"
+tag = "24.22.1-alpine"
+digest = "sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53"
+
+[[image]]
+name = "web-runtime"
+repository = "nginxinc/nginx-unprivileged"
+tag = "1.29-alpine-slim"
+digest = "sha256:59678856b05324b7f6371f26eb1520be7fcd8bdc8ab380fc4913db8503e5a842"
+
+# The server image: the `python` version above, slim, with uv copied in at the [[tool]] version.
+[[image]]
+name = "server"
+repository = "python"
+tag = "3.13-slim"
+digest = "sha256:d98cc29d3266e535dd9da1099688d9cb3ca4753813571e071763d17725460962"
+
+[[image]]
+name = "uv"
+repository = "ghcr.io/astral-sh/uv"
+tag = "0.9.17"
+digest = "sha256:5cb6b54d2bc3fe2eb9a8483db958a0b9eebf9edff68adedb369df8e7b98711a2"
+
+# GitHub Actions the workflows use. `just check-ci` checks that each ref exists on GitHub.
+
+[[action]]
+name = "actions/checkout"
+ref = "v7"
+
+[[action]]
+name = "actions/setup-node"
+ref = "v6"
+
+[[action]]
+name = "astral-sh/setup-uv"
+ref = "v10.3.0"

@@ -52,26 +52,26 @@ SOFTWARE.
 Each changed passage carries an `<!-- DMW adaptation: … -->` comment. In summary:
 
 - **All three:** Codex and Copilot lines and the model-override sections
-  (`pstack-models.md`, reasoning effort) removed. Subagents start with the `t3-agents`
-  MCP `spawn_agent` or T3's `delegate_task`, never the plain Agent tool. No separate git
-  checkouts; scratch folders outside the repo instead. No commits, pushes or pull
-  requests by the agent; commits are proposed. No AI attribution. Chat logs and external
-  services only on request. Hard-to-reverse decisions stop for Johannes with options.
-  References to pstack skills that are not vendored (`how`, `why`, `arena`, `unslop`,
-  principle skills) are replaced by what they do. Descriptions narrowed to DMW triggers.
+  (`pstack-models.md`, reasoning effort) removed. DMW's workspace, delegation and
+  decision rules apply by a reference to `AGENTS.md`, not as copies. Scratch folders
+  outside the repo; chat logs and external services only on request. References to
+  pstack skills that are not vendored (`how`, `why`, `arena`, `unslop`, principle skills)
+  are replaced by what they do. Descriptions narrowed to DMW triggers.
 - **correct:** enforcers named for DMW (types, lint, import-linter contracts in
-  `server/pyproject.toml`, `just check`, tests). Written rules go to AGENTS.md, an ADR or
-  a component spec in DMW's top-down order. Evidence limited to the repo. The rule
-  table is kept, with an example.
-- **blast-radius:** new "Check for a working component first" step over `legacy/`
-  (read-only), `docs/carry-over/v1-branches.md`, the carry-over matrix and reused HisQu
-  components; a hit becomes a reuse-versus-rebuild trade-off for Johannes. Proof scripts
+  `server/pyproject.toml`, `just check`, tests). Written rules go to the highest DMW
+  document that owns them. Evidence limited to the repo. The AGENTS.md rule table is
+  dropped: a check states its rule where it lives.
+- **blast-radius:** new "Check owners and working components first" step, which applies
+  the shared design lens in `architect/references/design-red-flags.md`; a working
+  component elsewhere becomes a reuse-versus-rebuild trade-off for Johannes. Proof scripts
   run in a scratch folder only. DMW's own seams named in step 3.
 - **architect:** Phase C checkpoint is mandatory (upstream: opt-in). Rationale lands in
   `docs/adr/`, `docs/components/` and `docs/open-questions.md`. Phase D records accepted
   deviations as "As built" sections (template section renamed from "Implementation
   reconciliation"). Candidate runners work in scratch folders. Scrapping returns through
-  Phase C. `design-red-flags.md` is verbatim.
+  Phase C. `design-red-flags.md` is DMW's shared design lens: its "One owner per job"
+  section replaces upstream's split-ownership, two-ways and hand-synced-list flags, and
+  "Corpus specifics in a generic item" is DMW's; the other flags are verbatim.
 
 ## Re-sync
 

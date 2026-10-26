@@ -1,0 +1,84 @@
+"""The versions DMW pins, read from their one owner, versions.toml at the repository root.
+
+Standard library only: `just` runs the scripts that import this without the server's packages.
+"""
+
+from __future__ import annotations
+
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Final
+
+VERSIONS_FILE: Final = "versions.toml"
+REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
+IMAGE_FILES: Final = ("compose*.y*ml", "*/Dockerfile", ".github/workflows/*.y*ml")
+"""Files that run images and cannot read versions.toml: each image line names its entry."""
+DOCUMENT_FILES: Final = (
+    "README.md",
+    "*/README.md",
+    "docs/distribution.md",
+    ".claude/skills/*/*.md",
+)
+"""Instructions that name pinned versions for people to install or copy."""
+IMAGE_POINTER: Final = '# pinned in versions.toml: image "{name}"'
+"""The comment above each image line in IMAGE_FILES."""
+
+
+@dataclass(frozen=True)
+class PinnedImage:
+    name: str
+    repository: str
+    digest: str
+    tag: str | None
+    """None for an image pinned by hand: `hand_pinned` says why no tag names it."""
+
+    @property
+    def reference(self) -> str:
+        """What Docker pulls: the repository at the digest."""
+        return f"{self.repository}@{self.digest}"
+
+    @property
+    def tagged(self) -> str | None:
+        return None if self.tag is None else f"{self.repository}:{self.tag}"
+
+
+@dataclass(frozen=True)
+class PinnedVersions:
+    python: str
+    tools: dict[str, str]
+    """Tool name to version: uv, node, just."""
+    images: dict[str, PinnedImage]
+    actions: dict[str, str]
+    """GitHub Action to the ref the workflows use."""
+
+    @property
+    def node_major(self) -> int:
+        return int(self.tools["node"].split(".", 1)[0])
+
+
+def parse(text: str) -> PinnedVersions:
+    data = tomllib.loads(text)
+    images = {
+        entry["name"]: PinnedImage(
+            name=entry["name"],
+            repository=entry["repository"],
+            digest=entry["digest"],
+            tag=entry.get("tag"),
+        )
+        for entry in data["image"]
+    }
+    return PinnedVersions(
+        python=data["python"],
+        tools={entry["name"]: entry["version"] for entry in data["tool"]},
+        images=images,
+        actions={entry["name"]: entry["ref"] for entry in data["action"]},
+    )
+
+
+def load(root: Path = REPOSITORY_ROOT) -> PinnedVersions:
+    return parse((root / VERSIONS_FILE).read_text(encoding="utf-8"))
+
+
+def copies(patterns: tuple[str, ...], root: Path = REPOSITORY_ROOT) -> list[Path]:
+    return sorted({path for pattern in patterns for path in root.glob(pattern)})

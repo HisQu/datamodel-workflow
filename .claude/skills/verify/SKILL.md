@@ -19,7 +19,7 @@ does not, and remove it afterwards. Use bounded, labelled disposable containers.
 build waits for fsync, which makes the MongoDB tests many times slower.
 
 ```sh
-docker run --rm -d --name dmw-verify-mongo --label dmw.owner=verify --memory 1g --cpus 1 --tmpfs /data/db --tmpfs /data/configdb -p 127.0.0.1:27018:27017 mongo:8.0
+docker run --rm -d --name dmw-verify-mongo --label dmw.owner=verify --memory 1g --cpus 1 --tmpfs /data/db --tmpfs /data/configdb -p 127.0.0.1:27018:27017 \n  mongo:9.0.4@sha256:dc28ed5a9d0fc616903c3f463bb1e53b92b49f441721b91926e87d90bf957ce8
 # In a finally block or EXIT trap, including when checks fail:
 docker rm -f -v dmw-verify-mongo
 ```

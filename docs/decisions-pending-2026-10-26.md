@@ -399,3 +399,35 @@ modes, its "allow once / always allow / deny" answers and its allow and deny rul
 - **D36:** run buttons unlock only when a step's inputs are supplied, or its review is automated. A usage flow
   is being proposed to him.
 - **Fork note:** kept steps whose data has changed since show a small note.
+
+## Decided on 26 Oct, late evening: the one-owner audit (`.local/ux-review/one-owner-audit/report.md`)
+
+- **Server limits in the web app:** a `limits` block in the project or session data the app already loads. No
+  copies in forms.
+- **The corpus converters' shared code:** the server's public corpus interface, which `tools/rg` already imports.
+- **Checks:** jscpd is a pinned development tool for a duplicate-code ratchet. Add proven, industry-leading
+  code-standard tools where they fit, rather than writing our own checks.
+
+## Decided on 26 Oct, late evening: the import package's questions (F4)
+
+- **Mounting:** amend ADR-0022 so the workspace no longer lists mounted sources, then delete the mount backend.
+- **Upload Threads:** each Thread belongs to the person who uploaded. It can be shared. Whoever takes a shared Thread
+  holds temporary ownership and writes to that same Thread, so nothing desyncs. Model this on established
+  practice.
+- **Cloud import:** the default interval is daily.
+
+## Decided on 26 Oct, late evening: shared Threads and the selective gate
+
+- **Shared Threads** (research: `.local/ux-review/shared-thread-ownership/report.md`):
+  - Questions 1–6 and 8 are decided as recommended, with two of his conditions. Where in doubt, follow T3 Code's
+    more conservative approach. T3 merged guest links on 25 Oct: the owner keeps control, and a guest's message
+    waits for the owner's Send or Dismiss. Never break a provider's terms of service.
+  - Question 7 (the lease timings and long waits) stays open until it has been explained to him.
+- **Q-98** stays open until it has been explained to him.
+- **Selective gate** (`.local/wt/gate-speed/.local/phase2/modularity-report.md`): all six accepted.
+  - Selection applies to commit and branch checks only; the batch gate stays full.
+  - The server is selected at package level.
+  - Files that tests read by path count as shared bases.
+  - A merge is compared against its merge base.
+  - Stale German translations become a ratchet.
+  - Type checks and lint run in full for each touched package.

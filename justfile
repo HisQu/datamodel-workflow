@@ -21,7 +21,10 @@ docker_port := env("LOCAL_DOCKER_WEB_PORT", "8080")
 origin := env("LOCAL_ORIGIN", "http://127.0.0.1:" + web_port)
 
 local := justfile_directory() / ".local" / "dmw"
-setup := "uv run --no-project --python 3.13 scripts/local_setup.py"
+# The Python of the scripts: versions.toml's `python` (server/tests/setup/test_pins.py checks it).
+python_version := "3.13"
+script := "uv run --no-project --python " + python_version
+setup := script + " scripts/local_setup.py"
 connector := "node connector/dist/cli/main.js"
 connector_config := local / "connector.toml"
 # The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
@@ -93,7 +96,7 @@ down:
 
 # Open the app in the browser.
 open:
-    uv run --no-project --python 3.13 python -m webbrowser {{origin}}
+    {{script}} python -m webbrowser {{origin}}
 
 # Load the MVP 1 example (the v1 workflow as processes) into a project; asks for the password.
 seed-mvp1 email project="demo" *flags:
@@ -101,7 +104,7 @@ seed-mvp1 email project="demo" *flags:
 
 # Build the converter's wheel and put the annual reports into the connector's workspace (MVP 2).
 mvp2-prepare:
-    uv run --no-project --python 3.13 scripts/mvp2_prepare.py
+    {{script}} scripts/mvp2_prepare.py
 
 # Load the MVP 2 example's starter (annual reports) into a project; asks for the password.
 seed-mvp2 email project="reports" *flags:
@@ -113,7 +116,7 @@ seed-mvp2-prepared email project="reports" *flags:
 
 # Build the text converter's wheel and copy your folder of text documents into the connector's workspace.
 text-corpus-prepare folder:
-    uv run --no-project --python 3.13 scripts/text_corpus_prepare.py "{{join(invocation_directory_native(), folder)}}"
+    {{script}} scripts/text_corpus_prepare.py "{{join(invocation_directory_native(), folder)}}"
 
 # Load the text-corpus starter (Ingest text documents, segmentation rules, Annotate a document) into a project; asks for the password.
 seed-text-corpus email project="texts" *flags:
@@ -143,7 +146,7 @@ _seed-rg email project prepare documents flags:
 
 # Build the first-party wheels tools pin (scripts/tool_wheels.toml) from Git, with your SSH, into the connector's find_links folder; tool installs get no SSH (security H-2).
 tool-wheels *flags:
-    uv run --no-project --python 3.13 scripts/tool_wheels.py {{flags}}
+    {{script}} scripts/tool_wheels.py {{flags}}
 
 # Fetch an embedding model once into the connector's model folder, for tools that run it on this PC without network (README "Vector search"). Default: the embedding package's default model.
 embedding-model-fetch model="" revision="main": tool-wheels
@@ -220,7 +223,7 @@ nrese-down:
 check: check-except-server-tests check-server-tests
 
 # Every check of `just check` but the server tests; `just gate` runs those once, against its databases.
-check-except-server-tests: check-core-boundary check-python-size check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
+check-except-server-tests: check-core-boundary check-agents-size check-python-size check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
@@ -267,6 +270,10 @@ check-code-map:
 # Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
 check-core-boundary:
     python scripts/check_core_boundary.py
+
+# Fail if AGENTS.md passes 200 lines: every agent reads it whole (Johannes, 26 Oct 2026).
+check-agents-size:
+    python scripts/check_agents_size.py
 
 # Fail if a Python file passes 500 lines or a file over the limit grows (scripts/python_size_baseline.toml lists today's).
 check-python-size:

@@ -13,26 +13,17 @@ It complements two other questions: what the code does, and why it is shaped tha
 
 Listing the callers is not the job. The agent can grep those in a second. The job is the breakage grep won't show you.
 
-<!-- DMW adaptation: DMW boundaries for every step of this skill. -->
+<!-- DMW adaptation: DMW's workspace, delegation and decision rules apply by reference; only this skill's own boundaries are listed. -->
 ## DMW boundaries
 
-- Proof scripts run in a scratch folder outside the repo (for example under `%TEMP%`), never inside the checkout and never in a separate git checkout. Delete the scratch folder when done.
-- `../legacy/` is read-only. Read it; never commit, clean or run its scripts there.
-- Never commit, push or open a pull request yourself; propose them to the parent agent or the user. No AI attribution.
-- Subagents start with the `t3-agents` MCP `spawn_agent` (or T3's `delegate_task` where that is the harness's tool), never the plain Agent tool.
-- Read chat logs or external services (Slack, Notion and similar) only when the user asks. Use test databases with fictional fixtures only.
-- When the result points at a decision that is hard to reverse, stop and present the options with their trade-offs. Johannes designs.
+- Follow [AGENTS.md](../../../AGENTS.md) for workspace, delegation and decision rules.
+- Proof scripts run in a scratch folder outside the repo (for example under `%TEMP%`), never inside the checkout. Delete the scratch folder when done.
+- Read chat logs or external services (Slack, Notion and similar) only when the user asks.
 
-<!-- DMW adaptation: reuse check added before any design. -->
-## Check for a working component first
+<!-- DMW adaptation: reuse check added before any design; it runs the shared design lens. -->
+## Check owners and working components first
 
-Before designing anything new, look for something that already does the job:
-
-1. `../legacy/` (v1, read-only). Cite it as `legacy/<group>/<repo>/<path>`.
-2. The other branches of HisQu/datamodel-workflow, listed in `docs/carry-over/v1-branches.md`, and the rows of `docs/carry-over/carry-over-matrix.md`.
-3. Other HisQu components that v2 already reuses through their own repos (for example GTA and the embedding service).
-
-If a working component exists, the result is a reuse-versus-rebuild trade-off for Johannes: what each option costs, what it breaks, and what it locks in. Never rebuild silently. This is the GTA lesson; see `docs/adr/0020-llm-api-access-through-gta.md` once that ADR exists.
+Apply the owner check of [the shared design lens](../architect/references/design-red-flags.md#one-owner-per-job), including its search beyond the diff and outside the repo. This skill adds no checklist of its own. A working component elsewhere becomes a reuse-versus-rebuild trade-off for Johannes: what each option costs, what it breaks, and what it locks in. Never rebuild silently; ADR-0020 is the GTA lesson.
 
 ## Don't trust your own writeup
 
@@ -59,13 +50,13 @@ Step 4 is usually one small script, written in a scratch folder, that imports th
 3. Look where grep stops. Read the source of the library you call, and check its pinned version and any local patch. Work out when things run: microtasks, unmount and teardown, async tasks. Follow what a symbol search misses: the JSON an API returns, a DB column, a wire format (`schema/`, the connector protocol and its generated types), another language reading the same bytes (Python server, TypeScript connector and frontend), a feature flag, code three hops downstream.
 4. Be honest about each risk. Give it a real chance of happening and a real cost if it does. Keep the risks you confirmed. List the ones you checked and cleared separately. Cite a real `file:line`, a search that finds nothing is still an answer, and never make up a caller or an API.
 5. Prove the one fact. Write a script or test in a scratch folder that runs the real code, run it, and paste what happened.
-<!-- DMW adaptation: pstack's `arena` skill is not vendored; parallel reviewers start through t3-agents. -->
-6. For a big or wide change, ask more than one model the same question through `spawn_agent`, each read-only, and merge the answers. Different models catch different real bugs.
+<!-- DMW adaptation: pstack's `arena` skill is not vendored; parallel reviewers start through the harness's orchestration tool. -->
+6. For a big or wide change, ask more than one model the same question through your harness's orchestration tool, each read-only, and merge the answers. Different models catch different real bugs.
 
 ## What to hand back
 
 - **What it does.** What changed, including the part that isn't obvious.
-- **Reuse check.** What already exists in `legacy/`, other branches or HisQu components, and the reuse-versus-rebuild options if anything does.
+- **Owner and reuse check.** The lens's report for each changed job, and the reuse-versus-rebuild options if a working component exists.
 - **The one fact it's safe because of.** State it, say which step you got it to, and show the proof. If you couldn't prove it, write unproven.
 - **Risks.** Each names how it breaks, the `file:line`, how likely and how bad, and how to check. Paste the proof for the ones that matter.
 - **Cleared.** What you checked and why it's fine.

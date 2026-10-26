@@ -1,11 +1,11 @@
 # Architect runner prompt
 
-<!-- DMW adaptation: runners work in scratch folders started through t3-agents, never in separate git checkouts; DMW rules added. -->
-The orchestrator passes this file through to every parallel candidate runner during Phase B and fills in the variable inputs around it: the task, the Phase A grounding artifacts, the runner's scratch folder outside the repo, and the path to write outputs. Runners start through the `t3-agents` MCP `spawn_agent` (or T3's `delegate_task`). What matters is independence between candidates.
+<!-- DMW adaptation: runners work in scratch folders, started through the harness's orchestration tool; DMW rules apply by reference. -->
+The orchestrator passes this file through to every parallel candidate runner during Phase B and fills in the variable inputs around it: the task, the Phase A grounding artifacts, the runner's scratch folder outside the repo, and the path to write outputs. Runners start through the harness's orchestration tool (AGENTS.md, Delegation). What matters is independence between candidates.
 
 You are producing one candidate design in architect's parallel exploration. Read the **architect** skill in full first. That's the workflow you're inside. Output a candidate design package: type sketch, function signatures, module map, and prose rationale shaped per [`rationale-template.md`](rationale-template.md).
 
-DMW rules for runners: write only in your scratch folder; treat the repo and `../legacy/` as read-only; never commit, push or create a git checkout; follow AGENTS.md (strong types, explicit names, explicit state machines, stateless domain logic, files under about 500 lines); never decide what requirements or architecture leave open, list it under open questions instead.
+DMW rules for runners: follow AGENTS.md; write only in your scratch folder and treat the repo as read-only, so never commit; screen your candidate against [`design-red-flags.md`](design-red-flags.md); list what requirements or architecture leave open under open questions.
 
 Apply the following discipline. The orchestrator compares candidates on these axes to pick a base.
 

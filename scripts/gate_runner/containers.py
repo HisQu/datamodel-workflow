@@ -69,14 +69,6 @@ def top_level_names(compose_text: str, section: str) -> tuple[str, ...]:
     return () if block is None else tuple(re.findall(r"^  ([\w.-]+):", block[1], re.MULTILINE))
 
 
-def pinned_mongo_image(compose_text: str) -> str:
-    image = re.search(r"^\s*image: (mongo@sha256:[0-9a-f]{64})\s*$", compose_text, re.MULTILINE)
-    if image is None:
-        message = "compose.yaml pins no mongo image by digest."
-        raise GateError(message)
-    return image[1]
-
-
 def free_ports(count: int) -> list[int]:
     """Distinct loopback ports free right now; all probes stay open so none repeats."""
     with contextlib.ExitStack() as stack:

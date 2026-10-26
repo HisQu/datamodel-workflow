@@ -281,3 +281,130 @@ Windows notification (b)?"):
 > On "Should kept steps whose data has changed since show that note … or should DMW stay silent?":
 >
 > Yes show a small note!
+
+## One owner per job, and questioning the design (evening)
+
+> we need to make sure the single source of truth rule is enforced better, i feel like some code already started
+> to scatter that would better be unified and functional and be more component based with clear roles and
+> ownership and configurability so it can be better reused
+> i am not sure if the SOL reviewer catch these thigns if they don't get primed to look for them properly in your
+> tasks for review
+
+> and they need to be able to always check for abstraction level and ownership level and question the design. We
+> already set up skills for that and also recorded that at the start of the implementation process. but somhow it
+> must have gotten burried, you can maybe dig that intent up and see how the process can be improved,
+> strengthened, not by adding onto it but by analyzing and udnerstanding where it might have slipped or got
+> ensloppyfied and maybe even trim that part down a bit
+
+> (for those dig ups its possible to use sol agents probably)
+
+## Answers on the one-owner audit's three questions (evening)
+
+On "How server limits reach the web app. I recommend a `limits` block in the project or session data the app
+already loads":
+
+> Yes that makes sense!
+
+On "Where the shared code of the three corpus converters lives. I recommend the server's public corpus interface":
+
+> Yes
+
+On "jscpd as a pinned development tool for the duplicate-code check":
+
+> Ye sure, we can also do insustry leading code standard checks too if there is good tooling so we don'T need to
+> reinvent the wheel
+
+## The size of AGENTS.md (evening)
+
+> But 147 lines soudns ok ish, as long as it doesnt scale much higher right?
+
+> make the limit 200 lines
+
+## The gate: run only what a change touches (evening)
+
+> does it make sense to run all that or should that be more selective of what the change represents?
+
+> i would love for the code to be modular so that we can just run the modules that are touched rather than
+> rerunning everything and making the overall process much faster that way
+
+> thats what i mean with ownership levels and abstraction levels anyways, it makes more sense so that we have better
+> control over the code and also changes are more easy t make too
+
+## Learning from mistakes at the bigger-picture level (late evening)
+
+> does the dmw gate realyl need to speedtest the old ways because it will jsut take randomly a long time we already
+> know it takes long we just need to know that it speeds up generally, if its only 2x maybe we can still measure the
+> original time to confirm its 2x, but if its 10x or 20x then we can omit the measurement of the slow one because we
+> know its owrth it. These are the kind of thinks to think of when you think about what owns wahat, whats the logical
+> best next step to take rather than following a process blindly it shoud make surethe choices make sense in the
+> bigger picture of things
+
+> also think about the generaliztion of those thoughtsm what is implied, check if there are rules to extract from
+> this and confirm with me to maybe encode them with that into the process itself
+
+> you are responsibly to be a bit more smart on that higher abstraction bigger picture level, thats why we are
+> talking about these so we can learn from our mistakes
+
+## Answers on the import package's questions (late evening)
+
+On the mount backend (amend ADR-0022, then delete it), the upload Threads' host, and the Cloud import's daily default:
+
+> 1. agreed
+> 2. yes ofc all theads are owned by their individual uplaoder and can be shared, and we already agreed that someone
+> that takes a shared thread, takes temporary ownership and then pushes to that same thread, so that basically we
+> can't get things desyncing, if people access a shared thread it makes more sense if it works properly for us, check
+> how industry standard does it
+> 3. yes
+
+## Shared Threads, Q-98 and the selective gate (late evening)
+
+On the eight shared-Thread decisions:
+
+> i would trust to in doubt check how T3 code does it and take their take, but i think they don't have the share
+> feature yet... Which might make it a bit more conservative so it might be better
+> we must make sure we don't break ToS :)
+>
+> ( so take recommended besides these:)
+
+On "Timing: are 15 s renewal and 120 s loss acceptable starting values? And what happens during long waits for a
+human approval?":
+
+> This one i am unsure, it depends on provider like having kisski we might need longer times, but maybe i
+> misunderstand what times you mean, can you make sure you explain that point? What are the recoveries
+
+On Q-98 (library membership and transitive pins):
+
+> i am unsure, can you elaborate?
+
+On the six decisions of the selective-gate measurement:
+
+> sounds good, accepted all
+
+## Tool versions, MongoDB, NRESE and the fleet (late evening)
+
+On moving the MongoDB pin to 8.2:
+
+> Yes if we can migrate the current user accounts from the v1
+> -> honestly keeping tooling up to date is a security must anyways
+
+On tool versions pinned in three places:
+
+> Is that a backlog thing or could we do that first?
+
+On getting the NRESE image onto the fleet machines:
+
+> We can do just QLever for now, i think NRESE is marked for later, we don't need to preemptively check for that
+> when there is still a lot unclear about it, we just need to keep it in the back of our minds that we might
+> migrate in the future, especially as it might be a good replacement for many of our components all at once, so
+> we need to make sure its modular there ;) (and it might have been renamed then, its not worth adding images of it
+> now and updating them over and over, when we won't use it in the near term)
+
+On sharing machines with OWL-RS:
+
+> That is fine, both of you are mindful and there is a priority setting for a reason, we can probably always use
+> the empty machines for gate runs first, as there is usually plenty free on GamerGrill or khaleesi as well, or
+> even on this machine here. We ll deal with the bottleneck if it occurs in practice, no need to panick now
+
+On this PC being the single point:
+
+> True that is agiven!

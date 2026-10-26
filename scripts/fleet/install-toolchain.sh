@@ -3,10 +3,10 @@
 #
 #   install-toolchain.sh [--dry-run] [install|prune|env|status]
 #
-# install  download each tool of dmw-gate-toolchain.toml, check its sha256, unpack it and link
-#          it into bin/; then let uv install the manifest's Python. Idempotent.
+# install  download each [[tool]] of the repository's versions.toml, check its sha256, unpack it
+#          and link it into bin/; then let uv install the manifest's Python. Idempotent.
 # prune    remove what the manifest no longer names, then shrink uv's and npm's caches
-#          until the folder is near the manifest's cache_limit_mb.
+#          until the folder is near cache_limit_mb.
 # env      print the `export` lines a job evaluates to use the toolchain (changes nothing).
 # status   print the tools' versions, the Python uv finds and the folder's size (changes nothing).
 # --dry-run  print what install or prune would do, with every path, URL and checksum.
@@ -44,7 +44,9 @@ root=$cache_parent/dmw-gate
 case $root in
     *[!A-Za-z0-9/._-]*) fail "unsupported characters in $root" ;;
 esac
-manifest=$(cd -P "$(dirname "$0")" && pwd)/dmw-gate-toolchain.toml
+manifest=$(cd -P "$(dirname "$0")/../.." && pwd)/versions.toml
+# `prune` shrinks the cache (tools, Python, uv and npm caches) towards this size.
+cache_limit_mb=1024
 
 # Every path this script writes passes here: strictly below $root, without . or .. parts.
 guard() {
@@ -100,7 +102,10 @@ read_manifest() {
         }
         BEGIN { split("name version url sha256 checksum_source bin", keys, " ") }
         /^[ \t]*(#.*)?$/ { next }
-        /^\[\[tool\]\][ \t]*$/ { flush(); in_tool = 1; next }
+        /^\[\[tool\]\][ \t]*$/ { flush(); in_tool = 1; skip = 0; next }
+        # Images and CI actions are pinned in the same file; this script does not use them.
+        /^\[\[(image|action)\]\][ \t]*$/ { flush(); in_tool = 0; skip = 1; next }
+        skip { next }
         {
             if (!match($0, /^[a-z_0-9]+[ \t]*=[ \t]*/)) fail("unreadable line")
             key = $0; sub(/[ \t]*=.*$/, "", key)
@@ -115,8 +120,7 @@ read_manifest() {
                 if (!known) fail("unknown tool key " key)
                 if (key in tool) fail("duplicate key " key)
                 tool[key] = value
-            } else if (key == "cache_limit_mb" && value ~ /^[0-9]+$/) printf "setting\t%s\t%s\n", key, value
-            else if (key == "python" && value ~ /^3\.[0-9]+$/) printf "setting\t%s\t%s\n", key, value
+            } else if (key == "python" && value ~ /^3\.[0-9]+$/) printf "setting\t%s\t%s\n", key, value
             else fail("unknown or malformed setting " key)
         }
         END { if (!failed) flush() }
@@ -126,9 +130,7 @@ read_manifest() {
 [ -f "$manifest" ] || fail "manifest missing: $manifest"
 records=$(read_manifest) || fail "the manifest is invalid"
 setting() { printf '%s\n' "$records" | awk -F '\t' -v key="$1" '$1 == "setting" && $2 == key { print $3 }'; }
-cache_limit_mb=$(setting cache_limit_mb)
 python_version=$(setting python)
-[ -n "$cache_limit_mb" ] || fail "the manifest sets no cache_limit_mb"
 [ -n "$python_version" ] || fail "the manifest sets no python"
 tab=$(printf '\t')
 tools=$(printf '%s\n' "$records" | grep "^tool$tab" || true)

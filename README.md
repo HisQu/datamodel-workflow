@@ -75,7 +75,7 @@ describes; `just` with no arguments lists them all. Commands are the same on Win
 | uv | runs Python 3.13 and the server's packages; installs Python itself | <https://docs.astral.sh/uv/getting-started/installation/> |
 | Node.js 24 LTS (with npm) | the web app and the connector | <https://nodejs.org/en/download> |
 | just | runs the recipes in this README | <https://just.systems/man/en/packages.html> |
-| MongoDB Community Server 8.0 | the database | <https://www.mongodb.com/docs/manual/administration/install-community/> |
+| MongoDB Community Server 9.0 | the database | <https://www.mongodb.com/docs/manual/administration/install-community/> |
 
 **Windows** (PowerShell; `winget` comes with Windows 11):
 
@@ -84,7 +84,7 @@ winget install --id Git.Git --exact
 winget install --id astral-sh.uv --exact
 winget install --id OpenJS.NodeJS.LTS --exact
 winget install --id Casey.Just --exact
-winget install --id MongoDB.Server --exact --version 8.0.23
+winget install --id MongoDB.Server --exact --version 9.0.4
 ```
 
 MongoDB installs as the Windows service "MongoDB" and starts with Windows. If you have
@@ -97,8 +97,8 @@ finds the new programs.
 ```sh
 brew install git uv node just
 brew tap mongodb/brew
-brew install mongodb-community@8.0
-brew services start mongodb-community@8.0
+brew install mongodb-community
+brew services start mongodb-community
 ```
 
 **Linux** (Debian or Ubuntu):
@@ -545,6 +545,12 @@ The full demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/READ
 | Connector key | the OS keychain (Windows Credential Manager, macOS Keychain, Secret Service) | the same |
 
 `.local/` is ignored by Git. Nothing in it belongs in a commit.
+
+**After a MongoDB upgrade.** [versions.toml](versions.toml) pins every tool and image version.
+When it moves MongoDB on, `just db-start` (Path A) and `just up` (Path B) run the new image on
+the same data. The data keeps the older feature compatibility version, so going back stays
+possible. Once everything works, raise it in `mongosh`, as the root user on Path B:
+`db.adminCommand({ setFeatureCompatibilityVersion: db.version().split(".").slice(0, 2).join("."), confirm: true })`.
 
 ## Stop, reset, remove
 

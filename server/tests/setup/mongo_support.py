@@ -34,7 +34,8 @@ class Named(Protocol):
 
 class FakeDocker:
     """Records `docker` calls. Containers map a name to its state and what inspecting it
-    returns; `run` creates one. `answering` is the set of ports something answers on."""
+    returns; `run` creates one. `answering` is the set of ports something answers on;
+    `images` names a container's image where it is not the pinned one."""
 
     def __init__(self, mongo: ModuleType, containers: dict[str, tuple[str, object]]) -> None:
         self.mongo = mongo
@@ -44,6 +45,7 @@ class FakeDocker:
         self.answering: set[int] = set()
         self.daemon_up = True
         self.inspected: list[str] = []
+        self.images: dict[str, str] = {}
 
     def install(self, mongo: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
         self.mongo = mongo
@@ -52,6 +54,9 @@ class FakeDocker:
         monkeypatch.setattr(mongo, "_wait_for_container_mongo", lambda _container, _port: 0)
         monkeypatch.setattr(mongo, "_docker", self._docker)
         monkeypatch.setattr(mongo, "_container_state", self._state)
+        monkeypatch.setattr(
+            mongo, "_container_image", lambda c: self.images.get(c.name, mongo.MONGO_IMAGE)
+        )
         monkeypatch.setattr(mongo, "_say", self.said.append)
         monkeypatch.setattr(mongo, "_inspect_container", self._inspect)
         monkeypatch.setattr(mongo, "_docker_available", lambda: self.daemon_up)
@@ -71,6 +76,9 @@ class FakeDocker:
                 self.containers[name] = ("running", binding)
             case ("start", name):
                 self.containers[name] = ("running", self.containers[name][1])
+            case ("rm", name):
+                del self.containers[name]
+                self.images.pop(name, None)
             case ("stop", name):
                 self.containers[name] = ("exited", self.containers[name][1])
             case _:

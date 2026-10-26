@@ -11,6 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pinned_versions
+
 from .common import (
     CHECK_RECIPE,
     CPU_LIMIT,
@@ -25,7 +27,7 @@ from .common import (
     run,
     tool,
 )
-from .containers import Exchange, pinned_mongo_image, test_against_databases
+from .containers import Exchange, test_against_databases
 from .outcomes import forbidden_outcomes
 from .runs import GateRun
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
@@ -88,7 +90,8 @@ def main(argv: list[str] | None = None) -> int:
 def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> int:
     git, docker = tool("git"), tool("docker")
     head = run([git, "rev-parse", "--short", "HEAD"], ROOT, quiet=True).strip()
-    mongo_image = pinned_mongo_image(git_show(ROOT, "compose.yaml"))
+    versions = pinned_versions.parse(git_show(ROOT, pinned_versions.VERSIONS_FILE))
+    mongo_image = versions.images["mongo"].reference
     exchange = Exchange.read(git_show(ROOT, "compose.exchange.yml"))
     nrese_image = nrese_image_tag()
     # The run's own short temporary root. Under pytest's default root and a worker folder, a

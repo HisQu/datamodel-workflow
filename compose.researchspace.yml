@@ -5,8 +5,8 @@ name: dmw-rs
 services:
   researchspace:
     container_name: dmw-rs-platform
-    # hand-pinned: the DMW fork's private build (dmw/4.1.0 at 0b34eaf2); tools/researchspace-config reads this digest.
-    image: ghcr.io/hisqu/rs-dmw-fork@sha256:fddf86a9754805c1f2c886652a1f26998b813d1354891cb3a368ec8ac1ae2210  # dmw/4.1.0 at 0b34eaf2
+    # pinned in versions.toml: image "researchspace"
+    image: ghcr.io/hisqu/rs-dmw-fork@sha256:fddf86a9754805c1f2c886652a1f26998b813d1354891cb3a368ec8ac1ae2210
     mem_limit: 2g
     # No published port: browsers reach ResearchSpace through rs-gateway (M3-7, CP-1).
     environment:
@@ -31,8 +31,8 @@ services:
   qlever:
     container_name: dmw-rs-qlever
     user: "0:0"
-    # hand-pinned: adfreiburg/qlever:latest as of 2026-10-20, QLever 8317448 (Q-79). The tag has moved on and no other tag names this build, so only the digest does.
-    image: adfreiburg/qlever@sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56  # 8317448, as Q-79
+    # pinned in versions.toml: image "qlever"
+    image: adfreiburg/qlever@sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56
     entrypoint: [python3, /opt/dmw/store.py]
     environment:
       DMW_PROTECTED_GRAPH_PREFIXES: "http://127.0.0.1:8000/id/"
@@ -45,8 +45,8 @@ services:
   # form save, which becomes a capture at DMW. Reuses the pinned QLever image's python3.
   rs-gateway:
     container_name: dmw-rs-gateway
-    # hand-pinned: adfreiburg/qlever:latest as of 2026-10-20, QLever 8317448 (Q-79). The tag has moved on and no other tag names this build, so only the digest does.
-    image: adfreiburg/qlever@sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56  # 8317448, as Q-79
+    # pinned in versions.toml: image "qlever"
+    image: adfreiburg/qlever@sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56
     entrypoint: [python3, /opt/dmw/gateway.py]
     mem_limit: 64m
     ports: ["127.0.0.1:10217:8080"]
@@ -67,8 +67,8 @@ services:
   # issuer name (host.docker.internal) must reach it from the browser and from ResearchSpace.
   hydra-db:
     container_name: dmw-rs-hydra-db
-    # tag: postgres:17-alpine
-    image: postgres@sha256:eee6c6e1b0894fa4fe0075eb054af9fd1cf39a35321c2d4110626cfe506411fb  # 17-alpine
+    # pinned in versions.toml: image "hydra-db"
+    image: postgres@sha256:eee6c6e1b0894fa4fe0075eb054af9fd1cf39a35321c2d4110626cfe506411fb
     mem_limit: 256m
     environment: {POSTGRES_USER: hydra, POSTGRES_PASSWORD: fictional-hydra-db, POSTGRES_DB: hydra}
     command: [postgres, -c, shared_buffers=16MB, -c, max_connections=20]
@@ -76,8 +76,8 @@ services:
     healthcheck: {test: [CMD-SHELL, pg_isready -U hydra], interval: 2s, retries: 30}
   hydra-migrate:
     container_name: dmw-rs-hydra-migrate
-    # tag: oryd/hydra:v2.3.0
-    image: &hydra oryd/hydra@sha256:b94007e19a1f7f78157e7f4ea340da8a55b5f104a0f1198755c256f38ef32b4b  # v2.3.0
+    # pinned in versions.toml: image "hydra"
+    image: &hydra oryd/hydra@sha256:b94007e19a1f7f78157e7f4ea340da8a55b5f104a0f1198755c256f38ef32b4b
     command: [migrate, sql, up, -e, --yes]
     environment: &hydra-database
       DSN: postgres://hydra:fictional-hydra-db@hydra-db:5432/hydra?sslmode=disable
