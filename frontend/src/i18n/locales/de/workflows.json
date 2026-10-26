@@ -37,8 +37,8 @@
       "agent": "≈ {{tokens}} tokens known · {{tools}} tools",
       "model": {
         "embedding": "local embedding",
-        "none": "no AI model",
-        "unknown": "AI model use unknown"
+        "none": "no embedding model",
+        "unknown": "embedding model use unknown"
       },
       "tool": "{{model}} · {{seconds}} s",
       "toolNoTimeout": "{{model}}"
@@ -146,8 +146,8 @@
       "limits": "Timeout {{seconds}} s · memory {{memory}} MB · output {{output}} MB",
       "model": {
         "embedding": "Local embedding model {{model}}.",
-        "none": "No AI model.",
-        "unknown": "AI model use unknown."
+        "none": "No embedding model.",
+        "unknown": "Embedding model use unknown."
       },
       "unknownLimit": "?"
     },

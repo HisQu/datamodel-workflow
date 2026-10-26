@@ -42,7 +42,7 @@ export function toolRows(tool: ToolDetails): DetailRow[] {
     ["Version", tool.tool_ref],
     ["Runtime", runtime],
     ["Dependencies", dependencies],
-    ["AI model use", modelUse],
+    ["Embedding model", modelUse],
     ["Reads", reads.length === 0 ? "nothing but its parameters" : listed(reads)],
     ["Limits", limits],
   ];

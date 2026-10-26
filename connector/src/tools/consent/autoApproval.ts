@@ -58,10 +58,10 @@ export function autoApprovalOf(
     return ask(`${String(reviewers)} reviewer(s) besides the author; the rule needs ${String(rule.minimum_reviewers)}`);
   }
   if (!(rule.runtimes as readonly string[]).includes(request.runtime)) return ask(`the runtime ${request.runtime} is not in the rule`);
-  if (!(rule.model_use as readonly string[]).includes(request.model_use)) return ask(`AI model use ${request.model_use} is not in the rule`);
+  if (!(rule.model_use as readonly string[]).includes(request.model_use)) return ask(`model_use ${request.model_use} is not in the rule`);
   return {
     kind: "approve",
-    rule: `library ${library.name} (${library.project_id}), ${String(reviewers)} reviewer(s) besides the author, ${request.runtime}, AI model use ${request.model_use}`,
+    rule: `library ${library.name} (${library.project_id}), ${String(reviewers)} reviewer(s) besides the author, ${request.runtime}, model_use ${request.model_use}`,
   };
 }
 

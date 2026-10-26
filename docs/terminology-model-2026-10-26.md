@@ -9,8 +9,8 @@ for its semantics and context".
 
 The orchestrator's default, then Johannes (D15, 2026-10-26): "Datenmodell, KI Modell is ok
 but maybe better just LLM because its a term people know and there might be other AI
-models ...". So LLMs are "LLM" in both languages; "AI model" stays only for the tool
-texts, whose models are embedding models and not LLMs (Q-model-5). Where the thing is an
+models ...". So LLMs are "LLM" in both languages, and the tool texts, whose models are
+embedding models and never LLMs, say "embedding model" (Q-model-5). Where the thing is an
 agent (Claude Code, Codex), the text says "agent".
 
 | Meaning | English | German |
@@ -18,7 +18,7 @@ agent (Claude Code, Codex), the text says "agent".
 | The ontology, shapes, labels and questions DMW versions (model change, ontology module, its terms) | data model | Datenmodell |
 | A version of all project content: data model, Workflows, steps, prompts, artifacts ("model version" before) | content version | Inhaltsversion |
 | An LLM: what an agent or API route runs, its capabilities, context window, provider | LLM | LLM ("das LLM") |
-| Another AI model, used by a tool rather than an agent (today: embedding models) | AI model | KI-Modell |
+| The model a tool uses: none, or an embedding model (a tool never writes text with an LLM) | embedding model | Embedding-Modell |
 
 Where the text already makes the meaning plain, the short form stays. Examples are a label
 under a field called "LLM", or "the agent's default model". A bare "model" whose
@@ -30,11 +30,11 @@ provenance panel, the capability overrides and step forms). Johannes accepted it
 Q-model-1).
 
 To swap a term later, search for "data model", "Datenmodell", "content version",
-"Inhaltsversion", "LLM", "LLM provider", "LLM-Anbieter", and "AI model" for the tool texts. No i18n key, code identifier, API field, stored value or seed item was renamed.
+"Inhaltsversion", "LLM", "LLM provider", "LLM-Anbieter" and "embedding model". No i18n key, code identifier, API field, stored value or seed item was renamed.
 
 ## Counts
 
-| Area | Data model: changed / kept | Content version: changed | LLM or agent: changed / kept | AI model (tools): changed / kept | Ambiguous (kept, question below) | Other (kept) |
+| Area | Data model: changed / kept | Content version: changed | LLM or agent: changed / kept | Embedding model (tools): changed / kept | Ambiguous (kept, question below) | Other (kept) |
 |---|---|---|---|---|---|---|
 | Web app locale keys (en + de) | 8 / 1 | 8 | 20 / 11 | 5 / 3 | 1 | 0 |
 | Web app guide (`frontend/public/guide`) | 21 / 0 | 2 | 4 / 0 | 0 / 0 | 0 | 3 rows |
@@ -100,20 +100,20 @@ went from 58 to 56 (the two `ontologyViewer` keys), untranslated stays at 456.
 | `threads.start.noVersionBody` | A Thread works on an exact version of the project's model. This project has none yet; one is made with the first change set.<br>de: Ein Thread arbeitet auf einer genauen Version des Projektmodells. Dieses Projekt hat noch keine; sie entsteht mit dem ersten Änderungssatz. | content version | A Thread works on an exact content version of the project. This project has none yet; one is made with the first change set.<br>de: Ein Thread arbeitet auf einer genauen Inhaltsversion des Projekts. Dieses Projekt hat noch keine; sie entsteht mit dem ersten Änderungssatz. |
 | `threads.start.noVersionTitle` | No model version yet<br>de: Noch keine Modellversion | content version | No content version yet<br>de: Noch keine Inhaltsversion |
 | `threads.start.noWorkflows` | This model version has no Workflows.<br>de: Diese Modellversion hat keine Workflows. | content version | This content version has no Workflows.<br>de: Diese Inhaltsversion hat keine Workflows. |
-| `threads.toolTurn.modelUse` | Model use<br>de: Modellnutzung | AI model (tool, not an LLM) | AI model use<br>de: KI-Modellnutzung |
+| `threads.toolTurn.modelUse` | Model use<br>de: Modellnutzung | embedding model (tool) | Embedding model use<br>de: Embedding-Modell-Nutzung |
 | `threads.turn.agentRoute` | agent {{agent}}, {{model}}<br>de: Agent {{agent}}, {{model}} | LLM | kept |
 | `threads.turn.apiRoute` | API {{route}}, {{model}}<br>de: API {{route}}, {{model}} | LLM | kept |
 | `threads.turn.defaultModel` | the agent's default model<br>de: Standardmodell des Agenten | LLM | kept |
 | `threads.versions.contentVersion` | Model version<br>de: Modellversion | content version | Content version<br>de: Inhaltsversion |
 | `workflows.context.accessHelp.file` | The tool reads the file itself; nothing enters a model's context.<br>de: The tool reads the file itself; nothing enters a model's context. | LLM | The tool reads the file itself; nothing enters an LLM's context.<br>de: The tool reads the file itself; nothing enters an LLM's context. |
-| `workflows.context.card.model.none` | no model<br>de: no model | AI model (tool, not an LLM) | no AI model<br>de: no AI model |
-| `workflows.context.card.model.unknown` | model use unknown<br>de: model use unknown | AI model (tool, not an LLM) | AI model use unknown<br>de: AI model use unknown |
-| `workflows.context.card.tool` | {{model}} · {{seconds}} s<br>de: {{model}} · {{seconds}} s | AI model (tool, not an LLM) | kept |
-| `workflows.context.card.toolNoTimeout` | {{model}}<br>de: {{model}} | AI model (tool, not an LLM) | kept |
+| `workflows.context.card.model.none` | no model<br>de: no model | embedding model (tool) | no embedding model<br>de: no embedding model |
+| `workflows.context.card.model.unknown` | model use unknown<br>de: model use unknown | embedding model (tool) | embedding model use unknown<br>de: embedding model use unknown |
+| `workflows.context.card.tool` | {{model}} · {{seconds}} s<br>de: {{model}} · {{seconds}} s | embedding model (tool) | kept |
+| `workflows.context.card.toolNoTimeout` | {{model}}<br>de: {{model}} | embedding model (tool) | kept |
 | `workflows.context.resources.model` | Model<br>de: Model | data model | Data model<br>de: Data model |
-| `workflows.context.tool.model.embedding` | Local embedding model {{model}}.<br>de: Local embedding model {{model}}. | AI model (tool, not an LLM) | kept |
-| `workflows.context.tool.model.none` | No model.<br>de: No model. | AI model (tool, not an LLM) | No AI model.<br>de: No AI model. |
-| `workflows.context.tool.model.unknown` | Model use unknown.<br>de: Model use unknown. | AI model (tool, not an LLM) | AI model use unknown.<br>de: AI model use unknown. |
+| `workflows.context.tool.model.embedding` | Local embedding model {{model}}.<br>de: Local embedding model {{model}}. | embedding model (tool) | kept |
+| `workflows.context.tool.model.none` | No model.<br>de: No model. | embedding model (tool) | No embedding model.<br>de: No embedding model. |
+| `workflows.context.tool.model.unknown` | Model use unknown.<br>de: Model use unknown. | embedding model (tool) | Embedding model use unknown.<br>de: Embedding model use unknown. |
 | `workflows.node.fromModelVersion` | From the model version<br>de: From the model version | content version | From the content version<br>de: From the content version |
 
 Notes:
@@ -198,9 +198,9 @@ reads and acts on, and generated change set titles.
 | `server/src/dmw/seeding/change_set_history.py:179` (seed CLI) | more than N model versions to order | content version | … content versions … |
 | `server/src/dmw/seeding/export_command.py:67, 87` (seed CLI) | commit ID of the model version; Exported N items of model version … | content version | … content version … |
 | `server/src/dmw/threads/server_keys/service.py:145` | The provider did not list models with this key | LLM | kept (provider context) |
-| `server/src/dmw/threads/services/tool_turns/tool_turn_results.py:387` | another embedding model than the run named | AI model (tool) | kept ("embedding model") |
-| `server/src/dmw/threads/preparation/tool_turns.py:316` | embedding tools that run a local model from the connector's model folder | AI model (tool) | kept |
-| `server/src/dmw/content/process/tools.py:209` | an embedding tool names its model in a [model] table | AI model (tool) | kept (names the header table) |
+| `server/src/dmw/threads/services/tool_turns/tool_turn_results.py:387` | another embedding model than the run named | embedding model (tool) | kept ("embedding model") |
+| `server/src/dmw/threads/preparation/tool_turns.py:316` | embedding tools that run a local model from the connector's model folder | embedding model (tool) | kept |
+| `server/src/dmw/content/process/tools.py:209` | an embedding tool names its model in a [model] table | embedding model (tool) | kept (names the header table) |
 | `server/src/dmw/seeding/saved_runs.py:360` | `{agent} {version}, model {model_id}` (the value of `{{model}}` in `threads.header.importedExample`) | LLM | kept; follows an agent name, and is stored in recorded runs |
 | `server/src/dmw/api/companion_proposals.py:204, 207, 257` | A model edit names no single module. / A model graph … / A model opening … | other (`internal_error`, never shown) | kept |
 | `server/src/dmw/data/knowledge/persistence/stored_values.py:26`, `server/src/dmw/seeding/api_client.py:382, 393` | `{model.__name__}` | other (Pydantic class names) | kept |
@@ -209,19 +209,19 @@ reads and acts on, and generated change set titles.
 
 | Where | Old | Class | New |
 |---|---|---|---|
-| `connector/src/tools/consent/describeTool.ts:45` (consent page and terminal question) | Model use | AI model (tool) | AI model use |
-| `connector/src/tools/consent/autoApproval.ts:61, 64` | model use {use} is not in the rule; …, model use {use} | AI model (tool) | AI model use … |
+| `connector/src/tools/consent/describeTool.ts:45` (consent page and terminal question) | Model use | embedding model (tool) | Embedding model |
+| `connector/src/tools/consent/autoApproval.ts:61, 64` | model use {use} is not in the rule; …, model use {use} | embedding model (tool) | model_use {use} … (the rule's configuration key) |
 | `connector/src/cli/commands/statusCommand.ts:80` | What each model can do: dmw-connector capabilities list | LLM | What each LLM can do: … |
-| `connector/src/turns/toolTurnAdmission.ts:39` | A tool that uses no model names a model. | AI model (tool) | A tool that uses no AI model names a model. |
-| `connector/src/turns/toolTurnAdmission.ts:48` | The model {id}@{revision} is not in this PC's model folder. … | AI model (tool) | The embedding model … |
+| `connector/src/turns/toolTurnAdmission.ts:39` | A tool that uses no model names a model. | embedding model (tool) | A tool that uses no embedding model names one. |
+| `connector/src/turns/toolTurnAdmission.ts:48` | The model {id}@{revision} is not in this PC's model folder. … | embedding model (tool) | The embedding model … |
 | `connector/src/protocol/generated/problemSpecifications.ts:55` | Model unavailable | LLM | LLM unavailable (generated from section 4) |
 | `connector/src/cli/commands/capabilitiesCommand.ts:16, 66, 90, 94, 102, 104` | usage `[model]`; (every model); The agent offers no model choice.; Models: …; reports the models …; the model listing of …; N model(s) listed. | LLM | kept: every line names its agent or API route |
 | `connector/src/cli/commands/keysCommand.ts:55` | model listing only; nothing is billed | LLM | kept (provider check) |
 | `connector/src/cli/commands/statusCommand.ts:112` | {route}: ready, N model(s) listed | LLM | kept (route line) |
 | `connector/src/routes/acp/acpTurnRoute.ts:92`, `connector/src/turns/turnAdmission.ts:49` | The agent / API route does not offer the requested model. | LLM | kept |
 | `connector/src/routes/acp/agentFailure.ts:20` | longer than the model's context | LLM | kept (follows "the agent's provider") |
-| `connector/src/tools/consent/describeTool.ts:32`, `connector/src/turns/toolTurnAdmission.ts:43` | a local embedding model; with a local model only | AI model (tool) | kept |
-| `connector/src/config/generated/connectorConfiguration*.ts` (config docs) | Model use approved automatically: none, or a local embedding model … | AI model (tool) | kept; generated from the configuration schema, change there with the next config edit |
+| `connector/src/tools/consent/describeTool.ts:32`, `connector/src/turns/toolTurnAdmission.ts:43` | a local embedding model; with a local model only | embedding model (tool) | kept |
+| `connector/src/config/generated/connectorConfiguration*.ts` (config docs) | Model use approved automatically: none, or a local embedding model … | embedding model (tool) | kept; generated from the configuration schema, change there with the next config edit |
 
 ## 6. ResearchSpace pages (`tools/researchspace-config`)
 
@@ -295,7 +295,8 @@ embedding tools' "Embedding package and model" / "sentence-transformers model".
   "Datamodel"; it now says "data model" like the UI and the guide. German stays "Datenmodell".
 - **Q-model-4, "AI provider": decided (D15, D21): "LLM provider" / "LLM-Anbieter".** The
   two provider error texts say so.
-- **Q-model-5, tool texts.** A tool's model use is "none" or an embedding model; a tool that
-  writes text with an LLM is refused (it is an agent step). So the tool texts keep "AI model"
-  ("AI model use", "no AI model"), the "other AI models" of D15. Alternative: "embedding
-  model" there, which is exact today but needs changing if tools gain other model kinds.
+- **Q-model-5, tool texts: decided (D15, D21): the precise term.** A tool's model use is
+  "none" or an embedding model; a tool that writes text with an LLM is refused (it is an
+  agent step). So the tool texts say "embedding model" ("Embedding model use", "no
+  embedding model"), the consent page's row is "Embedding model", and auto-approval
+  reasons name the configuration key `model_use`. "LLM" stays where an LLM is meant.

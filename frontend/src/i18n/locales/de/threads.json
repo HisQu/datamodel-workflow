@@ -457,7 +457,7 @@
     "environmentLabel": "Environment",
     "inputFileLabel": "Workspace file for {{input}}",
     "memoized": "Gespeicherte Ergebnisse wiederverwendet",
-    "modelUse": "KI-Modellnutzung",
+    "modelUse": "Embedding-Modell-Nutzung",
     "more_one": "und {{count}} weiteres",
     "more_other": "und {{count}} weitere",
     "newItem": "Neues Element ({{kind}}), zur Prüfung vorzuschlagen",

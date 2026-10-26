@@ -449,7 +449,7 @@
     "environmentLabel": "Environment",
     "inputFileLabel": "Workspace file for {{input}}",
     "memoized": "Recorded outputs reused",
-    "modelUse": "AI model use",
+    "modelUse": "Embedding model use",
     "more_one": "and {{count}} more",
     "more_other": "and {{count}} more",
     "newItem": "A new {{kind}}, to be proposed for review",
