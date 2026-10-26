@@ -2,12 +2,13 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as InvitationsApi from "../../../api/invitationsApi";
 import type { ProjectRole } from "../../../api/projectsApi";
 import i18n from "../../../i18n";
 import InvitationForm from "./InvitationForm";
 
 vi.mock("../../../api/invitationsApi", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../api/invitationsApi")>()),
+  ...(await importOriginal<typeof InvitationsApi>()),
   invite: vi.fn(() => Promise.resolve({ invitationId: "invitation", email: "bo@example.org", expiresAt: "2026-11-02T09:00:00Z", acceptanceToken: "fictional-token" })),
 }));
 
