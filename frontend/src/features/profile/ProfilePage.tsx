@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { SignedInAccount } from "../../api/accountsApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -55,6 +55,10 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
         <ErrorNotice error={signOutSubmission.state.error} className="mb-4" />
       ) : null}
 
+      <p className="app-text-muted mb-4 text-sm">
+        {t("profile.personalPermissions")}{" "}
+        <Link to={appPaths.profileConnectors()} className="app-link underline">{t("profile.pages.connectors")}</Link>
+      </p>
       <dl className="app-divide-y">
         <DefinitionListItem term={t("profile.displayName")}>{account.displayName}</DefinitionListItem>
         <DefinitionListItem term={t("profile.email")}>{account.email}</DefinitionListItem>

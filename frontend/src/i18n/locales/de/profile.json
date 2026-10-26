@@ -17,12 +17,11 @@
   "notifySignUps": "E-Mail bei neuen Registrierungen (wenn für diese Installation aktiviert)",
   "pages": {
     "account": "Konto",
-    "accounts": "Registrierungen",
     "connectors": "Connectors",
     "label": "Profilseiten",
-    "memories": "Meine Erinnerungen",
-    "serverKeys": "Server-Schlüssel"
+    "memories": "Meine Erinnerungen"
   },
+  "personalPermissions": "Welche Werkzeuge auf Ihrem PC laufen dürfen und was Agenten dort dürfen, legen Sie auf diesem PC fest: im Berechtigungsprofil Ihres Connectors und wenn ein Thread Sie fragt. Siehe",
   "reportIssue": "Problem melden",
   "threadView": {
     "condensed": "Kompakt",

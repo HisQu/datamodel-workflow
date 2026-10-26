@@ -192,23 +192,3 @@ export function keepNewTerms(changeSetId: string, expectedHead: string, candidat
   });
 }
 
-/** A curator assignment: who curates every item of a kind (`itemId` null), or one item. */
-export interface CuratorAssignment {
-  readonly userId: string;
-  readonly itemKind: string;
-  readonly itemId: string | null;
-}
-
-/** The project's curator assignments, for "who curates which of these units" when asking someone. */
-export function listCuratorAssignments(projectId: string, signal?: AbortSignal): Promise<readonly CuratorAssignment[]> {
-  return requestJson({
-    method: "GET",
-    path: `/projects/${encodeURIComponent(projectId)}/curators`,
-    signal,
-    decodeResponse: (body) =>
-      readArray(body, "curator assignments", (item) => {
-        const assignment = readObject(item, "curator assignment");
-        return { userId: readString(assignment, "user_id"), itemKind: readString(assignment, "item_kind"), itemId: readNullableString(assignment, "item_id") };
-      }),
-  });
-}

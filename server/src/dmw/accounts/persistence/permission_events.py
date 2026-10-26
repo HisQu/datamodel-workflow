@@ -15,9 +15,15 @@ from dmw.accounts.domain.permission_history import (
     PermissionChange,
     PermissionEvent,
 )
+from dmw.accounts.domain.project_settings import ProjectRuleName, ProjectSettingsChange
 from dmw.accounts.domain.projects import CurationScope, ProjectRole
 from dmw.accounts.domain.users import AccountState
 from dmw.accounts.domain.values import ItemKindName
+from dmw.accounts.persistence.settings_documents import (
+    INSTALLATION_SETTINGS_CHANGED,
+    InstallationSettingsEvent,
+    ProjectSettingsDocument,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
@@ -40,7 +46,7 @@ class _PermissionEventDocument(StoredDocument):
     id: uuid.UUID = Field(alias="_id")
     project_id: uuid.UUID
     change: PermissionChange
-    user_id: uuid.UUID
+    user_id: uuid.UUID | None
     role: ProjectRole | None
     assignment_id: uuid.UUID | None
     item_kind: str | None
@@ -48,6 +54,10 @@ class _PermissionEventDocument(StoredDocument):
     actor: uuid.UUID | None
     at: datetime
     reconstructed: bool
+    # Rule records (ST-1); absent from events recorded before rules existed.
+    settings: ProjectSettingsDocument | None = None
+    changed: list[ProjectRuleName] | None = None
+    reason: str | None = None
 
 
 def _event_from(document: Document) -> PermissionEvent:
@@ -61,13 +71,21 @@ def _event_from(document: Document) -> PermissionEvent:
                 item_id=ItemId(stored.item_id) if stored.item_id is not None else None,
             ),
         )
+    settings = None
+    if stored.settings is not None:
+        settings = ProjectSettingsChange(
+            settings=stored.settings.domain(),
+            changed=frozenset(stored.changed or ()),
+            reason=stored.reason or "",
+        )
     return PermissionEvent(
         id=PermissionEventId(stored.id),
         project_id=ProjectId(stored.project_id),
         change=stored.change,
-        user_id=UserId(stored.user_id),
+        user_id=UserId(stored.user_id) if stored.user_id is not None else None,
         membership=MembershipGrant(role=stored.role) if stored.role is not None else None,
         curation=curation,
+        settings=settings,
         actor=UserId(stored.actor) if stored.actor is not None else None,
         at=stored.at,
         reconstructed=stored.reconstructed,
@@ -94,11 +112,12 @@ class PermissionEventRepository:
 
     async def insert(self, event: PermissionEvent) -> None:
         curation = event.curation
+        settings = event.settings
         document = _PermissionEventDocument(
             id=event.id.value,
             project_id=event.project_id.value,
             change=event.change,
-            user_id=event.user_id.value,
+            user_id=event.user_id.value if event.user_id is not None else None,
             role=event.membership.role if event.membership is not None else None,
             assignment_id=curation.assignment_id.value if curation is not None else None,
             item_kind=curation.scope.item_kind.name if curation is not None else None,
@@ -110,6 +129,11 @@ class PermissionEventRepository:
             actor=event.actor.value if event.actor is not None else None,
             at=event.at,
             reconstructed=event.reconstructed,
+            settings=(
+                ProjectSettingsDocument.of(settings.settings) if settings is not None else None
+            ),
+            changed=sorted(settings.changed) if settings is not None else None,
+            reason=settings.reason if settings is not None else None,
         )
         if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")
@@ -127,6 +151,35 @@ class PermissionEventRepository:
             {"project_id": project_id.value}, sort=(("_id", SortDirection.DESCENDING),), limit=limit
         )
         return [_event_from(document) for document in reversed(documents)]
+
+    async def settings_records(self, project_id: ProjectId) -> list[PermissionEvent]:
+        """The project's rule records (ST-1) in recorded order."""
+        documents = await self._collection.find_many(
+            {
+                "project_id": project_id.value,
+                "change": PermissionChange.PROJECT_SETTINGS_CHANGED.value,
+            },
+            sort=(("_id", SortDirection.ASCENDING),),
+            limit=None,
+        )
+        return [_event_from(document) for document in documents]
+
+    async def insert_installation_settings(self, event: InstallationSettingsEvent) -> None:
+        if await self._collection.insert_one(event.to_document()) is InsertOutcome.DUPLICATE_KEY:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")
+
+    async def installation_settings_records(
+        self, *, limit: int | None
+    ) -> list[InstallationSettingsEvent]:
+        """The installation's settings records, oldest first; with `limit`, the newest."""
+        documents = await self._collection.find_many(
+            {"change": INSTALLATION_SETTINGS_CHANGED},
+            sort=(("_id", SortDirection.DESCENDING),),
+            limit=limit,
+        )
+        return [
+            InstallationSettingsEvent.from_document(document) for document in reversed(documents)
+        ]
 
     async def is_empty(self) -> bool:
         return await self._collection.count({}) == 0

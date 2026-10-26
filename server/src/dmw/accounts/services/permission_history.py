@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.permissions import Principal
+    from dmw.accounts.domain.project_settings import ProjectSettingsChange
     from dmw.accounts.domain.projects import CuratorAssignment, ProjectRole
     from dmw.accounts.domain.users import AccountState, User
     from dmw.accounts.persistence.storage import AccountsStorage
@@ -127,6 +128,17 @@ class PermissionHistoryService:
     async def curation_revoked(self, assignment: CuratorAssignment, *, actor: UserId) -> None:
         await self._record_curation(PermissionChange.CURATION_REVOKED, assignment, actor=actor)
 
+    async def settings_recorded(
+        self, project_id: ProjectId, change: ProjectSettingsChange, *, actor: UserId | None
+    ) -> None:
+        await self._record(
+            project_id,
+            PermissionChange.PROJECT_SETTINGS_CHANGED,
+            None,
+            settings=change,
+            actor=actor,
+        )
+
     async def reconstruct_if_empty(self) -> int:
         """Once: events for the memberships and assignments that predate the history.
         Returns how many it wrote."""
@@ -185,11 +197,12 @@ class PermissionHistoryService:
         self,
         project_id: ProjectId,
         change: PermissionChange,
-        user_id: UserId,
+        user_id: UserId | None,
         *,
-        actor: UserId,
+        actor: UserId | None,
         membership: MembershipGrant | None = None,
         curation: CurationGrant | None = None,
+        settings: ProjectSettingsChange | None = None,
     ) -> None:
         event = PermissionEvent(
             id=PermissionEventId.generate(),
@@ -198,9 +211,10 @@ class PermissionHistoryService:
             user_id=user_id,
             membership=membership,
             curation=curation,
+            settings=settings,
             actor=actor,
             at=self._clock.now(),
-            reconstructed=False,
+            reconstructed=actor is None,
         )
         try:
             await self._storage.permission_events.insert(event)
@@ -228,6 +242,7 @@ def _reconstructed(  # noqa: PLR0913 - one event, by keyword
         user_id=user_id,
         membership=membership,
         curation=curation,
+        settings=None,
         actor=None,
         at=at,
         reconstructed=True,

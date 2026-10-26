@@ -1,0 +1,173 @@
+"""A project's rules (accounts.md ST-1): read them, change them with a reason, record a new
+project's first rules from the installation's defaults, and answer the fact module B needs
+for four eyes on executable items (ST-2).
+
+Every change is an immutable `project_settings_changed` record in the permission history
+holding the whole set afterwards; the newest record is in force.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, final
+
+from dmw.accounts.domain.permissions import Action, ProjectResource
+from dmw.accounts.domain.project_settings import (
+    ProjectRuleName,
+    ProjectSettings,
+    ProjectSettingsChange,
+    executable_items_need_second_reviewer,
+    project_settings_at,
+)
+from dmw.accounts.domain.values import checked_reason, invalid_value
+from dmw.accounts.services.shared_lookups import existing_project
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from dmw.accounts.domain.installation_settings import InstallationSettings
+    from dmw.accounts.domain.permission_history import PermissionEvent
+    from dmw.accounts.domain.permissions import Principal
+    from dmw.accounts.domain.values import ItemKindName
+    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.ports import Clock
+    from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.installation_settings import InstalledSettings
+    from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.kernel.ids import ProjectId, UserId
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RuleChange:
+    """The newest record that changed one rule."""
+
+    actor: UserId | None
+    at: datetime
+    reason: str
+    """Empty for the project's first record, which copies the installation's defaults."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ProjectRules:
+    """A project's rules as its settings page shows them."""
+
+    settings: ProjectSettings
+    last_changes: dict[ProjectRuleName, RuleChange]
+    installation: InstallationSettings
+    """What the installation sets for every project, shown read-only beside the rules."""
+    curatable_item_kinds: tuple[ItemKindName, ...]
+    """Every kind a curator assignment can name, as modules B and D register them."""
+
+
+@final
+class ProjectSettingsService:
+    __slots__ = ("_access", "_clock", "_curatable_kinds", "_history", "_installed", "_storage")
+
+    def __init__(  # noqa: PLR0913 - collaborators by keyword
+        self,
+        *,
+        storage: AccountsStorage,
+        access: AccessControl,
+        clock: Clock,
+        history: PermissionHistoryService,
+        installed: InstalledSettings,
+        curatable_kinds: frozenset[ItemKindName],
+    ) -> None:
+        self._curatable_kinds = tuple(sorted(curatable_kinds, key=lambda kind: kind.name))
+        self._storage = storage
+        self._access = access
+        self._clock = clock
+        self._history = history
+        self._installed = installed
+
+    async def rules(self, principal: Principal, project_id: ProjectId) -> ProjectRules:
+        """The rules in force and who changed each last. Needs `read_project`."""
+        await self._access.require(principal, Action.READ_PROJECT, ProjectResource(project_id))
+        await existing_project(self._storage.projects, project_id)
+        return await self._rules(project_id)
+
+    async def change(
+        self, principal: Principal, project_id: ProjectId, settings: ProjectSettings, *, reason: str
+    ) -> ProjectRules:
+        """Replace the rules, with a reason. Needs `manage_project_settings`. Refuses a
+        change that changes nothing, so every record changes something."""
+        await self._access.require(
+            principal, Action.MANAGE_PROJECT_SETTINGS, ProjectResource(project_id)
+        )
+        await existing_project(self._storage.projects, project_id)
+        reason = checked_reason(reason)
+        changed = (await self._current(project_id)).changed_rules(settings)
+        if not changed:
+            raise invalid_value(
+                field="settings", rule="changed", message="The rules already have these values."
+            )
+        await self._history.settings_recorded(
+            project_id,
+            ProjectSettingsChange(settings=settings, changed=changed, reason=reason),
+            actor=principal.user_id,
+        )
+        return await self._rules(project_id)
+
+    async def record_new_project(self, project_id: ProjectId, *, actor: UserId | None) -> None:
+        """A new project's first rules: the installation's defaults now. `actor` None marks
+        a project older than rules, recorded once at start-up."""
+        await self._history.settings_recorded(
+            project_id,
+            ProjectSettingsChange(
+                settings=(await self._installed.current()).new_projects,
+                changed=frozenset(ProjectRuleName),
+                reason="",
+            ),
+            actor=actor,
+        )
+
+    async def record_older_projects(self) -> None:
+        """Once: projects created before rules existed get the installation's defaults."""
+        for project in await self._storage.projects.list_by_ids(None):
+            if not await self._storage.permission_events.settings_records(project.id):
+                await self.record_new_project(project.id, actor=None)
+
+    async def executable_items_need_second_reviewer(self, project_id: ProjectId) -> bool:
+        """The four-eyes fact for module B (ST-2), from the merge rules' `executable` row.
+        The caller has checked access to the project."""
+        return executable_items_need_second_reviewer(
+            await self._current(project_id),
+            member_count=await self._storage.memberships.count_for_project(project_id),
+        )
+
+    async def _current(self, project_id: ProjectId) -> ProjectSettings:
+        return self._in_force(
+            project_id,
+            await self._storage.permission_events.settings_records(project_id),
+            await self._installed.current(),
+        )
+
+    async def _rules(self, project_id: ProjectId) -> ProjectRules:
+        records = await self._storage.permission_events.settings_records(project_id)
+        installation = await self._installed.current()
+        return ProjectRules(
+            settings=self._in_force(project_id, records, installation),
+            last_changes=_last_changes(records),
+            installation=installation,
+            curatable_item_kinds=self._curatable_kinds,
+        )
+
+    def _in_force(
+        self,
+        project_id: ProjectId,
+        records: list[PermissionEvent],
+        installation: InstallationSettings,
+    ) -> ProjectSettings:
+        settings = project_settings_at(project_id, records, self._clock.now())
+        # A project whose first record failed to write has the installation's defaults.
+        return settings if settings is not None else installation.new_projects
+
+
+def _last_changes(records: list[PermissionEvent]) -> dict[ProjectRuleName, RuleChange]:
+    last: dict[ProjectRuleName, RuleChange] = {}
+    for record in records:
+        if record.settings is None:
+            continue
+        for name in record.settings.changed:
+            last[name] = RuleChange(actor=record.actor, at=record.at, reason=record.settings.reason)
+    return last

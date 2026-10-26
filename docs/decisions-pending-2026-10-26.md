@@ -399,3 +399,11 @@ modes, its "allow once / always allow / deny" answers and its allow and deny rul
 - **D36:** run buttons unlock only when a step's inputs are supplied, or its review is automated. A usage flow
   is being proposed to him.
 - **Fork note:** kept steps whose data has changed since show a small note.
+
+## Decided on 26 Oct, late evening: the one-owner audit (`.local/ux-review/one-owner-audit/report.md`)
+
+- **Server limits in the web app:** a `limits` block in the project or session data the app already loads. No
+  copies in forms.
+- **The corpus converters' shared code:** the server's public corpus interface, which `tools/rg` already imports.
+- **Checks:** jscpd is a pinned development tool for a duplicate-code ratchet. Add proven, industry-leading
+  code-standard tools where they fit, rather than writing our own checks.

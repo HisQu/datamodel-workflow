@@ -381,7 +381,7 @@
     "newest": "Newest",
     "noContentBody": "This project is new: it has no content version and no Workflows yet. Start a free conversation now; that makes the project's first, empty content version. To get Workflows, save a Thread that works with Save as Workflow, or propose one in the Workflow library. An administrator can also load the DMW example library (just seed-library) and pin it in this project's bindings.",
     "noContentTitle": "No Workflows yet",
-    "noCorpus": "No corpus is chosen in Sources.",
+    "noCorpus": "No corpus is chosen in Documents.",
     "noWorkflows": "This content version has no Workflows.",
     "onDocument": "On {{document}}",
     "onEntries_one": "On {{count}} entry",

@@ -102,11 +102,13 @@ class ContentCaller:
             self.principal, Action.REVIEW_CHANGE, _corpus_resource(project_id, corpus_id)
         )
 
-    async def project_is_shared(self, project_id: ProjectId) -> bool:
-        """Whether the project has more than one member: then executable items need a
-        curator other than their author (reviews.md R-2)."""
-        members = await self.accounts.members.list_members(self.principal, project_id)
-        return len(members) > 1
+    async def second_reviewer_required(self, project_id: ProjectId) -> bool:
+        """Whether executable items need a curator other than their author (reviews.md
+        R-2): module A answers from the project's rule and its member count (ST-2). The
+        caller has checked `read_project` in the project."""
+        return await self.accounts.project_settings.executable_items_need_second_reviewer(
+            project_id
+        )
 
     async def coverage_of(
         self, project_id: ProjectId, items: Sequence[ItemLocation]

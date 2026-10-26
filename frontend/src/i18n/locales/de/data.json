@@ -78,7 +78,7 @@
   "index": {
     "all": "Alle",
     "extractions": "Extraktionsergebnisse",
-    "findDocument": "Run an extraction Workflow on a document in Sources.",
+    "findDocument": "Starten Sie einen Extraktions-Workflow an einem Dokument unter Dokumente.",
     "intro": "Wissensdaten entstehen aus Ergebnissen in Threads. Jedes Ergebnis nennt seine genauen Textstellen und trägt Provenienz aus dem, was DMW aufgezeichnet hat. Eine Kuratorin oder ein Kurator der Labelliste nimmt es an; angenommene Ergebnisse werden auf der Ontologie-Seite als lizenzierte, unveränderliche Versionen veröffentlicht.",
     "noExtractions": "Hier gibt es keine Extraktionsergebnisse.",
     "statementsBy_one": "{{count}} statement, {{generation}}",

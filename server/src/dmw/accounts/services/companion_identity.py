@@ -24,7 +24,7 @@ from dmw.accounts.domain.companion_links import (
 from dmw.accounts.domain.identifiers import CompanionLinkId
 from dmw.accounts.domain.permissions import Action, InstallationResource
 from dmw.accounts.domain.users import AccountState
-from dmw.accounts.domain.values import invalid_value
+from dmw.accounts.domain.values import checked_reason, invalid_value
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     existing_user,
@@ -43,7 +43,6 @@ if TYPE_CHECKING:
 
 _SUBJECT_BYTES: Final = 24
 _ALLOCATION_ATTEMPTS: Final = 3
-_REASON_MAXIMUM_LENGTH: Final = 500
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,17 +64,6 @@ class ResolvedCompanionActor:
 
     link: CompanionActorLink
     user: User
-
-
-def _checked_reason(reason: str) -> str:
-    text = reason.strip()
-    if not 0 < len(text) <= _REASON_MAXIMUM_LENGTH:
-        raise invalid_value(
-            field="reason",
-            rule="length",
-            message=f"A reason has 1 to {_REASON_MAXIMUM_LENGTH} characters.",
-        )
-    return text
 
 
 def _unmapped() -> DmwError:
@@ -195,7 +183,7 @@ class CompanionIdentityService:
             raise not_found(ResourceKindName.COMPANION_LINK, "The account has no live link.")
         COMPANION_LINK_STATE_MACHINE.apply(link.state, CompanionLinkEvent.TOMBSTONE)
         ended = await self._storage.companion_links.tombstone(
-            link, by=principal.user_id, reason=_checked_reason(reason), now=self._clock.now()
+            link, by=principal.user_id, reason=checked_reason(reason), now=self._clock.now()
         )
         if ended is None:
             raise lost_transition_error(
@@ -241,6 +229,6 @@ class CompanionIdentityService:
                 actor_key=key,
                 recorded_by=principal.user_id,
                 recorded_at=self._clock.now(),
-                reason=_checked_reason(reason),
+                reason=checked_reason(reason),
             ),
         )

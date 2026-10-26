@@ -78,7 +78,7 @@
   "index": {
     "all": "All",
     "extractions": "Extraction results",
-    "findDocument": "Run an extraction Workflow on a document in Sources.",
+    "findDocument": "Run an extraction Workflow on a document in Documents.",
     "intro": "Results that Threads extracted from documents.",
     "noExtractions": "No results here yet.",
     "statementsBy_one": "{{count}} statement, {{generation}}",

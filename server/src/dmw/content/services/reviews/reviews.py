@@ -26,7 +26,6 @@ from dmw.content.reviews.rules import (
     ReviewRestrictions,
     counted_coverage,
     open_findings,
-    requires_second_reviewer,
     review_summary,
     uncovered_items,
 )
@@ -86,7 +85,7 @@ class ReviewService:
         *,
         caller_covered: frozenset[ItemLocation],
         caller: UserId | None = None,
-        project_is_shared: bool = True,
+        second_reviewer_required: bool = True,
     ) -> ReviewView:
         """The review page. With `caller`, their coverage of executable items they wrote
         does not count where four eyes apply (R-2)."""
@@ -96,7 +95,9 @@ class ReviewService:
         conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
         decisions = await records.review_decisions.list_for(change_set_id)
         touched = [ItemLocation(kind=item.kind, item_id=item.item_id) for item in view.diff.items]
-        restrictions = await self._restrictions(change_set_id, project_is_shared=project_is_shared)
+        restrictions = await self._restrictions(
+            change_set_id, second_reviewer_required=second_reviewer_required
+        )
         if caller is not None:
             caller_covered = counted_coverage(caller_covered, caller, restrictions=restrictions)
         return ReviewView(
@@ -123,7 +124,7 @@ class ReviewService:
         comment: str,
         actor: UserId,
         reviewer_grants: tuple[str, ...] = (),
-        project_is_shared: bool = True,
+        second_reviewer_required: bool = True,
     ) -> ReviewView:
         """Approve, request changes (send back) or scrap, on exactly `reviewed_head`. An
         author's approval is recorded, but does not count for executable items where four
@@ -165,7 +166,7 @@ class ReviewService:
             change_set_id,
             caller_covered=covered_items,
             caller=actor,
-            project_is_shared=project_is_shared,
+            second_reviewer_required=second_reviewer_required,
         )
 
     async def merge(  # noqa: PLR0913 - one merge, by keyword
@@ -178,7 +179,7 @@ class ReviewService:
         reason: str,
         actor: UserId,
         reviewer_grants: tuple[str, ...] = (),
-        project_is_shared: bool = True,
+        second_reviewer_required: bool = True,
         release: ReleaseNote | None = None,
     ) -> ReviewView:
         """Merge exactly `reviewed_head` if every touched item is covered (R-2), the model
@@ -191,7 +192,7 @@ class ReviewService:
                 change_set_id,
                 caller_covered=covered_items,
                 caller=actor,
-                project_is_shared=project_is_shared,
+                second_reviewer_required=second_reviewer_required,
             )
         await self._current(change_set_id, reviewed_head)
         self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
@@ -217,10 +218,12 @@ class ReviewService:
                 change_set_id,
                 caller_covered=covered_items,
                 caller=actor,
-                project_is_shared=project_is_shared,
+                second_reviewer_required=second_reviewer_required,
             )
         touched = await self._project_change_sets.touched_items(change_set_id)
-        restrictions = await self._restrictions(change_set_id, project_is_shared=project_is_shared)
+        restrictions = await self._restrictions(
+            change_set_id, second_reviewer_required=second_reviewer_required
+        )
         uncovered = uncovered_items(
             touched,
             decisions,
@@ -253,7 +256,7 @@ class ReviewService:
             change_set_id,
             caller_covered=covered_items,
             caller=actor,
-            project_is_shared=project_is_shared,
+            second_reviewer_required=second_reviewer_required,
         )
 
     async def list_reviews(  # noqa: PLR0913 - one listing, by keyword
@@ -264,7 +267,7 @@ class ReviewService:
         caller: UserId,
         coverage_of: CoverageOf,
         limit: int,
-        project_is_shared: bool = True,
+        second_reviewer_required: bool = True,
     ) -> list[ReviewListEntry]:
         """The project's change sets for one view of the review list, newest first."""
         records: list[ChangeSetRecord] = []
@@ -278,7 +281,11 @@ class ReviewService:
         entries: list[ReviewListEntry] = []
         for record in records[:limit]:
             entry = await self.list_entry(
-                project_id, record, caller, coverage_of, project_is_shared=project_is_shared
+                project_id,
+                record,
+                caller,
+                coverage_of,
+                second_reviewer_required=second_reviewer_required,
             )
             if view is not ReviewListView.TO_REVIEW or (
                 entry.caller_covered and not entry.caller_approved_head
@@ -293,7 +300,7 @@ class ReviewService:
         caller: UserId,
         coverage_of: CoverageOf,
         *,
-        project_is_shared: bool,
+        second_reviewer_required: bool,
     ) -> ReviewListEntry:
         """One row of the review list (R-9)."""
         change_set_id = record.change_set_id
@@ -304,7 +311,9 @@ class ReviewService:
         decisions = await records.review_decisions.list_for(change_set_id)
         check_run = await records.check_runs.latest_for(change_set_id, head)
         conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
-        restrictions = await self._restrictions(change_set_id, project_is_shared=project_is_shared)
+        restrictions = await self._restrictions(
+            change_set_id, second_reviewer_required=second_reviewer_required
+        )
         return ReviewListEntry(
             record=record,
             head=head,
@@ -332,14 +341,11 @@ class ReviewService:
         self,
         change_set_id: ChangeSetId,
         *,
-        project_is_shared: bool,
+        second_reviewer_required: bool,
     ) -> ReviewRestrictions:
         """The authors whose coverage does not count for the change set's executable items
         (R-2, four eyes); empty where the policy does not apply or nothing is executable."""
-        if not requires_second_reviewer(
-            self._context.executable_items_require_second_reviewer,
-            project_is_shared=project_is_shared,
-        ):
+        if not second_reviewer_required:
             return ReviewRestrictions()
         skills = await self._project_change_sets.executable_skills(change_set_id)
         return ReviewRestrictions(

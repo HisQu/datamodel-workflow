@@ -169,7 +169,7 @@ class RegistrationService:
                             recipient_name=administrator.display_name.text,
                             locale=administrator.locale,
                             template=EmailTemplate.SIGN_UP_REVIEW,
-                            link=self._issuer.links.page("/profile/accounts"),
+                            link=self._issuer.links.page("/administration/accounts"),
                             person_name=user.display_name.text,
                             person_email=user.email.normalised,
                         )

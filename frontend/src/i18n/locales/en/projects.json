@@ -1,9 +1,14 @@
 {
   "chosen": "Current",
-  "create": {"name": "Name", "submit": "Create project", "title": "New project"},
-  "emptyForAdministrator": "There are no projects yet. Create the first one below.",
+  "create": {
+    "name": "Name",
+    "next": "Once it is created, it becomes your project and its Documents open.",
+    "submit": "Create project",
+    "title": "New project"
+  },
+  "emptyForAdministrator": "There are no projects yet. Create the first one with “New project…”.",
   "emptyForMember": "You are not a member of any project yet. Ask a project administrator to add you.",
-  "emptyForProjectCreator": "You are not a member of any project yet. Create one below, or ask a project administrator to add you.",
+  "emptyForProjectCreator": "You are not a member of any project yet. Create one with “New project…”, or ask a project administrator to add you.",
   "invitation": {
     "copyLink": "Copy the invitation link",
     "email": "Email",
@@ -15,16 +20,98 @@
     "title": "Invite someone new to this project",
     "titleWithoutProject": "Invite someone to DMW"
   },
-  "manage": "Manage projects",
   "members": {
     "add": {
       "email": "Email of their DMW account",
       "submit": "Add member",
       "title": "Add someone who has an account"
     },
-    "role": "Role in the project",
-    "title": "Members of {{project}}"
+    "role": "Role in the project"
+  },
+  "menu": {
+    "allProjects": "All projects…",
+    "choose": "Choose a project",
+    "label": "Project",
+    "newProject": "New project…",
+    "settings": "Settings",
+    "settingsOf": "Settings of {{project}}",
+    "switch": "Switch to"
   },
   "picker": {"choose": "Choose a project…", "label": "Project"},
+  "settings": {
+    "allProjects": "← All projects",
+    "changeKinds": {
+      "corpus": "Corpus updates",
+      "data_model": "Data model",
+      "editorial": "Editorial: names, descriptions, labels",
+      "executable": "Tools and skills with code",
+      "governance": "Governance: library pins, retiring items",
+      "knowledge_data": "Accepting knowledge data",
+      "process": "Process: prompts, steps, Workflows"
+    },
+    "curation": {
+      "dialogTitle": "What {{name}} curates",
+      "edit": "Curation…",
+      "everyKind": "Every kind of item",
+      "hint": "A curator approves changes to every item of the kinds chosen here.",
+      "kinds": "Kinds of item",
+      "nothing": "Nothing",
+      "save": "Save",
+      "singleItemsStay_one": "They also curate {{count}} single item. That stays as it is.",
+      "singleItemsStay_other": "They also curate {{count}} single items. Those stay as they are.",
+      "singleItems_one": "{{count}} single item",
+      "singleItems_other": "{{count}} single items"
+    },
+    "defaults": {
+      "hint": "What the installation sets for every project. Administrators change it in Administration.",
+      "no": "No",
+      "noLimit": "No limit",
+      "title": "Defaults",
+      "yes": "Yes"
+    },
+    "members": {
+      "actions": "Actions",
+      "curates": "Curates",
+      "hint": "Who works in {{project}}, their role, and which kinds of item they curate. A curator approves changes to the items they curate.",
+      "person": "Person",
+      "remove": "Remove",
+      "removeExplained": "They lose their role and what they curate in this project. Their earlier approvals keep counting, and the permission history keeps what they held.",
+      "removeTitle": "Remove {{name}} from the project?",
+      "role": "Role",
+      "roleOf": "Role of {{name}}",
+      "title": "Members and roles"
+    },
+    "otherKind": "another kind of item",
+    "planned": {
+      "notYet": "Not available yet",
+      "writeBack": {
+        "reason": "Needs DMW to connect to outside Git hosts, which it cannot do yet. Off until then.",
+        "title": "Write corrections back to the original repository"
+      }
+    },
+    "rules": {
+      "cellLabel": "{{kind}}, {{role}}",
+      "fromDefaults": "{{rule}}: the installation's default when the project was created ({{at}})",
+      "hint": "How this project reviews changes. Every change to a rule needs a reason, and the permission history keeps it.",
+      "kindOfChange": "Kind of change",
+      "lastChange": "{{rule}}: changed by {{name}}, {{at}}: “{{reason}}”",
+      "mergeRulesHint": "Whether an author's own curator approval is enough to merge, by kind of change and the author's role. Today only the row for tools applies; the others apply once reviews tell the kinds of change apart.",
+      "names": {
+        "merge_rules": "Who may merge their own change",
+        "new_member_role": "New members join as",
+        "personal_skills_in_shared_threads": "Personal skills in shared Threads"
+      },
+      "newMemberRoleHint": "Preselected when someone is added or invited.",
+      "personalSkillsHint": "A Thread's host may use their personal skills in a Thread shared with others. Takes effect once personal skills are available.",
+      "title": "Rules"
+    },
+    "selfMerge": {
+      "allowed": "Alone",
+      "never": "Never alone",
+      "only_when_alone": "Alone while the only member",
+      "only_without_other_curator": "Alone if nobody else curates it"
+    },
+    "title": "Settings of {{project}}"
+  },
   "title": "Projects"
 }
