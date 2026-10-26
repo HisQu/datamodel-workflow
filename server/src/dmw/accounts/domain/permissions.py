@@ -42,6 +42,8 @@ class Action(StrEnum):
     MANAGE_MEMBERS = "manage_members"
     """Add, remove and change members; invite into the project; revoke those invitations."""
     MANAGE_CURATORS = "manage_curators"
+    MANAGE_PROJECT_SETTINGS = "manage_project_settings"
+    """Change the project's rules, with a reason (accounts.md PS-1)."""
     REVIEW_CHANGE = "review_change"
     """Merge, send back or scrap a change to an item (FR-VERSION-3)."""
     READ_REPOSITORY = "read_repository"
@@ -124,6 +126,7 @@ ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
         Action.PROPOSE_CHANGE: ResourceKind.PROJECT,
         Action.MANAGE_MEMBERS: ResourceKind.PROJECT,
         Action.MANAGE_CURATORS: ResourceKind.PROJECT,
+        Action.MANAGE_PROJECT_SETTINGS: ResourceKind.PROJECT,
         Action.READ_REPOSITORY: ResourceKind.PROJECT,
         Action.PUSH_REPOSITORY: ResourceKind.PROJECT,
         Action.REVIEW_CHANGE: ResourceKind.ITEM,
@@ -138,13 +141,19 @@ PROJECT_ROLE_ACTIONS: Final[Mapping[ProjectRole, frozenset[Action]]] = MappingPr
         ProjectRole.READER: _READER_ACTIONS,
         ProjectRole.CONTRIBUTOR: _CONTRIBUTOR_ACTIONS,
         ProjectRole.PROJECT_ADMINISTRATOR: _CONTRIBUTOR_ACTIONS
-        | {Action.MANAGE_MEMBERS, Action.MANAGE_CURATORS},
+        | {Action.MANAGE_MEMBERS, Action.MANAGE_CURATORS, Action.MANAGE_PROJECT_SETTINGS},
     }
 )
 """Project actions by project role. Reviewing is not a role: it needs a curation scope."""
 
 ADMINISTRATOR_PROJECT_ACTIONS: Final = frozenset(
-    {Action.READ_PROJECT, Action.READ_REPOSITORY, Action.MANAGE_MEMBERS, Action.MANAGE_CURATORS}
+    {
+        Action.READ_PROJECT,
+        Action.READ_REPOSITORY,
+        Action.MANAGE_MEMBERS,
+        Action.MANAGE_CURATORS,
+        Action.MANAGE_PROJECT_SETTINGS,
+    }
 )
 """Project actions an account administrator may take in every project."""
 

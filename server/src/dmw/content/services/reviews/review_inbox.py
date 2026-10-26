@@ -53,7 +53,7 @@ class ReviewInboxService:
         caller: UserId,
         coverage_of: CoverageOf,
         limit: int,
-        project_is_shared: bool = True,
+        second_reviewer_required: bool = True,
     ) -> ReviewInbox:
         reviewed = await self._reviews.list_reviews(
             project_id,
@@ -61,7 +61,7 @@ class ReviewInboxService:
             caller=caller,
             coverage_of=coverage_of,
             limit=limit,
-            project_is_shared=project_is_shared,
+            second_reviewer_required=second_reviewer_required,
         )
         merged = await self._reviews.list_reviews(
             project_id,
@@ -69,11 +69,13 @@ class ReviewInboxService:
             caller=caller,
             coverage_of=coverage_of,
             limit=RECENTLY_MERGED,
-            project_is_shared=project_is_shared,
+            second_reviewer_required=second_reviewer_required,
         )
         reviewed = [
             *reviewed,
-            *await self._asked_beyond(project_id, reviewed, caller, coverage_of, project_is_shared),
+            *await self._asked_beyond(
+                project_id, reviewed, caller, coverage_of, second_reviewer_required
+            ),
         ]
         requests: dict[ChangeSetId, list[ReviewRequest]] = {}
         candidates: dict[ChangeSetId, int] = {}
@@ -98,7 +100,7 @@ class ReviewInboxService:
         listed: list[ReviewListEntry],
         caller: UserId,
         coverage_of: CoverageOf,
-        project_is_shared: bool,  # noqa: FBT001 - passed through
+        second_reviewer_required: bool,  # noqa: FBT001 - passed through
     ) -> list[ReviewListEntry]:
         """Change sets of this project someone asked the caller to look at, that the page
         of newest change sets left out: a request always reaches the inbox."""
@@ -115,7 +117,11 @@ class ReviewInboxService:
                 continue
             extra.append(
                 await self._reviews.list_entry(
-                    project_id, record, caller, coverage_of, project_is_shared=project_is_shared
+                    project_id,
+                    record,
+                    caller,
+                    coverage_of,
+                    second_reviewer_required=second_reviewer_required,
                 )
             )
         return extra

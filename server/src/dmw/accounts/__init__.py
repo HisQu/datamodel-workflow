@@ -74,6 +74,12 @@ from dmw.accounts.domain.preferences import (
     UserPreferencesChange,
     WorkflowGraphDensity,
 )
+from dmw.accounts.domain.project_settings import (
+    MAXIMUM_REASON_CHARACTERS,
+    ProjectSettingChange,
+    ProjectSettingName,
+    ProjectSettingValue,
+)
 from dmw.accounts.domain.projects import (
     CurationScope,
     CuratorAssignment,
@@ -113,6 +119,7 @@ from dmw.accounts.services.connector_pairing import (
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
 from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.services.module import AccountsModule, build_accounts_module
+from dmw.accounts.services.project_settings import ProjectSettingState, SettingLastChange
 from dmw.accounts.services.projects import ProjectOverview
 from dmw.accounts.services.registration import Registration, RegistrationStatus
 from dmw.accounts.services.request_throttle import ClientAddress
@@ -128,6 +135,7 @@ from dmw.accounts.services.sessions import (
 )
 
 __all__ = [
+    "MAXIMUM_REASON_CHARACTERS",
     "SIGN_IN_PAGE",
     "AcceptedInvitation",
     "AccountPermissionEvent",
@@ -196,6 +204,10 @@ __all__ = [
     "ProjectPermissions",
     "ProjectResource",
     "ProjectRole",
+    "ProjectSettingChange",
+    "ProjectSettingName",
+    "ProjectSettingState",
+    "ProjectSettingValue",
     "RecordingEmailSender",
     "Registration",
     "RegistrationStatus",
@@ -212,6 +224,7 @@ __all__ = [
     "SessionId",
     "SessionState",
     "SessionTransport",
+    "SettingLastChange",
     "StartedDeviceAuthorization",
     "StartedSession",
     "SystemClock",

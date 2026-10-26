@@ -15,6 +15,7 @@ from dmw.accounts.adapters.resend_email_sender import ResendEmailSender
 from dmw.accounts.domain.companion_links import CompanionAppId
 from dmw.accounts.domain.credentials import PasswordPolicy
 from dmw.accounts.domain.permissions import MemberPermissions
+from dmw.accounts.domain.project_settings import ProjectSettings
 from dmw.accounts.email.outbox import EmailOutbox
 from dmw.accounts.persistence.storage import AccountsStorage
 from dmw.accounts.services.access_control import AccessControl
@@ -30,6 +31,7 @@ from dmw.accounts.services.login_throttle import LoginBackoff, LoginThrottle
 from dmw.accounts.services.members import MemberService
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_history import PermissionHistoryService
+from dmw.accounts.services.project_settings import ProjectSettingsService
 from dmw.accounts.services.projects import ProjectCreationPolicy, ProjectService
 from dmw.accounts.services.registration import RegistrationService
 from dmw.accounts.services.request_throttle import RequestThrottle
@@ -79,6 +81,8 @@ class AccountsModule:
     members: MemberService
     curators: CuratorService
     permission_history: PermissionHistoryService
+    project_settings: ProjectSettingsService
+    """The project's rules, with history and a reason per change (PS-1)."""
     registration: RegistrationService
     password_resets: PasswordResetService
     email_sender: EmailSender
@@ -265,6 +269,13 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         members=MemberService(storage=storage, access=access, clock=clock, history=history),
         curators=curators,
         permission_history=history,
+        project_settings=ProjectSettingsService(
+            storage=storage,
+            access=access,
+            clock=clock,
+            history=history,
+            defaults=ProjectSettings.from_defaults(settings.project_defaults),
+        ),
         registration=registration,
         password_resets=PasswordResetService(
             users=storage.users,

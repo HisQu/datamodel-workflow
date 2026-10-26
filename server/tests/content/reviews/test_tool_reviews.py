@@ -14,8 +14,6 @@ from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.tools import parse_tool
 from dmw.content.public.project import CreateItem, ItemLocation, ProjectItemKind
 from dmw.content.public.reviews import ReviewDecisionKind
-from dmw.content.reviews.rules import requires_second_reviewer
-from dmw.kernel.config import SecondReviewerPolicy
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.content.process.test_process_item_formats import TOOL_FILE
@@ -23,7 +21,6 @@ from tests.content.process.test_process_item_formats import TOOL_FILE
 if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
-    from dmw.kernel.config import DmwSettings
 
 AUTHOR: Final = UserId.generate()
 OTHER_CURATOR: Final = UserId.generate()
@@ -41,7 +38,12 @@ async def _tool_change_set(content: ContentModule) -> tuple[ChangeSetView, ItemL
 
 
 async def _merge(
-    content: ContentModule, view: ChangeSetView, tool: ItemLocation, *, actor: UserId, shared: bool
+    content: ContentModule,
+    view: ChangeSetView,
+    tool: ItemLocation,
+    *,
+    actor: UserId,
+    four_eyes: bool,
 ) -> object:
     return await content.reviews.merge(
         view.record.change_set_id,
@@ -50,7 +52,7 @@ async def _merge(
         acknowledgement=None,
         reason="Reviewed the fictional tool.",
         actor=actor,
-        project_is_shared=shared,
+        second_reviewer_required=four_eyes,
     )
 
 
@@ -66,11 +68,11 @@ async def test_the_author_cannot_merge_their_own_tool_in_a_shared_project(
         covered_items=frozenset({tool}),
         comment="",
         actor=AUTHOR,
-        project_is_shared=True,
+        second_reviewer_required=True,
     )
 
     with pytest.raises(DmwError) as raised:
-        await _merge(content_module, view, tool, actor=AUTHOR, shared=True)
+        await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=True)
 
     assert raised.value.code is ErrorCode.REVIEW_APPROVALS_MISSING
     assert raised.value.details["second_reviewer_items"] == [str(tool.item_id)]
@@ -93,11 +95,11 @@ async def test_another_curators_approval_lets_the_author_merge_the_tool(
         covered_items=frozenset({tool}),
         comment="Read the fictional tool's code.",
         actor=OTHER_CURATOR,
-        project_is_shared=True,
+        second_reviewer_required=True,
     )
     assert approved.summary.uncovered == ()
 
-    await _merge(content_module, view, tool, actor=AUTHOR, shared=True)
+    await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=True)
 
 
 @pytest.mark.asyncio
@@ -106,27 +108,7 @@ async def test_alone_in_a_project_the_author_merges_their_own_tool(
 ) -> None:
     view, tool = await _tool_change_set(content_module)
 
-    await _merge(content_module, view, tool, actor=AUTHOR, shared=False)
-
-
-@pytest.mark.parametrize(
-    ("policy", "shared", "required"),
-    [
-        (SecondReviewerPolicy.ALWAYS, False, True),
-        (SecondReviewerPolicy.WHEN_SHARED, True, True),
-        (SecondReviewerPolicy.WHEN_SHARED, False, False),
-        (SecondReviewerPolicy.NEVER, True, False),
-    ],
-)
-def test_the_policy_decides_when_a_second_reviewer_is_needed(
-    policy: SecondReviewerPolicy, *, shared: bool, required: bool
-) -> None:
-    assert requires_second_reviewer(policy, project_is_shared=shared) is required
-
-
-def test_the_shipped_default_is_when_shared(settings: DmwSettings) -> None:
-    reviews = settings.content.reviews
-    assert reviews.executable_items_require_second_reviewer is SecondReviewerPolicy.WHEN_SHARED
+    await _merge(content_module, view, tool, actor=AUTHOR, four_eyes=False)
 
 
 @pytest.mark.asyncio
@@ -177,14 +159,14 @@ async def test_skill_review_depends_on_bundled_files(
         covered_items=frozenset({location}),
         comment="",
         actor=AUTHOR,
-        project_is_shared=True,
+        second_reviewer_required=True,
     )
     executable = path is not None and not path.lower().endswith(".md")
     assert (location in review.summary.uncovered) is executable
     assert (location in review.summary.caller_covered) is not executable
     if executable:
         with pytest.raises(DmwError) as raised:
-            await _merge(content_module, view, location, actor=AUTHOR, shared=True)
+            await _merge(content_module, view, location, actor=AUTHOR, four_eyes=True)
         assert raised.value.details["second_reviewer_items"] == [str(location.item_id)]
         approved = await content_module.reviews.decide(
             view.record.change_set_id,
@@ -193,6 +175,6 @@ async def test_skill_review_depends_on_bundled_files(
             covered_items=frozenset({location}),
             comment="",
             actor=OTHER_CURATOR,
-            project_is_shared=True,
+            second_reviewer_required=True,
         )
         assert location not in approved.summary.uncovered

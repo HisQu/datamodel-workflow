@@ -138,6 +138,22 @@ class MemberPermissionSettings(SettingsSection):
         return None if project_limit == _UNLIMITED else project_limit
 
 
+class SecondReviewerPolicy(StrEnum):
+    """When a change set's executable items need a curator other than its authors (H-1).
+    A project rule (accounts.md PS-2); the installation sets its default."""
+
+    ALWAYS = "always"
+    WHEN_SHARED = "when_shared"
+    """When the project has more than one member; alone, its creator curates them."""
+    NEVER = "never"
+
+
+class ProjectDefaultSettings(SettingsSection):
+    """What a project's rules are until a project administrator changes them (PS-1)."""
+
+    executable_items_require_second_reviewer: SecondReviewerPolicy
+
+
 class CompanionAppSettings(SettingsSection):
     """One companion application that signs in through DMW (ADR-0024)."""
 
@@ -194,6 +210,7 @@ class AccountsSettings(SettingsSection):
     request_throttling: RequestThrottlingSettings
     login_throttling: LoginThrottlingSettings
     member_permissions: MemberPermissionSettings
+    project_defaults: ProjectDefaultSettings
     companion_identity: CompanionIdentitySettings
 
     @field_validator("first_administrator_setup_token", mode="after")

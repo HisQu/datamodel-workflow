@@ -191,6 +191,7 @@
           "propose_change",
           "manage_members",
           "manage_curators",
+          "manage_project_settings",
           "review_change",
           "read_repository",
           "push_repository",
@@ -6753,6 +6754,25 @@
         "title": "InputSource",
         "type": "object"
       },
+      "InstallationSwitchesBody": {
+        "additionalProperties": false,
+        "description": "What the installation sets for every project (`[accounts.member_permissions]`).",
+        "properties": {
+          "creator_curates": {"title": "Creator Curates", "type": "boolean"},
+          "member_project_limit": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "None: no limit.",
+            "title": "Member Project Limit"
+          },
+          "members_create_projects": {"title": "Members Create Projects", "type": "boolean"}
+        },
+        "required": ["members_create_projects", "member_project_limit", "creator_curates"],
+        "title": "InstallationSwitchesBody",
+        "type": "object"
+      },
       "InstanceDataFacts": {
         "additionalProperties": false,
         "description": "Instance data of one document version against one version of the project's model.",
@@ -8870,7 +8890,8 @@
           "project_role_changed",
           "membership_revoked",
           "curation_granted",
-          "curation_revoked"
+          "curation_revoked",
+          "project_setting_changed"
         ],
         "title": "PermissionChange",
         "type": "string"
@@ -8910,6 +8931,14 @@
             ],
             "title": "Item Kind"
           },
+          "reason": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Why a rule was changed.",
+            "title": "Reason"
+          },
           "reconstructed": {"title": "Reconstructed", "type": "boolean"},
           "role": {
             "anyOf": [
@@ -8917,7 +8946,27 @@
               {"type": "null"}
             ]
           },
-          "user": {"$ref": "#/components/schemas/PersonBody"}
+          "setting_name": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectSettingName"},
+              {"type": "null"}
+            ],
+            "description": "For a rule change."
+          },
+          "setting_value": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Setting Value"
+          },
+          "user": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PersonBody"},
+              {"type": "null"}
+            ],
+            "description": "None for a rule change."
+          }
         },
         "required": [
           "id",
@@ -8929,7 +8978,10 @@
           "item_id",
           "actor",
           "at",
-          "reconstructed"
+          "reconstructed",
+          "setting_name",
+          "setting_value",
+          "reason"
         ],
         "title": "PermissionEventBody",
         "type": "object"
@@ -9798,6 +9850,44 @@
         "enum": ["reader", "contributor", "project_administrator"],
         "title": "ProjectRole",
         "type": "string"
+      },
+      "ProjectSettingBody": {
+        "additionalProperties": false,
+        "properties": {
+          "installation_default": {"title": "Installation Default", "type": "string"},
+          "last_change": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SettingChangeBody"},
+              {"type": "null"}
+            ],
+            "description": "None while the rule has never been changed in this project."
+          },
+          "name": {"$ref": "#/components/schemas/ProjectSettingName"},
+          "value": {"title": "Value", "type": "string"}
+        },
+        "required": ["name", "value", "installation_default", "last_change"],
+        "title": "ProjectSettingBody",
+        "type": "object"
+      },
+      "ProjectSettingName": {
+        "description": "Each rule a project can set. D24's \"who may merge which kind of change\" adds its\nrows here (ADR-0028).",
+        "enum": ["executable_items_require_second_reviewer"],
+        "title": "ProjectSettingName",
+        "type": "string"
+      },
+      "ProjectSettingsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "installation": {"$ref": "#/components/schemas/InstallationSwitchesBody"},
+          "rules": {
+            "items": {"$ref": "#/components/schemas/ProjectSettingBody"},
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": ["rules", "installation"],
+        "title": "ProjectSettingsBody",
+        "type": "object"
       },
       "PromptCapabilities": {
         "properties": {
@@ -12066,6 +12156,32 @@
         "enum": ["continued", "fresh", "isolated"],
         "title": "SessionUse",
         "type": "string"
+      },
+      "SettingChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PersonBody"},
+              {"type": "null"}
+            ]
+          },
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "reason": {"title": "Reason", "type": "string"}
+        },
+        "required": ["actor", "at", "reason"],
+        "title": "SettingChangeBody",
+        "type": "object"
+      },
+      "SettingChangeRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {"maxLength": 500, "minLength": 1, "title": "Reason", "type": "string"},
+          "value": {"maxLength": 100, "minLength": 1, "title": "Value", "type": "string"}
+        },
+        "required": ["value", "reason"],
+        "title": "SettingChangeRequestBody",
+        "type": "object"
       },
       "SettingsChangedPayload": {
         "additionalProperties": false,
@@ -30319,6 +30435,159 @@
         },
         "summary": "What waits for the caller: to decide, sent back, own proposals, merged",
         "tags": ["reviews"]
+      }
+    },
+    "/api/projects/{project_id}/settings": {
+      "get": {
+        "operationId": "read_project_settings_api_projects__project_id__settings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectSettingsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no such project."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The project's rules with their defaults and last change, and the installation's",
+        "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/settings/{name}": {
+      "put": {
+        "operationId": "change_project_setting_api_projects__project_id__settings__name__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {"$ref": "#/components/schemas/ProjectSettingName"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/SettingChangeRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectSettingsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no such project."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: an unknown value, the value already in force, or no reason."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Change one project rule, with a reason",
+        "tags": ["projects"]
       }
     },
     "/api/projects/{project_id}/sources": {

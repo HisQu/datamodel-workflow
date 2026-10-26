@@ -2578,6 +2578,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's rules with their defaults and last change, and the installation's */
+        get: operations["read_project_settings_api_projects__project_id__settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/settings/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change one project rule, with a reason */
+        put: operations["change_project_setting_api_projects__project_id__settings__name__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/sources": {
         parameters: {
             query?: never;
@@ -3434,7 +3468,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "review_change" | "read_repository" | "push_repository" | "manage_server_keys";
+        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "review_change" | "read_repository" | "push_repository" | "manage_server_keys";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -7450,6 +7484,21 @@ export interface components {
             source: "input";
         };
         /**
+         * InstallationSwitchesBody
+         * @description What the installation sets for every project (`[accounts.member_permissions]`).
+         */
+        InstallationSwitchesBody: {
+            /** Creator Curates */
+            creator_curates: boolean;
+            /**
+             * Member Project Limit
+             * @description None: no limit.
+             */
+            member_project_limit: number | null;
+            /** Members Create Projects */
+            members_create_projects: boolean;
+        };
+        /**
          * InstanceDataFacts
          * @description Instance data of one document version against one version of the project's model.
          */
@@ -8780,7 +8829,7 @@ export interface components {
          * PermissionChange
          * @enum {string}
          */
-        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked";
+        PermissionChange: "membership_granted" | "project_role_changed" | "membership_revoked" | "curation_granted" | "curation_revoked" | "project_setting_changed";
         /** PermissionEventBody */
         PermissionEventBody: {
             /** @description None for an event rebuilt from old records. */
@@ -8802,10 +8851,20 @@ export interface components {
             item_id: string | null;
             /** Item Kind */
             item_kind: string | null;
+            /**
+             * Reason
+             * @description Why a rule was changed.
+             */
+            reason: string | null;
             /** Reconstructed */
             reconstructed: boolean;
             role: components["schemas"]["ProjectRole"] | null;
-            user: components["schemas"]["PersonBody"];
+            /** @description For a rule change. */
+            setting_name: components["schemas"]["ProjectSettingName"] | null;
+            /** Setting Value */
+            setting_value: string | null;
+            /** @description None for a rule change. */
+            user: components["schemas"]["PersonBody"] | null;
         };
         /** PersonBody */
         PersonBody: {
@@ -9290,6 +9349,29 @@ export interface components {
          * @enum {string}
          */
         ProjectRole: "reader" | "contributor" | "project_administrator";
+        /** ProjectSettingBody */
+        ProjectSettingBody: {
+            /** Installation Default */
+            installation_default: string;
+            /** @description None while the rule has never been changed in this project. */
+            last_change: components["schemas"]["SettingChangeBody"] | null;
+            name: components["schemas"]["ProjectSettingName"];
+            /** Value */
+            value: string;
+        };
+        /**
+         * ProjectSettingName
+         * @description Each rule a project can set. D24's "who may merge which kind of change" adds its
+         *     rows here (ADR-0028).
+         * @enum {string}
+         */
+        ProjectSettingName: "executable_items_require_second_reviewer";
+        /** ProjectSettingsBody */
+        ProjectSettingsBody: {
+            installation: components["schemas"]["InstallationSwitchesBody"];
+            /** Rules */
+            rules: components["schemas"]["ProjectSettingBody"][];
+        };
         /** PromptCapabilities */
         PromptCapabilities: {
             /** Audio */
@@ -10728,6 +10810,24 @@ export interface components {
          * @enum {string}
          */
         SessionUse: "continued" | "fresh" | "isolated";
+        /** SettingChangeBody */
+        SettingChangeBody: {
+            actor: components["schemas"]["PersonBody"] | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Reason */
+            reason: string;
+        };
+        /** SettingChangeRequestBody */
+        SettingChangeRequestBody: {
+            /** Reason */
+            reason: string;
+            /** Value */
+            value: string;
+        };
         /**
          * SettingsChangedPayload
          * @description The complete new settings and bindings, by the host.
@@ -26915,6 +27015,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_project_settings_api_projects__project_id__settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSettingsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no such project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    change_project_setting_api_projects__project_id__settings__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                name: components["schemas"]["ProjectSettingName"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingChangeRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSettingsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no such project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `invalid_value`: an unknown value, the value already in force, or no reason. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

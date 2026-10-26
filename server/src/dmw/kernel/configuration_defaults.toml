@@ -122,6 +122,16 @@ project_limit = "unlimited"
 # so they can approve their own changes, as a repository owner merges on GitHub.
 creator_curates = true
 
+# What each project's rules are until a project administrator changes them in the
+# project's settings, with a reason (accounts.md PS-1). Built provisionally, awaiting
+# acceptance.
+[accounts.project_defaults]
+# Tools run on members' PCs, so a curator other than the change set's authors must approve
+# a change to one (four eyes, reviews.md R-2): "always", "when_shared" (when the project
+# has more than one member; a project of one may approve its own) or "never".
+# creator_curates still covers every other item kind.
+executable_items_require_second_reviewer = "when_shared"
+
 # Sign-in for companion applications such as ResearchSpace (ADR-0024). Ory Hydra is the
 # OIDC engine; DMW's accounts supply login and consent. engine_admin_url is Hydra's private
 # administration URL and stays unreachable from browsers; empty turns the bridge off.
@@ -201,14 +211,6 @@ term_other_changed = "check"
 term_added = "info"
 check_regressed = "conflict"
 unused_term_changed = "info"
-
-# Who may approve what (reviews.md R-2).
-[content.reviews]
-# Tools run on members' PCs, so a curator other than the change set's authors must approve
-# a change to one (four eyes): "always", "when_shared" (when the project has more than one
-# member; a project of one may approve its own) or "never". creator_curates still covers
-# every other item kind.
-executable_items_require_second_reviewer = "when_shared"
 
 # DMW's own Git host (ADR-0022, built provisionally, awaiting acceptance): clones, fetches and
 # pushes over smart HTTP at /git/<collection id>.git, run by Git's own `git http-backend`.

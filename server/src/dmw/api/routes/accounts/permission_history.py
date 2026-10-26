@@ -1,6 +1,6 @@
-"""Which project permissions existed when (Q-67): the history of grants and revocations,
-and who held which role and curation at a given time. For project administrators and
-administrators (`manage_members`).
+"""Which project permissions existed when (Q-67): the history of grants, revocations and
+rule changes (PS-1), and who held which role and curation at a given time. For project
+administrators and administrators (`manage_members`).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -18,6 +18,7 @@ from dmw.accounts import (
     PermissionEvent,
     ProjectPermissions,
     ProjectRole,
+    ProjectSettingName,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
@@ -47,7 +48,7 @@ class PersonBody(ResponseBody):
 class PermissionEventBody(ResponseBody):
     id: str
     change: PermissionChange
-    user: PersonBody
+    user: PersonBody | None = Field(description="None for a rule change.")
     role: ProjectRole | None
     assignment_id: str | None
     item_kind: str | None
@@ -55,6 +56,9 @@ class PermissionEventBody(ResponseBody):
     actor: PersonBody | None = Field(description="None for an event rebuilt from old records.")
     at: datetime
     reconstructed: bool
+    setting_name: ProjectSettingName | None = Field(description="For a rule change.")
+    setting_value: str | None
+    reason: str | None = Field(description="Why a rule was changed.")
 
 
 class HeldRoleBody(ResponseBody):
@@ -94,7 +98,7 @@ async def list_permission_history(
     )
     names = await _names(
         accounts,
-        [event.user_id for event in events]
+        [event.user_id for event in events if event.user_id is not None]
         + [event.actor for event in events if event.actor is not None],
     )
     return [_event_body(event, names) for event in events]
@@ -168,10 +172,11 @@ def _person(user_id: UserId, names: dict[UserId, str]) -> PersonBody:
 
 def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionEventBody:
     curation = event.curation
+    setting = event.setting
     return PermissionEventBody(
         id=str(event.id),
         change=event.change,
-        user=_person(event.user_id, names),
+        user=_person(event.user_id, names) if event.user_id is not None else None,
         role=event.membership.role if event.membership is not None else None,
         assignment_id=str(curation.assignment_id) if curation is not None else None,
         item_kind=curation.scope.item_kind.name if curation is not None else None,
@@ -183,4 +188,7 @@ def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionE
         actor=_person(event.actor, names) if event.actor is not None else None,
         at=event.at,
         reconstructed=event.reconstructed,
+        setting_name=setting.name if setting is not None else None,
+        setting_value=setting.value.value if setting is not None else None,
+        reason=setting.reason if setting is not None else None,
     )

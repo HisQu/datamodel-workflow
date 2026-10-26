@@ -55,6 +55,7 @@ def _event(
         user_id=user,
         membership=MembershipGrant(role=role) if role is not None else None,
         curation=curation,
+        setting=None,
         actor=user,
         at=START + timedelta(minutes=minutes),
         reconstructed=False,

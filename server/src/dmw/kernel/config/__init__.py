@@ -27,7 +27,9 @@ from dmw.kernel.config.accounts import (
     LoginThrottlingSettings,
     MemberPermissionSettings,
     PasswordHashingSettings,
+    ProjectDefaultSettings,
     RequestThrottlingSettings,
+    SecondReviewerPolicy,
     SelfRegistration,
     SessionCookieSettings,
     SignUpApproval,
@@ -42,8 +44,6 @@ from dmw.kernel.config.content import (
     ConflictRuleSettings,
     ContentSettings,
     HostingSettings,
-    ReviewSettings,
-    SecondReviewerPolicy,
 )
 from dmw.kernel.config.data import (
     CheckSettings,
@@ -144,8 +144,8 @@ __all__ = [
     "MongoSettings",
     "PasswordHashingSettings",
     "PreparationSettings",
+    "ProjectDefaultSettings",
     "RequestThrottlingSettings",
-    "ReviewSettings",
     "SecondReviewerPolicy",
     "SecretPatternSetting",
     "SelfRegistration",

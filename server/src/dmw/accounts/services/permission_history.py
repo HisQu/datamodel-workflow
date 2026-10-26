@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.permissions import Principal
+    from dmw.accounts.domain.project_settings import ProjectSettingChange
     from dmw.accounts.domain.projects import CuratorAssignment, ProjectRole
     from dmw.accounts.domain.users import AccountState, User
     from dmw.accounts.persistence.storage import AccountsStorage
@@ -127,6 +128,17 @@ class PermissionHistoryService:
     async def curation_revoked(self, assignment: CuratorAssignment, *, actor: UserId) -> None:
         await self._record_curation(PermissionChange.CURATION_REVOKED, assignment, actor=actor)
 
+    async def setting_changed(
+        self, project_id: ProjectId, change: ProjectSettingChange, *, actor: UserId
+    ) -> None:
+        await self._record(
+            project_id,
+            PermissionChange.PROJECT_SETTING_CHANGED,
+            None,
+            setting=change,
+            actor=actor,
+        )
+
     async def reconstruct_if_empty(self) -> int:
         """Once: events for the memberships and assignments that predate the history.
         Returns how many it wrote."""
@@ -185,11 +197,12 @@ class PermissionHistoryService:
         self,
         project_id: ProjectId,
         change: PermissionChange,
-        user_id: UserId,
+        user_id: UserId | None,
         *,
         actor: UserId,
         membership: MembershipGrant | None = None,
         curation: CurationGrant | None = None,
+        setting: ProjectSettingChange | None = None,
     ) -> None:
         event = PermissionEvent(
             id=PermissionEventId.generate(),
@@ -198,6 +211,7 @@ class PermissionHistoryService:
             user_id=user_id,
             membership=membership,
             curation=curation,
+            setting=setting,
             actor=actor,
             at=self._clock.now(),
             reconstructed=False,
@@ -228,6 +242,7 @@ def _reconstructed(  # noqa: PLR0913 - one event, by keyword
         user_id=user_id,
         membership=membership,
         curation=curation,
+        setting=None,
         actor=None,
         at=at,
         reconstructed=True,

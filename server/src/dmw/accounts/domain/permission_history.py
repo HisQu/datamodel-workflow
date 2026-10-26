@@ -1,5 +1,6 @@
-"""Which project permissions existed when (Q-67): an append-only history of grants and
-revocations, and the pure fold that answers "who held what at time T".
+"""Which project permissions existed when (Q-67): an append-only history of grants,
+revocations and rule changes (PS-1), and the pure fold that answers "who held what at
+time T".
 
 Memberships and curator assignments themselves are current state and may be deleted; the
 history is never changed. Earlier review decisions keep counting after a revocation
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import CuratorAssignmentId, PermissionEventId
+    from dmw.accounts.domain.project_settings import ProjectSettingChange
     from dmw.accounts.domain.projects import CurationScope, ProjectRole
     from dmw.accounts.domain.values import ItemKindName
     from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -28,6 +30,8 @@ class PermissionChange(StrEnum):
     MEMBERSHIP_REVOKED = "membership_revoked"
     CURATION_GRANTED = "curation_granted"
     CURATION_REVOKED = "curation_revoked"
+    PROJECT_SETTING_CHANGED = "project_setting_changed"
+    """A project rule changed, with a reason (accounts.md PS-1)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -47,18 +51,20 @@ class CurationGrant:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PermissionEvent:
-    """One grant or revocation in one project. Immutable once recorded."""
+    """One grant, revocation or rule change in one project. Immutable once recorded."""
 
     id: PermissionEventId
     """A UUIDv7: events sort in the order they were recorded."""
     project_id: ProjectId
     change: PermissionChange
-    user_id: UserId
-    """Whose permission changed."""
+    user_id: UserId | None
+    """Whose permission changed; None for a rule change, which concerns everyone."""
     membership: MembershipGrant | None
     """For `MEMBERSHIP_GRANTED` and `PROJECT_ROLE_CHANGED`."""
     curation: CurationGrant | None
     """For `CURATION_GRANTED` and `CURATION_REVOKED`."""
+    setting: ProjectSettingChange | None
+    """For `PROJECT_SETTING_CHANGED`."""
     actor: UserId | None
     """Who made the change; None only for events reconstructed from older records."""
     at: datetime
@@ -98,7 +104,7 @@ def permissions_at(
     roles: dict[UserId, ProjectRole] = {}
     curations: dict[CuratorAssignmentId, HeldCuration] = {}
     for event in sorted(events, key=lambda event: event.id.value):
-        if event.project_id != project_id or event.at > at:
+        if event.project_id != project_id or event.at > at or event.user_id is None:
             continue
         match event.change:
             case PermissionChange.MEMBERSHIP_GRANTED | PermissionChange.PROJECT_ROLE_CHANGED:
