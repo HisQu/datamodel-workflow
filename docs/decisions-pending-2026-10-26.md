@@ -1,0 +1,153 @@
+# Decisions pending for Johannes (2026-10-26)
+
+Collected from the Opus audits (`opus-audit-mvps`, `opus-audit-process`), the engine step audit, proposed
+ADR-0026/0027, the workflow-graph design and Johannes's notes of 2026-10-26. Each decision has an ID to answer by,
+what is at stake, his earlier words, the options and a recommendation. Answers go verbatim into
+`docs/sources/johannes-intent-*.md`; built items then leave "provisional".
+
+## D1 · Every action that changes the data model is a process step
+
+**At stake:** today only proposing and checking are steps. Review, merge, accepting data, release and export are
+page buttons or hidden handlers, so a Thread never learns its proposal was merged or sent back, and the process
+"stops where the data starts". v1 had review and accept as steps; an agent-written inventory row moved them to
+pages without asking.
+**You said:** "Review is simply a process step … we need to treat any actions that interact with the datamodel as
+process steps" (25 Oct); "With ofc someone to review and approve it ultimately, but the permission system needs to
+be flexible enough that the admins can decide who does that" (19 Oct).
+**Options:** (a) ADR-0026 as drafted (change-set review and merge only); (b) widen it to every data-model-changing
+action, built in slices; (c) keep pages.
+**Recommend (b), in three slices:** 1. annotation review (already being built, D2); 2. review and merge of model
+and process change sets as person and built-in tool steps; 3. accept data, release (with D4's checks) and export
+as steps. The Reviews page becomes a view over open review steps. With it, ADR-0026's sub-questions: a merge may
+run after the curator's explicit request without their PC online (authority re-checked at execution); new input
+waits while an action runs; existing data and pinned Workflow versions stay valid.
+
+## D2 · What the reviewer saves is what gets proposed
+
+**At stake:** the annotation proposal is filed when the agent's turn ends; the person review can only confirm and
+its result is thrown away for annotations. The carried v1 span editor is unused.
+**You said:** "why is review not after the output comes in?" (26 Oct).
+**Options:** (a) the person step is the review; the proposal is made from its answer, edited in the v1 span editor;
+(b) keep the turn-end proposal and let the review edit the open change set.
+**Recommend (a).** It is how v1's annotation review worked and what the workflow graph already implies. Being built
+now (marked provisional until you answer).
+
+## D3 · May the creator merge their own change?
+
+**At stake:** every walkthrough has the presenter merge their own change sets, which relies on the default
+`creator_curates = true` that you never accepted.
+**You said:** the 19 Oct quote under D1.
+**Options:** (a) keep `true`; (b) `true` only while the creator is the project's only member; (c) `false`.
+**Recommend (b),** with the admin able to change it per project: solo work stays easy, teams get four eyes.
+
+## D4 · A release checks the whole, not only each part
+
+**At stake:** SHACL runs when each result is submitted, but a release freezes accepted results, possibly from
+different data model versions, without checking them together; the consistency check runs 8 OWL 2 RL rules and
+never on the merged result, while the walkthrough says "pass".
+**You said:** "SHACL and RDF rules are the semantic layer … They are the main gate … we can't just omit SHACL for
+ABox acceptance" (20 Oct).
+**Recommend:** a release re-checks every member against one data model version (SHACL) and runs the consistency
+check on the merged release; a failing release can't be exported. State in the UI exactly which rules ran.
+
+## D5 · One process library, no copies
+
+**At stake:** the generic process exists three times (MVP 1 seed, MVP 2 seed, library), against accepted ADR-0021,
+and the copies already drifted. RG uses the library correctly but likely can't "Improve this process" on a library
+step.
+**You said:** "rather than copying everything" (19 Oct); the copies were flagged and rejected on 20 Oct.
+**Recommend:** move MVP 1's and MVP 2's generic items to library pins now and delete the copies; changing a library
+process from a project becomes one guided flow: propose the change in the library, then update the project to the
+new library version.
+
+## D6 · Forks onto new data versions
+
+**At stake:** a fork can refresh the model and Workflow versions but not the corpus or document version, so MVP 3
+had to "start a new Thread" for the changed entry. And forking onto a new Workflow version resets all progress
+(engine audit E-02).
+**You said:** "like a thread fork in ChatGPT … but with other process nodes, and therefore other inputs and versions
+of the rest of the artifacts, like a newer datamodel …" (Q-14, 19 Oct).
+**Recommend:** the fork dialog offers corpus and document versions too; a fork onto a new Workflow version keeps
+the progress of unchanged steps.
+
+## D7 · Tool consent
+
+**At stake:** tools run on the PC owner's machine; each exact version is approved once on a separate local page
+that looks unlike DMW and shows no code. Your own tools ask too.
+**You said:** "Tools built should be approvable easily, maybe even autoapprovable" (21 Oct); you agreed signed
+reviews come before automatic approval (21 Oct); "why are not tools just there, approved by default, that the user
+built?" (26 Oct).
+**Options:** (a) as today; (b) tools you wrote or approved, or from projects you curate, run on your PC without
+asking; other people's tools are approved inside the app with their code and the diff to the last approved
+version, the decision still stored and enforced by your connector; (c) everything automatic.
+**Recommend (b).** It keeps the safety reason (nobody else's code runs on your PC unasked) and removes the ritual.
+It relaxes the signed-review condition only for your own tools; an amendment to ADR-0015 records it.
+
+## D8 · A plain `@agent` message can work on the process
+
+**At stake:** by default `@agent` only has memory tools; the processes-as-data loop works only through the
+dedicated "Talk to the process assistant" step.
+**You said:** "being able to talk with your llm about it and make it itself data to be changeable" is the MVP
+acceptance criterion (20 Oct).
+**Recommend:** `@agent` gets the process assistant's read-and-propose tools by default; proposals still go
+through review (D1), and the permission profile still applies.
+
+## D9 · Shared Threads run on each member's own agent (Q-101)
+
+**At stake:** decided on 20 Oct, not built.
+**You said:** "i thought they would run the thread relayed to their own agents if they share the context" (20 Oct);
+the server-key exception of 21 Oct.
+**Recommend:** build it as decided for subscriptions; turns on admin-held server keys may use the pool where its
+terms allow.
+
+## D10 · When is MVP 3 done?
+
+**At stake:** the plan's own check ("click path without a fallback") is recorded as not met; the walkthrough still
+says PASS everywhere; no `mvp-3` branch exists.
+**Options:** (a) now, with fallbacks named; (b) after reviewed RG shapes, ResearchSpace configuration as a step
+inside DMW, and per-result impact decisions in the UI; (c) after all of D1.
+**Recommend (b):** the plan's own bar, removing the three fallbacks. The reviewed shapes need RG modellers
+(Daniel's team?); I'll prepare the request. Until then the walkthrough says "not yet accepted".
+
+## D11 · Guideline and coverage tools: JavaScript or v1's Python
+
+**At stake:** v1's `rg_ontology_processor` was re-implemented in JavaScript for MVP 1, marked "to be replaced after
+sign-off" (W2-8, NFR-17).
+**You said:** reuse components, don't rebuild them; present the options first (20 Oct).
+**Recommend:** replace the JavaScript tools with the pinned Python package, improved by PRs in its own repo.
+
+## D12 · The provisional register and a decision register
+
+**At stake:** 86 "built provisionally" mentions with no register and no recorded answer, including who may merge,
+run or publish; 59 "As built" sections act as a second spec; your requests have no tracker.
+**Recommend:** one register in the repository of your requests and decisions (open, decided, built, accepted),
+with a check that fails when something is "built provisionally" without an entry; then one sitting with you to
+accept, change or reject each row, starting with creator merges, invitations, companion sign-in and submission,
+export and withdrawal.
+
+## D13 · Savepoints (ADR-0027) and seeds
+
+**Recommend:** a recovery code shown once, kept offline (nothing unlocks by e-mail alone); a short write pause
+while saving until every repository head is recorded in the database; restore first only into empty or
+accounts-only instances, matching accounts by verified e-mail; connectors pair again and instance secrets are set
+up again after a restore; savepoints expire (I propose 90 days, your call) and later deletion requests are applied
+before a restored instance goes live. Seed format v2 (source provenance, review history as external evidence,
+invitations without secrets, the credential generation) is built provisionally under this ADR.
+
+## D14 · Workflow graph details
+
+**Recommend the designer's defaults:** ports named by each step's own input names for now; the entry being worked
+on listed in the card's settings, not drawn to every step; settings open on the card; outputs no later step uses
+shown as hollow ports.
+
+## D15 · Terminology
+
+**Recommend:** "data model" / "Datenmodell" for ontology, shapes, labels and questions; "AI model" / "KI-Modell"
+for LLMs; seed item names follow through a reviewed process change.
+
+## D16 · One component per job
+
+**Recommend the component audit's order:** quick wins first (references and copying, shared diff module, chips and
+change rows, tabs, one dialog); then Monaco as the single full-source viewer and editor (text, JSON, Turtle,
+Markdown, with its diff view), a light shared renderer for small inline snippets, one annotated-text component
+for annotations and evidence, one workflow canvas and card.
