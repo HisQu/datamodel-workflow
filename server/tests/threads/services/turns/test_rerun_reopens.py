@@ -166,3 +166,12 @@ def test_batch_observation_sees_a_rerun_running_and_failing_after_completion() -
 def test_batch_observation_reports_a_completed_child_done() -> None:
     log = _completed()
     assert observe_child(_view(log), OUTLINE, log.entries).status is ChildStatus.DONE
+
+
+def test_batch_observation_puts_a_waiting_human_step_before_a_legacy_completion() -> None:
+    """Defence in depth: a view still marked completed while a human step waits, as an
+    inconsistent older log could leave it, waits for the person, not done."""
+    log = _completed()
+    log.human_step("review")
+    stale = replace(_view(log), workflow_completed=True)
+    assert observe_child(stale, OUTLINE, log.entries).status is ChildStatus.WAITING_FOR_HUMAN

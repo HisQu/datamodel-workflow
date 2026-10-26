@@ -155,7 +155,7 @@ def observe_child(  # noqa: PLR0911 - one return per status
             if problem.code in REFUSED_BEFORE_WORK:
                 return observed(ChildStatus.REFUSED, problem)
             return observed(ChildStatus.FAILED, problem)
-    if view.workflow_completed:
+    if view.workflow_completed and view.open_human_step is None:
         return observed(ChildStatus.DONE)
     blocked = _blocked_problem(view, path)
     if blocked is not None:
