@@ -15,7 +15,7 @@ import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
-import AnnotationOutput from "./AnnotationOutput";
+import AnnotationSetView from "../../annotation/AnnotationSetView";
 import InstanceDataOutput from "./InstanceDataOutput";
 import type { TurnStep } from "./logBlocks";
 import { recordedProblemError } from "./recordedProblems";
@@ -159,7 +159,7 @@ export function StepOutputBody({ payload }: { payload: StepOutputPayload }) {
   if (output.output_kind === "instance_data") {
     return <InstanceDataOutput output={output} />;
   }
-  return <AnnotationOutput output={output} />;
+  return <AnnotationSetView output={output} />;
 }
 
 const OUTCOME_CHIP: Record<TurnFinishedPayload["outcome"], string> = {

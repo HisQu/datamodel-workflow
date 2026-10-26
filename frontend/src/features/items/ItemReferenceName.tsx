@@ -12,11 +12,24 @@ import { shortVersion } from "./itemReferences";
  * one that cannot be read shows the reference itself.
  */
 
-export default function ItemReferenceName({ reference, link = true }: { reference: string; link?: boolean }) {
+interface ItemReferenceNameProps {
+  reference: string;
+  link?: boolean;
+  /**
+   * The item's name when the caller reads the item itself: `null` while it does, or if it
+   * could not. Left out, the name is looked up here.
+   */
+  knownName?: string | null;
+}
+
+export default function ItemReferenceName({ reference, link = true, knownName }: ItemReferenceNameProps) {
   const cache = useItemNames();
   const [resolved, setResolved] = useState<{ cache: ItemNameCache; reference: string; name: string | null } | null>(null);
-  const name = resolved?.cache === cache && resolved.reference === reference ? resolved.name : null;
+  const name = knownName !== undefined ? knownName : resolved?.cache === cache && resolved.reference === reference ? resolved.name : null;
   useEffect(() => {
+    if (knownName !== undefined) {
+      return;
+    }
     let current = true;
     void cache.nameOf(reference).then((found) => {
       if (current) {
@@ -26,7 +39,7 @@ export default function ItemReferenceName({ reference, link = true }: { referenc
     return () => {
       current = false;
     };
-  }, [cache, reference]);
+  }, [cache, knownName, reference]);
   const text = (
     <>
       {name ?? <span className="font-mono">{reference.split("@")[0]?.slice(0, 8)}…</span>}

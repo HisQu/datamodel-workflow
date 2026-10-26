@@ -11,7 +11,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import { FORM_CONTROL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../../../ui/styles/formStyles";
-import AnnotationOutput from "./AnnotationOutput";
+import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { useThreadContext } from "../page/threadPageContext";
 
 /**
@@ -52,7 +52,7 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
     return <MarkdownRenderer content={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
   }
   if (value?.output_kind === "annotations") {
-    return <AnnotationOutput output={value} />;
+    return <AnnotationSetView output={value} />;
   }
   if (value?.output_kind === "change_set") {
     const path = value.collection === "corpus" ? appPaths.importProposal(value.change_set_id) : appPaths.review(value.change_set_id);
