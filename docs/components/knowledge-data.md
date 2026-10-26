@@ -706,9 +706,15 @@ release first (`services/release_checks.py`), through module B's existing checke
 4. **Back to the members.** Each listed shapes violation becomes a reason of every member
    whose published triples it involves: a member that holds one of its involved triples (the
    reason names that statement), or that names its focus node. A violation no member names
-   stays in the merged shapes report only. The engine lists at most
-   `maximum_findings_per_check` findings per shapes item; a member is named only for listed
-   findings, while the release's status counts them all.
+   stays in the merged shapes report only. Each member carries its terms outcome and its
+   shapes outcome apart. The engine lists at most `maximum_findings_per_check` findings per
+   check: when a failed shapes check lists fewer than it found, a member no listed violation
+   involves gets the shapes outcome `not_determined` (status `not_determined`), never a pass
+   and never an assumed failure, and the report's `attribution_complete` is false; the
+   release's status counts every finding. The web app shows each check's findings as "5 shown
+   · 100 listed · 400 in total", says when members were named from a partial listing, and says
+   apart when the byte budget left texts out (`shortened`). (Sol review, round 3: 400 failing
+   members read 100 fail, 300 pass before.)
 
 A release passes if every member passes (or has no instance data) and the merged shapes and
 consistency checks pass. Otherwise nothing is created: `dataset_checks_failed` (422) carries

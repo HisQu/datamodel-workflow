@@ -6,6 +6,7 @@ const STATUS_CLASS: Readonly<Record<MemberCheckStatus, string>> = {
   pass: "app-chip-success",
   fail: "app-chip-danger",
   cannot_run: "app-chip-warning",
+  not_determined: "app-chip-warning",
   no_instance_data: "app-chip-info",
 };
 
@@ -24,6 +25,7 @@ export default function ReleaseChecksPanel({ checks }: { checks: ReleaseChecks }
         {t("data.releaseChecks.against")}{" "}
         <span className="break-all font-mono text-xs">{checks.contentVersion}</span>
       </p>
+      {!checks.attributionComplete ? <p className="app-text-muted text-xs">{t("data.releaseChecks.attributionPartial")}</p> : null}
       {checks.shortened ? <p className="app-text-muted text-xs">{t("data.releaseChecks.shortened")}</p> : null}
       <h5 className="app-subsection-title text-xs">{t("data.releaseChecks.members")}</h5>
       <ul className="space-y-2">
@@ -44,7 +46,7 @@ function MemberRow({ member, contentVersion }: { member: MemberCheck; contentVer
   const { t } = useTranslation();
   const checked = member.status !== "no_instance_data";
   const older = checked && member.writtenAgainst !== null && member.writtenAgainst !== contentVersion;
-  const unlisted = checked && member.status !== "pass" && member.problems.length === 0;
+  const unlisted = checked && member.status !== "pass" && member.status !== "not_determined" && member.problems.length === 0;
   return (
     <li className="flex flex-wrap items-start gap-2">
       <span className={`app-chip ${STATUS_CLASS[member.status]} px-1.5 py-0.5 text-xs`}>{t(`data.releaseChecks.status.${member.status}`)}</span>
@@ -52,6 +54,12 @@ function MemberRow({ member, contentVersion }: { member: MemberCheck; contentVer
         <span className="block break-all font-mono text-xs">{member.extraction}</span>
         {older ? <span className="app-text-muted block break-all text-xs">{t("data.releaseChecks.older", { version: member.writtenAgainst })}</span> : null}
         {member.status === "no_instance_data" ? <span className="app-text-muted block text-xs">{t("data.releaseChecks.noInstanceData")}</span> : null}
+        {member.terms !== null && member.shapes !== null ? (
+          <span className="app-text-muted block text-xs">
+            {t("data.releaseChecks.outcomes", { terms: t(`data.releaseChecks.status.${member.terms}`), shapes: t(`data.releaseChecks.status.${member.shapes}`) })}
+          </span>
+        ) : null}
+        {member.shapes === "not_determined" ? <span className="app-text-muted block text-xs">{t("data.releaseChecks.notDetermined")}</span> : null}
         {member.problems.length > 0 ? (
           <ul className="list-disc pl-5 text-xs">
             {member.problems.map((problem, index) => (

@@ -10,7 +10,14 @@ from typing import Final
 
 import pytest
 
-from dmw.data import MemberCheck, MemberCheckStatus, MemberProblem, ReleaseChecks
+from dmw.data import (
+    MemberCheck,
+    MemberCheckStatus,
+    MemberProblem,
+    ReleaseChecks,
+    ShapesOutcome,
+    TermsOutcome,
+)
 from dmw.data.knowledge.domain.release_report_budget import MAXIMUM_LISTED_BYTES, MAXIMUM_TEXT
 from dmw.kernel.checks import (
     CheckFinding,
@@ -71,6 +78,8 @@ def _failing(count: int, reason: str) -> tuple[MemberCheck, ...]:
             extraction=f"{fictional.THREAD}#{entry}",
             written_against=fictional.CONTENT_VERSION,
             status=MemberCheckStatus.FAILED,
+            terms=TermsOutcome.FAILED,
+            shapes=ShapesOutcome.PASSED,
             problems=(MemberProblem(statement=0, reason=reason),),
         )
         for entry in range(1, count + 1)
@@ -164,6 +173,8 @@ def test_a_short_report_is_listed_whole() -> None:
         extraction=MEMBER,
         written_against=None,
         status=MemberCheckStatus.FAILED,
+        terms=TermsOutcome.PASSED,
+        shapes=ShapesOutcome.FAILED,
         problems=(MemberProblem(statement=None, reason="A person needs a name."),),
     )
 

@@ -58,6 +58,8 @@ from dmw.data.knowledge.domain.release_checks import (
     MemberCheckStatus,
     MemberProblem,
     ReleaseChecks,
+    ShapesOutcome,
+    TermsOutcome,
 )
 from dmw.data.knowledge.domain.result_keys import ResultKey, ResultKeyText, ResultReference
 from dmw.data.knowledge.domain.source_updates import CarriedAnchor, evidence_spans
@@ -148,10 +150,12 @@ __all__ = [
     "ResultKey",
     "ResultKeyText",
     "ResultReference",
+    "ShapesOutcome",
     "SolutionTable",
     "SourceDocument",
     "SourceSegment",
     "TermsIri",
+    "TermsOutcome",
     "ThreadIri",
     "build_check_engine",
     "evidence_spans",

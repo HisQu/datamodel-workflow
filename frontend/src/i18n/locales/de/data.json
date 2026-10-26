@@ -169,6 +169,7 @@
   },
   "releaseChecks": {
     "against": "Jeder Bestandteil wurde gegen die neueste Modellversion des Projekts zu Beginn der Prüfungen geprüft, Stand",
+    "attributionPartial": "Die Prüfmaschine hat nur einen Teil der Shapes-Befunde aufgeführt, daher werden Bestandteile nur nach den aufgeführten benannt. Ein Bestandteil, den keiner davon betrifft, ist „nicht bestimmt“, nicht bestanden.",
     "beforeCreate": "Beim Anlegen einer Version werden die gewählten Ergebnisse als eine Veröffentlichung gegen die neueste Modellversion des Projekts geprüft: die Begriffe jedes Ergebnisses, dann Shapes und Konsistenz der zusammengeführten Ergebnisse. Eine Veröffentlichung, die nicht besteht, wird nicht angelegt.",
     "downloadUnchecked": "Ungeprüft: Diese Version wurde vor den Veröffentlichungsprüfungen angelegt. Das Paket ist unverändert, wurde aber nie als Ganzes geprüft.",
     "engine": "Geprüft von {{engine}}.",
@@ -179,7 +180,9 @@
     "mergedShapes": "Die zusammengeführte Veröffentlichung: Shapes",
     "noInstanceData": "Ein Annotationsergebnis: Es sagt nichts über das Modell aus, was Shapes oder Regeln prüfen könnten.",
     "noShapes": "Diese Modellversion hat keine Shapes, daher wurden nur die Begriffe des Modells geprüft.",
+    "notDetermined": "Shapes-Ergebnis nicht bestimmt: Kein aufgeführter Befund betrifft ihn, aber einige Befunde sind nicht aufgeführt.",
     "older": "Gegen eine ältere Modellversion erstellt, {{version}}; gegen diese erneut geprüft, nicht hochgestuft.",
+    "outcomes": "Begriffe: {{terms}} · Shapes: {{shapes}}",
     "shortened": "Dieser Bericht hält seine Größengrenze ein: Einige lange Texte sind gekürzt, und einige Befunde oder Gründe sind nicht aufgeführt. Jeder Status und jede Anzahl ist vollständig.",
     "show": "Veröffentlichungsprüfungen: {{status}}, gegen Stand {{version}}. Bericht anzeigen",
     "statementProblem": "Aussage {{number}}: {{reason}}",
@@ -187,6 +190,7 @@
       "cannot_run": "Nicht ausführbar",
       "fail": "Fehlgeschlagen",
       "no_instance_data": "Nichts zu prüfen",
+      "not_determined": "Nicht bestimmt",
       "pass": "Bestanden"
     },
     "unchecked": "Nicht als Ganzes geprüft: vor den Veröffentlichungsprüfungen angelegt. Sie bleibt gültig und lässt sich wie bisher herunterladen, kann aber nicht an ein Ziel gesendet werden. Lege eine neue Version mit denselben Ergebnissen an, um sie zu prüfen.",

@@ -169,6 +169,7 @@
   },
   "releaseChecks": {
     "against": "Every member was checked against the project's newest model version when the checks started, snapshot",
+    "attributionPartial": "The engine listed only some of the shapes findings, so members are named only from the listed ones. A member none of them involves is \"not determined\", not a pass.",
     "beforeCreate": "Creating a version checks the selected results as one release against the project's newest model version: each result's terms, then the shapes and the consistency of the merged results. A release that fails is not created.",
     "downloadUnchecked": "Unchecked: this version was made before release checks. The package is unchanged, but it was never checked as a whole.",
     "engine": "Checked by {{engine}}.",
@@ -179,7 +180,9 @@
     "mergedShapes": "The merged release: shapes",
     "noInstanceData": "An annotation result: it states nothing of the model that shapes or rules could check.",
     "noShapes": "This model version has no shapes, so only the model's terms were checked.",
+    "notDetermined": "Shapes outcome not determined: no listed finding involves it, but some findings are not listed.",
     "older": "Made against an older model version, {{version}}; checked again against this one, not upgraded.",
+    "outcomes": "Terms: {{terms}} · Shapes: {{shapes}}",
     "shortened": "This report keeps to its size limit: some long texts are shortened, and some findings or reasons are not listed. Every status and count is complete.",
     "show": "Release checks: {{status}}, against snapshot {{version}}. Show the report",
     "statementProblem": "Statement {{number}}: {{reason}}",
@@ -187,6 +190,7 @@
       "cannot_run": "Could not run",
       "fail": "Fail",
       "no_instance_data": "Nothing to check",
+      "not_determined": "Not determined",
       "pass": "Pass"
     },
     "unchecked": "Not checked as a whole: made before release checks. It stays valid and downloads as before, but cannot be sent to a target. Create a new version of the same results to check them.",

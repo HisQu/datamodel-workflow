@@ -10,7 +10,12 @@ import { readArray, readBoolean, readNullableInteger, readNullableString, readOb
 
 export type MemberCheckStatus = ApiSchema<"MemberCheckStatus">;
 
-const MEMBER_CHECK_STATUSES = enumMembers<MemberCheckStatus>({ pass: true, fail: true, cannot_run: true, no_instance_data: true });
+export type TermsOutcome = ApiSchema<"TermsOutcome">;
+export type ShapesOutcome = ApiSchema<"ShapesOutcome">;
+
+const MEMBER_CHECK_STATUSES = enumMembers<MemberCheckStatus>({ pass: true, fail: true, cannot_run: true, not_determined: true, no_instance_data: true });
+const TERMS_OUTCOMES = enumMembers<TermsOutcome>({ pass: true, fail: true });
+const SHAPES_OUTCOMES = enumMembers<ShapesOutcome>({ pass: true, fail: true, cannot_run: true, not_determined: true });
 
 export interface MemberProblem {
   /** Counting from 0; `null` is about the whole member. */
@@ -23,6 +28,10 @@ export interface MemberCheck {
   /** The model version the member was made against; may be older than the release's. */
   readonly writtenAgainst: string | null;
   readonly status: MemberCheckStatus;
+  /** `null` for an annotation result. */
+  readonly terms: TermsOutcome | null;
+  /** `not_determined` when the engine listed only some findings and none involves this member. `null` for an annotation result. */
+  readonly shapes: ShapesOutcome | null;
   /** Why it did not pass; listed for the first failing members only, so may be empty. */
   readonly problems: readonly MemberProblem[];
 }
@@ -37,6 +46,8 @@ export interface ReleaseChecks {
   /** The consistency checks on the merged release, each with the rules it ran. */
   readonly consistency: readonly CheckResult[];
   readonly engine: string;
+  /** Every finding of every failed shapes check is listed, so each member's shapes outcome is established. */
+  readonly attributionComplete: boolean;
   /** The report kept to its byte budget: some text shortened, or findings or reasons left out (statuses and counts are complete). */
   readonly shortened: boolean;
 }
@@ -51,6 +62,7 @@ export function readReleaseChecks(value: unknown): ReleaseChecks {
     members: readArray(checks["members"], "member checks", readMemberCheck),
     consistency: readCheckResults(consistency["results"]),
     engine: readString(consistency, "engine"),
+    attributionComplete: readBoolean(checks, "attribution_complete"),
     shortened: readBoolean(checks, "shortened"),
   };
 }
@@ -61,6 +73,8 @@ function readMemberCheck(value: unknown): MemberCheck {
     extraction: readString(member, "extraction"),
     writtenAgainst: readNullableString(member, "written_against"),
     status: readOneOf(member, "status", MEMBER_CHECK_STATUSES),
+    terms: member["terms"] == null ? null : readOneOf(member, "terms", TERMS_OUTCOMES),
+    shapes: member["shapes"] == null ? null : readOneOf(member, "shapes", SHAPES_OUTCOMES),
     problems: readArray(member["problems"], "member problems", (item) => {
       const problem = readObject(item, "member problem");
       return { statement: readNullableInteger(problem, "statement"), reason: readString(problem, "reason") };

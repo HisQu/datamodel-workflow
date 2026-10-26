@@ -6,6 +6,7 @@ Fictional model, register and people only."""
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -22,6 +23,8 @@ from dmw.data import (
     RecordedEvidence,
     RecordedStatement,
     ReleaseChecks,
+    ShapesOutcome,
+    TermsOutcome,
 )
 from dmw.kernel.checks import CheckKind, CheckStatus, InferenceMode
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -364,3 +367,40 @@ async def test_a_truly_missing_property_is_refused_and_names_the_member(
     assert "Someone must know this person." in problem.reason
     assert ada_iri in problem.reason
     assert checks.shapes.results[0].finding_count == 1
+    assert checks.attribution_complete, "every finding is listed, so the outcome is established"
+    assert (member.terms, member.shapes) == (TermsOutcome.PASSED, ShapesOutcome.FAILED)
+
+
+async def test_members_the_capped_listing_cannot_judge_are_not_determined_never_passed(
+    content_module: ContentModule, knowledge: KnowledgeData
+) -> None:
+    """The Sol review's case (round 3): 400 members each lack the required name; the engine
+    counts 400 violations and lists 100. The 100 attributed members fail; the other 300 are
+    `not_determined`, not "pass", and not assumed to fail. Their terms pass."""
+    world = _World(content_module, knowledge)
+    model = await world.merged(MODEL)
+    document = await world.document()
+    members = [
+        await world.accepted(model, document, 7 + 10 * index, *_person(f"person{index}"))
+        for index in range(400)
+    ]
+    await world.merged(NAMES_REQUIRED)
+
+    with pytest.raises(DmwError) as refused:
+        await world.release(*members)
+
+    checks = _refused_checks(refused.value)
+    (result,) = checks.shapes.results
+    assert (result.finding_count, len(result.findings)) == (400, 100)
+    assert not checks.attribution_complete
+    outcomes = Counter((m.status, m.terms, m.shapes) for m in checks.members)
+    assert outcomes == {
+        (MemberCheckStatus.FAILED, TermsOutcome.PASSED, ShapesOutcome.FAILED): 100,
+        (
+            MemberCheckStatus.NOT_DETERMINED,
+            TermsOutcome.PASSED,
+            ShapesOutcome.NOT_DETERMINED,
+        ): 300,
+    }
+    assert all(not m.problems for m in checks.members if m.shapes is ShapesOutcome.NOT_DETERMINED)
+    assert checks.status is CheckStatus.FAILED

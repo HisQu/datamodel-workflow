@@ -22,23 +22,52 @@ from dmw.kernel.reference_texts import CollectionVersionRefText
 
 
 class MemberCheckStatus(StrEnum):
+    """A member's overall outcome: its terms and its shapes outcome together."""
+
     PASSED = "pass"
     FAILED = "fail"
     CANNOT_RUN = "cannot_run"
+    NOT_DETERMINED = "not_determined"
+    """Its terms pass, but the merged shapes failed and the engine did not list every
+    finding, and no listed one involves this member: whether one of the unlisted findings
+    does cannot be told. Neither a pass nor a failure."""
     NO_INSTANCE_DATA = "no_instance_data"
     """An annotation result: it classifies spans with a label list and states nothing of
     the model a shape or rule could check."""
 
     @property
-    def check_status(self) -> CheckStatus:
-        """What it adds to the release's status; a result without instance data passes."""
+    def check_status(self) -> CheckStatus | None:
+        """What it adds to the release's status, if anything. A member whose outcome is not
+        determined adds nothing: the merged shapes report it comes from has failed."""
         match self:
             case MemberCheckStatus.FAILED:
                 return CheckStatus.FAILED
             case MemberCheckStatus.CANNOT_RUN:
                 return CheckStatus.CANNOT_RUN
-            case _:
+            case MemberCheckStatus.PASSED:
                 return CheckStatus.PASSED
+            case _:
+                return None
+
+
+class TermsOutcome(StrEnum):
+    """Whether a member's statements use only the model's terms (the K-9 gate)."""
+
+    PASSED = "pass"
+    FAILED = "fail"
+
+
+class ShapesOutcome(StrEnum):
+    """What the merged shapes say about one member."""
+
+    PASSED = "pass"
+    """Established: every finding of every failed shapes check is listed, none involves it."""
+    FAILED = "fail"
+    """A listed violation involves it."""
+    CANNOT_RUN = "cannot_run"
+    NOT_DETERMINED = "not_determined"
+    """No listed violation involves it, but some findings are not listed (the engine lists
+    at most `maximum_findings_per_check` per check)."""
 
 
 class MemberProblem(KnowledgeModel):
@@ -57,6 +86,10 @@ class MemberCheck(KnowledgeModel):
     """The model version the member was made against, which may be older than the
     release's: the instance data's model, or an annotation's turn content version."""
     status: MemberCheckStatus
+    terms: TermsOutcome | None
+    """`None` for an annotation result."""
+    shapes: ShapesOutcome | None
+    """`None` for an annotation result."""
     problems: tuple[MemberProblem, ...]
     """Why it did not pass, as far as the report's byte budget lists reasons. Empty for a
     member that passed."""
@@ -83,6 +116,10 @@ class ReleaseChecks(KnowledgeModel):
     consistency: CheckReport
     """The consistency and unsatisfiable-classes checks on the same merged graph, from the
     same run."""
+    attribution_complete: bool
+    """Whether every finding of every failed shapes check is listed, so each member's
+    shapes outcome is established. If not, members no listed violation involves are
+    `not_determined` (the engine's listing limit, before the byte budget)."""
     shortened: bool
     """Whether the budget shortened a text or left out a finding, an involved triple or a
     reason. Statuses, counts and rule sets are always complete."""
@@ -97,11 +134,12 @@ class ReleaseChecks(KnowledgeModel):
     ) -> Self:
         """The report of these results, its texts within the budget."""
         listed = bounded(members, (shapes, consistency))
+        member_statuses = (member.status.check_status for member in members)
         return cls(
             content_version=content_version,
             status=overall_status(
                 (
-                    *(member.status.check_status for member in members),
+                    *(status for status in member_statuses if status is not None),
                     shapes.status,
                     consistency.status,
                 )
@@ -109,5 +147,14 @@ class ReleaseChecks(KnowledgeModel):
             members=listed.members,
             shapes=listed.reports[0],
             consistency=listed.reports[1],
+            attribution_complete=attribution_complete(shapes),
             shortened=listed.shortened,
         )
+
+
+def attribution_complete(shapes: CheckReport) -> bool:
+    """Whether the engine listed every finding of every failed shapes check."""
+    return not any(
+        result.status is CheckStatus.FAILED and len(result.findings) < result.finding_count
+        for result in shapes.results
+    )

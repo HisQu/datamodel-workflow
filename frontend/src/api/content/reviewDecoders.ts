@@ -111,6 +111,8 @@ export interface CheckResult {
   readonly status: CheckStatus;
   readonly summary: string;
   readonly findingMessages: readonly string[];
+  /** Every finding the check found; `findingMessages` lists at most the engine's limit, a stored report fewer. */
+  readonly findingCount: number;
   /** `null` for shapes and questions, and in runs stored before the engine named its rules. */
   readonly ruleSet: RuleSet | null;
 }
@@ -280,6 +282,7 @@ export function readCheckResults(value: unknown): readonly CheckResult[] {
       findingMessages: readArray(result["findings"], "findings", (finding) =>
         readString(readObject(finding, "finding"), "message"),
       ),
+      findingCount: readInteger(result, "finding_count"),
       ruleSet: readRuleSet(result["rule_set"]),
     };
   });

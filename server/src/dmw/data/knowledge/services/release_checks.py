@@ -12,7 +12,10 @@
    checks run once, on the model plus every member's instance data merged as it is
    published, with the members' stable IRIs. So a shape that reads IRIs judges the frozen
    RDF, and a shape whose target's data comes from another member sees that data. Each
-   listed shapes violation is mapped back to the members its triples involve.
+   listed shapes violation is mapped back to the members its triples involve. The engine
+   lists a bounded number of findings per check: when a failed check lists fewer than it
+   found, a member no listed violation involves is `not_determined`, never a pass, and
+   never assumed to fail.
 
 The checkers are module B's (`ReleaseSources`); the engine is module D's (checks.md).
 """
@@ -27,6 +30,9 @@ from dmw.data.knowledge.domain.release_checks import (
     MemberCheckStatus,
     MemberProblem,
     ReleaseChecks,
+    ShapesOutcome,
+    TermsOutcome,
+    attribution_complete,
 )
 from dmw.data.knowledge.graphs.instance_assertions import named_triples
 from dmw.data.knowledge.services.release_sources import written_against
@@ -112,6 +118,8 @@ def _member(
             extraction=str(facts.key),
             written_against=written_against(facts),
             status=MemberCheckStatus.NO_INSTANCE_DATA,
+            terms=None,
+            shapes=None,
             problems=(),
         )
     violations = tuple(
@@ -121,19 +129,35 @@ def _member(
         if finding.severity is FindingSeverity.VIOLATION
         and (problem := _involving(finding, member)) is not None
     )
-    problems = (*member.term_problems, *violations)
-    if problems:
-        status = MemberCheckStatus.FAILED
-    elif shapes.status is CheckStatus.CANNOT_RUN:
-        status = MemberCheckStatus.CANNOT_RUN
+    terms = TermsOutcome.FAILED if member.term_problems else TermsOutcome.PASSED
+    if violations:
+        outcome = ShapesOutcome.FAILED
+    elif any(result.status is CheckStatus.CANNOT_RUN for result in shapes.results):
+        outcome = ShapesOutcome.CANNOT_RUN
+    elif not attribution_complete(shapes):
+        outcome = ShapesOutcome.NOT_DETERMINED
     else:
-        status = MemberCheckStatus.PASSED
+        outcome = ShapesOutcome.PASSED
     return MemberCheck(
         extraction=str(facts.key),
         written_against=written_against(facts),
-        status=status,
-        problems=problems,
+        status=_overall(terms, outcome),
+        terms=terms,
+        shapes=outcome,
+        problems=(*member.term_problems, *violations),
     )
+
+
+def _overall(terms: TermsOutcome, shapes: ShapesOutcome) -> MemberCheckStatus:
+    if terms is TermsOutcome.FAILED or shapes is ShapesOutcome.FAILED:
+        return MemberCheckStatus.FAILED
+    match shapes:
+        case ShapesOutcome.CANNOT_RUN:
+            return MemberCheckStatus.CANNOT_RUN
+        case ShapesOutcome.NOT_DETERMINED:
+            return MemberCheckStatus.NOT_DETERMINED
+        case _:
+            return MemberCheckStatus.PASSED
 
 
 def _involving(finding: CheckFinding, member: _Published) -> MemberProblem | None:

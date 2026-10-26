@@ -58,6 +58,7 @@ describe("valuePreview", () => {
           status: "fail",
           summary: "1 violation",
           findings: [{ message: "A fictional benefice names no diocese.", severity: "violation", focus: null, rule: null }],
+          finding_count: 1,
         },
       ],
     };

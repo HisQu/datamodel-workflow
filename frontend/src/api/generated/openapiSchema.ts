@@ -7903,7 +7903,11 @@ export interface components {
              *     member that passed.
              */
             problems: components["schemas"]["MemberProblem"][];
+            /** @description `None` for an annotation result. */
+            shapes: components["schemas"]["ShapesOutcome"] | null;
             status: components["schemas"]["MemberCheckStatus"];
+            /** @description `None` for an annotation result. */
+            terms: components["schemas"]["TermsOutcome"] | null;
             /**
              * Written Against
              * @description The model version the member was made against, which may be older than the
@@ -7913,9 +7917,10 @@ export interface components {
         };
         /**
          * MemberCheckStatus
+         * @description A member's overall outcome: its terms and its shapes outcome together.
          * @enum {string}
          */
-        MemberCheckStatus: "pass" | "fail" | "cannot_run" | "no_instance_data";
+        MemberCheckStatus: "pass" | "fail" | "cannot_run" | "not_determined" | "no_instance_data";
         /**
          * MemberProblem
          * @description Why a member did not pass: a term the model lacks, or a shapes violation its
@@ -9418,6 +9423,13 @@ export interface components {
          */
         ReleaseChecks: {
             /**
+             * Attribution Complete
+             * @description Whether every finding of every failed shapes check is listed, so each member's
+             *     shapes outcome is established. If not, members no listed violation involves are
+             *     `not_determined` (the engine's listing limit, before the byte budget).
+             */
+            attribution_complete: boolean;
+            /**
              * @description The consistency and unsatisfiable-classes checks on the same merged graph, from the
              *     same run.
              */
@@ -10385,6 +10397,12 @@ export interface components {
              */
             turtle: string;
         };
+        /**
+         * ShapesOutcome
+         * @description What the merged shapes say about one member.
+         * @enum {string}
+         */
+        ShapesOutcome: "pass" | "fail" | "cannot_run" | "not_determined";
         /** SignUpNotificationPreference */
         SignUpNotificationPreference: {
             /** Enabled */
@@ -11019,6 +11037,12 @@ export interface components {
             /** Term Kinds */
             term_kinds: ("class" | "object_property" | "datatype_property" | "annotation_property" | "individual")[];
         };
+        /**
+         * TermsOutcome
+         * @description Whether a member's statements use only the model's terms (the K-9 gate).
+         * @enum {string}
+         */
+        TermsOutcome: "pass" | "fail";
         /** TermsScope */
         TermsScope: {
             terms: components["schemas"]["TermsOf"];

@@ -7619,7 +7619,21 @@
             "title": "Problems",
             "type": "array"
           },
+          "shapes": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ShapesOutcome"},
+              {"type": "null"}
+            ],
+            "description": "`None` for an annotation result."
+          },
           "status": {"$ref": "#/components/schemas/MemberCheckStatus"},
+          "terms": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/TermsOutcome"},
+              {"type": "null"}
+            ],
+            "description": "`None` for an annotation result."
+          },
           "written_against": {
             "anyOf": [
               {"type": "string"},
@@ -7629,12 +7643,13 @@
             "title": "Written Against"
           }
         },
-        "required": ["extraction", "written_against", "status", "problems"],
+        "required": ["extraction", "written_against", "status", "terms", "shapes", "problems"],
         "title": "MemberCheck",
         "type": "object"
       },
       "MemberCheckStatus": {
-        "enum": ["pass", "fail", "cannot_run", "no_instance_data"],
+        "description": "A member's overall outcome: its terms and its shapes outcome together.",
+        "enum": ["pass", "fail", "cannot_run", "not_determined", "no_instance_data"],
         "title": "MemberCheckStatus",
         "type": "string"
       },
@@ -10039,6 +10054,11 @@
         "additionalProperties": false,
         "description": "The check report of a release: what ran, on which model version, and what it found.\nCompact, since a release may have thousands of members: per member only its status and\nreasons; the checkers' texts within one byte budget (`release_report_budget`).",
         "properties": {
+          "attribution_complete": {
+            "description": "Whether every finding of every failed shapes check is listed, so each member's\nshapes outcome is established. If not, members no listed violation involves are\n`not_determined` (the engine's listing limit, before the byte budget).",
+            "title": "Attribution Complete",
+            "type": "boolean"
+          },
           "consistency": {
             "$ref": "#/components/schemas/CheckReport",
             "description": "The consistency and unsatisfiable-classes checks on the same merged graph, from the\nsame run."
@@ -10068,7 +10088,15 @@
             "description": "Of the members, the shapes and the consistency checks, as computed when the release\nwas checked."
           }
         },
-        "required": ["content_version", "status", "members", "shapes", "consistency", "shortened"],
+        "required": [
+          "content_version",
+          "status",
+          "members",
+          "shapes",
+          "consistency",
+          "attribution_complete",
+          "shortened"
+        ],
         "title": "ReleaseChecks",
         "type": "object"
       },
@@ -11588,6 +11616,12 @@
         "title": "ShapesContent",
         "type": "object"
       },
+      "ShapesOutcome": {
+        "description": "What the merged shapes say about one member.",
+        "enum": ["pass", "fail", "cannot_run", "not_determined"],
+        "title": "ShapesOutcome",
+        "type": "string"
+      },
       "SignUpNotificationPreference": {
         "additionalProperties": false,
         "properties": {
@@ -12664,6 +12698,12 @@
         "required": ["term_kinds"],
         "title": "TermsOf",
         "type": "object"
+      },
+      "TermsOutcome": {
+        "description": "Whether a member's statements use only the model's terms (the K-9 gate).",
+        "enum": ["pass", "fail"],
+        "title": "TermsOutcome",
+        "type": "string"
       },
       "TermsScope": {
         "additionalProperties": false,
