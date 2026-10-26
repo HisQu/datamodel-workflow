@@ -59,10 +59,18 @@ def running_application(
     *,
     verify_administrator: bool = True,
     maximum_documents_per_import: int | None = None,
+    local_mirrors: bool = False,
 ) -> Iterator[TestClient]:
     """A server of its own: a fresh database and repositories in `directory`. Item IDs are
-    unique on a server, so a seed exported from one server loads again into another."""
+    unique on a server, so a seed exported from one server loads again into another.
+    `local_mirrors`: sources may follow a local upstream, as test fixtures do."""
     settings = mongo_test_settings(directory, database_prefix=SEEDING_TEST_DATABASE_PREFIX)
+    if local_mirrors:
+        content = settings.content
+        hosting = content.hosting.model_copy(update={"allow_local_mirrors": True})
+        settings = settings.model_copy(
+            update={"content": content.model_copy(update={"hosting": hosting})}
+        )
     if maximum_documents_per_import is not None:
         settings = settings.model_copy(
             update={
