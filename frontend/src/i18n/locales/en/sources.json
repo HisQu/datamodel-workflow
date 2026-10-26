@@ -8,6 +8,7 @@
     "none": "none yet",
     "policies": {"automatic": "Automatic", "on_demand": "On demand"},
     "policy": "Policy",
+    "sample": "sample of {{count}}",
     "states": {
       "failed": "Update failed",
       "pending": "Update queued",

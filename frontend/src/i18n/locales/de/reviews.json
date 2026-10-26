@@ -389,6 +389,15 @@
       "resubmit": "What did you change? (optional)",
       "scrap": "Why scrap it?"
     },
+    "external": {
+      "author": "Ursprünglicher Autor: {{name}}",
+      "explanation": "Historischer Nachweis; diese Entscheidungen zählen nicht als lokale Freigaben.",
+      "head": "Ursprünglich geprüfter Stand: {{head}}",
+      "invited": "eingeladenes Konto; E-Mail nicht verifiziert",
+      "matched": "verifiziertes Konto zugeordnet",
+      "title": "Importierter Review-Verlauf",
+      "unmatched": "nicht zugeordneter externer Reviewer"
+    },
     "kinds": {
       "approve": "Freigegeben",
       "merge": "Übernommen",

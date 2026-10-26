@@ -1,0 +1,286 @@
+"""Spec: seed-format retry safety: an unfinished replay resumes its remaining recorded
+revisions and terminal state before importing historical reviews; a replay someone
+committed to after its last write is left as it is and reported. Fictional data only.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, NoReturn
+
+import pytest
+
+from dmw.content.public.project import ReplaceItem, read_item_file
+from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+from dmw.seeding import DmwApiClient, saved_run_seeding
+from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
+from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.saved_run_seeding import replay_history
+from dmw.seeding.saved_runs import recorded_change_set
+from tests.seed.seed_files import SEED_DIRECTORY
+from tests.seeding.in_process import (
+    CURATOR_EMAIL,
+    PASSWORD,
+    TestClientTransport,
+    running_application,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fastapi.testclient import TestClient
+    from pydantic import JsonValue
+
+    from dmw.content.public.project import CheckRun, ItemFile
+    from dmw.kernel.ids import ChangeSetId
+
+_ITEM = read_item_file(
+    (SEED_DIRECTORY / "items/artifacts/register-abbreviations.json").read_bytes()
+)
+
+
+def _create(item: ItemFile, name: str) -> JsonValue:
+    content = item.content.model_copy(update={"name": name})
+    return {
+        "operation": "create",
+        "item_id": str(item.item_id),
+        "content": content.model_dump(mode="json"),
+    }
+
+
+def _rename(api: DmwApiClient, project_id: str, change_set_id: str, head: str, name: str) -> str:
+    """Commit a new name for the fixture item on the open change set; the new head."""
+    (entry,) = [e for e in api.items(project_id, head) if e.item_id == str(_ITEM.item_id)]
+    content = _ITEM.content.model_copy(update={"name": name})
+    edit: JsonValue = {
+        "operation": "replace",
+        "item_id": str(_ITEM.item_id),
+        "content": content.model_dump(mode="json"),
+        "based_on": entry.reference.split("@", 1)[1],
+    }
+    return api.commit_item_edits(change_set_id, head, [edit]).head
+
+
+def _two_revision_history(api: DmwApiClient, *, merged: bool = True) -> ChangeSetHistory:
+    """A change set whose Thread saw a first head before the final one; merged, or open."""
+    project = api.create_project("Fictional source").id
+    proposed = api.propose_change_set(
+        project, "Completed reviewed fixture", [_create(_ITEM, "First")]
+    )
+    source_id = proposed.change_set.change_set_id
+    final = _rename(api, project, source_id, proposed.head, "Final")
+    if merged:
+        api.merge(source_id, final, "The final recorded content was checked.")
+    recorded = recorded_change_set(api, source_id, (proposed.head,))
+    assert len(recorded.revisions) == 2
+    return ChangeSetHistory(
+        format="dmw-change-set-history/1",
+        change_sets=(recorded,),
+        exported_from=HistorySource(
+            project="Fictional source", model_version=api.project_content(project).latest_version
+        ),
+    )
+
+
+def _interrupted_replay(
+    api: DmwApiClient, project_id: str, history: ChangeSetHistory, monkeypatch: pytest.MonkeyPatch
+) -> str:
+    """Replay `history` until its first revision is proposed, as a stopped seeding leaves
+    it; the replay's change set ID."""
+
+    def stopped(*_arguments: object, **_keywords: object) -> NoReturn:
+        message = "Seeding stopped here."
+        raise SeedingFailedError(message)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(DmwApiClient, "commit_item_edits", stopped)
+        with pytest.raises(SeedingFailedError):
+            replay_history(api, project_id, history)
+    (pending,) = api.change_sets(project_id, state="open")
+    return pending.change_set_id
+
+
+@pytest.mark.mongo_integration
+def test_an_interrupted_replay_resumes_recorded_revisions_before_merging(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    history = _two_revision_history(api)
+    (recorded,) = history.change_sets
+    directory = tmp_path / "target"
+    directory.mkdir()
+    with running_application(directory) as target:
+        other = DmwApiClient(TestClientTransport(target))
+        other.log_in(CURATOR_EMAIL, PASSWORD)
+        target_project = other.create_project("Fictional resumed target").id
+        pending_id = _interrupted_replay(other, target_project, history, monkeypatch)
+        report = replay_history(other, target_project, history)
+        assert report.edited_replays_left == ()
+        (merged,) = other.change_sets(target_project, state="merged")
+        assert merged.change_set_id == pending_id
+        reference = other.item_reference(target_project, str(_ITEM.item_id))
+        assert reference is not None
+        assert other.item_file(reference).decode() == recorded.revisions[-1].items[0].file
+        version = other.project_content(target_project).latest_version
+        assert replay_history(other, target_project, history).change_sets_replayed == 0
+        assert other.project_content(target_project).latest_version == version
+
+
+@pytest.mark.mongo_integration
+def test_an_open_replay_edited_after_seeding_is_left_as_it_is_and_reported(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: review of 60ad91b5: reseeding never commits a curator's edits back to the
+    recorded bytes; it leaves the proposal and says so."""
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    history = _two_revision_history(api)
+    (recorded,) = history.change_sets
+    directory = tmp_path / "target"
+    directory.mkdir()
+    with running_application(directory) as target:
+        other = DmwApiClient(TestClientTransport(target))
+        other.log_in(CURATOR_EMAIL, PASSWORD)
+        target_project = other.create_project("Fictional edited target").id
+        pending_id = _interrupted_replay(other, target_project, history, monkeypatch)
+        head = other.review(pending_id).review.head
+        edited = _rename(other, target_project, pending_id, head, "A curator's name")
+        report = replay_history(other, target_project, history)
+        assert report.edited_replays_left == (recorded.replay_title,)
+        assert report.change_sets_replayed == 0
+        (still_open,) = other.change_sets(target_project, state="open")
+        assert still_open.change_set_id == pending_id
+        assert other.review(pending_id).review.head == edited
+        assert other.change_sets(target_project, state="merged") == []
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.parametrize("afterwards", ["untouched", "reverted"])
+def test_a_completed_open_replay_is_never_replayed_again(
+    client: TestClient, tmp_path: Path, *, afterwards: str
+) -> None:
+    """Spec: second review of the seed format: files cannot tell an interruption from a
+    later edit. A completed open replay is left at its head, and one a person reverted to
+    an earlier recorded revision is reported, not written forward again."""
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    history = _two_revision_history(api, merged=False)
+    (recorded,) = history.change_sets
+    directory = tmp_path / "target"
+    directory.mkdir()
+    with running_application(directory) as target:
+        other = DmwApiClient(TestClientTransport(target))
+        other.log_in(CURATOR_EMAIL, PASSWORD)
+        target_project = other.create_project("Fictional completed target").id
+        assert replay_history(other, target_project, history).change_sets_replayed == 1
+        (replay,) = other.change_sets(target_project, state="open")
+        head = other.review(replay.change_set_id).review.head
+        if afterwards == "reverted":
+            head = _rename(other, target_project, replay.change_set_id, head, "First")
+        report = replay_history(other, target_project, history)
+        assert report.change_sets_replayed == 0
+        assert report.edited_replays_left == (
+            (recorded.replay_title,) if afterwards == "reverted" else ()
+        )
+        assert other.review(replay.change_set_id).review.head == head
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_a_commit_after_the_replays_last_write_is_never_merged_under_it(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, interrupted: bool
+) -> None:
+    """Spec: final review of the seed format: someone commits to the replay after its last
+    write, before seeding merges it (also when an interrupted replay had no revision left).
+    Seeding stops there and reports the replay instead of merging the other edit."""
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    history = _two_revision_history(api)
+    (recorded,) = history.change_sets
+    directory = tmp_path / "target"
+    directory.mkdir()
+    with running_application(directory) as target:
+        other = DmwApiClient(TestClientTransport(target))
+        other.log_in(CURATOR_EMAIL, PASSWORD)
+        target_project = other.create_project("Fictional concurrent target").id
+        if interrupted:
+
+            def stopped(*_arguments: object, **_keywords: object) -> NoReturn:
+                message = "Seeding stopped before the merge."
+                raise SeedingFailedError(message)
+
+            with monkeypatch.context() as patched:
+                patched.setattr(DmwApiClient, "merge", stopped)
+                with pytest.raises(SeedingFailedError):
+                    replay_history(other, target_project, history)
+        edits: list[str] = []
+        original = saved_run_seeding._write_revisions  # noqa: SLF001 - the window under test
+
+        def then_someone_commits(
+            client_api: DmwApiClient, project_id: str, change_set_id: str, *rest: object
+        ) -> object:
+            written = original(client_api, project_id, change_set_id, *rest)  # type: ignore[arg-type]
+            head = client_api.review(change_set_id).review.head
+            edits.append(_rename(client_api, project_id, change_set_id, head, "Someone's name"))
+            return written
+
+        with monkeypatch.context() as patched:
+            patched.setattr(saved_run_seeding, "_write_revisions", then_someone_commits)
+            report = replay_history(other, target_project, history)
+
+        assert report.edited_replays_left == (recorded.replay_title,)
+        assert other.change_sets(target_project, state="merged") == []
+        (still_open,) = other.change_sets(target_project, state="open")
+        assert other.review(still_open.change_set_id).review.head == edits[-1]
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.parametrize("during", ["proposal", "commit"])
+def test_a_commit_during_the_checks_of_a_replay_write_is_never_taken_as_its_own(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, during: str
+) -> None:
+    """Spec: final re-review of the seed format: someone commits while the server checks
+    the replay's proposal or a later keyed commit, so the response shows their head. The
+    key keeps the head its own write left, and the replay stops there, reported."""
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    history = _two_revision_history(api)
+    (recorded,) = history.change_sets
+    directory = tmp_path / "target"
+    directory.mkdir()
+    with running_application(directory) as target:
+        other = DmwApiClient(TestClientTransport(target))
+        other.log_in(CURATOR_EMAIL, PASSWORD)
+        target_project = other.create_project("Fictional checked target").id
+        checks: list[ChangeSetId] = []
+        someone: list[str] = []
+        original = ProjectChangeSetService.run_checks
+
+        async def someone_commits_first(
+            self: ProjectChangeSetService, change_set_id: ChangeSetId
+        ) -> CheckRun:
+            checks.append(change_set_id)
+            if len(checks) == (1 if during == "proposal" else 2):
+                view = await self.change_set_view(change_set_id)
+                content = _ITEM.content.model_copy(update={"name": "Someone's name"})
+                edited = await self.commit_item_edits(
+                    change_set_id,
+                    expected_head=view.diff.head,
+                    edits=[ReplaceItem(item_id=_ITEM.item_id, content=content)],
+                    actor=view.record.opened_by,
+                    run_checks=False,
+                )
+                someone.append(str(edited.diff.head))
+            return await original(self, change_set_id)
+
+        with monkeypatch.context() as patched:
+            patched.setattr(ProjectChangeSetService, "run_checks", someone_commits_first)
+            report = replay_history(other, target_project, history)
+
+        assert report.edited_replays_left == (recorded.replay_title,)
+        assert other.change_sets(target_project, state="merged") == []
+        (still_open,) = other.change_sets(target_project, state="open")
+        (their_head,) = someone
+        assert other.review(still_open.change_set_id).review.head == their_head
+        assert still_open.last_keyed_commit is not None
+        assert still_open.last_keyed_commit.head != their_head

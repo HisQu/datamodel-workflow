@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from dmw.content.corpus.import_input import ImportMode
+    from dmw.content.corpus.seed_source import SeedSource
 
 CORPUS_CURATION_KIND: Final = "corpus"
 """The item kind name of a corpus in curator assignments: whoever curates it merges the
@@ -40,9 +41,12 @@ class SourceVersionChange:
     corpus's last merged import from this source, `new` the one converted now. Both are the
     server's facts, never a tool's claim."""
 
-    source_id: str
+    source_id: str | None
     old: str | None
     new: str
+    seed: SeedSource | None = None
+    """Additive seed evidence; no hosted ID until repository and commit are matched.
+    Built provisionally, awaiting acceptance (ADR-0027)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,8 +80,14 @@ class CorpusImportProvenance:
                 ()
                 if self.source_version is None
                 else (
-                    f"Source version: {self.source_version.source_id}@{self.source_version.new}"
+                    f"Source version: {self.source_version.source_id or 'unmatched repository'}"
+                    f"@{self.source_version.new}"
                     f" (last imported: {self.source_version.old or 'none'})",
                 )
+            ),
+            *(
+                (f"Seed source: {self.source_version.seed.model_dump_json()}",)
+                if self.source_version is not None and self.source_version.seed is not None
+                else ()
             ),
         )

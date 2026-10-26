@@ -2,6 +2,7 @@ import { requestJson } from "../../../api/http/httpClient";
 import { readArray, readNullableString, readObject, readOneOf, readString } from "../../../api/http/jsonDecoding";
 import { readThread } from "../../../api/threads/threadsApi";
 import { listProjectMembers } from "../../../api/projectsApi";
+import { readStringList } from "../../../api/content/contentDecoders";
 import { latestUpdateRequest, type UpdateThread } from "./connectionState";
 
 export interface SourceConnection {
@@ -17,6 +18,7 @@ export interface SourceConnection {
   readonly upstreamAt: string | null;
   readonly imported: string | null;
   readonly importedAt: string | null;
+  readonly importedSelection?: readonly string[] | null;
   readonly requests: readonly {
     readonly newCommit: string;
     readonly state: "pending" | "started" | "proposed" | "failed";
@@ -53,6 +55,7 @@ export async function listSourceConnections(projectId: string, signal: AbortSign
           policy: readOneOf(item, "policy", ["automatic", "on_demand"]),
           upstream: readNullableString(item, "upstream"), upstreamAt: readNullableString(item, "upstream_at"),
           imported: readNullableString(item, "imported"), importedAt: readNullableString(item, "imported_at"),
+          importedSelection: item["imported_selection"] == null ? null : readStringList(item, "imported_selection"),
           requests: readArray(item["requests"], "update requests", (value) => {
             const request = readObject(value, "update request");
             return { newCommit: readString(request, "new_commit"), thread: readNullableString(request, "thread"),

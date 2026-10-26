@@ -48,6 +48,14 @@ from dmw.content.impact.model import (
     ImpactDecisionRequest,
 )
 from dmw.content.reviews.bulk import BulkRefusal
+from dmw.content.reviews.history import (
+    ActorMapping,
+    HistoricalActor,
+    HistoricalDecision,
+    HistoricalItem,
+    HistoricalTransition,
+    ReviewHistory,
+)
 from dmw.content.reviews.inbox import InboxEntry, ReviewInbox
 from dmw.content.reviews.marks import MarkVerdict, MarkView, ReviewMark
 from dmw.content.reviews.model import (
@@ -80,6 +88,7 @@ from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, Refere
 __all__ = [
     "PRESENCE_LIFETIME",
     "AcknowledgementRequest",
+    "ActorMapping",
     "BulkRefusal",
     "CandidateId",
     "CandidateScores",
@@ -102,6 +111,10 @@ __all__ = [
     "FieldValue",
     "FindingItem",
     "FindingKind",
+    "HistoricalActor",
+    "HistoricalDecision",
+    "HistoricalItem",
+    "HistoricalTransition",
     "ImpactAcknowledgement",
     "ImpactAcknowledgementRecord",
     "ImpactDecision",
@@ -130,6 +143,7 @@ __all__ = [
     "ResolutionRequest",
     "ReviewDecision",
     "ReviewDecisionKind",
+    "ReviewHistory",
     "ReviewInbox",
     "ReviewListEntry",
     "ReviewListView",

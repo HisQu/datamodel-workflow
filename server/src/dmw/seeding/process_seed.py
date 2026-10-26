@@ -29,11 +29,11 @@ import hashlib
 import json
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.content.public.corpus import SegmentationConfiguration
+from dmw.content.public.corpus import SeedSource, SegmentationConfiguration
 from dmw.content.public.project import ProjectItemKind, read_item_file
 from dmw.kernel.errors import DmwError
 from dmw.seeding.change_set_history import (
@@ -43,7 +43,9 @@ from dmw.seeding.change_set_history import (
     read_history_folder,
 )
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.manifest_upgrades import upgrade_manifest
 from dmw.seeding.saved_runs import SavedRun, read_saved_run, recorded_heads
+from dmw.seeding.source_provenance import corpus_source
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -94,6 +96,8 @@ class SeedManifest(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    format: Literal["dmw-seed/2"] = "dmw-seed/2"
+    corpus_source: str | None = None
     items: tuple[str, ...] = Field(default=(ITEMS_DIRECTORY,), min_length=1)
     saved_runs: str | None = None
     """A folder of `dmw-saved-run/1` files, and `dmw-change-set-history/1` files, imported
@@ -125,6 +129,9 @@ class CorpusSeed:
     documents_json_lines: bytes | None
     """`None`: the corpus starts empty."""
     segmentation: SegmentationConfiguration
+    source: SeedSource | None = None
+    source_dropped: str | None = None
+    """Why the seed's source descriptor was not used for these documents."""
 
 
 class ExistingItemPolicy(StrEnum):
@@ -211,7 +218,11 @@ def read_process_seed(
     return ProcessSeed(
         name=directory.resolve().name,
         layers=tuple(layers),
-        corpus=_corpus_seed(corpus_directory, corpus_documents)
+        corpus=_corpus_seed(
+            corpus_directory,
+            corpus_documents,
+            None if manifest.corpus_source is None else directory / manifest.corpus_source,
+        )
         if corpus_directory.is_dir()
         else None,
         curated_kinds=_kinds_in((*items_directories, prepared))
@@ -229,7 +240,7 @@ def read_seed_manifest(directory: Path) -> SeedManifest:
     if not manifest.is_file():
         return SeedManifest()
     try:
-        return SeedManifest.model_validate_json(manifest.read_bytes())
+        return SeedManifest.model_validate(upgrade_manifest(json.loads(manifest.read_bytes())))
     except (OSError, ValueError) as error:  # a ValidationError is a ValueError
         message = f"{manifest} cannot be read: {error}"
         raise SeedingFailedError(message) from error
@@ -315,7 +326,7 @@ def _seed_item(path: Path, kind: ProjectItemKind) -> SeedItem:
     )
 
 
-def _corpus_seed(directory: Path, documents: Path | None) -> CorpusSeed:
+def _corpus_seed(directory: Path, documents: Path | None, descriptor: Path | None) -> CorpusSeed:
     segmentation_path = directory / CORPUS_SEGMENTATION_FILE
     documents_path = documents if documents is not None else directory / CORPUS_DOCUMENTS_FILE
     description_path = directory / CORPUS_DESCRIPTION_FILE
@@ -336,6 +347,11 @@ def _corpus_seed(directory: Path, documents: Path | None) -> CorpusSeed:
     except (OSError, ValueError, KeyError) as error:  # a ValidationError is a ValueError
         message = f"The seed corpus in {directory} cannot be read: {error}"
         raise SeedingFailedError(message) from error
+    evidence = corpus_source(descriptor, documents, documents_json_lines, segmentation)
     return CorpusSeed(
-        name=name, documents_json_lines=documents_json_lines, segmentation=segmentation
+        name=name,
+        documents_json_lines=documents_json_lines,
+        segmentation=segmentation,
+        source=evidence.source,
+        source_dropped=evidence.dropped,
     )

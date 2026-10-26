@@ -199,6 +199,10 @@
         "title": "Action",
         "type": "string"
       },
+      "ActorMapping": {
+        "enum": ["matched", "invited", "unmatched"],
+        "type": "string"
+      },
       "AdapterInfo": {
         "description": "The ACP adapter package that runs the agent.",
         "properties": {
@@ -2013,6 +2017,13 @@
             "title": "History",
             "type": "array"
           },
+          "last_keyed_commit": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/KeyedCommitBody"},
+              {"type": "null"}
+            ],
+            "description": "The last write given a retry key, if any."
+          },
           "merge": {
             "anyOf": [
               {"$ref": "#/components/schemas/MergeFactsBody"},
@@ -2052,6 +2063,14 @@
       "ChangeSetCommitBody": {
         "additionalProperties": false,
         "properties": {
+          "client_key": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Key of this write. The change set keeps its last keyed write with the head it left, so a caller resuming its own commits sees whether anyone else committed.",
+            "title": "Client Key"
+          },
           "edits": {
             "items": {"$ref": "#/components/schemas/ItemEditBody"},
             "minItems": 1,
@@ -2803,6 +2822,17 @@
             "description": "The source commit of the last merged import.",
             "title": "Imported"
           },
+          "imported_selection": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "Selected keys of a partial seed; null means a full import.",
+            "title": "Imported Selection"
+          },
           "policy": {"$ref": "#/components/schemas/UpdatePolicy"},
           "requests": {
             "items": {"$ref": "#/components/schemas/UpdateRequestBody"},
@@ -2889,6 +2919,17 @@
               {"type": "null"}
             ],
             "title": "Imported At"
+          },
+          "imported_selection": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "Selected keys of a partial seed; null means a full import.",
+            "title": "Imported Selection"
           },
           "policy": {"$ref": "#/components/schemas/UpdatePolicy"},
           "requests": {
@@ -5613,6 +5654,116 @@
         "title": "HeldRoleBody",
         "type": "object"
       },
+      "HistoricalActor": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Account Id"
+          },
+          "display_name": {"minLength": 1, "title": "Display Name", "type": "string"},
+          "email": {"minLength": 1, "title": "Email", "type": "string"},
+          "email_verified": {"default": false, "title": "Email Verified", "type": "boolean"},
+          "mapping": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ActorMapping"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": ["display_name", "email"],
+        "title": "HistoricalActor",
+        "type": "object"
+      },
+      "HistoricalDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "acknowledgement": {
+            "anyOf": [
+              {
+                "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Acknowledgement"
+          },
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "comment": {"title": "Comment", "type": "string"},
+          "covered_items": {
+            "items": {"$ref": "#/components/schemas/HistoricalItem"},
+            "title": "Covered Items",
+            "type": "array"
+          },
+          "decision_id": {"title": "Decision Id", "type": "string"},
+          "kind": {"$ref": "#/components/schemas/ReviewDecisionKind"},
+          "release_note": {"default": "", "title": "Release Note", "type": "string"},
+          "reviewed_head": {
+            "pattern": "^[0-9a-f]{40}$",
+            "title": "Reviewed Head",
+            "type": "string"
+          },
+          "reviewer": {"$ref": "#/components/schemas/HistoricalActor"},
+          "reviewer_grants": {
+            "default": [],
+            "items": {"type": "string"},
+            "title": "Reviewer Grants",
+            "type": "array"
+          },
+          "version_bump": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/VersionBump"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": [
+          "decision_id",
+          "kind",
+          "reviewer",
+          "reviewed_head",
+          "covered_items",
+          "comment",
+          "at"
+        ],
+        "title": "HistoricalDecision",
+        "type": "object"
+      },
+      "HistoricalItem": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {"title": "Item Id", "type": "string"},
+          "kind": {"$ref": "#/components/schemas/ProjectItemKind"}
+        },
+        "required": ["kind", "item_id"],
+        "title": "HistoricalItem",
+        "type": "object"
+      },
+      "HistoricalReviewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "external": {"title": "External", "type": "boolean"},
+          "history": {"$ref": "#/components/schemas/ReviewHistory"}
+        },
+        "required": ["history", "external"],
+        "title": "HistoricalReviewBody",
+        "type": "object"
+      },
+      "HistoricalTransition": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {"$ref": "#/components/schemas/HistoricalActor"},
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "event": {"$ref": "#/components/schemas/ChangeSetEvent"},
+          "reason": {"title": "Reason", "type": "string"}
+        },
+        "required": ["event", "actor", "at", "reason"],
+        "title": "HistoricalTransition",
+        "type": "object"
+      },
       "HistoryEntryBody": {
         "additionalProperties": false,
         "properties": {
@@ -6114,6 +6265,56 @@
         "title": "ImportMode",
         "type": "string"
       },
+      "ImportedActorBody": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Administrators only: the account here it maps to.",
+            "title": "Account Id"
+          },
+          "display_name": {"title": "Display Name", "type": "string"},
+          "email": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Administrators only.",
+            "title": "Email"
+          },
+          "mapping": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ActorMapping"},
+              {"type": "null"}
+            ],
+            "description": "Administrators only."
+          }
+        },
+        "required": ["display_name"],
+        "title": "ImportedActorBody",
+        "type": "object"
+      },
+      "ImportedDecisionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "comment": {"title": "Comment", "type": "string"},
+          "decision_id": {"title": "Decision Id", "type": "string"},
+          "kind": {"$ref": "#/components/schemas/ReviewDecisionKind"},
+          "reviewed_head": {
+            "description": "The original head, from the seed's source.",
+            "title": "Reviewed Head",
+            "type": "string"
+          },
+          "reviewer": {"$ref": "#/components/schemas/ImportedActorBody"}
+        },
+        "required": ["decision_id", "kind", "reviewer", "reviewed_head", "comment", "at"],
+        "title": "ImportedDecisionBody",
+        "type": "object"
+      },
       "ImportedExample": {
         "additionalProperties": false,
         "description": "What marks an imported Thread, so nobody takes it for a live run: when and with\nwhat it was recorded, and which recording it is.",
@@ -6141,6 +6342,21 @@
         },
         "required": ["recorded_at", "model", "connector_version", "recording_sha256"],
         "title": "ImportedExample",
+        "type": "object"
+      },
+      "ImportedReviewBody": {
+        "additionalProperties": false,
+        "description": "A seed's historical review evidence; it never counts as a local approval.",
+        "properties": {
+          "author": {"$ref": "#/components/schemas/ImportedActorBody"},
+          "decisions": {
+            "items": {"$ref": "#/components/schemas/ImportedDecisionBody"},
+            "title": "Decisions",
+            "type": "array"
+          }
+        },
+        "required": ["author", "decisions"],
+        "title": "ImportedReviewBody",
         "type": "object"
       },
       "ImportedSourceFileBody": {
@@ -7191,6 +7407,20 @@
         "enum": ["active", "revoked"],
         "title": "KeyState",
         "type": "string"
+      },
+      "KeyedCommitBody": {
+        "additionalProperties": false,
+        "properties": {
+          "client_key": {"title": "Client Key", "type": "string"},
+          "head": {
+            "description": "The head the keyed write left; later commits move away.",
+            "title": "Head",
+            "type": "string"
+          }
+        },
+        "required": ["client_key", "head"],
+        "title": "KeyedCommitBody",
+        "type": "object"
       },
       "KnowledgeInboxBody": {
         "properties": {
@@ -8802,6 +9032,7 @@
               "account_pending",
               "self_registration_closed",
               "email_link_invalid",
+              "email_link_conflict",
               "project_creation_not_allowed",
               "project_limit_reached",
               "content_version_conflict",
@@ -10286,6 +10517,41 @@
         "title": "ReviewDecisionKind",
         "type": "string"
       },
+      "ReviewHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {"$ref": "#/components/schemas/HistoricalActor"},
+          "decisions": {
+            "items": {"$ref": "#/components/schemas/HistoricalDecision"},
+            "title": "Decisions",
+            "type": "array"
+          },
+          "opened_at": {"format": "date-time", "title": "Opened At", "type": "string"},
+          "reviewed_head": {
+            "pattern": "^[0-9a-f]{40}$",
+            "title": "Reviewed Head",
+            "type": "string"
+          },
+          "source_change_set_id": {"title": "Source Change Set Id", "type": "string"},
+          "state": {"$ref": "#/components/schemas/ChangeSetState"},
+          "transitions": {
+            "items": {"$ref": "#/components/schemas/HistoricalTransition"},
+            "title": "Transitions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source_change_set_id",
+          "reviewed_head",
+          "state",
+          "author",
+          "opened_at",
+          "transitions",
+          "decisions"
+        ],
+        "title": "ReviewHistory",
+        "type": "object"
+      },
       "ReviewListEntryBody": {
         "additionalProperties": false,
         "properties": {
@@ -10508,6 +10774,12 @@
             "items": {"$ref": "#/components/schemas/DecisionBody"},
             "title": "Decisions",
             "type": "array"
+          },
+          "historical_review": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ImportedReviewBody"},
+              {"type": "null"}
+            ]
           },
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
           "review": {"$ref": "#/components/schemas/ChangeSetViewBody"},
@@ -10819,6 +11091,80 @@
         },
         "required": ["entry", "thread_id", "thread_title", "author_user_id", "at", "snippet"],
         "title": "SearchHitBody",
+        "type": "object"
+      },
+      "SeedSource": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {"pattern": "^[0-9a-f]{40}$", "title": "Commit", "type": "string"},
+          "converter": {
+            "pattern": "^[0-9a-f-]{36}@[0-9a-f]{40}$",
+            "title": "Converter",
+            "type": "string"
+          },
+          "converter_version": {"minLength": 1, "title": "Converter Version", "type": "string"},
+          "payload_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Payload Sha256",
+            "type": "string"
+          },
+          "repository": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Repository",
+            "type": "string"
+          },
+          "segmentation_sha256": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Segmentation Sha256",
+            "type": "string"
+          },
+          "selection": {
+            "anyOf": [
+              {"const": "all", "type": "string"},
+              {
+                "items": {"type": "string"},
+                "type": "array"
+              }
+            ],
+            "title": "Selection"
+          },
+          "verification": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/SourceFact"},
+            "title": "Verification",
+            "type": "array"
+          }
+        },
+        "required": [
+          "repository",
+          "commit",
+          "converter",
+          "converter_version",
+          "selection",
+          "payload_sha256",
+          "segmentation_sha256"
+        ],
+        "title": "SeedSource",
+        "type": "object"
+      },
+      "SeedSourceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "documents_json_lines": {"title": "Documents Json Lines", "type": "string"},
+          "expected_version": {"title": "Expected Version", "type": "string"},
+          "source": {"$ref": "#/components/schemas/SeedSource"}
+        },
+        "required": ["source", "documents_json_lines", "expected_version"],
+        "title": "SeedSourceBody",
+        "type": "object"
+      },
+      "SeedSourceResultBody": {
+        "properties": {
+          "version": {"title": "Version", "type": "string"}
+        },
+        "required": ["version"],
+        "title": "SeedSourceResultBody",
         "type": "object"
       },
       "SegmentBody": {
@@ -11477,6 +11823,38 @@
         "title": "SourceBody",
         "type": "object"
       },
+      "SourceFact": {
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "default": "preparer",
+            "enum": ["preparer", "server"],
+            "title": "By",
+            "type": "string"
+          },
+          "fact": {
+            "enum": [
+              "repository",
+              "commit",
+              "converter",
+              "selection",
+              "segmentation",
+              "derivation"
+            ],
+            "title": "Fact",
+            "type": "string"
+          },
+          "note": {"title": "Note", "type": "string"},
+          "status": {
+            "enum": ["verified", "unverified"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["fact", "status", "note"],
+        "title": "SourceFact",
+        "type": "object"
+      },
       "SourceScope": {
         "anyOf": [
           {"$ref": "#/components/schemas/CorpusScope"},
@@ -11553,7 +11931,19 @@
             ],
             "title": "Old"
           },
-          "source_id": {"title": "Source Id", "type": "string"}
+          "seed": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/SeedSource"},
+              {"type": "null"}
+            ]
+          },
+          "source_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Source Id"
+          }
         },
         "required": ["source_id", "old", "new"],
         "title": "SourceVersionChangeBody",
@@ -14706,9 +15096,18 @@
           "display_name": {"title": "Display Name", "type": "string"},
           "email": {"title": "Email", "type": "string"},
           "id": {"title": "Id", "type": "string"},
+          "invited": {"title": "Invited", "type": "boolean"},
           "state": {"$ref": "#/components/schemas/AccountState"}
         },
-        "required": ["id", "email", "display_name", "account_role", "state", "created_at"],
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "account_role",
+          "state",
+          "created_at",
+          "invited"
+        ],
         "title": "UserBody",
         "type": "object"
       },
@@ -15423,7 +15822,16 @@
               },
               "application/problem+json": {}
             },
-            "description": "`email_link_invalid`: unknown, used, replaced by a newer link, or expired."
+            "description": "`email_link_invalid`: unknown, used, replaced by a newer link, expired, or issued before the account's credential changed."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`email_link_conflict`: the account changed while the link was used; the link is unused, so try it again."
           },
           "422": {
             "content": {
@@ -15870,7 +16278,16 @@
               },
               "application/problem+json": {}
             },
-            "description": "`email_link_invalid`: unknown, used, replaced by a newer link, or expired."
+            "description": "`email_link_invalid`: unknown, used, replaced by a newer link, expired, or issued before the account's credential changed."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`email_link_conflict`: the account changed while the link was used; the link is unused, so try it again."
           },
           "422": {
             "content": {
@@ -20068,6 +20485,97 @@
         "tags": ["reviews"]
       }
     },
+    "/api/content/change-sets/{change_set_id}/review-history": {
+      "get": {
+        "operationId": "export_review_history_api_content_change_sets__change_set_id__review_history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HistoricalReviewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Export Review History",
+        "tags": ["reviews"]
+      },
+      "post": {
+        "description": "Built provisionally, awaiting acceptance (ADR-0027). Creates no local approval.",
+        "operationId": "restore_review_history_api_content_change_sets__change_set_id__review_history_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ReviewHistory"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HistoricalReviewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Restore Review History",
+        "tags": ["reviews"]
+      }
+    },
     "/api/content/change-sets/{change_set_id}/review-requests": {
       "get": {
         "operationId": "list_review_requests_api_content_change_sets__change_set_id__review_requests_get",
@@ -22404,6 +22912,57 @@
         },
         "summary": "Segments of a corpus version (the latest if none is named) holding every word",
         "tags": ["project content"]
+      }
+    },
+    "/api/corpora/{corpus_id}/seed-source": {
+      "post": {
+        "description": "Built provisionally, awaiting acceptance (ADR-0027); no derivation is presumed.",
+        "operationId": "record_seed_source_api_corpora__corpus_id__seed_source_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corpus_id",
+            "required": true,
+            "schema": {"title": "Corpus Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/SeedSourceBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/SeedSourceResultBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Record Seed Source",
+        "tags": ["corpus change sets"]
       }
     },
     "/api/corpora/{corpus_id}/versions": {

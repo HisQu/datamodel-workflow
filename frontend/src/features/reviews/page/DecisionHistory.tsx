@@ -3,6 +3,7 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import { mergeApprovalText } from "./decisionLabels";
+import HistoricalDecisions from "./HistoricalDecisions";
 
 /** The decisions taken on the change set, newest first; those on an earlier head are greyed. */
 export default function DecisionHistory({ review }: { review: Review }) {
@@ -33,6 +34,7 @@ export default function DecisionHistory({ review }: { review: Review }) {
           </li>
         ))}
       </ul>
+      {review.historicalReview ? <HistoricalDecisions history={review.historicalReview} /> : null}
     </section>
   );
 }

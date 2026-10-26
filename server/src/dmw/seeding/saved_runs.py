@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 
+from dmw.content.public.reviews import ReviewHistory
 from dmw.kernel.digests import sha256_digest
 from dmw.seeding.failures import SeedingFailedError
 
@@ -81,6 +82,8 @@ class ReplayedChangeSet(_Model):
     revisions: tuple[ReplayedRevision, ...] = ()
     """Its heads in order, the final one last, when a Thread read versions of earlier
     ones; empty when only the final head matters (`items` then replays it)."""
+    review_history: ReviewHistory | None = None
+    """External historical evidence. None means unknown, never an invented approval."""
 
     @property
     def replay_title(self) -> str:
@@ -305,7 +308,17 @@ def recorded_change_set(
         scrapped=change_set.get("state") == "scrapped",
         scrap_reason=str(scraps[-1]["reason"]) if scraps else None,
         revisions=_revisions(api, read, heads),
+        review_history=_review_history(api, change_set_id),
     )
+
+
+def _review_history(api: DmwApiClient, change_set_id: str) -> ReviewHistory | None:
+    """Portable reviewer emails need an administrator; for anyone else history stays
+    unknown, as in older recordings."""
+    if api.signed_in_user().account_role != "administrator":
+        return None
+    path = f"/content/change-sets/{change_set_id}/review-history"
+    return ReviewHistory.model_validate(_object(api.json("GET", path))["history"]).portable()
 
 
 def _revisions(

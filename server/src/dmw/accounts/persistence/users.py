@@ -10,6 +10,7 @@ from pydantic import Field
 
 from dmw.accounts.domain.credentials import PasswordHash
 from dmw.accounts.domain.users import (
+    INITIAL_CREDENTIAL_GENERATION,
     AccountRole,
     AccountState,
     MessageLocale,
@@ -24,7 +25,7 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from dmw.kernel.persistence.documents import DocumentCollection, InsertOutcome
+    from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
 
 USERS_COLLECTION_NAME: Final = "accounts_users"
 
@@ -47,12 +48,15 @@ class _UserDocument(StoredDocument):
     display_name: str
     account_role: AccountRole
     state: AccountState
-    password_hash: str
+    password_hash: str | None
     first_administrator: bool
     created_at: datetime
     # Added with self-registration; older records have none and read as English.
     locale: MessageLocale = MessageLocale.ENGLISH
     notify_sign_ups: bool = False
+    email_verified: bool = False
+    invited: bool = False
+    credential_generation: int = INITIAL_CREDENTIAL_GENERATION
 
 
 def _user_from(document: _UserDocument) -> User:
@@ -65,7 +69,23 @@ def _user_from(document: _UserDocument) -> User:
         created_at=document.created_at,
         locale=document.locale,
         notify_sign_ups=document.notify_sign_ups,
+        email_verified=document.email_verified,
+        invited=document.invited,
+        credential_generation=document.credential_generation,
     )
+
+
+def _at_generation(generation: int) -> Document:
+    """The filter for an account still at credential `generation`. Records written before
+    generations existed have none: they are at the initial one."""
+    if generation == INITIAL_CREDENTIAL_GENERATION:
+        return {"credential_generation": {"$in": [INITIAL_CREDENTIAL_GENERATION, None]}}
+    return {"credential_generation": generation}
+
+
+def _next_generation() -> Document:
+    """The update that starts the next credential generation."""
+    return {"$inc": {"credential_generation": 1}}
 
 
 class UserRepository:
@@ -75,7 +95,7 @@ class UserRepository:
         self._collection = collection
 
     async def insert(
-        self, user: User, password_hash: PasswordHash, *, first_administrator: bool
+        self, user: User, password_hash: PasswordHash | None, *, first_administrator: bool
     ) -> InsertOutcome:
         """`DUPLICATE_KEY` if the email is taken, or if `first_administrator` is set and
         the first administrator already exists."""
@@ -85,11 +105,14 @@ class UserRepository:
             display_name=user.display_name.text,
             account_role=user.account_role,
             state=user.state,
-            password_hash=password_hash.encoded,
+            password_hash=None if password_hash is None else password_hash.encoded,
             first_administrator=first_administrator,
             created_at=user.created_at,
             locale=user.locale,
             notify_sign_ups=user.notify_sign_ups,
+            email_verified=user.email_verified,
+            invited=user.invited,
+            credential_generation=user.credential_generation,
         )
         return await self._collection.insert_one(document.to_document())
 
@@ -101,14 +124,16 @@ class UserRepository:
         return _user_from(_UserDocument.from_document(document)) if document is not None else None
 
     async def find_by_email(self, email: EmailAddress) -> User | None:
-        credentials = await self.find_credentials_by_email(email)
-        return credentials.user if credentials is not None else None
+        document = await self._collection.find_one({"email": email.normalised})
+        return _user_from(_UserDocument.from_document(document)) if document is not None else None
 
     async def find_credentials_by_email(self, email: EmailAddress) -> UserCredentials | None:
         document = await self._collection.find_one({"email": email.normalised})
         if document is None:
             return None
         stored = _UserDocument.from_document(document)
+        if stored.password_hash is None:
+            return None
         return UserCredentials(
             user=_user_from(stored), password_hash=PasswordHash(stored.password_hash)
         )
@@ -132,7 +157,8 @@ class UserRepository:
     async def replace_password_hash(
         self, user_id: UserId, *, expected: PasswordHash, replacement: PasswordHash
     ) -> bool:
-        """Replace the hash only if it is still `expected`, so a concurrent change wins."""
+        """Replace the hash only if it is still `expected`, so a concurrent change wins.
+        A rehash of the same password; it sets no new credential."""
         return await self._collection.update_one(
             {"_id": user_id.value, "password_hash": expected.encoded},
             {"$set": {"password_hash": replacement.encoded}},
@@ -143,9 +169,71 @@ class UserRepository:
         if document is None:
             return None
         stored = _UserDocument.from_document(document)
+        if stored.password_hash is None:
+            return None
         return UserCredentials(
             user=_user_from(stored), password_hash=PasswordHash(stored.password_hash)
         )
+
+    async def mark_email_verified(
+        self,
+        user: User,
+        *,
+        target: AccountState,
+        generation: int,
+        password_hash: PasswordHash | None = None,
+    ) -> User | None:
+        """Record the email proof and move the account from `user.state` to `target`, in one
+        conditional write that also requires credential `generation`, the one the proof was
+        issued at. With `password_hash` (a reset) the same write sets it, ends a placeholder
+        and starts the next generation. None if the state or the generation changed."""
+        values: Document = {"email_verified": True, "state": target.value}
+        update: Document = {"$set": values}
+        if password_hash is not None:
+            values.update({"password_hash": password_hash.encoded, "invited": False})
+            update.update(_next_generation())
+        document = await self._collection.find_one_and_update(
+            {"_id": user.id.value, "state": user.state.value, **_at_generation(generation)},
+            update,
+        )
+        return _user_from(_UserDocument.from_document(document)) if document is not None else None
+
+    async def mark_emails_verified(self, user_ids: Iterable[UserId]) -> None:
+        """Accounts that no longer exist are left out."""
+        await self._collection.update_many(
+            {"_id": {"$in": [user_id.value for user_id in user_ids]}},
+            {"$set": {"email_verified": True}},
+        )
+
+    async def claim_invited(
+        self,
+        user_id: UserId,
+        *,
+        password_hash: PasswordHash,
+        display_name: DisplayName,
+        account_role: AccountRole | None = None,
+    ) -> User | None:
+        """Invitation acceptance supplies the first credential, retaining the ID, and starts
+        the next credential generation, so no link issued for the placeholder proves the
+        claim. Only an unverified pending placeholder: the account still has to verify."""
+        values: Document = {
+            "password_hash": password_hash.encoded,
+            "display_name": display_name.text,
+            "invited": False,
+        }
+        if account_role is not None:
+            values["account_role"] = account_role.value
+        document = await self._collection.find_one_and_update(
+            {
+                "_id": user_id.value,
+                "invited": True,
+                "password_hash": None,
+                "state": AccountState.PENDING_VERIFICATION.value,
+                "email_verified": {"$ne": True},
+            },
+            {"$set": values, **_next_generation()},
+        )
+        return None if document is None else _user_from(_UserDocument.from_document(document))
 
     async def list_in_states(self, states: Iterable[AccountState]) -> list[User]:
         documents = await self._collection.find_many(
@@ -154,12 +242,6 @@ class UserRepository:
             limit=None,
         )
         return [_user_from(_UserDocument.from_document(document)) for document in documents]
-
-    async def set_password_hash(self, user_id: UserId, password_hash: PasswordHash) -> bool:
-        """Replace the hash whatever it is now: a password reset."""
-        return await self._collection.update_one(
-            {"_id": user_id.value}, {"$set": {"password_hash": password_hash.encoded}}
-        )
 
     async def change_state(
         self, user_id: UserId, *, expected: AccountState, target: AccountState

@@ -14,7 +14,8 @@ from typing import Annotated, Final
 
 from fastapi import APIRouter, Query
 
-from dmw.accounts import Action
+from dmw.accounts import Action, InstallationResource
+from dmw.api.content_ports import AccountsHistoricalActors
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
@@ -25,6 +26,7 @@ from dmw.api.routes.content.dependencies import (
 from dmw.api.routes.content.reviews.review_bodies import (
     ConflictCheckBody,
     DecisionRequestBody,
+    ImportedReviewBody,
     MergeRequestBody,
     ReviewListEntryBody,
     ReviewViewBody,
@@ -64,7 +66,7 @@ async def read_review(change_set_id: str, caller: Caller) -> ReviewViewBody:
         caller=caller.principal.user_id,
         project_is_shared=await caller.project_is_shared(project_id),
     )
-    return ReviewViewBody.of(view)
+    return ReviewViewBody.of(view, historical_review=await _imported_review(change_set, caller))
 
 
 @reviews_router.post(
@@ -163,6 +165,24 @@ async def _review_context(
     _, collection = await service.project_change_set(change_set)
     await caller.require(Action.READ_PROJECT, collection.project_id)
     return change_set, collection.project_id, await service.touched_items(change_set)
+
+
+async def _imported_review(
+    change_set: ChangeSetId, caller: ContentCaller
+) -> ImportedReviewBody | None:
+    """A seed's historical reviews. Administrators also see emails and how each actor maps
+    to an account here; other readers see display names only."""
+    history = await caller.content.review_history.imported(change_set)
+    if history is None:
+        return None
+    if not await caller.accounts.access.can(
+        caller.principal, Action.MANAGE_ACCOUNTS, InstallationResource()
+    ):
+        return ImportedReviewBody.of(history, with_accounts=False)
+    attributed = await caller.content.review_history.attributed(
+        history, AccountsHistoricalActors(caller.accounts, caller.principal)
+    )
+    return ImportedReviewBody.of(attributed, with_accounts=True)
 
 
 async def _covered_for_decision(

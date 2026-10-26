@@ -27,6 +27,7 @@ from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.branch_operations import (
     close_change_set_branch_as_scrapped,
     commit_on_branch,
+    confirm_change_set_head,
     find_completed_merge,
     merge_change_set_branch,
     reopen_change_set_branch,
@@ -183,10 +184,19 @@ class ChangeSetService:
         return await self._record(record, ChangeSetEvent.MERGE, actor, reason, merge=merge)
 
     async def send_back_change_set(
-        self, change_set_id: ChangeSetId, *, actor: UserId, reason: str
+        self, change_set_id: ChangeSetId, *, reviewed_head: GitObjectId, actor: UserId, reason: str
     ) -> ChangeSetRecord:
-        """Return it with feedback; the branch stays and takes commits."""
+        """Return `reviewed_head` with feedback; the branch stays and takes commits. A commit
+        on another head before the branch is confirmed at it conflicts; one after it follows
+        the send-back."""
         record = await self.change_set(change_set_id)
+        await in_worker_thread(
+            lambda: confirm_change_set_head(
+                self._context.open_store(record.collection_id),
+                change_set_id=change_set_id,
+                head=reviewed_head,
+            )
+        )
         return await self._record(record, ChangeSetEvent.SEND_BACK, actor, reason)
 
     async def resubmit_change_set(
@@ -196,16 +206,24 @@ class ChangeSetService:
         return await self._record(record, ChangeSetEvent.RESUBMIT, actor, reason)
 
     async def scrap_change_set(
-        self, change_set_id: ChangeSetId, *, actor: UserId, reason: str
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        actor: UserId,
+        reason: str,
+        reviewed_head: GitObjectId | None = None,
     ) -> ChangeSetRecord:
-        """Close it as redundant or outdated; its commits stay under an archive ref."""
+        """Close it as redundant or outdated; its commits stay under an archive ref. With
+        `reviewed_head`, only that head: a commit on the branch since conflicts."""
         record = await self.change_set(change_set_id)
         CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.SCRAP)
 
         def scrap_in_git() -> None:
             store = self._context.open_store(record.collection_id)
             if not _branch_closed_as_scrapped(store, change_set_id):
-                close_change_set_branch_as_scrapped(store, change_set_id=change_set_id)
+                close_change_set_branch_as_scrapped(
+                    store, change_set_id=change_set_id, expected_head=reviewed_head
+                )
 
         await in_worker_thread(scrap_in_git)
         return await self._record(record, ChangeSetEvent.SCRAP, actor, reason)

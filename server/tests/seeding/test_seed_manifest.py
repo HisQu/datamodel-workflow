@@ -12,11 +12,36 @@ import pytest
 
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import SeedingFailedError, read_process_seed
+from dmw.seeding.process_seed import read_seed_manifest
 from dmw.seeding.saved_runs import SavedRun
 
 PROCESSES_SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "processes"
 PROMPT: Final = "items/prompts/annotate-entities.md"
 ARTIFACT: Final = "items/artifacts/register-abbreviations.json"
+
+
+@pytest.mark.parametrize("version", [None, "dmw-seed/1", "dmw-seed/2"])
+def test_supported_manifests_upgrade_without_changing_item_bytes(
+    tmp_path: Path, version: str | None
+) -> None:
+    """Spec: seed-format brief: legacy and /1 seeds load through the /2 upgrade chain."""
+    seed = _seed(tmp_path, {PROMPT: PROMPT})
+    document: dict[str, object] = {"items": ["items"]}
+    if version is not None:
+        document["format"] = version
+    (seed / "seed.json").write_text(compact_json_text(document))
+    before = (seed / PROMPT).read_bytes()
+    manifest = read_seed_manifest(seed)
+    assert manifest.format == "dmw-seed/2"
+    assert read_process_seed(seed).items[0].path.read_bytes() == before
+
+
+def test_unknown_manifest_version_is_refused_before_loading_items(tmp_path: Path) -> None:
+    """Spec: seed-format brief: unsupported formats fail clearly, never guess a schema."""
+    seed = _seed(tmp_path, {PROMPT: PROMPT})
+    (seed / "seed.json").write_text('{"format": "dmw-seed/99"}')
+    with pytest.raises(SeedingFailedError, match=r"Unsupported seed format.*dmw-seed/99"):
+        read_process_seed(seed)
 
 
 def _seed(root: Path, files: dict[str, str]) -> Path:

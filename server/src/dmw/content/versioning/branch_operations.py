@@ -30,8 +30,9 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import GitObjectId
 
 CHANGE_SET_TRAILER: Final = "DMW-Change-Set"
-MERGE_COMMIT_SEARCH_LIMIT: Final = 10_000
-"""How far back along `main` a lagging change-set record looks for its merge commit."""
+HISTORY_SEARCH_LIMIT: Final = 10_000
+"""How far back along a branch a lagging record looks for a commit it did not keep: a
+change set's merge commit on `main`, or its first commit on its own branch."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,7 +166,7 @@ def find_completed_merge(
     if merged_head is None:
         return None
     for summary in store.first_parent_history(
-        _required_head(store, target_branch), MERGE_COMMIT_SEARCH_LIMIT
+        _required_head(store, target_branch), HISTORY_SEARCH_LIMIT
     ):
         if summary.parents[1:2] == (merged_head,):
             return ChangeSetMerge(change_set_head=merged_head, merge_commit=summary.commit)
@@ -176,13 +177,29 @@ def find_completed_merge(
     )
 
 
+def first_commit_after(store: VersionStore, *, base: GitObjectId, head: GitObjectId) -> GitObjectId:
+    """The commit on `head`'s first-parent line whose parent is `base`: a change set's first
+    write, whoever committed after it. `base` itself if nothing was committed on it."""
+    if head == base:
+        return base
+    for summary in store.first_parent_history(head, HISTORY_SEARCH_LIMIT):
+        if summary.parents[:1] == (base,):
+            return summary.commit
+    raise DmwError(
+        ErrorCode.CONTENT_STORE_FAILED,
+        "No commit on the change set's branch follows its base.",
+        details={"base": str(base), "head": str(head)},
+    )
+
+
 def close_change_set_branch_as_scrapped(
-    store: VersionStore, *, change_set_id: ChangeSetId
+    store: VersionStore, *, change_set_id: ChangeSetId, expected_head: GitObjectId | None
 ) -> GitObjectId:
-    """Delete the branch and keep its head under the `scrapped` archive ref; return it."""
+    """Delete the branch and keep its head under the `scrapped` archive ref; return it.
+    With `expected_head`, only while the branch is still there: a commit since conflicts."""
     change_set_branch = change_set_branch_reference(change_set_id)
     archive = change_set_archive_reference(change_set_id, ChangeSetArchiveOutcome.SCRAPPED)
-    head = _required_head(store, change_set_branch)
+    head = expected_head or _required_head(store, change_set_branch)
     store.update_references(
         [
             ReferenceUpdate(name=change_set_branch, expected=head, new=None),
@@ -190,6 +207,15 @@ def close_change_set_branch_as_scrapped(
         ]
     )
     return head
+
+
+def confirm_change_set_head(
+    store: VersionStore, *, change_set_id: ChangeSetId, head: GitObjectId
+) -> None:
+    """`CONTENT_VERSION_CONFLICT` unless the branch is at `head`, checked under the branch's
+    lock as a commit is, so a decision on `head` is ordered against commits. Moves nothing."""
+    branch = change_set_branch_reference(change_set_id)
+    store.update_references([ReferenceUpdate(name=branch, expected=head, new=head)])
 
 
 def reopen_change_set_branch(store: VersionStore, *, change_set_id: ChangeSetId) -> GitObjectId:

@@ -38,6 +38,9 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
+    from dmw.content.git_host.connection_records import SourceBaseline
     from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.git_host.model import RefUpdated
     from dmw.kernel.ids import UserId
@@ -61,10 +64,17 @@ _VERSION_REFERENCE: Final = re.compile(r"^[0-9a-f-]{36}@(?:[0-9a-f]{40}|[0-9a-f]
 
 @final
 class SourceConnectionService:
-    __slots__ = ("_host",)
+    __slots__ = ("_host", "_seed_baseline")
 
-    def __init__(self, host: GitRepositoryHost) -> None:
+    def __init__(
+        self,
+        host: GitRepositoryHost,
+        *,
+        seed_baseline: Callable[[CollectionId, CollectionId], Awaitable[SourceBaseline | None]]
+        | None = None,
+    ) -> None:
         self._host = host
+        self._seed_baseline = seed_baseline
 
     async def connect(  # noqa: PLR0913 - the facts of one connection, by keyword
         self,
@@ -102,6 +112,11 @@ class SourceConnectionService:
                     details={"resource_kind": "source_connection"},
                 )
             head = await self._head(source_id, branch)
+            baseline = (
+                None
+                if self._seed_baseline is None
+                else await self._seed_baseline(source_id, corpus_id)
+            )
             connection = SourceConnection(
                 connection_id=str(CollectionId.generate()),
                 source_id=source_id,
@@ -110,11 +125,16 @@ class SourceConnectionService:
                 workflow=workflow,
                 host=host,
                 policy=policy,
-                last_imported=None,
+                last_imported=None if baseline is None else baseline.commit,
                 requests=(),
                 available=None,
+                imported_selection=None if baseline is None else baseline.selection,
             )
-            connection = self._after_head(connection, None, head)
+            connection = (
+                replace(connection, available=head)
+                if connection.imported_selection is not None
+                else self._after_head(connection, None, head)
+            )
             await self._store(source_id, replace(data, connections=(*data.connections, connection)))
         return self._view(connection, head)
 
@@ -145,7 +165,7 @@ class SourceConnectionService:
             head = await self._head(source_id, connection.branch)
             if head is None:
                 raise _invalid(_Reason.NO_COMMIT)
-            updated = _with_request(connection, head, connection.last_imported)
+            updated = _with_request(connection, head, connection.full_baseline)
             await self._store(source_id, _replace(data, updated))
         return self._view(updated, head)
 
@@ -225,7 +245,15 @@ class SourceConnectionService:
             kept = tuple(r for r in connection.requests if r.new_commit != source_commit)
             await self._store(
                 source_id,
-                _replace(data, replace(connection, last_imported=source_commit, requests=kept)),
+                _replace(
+                    data,
+                    replace(
+                        connection,
+                        last_imported=source_commit,
+                        requests=kept,
+                        imported_selection=None,
+                    ),
+                ),
             )
 
     async def process_events(self, source_id: CollectionId) -> int:
@@ -275,14 +303,20 @@ class SourceConnectionService:
         """The branch moved to `head`. `automatic`: a request. `on_demand`: just note it.
         A movement recorded late (`reconcile`, after a stop) is a movement like any other:
         ignoring it would lose an update (SC-29)."""
-        if head is None or head == connection.last_imported:
+        if head is None or head == connection.full_baseline:
             return connection
         if connection.policy is UpdatePolicy.AUTOMATIC:
-            return _with_request(connection, head, connection.last_imported or old)
+            return _with_request(
+                connection,
+                head,
+                None
+                if connection.imported_selection is not None
+                else connection.last_imported or old,
+            )
         return replace(connection, available=head)
 
     def _view(self, connection: SourceConnection, head: GitObjectId | None) -> ConnectionView:
-        if head is None or head == connection.last_imported:
+        if head is None or head == connection.full_baseline:
             state = ConnectionState.UP_TO_DATE
         else:
             matching = next((r for r in connection.requests if r.new_commit == head), None)

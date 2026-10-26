@@ -97,6 +97,10 @@
       "message": "This is usually temporary. Wait a moment and try again.",
       "title": "A service DMW needs is not available right now"
     },
+    "email_link_conflict": {
+      "message": "Something else changed this account while the link was being used. The link still works: try it again.",
+      "title": "The account changed meanwhile"
+    },
     "email_link_invalid": {
       "message": "The link is incomplete, was used already, was replaced by a newer one, or has expired. Ask for a new one.",
       "title": "This link does not work"

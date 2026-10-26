@@ -34,6 +34,7 @@ from dmw.accounts.services.projects import ProjectCreationPolicy, ProjectService
 from dmw.accounts.services.registration import RegistrationService
 from dmw.accounts.services.request_throttle import RequestThrottle
 from dmw.accounts.services.scoped_tokens import ScopedTokenService
+from dmw.accounts.services.seed_accounts import SeedAccountService
 from dmw.accounts.services.sessions import PasswordIdentityProvider, SessionService
 from dmw.accounts.services.users import UserAdministrationService
 from dmw.kernel.config import EmailSenderKind
@@ -70,6 +71,7 @@ class AccountsModule:
     first_administrator: FirstAdministratorService
     invitations: InvitationService
     users: UserAdministrationService
+    seed_accounts: SeedAccountService
     projects: ProjectService
     members: MemberService
     curators: CuratorService
@@ -210,6 +212,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     )
 
     return AccountsModule(
+        seed_accounts=SeedAccountService(storage.users, access, clock, history),
         settings=settings,
         clock=clock,
         ensure_storage_ready=preparation.run,
@@ -264,7 +267,6 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             hasher=hasher,
             policy=policy,
             issuer=issuer,
-            outbox=outbox,
             throttle=throttle,
             sessions=sessions,
             registration=registration,
@@ -307,8 +309,8 @@ def _configured_sender(settings: EmailSettings) -> EmailSender:
 
 
 class _OneTimePreparation:
-    """Indexes first (invariant 9), then the permission history of older records; both
-    once. A failure is tried again by the next request."""
+    """Indexes first (invariant 9), then the permission history of older records and the
+    email proof it records; all once. A failure is tried again by the next request."""
 
     __slots__ = ("_done", "_history", "_lock", "_storage")
 
@@ -326,4 +328,5 @@ class _OneTimePreparation:
             if not self._done:
                 await self._storage.ensure_ready()
                 await self._history.reconstruct_if_empty()
+                await self._history.backfill_email_proof()
                 self._done = True

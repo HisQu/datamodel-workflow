@@ -111,7 +111,11 @@ class InvitationService:
         await self._require_may_manage(principal, terms.account_role, terms.membership)
         if terms.membership is not None:
             await existing_project(self._storage.projects, terms.membership.project_id)
-        if await self._storage.users.find_by_email(terms.email) is not None:
+        existing = await self._storage.users.find_by_email(terms.email)
+        # Only an unverified pending placeholder can be claimed by accepting (`claim_invited`).
+        if existing is not None and (
+            not existing.invited or existing.state is not AccountState.PENDING_VERIFICATION
+        ):
             raise already_exists(
                 ResourceKindName.ACCOUNT,
                 "An account with this email exists. Add it to the project as a member instead.",
@@ -169,7 +173,9 @@ class InvitationService:
             invitation.observed_state(self._clock.now()), InvitationEvent.ACCEPT
         )
         password_hash = await self._hasher.hash(password)
-        user_id = UserId.generate()
+        existing = await self._storage.users.find_by_email(invitation.email)
+        placeholder = existing if existing is not None and existing.invited else None
+        user_id = placeholder.id if placeholder is not None else UserId.generate()
         now = await self._transition(invitation, InvitationEvent.ACCEPT, accepted_user_id=user_id)
         user = User(
             id=user_id,
@@ -180,7 +186,9 @@ class InvitationService:
             created_at=now,
         )
         try:
-            return await self._create_account(invitation, user, password_hash, now)
+            return await self._create_account(
+                invitation, user, password_hash, now, claim=placeholder is not None
+            )
         except DmwError:
             _logger.exception(
                 "Invitation accepted, but its account was not created; invite again",
@@ -189,11 +197,33 @@ class InvitationService:
             raise
 
     async def _create_account(
-        self, invitation: Invitation, user: User, password_hash: PasswordHash, now: datetime
+        self,
+        invitation: Invitation,
+        user: User,
+        password_hash: PasswordHash,
+        now: datetime,
+        *,
+        claim: bool,
     ) -> AcceptedInvitation:
-        outcome = await self._storage.users.insert(user, password_hash, first_administrator=False)
-        if outcome is InsertOutcome.DUPLICATE_KEY:
-            raise already_exists(ResourceKindName.ACCOUNT, "An account with this email exists.")
+        """`claim` takes over the seed placeholder with `user.id` instead of inserting."""
+        if claim:
+            claimed = await self._storage.users.claim_invited(
+                user.id,
+                password_hash=password_hash,
+                display_name=user.display_name,
+                account_role=invitation.account_role,
+            )
+            if claimed is None:
+                raise already_exists(
+                    ResourceKindName.ACCOUNT, "The invited account was claimed meanwhile."
+                )
+            user = claimed
+        else:
+            outcome = await self._storage.users.insert(
+                user, password_hash, first_administrator=False
+            )
+            if outcome is InsertOutcome.DUPLICATE_KEY:
+                raise already_exists(ResourceKindName.ACCOUNT, "An account with this email exists.")
         await self._registration.account_registered(user)
         if invitation.membership is None:
             return AcceptedInvitation(user=user, membership=None)

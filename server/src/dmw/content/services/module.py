@@ -29,6 +29,7 @@ from dmw.content.services.context import ContentContext
 from dmw.content.services.corpus.corpora import CorpusService
 from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
 from dmw.content.services.corpus.impact import FewShotDependents, ImpactReportService
+from dmw.content.services.corpus.seed_sources import SeedSourceService
 from dmw.content.services.corpus.source_scopes import SourceScopeService
 from dmw.content.services.process.process_discovery import ProcessDiscoveryService
 from dmw.content.services.process.process_graphs import ProcessGraphService
@@ -44,6 +45,7 @@ from dmw.content.services.reviews.bulk_decisions import BulkDecisionService
 from dmw.content.services.reviews.candidate_matching import CandidateMatcher
 from dmw.content.services.reviews.candidates import CandidateService
 from dmw.content.services.reviews.discussions import DiscussionService
+from dmw.content.services.reviews.review_history import ReviewHistoryService
 from dmw.content.services.reviews.review_inbox import ReviewInboxService
 from dmw.content.services.reviews.review_marks import ReviewMarkService
 from dmw.content.services.reviews.review_presence import ReviewPresenceService
@@ -76,6 +78,8 @@ class ContentModule:
     corpora: CorpusService
     source_scopes: SourceScopeService
     """Which documents or segments of a corpus version a source scope names (V-1)."""
+    seed_sources: SeedSourceService
+    """Checked seed source evidence on a corpus's merges (ADR-0027 provisional)."""
     collection_versions: CollectionVersionService
     change_sets: ChangeSetService
     corpus_change_sets: CorpusChangeSetService
@@ -95,6 +99,8 @@ class ContentModule:
     reference_vocabularies: ReferenceVocabularyService
     """Search and concept reads of the vocabularies bound by role (checks.md TA-1)."""
     reviews: ReviewService
+    review_history: ReviewHistoryService
+    """Seeds' historical review evidence, apart from local decisions (ADR-0027)."""
     discussions: DiscussionService
     candidates: CandidateService
     """Possible duplicates of new terms, and their resolutions (curation-ui.md CU-6)."""
@@ -274,10 +280,14 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         now=now,
         allow_local_mirrors=settings.hosting.allow_local_mirrors,
     )
-    source_connections = SourceConnectionService(hosting)
+    corpora = CorpusService(context)
+    seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)
+    source_connections = SourceConnectionService(hosting, seed_baseline=seed_sources.baseline)
     corpus_change_sets.on_source_imported(source_connections.imported_into)
     return ContentModule(
-        corpora=CorpusService(context),
+        review_history=ReviewHistoryService(context, project_change_sets),
+        corpora=corpora,
+        seed_sources=seed_sources,
         source_scopes=SourceScopeService(context),
         collection_versions=CollectionVersionService(context, project_libraries),
         change_sets=change_sets,

@@ -142,3 +142,21 @@ class PermissionEventRepository:
             limit=limit,
         )
         return [AccountPermissionEvent.from_document(document) for document in reversed(documents)]
+
+    async def email_verification_evidence(self) -> set[UserId]:
+        """Old self-verification transitions, excluding admin approval without proof.
+
+        Existing password resets of already active users recorded no transition. Those
+        cannot be reconstructed. No account state alone is treated as email proof.
+        """
+        documents = await self._collection.find_many(
+            {
+                "change": "account_state_changed",
+                "previous_state": AccountState.PENDING_VERIFICATION.value,
+                "state": {"$in": [AccountState.PENDING_APPROVAL.value, AccountState.ACTIVE.value]},
+            },
+            sort=(),
+            limit=None,
+        )
+        events = (AccountPermissionEvent.from_document(document) for document in documents)
+        return {UserId(event.user_id) for event in events if event.user_id == event.actor}

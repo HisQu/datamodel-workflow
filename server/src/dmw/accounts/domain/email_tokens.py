@@ -12,6 +12,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.accounts.domain.credentials import TokenPurpose
+from dmw.accounts.domain.users import INITIAL_CREDENTIAL_GENERATION
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
@@ -71,6 +72,9 @@ class EmailToken:
     issued_at: datetime
     expires_at: datetime
     finished_at: datetime | None
+    credential_generation: int = INITIAL_CREDENTIAL_GENERATION
+    """The account's credential generation when the token was issued; tokens stored
+    before generations existed read as issued at the initial one."""
 
     def observed_state(self, now: datetime) -> EmailTokenState:
         """The state at `now`: a pending token past its expiry is expired."""

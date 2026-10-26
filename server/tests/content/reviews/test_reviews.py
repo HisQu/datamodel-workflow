@@ -16,6 +16,7 @@ from dmw.content.public.project import (
 )
 from dmw.content.public.reviews import AcknowledgementRequest, ConflictLevel, ReviewDecisionKind
 from dmw.content.public.versioning import ChangeSetState
+from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from tests.content.conflicts.test_conflict_check import CORE, MONK_QUERY, _core, _merged_base
@@ -255,3 +256,55 @@ async def test_a_logically_inconsistent_model_is_never_merged_even_with_an_ackno
     assert refused is ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY
     after = await reviews.review_view(view.record.change_set_id, caller_covered=frozenset())
     assert after.change_set.record.state is not ChangeSetState.MERGED
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", [ReviewDecisionKind.SCRAP, ReviewDecisionKind.REQUEST_CHANGES])
+async def test_a_commit_after_the_head_check_is_never_scrapped_or_sent_back(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch, kind: ReviewDecisionKind
+) -> None:
+    """Spec: final review of the seed format: the proposer commits right after the decision
+    checked the reviewed head. The newer head is neither scrapped nor sent back; the
+    decision is refused and the change set stays open at the newer head."""
+    view, module, _ = await _renaming_change_set(content_module)
+    change_set = view.record.change_set_id
+    newer_heads = []
+    transition = "scrap_change_set" if kind is ReviewDecisionKind.SCRAP else "send_back_change_set"
+    original = getattr(ChangeSetService, transition)
+
+    async def commit_first(self: ChangeSetService, *args: object, **kwargs: object) -> object:
+        newer = await content_module.project_change_sets.commit_item_edits(
+            change_set,
+            expected_head=view.diff.head,
+            edits=[
+                ReplaceItem(
+                    item_id=module.item_id,
+                    content=_core(
+                        CORE.replace("ex:Monk", "ex:Monastic") + "ex:Abbey a owl:Class .\n"
+                    ),
+                )
+            ],
+            actor=PROPOSER,
+            run_checks=False,
+        )
+        newer_heads.append(newer.diff.head)
+        return await original(self, *args, **kwargs)
+
+    with monkeypatch.context() as interleaved:
+        interleaved.setattr(ChangeSetService, transition, commit_first)
+        refused = await _error_code(
+            content_module.reviews.decide(
+                change_set,
+                kind=kind,
+                reviewed_head=view.diff.head,
+                covered_items=frozenset({module}),
+                comment="Decided on the head that was reviewed.",
+                actor=MODEL_CURATOR,
+            )
+        )
+
+    assert refused is ErrorCode.CONTENT_VERSION_CONFLICT
+    (newer_head,) = newer_heads
+    after = await content_module.project_change_sets.change_set_view(change_set)
+    assert after.record.state is ChangeSetState.OPEN
+    assert after.diff.head == newer_head

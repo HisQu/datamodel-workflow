@@ -86,6 +86,12 @@ class ChangeSetRecords(Protocol):
         """The collection's change sets (in `state`, if given), newest first."""
         ...
 
+    async def find_merged_at(
+        self, collection_id: CollectionId, merge_commit: GitObjectId
+    ) -> ChangeSetRecord | None:
+        """The change set whose merge made `merge_commit`, if one did."""
+        ...
+
     async def replace(self, record: ChangeSetRecord) -> None:
         """Store `record` if the stored one has revision `record.revision - 1`; otherwise
         raise `CONTENT_VERSION_CONFLICT` and change nothing."""

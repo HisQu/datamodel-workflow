@@ -8,6 +8,7 @@
     "none": "noch keiner",
     "policies": {"automatic": "Automatisch", "on_demand": "Auf Anfrage"},
     "policy": "Aktualisierung",
+    "sample": "Stichprobe mit {{count}} Einträgen",
     "states": {
       "failed": "Aktualisierung fehlgeschlagen",
       "pending": "Aktualisierung vorgemerkt",

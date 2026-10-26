@@ -43,6 +43,7 @@ class CorpusSeedReport:
     corpus_id: str
     corpus_version: str
     corpus_changed: bool
+    source_provenance: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +125,32 @@ def seed_processes(
     history = tuple(replay_history(api, project_id, past) for past in seed.history)
     layers = tuple(_seed_layer(api, project_id, seed.name, layer) for layer in seed.layers)
     library_pins = pin_libraries(api, project_id, seed)
+    if (
+        corpus is not None
+        and seed.corpus is not None
+        and seed.corpus.source is not None
+        and seed.corpus.documents_json_lines is not None
+    ):
+        recorded = api.json(
+            "POST",
+            f"/corpora/{corpus.corpus_id}/seed-source",
+            json_body={
+                "source": seed.corpus.source.model_dump(mode="json"),
+                "documents_json_lines": seed.corpus.documents_json_lines.decode(),
+                "expected_version": corpus.corpus_version.split("@", 1)[1],
+            },
+        )
+        if not isinstance(recorded, dict) or not isinstance(recorded.get("version"), str):
+            message = "The server returned no version for the seed source import."
+            raise SeedingFailedError(message)
+        source = seed.corpus.source
+        scope = "all" if source.selection == "all" else f"sample of {len(source.selection)}"
+        corpus = CorpusSeedReport(
+            corpus.corpus_id,
+            str(recorded["version"]),
+            corpus.corpus_changed,
+            f"{source.repository}@{source.commit} ({scope}; historical derivation unverified)",
+        )
     saved_runs = seed_saved_runs(
         api, project_id, corpus.corpus_id if corpus is not None else None, seed.saved_runs
     )
@@ -237,7 +264,12 @@ def _import_corpus(api: DmwApiClient, project_id: str, corpus: CorpusSeed) -> Co
         imported = api.import_json_lines(summary.corpus_id, chunk)
         version, changed = imported.version, changed or imported.created_version
     return CorpusSeedReport(
-        corpus_id=summary.corpus_id, corpus_version=version, corpus_changed=changed
+        corpus_id=summary.corpus_id,
+        corpus_version=version,
+        corpus_changed=changed,
+        source_provenance=None
+        if corpus.source_dropped is None
+        else f"not recorded; DROPPED: {corpus.source_dropped}",
     )
 
 

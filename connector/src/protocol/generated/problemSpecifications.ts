@@ -31,6 +31,7 @@ export const problemCodeSpecifications = {
   "dataset_version_conflict": {"status": 409, "title": "Dataset version conflict"},
   "definition_invalid": {"status": 422, "title": "Invalid definition"},
   "dependency_unavailable": {"status": 503, "title": "Dependency unavailable"},
+  "email_link_conflict": {"status": 409, "title": "Email link conflict"},
   "email_link_invalid": {"status": 400, "title": "Email link invalid"},
   "export_interrupted": {"status": 500, "title": "Export interrupted"},
   "export_target_changed": {"status": 409, "title": "Export target changed"},

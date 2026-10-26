@@ -5,12 +5,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.accounts import DisplayName, EmailAddress
 from dmw.content.public.project import ProjectItemKind
+from dmw.content.public.reviews import HistoricalActor
+from dmw.content.public.services import HistoricalAccount
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
 
-    from dmw.accounts import AccountsModule
+    from dmw.accounts import AccountsModule, Principal, User
     from dmw.kernel.ids import ProjectId, UserId
 
 
@@ -32,3 +35,56 @@ class AccountsProjectCurators:
             for name, users in (await self._accounts.curators.kind_curators(project_id)).items()
             if name in known
         }
+
+
+@final
+class AccountsHistoricalActors:
+    """`HistoricalActorAccounts` over accounts' seed actors, for one caller. The caller
+    has checked access to the history; no authentication material leaves accounts."""
+
+    __slots__ = ("_accounts", "_principal")
+
+    def __init__(self, accounts: AccountsModule, principal: Principal) -> None:
+        self._accounts = accounts
+        self._principal = principal
+
+    async def recorded(self, user_ids: Collection[UserId]) -> Mapping[UserId, HistoricalActor]:
+        users = await self._accounts.seed_accounts.actors(set(user_ids))
+        return {
+            user_id: HistoricalActor(
+                display_name=user.display_name.text,
+                email=user.email.normalised,
+                email_verified=user.email_verified,
+            )
+            for user_id, user in users.items()
+        }
+
+    async def existing(
+        self, actor: HistoricalActor, *, source_email_verified: bool
+    ) -> HistoricalAccount | None:
+        return _account(
+            await self._accounts.seed_accounts.existing_actor(
+                email=EmailAddress(actor.normalised_email),
+                source_email_verified=source_email_verified,
+            )
+        )
+
+    async def resolved(
+        self, actor: HistoricalActor, *, source_email_verified: bool
+    ) -> HistoricalAccount | None:
+        return _account(
+            await self._accounts.seed_accounts.resolve(
+                self._principal,
+                email=EmailAddress(actor.normalised_email),
+                display_name=DisplayName(actor.display_name),
+                source_email_verified=source_email_verified,
+            )
+        )
+
+
+def _account(user: User | None) -> HistoricalAccount | None:
+    if user is None:
+        return None
+    return HistoricalAccount(
+        account_id=user.id, unverified_placeholder=user.invited and not user.email_verified
+    )

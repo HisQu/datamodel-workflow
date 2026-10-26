@@ -59,7 +59,9 @@ function ConnectionRow({ view, corpusName, mayUpdate, refresh }: {
         <span className="app-text-muted break-all">{t("sources.connections.corpus", { name: corpusName })}</span>
       </div>
       <p className="break-words">{t("sources.connections.versions", {
-        upstream: commitLabel(connection.upstream, connection.upstreamAt), imported: commitLabel(connection.imported, connection.importedAt),
+        upstream: commitLabel(connection.upstream, connection.upstreamAt),
+        imported: commitLabel(connection.imported, connection.importedAt) + (connection.importedSelection == null
+          ? "" : ` (${t("sources.connections.sample", { count: connection.importedSelection.length })})`),
       })}</p>
       <dl className="flex flex-wrap gap-x-6 gap-y-2 app-text-muted">
         <div><dt className="inline">{t("sources.connections.policy")}: </dt><dd className="inline">{t(`sources.connections.policies.${connection.policy}`)}</dd></div>

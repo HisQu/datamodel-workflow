@@ -155,4 +155,5 @@ def test_import_view_keeps_server_recorded_source_commits(
         "source_id": source_id,
         "old": old,
         "new": "b" * 40,
+        "seed": None,
     }

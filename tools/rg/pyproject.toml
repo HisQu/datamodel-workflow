@@ -89,6 +89,10 @@ protected_modules = [
 ]
 allowed_importers = ["dmw"]
 ignore_imports = [
+    # Seed preparation writes the portable corpus source envelope and reads the exact
+    # tool item with the server's public codecs; no server internals are used.
+    "dmw_rg.seed_source -> dmw.content.public.corpus",
+    "dmw_rg.seed_source -> dmw.content.public.project",
     "dmw_rg.dry_run -> dmw.content.public.corpus",
     "tests.test_server_import_code -> dmw.content.public.corpus",
     # The dry run checks a conversion with the server's own import parser, limits and

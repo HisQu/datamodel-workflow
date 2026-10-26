@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import Field
 
 from dmw.content.corpus.import_input import ImportMode
+from dmw.content.corpus.seed_source import SeedSource
 from dmw.content.domain.change_sets import (
     ChangeSetEvent,
     ChangeSetHistoryEntry,
@@ -17,6 +18,7 @@ from dmw.content.domain.change_sets import (
     ChangeSetOrigin,
     ChangeSetRecord,
     ChangeSetState,
+    KeyedCommit,
 )
 from dmw.content.domain.corpus_imports import (
     CorpusImportProvenance,
@@ -24,6 +26,7 @@ from dmw.content.domain.corpus_imports import (
     SourceVersionChange,
 )
 from dmw.content.persistence.record_support import require_inserted
+from dmw.content.reviews.history import ReviewHistory
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
@@ -48,6 +51,11 @@ class _MergeDocument(StoredDocument):
     merge_commit: str
 
 
+class _KeyedCommitDocument(StoredDocument):
+    client_key: str
+    head: str
+
+
 class _ImportedSourceFileDocument(StoredDocument):
     input: str
     path: str
@@ -56,9 +64,10 @@ class _ImportedSourceFileDocument(StoredDocument):
 
 
 class _SourceVersionChangeDocument(StoredDocument):
-    source_id: str
+    source_id: str | None
     old: str | None
     new: str
+    seed: SeedSource | None = None
 
 
 class _CorpusImportDocument(StoredDocument):
@@ -87,11 +96,13 @@ class _ChangeSetDocument(StoredDocument):
     description: str = ""
     """Records written before RGC-18 have none."""
     client_key: str | None = None
+    last_keyed_commit: _KeyedCommitDocument | None = None
     proposal_ready: bool = True
     origin_thread_entries: tuple[str, ...] | None = None
     """Records written before M5 have no origin."""
     corpus_import: _CorpusImportDocument | None = None
     """Only on corpus change sets a tool step proposed."""
+    imported_review_history: ReviewHistory | None = None
 
 
 @final
@@ -160,6 +171,14 @@ class MongoChangeSetRecords:
         )
         return [_change_set_record(document) for document in documents]
 
+    async def find_merged_at(
+        self, collection_id: CollectionId, merge_commit: GitObjectId
+    ) -> ChangeSetRecord | None:
+        document = await self._collection.find_one(
+            {"collection_id": collection_id.value, "merge.merge_commit": str(merge_commit)}
+        )
+        return None if document is None else _change_set_record(document)
+
     async def replace(self, record: ChangeSetRecord) -> None:
         document = _change_set_document(record).to_document()
         del document["_id"]
@@ -182,6 +201,14 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
         title=record.title,
         description=record.description,
         client_key=record.client_key,
+        last_keyed_commit=(
+            None
+            if record.last_keyed_commit is None
+            else _KeyedCommitDocument(
+                client_key=record.last_keyed_commit.client_key,
+                head=str(record.last_keyed_commit.head),
+            )
+        ),
         proposal_ready=record.proposal_ready,
         target_branch_name=record.target_branch_name,
         base_commit=str(record.base_commit),
@@ -209,6 +236,7 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
             else tuple(str(entry) for entry in record.origin.thread_entries)
         ),
         corpus_import=_corpus_import_document(record.corpus_import),
+        imported_review_history=record.imported_review_history,
     )
 
 
@@ -238,6 +266,7 @@ def _corpus_import_document(
             source_id=provenance.source_version.source_id,
             old=provenance.source_version.old,
             new=provenance.source_version.new,
+            seed=provenance.source_version.seed,
         ),
     )
 
@@ -268,6 +297,7 @@ def _corpus_import_provenance(
             source_id=stored.source_version.source_id,
             old=stored.source_version.old,
             new=stored.source_version.new,
+            seed=stored.source_version.seed,
         ),
     )
 
@@ -280,6 +310,14 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
         title=stored.title,
         description=stored.description,
         client_key=stored.client_key,
+        last_keyed_commit=(
+            None
+            if stored.last_keyed_commit is None
+            else KeyedCommit(
+                client_key=stored.last_keyed_commit.client_key,
+                head=GitObjectId(stored.last_keyed_commit.head),
+            )
+        ),
         proposal_ready=stored.proposal_ready,
         target_branch_name=stored.target_branch_name,
         base_commit=GitObjectId(stored.base_commit),
@@ -311,4 +349,5 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
             )
         ),
         corpus_import=_corpus_import_provenance(stored.corpus_import),
+        imported_review_history=stored.imported_review_history,
     )

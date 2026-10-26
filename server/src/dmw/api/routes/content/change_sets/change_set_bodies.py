@@ -45,6 +45,13 @@ class ChangeSetProposalBody(_Body):
 class ChangeSetCommitBody(_Body):
     expected_head: str = Field(description="The head the edits were made on.")
     edits: list[ItemEditBody] = Field(min_length=1)
+    client_key: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+        description="Key of this write. The change set keeps its last keyed write with the "
+        "head it left, so a caller resuming its own commits sees whether anyone else committed.",
+    )
 
 
 class TransitionBody(_Body):
@@ -63,6 +70,11 @@ class MergeFactsBody(_Body):
     merge_commit: str
 
 
+class KeyedCommitBody(_Body):
+    client_key: str
+    head: str = Field(description="The head the keyed write left; later commits move away.")
+
+
 class ChangeSetBody(_Body):
     change_set_id: str
     project_id: str
@@ -77,6 +89,9 @@ class ChangeSetBody(_Body):
     history: list[HistoryEntryBody]
     origin_thread_entries: list[str] = Field(
         description="The Thread entries the change set was saved from (<thread>#<number>)."
+    )
+    last_keyed_commit: KeyedCommitBody | None = Field(
+        default=None, description="The last write given a retry key, if any."
     )
 
     @classmethod
@@ -109,6 +124,14 @@ class ChangeSetBody(_Body):
                 [str(entry) for entry in record.origin.thread_entries]
                 if record.origin is not None
                 else []
+            ),
+            last_keyed_commit=(
+                None
+                if record.last_keyed_commit is None
+                else KeyedCommitBody(
+                    client_key=record.last_keyed_commit.client_key,
+                    head=str(record.last_keyed_commit.head),
+                )
             ),
         )
 
