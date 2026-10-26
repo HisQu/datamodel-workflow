@@ -8,6 +8,7 @@ import { fieldDiff } from "../../../shared/diff/fieldDiff";
 import type { DefinitionCheck } from "./useDefinitionCheck";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import Tabs from "../../../ui/navigation/Tabs";
+import SourceView from "../../../ui/content/source/SourceView";
 
 type PanelView = "file" | "changes";
 
@@ -32,7 +33,7 @@ export default function DefinitionPanel({ content, base, check }: DefinitionPane
   const file = (
     <>
       <p className="app-help-text text-xs">{t("authoring.definition.fileHint")}</p>
-      <pre className="app-code-panel max-h-[28rem] overflow-auto rounded p-2 text-[11px] leading-snug" tabIndex={0}>{text}</pre>
+      <SourceView label={t("authoring.definition.file")} language="json" value={text} />
     </>
   );
   return (

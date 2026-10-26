@@ -21,6 +21,7 @@ import { USUAL_DEFINITION_PREDICATES, USUAL_LABEL_PREDICATES } from "./statement
 import TermStatementList from "./TermStatementList";
 import TermUsageList from "./TermUsageList";
 import Chip from "../../../ui/feedback/Chip";
+import SourceView from "../../../ui/content/source/SourceView";
 
 interface TermDetailCardProps {
   projectId: string;
@@ -163,7 +164,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, modules, l
         <TermUsageList usage={details.usage} />
       </DetailSection>
       <DetailSection title={t("ontologyViewer.termTurtle")}>
-        <pre className="app-code-panel max-h-72 overflow-auto rounded p-3 text-xs">{details.turtle}</pre>
+        <SourceView label={t("ontologyViewer.termTurtle")} language="turtle" value={details.turtle} />
       </DetailSection>
       <DetailSection title={t("discussion.termTitle")}>
         <DiscussionPanel projectId={projectId} subject={{ kind: "ontology_term", value: term.iri }} />

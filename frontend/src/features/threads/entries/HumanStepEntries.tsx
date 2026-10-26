@@ -13,6 +13,7 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
+import SourceView from "../../../ui/content/source/SourceView";
 import { answerProblems, NO_ANSWER_PROBLEMS, sameAnnotations } from "../../annotation/annotationEditing";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { useAnnotationSetEditing } from "../../annotation/useAnnotationSetEditing";
@@ -72,7 +73,7 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
       </p>
     );
   }
-  return <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-xs">{input.text}</pre>;
+  return <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} className="mt-1" />;
 }
 
 function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {

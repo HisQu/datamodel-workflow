@@ -29,6 +29,11 @@
       "check": "tabs",
       "file": "features/workflows/view/ProcessView.tsx",
       "reason": "The Graph and List switch sits beside the workflow canvas, which the workflow-graph package is changing now (2026-10-26); it moves to Tabs with that work, and its app-flow-display-tabs styling goes with it."
+    },
+    {
+      "check": "source-view",
+      "file": "features/importProposals/SegmentChangeList.tsx",
+      "reason": "Server-paged character slices of one segment, not whole texts: a full comparison needs a bounded API that returns both complete texts (audit G1), so these stay two plain blocks until then."
     }
   ],
   "checks": [
@@ -103,6 +108,24 @@
       "owners": ["ui/"],
       "selectors": ["ImportSpecifier[imported.name='createPortal']"],
       "use": "ModalShell for dialogs (it renders in a portal itself); an overlay that needs a portal belongs in src/ui/overlays/"
+    },
+    {
+      "id": "source-view",
+      "owners": ["ui/content/source/"],
+      "selectors": ["JSXOpeningElement[name.name='pre']"],
+      "use": "SourceView or SourceDiff (src/ui/content/source/): inline for snippets, full for the editor with line numbers, find and folding"
+    },
+    {
+      "id": "monaco",
+      "owners": ["ui/content/source/monaco/"],
+      "selectors": ["ImportDeclaration[source.value=/monaco/]"],
+      "use": "SourceView or SourceDiff: one lazily loaded Monaco setup with its languages, themes and features"
+    },
+    {
+      "id": "line-diff",
+      "owners": ["ui/content/source/", "shared/diff/"],
+      "selectors": ["ImportSpecifier[imported.name=/^(lineDiff|withCollapsedContext)$/]"],
+      "use": "SourceDiff, which renders line comparisons light or full"
     }
   ],
   "description": "One shared component or helper per presentation job (Johannes, D16). Each check names an AST selector for a hand-built copy, the files that own the job, and what to use instead. Checked by ESLint (dmw/shared-components, scripts/eslint-shared-components.mjs). The baseline lists today's exceptions with a reason and only shrinks.",

@@ -18,6 +18,7 @@ import SourceEditor from "./SourceEditor";
 import { placeholderNames, withPlaceholderSource, withPlaceholdersOf } from "./stepDefinitions";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import Field from "../../../ui/forms/Field";
+import SourceView from "../../../ui/content/source/SourceView";
 
 interface AgentStepFieldsProps {
   step: AgentStepDefinition;
@@ -137,7 +138,7 @@ function PromptFields({ step, prompt, options, check, onChange }: AgentStepField
           </select>
           {state.status === "loading" ? <LoadingIndicator label={t("authoring.step.agent.loadingPrompt")} /> : null}
           {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
-          {shownText === null ? null : <pre className="app-code-panel max-h-56 overflow-auto whitespace-pre-wrap rounded p-2 text-xs" tabIndex={0}>{shownText}</pre>}
+          {shownText === null ? null : <SourceView label={t("authoring.step.agent.promptText")} language="markdown" value={shownText} />}
           <FieldProblems check={check} path="prompt" />
         </>
       ) : (

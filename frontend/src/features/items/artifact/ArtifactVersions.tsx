@@ -6,9 +6,8 @@ import { readAuthoredItem } from "../../../api/content/authoring/processAuthorin
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { lineDiff } from "../../../shared/diff/lineDiff";
 import AppButton from "../../../ui/buttons/AppButton";
-import TextDiff from "../../../ui/content/TextDiff";
+import SourceDiff from "../../../ui/content/source/SourceDiff";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import FieldChangeList from "../changes/FieldChangeList";
 import { fieldDiff } from "../../../shared/diff/fieldDiff";
@@ -71,7 +70,7 @@ function VersionDiff({ before, after }: { before: string; after: string }) {
   const oldContent = old.content?.kind === "artifact" ? old.content.definition.content : null;
   const newContent = next.content?.kind === "artifact" ? next.content.definition.content : null;
   if (typeof oldContent === "string" && typeof newContent === "string") {
-    return <TextDiff label={t("authoring.artifactPage.diffLabel")} lines={lineDiff(oldContent, newContent)} />;
+    return <SourceDiff label={t("authoring.artifactPage.diffLabel")} language="markdown" original={oldContent} modified={newContent} />;
   }
   return <FieldChangeList changes={fieldDiff(oldContent, newContent)} />;
 }

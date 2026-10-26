@@ -291,3 +291,15 @@
   padding-left: 0.5rem;
   color: var(--app-text);
 }
+
+/* Source blocks (ui/content/source/): bounded, with a scrollbar wide enough to see and grab. */
+.app-source-scroll {
+  overflow: auto;
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
+}
+
+.app-source-scroll::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}

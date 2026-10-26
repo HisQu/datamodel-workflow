@@ -31,7 +31,6 @@
   "labels": "Bezeichnungen",
   "latestVersion": "Neueste Version",
   "loading": "Ontologie wird geladen …",
-  "loadingEditor": "Turtle-Editor wird geladen …",
   "loadingTerm": "Begriff wird geladen …",
   "loadingVersions": "Versionen werden geladen …",
   "modules": {

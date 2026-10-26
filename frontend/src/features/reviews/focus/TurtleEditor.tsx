@@ -9,6 +9,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import SourceView from "../../../ui/content/source/SourceView";
 
 /**
  * A curator's raw Turtle edit of one ontology module or shapes graph on the head shown
@@ -46,15 +47,7 @@ export default function TurtleEditor({ review, item, onClose, onChanged }: { rev
   return (
     <section className="app-card space-y-2 p-3" aria-labelledby="turtle-editor">
       <h4 id="turtle-editor" className="app-subsection-title text-sm">{t("reviews.curation.edit.title", { name: item.name })}</h4>
-      <textarea
-        className="app-input h-80 w-full font-mono text-xs"
-        spellCheck={false}
-        aria-label={t("reviews.curation.edit.title", { name: item.name })}
-        value={value}
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
-      />
+      <SourceView label={t("reviews.curation.edit.title", { name: item.name })} language="turtle" value={value} presentation="full" maxHeight={480} onChange={setText} />
       {failure !== null ? <ParseProblem error={failure} /> : null}
       <p className="app-text-muted text-xs">{t("reviews.curation.edit.explain")}</p>
       <div className="flex gap-2">
@@ -80,7 +73,7 @@ function ParseProblem({ error }: { error: UiError }) {
   return (
     <div className="space-y-1">
       <ErrorNotice error={error} compact={true} />
-      {typeof problem === "string" ? <pre className="app-code-panel app-error-text whitespace-pre-wrap p-2 text-xs">{problem}</pre> : null}
+      {typeof problem === "string" ? <p className="app-error-text whitespace-pre-wrap font-mono text-xs">{problem}</p> : null}
     </div>
   );
 }

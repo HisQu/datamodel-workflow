@@ -12,6 +12,7 @@ import ItemLifecycleBadge from "./ItemLifecycleBadge";
 import ArtifactDetails from "./artifact/ArtifactDetails";
 import ProcessItemActions from "./ProcessItemActions";
 import Chip from "../../ui/feedback/Chip";
+import SourceView from "../../ui/content/source/SourceView";
 
 /**
  * `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its
@@ -48,11 +49,11 @@ export default function ItemPage() {
           <ArtifactDetails projectId={projectId} itemId={item.itemId} reference={item.reference} />
           <details className="app-card p-3">
             <summary className="app-title cursor-pointer text-sm font-semibold">{t("authoring.artifactPage.storedFile")}</summary>
-            <pre className="app-code-panel mt-2 max-h-[60vh] overflow-auto rounded p-3 text-xs">{item.text}</pre>
+            <SourceView label={t("authoring.artifactPage.storedFile")} language="json" value={item.text} presentation="full" className="mt-2" />
           </details>
         </>
       ) : (
-        <pre className="app-code-panel max-h-[60vh] overflow-auto rounded p-3 text-xs">{item.text}</pre>
+        <SourceView label={item.name} language={item.textIsTurtle ? "turtle" : "json"} value={item.text} presentation="full" />
       )}
       {projectId !== null ? (
         <section className="app-card space-y-2 p-3">

@@ -8,7 +8,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import OntologyRawPanel from "../viewer/OntologyRawPanel";
+import SourceView from "../../../ui/content/source/SourceView";
 
 /** One module's stored canonical Turtle at its exact version (content spec D-9). */
 export default function ModuleTurtle({ module }: { module: OntologyModule | null }) {
@@ -33,7 +33,7 @@ function LoadedModuleTurtle({ module }: { module: OntologyModule }) {
       </p>
       {state.status === "loading" ? <LoadingIndicator label={t("ontologyViewer.loading")} className="py-10" /> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
-      {state.status === "loaded" ? <OntologyRawPanel rawTtl={state.value.text} /> : null}
+      {state.status === "loaded" ? <SourceView label={t("ontologyViewer.modules.turtleOf", { name: module.name })} language="turtle" value={state.value.text} presentation="full" /> : null}
     </div>
   );
 }

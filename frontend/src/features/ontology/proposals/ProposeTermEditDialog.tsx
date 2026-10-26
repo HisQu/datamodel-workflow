@@ -14,6 +14,7 @@ import { readDraft, replacedStatement, type TermEditDraft, type TermEditRequest 
 import { patchOfTermEdit } from "./termPatches";
 import { proposeTermEdit } from "./termProposals";
 import Field from "../../../ui/forms/Field";
+import SourceDiff from "../../../ui/content/source/SourceDiff";
 
 interface ProposeTermEditDialogProps {
   projectId: string;
@@ -125,21 +126,12 @@ export default function ProposeTermEditDialog({ projectId, details, request, kno
         <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={t(`ontologyViewer.proposals.titles.${request.kind}`, { name: termName })} />
         {patch !== null ? (
           <div className="space-y-1">
-            <p className="app-label text-sm">{t("ontologyViewer.proposals.preview")}</p>
-            <pre className="app-code-panel max-h-40 overflow-auto rounded p-2 text-xs">
-              {[...lines(patch.removeTurtle, "−"), ...lines(patch.addTurtle, "+")].join("\n")}
-            </pre>
+            <h3 className="app-subsection-title text-sm">{t("ontologyViewer.proposals.preview")}</h3>
+            <SourceDiff label={t("ontologyViewer.proposals.preview")} language="turtle" original={patch.removeTurtle} modified={patch.addTurtle} />
           </div>
         ) : null}
         {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
       </div>
     </ModalShell>
   );
-}
-
-function lines(turtle: string, sign: string): string[] {
-  return turtle
-    .split("\n")
-    .filter((line) => line !== "")
-    .map((line) => `${sign} ${line}`);
 }

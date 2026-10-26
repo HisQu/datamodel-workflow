@@ -25,6 +25,7 @@ import ToolCallDetails from "./ToolCallDetails";
 import { hasUsage } from "./toolValues";
 import VersionsUsedList, { CostLine, UsageLine } from "./VersionsUsedList";
 import Chip from "../../../ui/feedback/Chip";
+import SourceView from "../../../ui/content/source/SourceView";
 
 /**
  * Entries of agent turns (threads.md T-2, T-4, T-12): the request with its frozen input and
@@ -59,7 +60,7 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
           {payload.input.map((block, index) => (
             <details key={`${block.purpose}-${String(index)}`}>
               <summary className="app-text-muted cursor-pointer text-[11px]">{t(`threads.turn.inputPurposes.${block.purpose}`)}</summary>
-              <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{block.text}</pre>
+              <SourceView label={t(`threads.turn.inputPurposes.${block.purpose}`)} language="plaintext" value={block.text} className="mt-1" />
             </details>
           ))}
         </div>

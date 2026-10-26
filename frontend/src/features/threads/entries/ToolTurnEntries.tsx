@@ -17,6 +17,7 @@ import { checkCounts, formatDuration, hasUsage, runDurationMilliseconds, valuePr
 import { CostLine, UsageLine } from "./VersionsUsedList";
 import Chip from "../../../ui/feedback/Chip";
 import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
+import SourceView from "../../../ui/content/source/SourceView";
 
 /**
  * Entries of tool turns (processes.md P-1, P-6, P-7): the frozen run (tool, runtime,
@@ -63,7 +64,7 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
           {Object.keys(payload.run.parameters).length === 0 ? null : (
             <div>
               <p className="app-text-muted text-[11px] font-semibold">{t("threads.toolTurn.parameters")}</p>
-              <pre className="app-code-panel mt-1 max-h-40 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{readableJsonText(payload.run.parameters, { sortKeys: false })}</pre>
+              <SourceView label={t("threads.toolTurn.parameters")} language="json" value={readableJsonText(payload.run.parameters, { sortKeys: false })} className="mt-1" />
             </div>
           )}
           <ul className="space-y-1">
@@ -203,7 +204,7 @@ export function ToolValueBody({ part, output }: { part: string; output: ToolValu
       <ToolValuePreview output={output} />
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.toolTurn.value")}</summary>
-        <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{readableJsonText(output.value, { sortKeys: false })}</pre>
+        <SourceView label={t("threads.toolTurn.value")} language="json" value={readableJsonText(output.value, { sortKeys: false })} className="mt-1" />
         <p className="app-text-muted mt-1 break-all font-mono text-[10px]">{output.digest}</p>
       </details>
     </div>

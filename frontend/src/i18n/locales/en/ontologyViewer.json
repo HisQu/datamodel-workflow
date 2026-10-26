@@ -31,7 +31,6 @@
   "labels": "Labels",
   "latestVersion": "Latest",
   "loading": "Loading ontology…",
-  "loadingEditor": "Loading the Turtle editor…",
   "loadingTerm": "Loading the term…",
   "loadingVersions": "Loading versions…",
   "modules": {
