@@ -1,14 +1,9 @@
-import path from "node:path";
-
 import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 
 const FORWARDED_PATH_PREFIXES = ["/api", "/id", "/git"] as const;
 const DEFAULT_DEVELOPMENT_SERVER_URL = "http://127.0.0.1:8000";
-// Vitest keeps its module cache at the workspace root Vite finds, and a package.json with
-// workspaces above the checkout would make every checkout below share one: keep it here.
-const VITEST_MODULE_CACHE = path.join(import.meta.dirname, "node_modules", ".vitest-cache");
 
 // In development the browser talks only to Vite, the one origin of app and API (Q-35). Vite
 // forwards `/api/*`, the public IRIs `/id/*` and the hosted workspaces' Git endpoint `/git/*`
@@ -35,7 +30,6 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "node",
       include: ["src/**/*.test.ts"],
-      fsModuleCachePath: VITEST_MODULE_CACHE,
     },
   };
 });
