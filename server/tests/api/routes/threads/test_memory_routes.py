@@ -13,7 +13,7 @@ from dmw.api.application import create_app
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY
 from dmw.api.threads_ports import AccountsMemoryCleanupPermission
 from dmw.kernel.ids import ProjectId, UserId
-from tests.api.routes.data.test_knowledge_data_routes import _member
+from tests.api.routes.data.knowledge_world import member as _member
 from tests.api.threads_setup import SERVER_ORIGIN, ApiWorld, build_api_world
 from tests.content.mongo_support import (
     THREADS_TEST_DATABASE_PREFIX,

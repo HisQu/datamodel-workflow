@@ -47,6 +47,8 @@ if TYPE_CHECKING:
     from dmw.kernel.config import ShaclEngineName
 
 ENGINE_FORMAT: Final = "dmw-embedded-checks/1"
+RUN_CHECK_ID: Final = "run"
+"""The ID of the one result of a run refused before any check ran."""
 CHECK_ENGINE_COMPONENT: Final = "check-engine"
 _logger: Final = logging.getLogger(__name__)
 
@@ -85,7 +87,8 @@ class EmbeddedCheckEngine:
             f"inferred={limits.maximum_inferred_triples} "
             f"seconds={limits.maximum_run_seconds:g} "
             f"solutions={limits.maximum_query_solutions} "
-            f"findings={limits.maximum_findings_per_check}"
+            f"findings={limits.maximum_findings_per_check} "
+            f"checks={limits.maximum_checks_per_run}"
         )
 
     @property
@@ -104,6 +107,9 @@ class EmbeddedCheckEngine:
         return await self._threads.run(partial(self._run_on_engine_thread, request))
 
     def _run_on_engine_thread(self, request: CheckRequest) -> CheckReport:
+        requested = len(request.requested_check_ids())
+        if requested > self._limits.maximum_checks_per_run:
+            return CheckReport(self.description, 0, None, (self._too_many(requested),))
         budget = RunBudget(
             deadline=self._clock() + self._limits.maximum_run_seconds,
             clock=self._clock,
@@ -130,6 +136,17 @@ class EmbeddedCheckEngine:
                 inferred_triple_count=graphs.closure_triple_count,
                 results=results,
             )
+
+    def _too_many(self, requested: int) -> CheckResult:
+        """One compact result, never a partial run: none of the requested checks ran."""
+        limit = self._limits.maximum_checks_per_run
+        return cannot_run_result(
+            RUN_CHECK_ID,
+            CheckKind.RUN,
+            CannotRunReason.TOO_MANY_CHECKS,
+            f"{requested:,} checks were requested, more than the {limit:,} one run may hold "
+            f"(data.checks.maximum_checks_per_run). None ran: {requested:,} omitted.",
+        )
 
 
 def engine_description(validator: ShaclValidator) -> str:

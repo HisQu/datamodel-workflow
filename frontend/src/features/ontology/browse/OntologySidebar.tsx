@@ -3,13 +3,14 @@ import { useTranslation } from "react-i18next";
 import { Link, matchPath, useLocation } from "react-router";
 import { listContentVersions } from "../../../api/content/workflowsApi";
 import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import { hasNoContentYet, versionName } from "../modelVersions";
+import Chip from "../../../ui/feedback/Chip";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /** The Ontology section's sidebar and its version picker: the model versions, newest first,
  * each an exact link, the one shown marked. */
@@ -32,14 +33,12 @@ function VersionList({ projectId }: { projectId: string }) {
   const location = useLocation();
   const load = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("ontologyViewer.loadingVersions")} />;
-  }
-  if (state.status === "failed" && !hasNoContentYet(state.error)) {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
+  // A project without content yet fails with "no content": that is an empty list, not an error.
+  if (state.status === "loading" || (state.status === "failed" && !hasNoContentYet(state.error))) {
+    return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loadingVersions")} onRetry={reload} compact />;
   }
   if (state.status === "failed" || state.value.length === 0) {
-    return <p className="app-text-muted px-4 py-3 text-xs">{t("ontologyViewer.noVersionBody")}</p>;
+    return <EmptyState size="small" className="px-4 py-3">{t("ontologyViewer.noVersionBody")}</EmptyState>;
   }
   // The page shows the latest version until one is chosen.
   const chosen = matchPath({ path: ROUTE_PATTERNS.ontologyVersion, end: false }, location.pathname)?.params.ontologyVersion ?? state.value[0]?.commit;
@@ -59,7 +58,7 @@ function VersionList({ projectId }: { projectId: string }) {
               <span className="app-title block truncate text-sm font-semibold">{name}</span>
               <span className="app-text-muted flex items-center gap-2 text-xs">
                 {formatTimeAgo(version.committedAt, i18n.resolvedLanguage)}
-                {index === 0 ? <span className="app-chip app-chip-success px-1.5 text-xs">{t("ontologyViewer.latestVersion")}</span> : null}
+                {index === 0 ? <Chip tone="success">{t("ontologyViewer.latestVersion")}</Chip> : null}
               </span>
             </Link>
           </li>

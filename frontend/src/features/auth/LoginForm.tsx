@@ -11,9 +11,10 @@ import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import LanguageThemeControls from "../../ui/controls/LanguageThemeControls";
 import StatusMessage from "../../ui/feedback/StatusMessage";
-import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthPageSwitcher from "./AuthPageSwitcher";
 import { companionLoginPathOf, resolverLoginPathOf } from "./companionLogin";
+import Field from "../../ui/forms/Field";
 
 function returnPathOf(state: unknown): string {
   const returnTo = (state as Partial<ReturnAfterSignIn> | null)?.returnTo;
@@ -88,31 +89,37 @@ export default function LoginForm() {
           ) : null}
 
           <fieldset disabled={submitting}>
-            <label htmlFor="login-email" className={FORM_LABEL_CLASS}>{t("login.email")}</label>
-            <input
-              id="login-email"
-              type="email"
-              className={`mb-3 ${FORM_CONTROL_CLASS}`}
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-              }}
-              autoComplete="username"
-              required
-            />
+            <Field id="login-email" label={t("login.email")}>
+              {(control) => (
+                <input
+                  {...control}
+                  type="email"
+                  className={`mb-3 ${FORM_CONTROL_CLASS}`}
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                  }}
+                  autoComplete="username"
+                  required
+                />
+              )}
+            </Field>
 
-            <label htmlFor="login-password" className={FORM_LABEL_CLASS}>{t("login.password")}</label>
-            <input
-              id="login-password"
-              type="password"
-              className={`mb-3 ${FORM_CONTROL_CLASS}`}
-              value={password}
-              onChange={(event) => {
-                setPassword(event.target.value);
-              }}
-              autoComplete="current-password"
-              required
-            />
+            <Field id="login-password" label={t("login.password")}>
+              {(control) => (
+                <input
+                  {...control}
+                  type="password"
+                  className={`mb-3 ${FORM_CONTROL_CLASS}`}
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                  }}
+                  autoComplete="current-password"
+                  required
+                />
+              )}
+            </Field>
             <div className="mb-3 text-right">
               <Link to={appPaths.forgotPassword()} className="app-link text-sm underline">
                 {t("login.forgotPassword")}

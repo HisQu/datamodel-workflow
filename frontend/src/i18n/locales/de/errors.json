@@ -81,6 +81,10 @@
       "message": "Ihre Sitzung hat sich vielleicht in einem anderen Tab geändert. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "title": "Die Anfrage wurde nicht angenommen"
     },
+    "dataset_checks_failed": {
+      "message": "Die gewählten Ergebnisse bestehen ihre Prüfungen als eine Veröffentlichung nicht. Der Bericht unten sagt, welches Ergebnis gegen welche Modellversion warum nicht bestand.",
+      "title": "Veröffentlichungsprüfungen nicht bestanden"
+    },
     "dataset_member_invalid": {
       "message": "Wählen Sie je Versionslinie eine Revision aus den akzeptierten Ergebnissen dieses Projekts.",
       "title": "Kein zulässiger Bestandteil"
@@ -88,6 +92,10 @@
     "dataset_version_conflict": {
       "message": "Inzwischen hat jemand eine Version dieses Datensatzes angelegt. Lade ihn neu und versuche es noch einmal.",
       "title": "Eine andere Version kam zuerst"
+    },
+    "dataset_version_unchecked": {
+      "message": "Diese Version wurde nicht als Ganzes geprüft und kann daher nicht exportiert werden. Lege eine neue Version mit denselben Ergebnissen an, um sie zu prüfen.",
+      "title": "Version nicht geprüft"
     },
     "definition_invalid": {
       "message": "Workflow, Schritt oder Prompt passen nicht zu ihrem Format. Die Details sagen, was zu ändern ist.",

@@ -6,6 +6,8 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import type { LibraryItem } from "../library/libraryItems";
 import type { WorkflowRole } from "../model/workflowDraft";
 import { writePaletteDrag, type PaletteItem } from "./paletteDrag";
+import Chip from "../../../ui/feedback/Chip";
+import Field from "../../../ui/forms/Field";
 
 interface EditPaletteProps {
   items: readonly LibraryItem[];
@@ -30,8 +32,11 @@ export default function EditPalette({ items, selfItemId, onAdd, onNewStep }: Edi
 
   return (
     <aside className="app-card space-y-3 p-3" aria-label={t("workflows.edit.palette")}>
-      <label htmlFor={filterId} className="sr-only">{t("workflows.edit.paletteFilter")}</label>
-      <input id={filterId} type="search" className={FORM_COMPACT_CONTROL_CLASS} placeholder={t("workflows.edit.paletteFilter")} value={filter} onChange={(event) => { setFilter(event.target.value); }} />
+      <Field id={filterId} labelHidden label={t("workflows.edit.paletteFilter")}>
+        {(control) => (
+          <input {...control} type="search" className={FORM_COMPACT_CONTROL_CLASS} placeholder={t("workflows.edit.paletteFilter")} value={filter} onChange={(event) => { setFilter(event.target.value); }} />
+        )}
+      </Field>
       {(["step", "workflow"] as const).map((kind) => (
         <section key={kind} className="space-y-1">
           <h3 className="app-label text-xs">{t(kind === "step" ? "workflows.edit.paletteSteps" : "workflows.edit.paletteWorkflows")}</h3>
@@ -40,7 +45,7 @@ export default function EditPalette({ items, selfItemId, onAdd, onNewStep }: Edi
               const paletteItem: PaletteItem = { kind, reference: item.reference, name: item.name };
               return (
                 <li
-                  key={item.reference}
+                  key={`${item.reference} ${item.proposedIn?.changeSetId ?? "main"}`}
                   className={classNames("app-surface-muted app-flow-palette-item space-y-0.5 rounded px-2 py-1 text-xs")}
                   draggable={true}
                   onDragStart={(event) => {
@@ -49,7 +54,7 @@ export default function EditPalette({ items, selfItemId, onAdd, onNewStep }: Edi
                 >
                   <span className="flex items-center gap-1">
                     <span className="min-w-0 flex-1 truncate font-semibold" title={item.name}>{item.name}</span>
-                    {item.proposedIn === null ? null : <span className="app-chip px-1 py-0 text-[10px]" title={item.proposedIn.title}>{t("workflows.edit.proposed")}</span>}
+                    {item.proposedIn === null ? null : <Chip size="compact" title={item.proposedIn.title}>{t("workflows.edit.proposed")}</Chip>}
                   </span>
                   <span className="flex gap-1">
                     <AppButton variant="ghost" size="xs" aria-label={t("workflows.edit.addMainNamed", { name: item.name })} onClick={() => { onAdd(paletteItem, "main"); }}>

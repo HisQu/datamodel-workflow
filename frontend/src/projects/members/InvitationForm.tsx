@@ -8,7 +8,8 @@ import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import CopyReference from "../../ui/content/CopyReference";
-import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
+import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
+import Field from "../../ui/forms/Field";
 
 interface InvitationFormProps {
   /** Invite into this project, with a project role; `null` invites to DMW only (administrators). */
@@ -49,42 +50,51 @@ export default function InvitationForm({ projectId }: InvitationFormProps) {
         {t(projectId === null ? "projects.invitation.titleWithoutProject" : "projects.invitation.title")}
       </h3>
       <div>
-        <label htmlFor={`${fieldId}-email`} className={FORM_LABEL_CLASS}>{t("projects.invitation.email")}</label>
-        <input
-          id={`${fieldId}-email`}
-          type="email"
-          className={FORM_CONTROL_CLASS}
-          value={email}
-          onChange={(event) => { setEmail(event.target.value); }}
-          required
-        />
+        <Field id={`${fieldId}-email`} label={t("projects.invitation.email")}>
+          {(control) => (
+            <input
+              {...control}
+              type="email"
+              className={FORM_CONTROL_CLASS}
+              value={email}
+              onChange={(event) => { setEmail(event.target.value); }}
+              required
+            />
+          )}
+        </Field>
       </div>
       {projectId === null ? (
         <div>
-          <label htmlFor={`${fieldId}-account-role`} className={FORM_LABEL_CLASS}>{t("profile.accountRole")}</label>
-          <select
-            id={`${fieldId}-account-role`}
-            className={FORM_SELECT_CLASS}
-            value={accountRole}
-            onChange={(event) => { setAccountRole(event.target.value as AccountRole); }}
-          >
-            <option value="member">{t("profile.accountRoles.member")}</option>
-            <option value="administrator">{t("profile.accountRoles.administrator")}</option>
-          </select>
+          <Field id={`${fieldId}-account-role`} label={t("profile.accountRole")}>
+            {(control) => (
+              <select
+                {...control}
+                className={FORM_SELECT_CLASS}
+                value={accountRole}
+                onChange={(event) => { setAccountRole(event.target.value as AccountRole); }}
+              >
+                <option value="member">{t("profile.accountRoles.member")}</option>
+                <option value="administrator">{t("profile.accountRoles.administrator")}</option>
+              </select>
+            )}
+          </Field>
         </div>
       ) : (
         <div>
-          <label htmlFor={`${fieldId}-project-role`} className={FORM_LABEL_CLASS}>{t("projects.members.role")}</label>
-          <select
-            id={`${fieldId}-project-role`}
-            className={FORM_SELECT_CLASS}
-            value={projectRole}
-            onChange={(event) => { setProjectRole(event.target.value as ProjectRole); }}
-          >
-            {PROJECT_ROLE_CHOICES.map((role) => (
-              <option key={role} value={role}>{t(`permissionHistory.roles.${role}`)}</option>
-            ))}
-          </select>
+          <Field id={`${fieldId}-project-role`} label={t("projects.members.role")}>
+            {(control) => (
+              <select
+                {...control}
+                className={FORM_SELECT_CLASS}
+                value={projectRole}
+                onChange={(event) => { setProjectRole(event.target.value as ProjectRole); }}
+              >
+                {PROJECT_ROLE_CHOICES.map((role) => (
+                  <option key={role} value={role}>{t(`permissionHistory.roles.${role}`)}</option>
+                ))}
+              </select>
+            )}
+          </Field>
         </div>
       )}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

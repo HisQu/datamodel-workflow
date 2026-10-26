@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
 import type {
   StepOutputPayload,
   ThreadEntry,
@@ -12,7 +13,6 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
-import { classNames } from "../../../ui/styles/classNames";
 import { capabilityLabel, hintText } from "../hosting/routeFitText";
 import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
@@ -25,6 +25,8 @@ import { routeLabel } from "./routeLabels";
 import ToolCallDetails from "./ToolCallDetails";
 import { hasUsage } from "./toolValues";
 import VersionsUsedList, { CostLine, UsageLine } from "./VersionsUsedList";
+import Chip from "../../../ui/feedback/Chip";
+import SourceView from "../../../ui/content/source/SourceView";
 
 /**
  * Entries of agent turns (threads.md T-2, T-4, T-12): the request with its frozen input and
@@ -65,7 +67,7 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
           {payload.input.map((block, index) => (
             <details key={`${block.purpose}-${String(index)}`}>
               <summary className="app-text-muted cursor-pointer text-[11px]">{t(`threads.turn.inputPurposes.${block.purpose}`)}</summary>
-              <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{block.text}</pre>
+              <SourceView label={t(`threads.turn.inputPurposes.${block.purpose}`)} language="plaintext" value={block.text} className="mt-1" />
             </details>
           ))}
         </div>
@@ -97,10 +99,10 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
       )}
       <div className="flex flex-wrap items-center gap-2">
         {payload.outcome === "completed" ? null : (
-          <span className={classNames("app-chip px-2 py-0.5 text-[11px]", OUTCOME_CHIP[payload.outcome])}>{t(`threads.turn.outcomes.${payload.outcome}`)}</span>
+          <Chip tone={TURN_OUTCOME_TONE[payload.outcome]}>{t(`threads.turn.outcomes.${payload.outcome}`)}</Chip>
         )}
         {hasUsage(payload.usage) ? <CostLine usage={payload.usage} /> : null}
-        {setup === null ? null : <span className="app-chip px-2 py-0.5 text-[11px]">{t(`threads.turn.agentSetup.${setup.setup}`)}</span>}
+        {setup === null ? null : <Chip size="compact">{t(`threads.turn.agentSetup.${setup.setup}`)}</Chip>}
       </div>
       {payload.outcome === "failed" && setup?.setup === "extend" ? <TryWithDmwOnly turnStep={turnStep} /> : null}
       <details>
@@ -177,12 +179,6 @@ export function StepOutputBody({ payload }: { payload: StepOutputPayload }) {
   }
   return <AnnotationSetView output={output} />;
 }
-
-const OUTCOME_CHIP: Record<TurnFinishedPayload["outcome"], string> = {
-  completed: "app-chip-success",
-  failed: "app-chip-danger",
-  cancelled: "app-chip-warning",
-};
 
 function sessionModeOf(use: NonNullable<TurnFinishedPayload["session_use"]>): "continue" | "fresh" | "isolated" {
   return use === "continued" ? "continue" : use;

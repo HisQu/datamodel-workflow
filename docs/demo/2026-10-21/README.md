@@ -100,8 +100,10 @@ annotate and model** → **Start** → **Go live…** with Claude Code → **Put
    > "The consistency layer: one conflict, because the shapes check passed before and fails
    > now; 'to check' items that rely on terms whose meaning changed. The SHACL layer: one
    > violation on purpose. The entry names no diocese, and a benefice must belong to exactly
-   > one. A faithful model leaves it out, and the curator decides." OWL 2 RL consistency
-   > and unsatisfiable classes pass.
+   > one. A faithful model leaves it out, and the curator decides." The consistency and
+   > unsatisfiable-classes checks find nothing. Say exactly what ran, as the checks panel
+   > now shows it: the "OWL 2 RL subset: 8 rules" (the OWL 2 RL rules with a false head that
+   > DMW runs) and four patterns over the closure. That is no proof of consistency (AUD-12).
 
    Leave this change set open; it is the curator's decision.
 

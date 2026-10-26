@@ -98,8 +98,8 @@
       "openai": "OpenAI",
       "openai_compatible": "OpenAI-kompatibel"
     },
-    "catalogueFailed": "Sein Modellkatalog konnte nicht gelesen werden.",
-    "catalogueLeftOut": "Modellkatalog: {{reported}} Angaben gemeldet; {{invalid}} ungültige und {{overBudget}} über der Grenze des Berichts ausgelassen.",
+    "catalogueFailed": "Sein LLM-Katalog konnte nicht gelesen werden.",
+    "catalogueLeftOut": "LLM-Katalog: {{reported}} Angaben gemeldet; {{invalid}} ungültige und {{overBudget}} über der Grenze des Berichts ausgelassen.",
     "factsOmitted_one": "{{count}} Angabe dazu passte nicht in die Grenze des Berichts, die alle Routen dieses PCs teilen, und wurde ausgelassen; sie blockiert keine Turns.",
     "factsOmitted_other": "{{count}} Angaben dazu passten nicht in die Grenze des Berichts, die alle Routen dieses PCs teilen, und wurden ausgelassen; sie blockieren keine Turns.",
     "gta": "API-Routen laufen über GTA {{version}} ({{revision}}).",

@@ -3,11 +3,10 @@ import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router";
 import { listDatasets } from "../../api/knowledgeData/knowledgeDataApi";
 import { appPaths } from "../../shared/routing/appPaths";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { useProjects } from "../../projects/projectContext";
 import { useLoad } from "../../shared/loading/useLoad";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../ui/styles/classNames";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 /** The Data section's sidebar: the project's datasets. */
 export default function DataSidebar() {
@@ -38,12 +37,7 @@ function DatasetList({ projectId }: { projectId: string }) {
       refresh();
     }
   }, [pathname, refresh]);
-  if (datasets.state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} className="px-4 py-3" />;
-  }
-  if (datasets.state.status === "failed") {
-    return <ErrorNotice error={datasets.state.error} onRetry={datasets.reload} compact={true} />;
-  }
+  if (datasets.state.status !== "loaded") return <LoadStatus state={datasets.state} loadingLabel={t("common.loading")} loadingClassName="px-4 py-3" onRetry={datasets.reload} compact />;
   if (datasets.state.value.length === 0) {
     return <p className="app-text-muted px-4 py-3 text-sm">{t("data.index.noDatasets")}</p>;
   }

@@ -3,13 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ExpandableSection from "../../../ui/layout/ExpandableSection";
 import ConnectorExplanation from "../ConnectorExplanation";
 import PairCommand from "../PairCommand";
 import ConnectorCard from "./ConnectorCard";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /** `/profile/connectors`: the user's paired connectors, and revoking them. */
 export default function ConnectorsPage() {
@@ -28,8 +28,7 @@ export default function ConnectorsPage() {
           {t("connectors.list.enterCode")}
         </Link>
       </div>
-      {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
       {state.status === "loaded" ? <ConnectorLists connectors={state.value} onRevoked={reload} /> : null}
       <ConnectorExplanation />
     </div>
@@ -45,9 +44,9 @@ function ConnectorLists({ connectors, onRevoked }: { connectors: readonly Listed
   return (
     <>
       {active.length === 0 ? (
-        <p className="app-text-muted text-sm">
+        <EmptyState>
           {revoked.length === 0 ? t("connectors.list.empty") : t("connectors.list.noneActive")}
-        </p>
+        </EmptyState>
       ) : (
         <ul className="space-y-3" aria-label={t("connectors.list.activeLabel")}>
           {active.map((connector) => (

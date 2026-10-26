@@ -7,7 +7,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { shortVersion } from "../../items/itemReferences";
+import { shortReference } from "../../../shared/references/shortReferences";
 import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
@@ -20,7 +20,7 @@ import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
 import { useLibraryItems } from "../library/libraryItems";
 import { workflowChanges } from "../model/workflowChanges";
-import { workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
+import { isStepUse, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
 import EditPalette from "./EditPalette";
 import { editorProblems } from "./editorProblems";
@@ -30,6 +30,7 @@ import type { PaletteItem } from "./paletteDrag";
 import { useEditorCatalogue } from "./useEditorCatalogue";
 import WorkflowChangeList from "./WorkflowChangeList";
 import { useCarriedItem } from "./useCarriedItem";
+import { useStepHandoff } from "./useStepHandoff";
 
 // React Flow loads with the first graph shown, not with the app.
 const EditGraph = lazy(() => import("./EditGraph"));
@@ -98,6 +99,13 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
     [draft, ports, dispatch, t],
   );
 
+  const move = useCallback(
+    (key: string, before: string | null) => {
+      dispatch({ type: "move", key, before });
+    },
+    [dispatch],
+  );
+
   const add = useCallback(
     (item: PaletteItem, role: WorkflowRole) => {
       dispatch({ type: "add", use: { kind: item.kind, reference: item.reference }, role, name: item.name });
@@ -109,7 +117,7 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
   const invalidCarriedItem = useCallback(() => { setMessage(t("authoring.similar.invalidUse")); }, [t]);
   useCarriedItem(base.itemId, add, invalidCarriedItem);
 
-  const openStepForm = (forKey: string | null, reference: string | null) => {
+  const openStepForm = useCallback((forKey: string | null, reference: string | null) => {
     if (reference === null) {
       setDrawer({ forKey, base: null });
       return;
@@ -124,7 +132,23 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
         reportUiError(toUiError(caught));
       },
     );
-  };
+  }, []);
+
+  const baseSteps = base.content.steps;
+  const editHandedStep = useCallback(
+    (stepKey: string) => {
+      const step = baseSteps.find((candidate) => candidate.key === stepKey);
+      if (step === undefined) {
+        return;
+      }
+      setSelectedKey(stepKey);
+      if (isStepUse(step)) {
+        openStepForm(stepKey, step.step);
+      }
+    },
+    [baseSteps, openStepForm],
+  );
+  useStepHandoff(editHandedStep);
 
   const stepAdded = async (addedTo: string, reference: string | null) => {
     setStepChangeSetId(addedTo);
@@ -150,7 +174,7 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
       <div className="app-card flex flex-wrap items-center gap-3 p-2 text-sm" role="toolbar" aria-label={t("workflows.edit.toolbar")}>
         <span className="min-w-0 flex-1">
           {[
-            t("workflows.edit.status", { version: shortVersion(base.reference) }),
+            t("workflows.edit.status", { version: shortReference("version", base.reference) }),
             t("authoring.definition.changes", { count: changes.length }),
             t("workflows.edit.problems", { count: problems.count }),
           ].join(" · ")}
@@ -168,13 +192,12 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
           draft={draft}
           reference={base.reference}
           catalogue={catalogue}
-          ports={ports}
           selectedKey={selectedKey}
           problemsByKey={problemCounts}
           changedKeys={changedKeys}
           onSelect={setSelectedKey}
           onBind={bind}
-          onMove={(key, before) => { dispatch({ type: "move", key, before }); }}
+          onMove={move}
           onDropItem={add}
         />
       </Suspense>

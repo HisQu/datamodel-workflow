@@ -7,15 +7,21 @@ import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { MemberNames } from "../../threads/data/useMemberNames";
 import { curatedItemIds, orderedRequests, requestsForUnit } from "./requestScope";
+import Chip from "../../../ui/feedback/Chip";
+import type { ChipTone } from "../../../ui/styles/chipStyles";
+import Field from "../../../ui/forms/Field";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
-const STATE_CHIPS: Readonly<Record<ReviewRequest["state"], string>> = {
-  open: "app-chip-info",
-  done: "app-chip-success",
-  declined: "app-chip-warning",
-  withdrawn: "",
+const STATE_TONE: Readonly<Record<ReviewRequest["state"], ChipTone>> = {
+  open: "info",
+  done: "success",
+  declined: "warning",
+  withdrawn: "neutral",
 };
 
 /**
@@ -101,7 +107,7 @@ function RequestRow({ request, people, onChanged }: { request: ReviewRequest; pe
     <li className="app-card space-y-1 p-2 text-sm">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-medium">{t("reviews.collaboration.requests.asked", { from: people.nameOf(request.askedBy), to: people.nameOf(request.asked) })}</span>
-        <span className={`app-chip px-1.5 py-0 text-xs ${STATE_CHIPS[request.state]}`}>{t(`reviews.collaboration.requests.states.${request.state}`)}</span>
+        <Chip tone={STATE_TONE[request.state]}>{t(`reviews.collaboration.requests.states.${request.state}`)}</Chip>
       </p>
       <p className="whitespace-pre-wrap">{request.note}</p>
       <p className="app-text-muted text-xs">
@@ -207,30 +213,31 @@ function AskForm({
         });
       }}
     >
-      <label className="block space-y-1">
-        <span className={FORM_LABEL_CLASS}>{t("reviews.collaboration.requests.whom")}</span>
-        <select
-          className={FORM_SELECT_CLASS}
-          value={asked}
-          onChange={(event) => {
-            setAsked(event.target.value);
-          }}
-        >
-          <option value="">{t("reviews.collaboration.requests.choose")}</option>
-          {candidates.map((member) => {
-            const items = curated(member.userId);
-            return (
-              <option key={member.userId} value={member.userId}>
-                {items.length > 0 ? t("reviews.collaboration.requests.curates", { name: member.displayName, items: items.join(", ") }) : member.displayName}
-              </option>
-            );
-          })}
-        </select>
-      </label>
+      <Field label={t("reviews.collaboration.requests.whom")}>
+        {(control) => (
+          <select
+            {...control}
+            className={FORM_SELECT_CLASS}
+            value={asked}
+            onChange={(event) => {
+              setAsked(event.target.value);
+            }}
+          >
+            <option value="">{t("reviews.collaboration.requests.choose")}</option>
+            {candidates.map((member) => {
+              const items = curated(member.userId);
+              return (
+                <option key={member.userId} value={member.userId}>
+                  {items.length > 0 ? t("reviews.collaboration.requests.curates", { name: member.displayName, items: items.join(", ") }) : member.displayName}
+                </option>
+              );
+            })}
+          </select>
+        )}
+      </Field>
       {unit.kind === "conversation" ? null : (
-        <fieldset className="flex flex-wrap gap-3">
-          <legend className="sr-only">{t("reviews.collaboration.requests.scope")}</legend>
-          <label className="flex items-center gap-1.5">
+        <FieldGroup legend={t("reviews.collaboration.requests.scope")} legendHidden className="flex flex-wrap gap-3">
+          <OptionLabel>
             <input
               type="radio"
               name="request-scope"
@@ -240,8 +247,8 @@ function AskForm({
               }}
             />
             {t("reviews.collaboration.requests.thisUnit")}
-          </label>
-          <label className="flex items-center gap-1.5">
+          </OptionLabel>
+          <OptionLabel>
             <input
               type="radio"
               name="request-scope"
@@ -251,22 +258,24 @@ function AskForm({
               }}
             />
             {t("reviews.collaboration.requests.whole")}
-          </label>
-        </fieldset>
+          </OptionLabel>
+        </FieldGroup>
       )}
-      <label className="block space-y-1">
-        <span className={FORM_LABEL_CLASS}>{t("reviews.collaboration.requests.note")}</span>
-        <textarea
-          className={FORM_COMPACT_CONTROL_CLASS}
-          rows={3}
-          maxLength={2000}
-          value={note}
-          onChange={(event) => {
-            setNote(event.target.value);
-          }}
-        />
-      </label>
-      {candidates.length === 0 ? <p className="app-text-muted text-xs">{t("reviews.collaboration.requests.nobody")}</p> : null}
+      <Field label={t("reviews.collaboration.requests.note")}>
+        {(control) => (
+          <textarea
+            {...control}
+            className={FORM_COMPACT_CONTROL_CLASS}
+            rows={3}
+            maxLength={2000}
+            value={note}
+            onChange={(event) => {
+              setNote(event.target.value);
+            }}
+          />
+        )}
+      </Field>
+      {candidates.length === 0 ? <EmptyState size="small">{t("reviews.collaboration.requests.nobody")}</EmptyState> : null}
       <div className="flex gap-2">
         <AppButton size="xs" type="submit" disabled={asked === "" || note.trim() === "" || sending.state.status === "submitting"}>
           {t("reviews.collaboration.requests.send")}

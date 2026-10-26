@@ -5,6 +5,7 @@ import { readStoredStringSet, writeStoredStringSet } from "../../../shared/stora
 import type { OntologyEntity } from "./types";
 import { entityDisplayName } from "./types";
 import type { OntologyRelation } from "./relationTree";
+import { chipClassName } from "../../../ui/styles/chipStyles";
 
 interface OntologyRelationTreeProps {
   rootEntities: OntologyEntity[];
@@ -78,7 +79,7 @@ export default function OntologyRelationTree({
           <span className="truncate">{label}</span>
           {isCycle ? (
             <span
-              className="app-chip inline-flex h-5 w-5 flex-shrink-0 items-center justify-center p-0"
+              className={classNames(chipClassName(), "h-5 w-5 flex-shrink-0 justify-center !p-0")}
               title={t("ontologyViewer.cycleReference")}
               aria-label={t("ontologyViewer.cycleReference")}
             >
@@ -186,11 +187,11 @@ export default function OntologyRelationTree({
             <span className="h-6 w-6 flex-shrink-0" />
           )}
           <span
-            className="app-chip max-w-[11rem] flex-shrink truncate px-2 py-1 text-xs"
+            className={classNames(chipClassName(), "max-w-[11rem] flex-shrink")}
             title={propertyLabel}
             aria-label={t("ontologyViewer.relationProperty", { name: propertyLabel })}
           >
-            {propertyLabel}
+            <span className="truncate">{propertyLabel}</span>
           </span>
           
           <span className="app-text-muted flex-shrink-0 font-mono text-xs" aria-hidden="true">

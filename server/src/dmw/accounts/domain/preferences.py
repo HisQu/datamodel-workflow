@@ -1,0 +1,34 @@
+"""A user's own view settings, kept with the account so they are the same on every device.
+
+Only the user reads and changes them; nobody else sees them. Each setting has a default,
+so an account without stored settings, or without a setting added later, reads as the
+defaults.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+
+class WorkflowGraphDensity(StrEnum):
+    """How much a collapsed card of the Workflow graph shows (processes.md P-14)."""
+
+    COMPACT = "compact"
+    """Kind and name only."""
+    STANDARD = "standard"
+    """Kind, name and one key fact."""
+    DETAILED = "detailed"
+    """Also what the step does; every input starts expanded."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UserPreferences:
+    workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UserPreferencesChange:
+    """The settings to change; `None` leaves a setting as it is."""
+
+    workflow_graph_density: WorkflowGraphDensity | None = None

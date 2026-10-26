@@ -49,6 +49,7 @@ LIMITS: Final = CheckLimits(
     maximum_run_seconds=60,
     maximum_query_solutions=100,
     maximum_findings_per_check=10,
+    maximum_checks_per_run=1_000,
 )
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("every_shacl_engine")]
 
@@ -238,6 +239,7 @@ async def test_competency_question_that_cannot_run_says_why(
         maximum_run_seconds=60,
         maximum_query_solutions=5,
         maximum_findings_per_check=10,
+        maximum_checks_per_run=1_000,
     )
 
     result = _only(await _run(questions=(_question(query, expected),), limits=limits))
@@ -265,6 +267,29 @@ async def test_disjointness_violation_is_reported_with_the_axioms_involved() -> 
         f"<{FICTIONAL_NAMESPACE}Person> .": False,
     }
     assert unsatisfiable.status is CheckStatus.PASSED
+
+
+async def test_a_reasoning_check_names_exactly_the_rules_it_ran() -> None:
+    """checks.md step 5: the eight OWL 2 RL rules with a false head that DMW runs; the
+    report says so, so a pass is never read as full consistency (D4, AUD-12)."""
+    report = await _run(model=(CORE,), consistency=True)
+    consistency, unsatisfiable = report.results
+
+    assert consistency.rule_set is not None
+    assert consistency.rule_set.name == "OWL 2 RL subset"
+    assert set(consistency.rule_set.rules) == {
+        "cax-dw",
+        "cax-adc",
+        "cls-nothing2",
+        "cls-com",
+        "prp-irp",
+        "prp-asyp",
+        "prp-pdw",
+        "eq-diff1",
+    }
+    assert "8 rules" in consistency.summary
+    assert unsatisfiable.rule_set is not None
+    assert unsatisfiable.rule_set.rules
 
 
 async def test_class_under_two_disjoint_classes_is_unsatisfiable() -> None:
@@ -304,6 +329,7 @@ async def test_too_large_input_makes_every_check_cannot_run() -> None:
         maximum_run_seconds=60,
         maximum_query_solutions=100,
         maximum_findings_per_check=10,
+        maximum_checks_per_run=1_000,
     )
 
     report = await _run(
@@ -326,6 +352,7 @@ async def test_too_large_closure_stops_only_the_checks_that_need_inference() -> 
         maximum_run_seconds=60,
         maximum_query_solutions=100,
         maximum_findings_per_check=10,
+        maximum_checks_per_run=1_000,
     )
 
     report = await _run(

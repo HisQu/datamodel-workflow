@@ -34,5 +34,10 @@
     "title": "Thread view",
     "toolCalls": "Tool calls"
   },
-  "title": "Profile"
+  "title": "Profile",
+  "workflowView": {
+    "density": "How much each card shows",
+    "saved": "Saved with your account, so it is the same on every device.",
+    "title": "Workflow graph"
+  }
 }

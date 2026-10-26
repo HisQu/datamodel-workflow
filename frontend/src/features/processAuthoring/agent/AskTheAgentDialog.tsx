@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { listWorkflows } from "../../../api/content/workflowsApi";
@@ -10,12 +9,13 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import { readStoredString, writeStoredString } from "../../../shared/storage/storedString";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { notifyThreadListChanged } from "../../threads/data/threadListEvents";
 import { keepFirstMessage } from "../../threads/start/firstMessage";
 import { firstMessageOf, type AgentSubject } from "./agentSubject";
+import Field from "../../../ui/forms/Field";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** The prepared text ends where the user goes on writing: focus it there once. */
 function placeCaretAtEnd(textarea: HTMLTextAreaElement | null): void {
@@ -82,7 +82,7 @@ export default function AskTheAgentDialog({ projectId, subject, onClose }: AskTh
     });
   };
 
-  return createPortal(
+  return (
     <ModalShell
       title={t("authoring.ask.title")}
       subtitle={t("authoring.ask.subtitle")}
@@ -99,33 +99,33 @@ export default function AskTheAgentDialog({ projectId, subject, onClose }: AskTh
       }
     >
       <div className="space-y-4">
-        {state.status === "loading" ? <LoadingIndicator label={t("workflows.library.loading")} /> : null}
-        {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} compact={true} /> : null}
+        <LoadStatus state={state} loadingLabel={t("workflows.library.loading")} onRetry={reload} compact />
         {state.status === "loaded" ? (
-          <label className="block text-sm">
-            <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("authoring.ask.workflow")}</span>
-            <select className={FORM_SELECT_CLASS} value={workflow} onChange={(event) => { setChosen(event.target.value); }}>
-              <option value={FREE_THREAD}>{t("authoring.ask.free")}</option>
-              {workflows.map((candidate) => <option key={candidate.reference} value={candidate.reference}>{candidate.name}</option>)}
-            </select>
-            <span className={`${FORM_HELP_TEXT_CLASS} block`}>{workflow === FREE_THREAD ? t("authoring.ask.freeHint") : t("authoring.ask.workflowHint")}</span>
-          </label>
+          <Field label={t("authoring.ask.workflow")} hint={workflow === FREE_THREAD ? t("authoring.ask.freeHint") : t("authoring.ask.workflowHint")}>
+            {(control) => (
+              <select {...control} className={FORM_SELECT_CLASS} value={workflow} onChange={(event) => { setChosen(event.target.value); }}>
+                <option value={FREE_THREAD}>{t("authoring.ask.free")}</option>
+                {workflows.map((candidate) => <option key={candidate.reference} value={candidate.reference}>{candidate.name}</option>)}
+              </select>
+            )}
+          </Field>
         ) : null}
-        <label className="block text-sm">
-          <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("authoring.ask.message")}</span>
-          <textarea
-            className={`${FORM_CONTROL_CLASS} font-mono text-xs`}
-            rows={8}
-            value={text}
-            ref={placeCaretAtEnd}
-            onChange={(event) => {
-              setText(event.target.value);
-            }}
-          />
-        </label>
+        <Field label={t("authoring.ask.message")}>
+          {(control) => (
+            <textarea
+              {...control}
+              className={`${FORM_CONTROL_CLASS} font-mono text-xs`}
+              rows={8}
+              value={text}
+              ref={placeCaretAtEnd}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+            />
+          )}
+        </Field>
         {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
       </div>
-    </ModalShell>,
-    document.body,
+    </ModalShell>
   );
 }

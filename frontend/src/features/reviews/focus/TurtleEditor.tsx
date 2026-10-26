@@ -8,7 +8,8 @@ import type { UiError } from "../../../errors/uiError";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import SourceView from "../../../ui/content/source/SourceView";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * A curator's raw Turtle edit of one ontology module or shapes graph on the head shown
@@ -22,12 +23,7 @@ export default function TurtleEditor({ review, item, onClose, onChanged }: { rev
   const version = useLoad(load);
   const submission = useSubmission();
   const [text, setText] = useState<string | null>(null);
-  if (version.state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (version.state.status === "failed") {
-    return <ErrorNotice error={version.state.error} onRetry={version.reload} compact={true} />;
-  }
+  if (version.state.status !== "loaded") return <LoadStatus state={version.state} loadingLabel={t("common.loading")} onRetry={version.reload} compact />;
   const stored = version.state.value;
   const value = text ?? stored.text;
   const blob = reference.split("@")[1] ?? null;
@@ -46,15 +42,7 @@ export default function TurtleEditor({ review, item, onClose, onChanged }: { rev
   return (
     <section className="app-card space-y-2 p-3" aria-labelledby="turtle-editor">
       <h4 id="turtle-editor" className="app-subsection-title text-sm">{t("reviews.curation.edit.title", { name: item.name })}</h4>
-      <textarea
-        className="app-input h-80 w-full font-mono text-xs"
-        spellCheck={false}
-        aria-label={t("reviews.curation.edit.title", { name: item.name })}
-        value={value}
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
-      />
+      <SourceView label={t("reviews.curation.edit.title", { name: item.name })} language="turtle" value={value} presentation="full" maxHeight={480} onChange={setText} />
       {failure !== null ? <ParseProblem error={failure} /> : null}
       <p className="app-text-muted text-xs">{t("reviews.curation.edit.explain")}</p>
       <div className="flex gap-2">
@@ -80,7 +68,7 @@ function ParseProblem({ error }: { error: UiError }) {
   return (
     <div className="space-y-1">
       <ErrorNotice error={error} compact={true} />
-      {typeof problem === "string" ? <pre className="app-code-panel app-error-text whitespace-pre-wrap p-2 text-xs">{problem}</pre> : null}
+      {typeof problem === "string" ? <p className="app-error-text whitespace-pre-wrap font-mono text-xs">{problem}</p> : null}
     </div>
   );
 }

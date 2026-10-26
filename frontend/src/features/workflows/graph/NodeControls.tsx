@@ -1,10 +1,11 @@
+import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { classNames } from "../../../ui/styles/classNames";
 import { STEP_PROGRESS_CHIP } from "../../threads/status/stepProgressChip";
-import type { GraphNode } from "../model/workflowGraph";
+import { isExpandable, type GraphNode } from "../model/workflowGraph";
 import { useGraphActions } from "./graphActions";
 import { nodeAddress } from "./nodeAddress";
 
@@ -44,13 +45,13 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
   const { toggle, stepLinkInThread } = useGraphActions();
   const linkClass = "app-link text-xs underline";
   const threadLink = node.kind === "step" && node.progressKey !== null && stepLinkInThread !== null ? stepLinkInThread(node.progressKey) : null;
-  const hasControls = (node.kind !== "step" && node.expandable) || threadLink !== null || (node.kind === "artifact" && producerOf(node) !== null);
+  const hasControls = isExpandable(node) || threadLink !== null || (node.kind === "artifact" && producerOf(node) !== null);
   if (!hasControls) {
     return null;
   }
   return (
     <span className="nodrag nopan relative z-10 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-      {node.kind !== "step" && node.expandable ? (
+      {isExpandable(node) ? (
         <button
           type="button"
           className="app-link text-xs font-semibold"
@@ -98,6 +99,45 @@ function producerOf(node: Extract<GraphNode, { kind: "artifact" }>): string | nu
   return node.producer?.reference ?? node.artifact.madeBy?.workflow ?? null;
 }
 
+/**
+ * The chevron on a card: an input that holds steps opens in place to show them; any other
+ * card opens to show its settings. Either way it says what it opens, for a screen reader.
+ */
+export function CardChevron({ node, title, open }: { node: GraphNode; title: string; open: boolean }) {
+  const { t } = useTranslation();
+  const { toggle, toggleCard } = useGraphActions();
+  const frame = isExpandable(node);
+  const expanded = frame ? node.expanded : open;
+  const label = frame
+    ? t(expanded ? "workflows.node.collapseNamed" : "workflows.node.expandNamed", { name: title })
+    : t(expanded ? "workflows.node.hideSettingsNamed" : "workflows.node.showSettingsNamed", { name: title });
+  const Icon = expanded ? ChevronDownIcon : ChevronRightIcon;
+  return (
+    <button
+      type="button"
+      className={classNames("app-flow-chevron nodrag nopan relative z-10 shrink-0", expanded ? "app-flow-chevron-open" : "")}
+      aria-expanded={expanded}
+      aria-label={label}
+      title={label}
+      data-opens={frame ? "frame" : "settings"}
+      onClick={() => {
+        if (frame) {
+          toggle(node.id);
+        } else {
+          toggleCard(node.id);
+        }
+      }}
+    >
+      <Icon className="size-3.5" aria-hidden="true" />
+    </button>
+  );
+}
+
+/** The links of an artifact: the Workflow that makes it, the Thread that made this version. */
+export function ArtifactLinksOf({ node, title }: { node: Extract<GraphNode, { kind: "artifact" }>; title: string }) {
+  return <ArtifactLinks node={node} title={title} className="app-link nodrag nopan relative z-10 text-xs underline" />;
+}
+
 /** A step's number in its Workflow, the same in the graph, the list and a Thread. */
 export function StepNumber({ number }: { number: string }) {
   return <span className="app-flow-number shrink-0 font-mono text-xs font-semibold">{number}</span>;
@@ -108,8 +148,16 @@ export function OptionalChip({ text }: { text: string }) {
   return <span className="app-chip app-flow-optional-chip shrink-0 px-1.5 py-0 text-[11px]">{text}</span>;
 }
 
-/** A step's progress in a Thread, as a labelled chip. */
-export function StepStateChip({ state }: { state: StepProgressState }) {
+/** A step's progress in a Thread, as a labelled chip; with `link`, it opens the step's latest entry. */
+export function StepStateChip({ state, link = null, title = "" }: { state: StepProgressState; link?: string | null; title?: string }) {
   const { t } = useTranslation();
-  return <span className={classNames("app-chip shrink-0 px-1.5 py-0 text-[11px]", STEP_PROGRESS_CHIP[state])}>{t(`threads.workflow.states.${state}`)}</span>;
+  const className = classNames("app-chip shrink-0 px-1.5 py-0 text-[11px]", STEP_PROGRESS_CHIP[state]);
+  if (link === null) {
+    return <span className={className}>{t(`threads.workflow.states.${state}`)}</span>;
+  }
+  return (
+    <Link to={link} className={classNames(className, "nodrag nopan relative z-10 underline-offset-2 hover:underline")} aria-label={t("workflows.node.showInThreadNamed", { name: title })}>
+      {t(`threads.workflow.states.${state}`)}
+    </Link>
+  );
 }

@@ -2,20 +2,23 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { AgentStepDefinition } from "../../../api/content/authoring/stepDecoders";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { newItemId } from "../../../shared/references/itemIds";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import FieldProblems from "../draft/FieldProblems";
 import type { DefinitionCheck } from "../draft/useDefinitionCheck";
 import AgentStepBehaviour from "./AgentStepBehaviour";
-import FormSection from "./FormSection";
+import Section from "../../../ui/forms/Section";
 import { promptDraftOf, type PromptDraft } from "./promptDraft";
 import SourceEditor from "./SourceEditor";
 import { placeholderNames, withPlaceholderSource, withPlaceholdersOf } from "./stepDefinitions";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import Field from "../../../ui/forms/Field";
+import SourceView from "../../../ui/content/source/SourceView";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 interface AgentStepFieldsProps {
   step: AgentStepDefinition;
@@ -36,8 +39,8 @@ export default function AgentStepFields({ step, prompt, options, check, onChange
   return (
     <>
       <PromptFields step={step} prompt={prompt} options={options} check={check} onChange={onChange} />
-      <FormSection title={t("authoring.step.agent.placeholders")} hint={t("authoring.step.agent.placeholdersHint")}>
-        {names.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.agent.noPlaceholders")}</p> : null}
+      <Section title={t("authoring.step.agent.placeholders")} hint={t("authoring.step.agent.placeholdersHint")}>
+        {names.length === 0 ? <EmptyState size="small">{t("authoring.step.agent.noPlaceholders")}</EmptyState> : null}
         <ul className="space-y-3">
           {names.map((name) => (
             <li key={name} className="space-y-1">
@@ -63,7 +66,7 @@ export default function AgentStepFields({ step, prompt, options, check, onChange
             </li>
           ))}
         </ul>
-      </FormSection>
+      </Section>
       <AgentStepBehaviour step={step} names={names} options={options} check={check} onChange={(next) => { onChange(next, prompt); }} />
     </>
   );
@@ -92,9 +95,9 @@ function PromptFields({ step, prompt, options, check, onChange }: AgentStepField
   };
 
   return (
-    <FormSection title={t("authoring.step.agent.prompt")} hint={t("authoring.step.agent.promptHint")}>
+    <Section title={t("authoring.step.agent.prompt")} hint={t("authoring.step.agent.promptHint")}>
       <div className="flex flex-wrap gap-4" role="radiogroup" aria-label={t("authoring.step.agent.prompt")}>
-        <label className={FORM_OPTION_ROW_CLASS}>
+        <OptionLabel>
           <input
             type="radio"
             checked={prompt.kind === "existing"}
@@ -107,8 +110,8 @@ function PromptFields({ step, prompt, options, check, onChange }: AgentStepField
             }}
           />
           {t("authoring.step.agent.existingPrompt")}
-        </label>
-        <label className={FORM_OPTION_ROW_CLASS}>
+        </OptionLabel>
+        <OptionLabel>
           <input
             type="radio"
             checked={prompt.kind === "new"}
@@ -118,7 +121,7 @@ function PromptFields({ step, prompt, options, check, onChange }: AgentStepField
             }}
           />
           {t("authoring.step.agent.newPrompt")}
-        </label>
+        </OptionLabel>
       </div>
       {prompt.kind === "existing" ? (
         <>
@@ -133,31 +136,33 @@ function PromptFields({ step, prompt, options, check, onChange }: AgentStepField
             {prompts.some((candidate) => candidate.reference === prompt.reference) ? null : <option value={prompt.reference}>{prompt.reference}</option>}
             {prompts.map((candidate) => <option key={candidate.reference} value={candidate.reference}>{candidate.name}</option>)}
           </select>
-          {state.status === "loading" ? <LoadingIndicator label={t("authoring.step.agent.loadingPrompt")} /> : null}
-          {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
-          {shownText === null ? null : <pre className="app-code-panel max-h-56 overflow-auto whitespace-pre-wrap rounded p-2 text-xs" tabIndex={0}>{shownText}</pre>}
+          <LoadStatus state={state} loadingLabel={t("authoring.step.agent.loadingPrompt")} compact />
+          {shownText === null ? null : <SourceView label={t("authoring.step.agent.promptText")} language="markdown" value={shownText} />}
           <FieldProblems check={check} path="prompt" />
         </>
       ) : (
         <>
-          <label className="block space-y-1 text-sm">
-            <span className="app-label">{t("authoring.step.agent.promptName")}</span>
-            <input className={FORM_COMPACT_CONTROL_CLASS} value={prompt.name} maxLength={200} onChange={(event) => { onChange(step, { ...prompt, name: event.target.value }); }} />
-          </label>
-          <label className="block space-y-1 text-sm">
-            <span className="app-label">{t("authoring.step.agent.promptText")}</span>
-            <textarea
-              className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`}
-              rows={10}
-              value={prompt.text}
-              onChange={(event) => {
-                onChange(withPlaceholdersOf(step, event.target.value), { ...prompt, text: event.target.value });
-              }}
-            />
-          </label>
+          <Field label={t("authoring.step.agent.promptName")}>
+            {(control) => (
+              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={prompt.name} maxLength={200} onChange={(event) => { onChange(step, { ...prompt, name: event.target.value }); }} />
+            )}
+          </Field>
+          <Field label={t("authoring.step.agent.promptText")}>
+            {(control) => (
+              <textarea
+                {...control}
+                className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`}
+                rows={10}
+                value={prompt.text}
+                onChange={(event) => {
+                  onChange(withPlaceholdersOf(step, event.target.value), { ...prompt, text: event.target.value });
+                }}
+              />
+            )}
+          </Field>
           <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.agent.newPromptHint")}</p>
         </>
       )}
-    </FormSection>
+    </Section>
   );
 }

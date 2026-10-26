@@ -61,12 +61,26 @@ function widthZoom(bounds: Bounds, canvasWidth: number): number {
   return clamp(fit, GRAPH_VIEWPORT.readableZoom, GRAPH_VIEWPORT.maxZoom);
 }
 
-/** The canvas height in pixels that shows the whole graph's height at its opening zoom. */
-export function fittedCanvasHeight(bounds: Bounds | null, canvasWidth: number): number {
-  if (bounds === null || canvasWidth <= 0) {
-    return GRAPH_VIEWPORT.minHeight;
+/**
+ * How tall the canvas is, so that edges routed under the pipeline stay in view (R1). The
+ * cards decide the height as before: a page-sized canvas fills the window, a content-sized
+ * one is as tall as the cards at their opening zoom, within its maximum. Where the cards
+ * fit, the canvas then grows by the lanes under them, at the same zoom, beyond the
+ * maximum or the window; the page scrolls. Where the cards do not fit, the user pans.
+ *
+ * `cards`: the cards' bounds; `drawn`: the cards' and the edges' bounds.
+ */
+export function canvasSize(sizing: "page" | "content", cards: Bounds | null, drawn: Bounds | null, canvasWidth: number, pageHeight: number): { readonly height: number; readonly maxHeight: string | undefined } {
+  if (cards === null || drawn === null || canvasWidth <= 0) {
+    return { height: sizing === "page" ? pageHeight : GRAPH_VIEWPORT.minHeight, maxHeight: sizing === "page" ? undefined : GRAPH_VIEWPORT.maxHeight };
   }
-  return Math.max(GRAPH_VIEWPORT.minHeight, Math.ceil(bounds.height * widthZoom(bounds, canvasWidth) + 2 * GRAPH_VIEWPORT.padding));
+  const zoom = widthZoom(drawn, canvasWidth);
+  const lanes = Math.ceil(Math.max(0, drawn.y + drawn.height - (cards.y + cards.height)) * zoom);
+  const cardsHeight = Math.max(GRAPH_VIEWPORT.minHeight, Math.ceil(cards.height * zoom + 2 * GRAPH_VIEWPORT.padding));
+  if (sizing === "content") {
+    return { height: cardsHeight + lanes, maxHeight: lanes === 0 ? GRAPH_VIEWPORT.maxHeight : `calc(${GRAPH_VIEWPORT.maxHeight} + ${String(lanes)}px)` };
+  }
+  return { height: cardsHeight <= pageHeight ? Math.max(pageHeight, cardsHeight + lanes) : pageHeight, maxHeight: undefined };
 }
 
 /** The height of a canvas that fills the window below `top` (its distance from the window's top). */
@@ -97,4 +111,29 @@ function axisOffset(start: number, length: number, canvasLength: number, zoom: n
 
 function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), high);
+}
+
+/** Whether the whole graph is in view at `zoom`, with the padding around it. */
+export function fitsAt(bounds: Bounds, zoom: number, canvas: Size): boolean {
+  const { padding } = GRAPH_VIEWPORT;
+  return bounds.width * zoom + 2 * padding <= canvas.width + 0.5 && bounds.height * zoom + 2 * padding <= canvas.height + 0.5;
+}
+
+/**
+ * The viewport that shows `box` (graph coordinates) with the least movement, at the same
+ * zoom; `null` when it is in view already. A box bigger than the canvas shows its top left.
+ */
+export function keepInView(viewport: Viewport, box: Bounds, canvas: Size): Viewport | null {
+  const { padding } = GRAPH_VIEWPORT;
+  const shift = (start: number, length: number, offset: number, canvasLength: number) => {
+    const low = start * viewport.zoom + offset;
+    const high = low + length * viewport.zoom;
+    if (low < padding) {
+      return padding - low;
+    }
+    return high > canvasLength - padding ? Math.max(canvasLength - padding - high, padding - low) : 0;
+  };
+  const dx = shift(box.x, box.width, viewport.x, canvas.width);
+  const dy = shift(box.y, box.height, viewport.y, canvas.height);
+  return dx === 0 && dy === 0 ? null : { x: viewport.x + dx, y: viewport.y + dy, zoom: viewport.zoom };
 }

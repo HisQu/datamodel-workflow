@@ -64,6 +64,7 @@ LIMITS: Final = CheckLimits(
     maximum_run_seconds=60,
     maximum_query_solutions=5,
     maximum_findings_per_check=10,
+    maximum_checks_per_run=1_000,
 )
 SMALL_CLOSURE: Final = CheckLimits(
     maximum_input_triples=1_000,
@@ -71,6 +72,7 @@ SMALL_CLOSURE: Final = CheckLimits(
     maximum_run_seconds=60,
     maximum_query_solutions=5,
     maximum_findings_per_check=10,
+    maximum_checks_per_run=1_000,
 )
 MODEL: Final = (
     RdfGraphSource(name="core", turtle=CORE_TURTLE.encode()),

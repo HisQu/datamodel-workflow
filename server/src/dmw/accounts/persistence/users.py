@@ -9,6 +9,11 @@ from typing import TYPE_CHECKING, Final
 from pydantic import Field
 
 from dmw.accounts.domain.credentials import PasswordHash
+from dmw.accounts.domain.preferences import (
+    UserPreferences,
+    UserPreferencesChange,
+    WorkflowGraphDensity,
+)
 from dmw.accounts.domain.users import (
     INITIAL_CREDENTIAL_GENERATION,
     AccountRole,
@@ -42,6 +47,15 @@ USER_INDEXES: Final = (
 )
 
 
+class _PreferencesDocument(StoredDocument):
+    """The user's own view settings; each one added later reads as its default."""
+
+    workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
+
+    def domain(self) -> UserPreferences:
+        return UserPreferences(workflow_graph_density=self.workflow_graph_density)
+
+
 class _UserDocument(StoredDocument):
     id: uuid.UUID = Field(alias="_id")
     email: str
@@ -57,6 +71,8 @@ class _UserDocument(StoredDocument):
     email_verified: bool = False
     invited: bool = False
     credential_generation: int = INITIAL_CREDENTIAL_GENERATION
+    # Added with the Workflow graph's density; older records have none and read as defaults.
+    preferences: _PreferencesDocument = _PreferencesDocument()
 
 
 def _user_from(document: _UserDocument) -> User:
@@ -261,3 +277,23 @@ class UserRepository:
             message = "Authenticated administrator no longer exists"
             raise RuntimeError(message)
         return _user_from(_UserDocument.from_document(document))
+
+    async def preferences_of(self, user_id: UserId) -> UserPreferences | None:
+        """The user's view settings; None if there is no such user."""
+        document = await self._collection.find_one({"_id": user_id.value})
+        return _UserDocument.from_document(document).preferences.domain() if document else None
+
+    async def change_preferences(
+        self, user_id: UserId, change: UserPreferencesChange
+    ) -> UserPreferences | None:
+        """Set each setting `change` names, one field at a time, so that two changes of
+        different settings never undo each other. None if there is no such user."""
+        fields: dict[str, object] = {}
+        if change.workflow_graph_density is not None:
+            fields["preferences.workflow_graph_density"] = change.workflow_graph_density.value
+        if not fields:
+            return await self.preferences_of(user_id)
+        document = await self._collection.find_one_and_update(
+            {"_id": user_id.value}, {"$set": fields}
+        )
+        return _UserDocument.from_document(document).preferences.domain() if document else None

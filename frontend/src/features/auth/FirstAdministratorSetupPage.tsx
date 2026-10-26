@@ -8,10 +8,11 @@ import { useSession } from "../../session/sessionContext";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
-import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthCardPage from "./AuthCardPage";
 import BackToSignInLink from "./BackToSignInLink";
 import NewPasswordFields from "./NewPasswordFields";
+import Field from "../../ui/forms/Field";
 
 /**
  * `/setup`: a fresh installation creates its first administrator once, with the setup token
@@ -48,42 +49,51 @@ export default function FirstAdministratorSetupPage() {
       <p className="app-text-muted mb-4 text-sm">{t("setup.intro")}</p>
       <form onSubmit={handleSubmit}>
         <fieldset disabled={state.status === "submitting"}>
-          <label htmlFor="setup-token" className={FORM_LABEL_CLASS}>{t("setup.token")}</label>
-          <input
-            id="setup-token"
-            type="password"
-            className={`mb-1 ${FORM_CONTROL_CLASS}`}
-            value={setupToken}
-            onChange={(event) => {
-              setSetupToken(event.target.value);
-            }}
-            autoComplete="off"
-            required
-          />
+          <Field id="setup-token" label={t("setup.token")}>
+            {(control) => (
+              <input
+                {...control}
+                type="password"
+                className={`mb-1 ${FORM_CONTROL_CLASS}`}
+                value={setupToken}
+                onChange={(event) => {
+                  setSetupToken(event.target.value);
+                }}
+                autoComplete="off"
+                required
+              />
+            )}
+          </Field>
           <p className="app-text-muted mb-3 text-xs">{t("setup.tokenHint")}</p>
-          <label htmlFor="setup-email" className={FORM_LABEL_CLASS}>{t("newAccount.email")}</label>
-          <input
-            id="setup-email"
-            type="email"
-            className={`mb-3 ${FORM_CONTROL_CLASS}`}
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-            }}
-            autoComplete="email"
-            required
-          />
-          <label htmlFor="setup-name" className={FORM_LABEL_CLASS}>{t("newAccount.displayName")}</label>
-          <input
-            id="setup-name"
-            className={`mb-3 ${FORM_CONTROL_CLASS}`}
-            value={displayName}
-            onChange={(event) => {
-              setDisplayName(event.target.value);
-            }}
-            autoComplete="name"
-            required
-          />
+          <Field id="setup-email" label={t("newAccount.email")}>
+            {(control) => (
+              <input
+                {...control}
+                type="email"
+                className={`mb-3 ${FORM_CONTROL_CLASS}`}
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                }}
+                autoComplete="email"
+                required
+              />
+            )}
+          </Field>
+          <Field id="setup-name" label={t("newAccount.displayName")}>
+            {(control) => (
+              <input
+                {...control}
+                className={`mb-3 ${FORM_CONTROL_CLASS}`}
+                value={displayName}
+                onChange={(event) => {
+                  setDisplayName(event.target.value);
+                }}
+                autoComplete="name"
+                required
+              />
+            )}
+          </Field>
           <NewPasswordFields
             idPrefix="setup"
             password={password}

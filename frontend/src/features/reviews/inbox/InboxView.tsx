@@ -9,6 +9,8 @@ import { classNames } from "../../../ui/styles/classNames";
 import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";
 import { useMemberNames, type MemberNames } from "../../threads/data/useMemberNames";
 import ReviewStateBadge from "../list/ReviewStateBadge";
+import Chip from "../../../ui/feedback/Chip";
+import type { ChipTone } from "../../../ui/styles/chipStyles";
 
 const SECTION_ORDER: readonly InboxSection[] = ["waitingForMe", "sentBackToMe", "myOpenProposals", "recentlyMerged"];
 
@@ -93,34 +95,34 @@ function Reasons({ section, entry, people, compact }: { section: InboxSection; e
   const { t } = useTranslation();
   const review = entry.review;
   const conflicts = review.conflictCounts?.conflict ?? 0;
-  const chips: { readonly text: string; readonly tone: string }[] = [];
+  const chips: { readonly text: string; readonly tone: ChipTone }[] = [];
   if (section === "waitingForMe" && entry.toApprove) {
-    chips.push({ text: t("reviews.collaboration.inbox.toApprove"), tone: "app-chip-info" });
+    chips.push({ text: t("reviews.collaboration.inbox.toApprove"), tone: "info" });
   }
   if (conflicts > 0) {
-    chips.push({ text: t("reviews.index.conflicts", { count: conflicts }), tone: "app-chip-danger" });
+    chips.push({ text: t("reviews.index.conflicts", { count: conflicts }), tone: "danger" });
   }
   if (review.checkStatus === "fail" || review.checkStatus === "cannot_run") {
-    chips.push({ text: t(`reviews.collaboration.inbox.checks.${review.checkStatus}`), tone: "app-chip-warning" });
+    chips.push({ text: t(`reviews.collaboration.inbox.checks.${review.checkStatus}`), tone: "warning" });
   }
   if (section === "myOpenProposals") {
     chips.push(
       review.uncoveredCount > 0
-        ? { text: t("reviews.collaboration.inbox.waitingApprovals", { count: review.uncoveredCount }), tone: "" }
-        : { text: t("reviews.collaboration.inbox.approved"), tone: "app-chip-success" },
+        ? { text: t("reviews.collaboration.inbox.waitingApprovals", { count: review.uncoveredCount }), tone: "neutral" }
+        : { text: t("reviews.collaboration.inbox.approved"), tone: "success" },
     );
   }
   if (entry.openCandidateCount > 0) {
-    chips.push({ text: t("reviews.collaboration.inbox.duplicates", { count: entry.openCandidateCount }), tone: "app-chip-warning" });
+    chips.push({ text: t("reviews.collaboration.inbox.duplicates", { count: entry.openCandidateCount }), tone: "warning" });
   }
   return (
     <>
       {chips.length > 0 ? (
         <span className="flex flex-wrap gap-1">
           {chips.map((chip) => (
-            <span key={chip.text} className={`app-chip px-1.5 py-0 text-xs ${chip.tone}`}>
+            <Chip key={chip.text} tone={chip.tone}>
               {chip.text}
-            </span>
+            </Chip>
           ))}
         </span>
       ) : null}

@@ -13,6 +13,7 @@ import { describeComposer, type ComposerFacts } from "./answeringState";
 import MentionSuggestions from "./MentionSuggestions";
 import { addressesAgent, insertMention, matchingCandidates, mentionQueryAt, mentionsOf, type MemberCandidate, type MentionCandidate } from "./mentions";
 import TurnControls from "./TurnControls";
+import Field from "../../../ui/forms/Field";
 
 interface ComposerProps {
   /** Everything about the Thread except the draft. */
@@ -104,23 +105,26 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
       {outlook.agentBusy ? <TurnControls /> : null}
       <div className="relative">
         {suggestions.length > 0 ? <MentionSuggestions candidates={suggestions} activeIndex={activeSuggestion} onChoose={choose} /> : null}
-        <label htmlFor={`composer-${threadId}`} className="sr-only">{t("threads.composer.label")}</label>
-        <textarea
-          id={`composer-${threadId}`}
-          ref={textArea}
-          rows={3}
-          className={`${FORM_CONTROL_CLASS} resize-y`}
-          value={text}
-          placeholder={t("threads.composer.placeholder", { mention: agentMention })}
-          onChange={(event) => {
-            setText(event.target.value);
-            setCaret(event.target.selectionStart);
-            // A changed text is a new message: a retry of the old one must not reuse its key.
-            if (sending.status === "failed") setClientMessageId(newClientKey());
-          }}
-          onSelect={(event) => { setCaret(event.currentTarget.selectionStart); }}
-          onKeyDown={onKeyDown}
-        />
+        <Field id={`composer-${threadId}`} labelHidden label={t("threads.composer.label")}>
+          {(control) => (
+            <textarea
+              {...control}
+              ref={textArea}
+              rows={3}
+              className={`${FORM_CONTROL_CLASS} resize-y`}
+              value={text}
+              placeholder={t("threads.composer.placeholder", { mention: agentMention })}
+              onChange={(event) => {
+                setText(event.target.value);
+                setCaret(event.target.selectionStart);
+                // A changed text is a new message: a retry of the old one must not reuse its key.
+                if (sending.status === "failed") setClientMessageId(newClientKey());
+              }}
+              onSelect={(event) => { setCaret(event.currentTarget.selectionStart); }}
+              onKeyDown={onKeyDown}
+            />
+          )}
+        </Field>
       </div>
       {sending.status === "failed" ? <ErrorNotice error={sending.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
@@ -146,23 +150,29 @@ function AnsweringPolicyControl({ lastEntryNumber }: { lastEntryNumber: number }
   const { state, submit } = useSubmission();
   const policy = overview.settings.answering_policy;
   return (
-    <label className="app-text-muted flex items-center gap-1 text-xs">
-      {t("threads.answering.label")}
-      <select
-        className="app-input app-select app-input-compact w-auto py-0.5 text-xs"
-        value={policy}
-        disabled={state.status === "submitting"}
-        onChange={(event) => {
-          const chosen = POLICIES.find((candidate) => candidate === event.target.value);
-          if (chosen === undefined || chosen === policy) return;
-          submit(() => changeThreadSettings(threadId, lastEntryNumber, { ...overview.settings, answering_policy: chosen }, overview.bindings));
-        }}
-      >
-        {POLICIES.map((candidate) => (
-          <option key={candidate} value={candidate}>{t(`threads.answering.policies.${candidate}`)}</option>
-        ))}
-      </select>
-      {state.status === "failed" ? <span className="app-status-text-error">{t("threads.answering.failed")}</span> : null}
-    </label>
+    <Field
+      layout="inline"
+      label={t("threads.answering.label")}
+      errors={state.status === "failed" ? <span className="app-status-text-error">{t("threads.answering.failed")}</span> : undefined}
+      className="app-text-muted gap-1 text-xs"
+    >
+      {(control) => (
+        <select
+          {...control}
+          className="app-input app-select app-input-compact w-auto py-0.5 text-xs"
+          value={policy}
+          disabled={state.status === "submitting"}
+          onChange={(event) => {
+            const chosen = POLICIES.find((candidate) => candidate === event.target.value);
+            if (chosen === undefined || chosen === policy) return;
+            submit(() => changeThreadSettings(threadId, lastEntryNumber, { ...overview.settings, answering_policy: chosen }, overview.bindings));
+          }}
+        >
+          {POLICIES.map((candidate) => (
+            <option key={candidate} value={candidate}>{t(`threads.answering.policies.${candidate}`)}</option>
+          ))}
+        </select>
+      )}
+    </Field>
   );
 }

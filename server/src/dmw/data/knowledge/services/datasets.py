@@ -1,4 +1,5 @@
-"""Datasets and their immutable versions, and the byte-stable package of a version (K-5)."""
+"""Datasets and their immutable versions, and the byte-stable package of a version (K-5).
+A new version is checked as a whole first (D4, `release_checks.py`)."""
 
 from __future__ import annotations
 
@@ -23,9 +24,12 @@ from dmw.data.knowledge.graphs.packages import (
     package_quads,
     serialise_package,
 )
+from dmw.data.knowledge.services.release_checks import check_release
 from dmw.data.knowledge.services.release_sources import build_context, context_of
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId
 from dmw.kernel.rdf import Iri, canonical_n_quads
 
 if TYPE_CHECKING:
@@ -35,8 +39,9 @@ if TYPE_CHECKING:
 
     from dmw.data.knowledge.domain.curation import CurationDecision, ExtractionRecord
     from dmw.data.knowledge.domain.datasets import DatasetMetadata
+    from dmw.data.knowledge.domain.release_checks import ReleaseChecks
     from dmw.data.knowledge.services.context import KnowledgeContext
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.ids import UserId
     from dmw.kernel.rdf import Quad
 
 DATASET_RESOURCE_KIND: Final = "dataset"
@@ -104,10 +109,12 @@ class Datasets:
         expected_latest_version: int,
         actor: UserId,
     ) -> DatasetVersion:
-        """Freeze these accepted results, the dataset's metadata, the mapping and the IRI
-        base into the next version. `dataset_version_conflict` if another version came
-        first; `dataset_member_invalid` for a member that is not an accepted result of the
-        dataset's project or for multiple revisions of one lineage."""
+        """Check these accepted results as one release, then freeze them, the dataset's
+        metadata, the mapping and the IRI base into the next version, with the check report.
+        `dataset_version_conflict` if another version came first; `dataset_member_invalid`
+        for a member that is not an accepted result of the dataset's project or for multiple
+        revisions of one lineage; `dataset_checks_failed` with the report if the release does
+        not pass its checks (D4)."""
         context = self._context
         dataset = await self.record(dataset_id)
         latest = await context.records.versions.latest_number(dataset_id)
@@ -117,9 +124,20 @@ class Datasets:
         sources = context.release_sources.attached
         release_context = ReleaseContext()
         context_quads: list[Quad] = []
+        checks: ReleaseChecks | None = None
         if sources is not None:
+            content_version = await sources.latest_content_version(
+                ProjectId.parse(dataset.project_id)
+            )
+            checks = await check_release(
+                sources, content_version, records, context.iris, context.policy.report_limits
+            )
+            if checks.status is not CheckStatus.PASSED:
+                raise _checks_failed(checks)
             context_quads, release_context = await build_context(
-                sources, context_of([record.facts for record in records]), context.iris
+                sources,
+                context_of([record.facts for record in records], str(content_version)),
+                context.iris,
             )
         release = DatasetRelease(
             dataset_id=dataset.dataset_id,
@@ -149,6 +167,7 @@ class Datasets:
             release=release,
             package_digest=sha256_digest(canonical_n_quads(quads)),
             package_quads=unique,
+            checks=checks,
         )
         # The version's insert is the commit point (datasets_mongo.py).
         if not await context.records.versions.insert(version):
@@ -304,6 +323,15 @@ def _version_conflict(latest: int) -> DmwError:
         ErrorCode.DATASET_VERSION_CONFLICT,
         "The dataset has another latest version than expected; read it again.",
         details={"latest_version": latest},
+    )
+
+
+def _checks_failed(checks: ReleaseChecks) -> DmwError:
+    return DmwError(
+        ErrorCode.DATASET_CHECKS_FAILED,
+        f"The release does not pass its checks against model version {checks.content_version}; "
+        "no version was created.",
+        details={"checks": checks.model_dump(mode="json")},
     )
 
 

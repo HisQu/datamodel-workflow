@@ -1,5 +1,7 @@
-import React, { useEffect, useId, useRef } from "react";
+import React, { useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import DialogHeader from "./DialogHeader";
+import { handleModalKeys, useModalFocus } from "./modalFocus";
 
 type ModalSize = "md" | "lg" | "xl" | "2xl" | "4xl" | "5xl" | "6xl";
 
@@ -7,12 +9,11 @@ interface ModalShellProps {
   title: string;
   subtitle?: string;
   onClose: () => void;
+  /** While something is being saved: Escape and the close button wait. */
   closeDisabled?: boolean;
   headerActions?: React.ReactNode;
   size?: ModalSize;
   zIndexClassName?: string;
-  overlayClassName?: string;
-  containerClassName?: string;
   bodyClassName?: string;
   footer?: React.ReactNode;
   children: React.ReactNode;
@@ -28,6 +29,12 @@ const SIZE_CLASS: Record<ModalSize, string> = {
   "6xl": "max-w-6xl",
 };
 
+/**
+ * Every dialog's frame: rendered over the page in a portal, named by its title and
+ * described by its subtitle, with focus moved in, kept in and given back on close (F-12),
+ * the page behind it inert, and Escape to close unless `closeDisabled`. Nested dialogs
+ * stack: only the topmost one handles Tab and Escape.
+ */
 export default function ModalShell({
   title,
   subtitle,
@@ -36,40 +43,32 @@ export default function ModalShell({
   headerActions,
   size = "2xl",
   zIndexClassName = "z-50",
-  overlayClassName = "app-modal-overlay",
-  containerClassName = "",
   bodyClassName = "max-h-[calc(90vh-138px)] overflow-y-auto px-6 py-5",
   footer,
   children,
 }: ModalShellProps) {
   const titleId = useId();
+  const subtitleId = useId();
+  const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  // Screen readers and keyboard users learn that a dialog opened: focus moves into it (F-12).
-  useEffect(() => {
-    dialogRef.current?.focus();
-  }, []);
-  return (
-    <div
-      className={`fixed inset-0 ${zIndexClassName} flex items-center justify-center ${overlayClassName} p-4`}
-    >
+  useModalFocus(overlayRef, dialogRef);
+  return createPortal(
+    <div ref={overlayRef} className={`fixed inset-0 ${zIndexClassName} app-modal-overlay flex items-center justify-center p-4`}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={subtitle === undefined ? undefined : subtitleId}
         tabIndex={-1}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !closeDisabled) {
-            event.stopPropagation();
-            onClose();
-          }
-        }}
-        className={`app-modal-container relative max-h-[92vh] w-full ${SIZE_CLASS[size]} overflow-hidden flex flex-col outline-none ${containerClassName}`}
+        onKeyDown={(event) => { handleModalKeys(event, closeDisabled, onClose); }}
+        className={`app-modal-container relative flex max-h-[92vh] w-full ${SIZE_CLASS[size]} flex-col overflow-hidden outline-none`}
       >
         <DialogHeader
           title={title}
           titleId={titleId}
           subtitle={subtitle}
+          subtitleId={subtitleId}
           onClose={onClose}
           closeDisabled={closeDisabled}
           actions={headerActions}
@@ -78,6 +77,7 @@ export default function ModalShell({
         <div className={bodyClassName}>{children}</div>
         {footer ? <div className="app-modal-footer px-6 py-4">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

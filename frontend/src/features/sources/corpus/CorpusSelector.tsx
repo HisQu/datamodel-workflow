@@ -3,6 +3,7 @@ import { formatCollectionVersionRef } from "../../../shared/references/contentRe
 import CopyReference from "../../../ui/content/CopyReference";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { useCorpusSelection } from "./corpusSelectionContext";
+import Field from "../../../ui/forms/Field";
 
 /** Which corpus the Sources section shows, and its version. A choice only when there are several. */
 export default function CorpusSelector() {
@@ -16,19 +17,22 @@ export default function CorpusSelector() {
     <div className="space-y-1">
       {corpora.value.length > 1 ? (
         <>
-          <label htmlFor="corpus-selector" className="sr-only">{t("sources.corpus.label")}</label>
-          <select
-            id="corpus-selector"
-            className={FORM_SELECT_CLASS}
-            value={selectedCorpus.corpusId}
-            onChange={(event) => {
-              selectCorpus(event.target.value);
-            }}
-          >
-            {corpora.value.map((corpus) => (
-              <option key={corpus.corpusId} value={corpus.corpusId}>{corpus.name}</option>
-            ))}
-          </select>
+          <Field id="corpus-selector" labelHidden label={t("sources.corpus.label")}>
+            {(control) => (
+              <select
+                {...control}
+                className={FORM_SELECT_CLASS}
+                value={selectedCorpus.corpusId}
+                onChange={(event) => {
+                  selectCorpus(event.target.value);
+                }}
+              >
+                {corpora.value.map((corpus) => (
+                  <option key={corpus.corpusId} value={corpus.corpusId}>{corpus.name}</option>
+                ))}
+              </select>
+            )}
+          </Field>
         </>
       ) : (
         <p className="app-title px-1 text-sm font-semibold">{selectedCorpus.name}</p>

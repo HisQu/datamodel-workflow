@@ -5,7 +5,8 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import { PolicyField, SetupField, SetupText } from "./SetupFields";
+import { PolicyField, SetupText } from "./SetupFields";
+import Field from "../../../ui/forms/Field";
 
 export default function WorkspaceSetup({ projectId, sources, workspace, mayChange, onChanged }: { projectId: string; sources: readonly HostedSource[]; workspace: Workspace | null; mayChange: boolean; onChanged: () => void }) {
   const { t } = useTranslation();
@@ -33,9 +34,9 @@ export default function WorkspaceSetup({ projectId, sources, workspace, mayChang
         setName(""); setSelection(""); onChanged();
       }); }}>
         <fieldset className="space-y-2" disabled={state.status === "submitting"}>
-          <SetupField label={t("sources.setup.source")}><select className={FORM_SELECT_CLASS} value={sourceId} onChange={(event) => { setSource(event.target.value); }}>{available.map((source) => <option key={source.id} value={source.id}>{source.name}</option>)}</select></SetupField>
+          <Field label={t("sources.setup.source")}>{(control) => <select {...control} className={FORM_SELECT_CLASS} value={sourceId} onChange={(event) => { setSource(event.target.value); }}>{available.map((source) => <option key={source.id} value={source.id}>{source.name}</option>)}</select>}</Field>
           <SetupText label={t("sources.setup.mountName")} value={name} onChange={setName} pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}" />
-          <SetupField label={t("sources.setup.selection")}><textarea className={FORM_CONTROL_CLASS} rows={3} value={selection} placeholder="rg_json" onChange={(event) => { setSelection(event.target.value); }} /></SetupField>
+          <Field label={t("sources.setup.selection")}>{(control) => <textarea {...control} className={FORM_CONTROL_CLASS} rows={3} value={selection} placeholder="rg_json" onChange={(event) => { setSelection(event.target.value); }} />}</Field>
           <p className={FORM_HELP_TEXT_CLASS}>{t("sources.setup.selectionHelp")}</p>
           <PolicyField value={policy} onChange={setPolicy} />
           <AppButton type="submit" disabled={!sourceId || !name.trim()}>{t("sources.setup.mount")}</AppButton>

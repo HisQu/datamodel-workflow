@@ -7,6 +7,12 @@ subject is an individual the extraction creates (no blank nodes), every predicat
 property of the model (or `rdfs:label`, `rdfs:comment`), every `rdf:type` names a class of
 the model. Then the shapes of the version run on the whole graph. Nothing is recorded
 unless both pass, so the agent fixes a refusal in the same paid turn.
+
+A release (knowledge-data.md, D4) runs the terms gate again on each member, against one
+model version (`check_terms`), then the shapes and the consistency checks once, on all
+members merged as they are published, with their stable IRIs (`check_published`): a shape
+that reads IRIs judges the frozen RDF, and a shape whose target's data comes from another
+member sees it.
 """
 
 from __future__ import annotations
@@ -81,6 +87,19 @@ class InstanceDataService:
     async def check(
         self, content_version: CollectionVersionRef, *, prefixes: str, statements: Sequence[str]
     ) -> CheckedInstanceData:
+        """The terms gate, then the version's shapes on the statements' triples."""
+        checked = await self.check_terms(content_version, prefixes=prefixes, statements=statements)
+        if checked.problems:
+            return checked
+        graph = "\n".join(line for statement in checked.statements for line in statement)
+        report = await self._run_shapes(content_version, graph.encode())
+        return CheckedInstanceData(checked.statements, _shape_problems(report), report)
+
+    async def check_terms(
+        self, content_version: CollectionVersionRef, *, prefixes: str, statements: Sequence[str]
+    ) -> CheckedInstanceData:
+        """The terms gate alone: every statement parses and uses only the model's terms for
+        individuals named `entity:<local>`. No shapes run, so `report` is `None`."""
         model = await self._ontology.model_graph(content_version)
         kinds = {iri: term.kind for iri, term in model.terms.items()}
         syntax = self._context.item_files.rdf.syntax
@@ -113,16 +132,26 @@ class InstanceDataService:
         lines = tuple(
             tuple(sorted({n_triples_line(triple) for triple in triples})) for triples in parsed
         )
-        if problems:
-            return CheckedInstanceData(lines, _distinct(problems), None)
-        report = await self._run_shapes(content_version, lines)
-        return CheckedInstanceData(lines, _shape_problems(report), report)
+        return CheckedInstanceData(lines, _distinct(problems), None)
 
-    async def _run_shapes(
-        self, content_version: CollectionVersionRef, lines: tuple[tuple[str, ...], ...]
+    async def check_published(
+        self, content_version: CollectionVersionRef, graph: bytes
     ) -> CheckReport:
+        """The version's shapes and its consistency checks, in one run, on the model plus
+        this instance data as it is published (N-Triples with stable IRIs): a release's
+        members merged (D4). The report lists the shapes results, then the consistency ones."""
+        return await self._run(content_version, graph, consistency=True)
+
+    async def _run_shapes(self, content_version: CollectionVersionRef, graph: bytes) -> CheckReport:
+        return await self._run(content_version, graph, consistency=False)
+
+    async def _run(
+        self, content_version: CollectionVersionRef, graph: bytes, *, consistency: bool
+    ) -> CheckReport:
+        """The version's model with `graph` as its only data: its shapes (and its
+        libraries'), and with `consistency` the consistency checks too. Competency questions
+        are about the model, not the data."""
         context = self._context
-        graph = "\n".join(line for statement in lines for line in statement).encode()
 
         def build() -> tuple[CheckRequest, tuple[str, ...]]:
             store = context.open_store(content_version.collection_id)
@@ -137,16 +166,17 @@ class InstanceDataService:
                     request,
                     data=(RdfGraphSource(name="instance data", turtle=graph),),
                     competency_question_checks=(),
-                    run_consistency_checks=False,
+                    run_consistency_checks=consistency,
                 ),
                 tuple(str(library.version) for library in libraries),
             )
 
         request, pins = await in_worker_thread(build)
+        kind = "published-instance-data" if consistency else "instance-data"
         return await context.check_results.run(
             context.check_engine,
             request,
-            scope=(str(content_version), "instance-data", *pins),
+            scope=(str(content_version), kind, *pins),
         )
 
 

@@ -4,23 +4,17 @@ import { Link } from "react-router";
 import { listImportProposals } from "../../api/content/importProposalsApi";
 import type { ChangeSetState } from "../../api/content/reviewDecoders";
 import { appPaths } from "../../shared/routing/appPaths";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../shared/formatting/relativeTimes";
 import { useLoad } from "../../shared/loading/useLoad";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ReviewStateBadge from "../reviews/list/ReviewStateBadge";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 /** The project's corpus imports in one state, under Reviews (Q-30). Nothing when none. */
 export default function ImportProposalList({ projectId, state }: { projectId: string; state: ChangeSetState | null }) {
   const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listImportProposals(projectId, state, signal), [projectId, state]);
   const { state: loaded, reload } = useLoad(load);
-  if (loaded.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (loaded.status === "failed") {
-    return <ErrorNotice error={loaded.error} onRetry={reload} compact />;
-  }
+  if (loaded.status !== "loaded") return <LoadStatus state={loaded} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   if (loaded.value.length === 0) {
     return null;
   }

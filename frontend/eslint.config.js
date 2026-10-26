@@ -5,6 +5,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 import { layerOrderRule, readLayerDeclaration } from "../scripts/eslint-layer-order.mjs";
+import { readSharedComponents, sharedComponentsRule } from "./scripts/eslint-shared-components.mjs";
 
 export default tseslint.config(
   { ignores: ["dist", "coverage", "node_modules", "src/api/generated"] },
@@ -33,6 +34,12 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     plugins: { dmw: { rules: { "layer-order": layerOrderRule } } },
     rules: { "dmw/layer-order": ["error", readLayerDeclaration(import.meta.dirname)] },
+  },
+  {
+    // One shared component per presentation job (shared-components.json): no hand-built copies.
+    files: ["src/**/*.{ts,tsx}"],
+    plugins: { "dmw-ui": { rules: { "shared-components": sharedComponentsRule } } },
+    rules: { "dmw-ui/shared-components": ["error", readSharedComponents(import.meta.dirname)] },
   },
   {
     files: ["*.config.{js,ts}", "scripts/**/*.{cjs,mjs}"],

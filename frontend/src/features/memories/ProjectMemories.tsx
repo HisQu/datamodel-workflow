@@ -5,12 +5,13 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import { CATALOGUE_STATES } from "./memoryActions";
 import MemoryPolicyControls from "./MemoryPolicyControls";
 import MemoryRow from "./MemoryRow";
 import { DEFAULT_MEMORY_VIEW } from "./memoryViews";
+import SegmentedControl from "../../ui/navigation/SegmentedControl";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 interface ProjectMemoriesProps {
   projectId: string;
@@ -37,13 +38,13 @@ export default function ProjectMemories({ projectId, initialView = DEFAULT_MEMOR
     <section className="space-y-3" aria-label={t("memories.title")}>
       {onlyScope === undefined ? <ProjectControls projectId={projectId} onCleanedUp={memories.refresh} /> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label={t("memories.stateFilter")} className="flex gap-1">
-          {CATALOGUE_STATES.map((state) => (
-            <AppButton key={state} role="tab" aria-selected={view === state} size="sm" variant={view === state ? "primary" : "ghost"} onClick={() => { setView(state); }}>
-              {t(`memories.state.${state}`)}
-            </AppButton>
-          ))}
-        </div>
+        <SegmentedControl
+          label={t("memories.stateFilter")}
+          options={CATALOGUE_STATES.map((state) => ({ key: state, label: t(`memories.state.${state}`) }))}
+          selected={view}
+          onSelect={setView}
+          size="regular"
+        />
         {onlyScope === undefined ? (
           <div className="w-44">
             <select className={FORM_SELECT_CLASS} value={scope ?? ""} aria-label={t("memories.scopeFilter")} onChange={(event) => { setScope(event.target.value === "" ? null : (event.target.value as MemoryScope)); }}>
@@ -54,8 +55,7 @@ export default function ProjectMemories({ projectId, initialView = DEFAULT_MEMOR
           </div>
         ) : null}
       </div>
-      {memories.state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {memories.state.status === "failed" ? <ErrorNotice error={memories.state.error} onRetry={memories.reload} /> : null}
+      <LoadStatus state={memories.state} loadingLabel={t("common.loading")} onRetry={memories.reload} />
       {memories.state.status === "loaded" && memories.state.value.length === 0 ? <p className="app-text-muted text-sm">{t("memories.empty")}</p> : null}
       {memories.state.status === "loaded" && memories.state.value.length > 0 ? (
         <ul className="space-y-3">

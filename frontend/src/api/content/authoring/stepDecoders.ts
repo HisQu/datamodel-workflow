@@ -41,6 +41,7 @@ export function decodeProjectItemKind(value: unknown): ApiSchema<"ProjectItemKin
 const SKILL_USES = enumMembers<ApiSchema<"SkillUseMode">>({ offered: true, requested: true });
 const DESTINATIONS = enumMembers<ApiSchema<"AnnotationDestination">>({ content_change_set: true, knowledge_data: true });
 const COMMENT_RULES = enumMembers<ApiSchema<"CommentRule">>({ optional: true, required: true });
+const IMPORT_MODES = enumMembers<ApiSchema<"ImportMode">>({ replace_all: true, upsert: true });
 
 export function decodeStepDefinition(value: unknown): StepDefinition {
   const step = readObject(value, "step definition");
@@ -109,7 +110,10 @@ function decodeOutput(value: unknown): ApiSchema<"OutputContract"> {
       required: readBoolean(output, "required"),
     };
   }
-  throw new JsonContractError('Expected "output.kind" to be text, annotations or change_set.');
+  if (kind === "instance_data") {
+    return { kind, required: readBoolean(output, "required") };
+  }
+  throw new JsonContractError('Expected "output.kind" to be text, annotations, instance_data or change_set.');
 }
 
 export function decodeRequirements(value: unknown): ApiSchema<"CapabilityRequirement">[] {
@@ -154,8 +158,10 @@ function decodeHumanStep(step: JsonObject): HumanStepDefinition {
     };
   } else if (kind === "review_output") {
     decoded = { kind, input: readString(response, "input"), comment: readOneOf(response, "comment", COMMENT_RULES) };
+  } else if (kind === "workspace_file") {
+    decoded = { kind, suffixes: readStrings(response["suffixes"], "file suffixes") };
   } else {
-    throw new JsonContractError('Expected "response.kind" to be text, choice or review_output.');
+    throw new JsonContractError('Expected "response.kind" to be text, choice, review_output or workspace_file.');
   }
   return {
     kind: "human",
@@ -186,15 +192,22 @@ function decodeToolStep(step: JsonObject): ToolStepDefinition {
 
 function decodePropose(propose: JsonObject): ApiSchema<"ProposeOutput"> {
   const target = readObject(propose["as"], "proposal target");
+  return { output: readString(propose, "output"), title: readString(propose, "title"), as: decodeProposalTarget(target) };
+}
+
+/** An item version to propose, or the Thread's bound corpus to replace or update (Q-30). */
+function decodeProposalTarget(target: JsonObject): ApiSchema<"AnyProposalTarget"> {
+  if (target["kind"] === "corpus") {
+    if (target["corpus"] !== "bound") {
+      throw new JsonContractError('A corpus proposal names the "bound" corpus.');
+    }
+    return { kind: "corpus", corpus: "bound", mode: readOneOf(target, "mode", IMPORT_MODES) };
+  }
   const item = target["item"];
   return {
-    output: readString(propose, "output"),
-    title: readString(propose, "title"),
-    as: {
-      kind: readOneOf(target, "kind", ITEM_KINDS),
-      name: readString(target, "name"),
-      item: item === "new" ? "new" : decodeItemSelector(item, "proposal item"),
-    },
+    kind: readOneOf(target, "kind", ITEM_KINDS),
+    name: readString(target, "name"),
+    item: item === "new" ? "new" : decodeItemSelector(item, "proposal item"),
   };
 }
 

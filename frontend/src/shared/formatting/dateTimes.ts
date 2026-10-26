@@ -3,9 +3,18 @@
  * A text that is not a date is shown as it came, so nothing is hidden.
  */
 export function formatDateTime(isoText: string, language: string | undefined): string {
+  return formatIso(isoText, language, { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** The day only, for facts whose time of day does not matter (when a capability was observed). */
+export function formatDate(isoText: string, language: string | undefined): string {
+  return formatIso(isoText, language, { dateStyle: "medium" });
+}
+
+function formatIso(isoText: string, language: string | undefined, options: Intl.DateTimeFormatOptions): string {
   const time = Date.parse(isoText);
   if (Number.isNaN(time)) {
     return isoText;
   }
-  return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(time);
+  return new Intl.DateTimeFormat(language, options).format(time);
 }

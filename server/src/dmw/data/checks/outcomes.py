@@ -25,6 +25,7 @@ class CheckLimits:
     maximum_run_seconds: float
     maximum_query_solutions: int
     maximum_findings_per_check: int
+    maximum_checks_per_run: int
 
 
 class CheckCannotRun(Exception):  # noqa: N818 - an outcome, not an error: it becomes a result

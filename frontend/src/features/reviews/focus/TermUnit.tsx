@@ -10,6 +10,9 @@ import TripleList from "../page/TripleList";
 import RenameTerm from "./RenameTerm";
 import TechnicalDetails from "./TechnicalDetails";
 import { plainTermText, termFieldChanges } from "./termFieldChanges";
+import { changeToneClass } from "../../../ui/styles/changeStyles";
+import { classNames } from "../../../ui/styles/classNames";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /**
  * One term of the change set (curation-ui.md CU-3): a sentence first, then each field
@@ -70,10 +73,10 @@ export default function TermUnit({
                   {field.predicateKey !== null ? t(`reviews.predicates.${field.predicateKey}`) : field.predicateName}
                 </th>
                 <td className="app-table-cell px-2 py-1">
-                  {field.before.length > 0 ? <span className="app-diff-new rounded px-1">{field.before.map(plainTermText).join(", ")}</span> : <span className="app-text-muted">—</span>}
+                  {field.before.length > 0 ? <span className={classNames(changeToneClass("removed"), "rounded px-1")}>{field.before.map(plainTermText).join(", ")}</span> : <span className="app-text-muted">—</span>}
                 </td>
                 <td className="app-table-cell px-2 py-1">
-                  {field.after.length > 0 ? <span className="app-diff-existing rounded px-1">{field.after.map(plainTermText).join(", ")}</span> : <span className="app-text-muted">—</span>}
+                  {field.after.length > 0 ? <span className={classNames(changeToneClass("added"), "rounded px-1")}>{field.after.map(plainTermText).join(", ")}</span> : <span className="app-text-muted">—</span>}
                 </td>
               </tr>
             ))}
@@ -99,7 +102,7 @@ export default function TermUnit({
       ) : null}
       <section className="space-y-1" aria-labelledby="unit-used-by">
         <h4 id="unit-used-by" className="app-subsection-title text-sm">{t("reviews.curation.usedBy", { count: findings.length })}</h4>
-        {findings.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.curation.usedByNone")}</p> : null}
+        {findings.length === 0 ? <EmptyState>{t("reviews.curation.usedByNone")}</EmptyState> : null}
         <ul className="space-y-1">
           {conflictRows(findings).map((row) => (
             <ConflictRowView

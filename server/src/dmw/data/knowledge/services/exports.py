@@ -63,7 +63,20 @@ class Exports:
         that the target holds differently now was changed there. The push is refused as
         `export_target_changed`, with nothing written, until the change is captured
         (`captured` names such graphs, as the backward direction K-8 will once it has
-        recorded the change)."""
+        recorded the change).
+
+        A version without a passing check report (D4: one made before the release checks,
+        or without module B) is refused as `dataset_version_unchecked`, with nothing
+        written: what DMW publishes to a target was checked as a whole. Downloading the
+        package stays possible: it reads an immutable version."""
+        if not version.checks_passed:
+            release = version.release
+            raise DmwError(
+                ErrorCode.DATASET_VERSION_UNCHECKED,
+                f"Dataset version {release.number} was not checked as a whole, so it cannot "
+                "be exported; create a new version of the same results to check them.",
+                details={"dataset_id": release.dataset_id, "version": release.number},
+            )
         exporter = self._exporters.get(target_id)
         if exporter is None:
             raise DmwError(

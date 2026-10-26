@@ -8,6 +8,7 @@ import { classNames } from "../../../ui/styles/classNames";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { pageMapOf, SOURCE_URL_METADATA_KEY } from "./pageMap";
 import SegmentPages from "./SegmentPages";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 interface DocumentSegmentsProps {
   document: DocumentVersionRef;
@@ -31,7 +32,7 @@ export default function DocumentSegments({ document, segments, focusedSegmentPat
         <h3 className="app-title text-base font-semibold">{t("sources.document.segments")}</h3>
       </div>
       <div className="app-divider-top mt-4">
-        {segments.length === 0 ? <p className="app-text-muted px-4 py-6 text-sm sm:px-0">{t("sources.document.noSegments")}</p> : null}
+        {segments.length === 0 ? <EmptyState className="px-4 py-6 sm:px-0">{t("sources.document.noSegments")}</EmptyState> : null}
         <dl className="app-divide-y">
           {segments.map((segment) => (
             <DefinitionListItem

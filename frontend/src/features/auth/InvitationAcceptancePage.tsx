@@ -6,10 +6,11 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
-import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthCardPage from "./AuthCardPage";
 import BackToSignInLink from "./BackToSignInLink";
 import NewPasswordFields from "./NewPasswordFields";
+import Field from "../../ui/forms/Field";
 
 /** The token may come in the fragment, `/invitation#token=…`, which browsers never send to a server. */
 const TOKEN_FRAGMENT_PARAMETER = "token";
@@ -52,29 +53,35 @@ export default function InvitationAcceptancePage() {
       {state.status === "succeeded" ? <StatusMessage tone="success">{t("invitation.checkEmail")}</StatusMessage> : (
       <form onSubmit={handleSubmit}>
         <fieldset disabled={state.status === "submitting"}>
-          <label htmlFor="invitation-token" className={FORM_LABEL_CLASS}>{t("invitation.token")}</label>
-          <input
-            id="invitation-token"
-            type="password"
-            className={`mb-3 ${FORM_CONTROL_CLASS}`}
-            value={acceptanceToken}
-            onChange={(event) => {
-              setAcceptanceToken(event.target.value);
-            }}
-            autoComplete="off"
-            required
-          />
-          <label htmlFor="invitation-name" className={FORM_LABEL_CLASS}>{t("newAccount.displayName")}</label>
-          <input
-            id="invitation-name"
-            className={`mb-3 ${FORM_CONTROL_CLASS}`}
-            value={displayName}
-            onChange={(event) => {
-              setDisplayName(event.target.value);
-            }}
-            autoComplete="name"
-            required
-          />
+          <Field id="invitation-token" label={t("invitation.token")}>
+            {(control) => (
+              <input
+                {...control}
+                type="password"
+                className={`mb-3 ${FORM_CONTROL_CLASS}`}
+                value={acceptanceToken}
+                onChange={(event) => {
+                  setAcceptanceToken(event.target.value);
+                }}
+                autoComplete="off"
+                required
+              />
+            )}
+          </Field>
+          <Field id="invitation-name" label={t("newAccount.displayName")}>
+            {(control) => (
+              <input
+                {...control}
+                className={`mb-3 ${FORM_CONTROL_CLASS}`}
+                value={displayName}
+                onChange={(event) => {
+                  setDisplayName(event.target.value);
+                }}
+                autoComplete="name"
+                required
+              />
+            )}
+          </Field>
           <NewPasswordFields
             idPrefix="invitation"
             password={password}

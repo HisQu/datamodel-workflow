@@ -34,5 +34,10 @@
     "title": "Thread-Ansicht",
     "toolCalls": "Werkzeugaufrufe"
   },
-  "title": "Profil"
+  "title": "Profil",
+  "workflowView": {
+    "density": "Wie viel jede Karte zeigt",
+    "saved": "Mit Ihrem Konto gespeichert, also auf jedem Gerät gleich.",
+    "title": "Workflow-Graph"
+  }
 }

@@ -511,6 +511,9 @@ maximum_run_seconds = 60
 maximum_query_solutions = 10000
 # Findings listed per check; the count is always complete.
 maximum_findings_per_check = 100
+# Checks one run may hold (shapes, questions and the two consistency checks). A run asking
+# for more runs none and answers with one `too_many_checks` result: never a partial pass.
+maximum_checks_per_run = 1000
 # Check runs at the same time; others wait their turn. Bounds memory.
 maximum_concurrent_runs = 1
 
@@ -528,6 +531,12 @@ maximum_listed_extractions = 500
 # Extraction results one dataset version may hold, and quads its package may have.
 maximum_members_per_version = 10000
 maximum_package_quads = 2000000
+# A release's check report (D4), stored with its version: its texts together (summaries,
+# findings, reasons; as JSON) and the whole report (as the database stores it). The
+# statuses and member entries count first; texts are shortened and marked to fit; a report
+# whose entries alone cannot fit refuses the release before any check runs.
+maximum_check_report_text_bytes = 262144
+maximum_check_report_bytes = 4194304
 # Bounds of one read-only SPARQL query over a project's knowledge data.
 maximum_query_characters = 20000
 maximum_query_solutions = 10000

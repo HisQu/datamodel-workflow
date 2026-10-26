@@ -1,4 +1,3 @@
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { attachConnector } from "../../../api/threads/threadHostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -36,7 +35,7 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
     });
   };
 
-  return createPortal(
+  return (
     <ModalShell title={t("threads.hosting.attachTitle")} subtitle={t("threads.hosting.attachSubtitle")} onClose={onClose} size="lg">
       <div className="space-y-3">
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
@@ -49,7 +48,6 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
           onCancel={onClose}
         />
       </div>
-    </ModalShell>,
-    document.body,
+    </ModalShell>
   );
 }

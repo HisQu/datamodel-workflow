@@ -212,7 +212,10 @@ The top bar of the web app shows "Server connected"; "Go live…" in a Thread li
 - **AUD-11:** Checks cover the proposal, but the merged result is never checked. Two
   passing proposals can produce an inconsistent merged model.
 - **AUD-12:** The implemented OWL RL contradiction rules are a subset. Treat the result
-  as **incomplete**, not **pass**; a pass does not establish consistency.
+  as **incomplete**, not **pass**; a pass does not establish consistency. Since D4
+  (2026-10-26) every consistency result names its rule set ("OWL 2 RL subset: 8 rules"),
+  and a dataset release runs these rules on its merged members
+  ([knowledge-data.md](../../components/knowledge-data.md#as-built-release-checks-d4-2026-10-26)).
 - **Audit §4.3, host-PC trust boundary:** Shared-Thread participants can steer the agent
   on the host's PC. Workspace settings and hooks may load, and reviewed tools run with
   the PC owner's rights. Use one developer host for the demo; do not run tools on

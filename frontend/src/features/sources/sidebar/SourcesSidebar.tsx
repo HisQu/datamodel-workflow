@@ -6,7 +6,6 @@ import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { parseDocumentAddress } from "../../../shared/references/contentReferences";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { FORM_SECTION_TITLE_CLASS } from "../../../ui/styles/formStyles";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import CorpusSelector from "../corpus/CorpusSelector";
@@ -15,6 +14,7 @@ import DocumentNavigationControls from "./DocumentNavigationControls";
 import OpenDocumentForm from "./OpenDocumentForm";
 import { useDocumentList } from "./useDocumentList";
 import { useDocumentNavigation } from "./useDocumentNavigation";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** The Sources section's sidebar: the corpus, browsing, opening by reference, and the document list. */
 export default function SourcesSidebar() {
@@ -31,8 +31,7 @@ export default function SourcesSidebar() {
           <Link to={appPaths.projects()} className="app-link underline">{t("sources.sidebar.chooseProject")}</Link>
         </p>
       ) : null}
-      {corpora?.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {corpora?.status === "failed" ? <ErrorNotice error={corpora.error} onRetry={reloadCorpora} compact={true} /> : null}
+      {corpora === null ? null : <LoadStatus state={corpora} loadingLabel={t("common.loading")} onRetry={reloadCorpora} compact />}
       {corpora?.status === "loaded" && selectedCorpus === null ? (
         <p className="app-text-muted px-1 text-xs">{t("sources.sidebar.noCorpus")}</p>
       ) : null}
@@ -70,10 +69,7 @@ function CorpusDocuments({ corpus }: { corpus: CorpusSummary }) {
         <p className={`${FORM_SECTION_TITLE_CLASS} mb-2 px-1 text-[11px]`}>
           {t("sources.list.titleWithCount", { count: list.totalDocumentCount })}
         </p>
-        {list.firstPage.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-        {list.firstPage.status === "failed" ? (
-          <ErrorNotice error={list.firstPage.error} onRetry={list.reload} compact={true} />
-        ) : null}
+        <LoadStatus state={list.firstPage} loadingLabel={t("common.loading")} onRetry={list.reload} compact />
         {listAvailable ? (
           <DocumentList
             documents={list.documents}

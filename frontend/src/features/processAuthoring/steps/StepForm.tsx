@@ -4,7 +4,6 @@ import { itemReferenceAt } from "../../../api/content/changeSetsApi";
 import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
 import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
-import { classNames } from "../../../ui/styles/classNames";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import AskTheAgentDialog from "../agent/AskTheAgentDialog";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
@@ -17,11 +16,13 @@ import { definitionPath, useDefinitionCheck, type DefinitionCheck } from "../dra
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import AgentStepFields from "./AgentStepFields";
-import FormSection from "./FormSection";
+import Section from "../../../ui/forms/Section";
 import HumanStepFields from "./HumanStepFields";
 import { newPromptEdit, NO_PROMPT, promptDraftOf, type PromptDraft } from "./promptDraft";
 import { newStepDefinition, STEP_FORM_KINDS, stepContentOf, withKind } from "./stepDefinitions";
 import ToolStepFields from "./ToolStepFields";
+import Field from "../../../ui/forms/Field";
+import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 
 /** The step a form starts from: a stored version, or nothing for a new step. */
 export interface StepBase {
@@ -94,39 +95,31 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
     <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-1" role="tablist" aria-label={t("authoring.step.kind")}>
-            {STEP_FORM_KINDS.map((kind) => (
-              <button
-                key={kind}
-                type="button"
-                role="tab"
-                aria-selected={step.kind === kind}
-                disabled={base !== null && step.kind !== kind}
-                className={classNames("app-page-switcher-button rounded px-3 py-1 text-sm", step.kind === kind ? "app-nav-item-active" : "")}
-                onClick={() => {
-                  setStep(withKind(step, kind));
-                }}
-              >
-                {t(`authoring.step.kinds.${kind}`)}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label={t("authoring.step.kind")}
+            options={STEP_FORM_KINDS.map((kind) => ({ key: kind, label: t(`authoring.step.kinds.${kind}`), disabled: base !== null && step.kind !== kind }))}
+            selected={step.kind}
+            onSelect={(kind) => { setStep(withKind(step, kind)); }}
+            size="regular"
+          />
           <span className="app-text-muted flex-1 text-xs">{t(`authoring.step.kindHints.${step.kind}`)}</span>
           <AppButton variant="ghost" size="sm" onClick={() => { setAsking(true); }}>
             {t("authoring.step.withAgent")}
           </AppButton>
         </div>
-        <FormSection title={t("authoring.step.about")}>
-          <label className="block space-y-1 text-sm">
-            <span className="app-label">{t("authoring.step.name")}</span>
-            <input className={FORM_COMPACT_CONTROL_CLASS} value={step.name} maxLength={200} onChange={(event) => { setStep({ ...step, name: event.target.value }); }} />
-          </label>
+        <Section title={t("authoring.step.about")}>
+          <Field label={t("authoring.step.name")}>
+            {(control) => (
+              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={step.name} maxLength={200} onChange={(event) => { setStep({ ...step, name: event.target.value }); }} />
+            )}
+          </Field>
           <FieldProblems check={check} path="name" />
-          <label className="block space-y-1 text-sm">
-            <span className="app-label">{t("authoring.step.description")}</span>
-            <textarea className={FORM_COMPACT_CONTROL_CLASS} rows={2} value={step.description} onChange={(event) => { setStep({ ...step, description: event.target.value }); }} />
-          </label>
-        </FormSection>
+          <Field label={t("authoring.step.description")}>
+            {(control) => (
+              <textarea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={2} value={step.description} onChange={(event) => { setStep({ ...step, description: event.target.value }); }} />
+            )}
+          </Field>
+        </Section>
         {step.kind === "tool" ? <ToolStepFields step={step} options={options} check={check} onChange={setStep} /> : null}
         {step.kind === "agent" ? (
           <AgentStepFields

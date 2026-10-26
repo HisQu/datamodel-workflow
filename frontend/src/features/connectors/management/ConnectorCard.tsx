@@ -11,6 +11,7 @@ import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
 import ConnectorDeviceDetails from "../ConnectorDeviceDetails";
 import ConnectorRoutes from "./ConnectorRoutes";
+import Chip from "../../../ui/feedback/Chip";
 
 interface ConnectorCardProps {
   connector: ListedConnector;
@@ -30,9 +31,9 @@ export default function ConnectorCard({ connector, onRevoked }: ConnectorCardPro
     <li className={classNames("app-card space-y-3 p-4", !active && "app-card-muted")}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="app-title truncate text-base font-semibold">{connector.device.label}</h3>
-        <span className={classNames("app-chip shrink-0 px-2 py-0.5 text-xs", active ? "app-chip-success" : "app-chip-danger")}>
+        <Chip tone={active ? "success" : "danger"} className="shrink-0">
           {t(`connectors.states.${connector.state}`)}
-        </span>
+        </Chip>
       </div>
       <ConnectorDeviceDetails
         device={connector.device}

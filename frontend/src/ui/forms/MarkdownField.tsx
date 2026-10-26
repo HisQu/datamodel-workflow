@@ -1,0 +1,36 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import MarkdownRenderer from "../content/MarkdownRenderer";
+import Tabs from "../navigation/Tabs";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../styles/formStyles";
+
+type MarkdownView = "write" | "preview";
+
+/**
+ * A Markdown text with a preview of how participants and agents will read it. `labelHidden`
+ * where a section title above already names it.
+ */
+export default function MarkdownField({ label, labelHidden = false, value, rows, onChange }: { label: string; labelHidden?: boolean; value: string; rows: number; onChange: (value: string) => void }) {
+  const { t } = useTranslation();
+  const [view, setView] = useState<MarkdownView>("write");
+  return (
+    <Tabs
+      label={label}
+      options={[
+        { key: "write", label: t("authoring.markdown.write") },
+        { key: "preview", label: t("authoring.markdown.preview") },
+      ]}
+      selected={view}
+      onSelect={setView}
+      header={labelHidden ? null : <span className={FORM_LABEL_WITH_SPACING_CLASS}>{label}</span>}
+    >
+      {view === "preview" ? (
+        <div className="app-surface-muted min-h-24 rounded p-3">
+          {value.trim() === "" ? <p className="app-text-muted text-sm">{t("authoring.markdown.empty")}</p> : <MarkdownRenderer content={value} className="app-markdown text-sm" />}
+        </div>
+      ) : (
+        <textarea aria-label={label} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`} rows={rows} value={value} onChange={(event) => { onChange(event.target.value); }} />
+      )}
+    </Tabs>
+  );
+}

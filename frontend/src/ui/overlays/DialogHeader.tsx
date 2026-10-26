@@ -8,6 +8,8 @@ interface DialogHeaderProps {
   /** The title's element ID, so a dialog can name itself by it (`aria-labelledby`). */
   titleId?: string;
   subtitle?: string;
+  /** The subtitle's element ID, so a dialog can be described by it (`aria-describedby`). */
+  subtitleId?: string;
   onClose: () => void;
   closeDisabled?: boolean;
   actions?: React.ReactNode;
@@ -18,6 +20,7 @@ export default function DialogHeader({
   title,
   titleId,
   subtitle,
+  subtitleId,
   onClose,
   closeDisabled = false,
   actions,
@@ -28,7 +31,7 @@ export default function DialogHeader({
     <div className={`app-modal-header flex items-center justify-between px-6 py-4 ${className}`}>
       <div>
         <h2 id={titleId} className="app-modal-title text-xl font-semibold">{title}</h2>
-        {subtitle ? <p className="app-modal-subtitle text-sm">{subtitle}</p> : null}
+        {subtitle ? <p id={subtitleId} className="app-modal-subtitle text-sm">{subtitle}</p> : null}
       </div>
       <div className="ml-4 flex items-center gap-2">
         {actions}

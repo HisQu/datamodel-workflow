@@ -1,3 +1,4 @@
+import { iriLocalName } from "../../../shared/references/shortReferences";
 /**
  * Triples in plain language for the review (FR-VERSION-7, NFR-1): an N-Triples line becomes
  * "Monk — is a kind of — Person". Terms are named by the end of their IRI, which tells a
@@ -71,19 +72,12 @@ export function plainTriple(line: string, labels: Readonly<Record<string, string
 function termOf(match: RegExpExecArray, labels: Readonly<Record<string, string>>): PlainTerm {
   const [, iri, blankNode, text, language] = match;
   if (iri !== undefined) {
-    return { kind: "term", iri, name: shortName(iri), label: labels[iri] ?? null };
+    return { kind: "term", iri, name: iriLocalName(iri), label: labels[iri] ?? null };
   }
   if (blankNode !== undefined) {
     return { kind: "axiom", label: blankNode };
   }
   return { kind: "text", text: unescaped(text ?? ""), language: language ?? null };
-}
-
-/** The end of an IRI after its last `#` or `/`: `ex#Monk` → `Monk`. */
-export function shortName(iri: string): string {
-  const cut = Math.max(iri.lastIndexOf("#"), iri.lastIndexOf("/"));
-  const name = cut >= 0 ? iri.slice(cut + 1) : iri;
-  return name === "" ? iri : name;
 }
 
 function unescaped(text: string): string {

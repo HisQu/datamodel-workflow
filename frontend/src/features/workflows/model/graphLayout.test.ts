@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { GRAPH_LAYOUT, layoutWorkflowGraph, type NodeBox } from "./graphLayout";
 import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow, GUIDELINE_ITEM } from "./processFixtures";
-import { workflowGraph } from "./workflowGraph";
+import { cardGeometry } from "./cardGeometry";
+import { workflowGraph, type WorkflowGraph } from "./workflowGraph";
 
 const ARTIFACT_NODE = `artifact:${GUIDELINE_ITEM}`;
 const annotateAndModel = fixtureWorkflow(ANNOTATE_AND_MODEL);
@@ -16,9 +17,14 @@ function boxOf(boxes: ReadonlyMap<string, NodeBox>, id: string): NodeBox {
 
 const PIPELINE = ["annotate", "review_annotations", "propose", "check", "assess"];
 
+/** The view's layout: each card sized by its geometry, at the standard density. */
+function layout(graph: WorkflowGraph, open: ReadonlySet<string> = new Set()): ReadonlyMap<string, NodeBox> {
+  return layoutWorkflowGraph(graph, (node) => cardGeometry(node, { density: "standard", open: open.has(node.id) }));
+}
+
 describe("layoutWorkflowGraph", () => {
   it("puts the main pipeline in one row, left to right, and the inputs above it", () => {
-    const boxes = layoutWorkflowGraph(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
+    const boxes = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
     const row = PIPELINE.map((id) => boxOf(boxes, id));
     expect(new Set(row.map((box) => box.y)).size).toBe(1);
     row.slice(1).forEach((box, index) => {
@@ -31,8 +37,8 @@ describe("layoutWorkflowGraph", () => {
   });
 
   it("keeps the pipeline straight when an input expands, and frames the input's own steps", () => {
-    const collapsed = layoutWorkflowGraph(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
-    const expanded = layoutWorkflowGraph(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])));
+    const collapsed = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
+    const expanded = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])));
     expect(new Set(PIPELINE.map((id) => boxOf(expanded, id).y)).size).toBe(1);
     const frame = boxOf(expanded, "prepare_subject");
     expect(frame.height).toBeGreaterThan(boxOf(collapsed, "prepare_subject").height);
@@ -43,14 +49,26 @@ describe("layoutWorkflowGraph", () => {
   });
 
   it("does not let input frames overlap", () => {
-    const boxes = layoutWorkflowGraph(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])));
+    const boxes = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])));
     const [a, b] = [boxOf(boxes, "prepare_subject"), boxOf(boxes, ARTIFACT_NODE)];
     const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
     expect(apart).toBe(true);
   });
 
+  it("aligns the pipeline at the top, so the port rows line up, and widens an open card", () => {
+    const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
+    const boxes = layout(graph);
+    const tops = PIPELINE.map((id) => boxOf(boxes, id).y);
+    expect(new Set(tops).size).toBe(1);
+    const portsTops = graph.nodes.filter((node) => node.band === "main").map((node) => cardGeometry(node, { density: "standard", open: false }).portsTop);
+    expect(new Set(portsTops.filter((top) => top !== null)).size).toBe(1);
+    const opened = layout(graph, new Set(["review_annotations"]));
+    expect(boxOf(opened, "review_annotations").width).toBeGreaterThan(boxOf(boxes, "review_annotations").width);
+    expect(boxOf(opened, "propose").x).toBeGreaterThan(boxOf(boxes, "propose").x);
+  });
+
   it("starts every level at the origin", () => {
-    const boxes = layoutWorkflowGraph(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
+    const boxes = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
     expect(Math.min(...[...boxes.values()].map((box) => box.x))).toBe(0);
     expect(Math.min(...[...boxes.values()].map((box) => box.y))).toBe(0);
   });

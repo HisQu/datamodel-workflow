@@ -7,8 +7,10 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { localName, type OutlineRow } from "../outline/reviewOutline";
+import { iriLocalName } from "../../../shared/references/shortReferences";
+import type { OutlineRow } from "../outline/reviewOutline";
 import { bulkKeepableCandidates, bulkMarkableRows } from "./bulkSelection";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 /**
  * Bulk decisions, only where safe (curation-ui.md CU-9): mark OK the units I curate that
@@ -62,8 +64,8 @@ export default function BulkDecisions({
           options={keepable.map((view) => ({
             id: view.candidate.candidateId,
             label: t("reviews.collaboration.bulk.keepRow", {
-              term: view.termSummary?.label ?? localName(view.candidate.term),
-              target: view.targetSummary?.label ?? localName(view.candidate.target),
+              term: view.termSummary?.label ?? iriLocalName(view.candidate.term),
+              target: view.targetSummary?.label ?? iriLocalName(view.candidate.target),
               score: view.candidate.scores.total.toFixed(2),
             }),
           }))}
@@ -127,7 +129,7 @@ function Checklist({
       <ul className="max-h-60 space-y-1 overflow-y-auto">
         {options.map((option) => (
           <li key={option.id}>
-            <label className="flex items-center gap-2">
+            <OptionLabel>
               <input
                 type="checkbox"
                 checked={chosen.has(option.id)}
@@ -142,7 +144,7 @@ function Checklist({
                 }}
               />
               <span>{option.label}</span>
-            </label>
+            </OptionLabel>
           </li>
         ))}
       </ul>

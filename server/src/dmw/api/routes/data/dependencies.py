@@ -54,11 +54,13 @@ DATA_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **DATA_READ_RESPONSES,
     409: problem_response_documentation(
         "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with "
-        "`details.latest_version`) or `idempotency_key_conflict`."
+        "`details.latest_version`), `dataset_version_unchecked` (an export of a version without "
+        "a passing check report), `export_target_changed` or `idempotency_key_conflict`."
     ),
     413: problem_response_documentation("`content_limit_exceeded`."),
     422: problem_response_documentation(
-        "`request_validation_failed`, `invalid_value`, `dataset_member_invalid` or "
+        "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, "
+        "`dataset_checks_failed` (with the release's check report in `details.checks`) or "
         "`output_invalid`."
     ),
 }

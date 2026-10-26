@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from dmw.kernel.json_forms import compact_json_text
-from tests.api.routes.data.test_knowledge_data_routes import _annotated
+from tests.api.routes.data.knowledge_world import annotated as _annotated
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
     ENTRY,

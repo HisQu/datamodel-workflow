@@ -1,5 +1,7 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { readStringList } from "../content/contentDecoders";
+import { CHECK_STATUSES, type CheckStatus } from "../content/reviewDecoders";
+import { readReleaseChecks, type ReleaseChecks } from "./releaseCheckDecoders";
 import {
   readArray,
   readBoolean,
@@ -185,6 +187,9 @@ export interface DatasetVersionSummary {
   readonly members: number;
   readonly packageDigest: string;
   readonly packageQuads: number;
+  /** The release checks' status (D4); `null` for a version made before them: it cannot be exported. */
+  readonly checksStatus: CheckStatus | null;
+  readonly checkedAgainst: string | null;
 }
 
 export interface Dataset {
@@ -212,6 +217,8 @@ export interface DatasetVersion {
   readonly createdAt: string;
   readonly packageDigest: string;
   readonly packageQuads: number;
+  /** The release's check report (D4); `null` for a version made before the release checks. */
+  readonly checks: ReleaseChecks | null;
 }
 
 export interface ExportTarget {
@@ -413,6 +420,8 @@ export function readDataset(value: unknown): Dataset {
         members: readInteger(version, "members"),
         packageDigest: readString(version, "package_digest"),
         packageQuads: readInteger(version, "package_quads"),
+        checksStatus: version["checks_status"] == null ? null : readOneOf(version, "checks_status", CHECK_STATUSES),
+        checkedAgainst: readNullableString(version, "checked_against"),
       };
     }),
   };
@@ -436,6 +445,7 @@ export function readDatasetVersion(value: unknown): DatasetVersion {
     createdAt: readString(release, "created_at"),
     packageDigest: readString(body, "package_digest"),
     packageQuads: readInteger(body, "package_quads"),
+    checks: body["checks"] == null ? null : readReleaseChecks(body["checks"]),
   };
 }
 

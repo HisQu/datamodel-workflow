@@ -86,7 +86,7 @@ function OutlineItem({ node, feeds, levels, states, titles }: { node: GraphNode;
         {text.optional === null ? null : <OptionalChip text={text.optional} />}
         {state === null ? null : <StepStateChip state={state} />}
       </span>
-      {text.detail === null ? null : <span className="app-text-muted block text-xs">{text.detail}</span>}
+      {text.fact === null ? null : <span className="app-text-muted block text-xs">{text.fact}</span>}
       {feeds.length === 0 ? null : <span className="app-text-muted block text-xs">{t("workflows.outline.feeds", { steps: feeds.join(", ") })}</span>}
       <NodeControls node={node} title={text.title} />
       {node.kind !== "step" && node.expanded ? (

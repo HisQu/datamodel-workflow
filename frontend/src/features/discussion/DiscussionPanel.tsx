@@ -16,9 +16,11 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import { useMemberNames } from "../threads/data/useMemberNames";
+import Chip from "../../ui/feedback/Chip";
+import OptionLabel from "../../ui/forms/OptionLabel";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 interface DiscussionPanelProps {
   readonly projectId: string;
@@ -51,8 +53,7 @@ export default function DiscussionPanel({ projectId, subject, changeSetId = null
 
   return (
     <section className="space-y-2" aria-label={t("discussion.title")}>
-      {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={refresh} compact={true} /> : null}
+      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={refresh} compact />
       {state.status === "loaded" ? (
         <DiscussionEntries
           projectId={projectId}
@@ -146,7 +147,7 @@ function IssueBlock({
   return (
     <div className="app-card space-y-1 p-2">
       <p className="flex items-center gap-2 text-sm">
-        <span className="app-chip px-1.5 py-0.5 text-xs">{t(`discussion.issueStates.${issue.state}`)}</span>
+        <Chip>{t(`discussion.issueStates.${issue.state}`)}</Chip>
         <span className="app-title flex-1 font-semibold">{issue.title}</span>
         {chosenProjectPermits(projects, "comment") ? (
           <AppButton
@@ -228,7 +229,7 @@ function CommentForm({
       />
       <div className="flex items-center gap-2">
         {issueId === null ? (
-          <label className="app-text-muted flex items-center gap-1 text-xs">
+          <OptionLabel size="small" className="app-text-muted gap-1">
             <input
               type="checkbox"
               checked={asIssue}
@@ -237,7 +238,7 @@ function CommentForm({
               }}
             />
             {t("discussion.asIssue")}
-          </label>
+          </OptionLabel>
         ) : null}
         <span className="flex-1" />
         <AppButton size="xs" variant="primary" disabled={text.trim() === "" || submission.state.status === "submitting"} onClick={send}>

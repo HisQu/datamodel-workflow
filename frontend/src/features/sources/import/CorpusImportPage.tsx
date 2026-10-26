@@ -6,14 +6,7 @@ import { chosenProjectPermits, useProjects } from "../../../projects/projectCont
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import {
-  FORM_CARD_TIGHT_CLASS,
-  FORM_CONTROL_CLASS,
-  FORM_HELP_TEXT_CLASS,
-  FORM_LABEL_CLASS,
-  FORM_OPTION_ROW_CLASS,
-  FORM_SELECT_CLASS,
-} from "../../../ui/styles/formStyles";
+import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import {
   parseSegmentationText,
@@ -26,6 +19,8 @@ import {
   type SegmentationTemplateName,
 } from "./corpusImport";
 import ImportResultSummary from "./ImportResultSummary";
+import Field from "../../../ui/forms/Field";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 const NEW_CORPUS = "";
 const IMPORT_MODES: readonly ImportMode[] = ["upsert", "replace_all"];
@@ -109,38 +104,44 @@ function CorpusImportForm({ projectId }: { projectId: string }) {
     <form onSubmit={handleSubmit} className="space-y-4">
       <fieldset disabled={state.status === "submitting"} className={FORM_CARD_TIGHT_CLASS}>
         <div>
-          <label htmlFor="import-corpus" className={FORM_LABEL_CLASS}>{t("sources.import.corpus")}</label>
-          <select
-            id="import-corpus"
-            className={FORM_SELECT_CLASS}
-            value={targetCorpusId}
-            onChange={(event) => {
-              setTargetCorpusId(event.target.value);
-              // Replacing starts again from the newly chosen corpus's segmentation.
-              setReplaceSegmentation(false);
-            }}
-          >
-            {existingCorpora.map((corpus) => (
-              <option key={corpus.corpusId} value={corpus.corpusId}>{corpus.name}</option>
-            ))}
-            <option value={NEW_CORPUS}>{t("sources.import.newCorpus")}</option>
-          </select>
+          <Field id="import-corpus" label={t("sources.import.corpus")}>
+            {(control) => (
+              <select
+                {...control}
+                className={FORM_SELECT_CLASS}
+                value={targetCorpusId}
+                onChange={(event) => {
+                  setTargetCorpusId(event.target.value);
+                  // Replacing starts again from the newly chosen corpus's segmentation.
+                  setReplaceSegmentation(false);
+                }}
+              >
+                {existingCorpora.map((corpus) => (
+                  <option key={corpus.corpusId} value={corpus.corpusId}>{corpus.name}</option>
+                ))}
+                <option value={NEW_CORPUS}>{t("sources.import.newCorpus")}</option>
+              </select>
+            )}
+          </Field>
         </div>
         {targetCorpus === null ? (
           <div>
-            <label htmlFor="import-corpus-name" className={FORM_LABEL_CLASS}>{t("sources.import.newCorpusName")}</label>
-            <input
-              id="import-corpus-name"
-              className={FORM_CONTROL_CLASS}
-              value={newCorpusName}
-              onChange={(event) => {
-                setNewCorpusName(event.target.value);
-              }}
-              required
-            />
+            <Field id="import-corpus-name" label={t("sources.import.newCorpusName")}>
+              {(control) => (
+                <input
+                  {...control}
+                  className={FORM_CONTROL_CLASS}
+                  value={newCorpusName}
+                  onChange={(event) => {
+                    setNewCorpusName(event.target.value);
+                  }}
+                  required
+                />
+              )}
+            </Field>
           </div>
         ) : (
-          <label className={FORM_OPTION_ROW_CLASS}>
+          <OptionLabel>
             <input
               type="checkbox"
               className="app-checkbox"
@@ -153,7 +154,7 @@ function CorpusImportForm({ projectId }: { projectId: string }) {
               }}
             />
             {t("sources.import.replaceSegmentation")}
-          </label>
+          </OptionLabel>
         )}
         {editsSegmentation ? (
           <SegmentationEditor text={segmentationText} invalid={segmentationInvalid} onChange={setSegmentationText} />
@@ -162,33 +163,39 @@ function CorpusImportForm({ projectId }: { projectId: string }) {
 
       <fieldset disabled={state.status === "submitting"} className={FORM_CARD_TIGHT_CLASS}>
         <div>
-          <label htmlFor="import-file" className={FORM_LABEL_CLASS}>{t("sources.import.file")}</label>
-          <input
-            id="import-file"
-            type="file"
-            accept=".jsonl,.ndjson,application/x-ndjson,application/jsonl"
-            className="app-dropzone block w-full p-3 text-sm"
-            onChange={(event) => {
-              setFile(event.target.files?.item(0) ?? null);
-            }}
-            required
-          />
+          <Field id="import-file" label={t("sources.import.file")}>
+            {(control) => (
+              <input
+                {...control}
+                type="file"
+                accept=".jsonl,.ndjson,application/x-ndjson,application/jsonl"
+                className="app-dropzone block w-full p-3 text-sm"
+                onChange={(event) => {
+                  setFile(event.target.files?.item(0) ?? null);
+                }}
+                required
+              />
+            )}
+          </Field>
           <p className={FORM_HELP_TEXT_CLASS}>{t("sources.import.fileHint")}</p>
         </div>
         <div>
-          <label htmlFor="import-mode" className={FORM_LABEL_CLASS}>{t("sources.import.mode")}</label>
-          <select
-            id="import-mode"
-            className={FORM_SELECT_CLASS}
-            value={mode}
-            onChange={(event) => {
-              setMode(IMPORT_MODES.find((candidate) => candidate === event.target.value) ?? "upsert");
-            }}
-          >
-            {IMPORT_MODES.map((importMode) => (
-              <option key={importMode} value={importMode}>{t(`sources.import.modes.${importMode}`)}</option>
-            ))}
-          </select>
+          <Field id="import-mode" label={t("sources.import.mode")}>
+            {(control) => (
+              <select
+                {...control}
+                className={FORM_SELECT_CLASS}
+                value={mode}
+                onChange={(event) => {
+                  setMode(IMPORT_MODES.find((candidate) => candidate === event.target.value) ?? "upsert");
+                }}
+              >
+                {IMPORT_MODES.map((importMode) => (
+                  <option key={importMode} value={importMode}>{t(`sources.import.modes.${importMode}`)}</option>
+                ))}
+              </select>
+            )}
+          </Field>
         </div>
       </fieldset>
 
@@ -211,38 +218,37 @@ function SegmentationEditor({ text, invalid, onChange }: SegmentationEditorProps
   const { t } = useTranslation();
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor="import-segmentation" className={FORM_LABEL_CLASS}>{t("sources.import.segmentation")}</label>
-        <div className="flex gap-2">
-          {TEMPLATE_NAMES.map((name) => (
-            <AppButton
-              key={name}
-              size="xs"
-              variant="secondary"
-              onClick={() => {
-                onChange(segmentationTemplateText(name));
-              }}
-            >
-              {t(`sources.import.templates.${name}`)}
-            </AppButton>
-          ))}
-        </div>
-      </div>
-      <textarea
-        id="import-segmentation"
-        className={`${FORM_CONTROL_CLASS} font-mono text-xs`}
-        rows={10}
-        value={text}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        spellCheck={false}
-        aria-invalid={invalid}
-      />
-      <p className={invalid ? "app-error-text" : FORM_HELP_TEXT_CLASS}>
-        {invalid ? t("sources.import.segmentationInvalid") : t("sources.import.segmentationHint")}
-      </p>
-    </div>
+    <Field
+      id="import-segmentation"
+      label={t("sources.import.segmentation")}
+      hint={invalid ? undefined : t("sources.import.segmentationHint")}
+      errors={invalid ? <p className="app-error-text">{t("sources.import.segmentationInvalid")}</p> : undefined}
+      actions={TEMPLATE_NAMES.map((name) => (
+        <AppButton
+          key={name}
+          size="xs"
+          variant="secondary"
+          onClick={() => {
+            onChange(segmentationTemplateText(name));
+          }}
+        >
+          {t(`sources.import.templates.${name}`)}
+        </AppButton>
+      ))}
+    >
+      {(control) => (
+        <textarea
+          {...control}
+          className={`${FORM_CONTROL_CLASS} font-mono text-xs`}
+          rows={10}
+          value={text}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+          spellCheck={false}
+          aria-invalid={invalid}
+        />
+      )}
+    </Field>
   );
 }

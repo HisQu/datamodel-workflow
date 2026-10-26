@@ -6,13 +6,15 @@ import { useSession } from "../session/sessionContext";
 import { sessionPermits } from "../session/sessionMachine";
 import { useSubmission } from "../shared/state/useSubmission";
 import AppButton from "../ui/buttons/AppButton";
-import LoadingIndicator from "../ui/feedback/LoadingIndicator";
 import { classNames } from "../ui/styles/classNames";
-import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/styles/formStyles";
+import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS } from "../ui/styles/formStyles";
 import InvitationForm from "./members/InvitationForm";
 import ProjectMembersPanel from "./members/ProjectMembersPanel";
 import PermissionHistoryPanel from "./PermissionHistoryPanel";
 import { useProjects } from "./projectContext";
+import Chip from "../ui/feedback/Chip";
+import Field from "../ui/forms/Field";
+import LoadStatus from "../ui/feedback/LoadStatus";
 
 /**
  * `/projects`: the projects the user can see, which one is chosen, the chosen one's members
@@ -31,8 +33,7 @@ export default function ProjectsPage() {
   return (
     <div className="max-w-2xl space-y-6 p-4">
       <h2 className="app-title text-xl font-bold">{t("projects.title")}</h2>
-      {projects.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {projects.status === "failed" ? <ErrorNotice error={projects.error} onRetry={reloadProjects} /> : null}
+      <LoadStatus state={projects} loadingLabel={t("common.loading")} onRetry={reloadProjects} />
       {projects.status === "loaded" && projects.value.length === 0 ? (
         <p className="app-text-muted text-sm">
           {t(emptyTextKey(isAdministrator, mayCreateProjects))}
@@ -55,7 +56,7 @@ export default function ProjectsPage() {
               >
                 <span className="truncate">{project.name}</span>
                 {project.projectId === selectedProjectId ? (
-                  <span className="app-chip shrink-0 px-2 text-xs font-normal">{t("projects.chosen")}</span>
+                  <Chip className="shrink-0 font-normal">{t("projects.chosen")}</Chip>
                 ) : null}
               </button>
             </li>
@@ -95,16 +96,19 @@ function CreateProjectForm({ onCreated }: { onCreated: (projectId: string) => vo
     <form onSubmit={handleSubmit} className={FORM_CARD_TIGHT_CLASS}>
       <h3 className="app-title text-base font-semibold">{t("projects.create.title")}</h3>
       <div>
-        <label htmlFor="new-project-name" className={FORM_LABEL_CLASS}>{t("projects.create.name")}</label>
-        <input
-          id="new-project-name"
-          className={FORM_CONTROL_CLASS}
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value);
-          }}
-          required
-        />
+        <Field id="new-project-name" label={t("projects.create.name")}>
+          {(control) => (
+            <input
+              {...control}
+              className={FORM_CONTROL_CLASS}
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+              required
+            />
+          )}
+        </Field>
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <AppButton type="submit" variant="primary" size="sm" disabled={state.status === "submitting" || name.trim() === ""}>

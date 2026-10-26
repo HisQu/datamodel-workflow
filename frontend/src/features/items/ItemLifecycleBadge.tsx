@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { JsonObject } from "../../api/http/jsonDecoding";
 import { itemLifecycle, type LifecycleState } from "./itemLifecycle";
 import ReplacementLine from "./ReplacementLine";
+import Chip from "../../ui/feedback/Chip";
 
 const NOTES: Readonly<Partial<Record<LifecycleState, string>>> = {
   deprecated: "reviews.lifecycle.deprecatedNote",
@@ -21,7 +22,7 @@ export default function ItemLifecycleBadge({ projectId, definition }: { projectI
   const note = NOTES[lifecycle.state];
   return (
     <div className="space-y-0.5 text-xs" data-lifecycle={lifecycle.state}>
-      <p className={`app-chip inline-block px-1.5 py-0.5 ${note === undefined ? "" : "font-semibold"}`}>{t(`reviews.lifecycle.state.${lifecycle.state}`)}</p>
+      <p><Chip className={note === undefined ? undefined : "font-semibold"}>{t(`reviews.lifecycle.state.${lifecycle.state}`)}</Chip></p>
       {note === undefined ? null : <p className="app-text-muted">{t(note)}</p>}
       {lifecycle.reason !== null ? <p className="app-text-muted">{t("reviews.lifecycle.reason", { reason: lifecycle.reason })}</p> : null}
       {lifecycle.replacedBy === "none" ? <p className="app-text-muted">{t("reviews.lifecycle.noReplacement")}</p> : null}

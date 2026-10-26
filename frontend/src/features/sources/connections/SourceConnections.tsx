@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react";
+import { shortReference } from "../../../shared/references/shortReferences";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -50,7 +51,7 @@ function ConnectionRow({ view, corpusName, mayUpdate, refresh }: {
   const request = latestUpdateRequest(connection);
   const label = t(`sources.connections.states.${status}`);
   function commitLabel(commit: string | null, date: string | null) {
-    return commit === null ? t("sources.connections.none") : `${commit.slice(0, 8)}${date === null ? "" : ` (${formatDateTime(date, i18n.resolvedLanguage)})`}`;
+    return commit === null ? t("sources.connections.none") : `${shortReference("gitObject", commit)}${date === null ? "" : ` (${formatDateTime(date, i18n.resolvedLanguage)})`}`;
   }
   return (
     <li className="app-card space-y-3 p-4 text-sm">

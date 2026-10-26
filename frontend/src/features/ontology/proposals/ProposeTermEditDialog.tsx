@@ -5,7 +5,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { orderedLabels } from "../viewer/ontologyModel";
 import { compactIri } from "../viewer/types";
 import ChangeSetPicker from "../../changeSets/ChangeSetPicker";
@@ -13,6 +13,8 @@ import type { ChangeSetChoice } from "../../changeSets/changeSetChoice";
 import { readDraft, replacedStatement, type TermEditDraft, type TermEditRequest } from "./termEditDraft";
 import { patchOfTermEdit } from "./termPatches";
 import { proposeTermEdit } from "./termProposals";
+import Field from "../../../ui/forms/Field";
+import SourceDiff from "../../../ui/content/source/SourceDiff";
 
 interface ProposeTermEditDialogProps {
   projectId: string;
@@ -69,70 +71,67 @@ export default function ProposeTermEditDialog({ projectId, details, request, kno
       }
     >
       <div className="space-y-4">
-        <label className="block space-y-1 text-sm">
-          <span className="app-label">{t(request.kind === "editDefinition" ? "ontologyViewer.proposals.definitionText" : "ontologyViewer.proposals.labelText")}</span>
-          {request.kind === "editDefinition" ? (
-            <textarea
-              className={FORM_COMPACT_CONTROL_CLASS}
-              rows={4}
-              value={draft.text}
-              onChange={(event) => {
-                setDraft({ ...draft, text: event.target.value });
-              }}
-            />
-          ) : (
+        <Field label={t(request.kind === "editDefinition" ? "ontologyViewer.proposals.definitionText" : "ontologyViewer.proposals.labelText")}>
+          {(control) =>
+            request.kind === "editDefinition" ? (
+              <textarea
+                {...control}
+                className={FORM_COMPACT_CONTROL_CLASS}
+                rows={4}
+                value={draft.text}
+                onChange={(event) => {
+                  setDraft({ ...draft, text: event.target.value });
+                }}
+              />
+            ) : (
+              <input
+                {...control}
+                className={FORM_COMPACT_CONTROL_CLASS}
+                value={draft.text}
+                onChange={(event) => {
+                  setDraft({ ...draft, text: event.target.value });
+                }}
+              />
+            )
+          }
+        </Field>
+        <Field label={t("ontologyViewer.proposals.language")} hint={t(languageFixed ? "ontologyViewer.proposals.languageKept" : "ontologyViewer.proposals.languageHint")}>
+          {(control) => (
             <input
-              className={FORM_COMPACT_CONTROL_CLASS}
-              value={draft.text}
+              {...control}
+              className={`${FORM_COMPACT_CONTROL_CLASS} max-w-[8rem]`}
+              value={draft.language}
+              disabled={languageFixed}
               onChange={(event) => {
-                setDraft({ ...draft, text: event.target.value });
+                setDraft({ ...draft, language: event.target.value });
               }}
             />
           )}
-        </label>
-        <label className="block space-y-1 text-sm">
-          <span className="app-label">{t("ontologyViewer.proposals.language")}</span>
-          <input
-            className={`${FORM_COMPACT_CONTROL_CLASS} max-w-[8rem]`}
-            value={draft.language}
-            disabled={languageFixed}
-            onChange={(event) => {
-              setDraft({ ...draft, language: event.target.value });
-            }}
-          />
-          <span className={`${FORM_HELP_TEXT_CLASS} block`}>{t(languageFixed ? "ontologyViewer.proposals.languageKept" : "ontologyViewer.proposals.languageHint")}</span>
-        </label>
+        </Field>
         {request.kind === "addSubclass" ? (
-          <label className="block space-y-1 text-sm">
-            <span className="app-label">{t("ontologyViewer.proposals.newIri")}</span>
-            <input
-              className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`}
-              value={subclassIri}
-              onChange={(event) => {
-                setDraft({ ...draft, iri: event.target.value });
-              }}
-            />
-          </label>
+          <Field label={t("ontologyViewer.proposals.newIri")}>
+            {(control) => (
+              <input
+                {...control}
+                className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`}
+                value={subclassIri}
+                onChange={(event) => {
+                  setDraft({ ...draft, iri: event.target.value });
+                }}
+              />
+            )}
+          </Field>
         ) : null}
         {problem !== null && draft.text.trim() !== "" ? <p className="app-error-text text-sm">{t(`ontologyViewer.proposals.problems.${problem}`)}</p> : null}
         <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={t(`ontologyViewer.proposals.titles.${request.kind}`, { name: termName })} />
         {patch !== null ? (
           <div className="space-y-1">
-            <p className="app-label text-sm">{t("ontologyViewer.proposals.preview")}</p>
-            <pre className="app-code-panel max-h-40 overflow-auto rounded p-2 text-xs">
-              {[...lines(patch.removeTurtle, "−"), ...lines(patch.addTurtle, "+")].join("\n")}
-            </pre>
+            <h3 className="app-subsection-title text-sm">{t("ontologyViewer.proposals.preview")}</h3>
+            <SourceDiff label={t("ontologyViewer.proposals.preview")} language="turtle" original={patch.removeTurtle} modified={patch.addTurtle} />
           </div>
         ) : null}
         {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
       </div>
     </ModalShell>
   );
-}
-
-function lines(turtle: string, sign: string): string[] {
-  return turtle
-    .split("\n")
-    .filter((line) => line !== "")
-    .map((line) => `${sign} ${line}`);
 }

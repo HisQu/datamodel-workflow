@@ -6,6 +6,7 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/style
 import { KEY_NAME_PATTERN } from "../../processAuthoring/steps/stepDefinitions";
 import type { WorkflowDraftAction } from "../model/workflowDraft";
 import { workflowParts, type PortCatalogue } from "../model/workflowPorts";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /**
  * The Workflow's exports (AU-6): named parts other Workflows can bind when they use this
@@ -22,7 +23,7 @@ export default function ExportsPanel({ draft, ports, dispatch }: { draft: Workfl
   return (
     <section className="app-card space-y-2 p-3" aria-labelledby="exports-title">
       <h3 id="exports-title" className="app-title text-sm font-semibold">{t("workflows.edit.exports")}</h3>
-      {Object.keys(draft.exports).length === 0 ? <p className="app-text-muted text-xs">{t("workflows.edit.noExports")}</p> : null}
+      {Object.keys(draft.exports).length === 0 ? <EmptyState size="small">{t("workflows.edit.noExports")}</EmptyState> : null}
       <ul className="space-y-1 text-xs">
         {Object.entries(draft.exports).map(([exported, from]) => (
           <li key={exported} className="flex items-center gap-2">

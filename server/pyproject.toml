@@ -349,7 +349,7 @@ type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["pymongo", "bson"]
 allow_indirect_imports = true
-ignore_imports = ["dmw.kernel.persistence.mongo -> pymongo"]
+ignore_imports = ["dmw.kernel.persistence.mongo -> pymongo", "dmw.kernel.persistence.mongo -> bson"]
 
 [[tool.importlinter.contracts]]
 id = "argon2-behind-password-hasher-port"

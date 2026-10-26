@@ -34,6 +34,8 @@ class CheckSettings(SettingsSection):
     maximum_run_seconds: PositiveInt
     maximum_query_solutions: PositiveInt
     maximum_findings_per_check: PositiveInt
+    maximum_checks_per_run: PositiveInt
+    """Checks one run may hold; a run asking for more runs none (`too_many_checks`)."""
     maximum_concurrent_runs: PositiveInt
 
 
@@ -50,6 +52,11 @@ class KnowledgeSettings(SettingsSection):
     maximum_package_quads: PositiveInt
     maximum_query_characters: PositiveInt
     maximum_query_solutions: PositiveInt
+    maximum_check_report_text_bytes: PositiveInt
+    """A release's check report: its texts together (summaries, findings, reasons), as
+    stored JSON."""
+    maximum_check_report_bytes: PositiveInt
+    """A release's check report as a whole, as the database stores it."""
 
 
 class IdentifierSettings(SettingsSection):

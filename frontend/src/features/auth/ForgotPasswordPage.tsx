@@ -6,9 +6,10 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
-import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthCardPage from "./AuthCardPage";
 import BackToSignInLink from "./BackToSignInLink";
+import Field from "../../ui/forms/Field";
 
 /** `/forgot`: ask for a password reset link (Q-36). The answer is the same for every email. */
 export default function ForgotPasswordPage() {
@@ -29,18 +30,21 @@ export default function ForgotPasswordPage() {
         <StatusMessage tone="info" className="mb-4">{t("forgot.noEmailDelivery")}</StatusMessage>
       ) : null}
       <form onSubmit={handleSubmit}>
-        <label htmlFor="forgot-email" className={FORM_LABEL_CLASS}>{t("forgot.email")}</label>
-        <input
-          id="forgot-email"
-          type="email"
-          className={`mb-3 ${FORM_CONTROL_CLASS}`}
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-          }}
-          autoComplete="email"
-          required
-        />
+        <Field id="forgot-email" label={t("forgot.email")}>
+          {(control) => (
+            <input
+              {...control}
+              type="email"
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+              }}
+              autoComplete="email"
+              required
+            />
+          )}
+        </Field>
         <AppButton type="submit" disabled={state.status === "submitting"} className="w-full" variant="primary">
           {state.status === "submitting" ? t("login.pleaseWait") : t("forgot.requestLink")}
         </AppButton>

@@ -7,10 +7,12 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { readStoredString, writeStoredString } from "../../shared/storage/storedString";
 import { readStoredStringSet, writeStoredStringSet } from "../../shared/storage/storedStringSet";
 import AppButton from "../../ui/buttons/AppButton";
-import { FORM_CONTROL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import { carryForwardImpact, getImpactReport, type ImpactReport } from "./impactApi";
 import ImpactReportView from "./ImpactReportView";
 import ReviewWorking from "./ReviewWorking";
+import Field from "../../ui/forms/Field";
+import OptionLabel from "../../ui/forms/OptionLabel";
 
 type Action = "merge" | "carry" | "scrap";
 type DecisionState = { readonly status: "working" | "reconciling" | "uncertain" | "succeeded"; readonly action: Action; readonly error?: UiError; readonly count?: number } | null;
@@ -120,14 +122,18 @@ export default function CorpusImpactReview({ value, onDecided }: { value: Import
       <AppButton size="sm" disabled={active} onClick={checkState}>{t("importProposals.impact.checkState")}</AppButton>
     </div> : null}
     {value.mayReview && open ? <div className="space-y-2">
-      <label className="block text-sm"><span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("importProposals.page.reason")}</span>
-        <textarea className={FORM_CONTROL_CLASS} rows={2} maxLength={2000} value={reason} disabled={active} onChange={(event) => { setReason(event.target.value); }} />
-      </label>
+      <Field label={t("importProposals.page.reason")}>
+        {(control) => (
+          <textarea {...control} className={FORM_CONTROL_CLASS} rows={2} maxLength={2000} value={reason} disabled={active} onChange={(event) => { setReason(event.target.value); }} />
+        )}
+      </Field>
       {needsAcknowledgement ? <>
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={acknowledged} disabled={active} onChange={(event) => { setAcknowledged(event.target.checked); }} />{t("importProposals.impact.acknowledge")}</label>
-        <label className="block text-sm"><span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("importProposals.impact.acknowledgementNote")}</span>
-          <textarea className={FORM_CONTROL_CLASS} rows={2} maxLength={2000} disabled={active} value={acknowledgement} onChange={(event) => { setAcknowledgement(event.target.value); }} />
-        </label>
+        <OptionLabel align="start"><input type="checkbox" checked={acknowledged} disabled={active} onChange={(event) => { setAcknowledged(event.target.checked); }} />{t("importProposals.impact.acknowledge")}</OptionLabel>
+        <Field label={t("importProposals.impact.acknowledgementNote")}>
+          {(control) => (
+            <textarea {...control} className={FORM_CONTROL_CLASS} rows={2} maxLength={2000} disabled={active} value={acknowledgement} onChange={(event) => { setAcknowledgement(event.target.value); }} />
+          )}
+        </Field>
       </> : null}
       <div className="flex gap-2">
         <AppButton size="sm" variant="primary" disabled={active || locked.merge || !matching || reason.trim() === "" || proposal.corpusMoved || (needsAcknowledgement && (!acknowledged || acknowledgement.trim() === ""))} onClick={() => { submit("merge"); }}>{t("importProposals.page.merge")}</AppButton>

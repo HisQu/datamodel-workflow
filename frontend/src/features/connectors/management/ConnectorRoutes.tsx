@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { shortReference } from "../../../shared/references/shortReferences";
 import type { TFunction } from "i18next";
+import Chip from "../../../ui/feedback/Chip";
 import {
   FACT_SOURCES,
   routeKey,
@@ -7,8 +9,8 @@ import {
   type FactSourceCounts,
   type ReportedApiRoute,
 } from "../../../api/connectorStatus";
-import { classNames } from "../../../ui/styles/classNames";
 import { catalogueNote, joinedNotes, omittedNote } from "./catalogueNote";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 type Tone = "success" | "warning" | "danger";
 
@@ -54,7 +56,7 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
     <section className="space-y-2" aria-label={t("connectors.routes.title")}>
       <h4 className="app-label text-sm">{t("connectors.routes.title")}</h4>
       {rows.length === 0 ? (
-        <p className="app-text-muted text-sm">{t("connectors.routes.none")}</p>
+        <EmptyState>{t("connectors.routes.none")}</EmptyState>
       ) : (
         <table className="w-full text-xs">
           <thead>
@@ -72,7 +74,7 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
                 <td className="pr-2 font-mono">{row.name}</td>
                 <td className="pr-2">{row.kind}</td>
                 <td className="pr-2">
-                  <span className={classNames("app-chip px-1.5 py-0.5", `app-chip-${row.tone}`)}>{row.status}</span>
+                  <Chip tone={row.tone}>{row.status}</Chip>
                   {row.note === null ? null : <p className="app-text-muted mt-1">{row.note}</p>}
                 </td>
                 <td className="pr-2">{row.models}</td>
@@ -86,7 +88,7 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
         <p className="app-text-muted text-xs">
           {status.gta === null
             ? t("connectors.routes.gtaNotStarted")
-            : t("connectors.routes.gta", { version: status.gta.version ?? "?", revision: status.gta.revision?.slice(0, 12) ?? "?" })}
+            : t("connectors.routes.gta", { version: status.gta.version ?? "?", revision: status.gta.revision === null ? "?" : shortReference("gitObject", status.gta.revision) })}
         </p>
       ) : null}
     </section>

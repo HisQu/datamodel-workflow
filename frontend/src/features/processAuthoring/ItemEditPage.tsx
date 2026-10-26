@@ -3,14 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { readAuthoredItem } from "../../api/content/authoring/processAuthoringApi";
 import { appPaths } from "../../shared/routing/appPaths";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ArtifactForm from "./artifacts/ArtifactForm";
 import AuthoringPage from "./AuthoringPage";
 import CapabilityOverridesForm from "./capabilities/CapabilityOverridesForm";
 import LabelListForm from "./labelLists/LabelListForm";
 import StepForm from "./steps/StepForm";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 /**
  * `/items/<item id>@<version>/edit`: a draft of the next version of a step, artifact,
@@ -22,12 +21,7 @@ export default function ItemEditPage() {
   const { itemReference = "" } = useParams();
   const load = useCallback((signal: AbortSignal) => readAuthoredItem(itemReference, signal), [itemReference]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} className="py-10" />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} className="py-6" />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} failedClassName="py-6" />;
   const item = state.value;
   const content = item.content;
   if (content?.kind === "step") {

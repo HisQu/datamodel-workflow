@@ -8,15 +8,16 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * Export one dataset version (K-7): download its package as N-Quads or TriG (the same
  * bytes every time), or push it to a configured target such as NRESE or QLever. Each push
- * is recorded with whether every graph arrived.
+ * is recorded with whether every graph arrived. Only a version that passed its release
+ * checks is pushed (D4); the server refuses the others.
  */
 export default function ExportDialog({
   datasetId,
@@ -37,16 +38,18 @@ export default function ExportDialog({
   const [targetId, setTargetId] = useState<string | null>(null);
   const [latest, setLatest] = useState<ExportRecord | null>(null);
   const submission = useSubmission();
+  const checked = version.checksStatus === "pass";
 
   return (
     <ModalShell title={t("data.export.title", { number: version.number })} subtitle={t("data.export.subtitle")} onClose={onClose} size="xl">
       <div className="space-y-4">
         <section className="space-y-2">
           <h4 className="app-subsection-title text-sm">{t("data.export.download")}</h4>
+          {!checked ? <p className="app-status-text-error text-sm">{t("data.releaseChecks.downloadUnchecked")}</p> : null}
           <div className="flex gap-2">
             {PACKAGE_FORMATS.map((format) => (
               <a key={format} className={buttonClassName("secondary", "sm")} href={packageUrl(datasetId, version.number, format)} download>
-                {t(`data.export.formats.${format}`)}
+                {checked ? t(`data.export.formats.${format}`) : t("data.releaseChecks.uncheckedFormat", { format: t(`data.export.formats.${format}`) })}
               </a>
             ))}
           </div>
@@ -57,8 +60,8 @@ export default function ExportDialog({
         </section>
         <section className="space-y-2">
           <h4 className="app-subsection-title text-sm">{t("data.export.push")}</h4>
-          {targets.state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-          {targets.state.status === "failed" ? <ErrorNotice error={targets.state.error} onRetry={targets.reload} compact={true} /> : null}
+          {!checked ? <p className="app-status-text-error text-sm">{t("data.releaseChecks.exportRefused")}</p> : null}
+          <LoadStatus state={targets.state} loadingLabel={t("common.loading")} onRetry={targets.reload} compact />
           {targets.state.status === "loaded" && targets.state.value.length === 0 ? (
             <p className="app-text-muted text-sm">{t("data.export.noTargets")}</p>
           ) : null}
@@ -79,7 +82,7 @@ export default function ExportDialog({
               <AppButton
                 variant="primary"
                 size="sm"
-                disabled={!canExport || submission.state.status === "submitting"}
+                disabled={!canExport || !checked || submission.state.status === "submitting"}
                 onClick={() => {
                   const chosen = targetId ?? (targets.state.status === "loaded" ? targets.state.value[0]?.targetId : undefined);
                   if (chosen !== undefined) {

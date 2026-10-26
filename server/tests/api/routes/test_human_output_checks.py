@@ -162,7 +162,7 @@ def test_invalid_edits_leave_review_waiting_and_unchanged_confirmation_is_accept
 def _checks_stopped(
     reason: CannotRunReason,
 ) -> Callable[
-    [InstanceDataService, CollectionVersionRef, tuple[tuple[str, ...], ...]],
+    [InstanceDataService, CollectionVersionRef, bytes],
     Awaitable[CheckReport],
 ]:
     """B's shapes run, replaced by one whose check could not run for `reason`."""
@@ -170,7 +170,7 @@ def _checks_stopped(
     async def run_shapes(
         _self: InstanceDataService,
         _content_version: CollectionVersionRef,
-        _lines: tuple[tuple[str, ...], ...],
+        _graph: bytes,
     ) -> CheckReport:
         return CheckReport(
             engine="fictional",

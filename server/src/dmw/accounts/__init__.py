@@ -69,6 +69,11 @@ from dmw.accounts.domain.permissions import (
     Resource,
     can,
 )
+from dmw.accounts.domain.preferences import (
+    UserPreferences,
+    UserPreferencesChange,
+    WorkflowGraphDensity,
+)
 from dmw.accounts.domain.projects import (
     CurationScope,
     CuratorAssignment,
@@ -214,6 +219,9 @@ __all__ = [
     "TokenScopeFilter",
     "User",
     "UserCode",
+    "UserPreferences",
+    "UserPreferencesChange",
+    "WorkflowGraphDensity",
     "build_accounts_module",
     "can",
     "connector_signing_input",

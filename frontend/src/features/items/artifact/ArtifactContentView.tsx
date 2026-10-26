@@ -3,6 +3,7 @@ import type { ArtifactContent } from "../../../api/content/authoring/processCont
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import { checklistRows, editorOf, glossaryRows, wordingsText } from "../../processAuthoring/artifacts/artifactTables";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
+import SourceView from "../../../ui/content/source/SourceView";
 
 const CHECKLIST_COLUMNS = ["id", "requirement", "reference", "part_type", "labels", "xbrl_concept"] as const;
 
@@ -73,8 +74,6 @@ export default function ArtifactContentView({ artifact }: { artifact: ArtifactCo
     );
   }
   return (
-    <pre className="app-code-panel max-h-[32rem] overflow-auto rounded p-2 text-xs" tabIndex={0}>
-      {readableJsonText(artifact.content)}
-    </pre>
+    <SourceView label={t("authoring.artifact.json")} language="json" value={readableJsonText(artifact.content)} />
   );
 }

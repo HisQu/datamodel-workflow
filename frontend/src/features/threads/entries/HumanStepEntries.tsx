@@ -9,7 +9,11 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
-import { FORM_CONTROL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../../../ui/styles/formStyles";
+import SourceView from "../../../ui/content/source/SourceView";
+import Field from "../../../ui/forms/Field";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { answerProblems, NO_ANSWER_PROBLEMS, sameAnnotations } from "../../annotation/annotationEditing";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { useAnnotationSetEditing } from "../../annotation/useAnnotationSetEditing";
@@ -69,7 +73,7 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
       </p>
     );
   }
-  return <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-xs">{input.text}</pre>;
+  return <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} className="mt-1" />;
 }
 
 function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
@@ -118,30 +122,30 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
       <HumanStepInputs inputs={payload.inputs} edited={editedView} />
       <div className="app-surface-muted space-y-2 rounded p-3">
         {definition.kind === "choice" ? (
-          <fieldset className="space-y-1">
-            <legend className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.humanStep.choose")}</legend>
+          <FieldGroup legend={t("threads.humanStep.choose")}>
             {definition.options.map((option) => (
-              <label key={option.key} className="app-text flex items-center gap-2 text-sm">
+              <OptionLabel key={option.key}>
                 <input type="radio" name={`choice-${String(entry.number)}`} checked={choice === option.key} onChange={() => { setChoice(option.key); }} />
                 {option.label}
-              </label>
+              </OptionLabel>
             ))}
-          </fieldset>
+          </FieldGroup>
         ) : null}
         {definition.kind === "review_output" ? (
           <p className="app-text text-xs">{review === null ? t("threads.humanStep.reviewHint", { input: definition.input }) : t("threads.humanStep.reviewAnnotationsHint")}</p>
         ) : null}
         {definition.kind === "workspace_file" ? (
-          <label className="block text-sm">
-            <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.humanStep.workspaceFile", { suffixes: definition.suffixes.join(", ") })}</span>
-            <input className={FORM_CONTROL_CLASS} value={workspaceFile} placeholder="my-corpus/document.pdf" onChange={(event) => { setWorkspaceFile(event.target.value); }} />
-            <span className="app-help-text text-xs">{t("threads.humanStep.workspaceFileHint")}</span>
-          </label>
+          <Field label={t("threads.humanStep.workspaceFile", { suffixes: definition.suffixes.join(", ") })} hint={t("threads.humanStep.workspaceFileHint")}>
+            {(control) => (
+              <input {...control} className={FORM_CONTROL_CLASS} value={workspaceFile} placeholder="my-corpus/document.pdf" onChange={(event) => { setWorkspaceFile(event.target.value); }} />
+            )}
+          </Field>
         ) : null}
-        <label className="block text-sm">
-          <span className={FORM_LABEL_WITH_SPACING_CLASS}>{commentMissing ? t("threads.humanStep.commentRequired") : t("threads.humanStep.comment")}</span>
-          <textarea className={FORM_CONTROL_CLASS} rows={3} value={comment} onChange={(event) => { setComment(event.target.value); }} />
-        </label>
+        <Field label={commentMissing ? t("threads.humanStep.commentRequired") : t("threads.humanStep.comment")}>
+          {(control) => (
+            <textarea {...control} className={FORM_CONTROL_CLASS} rows={3} value={comment} onChange={(event) => { setComment(event.target.value); }} />
+          )}
+        </Field>
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         <AppButton variant="primary" size="sm" disabled={!ready || settled} onClick={send}>
           {definition.kind !== "review_output" ? t("threads.humanStep.send") : review?.changed === true ? t("threads.humanStep.submitEdited") : t("threads.humanStep.confirm")}

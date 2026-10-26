@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { classNames } from "../../../ui/styles/classNames";
+import ChangeRow from "../../../ui/content/ChangeRow";
+import type { ChangeKind } from "../../../ui/styles/changeStyles";
 import ItemReferenceName from "../../items/ItemReferenceName";
 import type { WorkflowChange } from "../model/workflowChanges";
 
-const TONE: Readonly<Record<WorkflowChange["kind"], "added" | "removed" | "changed">> = {
+const KIND: Readonly<Record<WorkflowChange["kind"], ChangeKind>> = {
   stepAdded: "added",
   stepRemoved: "removed",
   stepRepinned: "changed",
@@ -17,8 +18,6 @@ const TONE: Readonly<Record<WorkflowChange["kind"], "added" | "removed" | "chang
   exportRemoved: "removed",
   exportChanged: "changed",
 };
-const CLASS = { added: "app-diff-existing", removed: "app-diff-new", changed: "app-diff-changed" } as const;
-const SIGN = { added: "+", removed: "−", changed: "~" } as const;
 
 /** A Workflow's changes, one line each: "+ binding gather.annotations ← find.annotations" (AU-6). */
 export default function WorkflowChangeList({ changes }: { changes: readonly WorkflowChange[] }) {
@@ -29,12 +28,10 @@ export default function WorkflowChangeList({ changes }: { changes: readonly Work
   return (
     <ul className="space-y-0.5 text-xs">
       {changes.map((change, index) => {
-        const tone = TONE[change.kind];
         return (
-          <li key={index} className={classNames("rounded px-2 py-0.5", CLASS[tone])}>
-            <span aria-hidden={true}>{SIGN[tone]} </span>
+          <ChangeRow key={index} kind={KIND[change.kind]}>
             <ChangeText change={change} />
-          </li>
+          </ChangeRow>
         );
       })}
     </ul>

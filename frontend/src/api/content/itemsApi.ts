@@ -41,3 +41,16 @@ export function getItemVersion(reference: string, signal?: AbortSignal): Promise
     },
   });
 }
+
+/** The two sides of a changed item. An added item has no `before`, a removed one no `after`. */
+export interface ItemVersionPair {
+  readonly before: ItemVersion | null;
+  readonly after: ItemVersion | null;
+}
+
+/** Both versions of a change, read side by side; a missing reference reads as `null`. */
+export async function getItemVersionPair(before: string | null, after: string | null, signal?: AbortSignal): Promise<ItemVersionPair> {
+  const read = (reference: string | null) => (reference === null ? Promise.resolve(null) : getItemVersion(reference, signal));
+  const [beforeVersion, afterVersion] = await Promise.all([read(before), read(after)]);
+  return { before: beforeVersion, after: afterVersion };
+}

@@ -1,9 +1,9 @@
+import { iriLocalName } from "../references/shortReferences";
+
 /** `<http://x/y#Person>` as `Person`; literals and anything else as written. */
 export function shortTerm(term: string): string {
   const iri = /^<([^>]*)>$/.exec(term);
-  if (iri?.[1] === undefined) return term;
-  const name = /[^#/:]+$/.exec(iri[1]);
-  return name?.[0] ?? iri[1];
+  return iri?.[1] === undefined ? term : iriLocalName(iri[1]);
 }
 
 /** One N-Triples line as `subject predicate object`, each term shortened. */

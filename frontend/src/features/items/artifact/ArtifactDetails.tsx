@@ -4,13 +4,14 @@ import { Link } from "react-router";
 import { readItemUsage, type ItemReader } from "../../../api/content/authoring/itemUsageApi";
 import { listProjectItems, readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ItemReferenceName from "../ItemReferenceName";
 import ArtifactContentView from "./ArtifactContentView";
 import ArtifactVersions from "./ArtifactVersions";
 import MadeByText from "./MadeByText";
+import Chip from "../../../ui/feedback/Chip";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /**
  * The artifact page's own parts (authoring-ui.md AU-5, mockup `new-artifact.html` part 2):
@@ -24,12 +25,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
     [projectId, itemId, reference],
   );
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("authoring.artifactPage.loading")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.artifactPage.loading")} onRetry={reload} />;
   const [item, usage, main] = state.value;
   if (item.content?.kind !== "artifact") {
     return null;
@@ -40,7 +36,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
   return (
     <div className="space-y-4">
       <p className="text-xs">
-        <span className={current ? "app-chip px-1.5 py-0.5" : "app-diff-changed rounded px-1.5 py-0.5"}>{current ? t("authoring.artifactPage.current") : t("authoring.artifactPage.notCurrent")}</span>
+        <Chip tone={current ? "neutral" : "info"}>{current ? t("authoring.artifactPage.current") : t("authoring.artifactPage.notCurrent")}</Chip>
         {current || usage.versions[0] === undefined ? null : (
           <Link to={appPaths.item(usage.versions[0].reference)} className="app-link ml-2 underline">{t("authoring.artifactPage.openCurrent")}</Link>
         )}
@@ -56,7 +52,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
       </section>
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.madeFrom")}</h3>
-        {artifact.derived_from.length === 0 ? <p className="app-text-muted text-sm">{t("authoring.artifactPage.byHand")}</p> : null}
+        {artifact.derived_from.length === 0 ? <EmptyState>{t("authoring.artifactPage.byHand")}</EmptyState> : null}
         <ul className="space-y-1 text-sm">
           {artifact.derived_from.map((source) => {
             const latest = latestByItem.get(source.split("@")[0] ?? source);
@@ -64,7 +60,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
             return (
               <li key={source} className="flex flex-wrap items-center gap-2">
                 {source.includes("@") ? <ItemReferenceName reference={source} /> : <span className="font-mono text-xs">{source}</span>}
-                {outdated ? <span className="app-diff-changed rounded px-1.5 text-xs">{t("authoring.artifactPage.newerExists")}</span> : null}
+                {outdated ? <Chip tone="info">{t("authoring.artifactPage.newerExists")}</Chip> : null}
                 {outdated ? <ItemReferenceName reference={latest} /> : null}
               </li>
             );
@@ -75,7 +71,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
       <ArtifactVersions versions={usage.versions} shown={reference} />
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.readBy")}</h3>
-        {usage.readBy.length === 0 ? <p className="app-text-muted text-sm">{t("authoring.artifactPage.readByNone")}</p> : null}
+        {usage.readBy.length === 0 ? <EmptyState>{t("authoring.artifactPage.readByNone")}</EmptyState> : null}
         <ul className="space-y-1 text-sm">
           {usage.readBy.map((reader) => <ReaderLine key={`${reader.reference} ${reader.readKind}`} reader={reader} />)}
         </ul>
@@ -89,7 +85,7 @@ function ReaderLine({ reader }: { reader: ItemReader }) {
   const path = reader.kind === "workflow" ? appPaths.workflow(reader.reference) : appPaths.item(reader.reference);
   return (
     <li className="flex flex-wrap items-center gap-2">
-      <span className="app-chip px-1.5 py-0 text-xs">{t(`reviews.kinds.${reader.kind}`)}</span>
+      <Chip>{t(`reviews.kinds.${reader.kind}`)}</Chip>
       <Link to={path} className="app-link underline">{reader.name}</Link>
       <span className="app-text-muted text-xs">
         {t(`authoring.artifactPage.reads.${reader.readKind}`)}

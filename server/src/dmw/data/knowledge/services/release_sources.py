@@ -1,10 +1,10 @@
-"""The model and source graphs of a release (K-10): what module B holds that a viewer needs
-beside the extracted data. Module D reads them through a port that module B's adapter
-fills, so D imports nothing of B (architecture §4.3).
+"""What module B provides for a release: the model and source graphs a viewer needs beside
+the extracted data (K-10), and the checks that run on the release (D4). Module D reads them
+through a port that module B's adapter fills, so D imports nothing of B (architecture §4.3).
 
 A release names the exact versions it was built from (`ReleaseContext`), so its graphs
 rebuild byte for byte; without a port (a test, an installation without project content)
-a release has none, as before M3-5.
+a release has none, as before M3-5, and no check report, so it cannot be exported.
 """
 
 from __future__ import annotations
@@ -23,12 +23,34 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from dmw.data.knowledge.domain.facts import ExtractionFacts
+    from dmw.data.knowledge.domain.release_checks import MemberProblem
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
+    from dmw.kernel.checks import CheckReport
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.rdf import Iri, Quad
 
 
 class ReleaseSources(Protocol):
-    """Module B's immutable versions, as D's own values."""
+    """Module B's immutable versions and its checkers, as D's own values."""
+
+    async def latest_content_version(self, project_id: ProjectId) -> CollectionVersionRef:
+        """The project's newest merged model version: what a new release is checked
+        against."""
+        ...
+
+    async def check_terms(
+        self, content_version: CollectionVersionRef, statements: Sequence[str]
+    ) -> tuple[MemberProblem, ...]:
+        """The terms gate a submission of instance data passes (K-9), at `content_version`,
+        on these statements' `urn:dmw:entity:` triples."""
+        ...
+
+    async def check_published(
+        self, content_version: CollectionVersionRef, graph: bytes
+    ) -> CheckReport:
+        """The version's shapes and consistency checks, in one run, on the model plus this
+        N-Triples graph: a release's members merged with their stable IRIs."""
+        ...
 
     async def model_modules(
         self,
@@ -63,15 +85,12 @@ class LateReleaseSources:
         return self._sources
 
 
-def context_of(facts: Sequence[ExtractionFacts]) -> ReleaseContext:
-    """Which model versions and documents the members rest on. The graph names are filled
-    in when the graphs are built."""
-    models = {
-        version for version in (_model_version(item) for item in facts) if version is not None
-    }
+def context_of(facts: Sequence[ExtractionFacts], content_version: str) -> ReleaseContext:
+    """The model version the members were checked against, and the documents they rest on.
+    The graph names are filled in when the graphs are built."""
     documents = {document for item in facts for document in item.documents or (item.document,)}
     return ReleaseContext(
-        model_versions=tuple(sorted(models)), documents=tuple(sorted(documents)), graphs=()
+        model_versions=(content_version,), documents=tuple(sorted(documents)), graphs=()
     )
 
 
@@ -98,7 +117,9 @@ async def build_context(
     return quads, context.model_copy(update={"graphs": tuple(names)})
 
 
-def _model_version(facts: ExtractionFacts) -> str | None:
+def written_against(facts: ExtractionFacts) -> str | None:
+    """The model version a result was made against: the instance data's model, or for
+    annotations the turn's content version."""
     if facts.instance_data is not None:
         return facts.instance_data.model
     generation = facts.generation

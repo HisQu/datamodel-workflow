@@ -1,21 +1,24 @@
+import type { PlaceholderSource, Selector } from "../../../api/content/authoring/selectorDecoders";
+import type { AgentStepDefinition, HumanStepDefinition, ToolStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import type {
   ArtifactSummary,
   ItemTarget,
   NamedItem,
   ProcessCatalogue,
-  SelectorRead,
   StepSummary,
   StepUse,
   SubWorkflowUse,
+  ToolSummary,
   WorkflowDefinition,
 } from "../../../api/content/processDefinitions";
+import { stepSummaryOf } from "../../../api/content/processItemsApi";
 
 /**
  * Fictional process items for tests: the seed's `annotate_and_model` as the acceptance
  * script describes it (processes-build-plan.md): five main steps, the input sub-workflow
  * `prepare_subject`, the guideline artifact made by `build_annotation_guideline`, the
  * corpus description read by role and made by hand, the label list and the competency
- * questions.
+ * questions. Steps carry whole definitions, as the server sends them.
  */
 
 export const ANNOTATE_AND_MODEL = "0192f0e2-aaaa-7000-8000-000000000001@c0ffee1";
@@ -26,13 +29,45 @@ export const CORPUS_ITEM = "0192f0e2-bbbb-7000-8000-000000000010";
 export const LABEL_LIST_ITEM = "0192f0e2-bbbb-7000-8000-000000000011";
 export const CORPUS_ROLE: ItemTarget = { by: "role", role: "corpus_description" };
 export const LABEL_LIST_ROLE: ItemTarget = { by: "role", role: "label_list" };
+export const EXPAND_TOOL = "tool-expand-abbreviations@1";
+export const RUN_CHECKS = "builtin:run_checks@1";
 
-function read(input: string, selector: string, ...targets: ItemTarget[]): SelectorRead {
-  return { input, selector, targets };
+const selected = (selector: Selector): PlaceholderSource => ({ source: "selector", selector });
+const bound = (input: string): PlaceholderSource => ({ source: "input", input });
+const subject = selected({ kind: "subject_text", version: 1, scope: "document", render: "numbered_segments" });
+const labels = selected({ kind: "label_list", version: 1, label_list: { role: "label_list" }, include_guidelines: true, include_examples: "matching_subject" });
+const corpus = selected({ kind: "item", version: 1, item: { role: "corpus_description" } });
+
+function agent(name: string, extra: Partial<AgentStepDefinition>): AgentStepDefinition {
+  return {
+    kind: "agent",
+    name,
+    description: `${name}.`,
+    prompt: "prompt@1",
+    placeholders: {},
+    inputs: {},
+    skills: [],
+    tools: { dmw: [], item_tools: [], skill_servers: [] },
+    output: { kind: "text" },
+    session: { mode: "isolated" },
+    context_compaction: { method: "none", version: 1, parameters: {} },
+    requirements: [],
+    limits: null,
+    ...extra,
+  };
 }
 
-function step(reference: string, name: string, kind: StepSummary["kind"], extra: Partial<StepSummary> = {}): StepSummary {
-  return { reference, name, description: `${name}.`, kind, tool: null, selectorReads: [], proposes: null, ...extra };
+function tool(name: string, reference: string, extra: Partial<ToolStepDefinition>): ToolStepDefinition {
+  return { kind: "tool", name, description: `${name}.`, tool: reference, inputs: {}, input_slots: {}, parameters: {}, propose: null, requirements: [], limits: null, ...extra };
+}
+
+function human(name: string, extra: Partial<HumanStepDefinition>): HumanStepDefinition {
+  return { kind: "human", name, description: `${name}.`, instructions: "Check them.", inputs: {}, response: { kind: "text" }, ...extra };
+}
+
+/** A plain agent step that writes text: for tests that need any step. */
+export function agentStepSummary(reference: string): StepSummary {
+  return stepSummaryOf(reference, agent(reference, {}));
 }
 
 function stepUse(key: string, role: StepUse["role"], step: string, extra: Partial<StepUse> = {}): StepUse {
@@ -44,27 +79,63 @@ function subWorkflowUse(key: string, role: SubWorkflowUse["role"], workflow: str
 }
 
 export const STEPS: readonly StepSummary[] = [
-  step("step-expand@1", "Expand abbreviations", "tool", {
-    tool: "tool-expand-abbreviations@1",
-    selectorReads: [read("table", "item", { by: "version", version: "abbreviation-table@1" }), read("units", "subject_text")],
-  }),
-  step("step-annotate@1", "Annotate", "agent", {
-    selectorReads: [
-      read("guideline", "item", { by: "item", item: GUIDELINE_ITEM }),
-      read("corpus", "item", CORPUS_ROLE),
-      read("labels", "label_list", LABEL_LIST_ROLE),
-      read("document", "subject_text"),
-    ],
-  }),
-  step("step-review@1", "Review annotations", "human"),
-  step("step-propose@1", "Propose model change", "agent", { selectorReads: [read("corpus", "item", CORPUS_ROLE), read("questions", "competency_questions")] }),
-  step("step-check@1", "Run checks", "tool", { tool: "builtin:run_checks@1" }),
-  step("step-assess@1", "Assess the result", "agent"),
-  step("step-render@1", "Render the guideline", "tool", {
-    tool: "tool-render-guideline@2",
-    selectorReads: [read("label_list", "label_list", LABEL_LIST_ROLE)],
-    proposes: { by: "item", item: GUIDELINE_ITEM },
-  }),
+  stepSummaryOf(
+    "step-expand@1",
+    tool("Expand abbreviations", EXPAND_TOOL, {
+      inputs: { table: selected({ kind: "item", version: 1, item: { version: "abbreviation-table@1" } }), units: subject },
+    }),
+  ),
+  stepSummaryOf(
+    "step-annotate@1",
+    agent("Annotate", {
+      placeholders: {
+        guideline: selected({ kind: "item", version: 1, item: { item: GUIDELINE_ITEM } }),
+        corpus,
+        labels,
+        document: subject,
+        expanded: bound("expanded"),
+      },
+      inputs: { expanded: { accepts: ["text_units"], required: false } },
+      output: { kind: "annotations", label_list_placeholder: "labels", required: true, destination: "content_change_set" },
+    }),
+  ),
+  stepSummaryOf(
+    "step-review@1",
+    human("Review annotations", {
+      inputs: { annotations: { accepts: ["annotations"], required: true } },
+      response: { kind: "review_output", input: "annotations", comment: "optional" },
+    }),
+  ),
+  stepSummaryOf(
+    "step-propose@1",
+    agent("Propose model change", {
+      placeholders: {
+        corpus,
+        questions: selected({ kind: "competency_questions", version: 1, tags: [], include_sparql: false }),
+        annotations: bound("annotations"),
+        decision: bound("decision"),
+      },
+      inputs: { annotations: { accepts: ["annotations"], required: true }, decision: { accepts: ["annotations"], required: false } },
+      output: { kind: "change_set", allowed_item_kinds: ["ontology_module"], required: true },
+    }),
+  ),
+  stepSummaryOf("step-check@1", tool("Run checks", RUN_CHECKS, { inputs: { change_set: bound("change_set") }, input_slots: { change_set: { accepts: ["change_set"], required: true } } })),
+  stepSummaryOf("step-assess@1", agent("Assess the result", {})),
+  stepSummaryOf(
+    "step-render@1",
+    tool("Render the guideline", "tool-render-guideline@2", {
+      inputs: {
+        label_list: labels,
+        terms: selected({ kind: "ontology_terms", version: 3, term_kinds: ["class"], modules: [], filter: "all", render: "term_cards", annotation_properties: ["http://example.invalid/petitions#triggerPhrase"] }),
+      },
+      propose: { output: "guideline", title: "Guideline", as: { kind: "artifact", name: "Annotation guideline", item: { item: GUIDELINE_ITEM } } },
+    }),
+  ),
+];
+
+export const TOOLS: readonly ToolSummary[] = [
+  { reference: EXPAND_TOOL, name: "expand_abbreviations", outputs: { expanded: "text_units" }, modelUse: "none" },
+  { reference: RUN_CHECKS, name: "run_checks", outputs: { report: "check_report" }, modelUse: "none" },
 ];
 
 export const WORKFLOWS: readonly WorkflowDefinition[] = [
@@ -115,20 +186,38 @@ export const GUIDELINE: ArtifactSummary = {
 /** Made by hand, read by role. */
 export const CORPUS_DESCRIPTION: ArtifactSummary = { reference: `${CORPUS_ITEM}@d00d002`, name: "Corpus description", madeBy: null };
 
-export const LABEL_LIST: NamedItem = { reference: `${LABEL_LIST_ITEM}@d00d003`, name: "Core labels", kind: "label_list" };
+export const LABEL_LIST: NamedItem = { reference: `${LABEL_LIST_ITEM}@d00d003`, name: "Core labels", kind: "label_list", labelCount: 14 };
 
 export function fixtureCatalogue(overrides: Partial<ProcessCatalogue> = {}): ProcessCatalogue {
   return {
     workflows: new Map(WORKFLOWS.map((workflow) => [workflow.reference, workflow])),
     steps: new Map(STEPS.map((summary) => [summary.reference, summary])),
+    tools: new Map(TOOLS.map((summary) => [summary.reference, summary])),
     artifacts: new Map([
       [GUIDELINE_ITEM, GUIDELINE],
       ["role:corpus_description", CORPUS_DESCRIPTION],
     ]),
     namedItems: new Map([["role:label_list", LABEL_LIST]]),
+    itemCounts: new Map([["competency_question", 4]]),
     declaredProducers: new Map(),
     ...overrides,
   };
+}
+
+export const DENSE = "0192f0e2-aaaa-7000-8000-0000000000d3@c0ffeed";
+
+/**
+ * A fictional dense Workflow (review round 2, R1 and R2): Annotate, then `count - 1`
+ * Propose steps that each bind both their inputs to Annotate's result, so every Propose
+ * after the first is reached by two edges that skip steps.
+ */
+export function denseWorkflow(count: number): WorkflowDefinition {
+  const proposes = Array.from({ length: count - 1 }, (_, index) =>
+    stepUse(`s${String(index + 1)}`, "main", "step-propose@1", {
+      inputBindings: { annotations: { fromStep: "s0", part: "result" }, decision: { fromStep: "s0", part: "result" } },
+    }),
+  );
+  return { reference: DENSE, name: "Dense", description: "", exports: {}, steps: [stepUse("s0", "main", "step-annotate@1"), ...proposes] };
 }
 
 export function fixtureWorkflow(reference: string): WorkflowDefinition {

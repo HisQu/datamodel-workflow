@@ -1,15 +1,16 @@
 import { useTranslation } from "react-i18next";
+import Chip from "../../../ui/feedback/Chip";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
-import { classNames } from "../../../ui/styles/classNames";
+import type { ChipTone } from "../../../ui/styles/chipStyles";
 import type { ThreadDisplayStatus } from "./threadStatus";
 
-const CHIP_CLASS: Record<ThreadDisplayStatus, string> = {
-  live: "app-chip-success",
-  working: "app-chip-info",
-  waitingForHuman: "app-chip-warning",
-  failed: "app-chip-danger",
-  saved: "",
-  closed: "",
+const STATUS_TONE: Readonly<Record<ThreadDisplayStatus, ChipTone>> = {
+  live: "success",
+  working: "info",
+  waitingForHuman: "warning",
+  failed: "danger",
+  saved: "neutral",
+  closed: "neutral",
 };
 
 interface ThreadStatusBadgeProps {
@@ -22,12 +23,14 @@ interface ThreadStatusBadgeProps {
 export default function ThreadStatusBadge({ status, compact = false, className }: ThreadStatusBadgeProps) {
   const { t } = useTranslation();
   return (
-    <span
-      className={classNames("app-chip inline-flex shrink-0 items-center gap-1", compact ? "px-1.5 py-0 text-[10px]" : "px-2 py-0.5 text-xs", CHIP_CLASS[status], className)}
+    <Chip
+      tone={STATUS_TONE[status]}
+      size={compact ? "compact" : "small"}
       title={t(`threads.status.${status}.explanation`)}
+      icon={status === "working" ? <SpinnerIcon className="h-3 w-3" /> : null}
+      className={className === undefined ? "shrink-0" : `shrink-0 ${className}`}
     >
-      {status === "working" ? <SpinnerIcon className="h-3 w-3" /> : null}
       {t(`threads.status.${status}.label`)}
-    </span>
+    </Chip>
   );
 }
