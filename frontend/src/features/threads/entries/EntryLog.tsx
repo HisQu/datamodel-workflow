@@ -99,7 +99,12 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
           ) : block.kind === "toolCalls" ? (
             <ToolCallGroupView key={block.calls[0]?.number} block={block} threadId={threadId} highlightedEntry={highlightedEntry} />
           ) : (
-            <ThreadEntryView key={block.entry.number} entry={block.entry} turnStep={turnStepOf(block.entry, view.turnSteps)} />
+            <ThreadEntryView
+              key={block.entry.number}
+              entry={block.entry}
+              turnStep={turnStepOf(block.entry, view.turnSteps)}
+              reviewed={block.entry.payload.kind === "human_input" ? view.reviewed.get(block.entry.payload.answers_entry) : undefined}
+            />
           ),
         )}
       </ol>

@@ -65,3 +65,18 @@ describe("consecutive agent tool calls", () => {
     expect(toolCallGroupStats([])).toEqual({ milliseconds: 0, count: 0, failed: 0 });
   });
 });
+
+describe("the reviewed results an answer is compared with", () => {
+  // A fictional review request and a plain one.
+  const set = { output_kind: "annotations", document: "doc@v1", label_list: "labels@v1", annotations: [] } as const;
+  const request = (response: Record<string, string>): EntryPayload => ({
+    kind: "human_step_requested", step: "step@v1", step_key: "review", instructions: "Check.", response,
+    inputs: [{ slot: "annotations", part: "result", from_entry: 3, text: "", value: { ...set, annotations: [] } }],
+  });
+
+  it("holds a review request's reviewed input by its entry number, and nothing for other steps", () => {
+    const view = logView([entry(4, request({ kind: "review_output", input: "annotations" })), entry(5, request({ kind: "text" }))]);
+    expect([...view.reviewed.keys()]).toEqual([4]);
+    expect(view.reviewed.get(4)).toEqual(set);
+  });
+});

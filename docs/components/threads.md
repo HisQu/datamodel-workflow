@@ -852,6 +852,11 @@ editor, instead of the read-only input view.
 - The button reads Confirm while the set is unchanged and Submit changes once it differs.
   Both send the set through the existing human-input route as `result`, so the server's
   checks above admit it and its set is what the Workflow proposes.
+- The answer entry shows the set it sent, read-only in the span view, as v1 showed the
+  reviewed result. It says "confirmed" or "edited" against the set its request reviewed
+  (the request keeps its frozen input), and only "sent" while that request is not in the
+  loaded log. An edited set shows open; a confirmed one is folded, since the request above
+  shows the same set.
 - The editor works in UTF-16 offsets of one segment's text; `documentOffsetsOf`
   (`features/annotation/annotationPlacement.ts`) turns an added span into the server's
   code points of the whole document, at the same boundary that places the spans.

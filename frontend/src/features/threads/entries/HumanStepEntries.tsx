@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import type { HumanInputPayload, HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
-import { isJsonObject } from "../../../api/http/jsonDecoding";
+import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep, newClientKey } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { clearFirstMessage, readFirstMessage } from "../start/firstMessage";
@@ -11,10 +10,11 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import { FORM_CONTROL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../../../ui/styles/formStyles";
-import { answerProblems, NO_ANSWER_PROBLEMS } from "../../annotation/annotationEditing";
+import { answerProblems, NO_ANSWER_PROBLEMS, sameAnnotations } from "../../annotation/annotationEditing";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { useAnnotationSetEditing } from "../../annotation/useAnnotationSetEditing";
 import { useThreadContext } from "../page/threadPageContext";
+import { responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
 
 /**
  * Human steps (workflows.md W-11): the frozen instructions and inputs, and, while the step
@@ -35,8 +35,6 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
     </div>
   );
 }
-
-type HumanStepInput = HumanStepRequestedPayload["inputs"][number];
 
 /** Each input, folded unless it is the only one; `edited` draws one slot's input in its place. */
 function HumanStepInputs({ inputs, edited }: { inputs: readonly HumanStepInput[]; edited?: { slot: string; view: ReactNode } }) {
@@ -74,33 +72,6 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
   return <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-xs">{input.text}</pre>;
 }
 
-type ResponseDefinition =
-  | { readonly kind: "text" }
-  | { readonly kind: "choice"; readonly options: readonly { key: string; label: string }[] }
-  | { readonly kind: "review_output"; readonly input: string; readonly commentRequired: boolean }
-  | { readonly kind: "workspace_file"; readonly suffixes: readonly string[] };
-
-/** The step's response definition, read leniently: the entry stores it as plain JSON. */
-function responseDefinition(response: HumanStepRequestedPayload["response"]): ResponseDefinition {
-  const kind = response["kind"];
-  if (kind === "choice" && Array.isArray(response["options"])) {
-    const options = (response["options"] as unknown[]).flatMap((option) => {
-      if (!isJsonObject(option)) return [];
-      const { key, label } = option;
-      return typeof key === "string" && typeof label === "string" ? [{ key, label }] : [];
-    });
-    return { kind: "choice", options };
-  }
-  if (kind === "review_output" && typeof response["input"] === "string") {
-    return { kind: "review_output", input: response["input"], commentRequired: response["comment"] === "required" };
-  }
-  if (kind === "workspace_file") {
-    const suffixes = Array.isArray(response["suffixes"]) ? (response["suffixes"] as unknown[]).filter((suffix): suffix is string => typeof suffix === "string") : [];
-    return { kind: "workspace_file", suffixes };
-  }
-  return { kind: "text" };
-}
-
 function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t } = useTranslation();
   const { threadId } = useThreadContext();
@@ -110,7 +81,7 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
   const [workspaceFile, setWorkspaceFile] = useState("");
   const [clientRequestId] = useState(newClientKey);
   const { state, submit, reset } = useSubmission();
-  const reviewed = definition.kind === "review_output" ? (payload.inputs.find((input) => input.slot === definition.input)?.value ?? null) : null;
+  const reviewed = reviewedInputOf(payload)?.value ?? null;
   // An edit changes what would be sent: a refusal of the earlier set no longer applies.
   const failed = state.status === "failed";
   const forgetRefusal = useCallback(() => { if (failed) reset(); }, [failed, reset]);
@@ -188,16 +159,31 @@ function fitsSuffixes(path: string, suffixes: readonly string[]): boolean {
   return suffixes.length === 0 || suffixes.some((suffix) => path.toLowerCase().endsWith(suffix));
 }
 
-export function HumanInputBody({ payload }: { payload: HumanInputPayload }) {
+/**
+ * An answer, and the result it sent: an annotation set shows in the span view, marked
+ * confirmed or edited against the set the step reviewed (as v1 showed the reviewed
+ * result). Without the request in the loaded log, it only says that a result was sent.
+ */
+export function HumanInputBody({ payload, reviewed }: { payload: HumanInputPayload; reviewed?: StructuredOutput }) {
   const { t } = useTranslation();
+  const result = payload.result;
+  const edited = result?.output_kind === "annotations" && reviewed?.output_kind === "annotations" ? !sameAnnotations(reviewed, result) : null;
+  const resultNote = edited === null ? t("threads.humanStep.sentResult") : edited ? t("threads.humanStep.editedResult") : t("threads.humanStep.confirmedResult");
   return (
     <div className="space-y-1 text-sm">
       <p className="app-text-muted text-xs">
         {t("threads.humanStep.answered", { entry: payload.answers_entry })}
         {payload.choice === null ? null : ` · ${t("threads.humanStep.chose", { choice: payload.choice })}`}
-        {payload.result === null ? null : ` · ${t("threads.humanStep.sentResult")}`}
+        {result === null ? null : ` · ${resultNote}`}
       </p>
       {payload.comment === null ? null : <MarkdownRenderer content={payload.comment} className="app-markdown text-sm" />}
+      {result?.output_kind === "annotations" ? (
+        // A confirmed set is the one the request shows; an edited one opens, since it differs.
+        <details open={edited !== false}>
+          <summary className="app-text-muted cursor-pointer text-xs">{t("threads.humanStep.sentSet")}</summary>
+          <AnnotationSetView output={result} />
+        </details>
+      ) : null}
     </div>
   );
 }

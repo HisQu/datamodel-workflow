@@ -1,5 +1,6 @@
-import type { StepOutputPayload, ThreadEntry, ToolCallPayload, ToolTurnFinishedPayload, ToolTurnRequestedPayload } from "../../../api/threads/liveMessages";
+import type { StepOutputPayload, StructuredOutput, ThreadEntry, ToolCallPayload, ToolTurnFinishedPayload, ToolTurnRequestedPayload } from "../../../api/threads/liveMessages";
 import { agentMemorySave } from "../../memories/agentSave";
+import { reviewedInputOf } from "./humanStepResponse";
 
 /**
  * The log as the reader sees it (design review item 3): one block per tool step instead of
@@ -49,13 +50,20 @@ export interface TurnStep {
 export interface LogView {
   readonly blocks: readonly LogBlock[];
   readonly turnSteps: ReadonlyMap<string, TurnStep>;
+  /** Each loaded review request's reviewed result, by its entry number: what an answer is compared with. */
+  readonly reviewed: ReadonlyMap<number, StructuredOutput>;
 }
 
 export function logView(entries: readonly ThreadEntry[]): LogView {
   const blocks: LogBlock[] = [];
   const turnSteps = new Map<string, TurnStep>();
+  const reviewed = new Map<number, StructuredOutput>();
   for (const entry of entries) {
     const payload = entry.payload;
+    const reviewedValue = payload.kind === "human_step_requested" ? reviewedInputOf(payload)?.value : null;
+    if (reviewedValue != null) {
+      reviewed.set(entry.number, reviewedValue);
+    }
     if ((payload.kind === "turn_requested" || payload.kind === "tool_turn_requested") && payload.step_key !== null) {
       turnSteps.set(payload.turn_id, { stepKey: payload.step_key, step: payload.step });
     }
@@ -78,7 +86,7 @@ export function logView(entries: readonly ThreadEntry[]): LogView {
       blocks.push({ kind: "entry", entry });
     }
   }
-  return { blocks, turnSteps };
+  return { blocks, turnSteps, reviewed };
 }
 
 /** Every entry of a block, in log order. */
