@@ -456,5 +456,7 @@ His words are in `docs/sources/johannes-intent-2026-10-26.md`, section "Astra, T
   (`.local/ux-review/report-shape/report.md`); its result goes to the Lords orchestrator through OWL-RS.
 - **J1:** option (a). Each repo rule lives once in Lords, and Lords writes the tracked `v2/AGENTS.md` view, with its
   evidence comments, for collaborators without Lords. DMW commits what sync reports. Passed to OWL-RS.
+  Lords can't render that view yet; it comes in Lords phase 2, about a day plus a review round. Until then (b) holds:
+  `v2/AGENTS.md` stays hand-kept, beside the generated untracked rules.
 - **Lords memory:** memory gets scopes like rules (long-term and short-term, global, project and repo). This is
   feedback for the next Lords version, through OWL-RS.
