@@ -24,7 +24,7 @@ from dmw_rg.conversion import convert_corpus
 from dmw_rg.conversion_output import open_conversion
 from dmw_rg.provenance import source_commit
 from dmw_rg.sample import add_sample_arguments, sample_request, write_sample
-from dmw_rg.source import VOLUME_FILE_NAME_PATTERN, RgVolume, find_volumes
+from dmw_rg.source import VOLUME_FILE_NAME_PATTERN, RgVolume
 
 if TYPE_CHECKING:
     from dmw_rg.conversion_output import ConversionOutput
@@ -49,24 +49,10 @@ def write_seed_source(  # noqa: PLR0913 - the prepared output and its immutable 
         sys.stderr.write("No Git commit for prepared documents; source provenance left empty.\n")
         return path
     # The commit is the conversion's source only if it holds exactly the converted volumes,
-    # each with the bytes read: a volume deleted or added locally leaves it unverified.
-    repository_directory = git_directory or rg_data
-    checked = _committed_volume_names(repository_directory, commit) == {
-        volume.name for volume in conversion.volumes
-    }
-    for volume in find_volumes(source):
-        result = subprocess.run(  # noqa: S603 - fixed read-only Git argument vector
-            [  # noqa: S607 - project Git executable; read-only show of a validated volume name
-                "git",
-                "-C",
-                str(repository_directory),
-                "show",
-                f"{commit}:rg_json/{volume.path.name}",
-            ],
-            capture_output=True,
-            check=False,
-        )
-        checked = checked and result.returncode == 0 and result.stdout == volume.path.read_bytes()
+    # each with the bytes the conversion read (its manifest's SHA-256), not the files there
+    # now: a volume deleted, added, or edited and restored around it leaves it unverified.
+    read = {volume.source.path: volume.source.sha256 for volume in conversion.volumes}
+    checked = _committed_volume_hashes(git_directory or rg_data, commit) == read
     content = converter_item.read_bytes()
     tool = read_item_file(content)
     header = f"blob {len(content)}\0".encode()
@@ -134,13 +120,22 @@ def write_seed_source(  # noqa: PLR0913 - the prepared output and its immutable 
     return path
 
 
-def _committed_volume_names(directory: Path, commit: str) -> set[str] | None:
-    """Every volume the commit holds, as cited (`RG 4`); `None` if Git cannot list them."""
+def _committed_volume_hashes(directory: Path, commit: str) -> dict[str, str] | None:
+    """The SHA-256 of every volume file the commit holds, by file name; `None` if Git
+    cannot list or read them."""
     try:
-        names = _git(directory, "ls-tree", "-r", "--name-only", commit, "rg_json")
+        listing = _git(directory, "ls-tree", "-r", "-z", commit, "rg_json").decode()
+        # Each entry is `<mode> blob <object>\t<path>`.
+        entries = [entry.split("\t", 1) for entry in listing.split("\0") if entry]
+        blobs = {path: header.split()[2] for header, path in entries}
+        return {
+            volume.path.name: hashlib.sha256(
+                _git(directory, "cat-file", "blob", blobs[volume.path.as_posix()])
+            ).hexdigest()
+            for volume in _committed_volumes(list(blobs))
+        }
     except subprocess.CalledProcessError:
         return None
-    return {volume.name for volume in _committed_volumes(names.decode().splitlines())}
 
 
 def _committed_volumes(names: list[str]) -> list[RgVolume]:

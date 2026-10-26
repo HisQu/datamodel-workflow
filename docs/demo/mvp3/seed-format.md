@@ -71,8 +71,9 @@ environment, `--rg-data`, `--commit`, `--work-directory`, `--converter-item`,
 changing the source checkout and removes its temporary extracted corpus.
 `just seed-rg` and `just seed-rg-full` prepare fresh evidence for their actual input.
 The preparer marks the commit verified only when the commit's complete volume
-inventory (`git ls-tree`) equals the conversion's input volumes and every volume's
-bytes match. Otherwise the commit stays unverified and the selection lists its
+inventory (`git ls-tree`) equals the conversion's input volumes and every committed
+volume's SHA-256 equals the one the conversion manifest recorded while reading it.
+Files edited for the conversion and restored afterwards do not count. Otherwise the commit stays unverified and the selection lists its
 keys, never `all`.
 
 ## Historical reviews and accounts

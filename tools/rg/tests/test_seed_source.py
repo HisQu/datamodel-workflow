@@ -1,6 +1,7 @@
 """Spec: second review of the seed format: a seed source names its Git commit verified only
 when the conversion read exactly the commit's volumes, and only then claims `all`, so a
-later source connection never takes an incomplete working tree as the full commit.
+later source connection never takes an incomplete working tree as the full commit. Final
+review: the bytes compared are the ones the conversion read, not the files present later.
 Fictional volumes only.
 """
 
@@ -33,7 +34,9 @@ def _git(directory: Path, *arguments: str) -> str:
     return result.stdout.decode().strip()
 
 
-@pytest.mark.parametrize("changed", ["nothing", "deleted volume", "added volume"])
+@pytest.mark.parametrize(
+    "changed", ["nothing", "deleted volume", "added volume", "converted edit, then restored"]
+)
 def test_the_commit_is_verified_only_for_its_complete_volume_inventory(
     tmp_path: Path, changed: str
 ) -> None:
@@ -58,8 +61,13 @@ def test_the_commit_is_verified_only_for_its_complete_volume_inventory(
         (rg_data / "rg_json/rg2.json").unlink()
     elif changed == "added volume":
         (tmp_path / "rg2.json").rename(rg_data / "rg_json/rg2.json")
+    elif changed == "converted edit, then restored":
+        volume = rg_data / "rg_json/rg1.json"
+        volume.write_bytes(volume.read_bytes().replace(b"Abardus", b"Edited", 1))
     convert_corpus(rg_data / "rg_json", tmp_path / "converted")
     conversion = open_conversion(tmp_path / "converted")
+    if changed == "converted edit, then restored":
+        _git(rg_data, "-c", "core.autocrlf=false", "checkout", "--", "rg_json")
     output = tmp_path / "all.jsonl"
     output.write_bytes(
         b"".join(volume.documents.path.read_bytes() for volume in conversion.volumes)

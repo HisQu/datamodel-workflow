@@ -33,10 +33,19 @@ class OutputFile:
 
 
 @dataclass(frozen=True, slots=True)
+class VolumeSource:
+    """The source file a volume was converted from, with the SHA-256 of the bytes read."""
+
+    path: str
+    sha256: str
+
+
+@dataclass(frozen=True, slots=True)
 class VolumeOutput:
     name: str
     documents: OutputFile
     expected_segments: OutputFile
+    source: VolumeSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,11 +75,16 @@ def open_conversion(directory: Path) -> ConversionOutput:
     volumes = []
     for value in _list(manifest.get("volumes"), "volumes"):
         volume = _object(value, "volume")
+        source = _object(volume.get("source"), "volume source")
         volumes.append(
             VolumeOutput(
                 name=_string(volume.get("name"), "volume name"),
                 documents=_checked_file(directory, volume.get("documents")),
                 expected_segments=_checked_file(directory, volume.get("segments")),
+                source=VolumeSource(
+                    path=_string(source.get("path"), "source path"),
+                    sha256=_string(source.get("sha256"), "source hash"),
+                ),
             )
         )
     return ConversionOutput(
