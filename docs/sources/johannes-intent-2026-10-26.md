@@ -344,3 +344,14 @@ On "jscpd as a pinned development tool for the duplicate-code check":
 
 > you are responsibly to be a bit more smart on that higher abstraction bigger picture level, thats why we are
 > talking about these so we can learn from our mistakes
+
+## Answers on the import package's questions (late evening)
+
+On the mount backend (amend ADR-0022, then delete it), the upload Threads' host, and the Cloud import's daily default:
+
+> 1. agreed
+> 2. yes ofc all theads are owned by their individual uplaoder and can be shared, and we already agreed that someone
+> that takes a shared thread, takes temporary ownership and then pushes to that same thread, so that basically we
+> can't get things desyncing, if people access a shared thread it makes more sense if it works properly for us, check
+> how industry standard does it
+> 3. yes

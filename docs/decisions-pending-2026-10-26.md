@@ -407,3 +407,11 @@ modes, its "allow once / always allow / deny" answers and its allow and deny rul
 - **The corpus converters' shared code:** the server's public corpus interface, which `tools/rg` already imports.
 - **Checks:** jscpd is a pinned development tool for a duplicate-code ratchet. Add proven, industry-leading
   code-standard tools where they fit, rather than writing our own checks.
+
+## Decided on 26 Oct, late evening: the import package's questions (F4)
+
+- **Mounting:** amend ADR-0022 so the workspace no longer lists mounted sources, then delete the mount backend.
+- **Upload Threads:** each Thread belongs to the person who uploaded. It can be shared. Whoever takes a shared Thread
+  holds temporary ownership and writes to that same Thread, so nothing desyncs. Model this on established
+  practice.
+- **Cloud import:** the default interval is daily.
