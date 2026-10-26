@@ -12,7 +12,6 @@ from fastapi import APIRouter, Query, Response
 from dmw.accounts import Action
 from dmw.api.routes.accounts.dependencies import AUTHENTICATED_ROUTE_RESPONSES
 from dmw.api.routes.data.bodies import (
-    RELEASE_CHECKS_HEADER,
     DatasetBody,
     DatasetListBody,
     DatasetMetadataBody,
@@ -22,7 +21,6 @@ from dmw.api.routes.data.bodies import (
     ExportTargetBody,
     ExportTargetListBody,
     VersionRequestBody,
-    release_checks_label,
 )
 from dmw.api.routes.data.dependencies import (
     DATA_READ_RESPONSES,
@@ -30,6 +28,7 @@ from dmw.api.routes.data.dependencies import (
     Caller,
     DataCaller,
 )
+from dmw.api.routes.data.package_responses import RELEASE_CHECKS_HEADER, package_response
 from dmw.data import (
     DatasetId,
     DatasetMetadata,
@@ -155,19 +154,7 @@ async def download_package(
 ) -> Response:
     version = await _version(dataset_id, number, caller, Action.READ_PROJECT)
     content = await caller.knowledge.datasets.package(version, package_format)
-    release = version.release
-    label = release_checks_label(version)
-    suffix = "" if version.checks_passed else f"-{label}"
-    file_name = f"{release.dataset_id}-v{release.number}{suffix}.{package_format.file_extension}"
-    return Response(
-        content=content,
-        media_type=package_format.media_type,
-        headers={
-            "Content-Disposition": f'attachment; filename="{file_name}"',
-            "ETag": f'"{version.package_digest}"',
-            RELEASE_CHECKS_HEADER: label,
-        },
-    )
+    return package_response(version, package_format, content)
 
 
 @datasets_router.get(

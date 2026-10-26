@@ -1,0 +1,41 @@
+"""The one response for a dataset version's package, whichever route serves it: the download
+route and the version's IRI (K-5, K-10). It says whether the version passed its release
+checks (D4): in a header, and in the file name of an unchecked one. The package bytes cannot
+say it, because an old version's digest fixes them.
+
+No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
+"""
+
+from typing import Final
+
+from fastapi import Response
+
+from dmw.data import DatasetVersion, PackageFormat
+
+RELEASE_CHECKS_HEADER: Final = "DMW-Release-Checks"
+"""`pass`, or `unchecked` for a version made before the release checks."""
+
+
+def package_response(
+    version: DatasetVersion,
+    package_format: PackageFormat,
+    content: bytes,
+    *,
+    headers: dict[str, str] | None = None,
+) -> Response:
+    """`content`, the version's package in `package_format`, with its file name, digest and
+    release-check label, and any further `headers` of the route."""
+    release = version.release
+    label = "pass" if version.checks_passed else "unchecked"
+    suffix = "" if version.checks_passed else f"-{label}"
+    file_name = f"{release.dataset_id}-v{release.number}{suffix}.{package_format.file_extension}"
+    return Response(
+        content=content,
+        media_type=package_format.media_type,
+        headers={
+            **(headers or {}),
+            "Content-Disposition": f'attachment; filename="{file_name}"',
+            "ETag": f'"{version.package_digest}"',
+            RELEASE_CHECKS_HEADER: label,
+        },
+    )

@@ -413,8 +413,9 @@ def test_signed_out_html_iri_hands_off_to_login_and_machine_auth_stays_401(
 def test_a_version_made_before_release_checks_downloads_labelled_and_is_not_exported(
     api_world: ApiWorld, settings: DmwSettings
 ) -> None:
-    """D4: a version stored without a check report stays valid and readable; its download
-    says `unchecked`, and sending it to a target is refused with nothing written."""
+    """D4: a version stored without a check report stays valid and readable; both package
+    routes, in both RDF formats, label it `unchecked` in the header and the file name, and
+    sending it to a target is refused with nothing written. A checked one says `pass`."""
     world = api_world
     client = world.client
     source, _path, reader = _curated(world)
@@ -427,7 +428,7 @@ def test_a_version_made_before_release_checks_downloads_labelled_and_is_not_expo
         201,
     )
     versions = f"/api/datasets/{dataset['dataset_id']}/versions"
-    _ok(
+    created = _ok(
         client.post(
             versions,
             headers=world.headers,
@@ -435,6 +436,13 @@ def test_a_version_made_before_release_checks_downloads_labelled_and_is_not_expo
         ),
         201,
     )
+    iri_path = str(created["iri"]).removeprefix("http://dmw.example.invalid")
+    stem = f"{dataset['dataset_id']}-v1"
+    assert _package_labels(client, versions, iri_path, reader) == {
+        (route, extension): ("pass", f'attachment; filename="{stem}.{extension}"')
+        for route in ("download", "iri")
+        for extension in ("nq", "trig")
+    }
     # As a version made before the release checks is stored: without a report.
     mongo: MongoClient[dict[str, object]] = MongoClient(
         settings.mongo.connection_url.get_secret_value()
@@ -445,16 +453,44 @@ def test_a_version_made_before_release_checks_downloads_labelled_and_is_not_expo
         )
     assert updated.modified_count == 1
 
-    package = client.get(f"{versions}/1/package", headers=reader)
+    labels = _package_labels(client, versions, iri_path, reader)
     exported = client.post(
         f"{versions}/1/exports", headers=world.headers, json={"target_id": "nrese-stand-in"}
     )
 
-    assert package.status_code == 200, package.text
-    assert package.headers["dmw-release-checks"] == "unchecked"
-    assert "-v1-unchecked.nq" in package.headers["content-disposition"]
+    assert labels == {
+        (route, extension): ("unchecked", f'attachment; filename="{stem}-unchecked.{extension}"')
+        for route in ("download", "iri")
+        for extension in ("nq", "trig")
+    }
     assert _ok(client.get(f"{versions}/1", headers=reader))["checks"] is None
     listed = _ok(client.get(f"/api/datasets/{dataset['dataset_id']}", headers=reader))
     assert at(listed, "versions", 0, "checks_status") is None
     assert (exported.status_code, exported.json()["code"]) == (409, "dataset_version_unchecked")
     assert _ok(client.get(f"{versions}/1/exports", headers=reader))["items"] == []
+
+
+def _package_labels(
+    client: TestClient, versions: str, iri_path: str, reader: dict[str, str]
+) -> dict[tuple[str, str], tuple[str, str]]:
+    """Release-check header and file name of version 1's package, by route and extension:
+    the download route (`?format=`) and the version's IRI (`Accept`)."""
+    labels: dict[tuple[str, str], tuple[str, str]] = {}
+    for package_format, media_type, extension in (
+        ("nquads", "application/n-quads", "nq"),
+        ("trig", "application/trig", "trig"),
+    ):
+        for route, response in (
+            (
+                "download",
+                client.get(f"{versions}/1/package?format={package_format}", headers=reader),
+            ),
+            ("iri", client.get(iri_path, headers={**reader, "Accept": media_type})),
+        ):
+            assert response.status_code == 200, response.text
+            assert response.headers["content-type"].startswith(media_type)
+            labels[route, extension] = (
+                response.headers["dmw-release-checks"],
+                response.headers["content-disposition"],
+            )
+    return labels

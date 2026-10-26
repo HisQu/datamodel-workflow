@@ -18,13 +18,10 @@ from fastapi.responses import RedirectResponse
 
 from dmw.accounts import Action
 from dmw.api.paths import api_path
-from dmw.api.routes.data.bodies import (
-    RELEASE_CHECKS_HEADER,
-    IriDescriptionBody,
-    release_checks_label,
-)
+from dmw.api.routes.data.bodies import IriDescriptionBody
 from dmw.api.routes.data.browser_identifiers import browser_destination, prefers_html
 from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, DataCaller
+from dmw.api.routes.data.package_responses import package_response
 from dmw.api.routes.data.resolver_dependencies import ResolverCaller
 from dmw.data import (
     AgentIri,
@@ -74,12 +71,7 @@ def identifiers_router() -> APIRouter:
         if rdf_format is not None and not prefers_html(request.headers.get("accept", "")):
             rdf = await _rdf(resolved, rdf_format, caller)
             if rdf is not None:
-                content, extra_headers = rdf
-                return Response(
-                    content=content,
-                    media_type=rdf_format.media_type,
-                    headers={"Vary": "Accept", **extra_headers},
-                )
+                return rdf
         description = await _description(resolved, iri, caller)
         return Response(
             content=description.model_dump_json(),
@@ -99,18 +91,21 @@ def _requested_format(accept: str) -> PackageFormat | None:
 
 async def _rdf(
     resolved: ResolvedIri, package_format: PackageFormat, caller: DataCaller
-) -> tuple[bytes, dict[str, str]] | None:
-    """The RDF an IRI names, and the headers that go with it: a dataset version's package
-    says whether it passed its release checks (D4)."""
+) -> Response | None:
+    """The RDF an IRI names. A dataset version's package is the download route's own
+    response (`package_response`): its file name and release-check label too (D4)."""
     match resolved:
         case ExtractionIri(source=source):
             record = await caller.extraction(source, Action.READ_PROJECT)
-            return caller.knowledge.extractions.serialise(record, package_format), {}
+            content = caller.knowledge.extractions.serialise(record, package_format)
+            return Response(
+                content=content, media_type=package_format.media_type, headers={"Vary": "Accept"}
+            )
         case DatasetIri(dataset_id=dataset_id, version=number) if number is not None:
             await caller.dataset(dataset_id, Action.READ_PROJECT)
             version = await caller.knowledge.datasets.version(dataset_id, number)
             content = await caller.knowledge.datasets.package(version, package_format)
-            return content, {RELEASE_CHECKS_HEADER: release_checks_label(version)}
+            return package_response(version, package_format, content, headers={"Vary": "Accept"})
         case _:
             return None
 
