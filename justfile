@@ -233,8 +233,13 @@ _require-test-mongo:
     {{ if env("DMW_TEST_MONGO_URL", "") == "" { error("Set DMW_TEST_MONGO_URL to a disposable test MongoDB (.claude/skills/verify/SKILL.md, step 1): without it pytest skips every MongoDB test.") } else { "" } }}
 
 # The gate before a push: just check-except-server-tests on a clean snapshot of HEAD, then the whole server suite once against a disposable MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once). `just gate --dry-run` prints the plan.
+# Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.
 gate *options:
     python scripts/gate.py {{options}}
+
+# List gate runs older than a few hours whose labelled Docker resources outlived them, and remove them after confirmation (--yes to skip it, --older-than HOURS).
+gate-clean *options:
+    python scripts/gate_clean.py {{options}}
 
 # Start the cloud CI for a branch by hand, only when someone needs it (just check is local).
 ci-cloud branch="v2":
