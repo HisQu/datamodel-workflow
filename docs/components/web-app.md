@@ -188,9 +188,10 @@ Status: decided by Johannes on 26 Oct (F7), built against this section
 - A **?** button at the right end of the top bar opens a short menu (the same `MenuButton`):
   **Help on this page**, **Guide**, **Glossary**. Each opens the guide in its own window,
   as the guide link did, so it can be read beside the page.
-- **Help on this page** opens the article for the current section. The web app keeps one
-  typed table from page to article (`frontend/src/features/help/helpArticles.ts`). An
-  article is either written (a page and anchor in `frontend/public/guide/`) or missing.
+- **Help on this page** opens the article for the current page. Each route names its
+  article in its `handle` (`frontend/src/app/appRoutes.tsx`), so there is one route table;
+  `frontend/src/features/help/helpArticles.ts` says where each article is. An article is
+  either written (a page and anchor in `frontend/public/guide/`) or missing.
   A missing one opens `guide/missing.html`, which names the missing article and points to
   the guide and the glossary. Nothing links to a page that does not exist.
 - **Help at a field.** A form can link its own article next to the field that needs it,
