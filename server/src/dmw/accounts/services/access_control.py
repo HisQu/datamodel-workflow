@@ -1,4 +1,5 @@
-"""`AccessControl`: looks up a principal's project access and asks the pure `can`."""
+"""`AccessControl`: looks up a principal's project access and the installation's member
+permissions (ST-1), and asks the pure `can`."""
 
 from __future__ import annotations
 
@@ -6,6 +7,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.permissions import (
     Action,
+    InstallationResource,
     ItemResource,
     MemberPermissions,
     ProjectAccess,
@@ -21,21 +23,22 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal, Resource
     from dmw.accounts.persistence.curators import CuratorAssignmentRepository
     from dmw.accounts.persistence.projects import MembershipRepository
+    from dmw.accounts.services.installation_settings import InstalledSettings
 
 
 @final
 class AccessControl:
-    __slots__ = ("_curator_assignments", "_member_permissions", "_memberships")
+    __slots__ = ("_curator_assignments", "_installed", "_memberships")
 
     def __init__(
         self,
         memberships: MembershipRepository,
         curator_assignments: CuratorAssignmentRepository,
-        member_permissions: MemberPermissions,
+        installed: InstalledSettings,
     ) -> None:
         self._memberships = memberships
         self._curator_assignments = curator_assignments
-        self._member_permissions = member_permissions
+        self._installed = installed
 
     async def can(self, principal: Principal, action: Action, resource: Resource) -> bool:
         return can(
@@ -43,7 +46,7 @@ class AccessControl:
             action,
             resource,
             await self._project_access(principal, resource),
-            self._member_permissions,
+            await self._member_permissions(resource),
         )
 
     async def require(self, principal: Principal, action: Action, resource: Resource) -> None:
@@ -65,7 +68,7 @@ class AccessControl:
             principal,
             resource,
             await self._project_access(principal, resource),
-            self._member_permissions,
+            await self._member_permissions(resource),
         )
 
     async def covering_assignments(
@@ -84,6 +87,12 @@ class AccessControl:
             for assignment in assignments
             if assignment.scope.covers(item.item_kind, item.item_id)
         )
+
+    async def _member_permissions(self, resource: Resource) -> MemberPermissions | None:
+        """The installation's member permissions, read only for installation questions."""
+        if not isinstance(resource, InstallationResource):
+            return None
+        return (await self._installed.current()).member_permissions()
 
     async def _project_access(
         self, principal: Principal, resource: Resource

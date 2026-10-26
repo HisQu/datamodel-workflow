@@ -1,5 +1,5 @@
 """Which project permissions existed when (Q-67): the history of grants, revocations and
-rule changes (PS-1), and who held which role and curation at a given time. For project
+rule changes (ST-1), and who held which role and curation at a given time. For project
 administrators and administrators (`manage_members`).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
@@ -19,7 +19,7 @@ from dmw.accounts import (
     PermissionEvent,
     ProjectPermissions,
     ProjectRole,
-    ProjectSettingName,
+    ProjectRuleName,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
@@ -57,9 +57,12 @@ class PermissionEventBody(ResponseBody):
     actor: PersonBody | None = Field(description="None for an event rebuilt from old records.")
     at: datetime
     reconstructed: bool
-    setting_name: ProjectSettingName | None = Field(description="For a rule change.")
-    setting_value: str | None
-    reason: str | None = Field(description="Why a rule was changed.")
+    changed_rules: list[ProjectRuleName] | None = Field(
+        description="For a rule record: the rules it set or changed."
+    )
+    reason: str | None = Field(
+        description="Why the rules were changed; empty for a project's first rules."
+    )
 
 
 class HeldRoleBody(ResponseBody):
@@ -163,9 +166,7 @@ async def _permissions_body(
     )
 
 
-async def display_names(
-    accounts: AccountsModule, user_ids: Iterable[UserId]
-) -> dict[UserId, str]:
+async def display_names(accounts: AccountsModule, user_ids: Iterable[UserId]) -> dict[UserId, str]:
     """The current display names of these users, for `person_body`."""
     return await accounts.users.display_names(set(user_ids))
 
@@ -176,7 +177,7 @@ def person_body(user_id: UserId, names: dict[UserId, str]) -> PersonBody:
 
 def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionEventBody:
     curation = event.curation
-    setting = event.setting
+    settings = event.settings
     return PermissionEventBody(
         id=str(event.id),
         change=event.change,
@@ -192,7 +193,6 @@ def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionE
         actor=person_body(event.actor, names) if event.actor is not None else None,
         at=event.at,
         reconstructed=event.reconstructed,
-        setting_name=setting.name if setting is not None else None,
-        setting_value=setting.value.value if setting is not None else None,
-        reason=setting.reason if setting is not None else None,
+        changed_rules=sorted(settings.changed) if settings is not None else None,
+        reason=settings.reason if settings is not None else None,
     )

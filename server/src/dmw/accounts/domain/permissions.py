@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final, Self
+from typing import TYPE_CHECKING, Final
 
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.accounts.domain.users import AccountRole
@@ -28,7 +28,6 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.projects import CurationScope
     from dmw.accounts.domain.values import ItemKindName
-    from dmw.kernel.config import MemberPermissionSettings
     from dmw.kernel.ids import ItemId, ProjectId, UserId
 
 
@@ -43,7 +42,9 @@ class Action(StrEnum):
     """Add, remove and change members; invite into the project; revoke those invitations."""
     MANAGE_CURATORS = "manage_curators"
     MANAGE_PROJECT_SETTINGS = "manage_project_settings"
-    """Change the project's rules, with a reason (accounts.md PS-1)."""
+    """Change the project's rules, with a reason (accounts.md ST-1)."""
+    MANAGE_INSTALLATION = "manage_installation"
+    """Change the installation's settings, with a reason (ST-1). Administrators only."""
     REVIEW_CHANGE = "review_change"
     """Merge, send back or scrap a change to an item (FR-VERSION-3)."""
     READ_REPOSITORY = "read_repository"
@@ -94,14 +95,10 @@ class Principal:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MemberPermissions:
-    """The installation actions every member may take (J-1), from
-    `[accounts.member_permissions]`. Administrators may take them all."""
+    """The installation actions every member may take (J-1), from the installation
+    settings (ST-1). Administrators may take them all."""
 
     create_projects: bool
-
-    @classmethod
-    def from_settings(cls, settings: MemberPermissionSettings) -> Self:
-        return cls(create_projects=settings.create_projects)
 
     def installation_actions(self) -> frozenset[Action]:
         return frozenset({Action.CREATE_PROJECT}) if self.create_projects else frozenset()
@@ -131,6 +128,7 @@ ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
         Action.PUSH_REPOSITORY: ResourceKind.PROJECT,
         Action.REVIEW_CHANGE: ResourceKind.ITEM,
         Action.MANAGE_SERVER_KEYS: ResourceKind.INSTALLATION,
+        Action.MANAGE_INSTALLATION: ResourceKind.INSTALLATION,
     }
 )
 
@@ -181,18 +179,22 @@ def can(
     action: Action,
     resource: Resource,
     project_access: ProjectAccess | None,
-    member_permissions: MemberPermissions,
+    member_permissions: MemberPermissions | None,
 ) -> bool:
     """Whether `principal` may take `action` on `resource`.
 
     `project_access` is the principal's access in the resource's project, and None
-    exactly when the resource belongs to no project.
+    exactly when the resource belongs to no project. `member_permissions` are the
+    installation's (ST-1), given exactly when the resource is the installation.
     """
-    _check_question(principal, action, resource, project_access)
+    _check_question(principal, action, resource, project_access, member_permissions)
     is_administrator = principal.account_role is AccountRole.ADMINISTRATOR
     match resource:
         case InstallationResource():
-            return is_administrator or action in member_permissions.installation_actions()
+            return is_administrator or (
+                member_permissions is not None
+                and action in member_permissions.installation_actions()
+            )
         case ProjectResource():
             if is_administrator and action in ADMINISTRATOR_PROJECT_ACTIONS:
                 return True
@@ -212,7 +214,7 @@ def permitted_actions(
     principal: Principal,
     resource: Resource,
     project_access: ProjectAccess | None,
-    member_permissions: MemberPermissions,
+    member_permissions: MemberPermissions | None,
 ) -> frozenset[Action]:
     """Every action that applies to `resource`'s kind and that `principal` may take."""
     kind = resource_kind_of(resource)
@@ -229,6 +231,7 @@ def _check_question(
     action: Action,
     resource: Resource,
     project_access: ProjectAccess | None,
+    member_permissions: MemberPermissions | None,
 ) -> None:
     expected_kind = ACTION_RESOURCE_KINDS[action]
     actual_kind = resource_kind_of(resource)
@@ -236,6 +239,8 @@ def _check_question(
         raise _defect(
             reason=f"Action '{action}' applies to a {expected_kind}, not a {actual_kind}."
         )
+    if (member_permissions is None) is (actual_kind is ResourceKind.INSTALLATION):
+        raise _defect(reason="Member permissions are given exactly for the installation.")
     project_id = project_id_of(resource)
     if project_id is None:
         if project_access is not None:

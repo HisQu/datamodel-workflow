@@ -55,7 +55,7 @@ def _event(
         user_id=user,
         membership=MembershipGrant(role=role) if role is not None else None,
         curation=curation,
-        setting=None,
+        settings=None,
         actor=user,
         at=START + timedelta(minutes=minutes),
         reconstructed=False,
@@ -122,6 +122,7 @@ async def test_services_record_every_grant_and_revocation(
         )
         assert [(event.change, event.user_id) for event in history] == [
             (PermissionChange.MEMBERSHIP_GRANTED, administrator.id),
+            (PermissionChange.PROJECT_SETTINGS_CHANGED, None),  # first rules, from defaults
             *creator_curations,  # the creator curates every kind (creator_curates)
             (PermissionChange.MEMBERSHIP_GRANTED, bo.id),
             (PermissionChange.CURATION_GRANTED, bo.id),
@@ -129,7 +130,7 @@ async def test_services_record_every_grant_and_revocation(
             (PermissionChange.CURATION_REVOKED, bo.id),
             (PermissionChange.MEMBERSHIP_REVOKED, bo.id),
         ]
-        assert history[1 + len(creator_curations)].actor == administrator.id  # the inviter
+        assert history[2 + len(creator_curations)].actor == administrator.id  # the inviter
         assert all(not event.reconstructed for event in history)
 
         then = await accounts.permission_history.permissions_at(admin, project.id, curated_at)

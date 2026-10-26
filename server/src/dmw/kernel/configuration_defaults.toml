@@ -111,26 +111,37 @@ free_failures_per_client_address = 20
 initial_backoff_seconds = 15
 maximum_backoff_seconds = 900
 
-# What every member may do beyond their project roles (J-1). Administrators may do all of
-# it, without a limit.
+# What every member may do beyond their project roles (J-1), read at the first start only.
+# Administrators then change it in Administration → Installation, with a reason (ST-1).
+# Administrators may do all of it, without a limit.
 [accounts.member_permissions]
 # Create projects; the creator becomes the new project's project administrator.
 create_projects = true
 # How many projects one member may create: a number of at least 1, or "unlimited".
 project_limit = "unlimited"
 # The creator of a project, administrator or member, also curates every item kind in it,
-# so they can approve their own changes, as a repository owner merges on GitHub.
+# so each kind has a curator from the start. Whether they may merge their own changes is
+# the merge rules' job (ADR-0028-D7).
 creator_curates = true
 
-# What each project's rules are until a project administrator changes them in the
-# project's settings, with a reason (accounts.md PS-1). Built provisionally, awaiting
-# acceptance.
+# The rules a new project starts with (accounts.md ST-1), read at the first start only, as
+# [accounts.member_permissions] is. Administrators then change both in Administration →
+# Installation, with a reason. merge_rules: whether an author's own curator coverage counts
+# for a merge, per kind of change and the author's project role (ADR-0028): "allowed",
+# "only_without_other_curator", "only_when_alone" (while the project has one member) or
+# "never". Today only the executable row is applied (four eyes on tools, reviews.md R-2).
 [accounts.project_defaults]
-# Tools run on members' PCs, so a curator other than the change set's authors must approve
-# a change to one (four eyes, reviews.md R-2): "always", "when_shared" (when the project
-# has more than one member; a project of one may approve its own) or "never".
-# creator_curates still covers every other item kind.
-executable_items_require_second_reviewer = "when_shared"
+new_member_role = "contributor"
+personal_skills_in_shared_threads = true
+
+[accounts.project_defaults.merge_rules]
+editorial = { contributor = "allowed", project_administrator = "allowed" }
+process = { contributor = "only_without_other_curator", project_administrator = "only_without_other_curator" }
+data_model = { contributor = "only_when_alone", project_administrator = "only_when_alone" }
+executable = { contributor = "only_when_alone", project_administrator = "only_when_alone" }
+governance = { contributor = "only_when_alone", project_administrator = "only_when_alone" }
+corpus = { contributor = "allowed", project_administrator = "allowed" }
+knowledge_data = { contributor = "only_without_other_curator", project_administrator = "only_without_other_curator" }
 
 # Sign-in for companion applications such as ResearchSpace (ADR-0024). Ory Hydra is the
 # OIDC engine; DMW's accounts supply login and consent. engine_admin_url is Hydra's private

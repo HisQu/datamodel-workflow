@@ -1,32 +1,26 @@
-"""A project's rules (accounts.md PS-1, PS-2): the pure fold over the installation's
-defaults, the four-eyes fact for module B, and changes with a reason against MongoDB.
+"""The installation's settings and a project's rules (accounts.md ST-1, ST-2): the
+four-eyes fact from the merge rules, the first start's record from the configuration, a
+new project's first rules from the installation's defaults, and changes with a reason.
 Fictional people only."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw.accounts import (
+    InstallationSettingName,
+    MergeRule,
     PermissionChange,
-    PermissionEvent,
-    PermissionEventId,
     ProjectRole,
-    ProjectSettingChange,
-    ProjectSettingName,
-)
-from dmw.accounts.domain.project_settings import (
+    ProjectRuleName,
     ProjectSettings,
-    executable_items_need_second_reviewer,
-    parse_setting_value,
-    project_settings_at,
 )
-from dmw.accounts.domain.values import checked_reason
-from dmw.kernel.config import SecondReviewerPolicy
+from dmw.accounts.domain.project_settings import executable_items_need_second_reviewer
+from dmw.kernel.config import ChangeKind, SelfMerge
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, UserId
 from tests.accounts.signup_support import signup_accounts
 from tests.accounts.support import (
     create_project,
@@ -41,140 +35,131 @@ if TYPE_CHECKING:
 
     from tests.accounts.support import ControlledClock
 
-START = datetime(2026, 10, 26, 9, 0, tzinfo=UTC)
-FOUR_EYES = ProjectSettingName.EXECUTABLE_ITEMS_REQUIRE_SECOND_REVIEWER
-DEFAULTS = ProjectSettings(
-    executable_items_require_second_reviewer=SecondReviewerPolicy.WHEN_SHARED
-)
 
-
-def _changed(project: ProjectId, policy: SecondReviewerPolicy, minutes: int) -> PermissionEvent:
-    return PermissionEvent(
-        id=PermissionEventId.generate(),
-        project_id=project,
-        change=PermissionChange.PROJECT_SETTING_CHANGED,
-        user_id=None,
-        membership=None,
-        curation=None,
-        setting=ProjectSettingChange(name=FOUR_EYES, value=policy, reason="Fictional reason."),
-        actor=UserId.generate(),
-        at=START + timedelta(minutes=minutes),
-        reconstructed=False,
+def _shipped_project_defaults(tmp_path: Path) -> ProjectSettings:
+    return ProjectSettings.from_defaults(
+        settings_with_local_configuration(tmp_path, "").accounts.project_defaults
     )
 
 
-def test_the_fold_answers_which_rule_held_at_each_time() -> None:
-    project = ProjectId.generate()
-    events = [
-        _changed(project, SecondReviewerPolicy.ALWAYS, 10),
-        _changed(project, SecondReviewerPolicy.NEVER, 20),
-    ]
+def _with_executable(
+    settings: ProjectSettings, contributor: SelfMerge, administrator: SelfMerge
+) -> ProjectSettings:
+    rule = MergeRule(contributor=contributor, project_administrator=administrator)
+    return replace(settings, merge_rules={**settings.merge_rules, ChangeKind.EXECUTABLE: rule})
 
-    def rule_at(minutes: int) -> SecondReviewerPolicy:
-        settings = project_settings_at(
-            project, DEFAULTS, events, START + timedelta(minutes=minutes)
-        )
-        return settings.executable_items_require_second_reviewer
 
-    assert rule_at(0) is SecondReviewerPolicy.WHEN_SHARED
-    assert rule_at(15) is SecondReviewerPolicy.ALWAYS
-    assert rule_at(25) is SecondReviewerPolicy.NEVER
-    other = project_settings_at(ProjectId.generate(), DEFAULTS, events, START + timedelta(hours=1))
-    assert other == DEFAULTS
+def test_the_shipped_defaults_are_adr_0028s(tmp_path: Path) -> None:
+    defaults = _shipped_project_defaults(tmp_path)
+    assert defaults.new_member_role is ProjectRole.CONTRIBUTOR
+    assert defaults.merge_rules[ChangeKind.EDITORIAL].contributor is SelfMerge.ALLOWED
+    assert defaults.merge_rules[ChangeKind.EXECUTABLE] == MergeRule(
+        contributor=SelfMerge.ONLY_WHEN_ALONE, project_administrator=SelfMerge.ONLY_WHEN_ALONE
+    )
 
 
 @pytest.mark.parametrize(
-    ("policy", "member_count", "required"),
+    ("contributor", "administrator", "member_count", "required"),
     [
-        (SecondReviewerPolicy.ALWAYS, 1, True),
-        (SecondReviewerPolicy.WHEN_SHARED, 2, True),
-        (SecondReviewerPolicy.WHEN_SHARED, 1, False),
-        (SecondReviewerPolicy.NEVER, 3, False),
+        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE, 1, False),
+        (SelfMerge.ONLY_WHEN_ALONE, SelfMerge.ONLY_WHEN_ALONE, 2, True),
+        (SelfMerge.ALLOWED, SelfMerge.ALLOWED, 3, False),
+        (SelfMerge.ALLOWED, SelfMerge.NEVER, 1, True),
+        (SelfMerge.ONLY_WITHOUT_OTHER_CURATOR, SelfMerge.ALLOWED, 2, True),
     ],
 )
-def test_the_rule_and_the_member_count_decide_four_eyes(
-    policy: SecondReviewerPolicy, member_count: int, *, required: bool
+def test_the_executable_row_decides_four_eyes_by_its_stricter_value(
+    tmp_path: Path,
+    contributor: SelfMerge,
+    administrator: SelfMerge,
+    member_count: int,
+    *,
+    required: bool,
 ) -> None:
-    assert executable_items_need_second_reviewer(policy, member_count=member_count) is required
-
-
-def test_values_and_reasons_are_checked() -> None:
-    assert parse_setting_value(FOUR_EYES, "always") is SecondReviewerPolicy.ALWAYS
-    with pytest.raises(DmwError) as unknown:
-        parse_setting_value(FOUR_EYES, "sometimes")
-    assert unknown.value.code is ErrorCode.INVALID_VALUE
-    assert checked_reason("  Two curators now.  ") == "Two curators now."
-    for reason in ("   ", "x" * 501):
-        with pytest.raises(DmwError):
-            checked_reason(reason)
-
-
-def test_the_shipped_default_is_when_shared(tmp_path: Path) -> None:
-    defaults = settings_with_local_configuration(tmp_path, "").accounts.project_defaults
-    assert defaults.executable_items_require_second_reviewer is SecondReviewerPolicy.WHEN_SHARED
+    settings = _with_executable(_shipped_project_defaults(tmp_path), contributor, administrator)
+    assert executable_items_need_second_reviewer(settings, member_count=member_count) is required
 
 
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
-async def test_a_project_administrator_changes_a_rule_with_a_reason(
+async def test_installation_and_project_settings_change_with_a_reason(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
     async with signup_accounts(tmp_path, clock) as accounts:
         administrator = await set_up_administrator(accounts)
-        project = await create_project(accounts, administrator, "Fictional Charters")
+        admin = principal_of(administrator)
+        [first_start] = await accounts.installation_settings.history(admin, limit=10)
+        assert first_start.actor is None
+        assert first_start.changed == frozenset(InstallationSettingName)
+        defaults = first_start.settings.new_projects
+
+        # The installation's defaults change; only later projects start from them.
+        never_alone = _with_executable(defaults, SelfMerge.NEVER, SelfMerge.NEVER)
+        early = await create_project(accounts, administrator, "Fictional Charters")
+        await accounts.installation_settings.change(
+            admin, replace(first_start.settings, new_projects=never_alone), reason="Four eyes."
+        )
+        late = await create_project(accounts, administrator, "Fictional Letters")
         rules = accounts.project_settings
-        assert not await rules.executable_items_need_second_reviewer(project.id)
+        assert not await rules.executable_items_need_second_reviewer(early.id)
+        assert await rules.executable_items_need_second_reviewer(late.id)
 
-        cleo = await invite_and_accept(accounts, administrator, "cleo.contributor", project=project)
-        assert await rules.executable_items_need_second_reviewer(project.id)
-
+        cleo = await invite_and_accept(accounts, administrator, "cleo.contributor", project=early)
+        assert await rules.executable_items_need_second_reviewer(early.id)
+        relaxed = _with_executable(defaults, SelfMerge.ALLOWED, SelfMerge.ALLOWED)
         with pytest.raises(DmwError) as denied:
-            await rules.change(
-                principal_of(cleo), project.id, FOUR_EYES, value="never", reason="Faster."
-            )
+            await rules.change(principal_of(cleo), early.id, relaxed, reason="Faster.")
         assert denied.value.code is ErrorCode.PERMISSION_DENIED
         with pytest.raises(DmwError) as unchanged:
-            await rules.change(
-                principal_of(administrator),
-                project.id,
-                FOUR_EYES,
-                value="when_shared",
-                reason="Same as before.",
-            )
+            await rules.change(admin, early.id, defaults, reason="Same as before.")
         assert unchanged.value.code is ErrorCode.INVALID_VALUE
 
-        clock.advance(timedelta(minutes=1))
-        states = await rules.change(
-            principal_of(administrator),
-            project.id,
-            FOUR_EYES,
-            value="never",
-            reason="  We review tools in our weekly meeting.  ",
+        changed = await rules.change(
+            admin, early.id, relaxed, reason="  We review tools in our weekly meeting.  "
         )
-        assert not await rules.executable_items_need_second_reviewer(project.id)
-        [state] = states
-        assert state.value is SecondReviewerPolicy.NEVER
-        assert state.installation_default is SecondReviewerPolicy.WHEN_SHARED
-        assert state.last_change is not None
-        assert state.last_change.actor == administrator.id
-        assert state.last_change.reason == "We review tools in our weekly meeting."
-        # A contributor reads the rules; only changing them needs the project setting action.
-        [seen] = await rules.list_settings(principal_of(cleo), project.id)
-        assert seen.value is SecondReviewerPolicy.NEVER
+        assert not await rules.executable_items_need_second_reviewer(early.id)
+        assert changed.settings == relaxed
+        last = changed.last_changes[ProjectRuleName.MERGE_RULES]
+        assert (last.actor, last.reason) == (
+            administrator.id,
+            "We review tools in our weekly meeting.",
+        )
+        assert changed.last_changes[ProjectRuleName.NEW_MEMBER_ROLE].reason == ""
+        # A contributor reads the rules.
+        assert (await rules.rules(principal_of(cleo), early.id)).settings == relaxed
 
-        history = await accounts.permission_history.history(
-            principal_of(administrator), project.id, limit=50
-        )
-        last = history[-1]
-        assert last.change is PermissionChange.PROJECT_SETTING_CHANGED
-        assert last.user_id is None
-        assert last.setting == ProjectSettingChange(
-            name=FOUR_EYES,
-            value=SecondReviewerPolicy.NEVER,
-            reason="We review tools in our weekly meeting.",
-        )
-        # Rule changes leave the roles and curations of the fold alone.
-        now = await accounts.permission_history.permissions_at(
-            principal_of(administrator), project.id, clock.now()
-        )
+        history = await accounts.permission_history.history(admin, early.id, limit=50)
+        assert [
+            event.settings.changed
+            for event in history
+            if event.change is PermissionChange.PROJECT_SETTINGS_CHANGED
+            and event.settings is not None
+        ] == [frozenset(ProjectRuleName), frozenset({ProjectRuleName.MERGE_RULES})]
+        # Rule records leave the roles of the fold alone.
+        now = await accounts.permission_history.permissions_at(admin, early.id, clock.now())
         assert now.roles[cleo.id] is ProjectRole.CONTRIBUTOR
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_members_may_create_projects_only_as_the_installation_now_allows(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    async with signup_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        admin = principal_of(administrator)
+        [first_start] = await accounts.installation_settings.history(admin, limit=1)
+        cleo = await invite_and_accept(accounts, administrator, "cleo.member")
+        await create_project(accounts, cleo, "Fictional Ledger")
+
+        await accounts.installation_settings.change(
+            admin,
+            replace(first_start.settings, members_create_projects=False),
+            reason="Projects are set up by the office.",
+        )
+        with pytest.raises(DmwError) as refused:
+            await create_project(accounts, cleo, "Fictional Second Ledger")
+        assert refused.value.code is ErrorCode.PROJECT_CREATION_NOT_ALLOWED
+        with pytest.raises(DmwError) as not_admin:
+            await accounts.installation_settings.history(principal_of(cleo), limit=1)
+        assert not_admin.value.code is ErrorCode.PERMISSION_DENIED

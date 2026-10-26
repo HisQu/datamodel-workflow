@@ -134,7 +134,8 @@ def test_can(
     *,
     expected: bool,
 ) -> None:
-    assert can(principal, action, resource, project_access, MEMBERS_CREATE_PROJECTS) is expected
+    members = MEMBERS_CREATE_PROJECTS if isinstance(resource, InstallationResource) else None
+    assert can(principal, action, resource, project_access, members) is expected
 
 
 def test_an_installation_can_reserve_project_creation_for_administrators() -> None:
@@ -152,7 +153,7 @@ def test_two_workflows_accept_reviews_only_from_their_own_curators() -> None:
     )
 
     def may_review(item: ItemResource, curator: ProjectAccess) -> bool:
-        return can(MEMBER, Action.REVIEW_CHANGE, item, curator, MEMBERS_CREATE_PROJECTS)
+        return can(MEMBER, Action.REVIEW_CHANGE, item, curator, None)
 
     assert may_review(ANNOTATION_ITEM, annotation_curator)
     assert not may_review(ANNOTATION_ITEM, extraction_curator)
@@ -180,7 +181,15 @@ def test_two_workflows_accept_reviews_only_from_their_own_curators() -> None:
 def test_a_misused_question_raises_instead_of_answering(
     action: Action, resource: Resource, project_access: ProjectAccess | None
 ) -> None:
+    members = MEMBERS_CREATE_PROJECTS if isinstance(resource, InstallationResource) else None
     with pytest.raises(DmwError) as raised:
-        can(MEMBER, action, resource, project_access, MEMBERS_CREATE_PROJECTS)
+        can(MEMBER, action, resource, project_access, members)
 
     assert raised.value.code is ErrorCode.INTERNAL_ERROR
+
+
+def test_member_permissions_are_given_exactly_for_the_installation() -> None:
+    with pytest.raises(DmwError):
+        can(MEMBER, Action.READ_PROJECT, THE_PROJECT, READER, MEMBERS_CREATE_PROJECTS)
+    with pytest.raises(DmwError):
+        can(MEMBER, Action.CREATE_PROJECT, INSTALLATION, None, None)

@@ -14,8 +14,7 @@ from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
 from dmw.accounts.adapters.resend_email_sender import ResendEmailSender
 from dmw.accounts.domain.companion_links import CompanionAppId
 from dmw.accounts.domain.credentials import PasswordPolicy
-from dmw.accounts.domain.permissions import MemberPermissions
-from dmw.accounts.domain.project_settings import ProjectSettings
+from dmw.accounts.domain.installation_settings import InstallationSettings
 from dmw.accounts.email.outbox import EmailOutbox
 from dmw.accounts.persistence.storage import AccountsStorage
 from dmw.accounts.services.access_control import AccessControl
@@ -26,13 +25,17 @@ from dmw.accounts.services.connector_pairing import ConnectorPairingService, Con
 from dmw.accounts.services.curators import CuratorService
 from dmw.accounts.services.email_links import EmailTokenIssuer, WebAppLinks
 from dmw.accounts.services.first_administrator import FirstAdministratorService
+from dmw.accounts.services.installation_settings import (
+    InstallationSettingsService,
+    InstalledSettings,
+)
 from dmw.accounts.services.invitations import InvitationService
 from dmw.accounts.services.login_throttle import LoginBackoff, LoginThrottle
 from dmw.accounts.services.members import MemberService
 from dmw.accounts.services.password_resets import PasswordResetService
 from dmw.accounts.services.permission_history import PermissionHistoryService
 from dmw.accounts.services.project_settings import ProjectSettingsService
-from dmw.accounts.services.projects import ProjectCreationPolicy, ProjectService
+from dmw.accounts.services.projects import ProjectService
 from dmw.accounts.services.registration import RegistrationService
 from dmw.accounts.services.request_throttle import RequestThrottle
 from dmw.accounts.services.scoped_tokens import ScopedTokenService
@@ -82,7 +85,9 @@ class AccountsModule:
     curators: CuratorService
     permission_history: PermissionHistoryService
     project_settings: ProjectSettingsService
-    """The project's rules, with history and a reason per change (PS-1)."""
+    """The project's rules, with history and a reason per change (ST-1)."""
+    installation_settings: InstallationSettingsService
+    """The installation's settings, with history and a reason per change (ST-1)."""
     registration: RegistrationService
     password_resets: PasswordResetService
     email_sender: EmailSender
@@ -118,7 +123,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     `events`. `email_sender` replaces the configured adapter (tests).
     `oidc_engine` replaces the configured Hydra adapter (tests). `curatable_item_kinds` are
     the kinds module B's items have (A never interprets them); a project's creator curates
-    them where `creator_curates` is set."""
+    them where the installation's `creator_curates` is set."""
     storage = AccountsStorage(connection)
     signatures = Ed25519SignatureVerifier()
     connector_policy = ConnectorPolicy(
@@ -132,14 +137,15 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     )
     hasher = Argon2PasswordHasher(settings.password_hashing)
     policy = PasswordPolicy.from_settings(settings)
-    access = AccessControl(
-        storage.memberships,
-        storage.curator_assignments,
-        MemberPermissions.from_settings(settings.member_permissions),
+    installed = InstalledSettings(
+        storage.permission_events, clock, InstallationSettings.from_configuration(settings)
     )
+    access = AccessControl(storage.memberships, storage.curator_assignments, installed)
     history = PermissionHistoryService(storage=storage, access=access, clock=clock)
     curators = CuratorService(storage=storage, access=access, clock=clock, history=history)
-    member_permissions = settings.member_permissions
+    project_settings = ProjectSettingsService(
+        storage=storage, access=access, clock=clock, history=history, installed=installed
+    )
     sender = email_sender if email_sender is not None else _configured_sender(settings.email)
     outbox = EmailOutbox(
         sender,
@@ -209,7 +215,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         if engine is not None
         else None
     )
-    preparation = _OneTimePreparation(storage, history)
+    preparation = _OneTimePreparation(storage, history, installed, project_settings)
     connector_pairing = ConnectorPairingService(
         storage=storage,
         signatures=signatures,
@@ -259,22 +265,16 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             clock=clock,
             history=history,
             curators=curators,
-            policy=ProjectCreationPolicy(
-                member_project_limit=member_permissions.project_limit,
-                creator_curated_kinds=(
-                    curatable_item_kinds if member_permissions.creator_curates else frozenset()
-                ),
-            ),
+            installed=installed,
+            rules=project_settings,
+            curatable_kinds=curatable_item_kinds,
         ),
         members=MemberService(storage=storage, access=access, clock=clock, history=history),
         curators=curators,
         permission_history=history,
-        project_settings=ProjectSettingsService(
-            storage=storage,
-            access=access,
-            clock=clock,
-            history=history,
-            defaults=ProjectSettings.from_defaults(settings.project_defaults),
+        project_settings=project_settings,
+        installation_settings=InstallationSettingsService(
+            installed=installed, events=storage.permission_events, access=access
         ),
         registration=registration,
         password_resets=PasswordResetService(
@@ -325,13 +325,23 @@ def _configured_sender(settings: EmailSettings) -> EmailSender:
 
 class _OneTimePreparation:
     """Indexes first (invariant 9), then the permission history of older records and the
-    email proof it records; all once. A failure is tried again by the next request."""
+    email proof it records, then the first start's installation settings and the rules of
+    projects older than rules (ST-1); all once. A failure is tried again by the next
+    request."""
 
-    __slots__ = ("_done", "_history", "_lock", "_storage")
+    __slots__ = ("_done", "_history", "_installed", "_lock", "_project_settings", "_storage")
 
-    def __init__(self, storage: AccountsStorage, history: PermissionHistoryService) -> None:
+    def __init__(
+        self,
+        storage: AccountsStorage,
+        history: PermissionHistoryService,
+        installed: InstalledSettings,
+        project_settings: ProjectSettingsService,
+    ) -> None:
         self._storage = storage
         self._history = history
+        self._installed = installed
+        self._project_settings = project_settings
         self._lock = asyncio.Lock()
         self._done = False
 
@@ -344,4 +354,6 @@ class _OneTimePreparation:
                 await self._storage.ensure_ready()
                 await self._history.reconstruct_if_empty()
                 await self._history.backfill_email_proof()
+                await self._installed.record_first_start()
+                await self._project_settings.record_older_projects()
                 self._done = True

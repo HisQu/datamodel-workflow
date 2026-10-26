@@ -1,5 +1,5 @@
 """Which project permissions existed when (Q-67): an append-only history of grants,
-revocations and rule changes (PS-1), and the pure fold that answers "who held what at
+revocations and rule changes (ST-1), and the pure fold that answers "who held what at
 time T".
 
 Memberships and curator assignments themselves are current state and may be deleted; the
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.identifiers import CuratorAssignmentId, PermissionEventId
-    from dmw.accounts.domain.project_settings import ProjectSettingChange
+    from dmw.accounts.domain.project_settings import ProjectSettingsChange
     from dmw.accounts.domain.projects import CurationScope, ProjectRole
     from dmw.accounts.domain.values import ItemKindName
     from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -30,8 +30,8 @@ class PermissionChange(StrEnum):
     MEMBERSHIP_REVOKED = "membership_revoked"
     CURATION_GRANTED = "curation_granted"
     CURATION_REVOKED = "curation_revoked"
-    PROJECT_SETTING_CHANGED = "project_setting_changed"
-    """A project rule changed, with a reason (accounts.md PS-1)."""
+    PROJECT_SETTINGS_CHANGED = "project_settings_changed"
+    """The project's rules were set or changed (accounts.md ST-1)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -63,8 +63,8 @@ class PermissionEvent:
     """For `MEMBERSHIP_GRANTED` and `PROJECT_ROLE_CHANGED`."""
     curation: CurationGrant | None
     """For `CURATION_GRANTED` and `CURATION_REVOKED`."""
-    setting: ProjectSettingChange | None
-    """For `PROJECT_SETTING_CHANGED`."""
+    settings: ProjectSettingsChange | None
+    """For `PROJECT_SETTINGS_CHANGED`."""
     actor: UserId | None
     """Who made the change; None only for events reconstructed from older records."""
     at: datetime

@@ -44,6 +44,11 @@ from dmw.accounts.domain.identifiers import (
     ScopedTokenId,
     SessionId,
 )
+from dmw.accounts.domain.installation_settings import (
+    InstallationSettingName,
+    InstallationSettings,
+    InstallationSettingsRecord,
+)
 from dmw.accounts.domain.invitations import (
     Invitation,
     InvitationState,
@@ -74,10 +79,7 @@ from dmw.accounts.domain.preferences import (
     UserPreferencesChange,
     WorkflowGraphDensity,
 )
-from dmw.accounts.domain.project_settings import (
-    ProjectSettingChange,
-    ProjectSettingName,
-)
+from dmw.accounts.domain.project_settings import MergeRule, ProjectRuleName, ProjectSettings
 from dmw.accounts.domain.projects import (
     CurationScope,
     CuratorAssignment,
@@ -123,7 +125,7 @@ from dmw.accounts.services.connector_pairing import (
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
 from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.services.module import AccountsModule, build_accounts_module
-from dmw.accounts.services.project_settings import ProjectSettingState
+from dmw.accounts.services.project_settings import ProjectRules, RuleChange
 from dmw.accounts.services.projects import ProjectOverview
 from dmw.accounts.services.registration import Registration, RegistrationStatus
 from dmw.accounts.services.request_throttle import ClientAddress
@@ -181,6 +183,9 @@ __all__ = [
     "EmailTemplate",
     "HeldCuration",
     "InstallationResource",
+    "InstallationSettingName",
+    "InstallationSettings",
+    "InstallationSettingsRecord",
     "Invitation",
     "InvitationId",
     "InvitationState",
@@ -192,6 +197,7 @@ __all__ = [
     "ItemResource",
     "MemberPermissions",
     "MembershipGrant",
+    "MergeRule",
     "MessageLocale",
     "OidcEngine",
     "Password",
@@ -208,15 +214,16 @@ __all__ = [
     "ProjectPermissions",
     "ProjectResource",
     "ProjectRole",
-    "ProjectSettingChange",
-    "ProjectSettingName",
-    "ProjectSettingState",
+    "ProjectRuleName",
+    "ProjectRules",
+    "ProjectSettings",
     "RecordingEmailSender",
     "Registration",
     "RegistrationStatus",
     "RenderedEmail",
     "ResolvedCompanionActor",
     "Resource",
+    "RuleChange",
     "ScopedToken",
     "ScopedTokenGrant",
     "ScopedTokenId",

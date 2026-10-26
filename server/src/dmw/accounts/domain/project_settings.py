@@ -1,22 +1,23 @@
-"""A project's rules (accounts.md PS-1): typed settings that start at the installation's
-defaults and change only through recorded events, each with a reason.
+"""A project's rules (accounts.md ST-1): who joins with which role, who may merge their own
+change (ADR-0028), and whether personal skills reach shared Threads (J-2).
 
-The value in force is the fold of the project's `project_setting_changed` events over the
-defaults, so the permission history answers what held at any time. Built provisionally,
-awaiting acceptance: the first rule decides who may merge (ADR-0028 is proposed).
+Each change records the whole set of rules as it stands afterwards, with the rules it
+changed and why. The rules in force are the newest record up to a time, so the permission
+history answers what held at any time. A new project's first record copies the
+installation's defaults (ST-1); later changes to those defaults leave it alone.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Self
 
-from dmw.accounts.domain.values import invalid_value
-from dmw.kernel.config import SecondReviewerPolicy
+from dmw.accounts.domain.projects import ProjectRole
+from dmw.kernel.config import ChangeKind, SelfMerge
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
     from datetime import datetime
 
     from dmw.accounts.domain.permission_history import PermissionEvent
@@ -24,93 +25,96 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
 
 
-class ProjectSettingName(StrEnum):
-    """Each rule a project can set. D24's "who may merge which kind of change" adds its
-    rows here (ADR-0028)."""
-
-    EXECUTABLE_ITEMS_REQUIRE_SECOND_REVIEWER = "executable_items_require_second_reviewer"
-    """Four eyes on tools and skills with code (reviews.md R-2, PS-2)."""
+class ProjectRuleName(StrEnum):
+    NEW_MEMBER_ROLE = "new_member_role"
+    MERGE_RULES = "merge_rules"
+    PERSONAL_SKILLS_IN_SHARED_THREADS = "personal_skills_in_shared_threads"
 
 
-ProjectSettingValue = SecondReviewerPolicy
-"""Every rule's value type; a union once a rule of another type exists."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MergeRule:
+    """One kind of change: whether an author's own coverage counts, by their project role."""
+
+    contributor: SelfMerge
+    project_administrator: SelfMerge
+
+
+_STRICTNESS = (
+    SelfMerge.ALLOWED,
+    SelfMerge.ONLY_WITHOUT_OTHER_CURATOR,
+    SelfMerge.ONLY_WHEN_ALONE,
+    SelfMerge.NEVER,
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ProjectSettings:
     """The rules of one project at one time."""
 
-    executable_items_require_second_reviewer: SecondReviewerPolicy
+    new_member_role: ProjectRole
+    """Preselected when someone is added or invited; the inviter may choose another."""
+    merge_rules: Mapping[ChangeKind, MergeRule]
+    """One rule per kind of change (ADR-0028-D3)."""
+    personal_skills_in_shared_threads: bool
 
     @classmethod
     def from_defaults(cls, defaults: ProjectDefaultSettings) -> Self:
         return cls(
-            executable_items_require_second_reviewer=(
-                defaults.executable_items_require_second_reviewer
-            )
+            new_member_role=ProjectRole(defaults.new_member_role),
+            merge_rules={
+                kind: MergeRule(
+                    contributor=rule.contributor,
+                    project_administrator=rule.project_administrator,
+                )
+                for kind, rule in defaults.merge_rules.items()
+            },
+            personal_skills_in_shared_threads=defaults.personal_skills_in_shared_threads,
         )
 
-    def value_of(self, name: ProjectSettingName) -> ProjectSettingValue:
-        match name:
-            case ProjectSettingName.EXECUTABLE_ITEMS_REQUIRE_SECOND_REVIEWER:
-                return self.executable_items_require_second_reviewer
-
-    def with_value(self, name: ProjectSettingName, value: ProjectSettingValue) -> Self:
-        match name:
-            case ProjectSettingName.EXECUTABLE_ITEMS_REQUIRE_SECOND_REVIEWER:
-                return replace(self, executable_items_require_second_reviewer=value)
+    def changed_rules(self, other: ProjectSettings) -> frozenset[ProjectRuleName]:
+        """The rules in which `other` differs from these."""
+        return frozenset(
+            name
+            for name in ProjectRuleName
+            if getattr(self, name.value) != getattr(other, name.value)
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ProjectSettingChange:
-    """What a `project_setting_changed` event says: one rule's new value, and why."""
+class ProjectSettingsChange:
+    """What a `project_settings_changed` event says: the rules afterwards, which of them
+    changed, and why. A project's first record names every rule and has no reason."""
 
-    name: ProjectSettingName
-    value: ProjectSettingValue
+    settings: ProjectSettings
+    changed: frozenset[ProjectRuleName]
     reason: str
-
-
-def allowed_values(name: ProjectSettingName) -> tuple[str, ...]:
-    """The values the rule `name` takes, in the order a choice lists them."""
-    match name:
-        case ProjectSettingName.EXECUTABLE_ITEMS_REQUIRE_SECOND_REVIEWER:
-            return tuple(policy.value for policy in SecondReviewerPolicy)
-
-
-def parse_setting_value(name: ProjectSettingName, raw: str) -> ProjectSettingValue:
-    """The typed value of `raw` for the rule `name`; `invalid_value` if it has none."""
-    if raw not in allowed_values(name):
-        raise invalid_value(
-            field="value",
-            rule="allowed_values",
-            message=f"The rule {name.value} takes one of: {', '.join(allowed_values(name))}.",
-        )
-    match name:
-        case ProjectSettingName.EXECUTABLE_ITEMS_REQUIRE_SECOND_REVIEWER:
-            return SecondReviewerPolicy(raw)
 
 
 def project_settings_at(
     project_id: ProjectId,
-    defaults: ProjectSettings,
     events: Iterable[PermissionEvent],
     at: datetime,
-) -> ProjectSettings:
-    """Replay the project's setting changes, in recorded order, up to and including `at`
-    over the defaults."""
-    settings = defaults
+) -> ProjectSettings | None:
+    """The newest recorded rules of the project up to and including `at`, from events in
+    recorded order; None before its first record."""
+    settings = None
     for event in events:
-        if event.project_id != project_id or event.at > at or event.setting is None:
-            continue
-        settings = settings.with_value(event.setting.name, event.setting.value)
+        if event.project_id == project_id and event.at <= at and event.settings is not None:
+            settings = event.settings.settings
     return settings
 
 
-def executable_items_need_second_reviewer(
-    policy: SecondReviewerPolicy, *, member_count: int
-) -> bool:
-    """Whether a change set's authors' own coverage of executable items does not count
-    (reviews.md R-2): always, never, or once the project has more than one member."""
-    return policy is SecondReviewerPolicy.ALWAYS or (
-        policy is SecondReviewerPolicy.WHEN_SHARED and member_count > 1
-    )
+def executable_items_need_second_reviewer(settings: ProjectSettings, *, member_count: int) -> bool:
+    """Whether an author's own coverage of executable items does not count (reviews.md R-2).
+
+    Until the review step classifies every change (ADR-0026 slice 2), only the `executable`
+    row is applied, and to every author alike: its stricter value of the two roles, with
+    `only_without_other_curator` read as `only_when_alone`, which needs no per-item lookup.
+    """
+    rule = settings.merge_rules[ChangeKind.EXECUTABLE]
+    strictest = max(rule.contributor, rule.project_administrator, key=_STRICTNESS.index)
+    if strictest is SelfMerge.ALLOWED:
+        return False
+    if strictest is SelfMerge.NEVER:
+        return True
+    return member_count > 1
