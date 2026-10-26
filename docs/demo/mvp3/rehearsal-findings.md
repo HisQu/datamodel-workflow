@@ -136,7 +136,7 @@ ordinary page now reads version 3's members and shows only `1451-02-27`.
 
 These are all approvals made by this rehearsal, through the terminal with consent
 mode **ask**. The PC owner, Johannes, subsequently explicitly consented to tool
-approvals during rehearsal and video creation, including these three, relayed by
+approvals during rehearsal and video creation, including the original three, relayed by
 the orchestrator. No automatic approval rule was enabled. No further approval was
 made while his answer was pending.
 
@@ -145,62 +145,186 @@ made while his answer was pending.
 | `convert_rg_source` | `01a15f71-83d3-7424-aef1-aba9d04678f6@544c579026660d9a7235aac3102e1c9c93a2b01f` | `C:/Users/Johannes/Documents/DMW/.local/demo/pc2` | `2026-10-25T20:50:38.121Z` |
 | `expand_abbreviations` | `01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585` | `C:/Users/Johannes/Documents/DMW/.local/demo/pc2` | `2026-10-25T20:55:56.407Z` |
 | `convert_rg_source` | `01a15f71-83d3-7424-aef1-aba9d04678f6@544c579026660d9a7235aac3102e1c9c93a2b01f` | `C:/Users/Johannes/Documents/DMW/.local/demo/pc1` | `2026-10-25T21:01:28.761Z` |
+| `convert_rg_source` | `01a15f71-83d3-7424-aef1-aba9d04678f6@544c579026660d9a7235aac3102e1c9c93a2b01f` | `C:/Users/Johannes/Documents/DMW/.local/demo/ready/pc1` | `2026-10-26T00:11:19.127Z` |
+| `expand_abbreviations` | `01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585` | `C:/Users/Johannes/Documents/DMW/.local/demo/ready/pc2` | `2026-10-26T00:11:56.647Z` |
 
 ## Clean-start follow-up
 
-No A mongodump was taken before advancing. Current B data must remain in place
-for further preparation. **No working `demo-reset` or ready snapshot is claimed
-yet.** Steps 6–7 now pass, but the orchestrator explicitly deferred reset work
-until the rebuilt RG guideline and human-edit validation fixes land, followed by
-an explicit go. No reset construction was attempted in this follow-up.
+Built from clean `bd23e18d` on 2026-10-26. Connector dependencies were rebuilt in
+this worktree only; no product source changed. The used B database, folders and
+RS volumes stayed intact until the new instance passed restoration and UI checks.
+The separate database is `dmw_demo_ready_20261026` on `dmw-demo-ready-data`, under
+`.local/demo/ready`.
 
-Both actual A runs were exported with the native `dmw-saved-run-export`, after
-detaching their completed Threads, to:
+### Why two new live runs were necessary
 
-```text
-C:/Users/Johannes/Documents/DMW/.local/demo/recordings/changed-at-a.json
-C:/Users/Johannes/Documents/DMW/.local/demo/recordings/unchanged-at-a.json
-```
+Native import refused the old changed-entry recording before writing anything:
+five exact pins no longer resolved, including the old annotation guideline
+`01a15806-d722-75c5-a78e-28c778ca98ac@7c7afc17bbe2a22c43211d854e9120a47ca6982d`.
+It used outdated `hisqu.de/ontology#` terms. We did not edit recordings or replay
+historical item versions into the clean instance. The orchestrator replaced the
+zero-model-cost reconstruction instruction with two new live extractions using
+the current seed, once each.
 
-They retain the original `@agentclientprotocol/codex-acp 2.2.2`, model
-`gpt-6.1-sol`, connector `0.1.0`, entries, quotes and timestamps. Both export zero
-change sets. Native saved-run import validates their documents against A. Import
-them as recordings, then make explicit curator acceptance decisions; do not
-invent fresh live provenance or run the models again. Rebuild model cost is zero.
-For comparison, two fresh live runs tonight cost 163.742 seconds of model time;
-those measured outputs, rather than a time guarantee, are retained.
+The clean guideline is
+`01a15806-d722-75c5-a78e-28c778ca98ac@16ff594eb0f3f3e45e08df70ed56a585cd2a8721`.
+Both runs used `@agentclientprotocol/codex-acp 2.2.2`, model `gpt-6.1-sol`,
+connector `0.1.0`, on `ready/pc2` at A. Both human reviews were confirmed and
+accepted. Threads were detached with no open turn, then exported with native
+`export_saved_run` through `prepare.py export_recordings`. No completed turn was
+retried. The abbreviation consent refusal executed no tool; only that unexecuted
+step was retried after approval.
 
-The agreed clean preparation is:
+| Entry | Model turn UTC, 2026-10-26 | Seconds | Statements | MCP calls, old → new |
+|---|---|---:|---:|---:|
+| `10600001`, changes in B | `00:14:16.005`–`00:15:47.411` | 91.406 | 12, including `1451-02-26` | 41 → 37 |
+| `10100001`, unchanged | `00:11:57.750`–`00:13:28.050` | 90.300 | 11 | 35 → 18 |
 
-1. Stop the used instance and preserve it for the fix re-run. Use a new dedicated
-   database/volume and isolated filesystem root for reconstruction, never a real
-   data database. Do not replace the used folders' scoped keychain identities.
-2. Set a dedicated RG clone to exact A and run `just seed-rg` with fictional Cora
-   and Hanna. Use the real identity/pairing screens for two independent connector
-   folders. Keep consent mode ask and approve only the exact tools under Johannes's
-   recorded authorization. Establish the full A baseline by the normal converter
-   import and Reviews merge, retaining source provenance.
-3. Import the two retained recordings through `seed_saved_runs` / the normal
-   `/projects/{project}/threads/imports` path with the newly seeded content/corpus
-   mappings. Verify document hashes and explicitly accept the reviewed outputs.
-   Verify both connector identities and note recovery. No dataset release yet.
-4. Keep the source at A; no B update or rehearsal/video output belongs in this
-   clean point. Stop the whole instance, then capture a consistent Mongo dump,
-   all DMW repositories/knowledge/uploads/config, both connector folders and the
-   ResearchSpace runtime, QLever and Hydra data/config. Document the scoped OS
-   keychain dependency; directory copies cannot recreate private device keys.
-5. Implement `demo-reset` to stop the instance and restore **all** those captured
-   domains, replacing intervening rehearsal data completely, then restore the A
-   source ref. It must preserve the immutable snapshot and refuse a missing or
-   incomplete snapshot. Check restoration after deliberately making a fictional
-   change in every data domain, not just after a database change.
-6. Record video on a separate instance, then reset the demo. Rehearsal/video
-   captures, corrections, releases and connector/RS changes must not survive reset.
+Calls are native recordings' `tool_call` entries. The old runs took 78.584 and
+85.158 seconds: fewer calls did not reduce elapsed time here. These are two
+observations, not a model benchmark. New recordings are
+`.local/demo/ready/recordings/{changed,unchanged}-at-a.json`; the immutable host
+archive includes them. Later resets restore the accepted state and call no model.
+The earlier recordings are superseded audit evidence.
 
-Do not hand-edit the current database back to A or call a Mongo-only restore a
-complete reset. No reset script stub was shipped as though it worked.
+### Prepared starting point
 
-## Verification and retained evidence
+The current RG sample was seeded at exact A with `just seed-rg`. Six incompatible
+B recordings were explicitly omitted; the guideline and competency-question
+recordings imported. The real source-connection Workflow converted full A
+(72,070 documents, zero error findings, 3.697 s tool runtime), then its proposal
+was merged in Reviews (16.232 s). The Automatic connection has upstream A and
+imported A, with no pending request. No source-baseline shortcut or database edit
+was used.
+
+Both independently paired Cora connectors come online with different fingerprints.
+The workspace and Automatic `rg_json` source mount are prepared. Accepted heads:
+
+- Changed: `01a1758e-bff4-74b9-90d3-6242e1c873bf#48`, entity root `#44`, local individual `regest1`.
+- Unchanged: `01a1758a-2846-768c-8a30-75d807abe9fb#31`.
+
+The starting state has no dataset, release, B update, carry-forward revision,
+Hanna correction, diagnostic proposal or rehearsal note. Steps 1–2 show prepared
+setup; step 3 starts before B; step 4 can show the accepted A runs; step 5 starts
+with bootstrap-only ResearchSpace; steps 6–7 start without a correction/release.
+The earlier full click-through supplies end-to-end evidence. This follow-up
+verified the new starting point, not another complete A→B/correction presentation
+with the new outputs.
+
+### Bootstrap and fresh browser sign-in
+
+The approved model-only envelope is `urn:dmw:demo-bootstrap-not-a-dmw-release`,
+label **demo bootstrap, not a DMW release**. It lists six current ontology modules
+and contains no extraction assertions. `bootstrap.py` generated/installed pages
+with separately supplied `urn:dmw:m39:FIXTURE:shapes`, `ui_languages = ["en"]`
+and the label predicates. No DMW dataset version was created. QLever also holds
+ResearchSpace's ordinary configuration/assets graphs. The fixture is not a release member.
+
+Fresh-browser sign-in reproduced `http://localhost:8086/login` → 404. Cause:
+Hydra's browser login URL used the API origin, and DMW returns relative `/login`.
+The demo override now supplies Hydra login, consent and logout URLs on
+`http://localhost:5173/api/accounts/companion/...`. The demo advertises the web
+origin for pairing; its Vite wrapper forwards `/git` alongside existing API and
+identifier proxies. No product fix was necessary.
+
+A new isolated Playwright context signed Hanna in and returned to the exact
+Regest target: 4.627 s initially, **1.994 s after reset**. The fresh sanitized
+[bootstrap screenshot](screens/19-rs-bootstrap-signin.png) is below 110 KB.
+After exporting a version, the presenter must run `generate.py <dataset> 1` and
+`just rs-restart` outside DMW. Generation/installation took about 1 s in the reset
+probe; restart through HTTP-ready took **12.451 s**. Repeat for the corrected
+version. This is explicit preparation, not an automatic export feature.
+
+### Complete snapshot and reset proof
+
+The immutable snapshot was captured at `2026-10-26T00:29:04.197431Z`, in
+**34.519 s**, with applications and data containers stopped. It contains:
+
+- A native gzip Mongo dump of `dmw_demo_ready_20261026`, plus a stopped raw archive
+  of the complete `dmw-demo-ready-data` volume.
+- The complete `ready` folder: repositories, knowledge store, uploads, search
+  indexes, source clone, both connector folders/caches, configuration and recordings.
+- Generated ResearchSpace configuration/templates, bootstrap and local identity
+  files, copied without displaying credentials.
+- Stopped RS runtime, QLever and Hydra/PostgreSQL volume archives.
+
+Artifacts and SHA-256 manifest live outside the restored tree at
+`.local/demo/ready-snapshot`, approximately 744 MiB compressed. Reset verifies
+all hashes, refuses missing/unowned/shared resources and linked paths, normally
+stops the processes, replaces every persisted domain, then recreates RS containers
+to apply restored environment files. It starts and checks DMW, web, both connectors,
+ResearchSpace, Hydra and QLever. A lifecycle lock serializes commands; a partial
+restore marker blocks ordinary startup until reset succeeds.
+
+The destructive probe created a real dataset, version and export of the new A
+results (**3,180 quads / 13 graphs**), installed its configuration, changed the
+source clone to B, added an unknown Mongo collection, extra host/repository/PC
+files and markers in all four volumes, and recreated Hydra with the wrong login
+origin. Both clean-state/removal checks failed before reset. After reset they
+passed: no dataset/release/assertion graphs, A restored, both accepted results
+unchanged, every marker and unknown collection gone, and Hydra uses `:5173`.
+The original used project, dataset and correction Thread return 404. Fresh RS
+sign-in passed again.
+
+Successful reset plus startup took **43.330 s**; ordinary startup **22.446 s**;
+normal shutdown **4.927 s**. Read-only Git pack files stopped one restore safely.
+A test reproduced this Windows behavior; deletion now clears only that read-only
+attribute at verified owned paths. Locked/inaccessible files still fail.
+Four safety tests pass, with red checks before/without each fix: root junction
+protection, nested junction archive refusal, corrupt backup refusal under Python
+`-O`, and removal of owned read-only Git objects. Three independent review rounds
+ended with no substantive finding. The final reviewer did not independently rerun
+the live proof.
+
+OS-keychain device keys and agent logins remain external prerequisites. Reset
+never reads/exports them or moves canonical paths. If those credentials are
+deleted, the PC owner must pair/sign in again; directory archives cannot recreate
+them. Video uses a separate instance and must not feed data into this snapshot.
+
+### Verification and cleanup of the clean instance
+
+Passed: real cross-domain contamination/reset proof; fresh Playwright sign-in
+before/after reset; A and 72,070 documents; two distinct online connector keys;
+current guideline; exactly two accepted reviewed results; no open extraction turn;
+no datasets/releases/correction data; bootstrap manifest and absence of extraction
+graphs; old used IDs return 404. The source clone already contains A and B;
+presentation advances its local main ref, without pulling its original clone remote.
+
+Four safety tests, Python compilation, scoped script Ruff (`E,F,I,UP`) and formatting,
+PowerShell parser, Node syntax checks, `just check-python-size`, `just check-code-map`
+and `git diff --check` pass. Full `just verify` refused because no disposable
+`DMW_TEST_MONGO_URL` was supplied. The retained demo database was never substituted
+for a disposable test database; the product suites were not rerun for these
+machine-local lifecycle helpers. A full server-policy Ruff invocation is not a
+passing check for these standalone scripts; the scoped script check is the one
+reported here. No push was made.
+
+After successful restoration and fresh UI checks, removed the old used Mongo
+container and `dmw-demo-data`, plus `dmw-rs-runtime-data`, `dmw-rs-qlever-data`
+and `dmw-rs-hydra-db-data`. Their measured file sizes total **277,209,315 bytes**.
+Removed the old repositories, source clone, converter output, knowledge/indexes,
+connector folders and generated used configuration: **1,686,669,014 host file
+bytes**. These are logical sizes; shared Git hardlinks mean physical free-space
+recovery can be smaller. The old two device keys were deleted through the native
+connector `forget` command, scoped to the exact old folders and `:8086` origin.
+The clean keys on `ready/pc1`, `ready/pc2` and `:5173` remain paired.
+
+Structured earlier receipts, native superseded recordings and immutable release
+packages moved to `.local/demo/evidence/earlier-rehearsals` for audit. Active data,
+the ready snapshot, cached images, dependencies/wheels and the worktree remain
+for tomorrow. No Docker prune or unrelated resource cleanup was used.
+
+The final state is reset and stopped. `demo-up` brings back the clean A instance,
+both paired connectors and the bootstrap ResearchSpace/QLever/Hydra stack.
+`demo-reset` always restores that point before starting. The full new-output
+A→B/correction presentation and video remain for the separate video package;
+human-edit validation and seed format v2 were not required by this snapshot brief.
+The final public launcher smoke repeated reset/start in **52.349 s**, then stopped
+everything again. A Mongo-only read-back confirmed zero datasets, versions or
+captures, four extraction records, five Threads and the original seven turn
+records, with no reset-probe collection. Mongo was stopped normally afterward.
+
+## Verification and retained evidence (earlier rehearsals)
 
 One headless Chromium, isolated Cora/Hanna contexts, serial connector turns. The
 first harness was copied before edits. Screenshots show fictional accounts or
