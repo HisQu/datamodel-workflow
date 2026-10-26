@@ -3856,6 +3856,17 @@
           },
           "decision_id": {"title": "Decision Id", "type": "string"},
           "kind": {"$ref": "#/components/schemas/ReviewDecisionKind"},
+          "merge_approvers": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "For a merge: who approved exactly the merged head before it, in order; empty when nobody did and the merge was the merging curator's only approval. Null for other decisions.",
+            "title": "Merge Approvers"
+          },
           "outdated": {
             "description": "True if the change set has another head now.",
             "title": "Outdated",
@@ -7693,7 +7704,13 @@
             ],
             "description": "Required when checks fail, did not run, or conflicts were found (R-3)."
           },
-          "reason": {"maxLength": 2000, "minLength": 1, "title": "Reason", "type": "string"},
+          "reason": {
+            "default": "",
+            "description": "Why, in the curator's words; optional. The record names who approved the merged head either way (`merge_approvers`).",
+            "maxLength": 2000,
+            "title": "Reason",
+            "type": "string"
+          },
           "release_note": {
             "default": "",
             "description": "A changelog line for the model's history (v1's publish message).",
@@ -7714,7 +7731,7 @@
             "description": "How big the change is: major, minor or patch."
           }
         },
-        "required": ["reviewed_head", "reason"],
+        "required": ["reviewed_head"],
         "title": "MergeRequestBody",
         "type": "object"
       },

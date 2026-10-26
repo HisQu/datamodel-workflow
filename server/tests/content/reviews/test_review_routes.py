@@ -168,3 +168,45 @@ def test_curators_of_each_item_decide_and_the_merge_records_the_acknowledgement(
         f"/api/projects/{project_id}/reviews", params={"view": "merged"}, headers=reader
     ).json()
     assert merged_list[0]["change_set"]["change_set_id"] == renamed["change_set"]["change_set_id"]
+
+
+def test_the_merge_record_names_who_approved_the_merged_head_and_needs_no_invented_reason(
+    client: TestClient,
+) -> None:
+    """A curator who merges without a separate approval is recorded as such (app audit F):
+    no reason is required, and `merge_approvers` lists only approvals that happened."""
+    project_id, administrator, administrator_id, _ = _project_with_reader(client)
+    _assign_curator(client, administrator, project_id, administrator_id, "few_shot_example")
+
+    def proposed(name: str) -> tuple[str, str]:
+        view = client.post(
+            f"/api/projects/{project_id}/content/change-sets",
+            headers=administrator,
+            json={"title": name, "edits": [_create({**EXAMPLE, "name": name})]},
+        ).json()
+        return f"/api/content/change-sets/{view['change_set']['change_set_id']}", view["head"]
+
+    alone, alone_head = proposed("Monk alone")
+    merged = client.post(
+        f"{alone}/merge", headers=administrator, json={"reviewed_head": alone_head}
+    )
+    assert merged.status_code == 200, merged.text
+    record = merged.json()["decisions"][0]
+    assert (record["kind"], record["comment"], record["merge_approvers"]) == ("merge", "", [])
+
+    approved, approved_head = proposed("Monk approved first")
+    decided = client.post(
+        f"{approved}/decisions",
+        headers=administrator,
+        json={"kind": "approve", "reviewed_head": approved_head},
+    )
+    assert decided.status_code == 200, decided.text
+    merged = client.post(
+        f"{approved}/merge",
+        headers=administrator,
+        json={"reviewed_head": approved_head, "reason": "Checked twice."},
+    )
+    assert merged.status_code == 200, merged.text
+    merge_record, approval = merged.json()["decisions"]
+    assert merge_record["merge_approvers"] == [administrator_id]
+    assert approval["merge_approvers"] is None

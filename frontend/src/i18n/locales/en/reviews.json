@@ -386,6 +386,7 @@
       "request_changes": "Changes requested",
       "scrap": "Scrapped"
     },
+    "mergeApprovals": {"by": "after approval by {{names}}", "none": "without a separate approval"},
     "none": "No curator has decided yet.",
     "notCurator": "You curate none of the changed items, so you can discuss but not decide.",
     "outdated": "on an earlier version",
@@ -483,7 +484,6 @@
   "merge": {
     "acknowledge": "I have seen the open findings above and merge anyway.",
     "action": "Merge this version",
-    "defaultReason": "Approved by the curators.",
     "note": "Why merging is right despite them (recorded with the merge)",
     "waiting_one": "{{count}} item still needs its curator's approval.",
     "waiting_other": "{{count}} items still need their curators' approval."

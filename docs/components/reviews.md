@@ -460,3 +460,23 @@ module refuses concurrent manual/bulk decisions on the same corpus change set wi
 `content_version_conflict` (409); its guard covers selection, application and recording and
 releases on failure. It is not a distributed lease. No new deduplication records or
 cross-author uniqueness was added.
+
+## As built: the merge record says what happened (2026-10-26, app audit)
+
+After a merge that nobody approved separately, the record read "Approved by the curators."
+The web app sent that sentence as the merge reason whenever the curator typed none. With
+`creator_curates`, the proposer's merge is the only approval (R-2), so the sentence stated
+a fact that did not happen.
+
+- The merge reason is optional (`reason` defaults to empty). The web app sends only what
+  the curator typed.
+- Each merge decision in the review carries `merge_approvers`: who approved exactly the
+  merged head before the merge, in order, derived from the append-only decisions (R-4).
+  It is empty when the merge was the merging curator's only approval, and `null` on other
+  decisions.
+- The web app words the record from it: "Merged by X …, without a separate approval", or
+  "…, after approval by A and B", in English and German.
+
+Open: FR-VERSION-3 asks for each outcome "with reviewer, time and reason". A merge's reason
+is now the recorded approvals plus the curator's optional words. Whether a typed reason
+should be required again is part of decision D3 (who may merge).

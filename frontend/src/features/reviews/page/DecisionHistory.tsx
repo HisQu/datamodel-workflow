@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useMemberNames } from "../../threads/data/useMemberNames";
+import { mergeApprovalText } from "./decisionLabels";
 
 /** The decisions taken on the change set, newest first; those on an earlier head are greyed. */
 export default function DecisionHistory({ review }: { review: Review }) {
@@ -19,6 +20,7 @@ export default function DecisionHistory({ review }: { review: Review }) {
               ? t("reviews.decisions.byYou", { time: formatTimeAgo(decision.at, i18n.resolvedLanguage) })
               : t("reviews.decisions.by", { name: people.nameOf(decision.reviewer), time: formatTimeAgo(decision.at, i18n.resolvedLanguage) })}
             {decision.outdated ? `, ${t("reviews.decisions.outdated")}` : ""}
+            {decision.mergeApprovers === null ? "" : `, ${mergeApprovalText(decision.mergeApprovers, people.nameOf, t, i18n.resolvedLanguage)}`}
             {decision.comment !== "" ? <span>: {decision.comment}</span> : null}
             {decision.acknowledgementNote !== null ? (
               <span className="app-text-muted"> ({t("reviews.decisions.acknowledged", { note: decision.acknowledgementNote })})</span>

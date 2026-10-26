@@ -395,6 +395,7 @@
       "request_changes": "Änderungen erbeten",
       "scrap": "Verworfen"
     },
+    "mergeApprovals": {"by": "nach Freigabe durch {{names}}", "none": "ohne gesonderte Freigabe"},
     "none": "Noch hat niemand entschieden.",
     "notCurator": "Du kuratierst keines der geänderten Elemente: Du kannst mitdiskutieren, aber nicht entscheiden.",
     "outdated": "zu einer früheren Version",
@@ -494,7 +495,6 @@
   "merge": {
     "acknowledge": "Ich habe die offenen Konflikte und fehlgeschlagenen oder fehlenden Prüfungen gesehen und übernehme trotzdem.",
     "action": "Diese Version übernehmen",
-    "defaultReason": "Von den Kuratorinnen und Kuratoren freigegeben.",
     "note": "Warum das Übernehmen trotzdem richtig ist (wird mit gespeichert)",
     "waiting_one": "{{count}} Element braucht noch die Freigabe seiner Kuratorin oder seines Kurators.",
     "waiting_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren."

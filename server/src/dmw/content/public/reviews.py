@@ -66,6 +66,7 @@ from dmw.content.reviews.model import (
 )
 from dmw.content.reviews.presence import PRESENCE_LIFETIME, Presence
 from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId, ReviewRequestState
+from dmw.content.reviews.rules import merge_approvers
 from dmw.content.reviews.units import ReviewUnit, UnitChange, UnitKind
 from dmw.content.term_alignment.alignments import (
     ReferenceConcept,
@@ -149,4 +150,5 @@ __all__ = [
     "UnitChange",
     "UnitKind",
     "VersionBump",
+    "merge_approvers",
 ]

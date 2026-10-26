@@ -5554,6 +5554,11 @@ export interface components {
             decision_id: string;
             kind: components["schemas"]["ReviewDecisionKind"];
             /**
+             * Merge Approvers
+             * @description For a merge: who approved exactly the merged head before it, in order; empty when nobody did and the merge was the merging curator's only approval. Null for other decisions.
+             */
+            merge_approvers?: string[] | null;
+            /**
              * Outdated
              * @description True if the change set has another head now.
              */
@@ -7950,7 +7955,11 @@ export interface components {
         MergeRequestBody: {
             /** @description Required when checks fail, did not run, or conflicts were found (R-3). */
             acknowledgement?: components["schemas"]["AcknowledgementBody"] | null;
-            /** Reason */
+            /**
+             * Reason
+             * @description Why, in the curator's words; optional. The record names who approved the merged head either way (`merge_approvers`).
+             * @default
+             */
             reason: string;
             /**
              * Release Note

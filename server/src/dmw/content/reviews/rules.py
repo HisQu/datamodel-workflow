@@ -120,6 +120,26 @@ def uncovered_items(
     return tuple(item for item in touched if item not in covered)
 
 
+def merge_approvers(
+    merge: ReviewDecision, decisions: Sequence[ReviewDecision]
+) -> tuple[UserId, ...]:
+    """Who approved exactly the merged head before the merge, in the order they did: the
+    approvals `uncovered_items` counted for it, also one its reviewer later followed with
+    another decision. Empty when nobody did: the merge was then the merging curator's own
+    approval (R-2), and the record must not say otherwise."""
+    approvals = sorted(
+        (
+            decision
+            for decision in decisions
+            if decision.kind is ReviewDecisionKind.APPROVE
+            and decision.reviewed_head == merge.reviewed_head
+            and decision.at <= merge.at
+        ),
+        key=lambda decision: decision.at,
+    )
+    return tuple(dict.fromkeys(decision.reviewer for decision in approvals))
+
+
 def review_summary(
     touched: Sequence[ItemLocation],
     decisions: Sequence[ReviewDecision],

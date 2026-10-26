@@ -19,10 +19,13 @@ from dmw.content.public.reviews import (
     ReviewDecisionKind,
     TermChangeKind,
     VersionBump,
+    merge_approvers,
 )
 from dmw.kernel.checks import CheckStatus
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import (
         ConflictCheckRun,
@@ -65,7 +68,14 @@ class AcknowledgementBody(_Body):
 
 class MergeRequestBody(_Body):
     reviewed_head: str = Field(description="The head the curator saw; anything newer is stale.")
-    reason: str = Field(min_length=1, max_length=MAXIMUM_NOTE_CHARACTERS)
+    reason: str = Field(
+        default="",
+        max_length=MAXIMUM_NOTE_CHARACTERS,
+        description=(
+            "Why, in the curator's words; optional. The record names who approved the merged "
+            "head either way (`merge_approvers`)."
+        ),
+    )
     acknowledgement: AcknowledgementBody | None = Field(
         default=None,
         description="Required when checks fail, did not run, or conflicts were found (R-3).",
@@ -149,10 +159,18 @@ class DecisionBody(_Body):
     acknowledgement: AcknowledgementRecordBody | None
     release_note: str = Field(default="", description="For a merge: its release note.")
     version_bump: VersionBump | None = None
+    merge_approvers: list[str] | None = Field(
+        default=None,
+        description=(
+            "For a merge: who approved exactly the merged head before it, in order; empty when "
+            "nobody did and the merge was the merging curator's only approval. Null for other "
+            "decisions."
+        ),
+    )
     at: datetime
 
     @classmethod
-    def of(cls, decision: ReviewDecision, head: str) -> Self:
+    def of(cls, decision: ReviewDecision, head: str, decisions: Sequence[ReviewDecision]) -> Self:
         acknowledgement = decision.acknowledgement
         return cls(
             decision_id=str(decision.decision_id),
@@ -165,6 +183,11 @@ class DecisionBody(_Body):
             comment=decision.comment,
             release_note=decision.release.note if decision.release is not None else "",
             version_bump=decision.release.version_bump if decision.release is not None else None,
+            merge_approvers=(
+                [str(user) for user in merge_approvers(decision, decisions)]
+                if decision.kind is ReviewDecisionKind.MERGE
+                else None
+            ),
             acknowledgement=(
                 None
                 if acknowledgement is None
@@ -302,7 +325,9 @@ class ReviewViewBody(_Body):
                 if view.conflict_check is not None
                 else None
             ),
-            decisions=[DecisionBody.of(decision, head) for decision in view.decisions],
+            decisions=[
+                DecisionBody.of(decision, head, view.decisions) for decision in view.decisions
+            ],
             summary=ReviewSummaryBody(
                 coverage=[
                     ItemCoverageBody(

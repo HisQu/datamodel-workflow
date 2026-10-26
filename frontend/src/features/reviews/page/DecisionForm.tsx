@@ -47,7 +47,7 @@ export default function DecisionForm({
   const busy = submission.state.status === "submitting";
   const send = () => {
     submission.submit(async () => {
-      await sendDecision(action, review, input, { mergeReason: t("reviews.merge.defaultReason"), resubmitReason: t("reviews.decisions.resubmitReason") });
+      await sendDecision(action, review, input, { resubmitReason: t("reviews.decisions.resubmitReason") });
       onSent();
     });
   };
@@ -149,7 +149,7 @@ function sendDecision(
   action: DecisionAction,
   review: Review,
   input: DecisionInput,
-  defaults: { readonly mergeReason: string; readonly resubmitReason: string },
+  defaults: { readonly resubmitReason: string },
 ): Promise<unknown> {
   const changeSetId = review.changeSet.changeSetId;
   const comment = input.comment.trim();
@@ -157,7 +157,8 @@ function sendDecision(
     case "merge":
       return mergeReview(changeSetId, {
         reviewedHead: review.head,
-        reason: comment || defaults.mergeReason,
+        // No default reason: the record names who approved the merged head (merge_approvers).
+        reason: comment,
         acknowledgement: review.openFindings.needsAcknowledgement
           ? { checkRunId: review.checks?.checkRunId ?? null, conflictCheckId: review.conflictCheck?.conflictCheckId ?? null, note: input.note.trim() }
           : null,

@@ -167,6 +167,8 @@ export interface Decision {
   /** For a merge: its release note and version bump, if the curator gave them. */
   readonly releaseNote: string;
   readonly versionBump: string | null;
+  /** For a merge: who approved the merged head before it; empty when the merge was the only approval. */
+  readonly mergeApprovers: readonly string[] | null;
   readonly at: string;
 }
 
@@ -355,6 +357,7 @@ function readDecision(value: unknown): Decision {
     acknowledgementNote: acknowledgement === null ? null : readString(acknowledgement, "note"),
     releaseNote: typeof decision["release_note"] === "string" ? decision["release_note"] : "",
     versionBump: typeof decision["version_bump"] === "string" ? decision["version_bump"] : null,
+    mergeApprovers: decision["merge_approvers"] == null ? null : readStringList(decision, "merge_approvers"),
     at: readString(decision, "at"),
   };
 }
