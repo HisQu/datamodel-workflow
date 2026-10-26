@@ -34,13 +34,16 @@ from dmw.content.services.change_sets.question_imports import propose_question_i
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import (
     ProjectLibraryService,
-    module_after,
+    bindings_after,
+    module_of,
     read_bindings,
+    searched_modules_with,
 )
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -421,26 +424,30 @@ class ProjectChangeSetService:
         self, collection_id: CollectionId, at_commit: GitObjectId, edits: Sequence[ItemEdit]
     ) -> PlannedItemEdits:
         """The edits as tree changes on `at_commit`; raises if any edit is invalid, or
-        creates an item whose ID another project holds."""
+        creates an item whose ID another project holds. Pins first: definitions may pin
+        items of the libraries the edits pin."""
+        await self._libraries.require_valid_pins(collection_id, edits)
 
         def plan_edits() -> PlannedItemEdits:
             store = self._context.open_store(collection_id)
+            bindings = bindings_after(edits, read_bindings(store, at_commit))
+            version = CollectionVersionRef(collection_id, at_commit)
             context = ItemEditContext(
                 stored_file_at=lambda path: store.read_file(at_commit, path),
                 read_blob=store.read_blob,
+                read_pinned_blob=searched_modules_with(self._context, version, bindings).read_blob,
                 blob_id_of=store.blob_id_of,
                 codec=self._context.item_files,
                 catalogue=self._context.step_catalogue,
                 new_item_id=ItemId.generate,
                 maximum_edits_per_commit=self._context.maximum_edits_per_commit,
-                module=module_after(edits, read_bindings(store, at_commit)),
+                module=module_of(bindings),
                 ontology_modules=lambda: ontology_module_files(store, at_commit),
             )
             return plan_item_edits(edits, context)
 
         plan = await in_worker_thread(plan_edits)
         await self._refuse_ids_of_other_collections(collection_id, plan.created_item_ids)
-        await self._libraries.require_valid_pins(collection_id, edits)
         return plan
 
     async def _commit_plan(

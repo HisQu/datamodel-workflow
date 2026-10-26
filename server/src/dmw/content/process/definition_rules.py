@@ -32,11 +32,13 @@ from dmw.content.process.capability_overrides import (
     override_problems,
 )
 from dmw.content.process.definition_context import (
+    UNRESOLVED_REFERENCE,
     DefinitionContext,
     DefinitionProblem,
     ResolvedItem,
     pinned,
     requirement_path_problems,
+    resolve_pinned,
 )
 from dmw.content.process.definition_files import lifecycle_field
 from dmw.content.process.definition_values import FloatingItemSelector, PinnedItemSelector
@@ -84,6 +86,7 @@ if TYPE_CHECKING:
     from dmw.content.process.selectors import Selector
 
 __all__ = [
+    "UNRESOLVED_REFERENCE",
     "DefinitionContext",
     "DefinitionProblem",
     "EditedDefinition",
@@ -91,6 +94,7 @@ __all__ = [
     "definition_problems",
     "invalid_definitions",
     "require_valid_definitions",
+    "resolve_pinned",
 ]
 
 
@@ -283,11 +287,7 @@ def _selector_problems(
         if isinstance(item_selector, PinnedItemSelector):
             resolved = context.resolve(item_selector.reference)
             if resolved is None:
-                problems.append(
-                    DefinitionProblem(
-                        item_path, "No item version in this repository has this reference."
-                    )
-                )
+                problems.append(DefinitionProblem(item_path, UNRESOLVED_REFERENCE))
             elif kind is not None and resolved.kind is not kind:
                 problems.append(
                     DefinitionProblem(

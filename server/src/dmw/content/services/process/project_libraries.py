@@ -7,6 +7,8 @@ role changes only through a reviewed change set of the project.
 
 - `library_closure(context, version)`: the pinned library versions, the libraries' own
   pins included, nearest first, each library once. Synchronous, for worker threads.
+- `searched_modules(context, version)`: where references made at a content version
+  resolve, for runs and definition checks alike: the version, then that closure.
 - `resolve_role(version, role)`: the item a role names, as a floating selector would.
 - `may_read(project_id, collection_id)`: whether a project's references may name items of
   a collection: its own, or a library its `main` pins (security review M-3, extended).
@@ -26,7 +28,7 @@ from dmw.content.process.bindings import (
     ProjectBindings,
     project_bindings_of,
 )
-from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind
+from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind, item_paths
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -91,15 +93,20 @@ def read_bindings(store: VersionStore, commit: GitObjectId) -> BindingsAt | None
     return found[0] if found else None
 
 
-def module_after(edits: Sequence[ItemEdit], current: BindingsAt | None) -> ModuleKind:
-    """The module kind a project has once `edits` apply: the bindings an edit writes, else
-    those at the base, else a project."""
+def bindings_after(edits: Sequence[ItemEdit], current: BindingsAt | None) -> ProjectBindings | None:
+    """The bindings a project has once `edits` apply: those an edit writes, else those at
+    the base."""
     for item_edit in reversed(edits):
         content = getattr(item_edit, "content", None)
         written = project_bindings_of(content) if isinstance(content, ArtifactContent) else None
         if written is not None:
-            return written.module
-    return ModuleKind.PROJECT if current is None else current.bindings.module
+            return written
+    return None if current is None else current.bindings
+
+
+def module_of(bindings: ProjectBindings | None) -> ModuleKind:
+    """The module kind the bindings declare; a project without bindings is a project."""
+    return ModuleKind.PROJECT if bindings is None else bindings.module
 
 
 def pinned_projects(edits: Sequence[ItemEdit]) -> frozenset[ProjectId]:
@@ -127,22 +134,83 @@ def library_closure(
 ) -> tuple[LibraryVersion, ...]:
     """Every library version a content version depends on, nearest first, each library
     once: the nearest pin wins, as an import closure resolves it. Synchronous."""
+    found = bindings_at(context, version)
+    return pins_closure(context, None if found is None else found.bindings, version.collection_id)
+
+
+def pins_closure(
+    context: ContentContext, bindings: ProjectBindings | None, collection_id: CollectionId
+) -> tuple[LibraryVersion, ...]:
+    """Every library version the bindings of collection `collection_id` depend on, as
+    `library_closure` orders them."""
     closure: dict[ProjectId, LibraryVersion] = {}
-    frontier = [version]
+    frontier = [] if bindings is None else [bindings]
     for _depth in range(MAXIMUM_LIBRARY_DEPTH):
         following: list[CollectionVersionRef] = []
         for current in frontier:
-            found = bindings_at(context, current)
-            if found is None:
-                continue
-            for project_id, pinned in sorted(found.bindings.library_versions.items()):
-                if project_id not in closure and pinned.collection_id != version.collection_id:
+            for project_id, pinned in sorted(current.library_versions.items()):
+                if project_id not in closure and pinned.collection_id != collection_id:
                     closure[project_id] = LibraryVersion(project_id, pinned)
                     following.append(pinned)
-        if not following:
+        frontier = [
+            found.bindings
+            for pinned in following
+            if (found := bindings_at(context, pinned)) is not None
+        ]
+        if not frontier:
             break
-        frontier = following
     return tuple(closure.values())
+
+
+@dataclass(frozen=True, slots=True)
+class SearchedModules:
+    """Where a reference made at a content version resolves, at a run and in the definition
+    checks alike: the content version, then the library versions it pins, nearest first
+    (PG-5). Synchronous, for worker threads."""
+
+    modules: tuple[tuple[CollectionVersionRef, VersionStore], ...]
+
+    @property
+    def own(self) -> tuple[CollectionVersionRef, VersionStore]:
+        """The content version the references are made at, and its repository."""
+        return self.modules[0]
+
+    def read_blob(self, blob: GitObjectId) -> bytes | None:
+        """The blob from the first module that holds it: a pinned reference."""
+        return next(
+            (found for _, store in self.modules if (found := store.read_blob(blob)) is not None),
+            None,
+        )
+
+    def stored_item(self, kind: ProjectItemKind, item_id: ItemId) -> VersionRef | None:
+        """The version an item has in the first module whose tree holds it: a floating
+        reference."""
+        for version, store in self.modules:
+            for path in item_paths(kind, item_id):
+                stored = store.read_file(version.commit, path)
+                if stored is not None:
+                    return VersionRef(item_id=item_id, version=stored.blob)
+        return None
+
+
+def searched_modules(context: ContentContext, version: CollectionVersionRef) -> SearchedModules:
+    """The content version and the library versions its bindings pin."""
+    found = bindings_at(context, version)
+    return searched_modules_with(context, version, None if found is None else found.bindings)
+
+
+def searched_modules_with(
+    context: ContentContext, version: CollectionVersionRef, bindings: ProjectBindings | None
+) -> SearchedModules:
+    """The content version and the library versions `bindings` pin: those a commit on it
+    writes, or else those it has."""
+    pinned = pins_closure(context, bindings, version.collection_id)
+    return SearchedModules(
+        tuple(
+            (module, context.open_store(module.collection_id))
+            for module in (version, *(library.version for library in pinned))
+        )
+    )
 
 
 @final
@@ -159,7 +227,7 @@ class ProjectLibraryService:
 
     async def module_kind(self, version: CollectionVersionRef) -> ModuleKind:
         found = await self.bindings(version)
-        return ModuleKind.PROJECT if found is None else found.bindings.module
+        return module_of(None if found is None else found.bindings)
 
     async def library_versions(self, version: CollectionVersionRef) -> tuple[LibraryVersion, ...]:
         """Every library version the content version depends on, nearest first."""

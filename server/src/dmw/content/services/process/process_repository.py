@@ -1,5 +1,6 @@
-"""Synchronous reads of process items in one project content repository, for the process
-item service's worker threads (processes.md P-5, P-12, P-13)."""
+"""Synchronous reads of process items in a project content repository and the library
+versions it pins, for the process item service's worker threads (processes.md P-5, P-12,
+P-13)."""
 
 from __future__ import annotations
 
@@ -7,29 +8,28 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import TypeAdapter, ValidationError
 
-from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES
 from dmw.content.process.definition_rules import (
     DefinitionContext,
     DefinitionProblem,
-    ResolvedItem,
     definition_problems,
+    resolve_pinned,
 )
 from dmw.content.process.vocabulary_types import class_parents
 from dmw.content.project.item_contents import ItemContent
 from dmw.content.project.item_kinds import item_paths
 from dmw.content.project.project_repository import ontology_module_files
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.process.catalogue import StepCatalogue
-    from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.vocabulary_types import ClassParents
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
+    from dmw.content.services.process.project_libraries import SearchedModules
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import GitObjectId, VersionRef
@@ -39,35 +39,11 @@ MAXIMUM_REVIEWED_HISTORY: Final = 100_000
 _ITEM_CONTENT_ADAPTER: Final = TypeAdapter[ItemContent](ItemContent)
 
 
-def read_definition(
-    store: VersionStore, codec: ItemFileCodec, reference: VersionRef
-) -> ProcessContent | None:
-    """The process definition a reference names, or `None` (no such blob, another kind,
-    or not a definition)."""
-    resolved = resolve_item(store, codec, reference)
-    return resolved.definition if resolved is not None else None
-
-
-def resolve_item(
-    store: VersionStore, codec: ItemFileCodec, reference: VersionRef
-) -> ResolvedItem | None:
-    content = store.read_blob(reference.version)
-    if content is None:
-        return None
-    try:
-        version = codec.item_version(reference, content)
-    except DmwError as error:
-        if error.code is ErrorCode.STORED_CONTENT_INVALID:
-            return None
-        raise
-    definition = version.content if isinstance(version, ProcessItemVersion) else None
-    return ResolvedItem(kind=version.kind, definition=definition)
-
-
-def item_exists(
-    store: VersionStore, commit: GitObjectId, kind: ProjectItemKind, item_id: ItemId
-) -> bool:
-    return any(store.read_file(commit, path) is not None for path in item_paths(kind, item_id))
+def _own_item_exists(modules: SearchedModules, kind: ProjectItemKind, item_id: ItemId) -> bool:
+    version, store = modules.own
+    return any(
+        store.read_file(version.commit, path) is not None for path in item_paths(kind, item_id)
+    )
 
 
 def is_reviewed(
@@ -108,16 +84,16 @@ def merge_that_introduced(
 def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
     raw_content: JsonValue,
     *,
-    store: VersionStore | None,
-    main_head: GitObjectId | None,
+    modules: SearchedModules | None,
     codec: ItemFileCodec,
     catalogue: StepCatalogue,
     item_id: ItemId,
     module: ModuleKind = ModuleKind.PROJECT,
 ) -> list[DefinitionProblem]:
-    """Every problem saving `raw_content` as item `item_id` on top of `main` would report:
-    its shape, its size limits and the cross-item rules (W-12, P-12). With no repository
-    yet, every cross-item reference is missing. Writes nothing."""
+    """Every problem saving `raw_content` as item `item_id` on top of the first of
+    `modules` would report: its shape, its size limits and the cross-item rules (W-12,
+    P-12). References resolve as at a run, in the project and then in the libraries it
+    pins (PG-5); with no repository yet, every one is missing. Writes nothing."""
     try:
         content = _ITEM_CONTENT_ADAPTER.validate_python(raw_content)
     except ValidationError as error:
@@ -134,23 +110,26 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
     if not isinstance(content, PROCESS_CONTENT_TYPES):
         return []
     context = DefinitionContext(
-        resolve=lambda reference: resolve_item(store, codec, reference) if store else None,
+        resolve=lambda reference: (
+            resolve_pinned(modules.read_blob, codec, reference) if modules else None
+        ),
+        # The project's own tree only: a role binds one of the project's own items (PG-5).
         item_exists=lambda kind, existing: (
-            item_exists(store, main_head, kind, existing)
-            if store is not None and main_head is not None
-            else False
+            modules is not None and _own_item_exists(modules, kind, existing)
         ),
         catalogue=catalogue,
         maximum_workflow_depth=codec.definition_limits.maximum_workflow_depth,
         vocabulary=codec.capability_vocabulary,
         module=module,
-        model_classes=lambda: (
-            model_classes_at(store, main_head, codec)
-            if store is not None and main_head is not None
-            else {}
-        ),
+        model_classes=lambda: _own_model_classes(modules, codec) if modules else {},
     )
     return definition_problems(content, "content", context, item_id=item_id)
+
+
+def _own_model_classes(modules: SearchedModules, codec: ItemFileCodec) -> ClassParents:
+    """`types` name classes of the project's own model, not of a library (P-18)."""
+    version, store = modules.own
+    return model_classes_at(store, version.commit, codec)
 
 
 def model_classes_at(

@@ -19,9 +19,9 @@ from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
-from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_files import parse_definition
+from dmw.content.process.definition_rules import resolve_pinned
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
@@ -38,19 +38,19 @@ from dmw.content.services.process.item_resolution import ItemResolution
 from dmw.content.services.process.process_repository import (
     is_reviewed,
     merge_that_introduced,
-    read_definition,
     validation_problems,
 )
 from dmw.content.services.process.project_libraries import (
-    BindingsAt,
     ProjectLibraryService,
-    read_bindings,
+    bindings_at,
+    module_of,
+    searched_modules,
 )
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -65,7 +65,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ItemId, ProjectId, UserId
-    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
+    from dmw.kernel.refs import GitObjectId
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,15 +210,29 @@ class ProcessItemService(ItemResolution):
         does not resolve or is deeper than `content.maximum_workflow_depth`."""
         record = await self._project_content.collection_of_item(reference.item_id)
         codec = self._context.item_files
-        return await in_worker_thread(
-            lambda: flatten_workflow(
-                reference,
-                lambda pinned: read_definition(
-                    self._context.open_store(record.collection_id), codec, pinned
-                ),
-                maximum_depth=codec.definition_limits.maximum_workflow_depth,
+        main_branch = self._context.main_branch
+
+        def flatten() -> FlatWorkflow:
+            # Pins resolve as at a run, in the Workflow's own repository and the libraries
+            # its `main` pins (PG-5); blobs are content-addressed, so any commit reads alike.
+            store = self._context.open_store(record.collection_id)
+            head = store.read_reference(main_branch)
+            modules = (
+                searched_modules(self._context, CollectionVersionRef(record.collection_id, head))
+                if head is not None
+                else None
             )
-        )
+            read_blob = modules.read_blob if modules is not None else store.read_blob
+
+            def read(pinned: VersionRef) -> ProcessContent | None:
+                resolved = resolve_pinned(read_blob, codec, pinned)
+                return resolved.definition if resolved is not None else None
+
+            return flatten_workflow(
+                reference, read, maximum_depth=codec.definition_limits.maximum_workflow_depth
+            )
+
+        return await in_worker_thread(flatten)
 
     async def validate_definition(
         self,
@@ -243,14 +257,19 @@ class ProcessItemService(ItemResolution):
                     "The project content repository has no main branch.",
                     details={"resource_kind": "project_content"},
                 )
+            version = (
+                CollectionVersionRef(collection.collection_id, head)
+                if collection is not None and head is not None
+                else None
+            )
+            bindings = bindings_at(self._context, version) if version is not None else None
             return validation_problems(
                 content,
-                store=store,
-                main_head=head,
+                modules=searched_modules(self._context, version) if version is not None else None,
                 codec=self._context.item_files,
                 catalogue=self._context.step_catalogue,
                 item_id=item_id,
-                module=_module_of(read_bindings(store, head) if store and head else None),
+                module=module_of(bindings.bindings if bindings is not None else None),
             )
 
         return await in_worker_thread(problems)
@@ -386,10 +405,6 @@ class ProcessItemService(ItemResolution):
         if not isinstance(item_version, ProcessItemVersion) or item_version.kind is not kind:
             raise _wrong_kind(reference, kind)
         return item_version.content
-
-
-def _module_of(bindings: BindingsAt | None) -> ModuleKind:
-    return ModuleKind.PROJECT if bindings is None else bindings.bindings.module
 
 
 def _workflow_entries(

@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING
 
-from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.definition_files import (
@@ -26,8 +25,8 @@ from dmw.content.process.definition_files import (
 from dmw.content.process.definition_rules import (
     DefinitionContext,
     EditedDefinition,
-    ResolvedItem,
     require_valid_definitions,
+    resolve_pinned,
 )
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.vocabulary_types import class_parents
@@ -48,7 +47,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
     from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.process.definition_context import BlobReader
     from dmw.content.process.definition_files import ProcessContent
+    from dmw.content.process.definition_rules import ResolvedItem
     from dmw.content.process.vocabulary_types import ClassParents
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.project.item_contents import AnyItemContent
@@ -77,6 +78,9 @@ class ItemEditContext:
 
     stored_file_at: Callable[[RepositoryPath], StoredFile | None]
     read_blob: Callable[[GitObjectId], bytes | None]
+    read_pinned_blob: BlobReader
+    """Reads a blob a pinned reference names where a run finds it: in the repository, then
+    in the library versions the project pins once the edits apply (PG-5)."""
     blob_id_of: Callable[[bytes], GitObjectId]
     codec: ItemFileCodec
     catalogue: StepCatalogue
@@ -333,15 +337,10 @@ def _required(context: ItemEditContext, blob: GitObjectId) -> bytes:
 def _resolved_item(
     context: ItemEditContext, plan: _Plan, reference: VersionRef
 ) -> ResolvedItem | None:
-    """The item a pinned reference names: written by this commit, or in the repository."""
-    content = plan.written.get(reference.version) or context.read_blob(reference.version)
-    if content is None:
-        return None
-    try:
-        version = context.codec.item_version(reference, content)
-    except DmwError as error:
-        if error.code is ErrorCode.STORED_CONTENT_INVALID:
-            return None
-        raise
-    definition = version.content if isinstance(version, ProcessItemVersion) else None
-    return ResolvedItem(kind=version.kind, definition=definition)
+    """The item a pinned reference names: written by this commit, else where a run finds
+    it."""
+    return resolve_pinned(
+        lambda blob: plan.written.get(blob) or context.read_pinned_blob(blob),
+        context.codec,
+        reference,
+    )
