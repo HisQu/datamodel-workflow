@@ -16,8 +16,8 @@ interface ThreadListRowProps {
 }
 
 /**
- * One Thread in the sidebar, T3 Code-style: title, status, host, last activity, unread.
- * The title wraps to two lines, so long (German) titles stay readable beside the status.
+ * One Thread in the sidebar: the title has the row's full width and wraps to two lines;
+ * below it one line holds the status, the subject and, at the right, the last activity.
  */
 export default function ThreadListRow({ summary, hostName, selected }: ThreadListRowProps) {
   const { t } = useTranslation();
@@ -28,7 +28,7 @@ export default function ThreadListRow({ summary, hostName, selected }: ThreadLis
     <li>
       <Link
         to={appPaths.thread(summary.threadId)}
-        className={classNames("app-nav-item block space-y-1 px-2.5 py-2 text-sm", selected && "app-nav-item-active")}
+        className={classNames("app-nav-item block space-y-0.5 px-2 py-1.5 text-sm", selected && "app-nav-item-active")}
         aria-current={selected ? "page" : undefined}
       >
         <span className="flex items-start gap-1.5">
@@ -37,15 +37,21 @@ export default function ThreadListRow({ summary, hostName, selected }: ThreadLis
             aria-hidden="true"
           />
           {unread ? <span className="sr-only">{t("threads.list.unread")}</span> : null}
-          <span className={classNames("line-clamp-2 min-w-0 flex-1 break-words", unread ? "font-semibold" : "font-medium")} title={summary.title}>
+          <span className={classNames("line-clamp-2 min-w-0 flex-1 break-words leading-snug", unread ? "font-semibold" : "font-medium")} title={summary.title}>
             {summary.title}
           </span>
-          <ThreadStatusBadge status={facts.status} compact={true} className="mt-0.5" />
         </span>
-        <span className="block pl-3.5">
-          <ThreadRowMeta hostName={hostName} lastActivityAt={facts.lastActivityAt} fork={summary.parent !== null} />
+        {/* The subject gives way down to a few characters; where even that does not fit, the
+            time and host move below, still at the right. */}
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 pl-3.5">
+          <ThreadStatusBadge status={facts.status} compact={true} />
+          {summary.subject == null ? null : (
+            <span className="min-w-0 flex-1 basis-10">
+              <ThreadSubjectLink subject={summary.subject} link={false} />
+            </span>
+          )}
+          <ThreadRowMeta hostName={hostName} lastActivityAt={facts.lastActivityAt} fork={summary.parent !== null} className="ml-auto max-w-full" />
         </span>
-        {summary.subject == null ? null : <ThreadSubjectLink subject={summary.subject} link={false} />}
       </Link>
     </li>
   );
