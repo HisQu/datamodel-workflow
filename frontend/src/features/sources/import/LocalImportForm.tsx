@@ -99,7 +99,7 @@ export default function LocalImportForm({ projectId, onImported }: { projectId: 
           </Field>
         ) : picked === null ? null : (
           <details className="space-y-3">
-            <summary className="app-label cursor-pointer">{t("sources.import.advanced")}</summary>
+            <summary className="app-label cursor-pointer list-item">{t("sources.import.advanced")}</summary>
             <LoadStatus state={workflows.state} loadingLabel={t("common.loading")} onRetry={workflows.reload} />
             {candidates.length > 0 ? <UpdateWorkflowField workflows={candidates} value={workflow} onChange={setWorkflowChoice} /> : null}
           </details>

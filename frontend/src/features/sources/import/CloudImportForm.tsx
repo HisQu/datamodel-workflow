@@ -83,7 +83,7 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
           ))}
         </FieldGroup>
         <details className="space-y-3">
-          <summary className="app-label cursor-pointer">{t("sources.import.advanced")}</summary>
+          <summary className="app-label cursor-pointer list-item">{t("sources.import.advanced")}</summary>
           <Field label={t("sources.import.cloud.branch")}>
             {(control) => <input {...control} required className={FORM_CONTROL_CLASS} value={branch} onChange={(event) => { setBranch(event.target.value); }} />}
           </Field>
