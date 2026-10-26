@@ -379,3 +379,32 @@ On Q-98 (library membership and transitive pins):
 On the six decisions of the selective-gate measurement:
 
 > sounds good, accepted all
+
+## Tool versions, MongoDB, NRESE and the fleet (late evening)
+
+On moving the MongoDB pin to 8.2:
+
+> Yes if we can migrate the current user accounts from the v1
+> -> honestly keeping tooling up to date is a security must anyways
+
+On tool versions pinned in three places:
+
+> Is that a backlog thing or could we do that first?
+
+On getting the NRESE image onto the fleet machines:
+
+> We can do just QLever for now, i think NRESE is marked for later, we don't need to preemptively check for that
+> when there is still a lot unclear about it, we just need to keep it in the back of our minds that we might
+> migrate in the future, especially as it might be a good replacement for many of our components all at once, so
+> we need to make sure its modular there ;) (and it might have been renamed then, its not worth adding images of it
+> now and updating them over and over, when we won't use it in the near term)
+
+On sharing machines with OWL-RS:
+
+> That is fine, both of you are mindful and there is a priority setting for a reason, we can probably always use
+> the empty machines for gate runs first, as there is usually plenty free on GamerGrill or khaleesi as well, or
+> even on this machine here. We ll deal with the bottleneck if it occurs in practice, no need to panick now
+
+On this PC being the single point:
+
+> True that is agiven!
