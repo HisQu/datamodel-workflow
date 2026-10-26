@@ -654,6 +654,8 @@
   "connectors.routes.apiKinds.openai_compatible": "790d883ad11c0044",
   "connectors.routes.catalogueFailed": "cf535f8ffacfbc83",
   "connectors.routes.catalogueLeftOut": "be9f9bc6e095b8ab",
+  "connectors.routes.factsOmitted_one": "794671b9dae3103d",
+  "connectors.routes.factsOmitted_other": "020dcdfffd892898",
   "connectors.routes.gta": "3aa9a51a6289e641",
   "connectors.routes.gtaNotStarted": "8f4230597d7ec8f3",
   "connectors.routes.kind": "46ce0a2afd938ba0",

@@ -8,7 +8,7 @@ import {
   type ReportedApiRoute,
 } from "../../../api/connectorStatus";
 import { classNames } from "../../../ui/styles/classNames";
-import { catalogueNote } from "./catalogueNote";
+import { catalogueNote, joinedNotes, omittedNote } from "./catalogueNote";
 
 type Tone = "success" | "warning" | "danger";
 
@@ -43,7 +43,7 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
         tone: agent.status === "ready" ? ("success" as const) : ("danger" as const),
         models: agent.models.length,
         sources: status.factSources[key] ?? {},
-        note: agent.status === "ready" ? catalogueNote(t, agent.catalogue) : (agent.problem ?? catalogueNote(t, agent.catalogue)),
+        note: joinedNotes(agent.status === "ready" ? catalogueNote(t, agent.catalogue) : (agent.problem ?? catalogueNote(t, agent.catalogue)), omittedNote(t, agent.omittedFacts)),
       };
     }),
     ...status.apiRoutes.map((route) => apiRouteRow(t, route, status)),
@@ -111,7 +111,7 @@ function apiRouteRow(t: TFunction, route: ReportedApiRoute, status: ConnectorSta
     tone,
     models: route.models.length,
     sources: status.factSources[key] ?? {},
-    note: blocked ? t("connectors.routes.skipped") : route.keyPresent ? route.problem : null,
+    note: joinedNotes(blocked ? t("connectors.routes.skipped") : route.keyPresent ? route.problem : null, omittedNote(t, route.omittedFacts)),
   };
 }
 

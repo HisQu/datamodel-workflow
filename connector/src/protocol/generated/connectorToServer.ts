@@ -79,6 +79,11 @@ export type Models = OfferedModel[];
  * When the model list was seen, in the most recent session; `null` before any.
  */
 export type ModelsObservedAt = string | null;
+/**
+ * This route's optional facts (observations, reports) left out at the report's shared
+ * limit: a diagnostic that never blocks (R4-2). `0` from connectors that predate it.
+ */
+export type OmittedFacts = number;
 export type Code =
   | "internal_error"
   | "configuration_invalid"
@@ -207,6 +212,10 @@ export type KeyPresent = boolean;
 export type Models1 = OfferedModel[];
 export type ModelsObservedAt1 = string | null;
 export type ModelListSource = "configured" | "provider_list";
+/**
+ * This route's optional facts left out at the report's shared limit (R4-2).
+ */
+export type OmittedFacts1 = number;
 export type ObservedAt = string;
 /**
  * The provider's wait, for `rate_limited` and some `insufficient_credits`.
@@ -706,6 +715,7 @@ export interface AgentReport {
   model_catalogue?: ModelCatalogueReport | null;
   models: Models;
   models_observed_at: ModelsObservedAt;
+  omitted_facts?: OmittedFacts;
   problem: Problem | null;
   profile_kind: AgentProfileKind;
   prompt_capabilities: PromptCapabilities | null;
@@ -783,6 +793,7 @@ export interface ApiRouteReport {
   models: Models1;
   models_observed_at: ModelsObservedAt1;
   models_source: ModelListSource;
+  omitted_facts?: OmittedFacts1;
   problem: Problem | null;
   /**
    * `null` until a call, discovery or probe has shown the route's state.

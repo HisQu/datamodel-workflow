@@ -331,10 +331,16 @@ either (`gta/completion/local/codex/probe.py`).
   catalogues share what is left of the schema's limit in equal parts, a smaller one
   passing its unused part on. One claim per identity (route, model, key, source) is kept:
   an equivalent repeat is dropped, otherwise a stated claim wins over an estimate and a
-  newer one over an older. Facts are collected by iteration, never spread into a call. If
-  the facts that keep room exceed the limit themselves (host overrides expanded over a
-  long model list), the route they belong to is reported `failed` with
-  `configuration_invalid` and the count, so no known negative quietly becomes unknown.
+  newer one over an older. Facts are collected by iteration, never spread into a call.
+  Host overrides are mandatory and keep room first; if they exceed the limit themselves
+  (a pattern expanded over a long model list), their route is reported `failed` with
+  `configuration_invalid`, so no known negative quietly becomes unknown, and the detail
+  names each entry that did not fit: its place in `capability_overrides`, key, model
+  pattern, how many facts it expanded to and how many were left out, and that the limit
+  is shared by every route of the PC (R4-3). Optional facts (stored observations and
+  probes, what agents and API routes report) come next: what of them does not fit is only
+  counted, per route, in `omitted_facts`, which never blocks (R4-2). The fact store keeps
+  each route's newest 1,000 observations.
   Each agent's report carries `model_catalogue` (`state`, `facts_reported`,
   `facts_invalid`, `facts_over_budget`): counts only, never a row. Output that is not a
   catalogue is a failed read; rows the parser refuses (no usable slug, a window that is
@@ -370,6 +376,9 @@ either (`gta/completion/local/codex/probe.py`).
   used, nothing is written to it, and the connector logs
   `capability_facts_format_unsupported` with the format named only if it is of the file's
   own family (R3-8). No turn is blocked.
+- Only an agent route's unmarked observed `context_tokens` is read as an estimate: an
+  older connector also sent GTA's provider-stated windows unmarked, on API-key routes,
+  and those stay stated (R4-1).
 - The probe session of a refresh (`session/new`, `session/close`) is bounded by the
   agent's start time limit and the adapter ended after it; the catalogue is reported as
   soon as it is read, whatever the probe session does.

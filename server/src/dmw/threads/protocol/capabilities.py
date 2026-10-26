@@ -205,6 +205,9 @@ class AgentReport(ProtocolModel):
     runtime: AgentRuntime = AgentRuntime.ACP
     model_catalogue: ModelCatalogueReport | None = None
     """`null`: the agent has no catalogue, or the connector predates it."""
+    omitted_facts: Annotated[int, Field(ge=0)] = 0
+    """This route's optional facts (observations, reports) left out at the report's shared
+    limit: a diagnostic that never blocks (R4-2). `0` from connectors that predate it."""
 
 
 class ApiRouteReport(ProtocolModel):
@@ -222,6 +225,8 @@ class ApiRouteReport(ProtocolModel):
     """`null` from connectors that predate it."""
     provider_status: ProviderRouteStatus | None = None
     """`null` until a call, discovery or probe has shown the route's state."""
+    omitted_facts: Annotated[int, Field(ge=0)] = 0
+    """This route's optional facts left out at the report's shared limit (R4-2)."""
 
 
 MAXIMUM_REPORTED_FACTS: Final = 20000

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TFunction } from "i18next";
 
-import { catalogueNote } from "../features/connectors/management/catalogueNote";
+import { catalogueNote, joinedNotes, omittedNote } from "../features/connectors/management/catalogueNote";
 import { decodeConnectorStatus, routeKey } from "./connectorStatus";
 
 const subject = (routeKind: string, routeId: string) => ({ route_kind: routeKind, route_id: routeId, model_id: null });
@@ -52,7 +52,7 @@ describe("an agent's model catalogue in the report (R2-4, R2-5)", () => {
       last_seen_at: null,
       report_received_at: "2026-10-26T09:00:00.000Z",
       report: {
-        agents: [agent({ state: "read", read_at: "2026-10-26T09:00:00.000Z", facts_reported: 3, facts_invalid: 2, facts_over_budget: 5 }), { ...agent(undefined), agent_id: "old" }],
+        agents: [{ ...agent({ state: "read", read_at: "2026-10-26T09:00:00.000Z", facts_reported: 3, facts_invalid: 2, facts_over_budget: 5 }), omitted_facts: 7 }, { ...agent(undefined), agent_id: "old" }],
         permission_profiles: [],
         api_routes: [],
         facts: [],
@@ -64,6 +64,10 @@ describe("an agent's model catalogue in the report (R2-4, R2-5)", () => {
     expect(catalogueNote(t, status.agents[0]?.catalogue ?? null)).toBe('connectors.routes.catalogueLeftOut {"reported":3,"invalid":2,"overBudget":5}');
     expect(catalogueNote(t, { state: "read", reported: 4, invalid: 0, overBudget: 0 })).toBeNull();
     expect(catalogueNote(t, { state: "failed", reported: 0, invalid: 0, overBudget: 0 })).toBe("connectors.routes.catalogueFailed {}");
+    // Optional facts the shared limit left out are said, never a block; older connectors report none (R4-2).
+    expect(status.agents.map((reported) => reported.omittedFacts)).toEqual([7, 0]);
+    expect(omittedNote(t, 7)).toBe('connectors.routes.factsOmitted {"count":7}');
+    expect(joinedNotes(null, omittedNote(t, 0))).toBeNull();
   });
 });
 

@@ -8,7 +8,7 @@ import { initializeFacts, sessionConfigFacts } from "../../src/capabilities/fact
 import { globMatches } from "../../src/capabilities/facts/capabilityFacts.js";
 import { FactStore } from "../../src/capabilities/facts/factStore.js";
 import { gtaFacts, gtaRouteFacts } from "../../src/capabilities/facts/gtaFacts.js";
-import { hostOverrideFacts } from "../../src/capabilities/facts/hostOverrides.js";
+import { hostOverrideExpansions } from "../../src/capabilities/facts/hostOverrides.js";
 import { resolveCommand } from "../../src/childProcess/commandResolution.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 
@@ -41,9 +41,10 @@ describe("host overrides in connector.toml", () => {
       { model: "*", key: "native_skills", value: true, note: "" },
       { model: "fictional-open-*", key: "tools", value: true, note: "checked by hand" },
     ];
-    expect(hostOverrideFacts(overrides, ["fictional-open-70b", "fictional-other"])).toEqual([
-      { modelId: null, key: "native_skills", value: true, evidence: "connector.toml" },
-      { modelId: "fictional-open-70b", key: "tools", value: true, evidence: "connector.toml: checked by hand" },
+    // Each entry keeps its place, key and pattern, so a report can name it (R4-3).
+    expect(hostOverrideExpansions(overrides, ["fictional-open-70b", "fictional-other"])).toEqual([
+      { entry: 1, key: "native_skills", model: "*", facts: [{ modelId: null, key: "native_skills", value: true, evidence: "connector.toml" }] },
+      { entry: 2, key: "tools", model: "fictional-open-*", facts: [{ modelId: "fictional-open-70b", key: "tools", value: true, evidence: "connector.toml: checked by hand" }] },
     ]);
     expect(globMatches("a?c*", "abcdef")).toBe(true);
     expect(globMatches("a.c", "abc")).toBe(false);

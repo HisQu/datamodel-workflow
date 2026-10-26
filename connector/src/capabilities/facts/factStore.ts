@@ -9,6 +9,11 @@ const storeFormat = "dmw-connector-capability-facts/2";
 /** The format before facts carried their provenance (2026-10-26). */
 const earlierFormat = "dmw-connector-capability-facts/1";
 const keptSources: ReadonlySet<FactSource> = new Set(["probed", "observed"]);
+/**
+ * The most observations one route keeps, the newest: they come from finished turns, one per
+ * model a turn ran, so the file and a report's share of them stay bounded (R4-2).
+ */
+export const maximumObservationsPerRoute = 1000;
 /** Formats of this file's family, safe to name in a log; anything else is not named. */
 const knownFamily = /^dmw-connector-capability-facts\/[0-9]{1,4}$/;
 
@@ -73,7 +78,7 @@ export class FactStore {
   private record(facts: readonly CapabilityFact[]): boolean {
     if (facts.length === 0 || this.unsupportedFormat() !== null) return false;
     const stored = this.read();
-    const merged = mergeFacts(stored, facts);
+    const merged = boundedObservations(mergeFacts(stored, facts));
     const unchanged = JSON.stringify(merged.map(claimOf)) === JSON.stringify(stored.map(claimOf));
     if (unchanged) return false;
     writeJsonFileAtomically(this.filePath, { format: storeFormat, facts: merged } satisfies StoredFacts);
@@ -104,7 +109,7 @@ export class FactStore {
       }
       if (!Array.isArray(stored?.facts)) return { facts: [], unsupported: null };
       const facts = stored.facts.filter((fact) => keptSources.has(fact.source));
-      return { facts: format === earlierFormat ? fromEarlierFormat(facts) : facts, unsupported: null };
+      return { facts: boundedObservations(format === earlierFormat ? fromEarlierFormat(facts) : facts), unsupported: null };
     } catch {
       // A damaged file is evidence lost, not a reason to stop: the facts are found again.
       return { facts: [], unsupported: null };
@@ -133,6 +138,25 @@ function fromEarlierFormat(facts: readonly CapabilityFact[]): CapabilityFact[] {
   return facts
     .filter((fact) => !(isAgentWindow(fact) && fact.subject.model_id === null))
     .map((fact) => (isAgentWindow(fact) ? { ...fact, provenance: "estimate" } : fact));
+}
+
+/** Each route's newest `maximumObservationsPerRoute` observations; probes are kept as they are. */
+function boundedObservations(facts: readonly CapabilityFact[]): CapabilityFact[] {
+  const byRoute = new Map<string, CapabilityFact[]>();
+  for (const fact of facts) {
+    if (fact.source !== "observed") continue;
+    const route = `${fact.subject.route_kind}:${fact.subject.route_id}`;
+    const observations = byRoute.get(route) ?? [];
+    observations.push(fact);
+    byRoute.set(route, observations);
+  }
+  const dropped = new Set<CapabilityFact>();
+  for (const observations of byRoute.values()) {
+    if (observations.length <= maximumObservationsPerRoute) continue;
+    const newestFirst = [...observations].sort((left, right) => (left.observed_at < right.observed_at ? 1 : left.observed_at > right.observed_at ? -1 : 0));
+    for (const fact of newestFirst.slice(maximumObservationsPerRoute)) dropped.add(fact);
+  }
+  return dropped.size === 0 ? [...facts] : facts.filter((fact) => !dropped.has(fact));
 }
 
 /**

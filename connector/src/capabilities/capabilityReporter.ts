@@ -17,10 +17,10 @@ import { sessionConfigFacts } from "./facts/acpFacts.js";
 import type { ContextWindowObservation } from "../routes/acp/contextWindows.js";
 import { observedWindowFact } from "./facts/observedWindows.js";
 import { isValidCapabilityFact, reportFactLimit } from "../protocol/validation.js";
-import { assembleReportFacts, type AssembledFacts, type CatalogueBudget } from "./reportFacts.js";
+import { assembleReportFacts, type AssembledFacts, type CatalogueBudget, type OverflowingOverride, type RoutedOverride } from "./reportFacts.js";
 import { factsOf, mergeFacts } from "./facts/capabilityFacts.js";
 import type { FactStore } from "./facts/factStore.js";
-import { hostOverrideFacts } from "./facts/hostOverrides.js";
+import { hostOverrideExpansions } from "./facts/hostOverrides.js";
 import { reportedProblem, type ReportedProblem } from "./reportedProblem.js";
 
 interface AgentState {
@@ -248,9 +248,9 @@ export class CapabilityReporter implements AgentObservations {
       agents: Object.entries(configuration.agents).flatMap(([agentId, agent]) =>
         agent === undefined
           ? []
-          : [withOverflow(this.agentReport(agentId, agent.profile, reportMessageId, assembled.catalogues.get(agentId)), assembled.overflow.get(`agent:${agentId}`), reportMessageId, { agent_id: agentId })],
+          : [withBudget(this.agentReport(agentId, agent.profile, reportMessageId, assembled.catalogues.get(agentId)), assembled, `agent:${agentId}`, reportMessageId, { agent_id: agentId })],
       ),
-      api_routes: this.apiRoutes.reports(reportMessageId).map((route) => withOverflow(route, assembled.overflow.get(`api_key:${route.route_id}`), reportMessageId, { route_id: route.route_id })),
+      api_routes: this.apiRoutes.reports(reportMessageId).map((route) => withBudget(route, assembled, `api_key:${route.route_id}`, reportMessageId, { route_id: route.route_id })),
       permission_profiles: Object.entries(configuration.permission_profiles).flatMap(([name, profile]): ProfileReport[] =>
         profile === undefined
           ? []
@@ -280,21 +280,30 @@ export class CapabilityReporter implements AgentObservations {
 
   /** The report's facts within one budget (`assembleReportFacts`), with what each catalogue lost. */
   private assembledFacts(): AssembledFacts {
-    return assembleReportFacts(this.otherFacts(), this.catalogueFacts(), reportFactLimit, isValidCapabilityFact);
+    return assembleReportFacts(this.overrideFacts(), this.optionalFacts(), this.catalogueFacts(), reportFactLimit, isValidCapabilityFact);
   }
 
-  /** Every fact but the catalogues', in the order they keep room: host overrides, stored facts, then reports. */
-  private *otherFacts(): Generator<CapabilityFact> {
+  /** The host's overrides, each entry with its facts: mandatory, so they keep room first (R4-2). */
+  private *overrideFacts(): Generator<RoutedOverride> {
     const { configuration } = this.dependencies;
     for (const [agentId, agent] of Object.entries(configuration.agents)) {
       const state = this.agents.get(agentId);
-      if (agent !== undefined && state !== undefined) {
-        yield* factsOf("agent", agentId, hostOverrideFacts(agent.capability_overrides, state.models.map((model) => model.model_id)), "override_host");
+      if (agent === undefined || state === undefined) continue;
+      for (const expansion of hostOverrideExpansions(agent.capability_overrides, state.models.map((model) => model.model_id))) {
+        yield { ...expansion, route: `agent:${agentId}`, facts: factsOf("agent", agentId, expansion.facts, "override_host") };
       }
     }
     for (const [routeId, route] of Object.entries(configuration.api_routes)) {
-      if (route !== undefined) yield* factsOf("api_key", routeId, hostOverrideFacts(route.capability_overrides, this.apiRoutes.modelIds(routeId)), "override_host");
+      if (route === undefined) continue;
+      for (const expansion of hostOverrideExpansions(route.capability_overrides, this.apiRoutes.modelIds(routeId))) {
+        yield { ...expansion, route: `api_key:${routeId}`, facts: factsOf("api_key", routeId, expansion.facts, "override_host") };
+      }
     }
+  }
+
+  /** Every other fact but the catalogues': stored observations and probes, then what agents and API routes report. */
+  private *optionalFacts(): Generator<CapabilityFact> {
+    const { configuration } = this.dependencies;
     for (const fact of this.dependencies.factStore.facts()) {
       const configured = fact.subject.route_kind === "agent" ? configuration.agents[fact.subject.route_id] : configuration.api_routes[fact.subject.route_id];
       if (configured !== undefined) yield fact;
@@ -372,16 +381,30 @@ function catalogueReport(catalogue: ModelCatalogueRead | undefined, budget: Cata
 }
 
 /**
- * A route whose own facts do not all fit the report cannot be reported truthfully: a host
- * override left out would turn a known negative into an unknown. So it is reported failed,
- * as a configuration problem with counts only, and no turn runs on it (R3-4).
+ * What the report's shared limit did to a route. Its optional facts left out are counted
+ * in `omitted_facts`, a diagnostic that never blocks (R4-2). If its own host overrides did
+ * not all fit, a known negative would turn unknown, so the route is reported failed, as a
+ * configuration problem that names each override entry, its key and model pattern and what
+ * it expanded to (R3-4, R4-3).
  */
-function withOverflow<T extends AgentReport | ApiRouteReport>(route: T, leftOut: number | undefined, reportMessageId: string, details: Record<string, string>): T {
-  if (leftOut === undefined || leftOut === 0) return route;
-  const problem = reportedProblem(
-    { code: "configuration_invalid", detail: `${String(leftOut)} capability facts of this route do not fit the report's limit of ${String(reportFactLimit)}: narrow its capability_overrides model patterns.` },
-    reportMessageId,
-    details,
+function withBudget<T extends AgentReport | ApiRouteReport>(route: T, assembled: AssembledFacts, key: string, reportMessageId: string, details: Record<string, string>): T {
+  const counted = { ...route, omitted_facts: assembled.omitted.get(key) ?? 0 };
+  const overflowing = assembled.overflowingOverrides.get(key);
+  if (overflowing === undefined || overflowing.length === 0) return counted;
+  const problem = reportedProblem({ code: "configuration_invalid", detail: overflowDetail(overflowing) }, reportMessageId, details);
+  return { ...counted, status: "failed", problem };
+}
+
+/** Names at most a few entries: owner-written keys and patterns, shortened, never a provider's rows. */
+function overflowDetail(overflowing: readonly OverflowingOverride[]): string {
+  const shown = overflowing.slice(0, 5).map(
+    (override) => `entry ${String(override.entry)} (key ${shortened(override.key)}, model "${shortened(override.model)}"): ${String(override.expanded)} facts, ${String(override.omitted)} left out`,
   );
-  return { ...route, status: "failed", problem };
+  const more = overflowing.length > shown.length ? `; and ${String(overflowing.length - shown.length)} more entries` : "";
+  return `Its capability_overrides do not fit the report's limit of ${String(reportFactLimit)} facts, shared by every route of this PC: ${shown.join("; ")}${more}. Narrow these model patterns.`;
+}
+
+function shortened(text: string): string {
+  const printable = [...text].filter((character) => character >= " ").join("");
+  return printable.length > 60 ? `${printable.slice(0, 59)}…` : printable;
 }

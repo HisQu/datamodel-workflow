@@ -595,7 +595,10 @@ ACP names no context window, so the connector reads two places, each a fact with
   share one budget (`capabilities/reportFacts.ts`): invalid ones are left out first, the
   catalogues share what the other facts leave, one claim per identity (stated over
   estimate, then the newer), and `AgentReport.model_catalogue` counts what was left out;
-  a route whose own facts exceed the limit is reported failed with `configuration_invalid`.
+  a route whose host overrides exceed the limit is reported failed with
+  `configuration_invalid`, naming the entries; optional facts left out are counted in
+  `omitted_facts` and never block. The fact store keeps each route's newest 1,000
+  observations.
   Every fact carries `provenance`. `capability-facts.json` is format `/2`; loading `/1`
   drops its route-wide observed windows, and a file of an unknown format is kept unread
   and unwritten. `AcpAgentConnection` keeps each session's config options for its life.

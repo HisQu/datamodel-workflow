@@ -141,6 +141,13 @@ export const connectorToServerSchema: object = {
           "description": "When the model list was seen, in the most recent session; `null` before any.",
           "title": "Models Observed At"
         },
+        "omitted_facts": {
+          "default": 0,
+          "description": "This route's optional facts (observations, reports) left out at the report's shared\nlimit: a diagnostic that never blocks (R4-2). `0` from connectors that predate it.",
+          "minimum": 0,
+          "title": "Omitted Facts",
+          "type": "integer"
+        },
         "problem": {
           "anyOf": [
             {"$ref": "#/$defs/Problem"},
@@ -306,6 +313,13 @@ export const connectorToServerSchema: object = {
           "title": "Models Observed At"
         },
         "models_source": {"$ref": "#/$defs/ModelListSource"},
+        "omitted_facts": {
+          "default": 0,
+          "description": "This route's optional facts left out at the report's shared limit (R4-2).",
+          "minimum": 0,
+          "title": "Omitted Facts",
+          "type": "integer"
+        },
         "problem": {
           "anyOf": [
             {"$ref": "#/$defs/Problem"},

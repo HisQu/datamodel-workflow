@@ -7,7 +7,7 @@ import type { ApiCapabilitySource } from "../../src/capabilities/apiRouteReports
 import { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
 import { checkOutbound, reportFactLimit } from "../../src/protocol/validation.js";
-import { FactStore } from "../../src/capabilities/facts/factStore.js";
+import { FactStore, maximumObservationsPerRoute } from "../../src/capabilities/facts/factStore.js";
 import type { GtaRouteCapabilities } from "../../src/gta/gtaContract.js";
 import { JsonRpcError } from "../../src/gta/jsonRpcConnection.js";
 import { LocalFirstApiKeyResolver } from "../../src/secrets/apiKeyResolver.js";
@@ -251,9 +251,11 @@ note = "fictional owner override"
       const report = reporter.buildReport("0192f0d0-0000-7000-8000-00000000000e");
       expect((report.facts ?? []).length).toBeLessThanOrEqual(reportFactLimit);
       expect(report.agents[0]).toMatchObject({ status: "failed", problem: { code: "configuration_invalid" } });
-      // Overrides keep room first; what does not fit, they and the agent's own facts, is counted.
-      const leftOut = Number(/^(\d+) capability facts/.exec(report.agents[0]?.problem?.detail ?? "")?.[1]);
-      expect(leftOut).toBeGreaterThanOrEqual(keys.length * models - reportFactLimit);
+      // The entries that did not fit are named, with key, pattern and counts, and the shared limit (R4-3).
+      const detail = report.agents[0]?.problem?.detail ?? "";
+      expect(detail).toContain(`limit of ${String(reportFactLimit)} facts, shared by every route of this PC`);
+      if (models === 5001) expect(detail).toContain('entry 4 (key image_input, model "fictional-*"): 5001 facts, 4 left out');
+      else expect(detail).toMatch(/entry 2 \(key fictional_key_1, model "fictional-\*"\): 15000 facts, \d+ left out; .*and 5 more entries\./);
       expect(checkOutbound(buildConnectorMessage("capabilities.changed", { report }, null, "0192f0d0-0000-7000-8000-00000000000e"))).toEqual([]);
     }
   });
@@ -266,6 +268,38 @@ note = "fictional owner override"
     const malformed = reporterFor("", listed, {}, catalogueToml.replace('"]', '", "not_json"]'));
     await malformed.reporter.discoverAgents();
     expect(malformed.reporter.buildReport("0192f0d0-0000-7000-8000-000000000010").agents[0]?.model_catalogue).toMatchObject({ state: "failed", facts_reported: 0 });
+  });
+
+  it("count optional facts left out at the limit without blocking any route, and bound stored observations (R4-2)", async () => {
+    const command = JSON.stringify(testConfiguration().agents["fake"]?.command);
+    const quiet = (agentId: string) => `
+[agents.${agentId}]
+command = ${command}
+profile = "user"
+`;
+    const overrides = `
+[[agents.fake.capability_overrides]]
+model = "fictional-*"
+key = "tools"
+value = false
+`;
+    const { reporter, factStore, dataDirectory } = reporterFor(quiet("alpha") + quiet("beta"), listed, {}, overrides);
+    // The reviewer's case: alpha has no overrides but many stored estimates.
+    factStore.observed("agent", "alpha", Array.from({ length: 20_001 }, (_, index) => ({ modelId: `fictional-${String(index)}`, key: "context_tokens", value: 64_000, evidence: "acp usage_update: size at the end of a completed turn", provenance: "estimate" as const })));
+    const stored = JSON.parse(fs.readFileSync(path.join(dataDirectory, "capability-facts.json"), "utf8")) as { facts: unknown[] };
+    expect(stored.facts).toHaveLength(maximumObservationsPerRoute);
+
+    await reporter.discoverAgents();
+    // The owner's overrides on another agent take almost all of the shared room, and all fit.
+    reporter.observeSession("fake", [{ id: "model", name: "Model", category: "model", type: "select", currentValue: "fictional-0", options: Array.from({ length: reportFactLimit - 10 }, (_, index) => ({ value: `fictional-${String(index)}`, name: `Fictional ${String(index)}` })) }]);
+    const report = reporter.buildReport("0192f0d0-0000-7000-8000-000000000011");
+    expect((report.facts ?? []).length).toBe(reportFactLimit);
+    const byId = Object.fromEntries(report.agents.map((agent) => [agent.agent_id, agent]));
+    for (const agentId of ["fake", "alpha", "beta"]) expect(byId[agentId]).toMatchObject({ status: "ready", problem: null });
+    expect(byId["alpha"]?.omitted_facts).toBeGreaterThanOrEqual(maximumObservationsPerRoute - 10);
+    expect(byId["beta"]?.omitted_facts).toBeGreaterThan(0);
+    expect(byId["fake"]?.omitted_facts).toBeGreaterThan(0);
+    expect(checkOutbound(buildConnectorMessage("capabilities.changed", { report }, null, "0192f0d0-0000-7000-8000-000000000011"))).toEqual([]);
   });
 
   it("drop a catalogue row the protocol would refuse and keep the others", async () => {

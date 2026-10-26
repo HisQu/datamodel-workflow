@@ -21,6 +21,7 @@
             {"display_name": "Fictional model (large)", "model_id": "fictional-model-large"}
           ],
           "models_observed_at": "2026-10-19T11:58:00.000Z",
+          "omitted_facts": 0,
           "problem": null,
           "profile_kind": "dedicated",
           "prompt_capabilities": {"audio": false, "embedded_context": true, "image": true},
@@ -36,6 +37,7 @@
           "model_catalogue": null,
           "models": [],
           "models_observed_at": null,
+          "omitted_facts": 0,
           "problem": null,
           "profile_kind": "dedicated",
           "prompt_capabilities": {"audio": false, "embedded_context": false, "image": true},
@@ -53,6 +55,7 @@
           ],
           "models_observed_at": "2026-10-19T11:58:30.000Z",
           "models_source": "provider_list",
+          "omitted_facts": 0,
           "problem": null,
           "provider_status": {
             "observed_at": "2026-10-19T11:58:30.000Z",
