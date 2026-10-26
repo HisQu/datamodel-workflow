@@ -6360,6 +6360,8 @@ export interface components {
             client_request_id: string;
             /** Continue With Step */
             continue_with_step?: string | null;
+            /** Corpus Version */
+            corpus_version?: string | null;
             /** Title */
             title: string;
             /** Workflow */
@@ -6394,7 +6396,8 @@ export interface components {
             by: string;
             /**
              * Continue With Step
-             * @description With another Workflow version: the step key to go on with.
+             * @description The step that becomes due: with `retained_steps`, the first one not kept; in older
+             *     logs, the step to go on with on another Workflow version.
              */
             continue_with_step: string | null;
             /** @description Explicit review base; absent in ordinary forks and older logs. */
@@ -6413,6 +6416,13 @@ export interface components {
             parent: string;
             /** Project Id */
             project_id: string;
+            /**
+             * Retained Steps
+             * @description The fork's continuation (`threads.fork_continuation`): the steps it keeps, in order;
+             *     the others start not due. Absent when the fork keeps the progress at the fork point as
+             *     it is (same Workflow, same material, no step named), and in older logs.
+             */
+            retained_steps?: components["schemas"]["RetainedStep"][] | null;
             settings: components["schemas"]["ThreadSettings"];
             /** Title */
             title: string;
@@ -9554,6 +9564,19 @@ export interface components {
          * @enum {string}
          */
         RestrictionConstraint: "some_values_from" | "all_values_from" | "has_value" | "min_cardinality" | "max_cardinality" | "exact_cardinality";
+        /**
+         * RetainedStep
+         * @description A step a fork keeps as it was at the fork point (T-10, D6).
+         */
+        RetainedStep: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "skipped";
+            /** Step Key */
+            step_key: string;
+        };
         /**
          * ReviewDecisionKind
          * @enum {string}

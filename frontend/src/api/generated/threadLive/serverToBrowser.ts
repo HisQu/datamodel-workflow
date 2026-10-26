@@ -166,7 +166,8 @@ export type Title = string;
 export type Workflow = string | null;
 export type By = string;
 /**
- * With another Workflow version: the step key to go on with.
+ * The step that becomes due: with `retained_steps`, the first one not kept; in older
+ * logs, the step to go on with on another Workflow version.
  */
 export type ContinueWithStep = string | null;
 export type Document = string;
@@ -198,6 +199,14 @@ export type Kind6 = "fork_origin";
 export type OfferEntry = number | null;
 export type Parent = string;
 export type ProjectId1 = string;
+/**
+ * The fork's continuation (`threads.fork_continuation`): the steps it keeps, in order;
+ * the others start not due. Absent when the fork keeps the progress at the fork point as
+ * it is (same Workflow, same material, no step named), and in older logs.
+ */
+export type RetainedSteps = RetainedStep[] | null;
+export type State = "done" | "skipped";
+export type StepKey = string;
 export type Title1 = string;
 export type Workflow1 = string | null;
 /**
@@ -317,7 +326,7 @@ export type Use = "offered" | "requested";
  */
 export type Skills = TurnSkill[];
 export type Step = string | null;
-export type StepKey = string | null;
+export type StepKey1 = string | null;
 export type TurnId1 = string;
 export type TurnKind = "reply" | "step";
 export type AgentInstructions1 = string | null;
@@ -607,7 +616,7 @@ export type RunDigest = string;
 export type Tool1 = string;
 export type ToolName = string;
 export type Step2 = string;
-export type StepKey1 = string;
+export type StepKey2 = string;
 export type TurnId5 = string;
 export type ContentVersion2 = string;
 export type CorpusVersion2 = string | null;
@@ -669,7 +678,7 @@ export type Inputs2 = HumanStepInput[];
 export type Instructions = string;
 export type Kind19 = "human_step_requested";
 export type Step4 = string;
-export type StepKey2 = string;
+export type StepKey3 = string;
 export type AnswersEntry = number;
 export type Choice = string | null;
 export type Comment = string | null;
@@ -678,7 +687,7 @@ export type Kind21 = "settings_changed";
 export type PreviousEntry = number;
 export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed";
 export type Kind22 = "workflow_event";
-export type StepKey3 = string | null;
+export type StepKey4 = string | null;
 export type Workflow4 = string | null;
 export type ConnectorId2 = string;
 export type FromUser = string;
@@ -704,7 +713,7 @@ export type ToUser1 = string;
  * The runner's candidate (`step:<key>` or `reply:<last message>`), if it blocked one.
  */
 export type Candidate = string | null;
-export type StepKey4 = string | null;
+export type StepKey5 = string | null;
 export type ThreadId = string | null;
 export type Kind26 = "problem";
 export type ThreadId1 = string;
@@ -720,7 +729,7 @@ export type Host1 = string;
 export type LastEntryNumber1 = number;
 export type TurnState =
   "queued" | "dispatched" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
-export type StepKey5 = string | null;
+export type StepKey6 = string | null;
 export type TurnId7 = string;
 export type TurnKind1 = string;
 export type ThreadState = "saved" | "live" | "closed";
@@ -926,6 +935,7 @@ export interface ForkOriginPayload {
   offer_entry: OfferEntry;
   parent: Parent;
   project_id: ProjectId1;
+  retained_steps?: RetainedSteps;
   settings: ThreadSettings;
   title: Title1;
   workflow: Workflow1;
@@ -967,6 +977,13 @@ export interface InstanceEvidence {
   segment: Segment;
   start: Start;
 }
+/**
+ * A step a fork keeps as it was at the fork point (T-10, D6).
+ */
+export interface RetainedStep {
+  state: State;
+  step_key: StepKey;
+}
 export interface MessagePayload {
   addresses_agent: AddressesAgent;
   kind: Kind7;
@@ -1007,7 +1024,7 @@ export interface TurnRequestedPayload {
   session: AgentSessionRequest;
   skills?: Skills;
   step: Step;
-  step_key: StepKey;
+  step_key: StepKey1;
   tools: TurnTools1;
   turn_id: TurnId1;
   turn_kind: TurnKind;
@@ -1390,7 +1407,7 @@ export interface ToolTurnRequestedPayload {
   route: ToolTurnRoute;
   run: ToolRunPlan;
   step: Step2;
-  step_key: StepKey1;
+  step_key: StepKey2;
   turn_id: TurnId5;
   versions_used: ToolVersionsUsed;
 }
@@ -1554,7 +1571,7 @@ export interface HumanStepRequestedPayload {
   kind: Kind19;
   response: Response;
   step: Step4;
-  step_key: StepKey2;
+  step_key: StepKey3;
 }
 /**
  * One input a human step shows, frozen when it was requested.
@@ -1597,7 +1614,7 @@ export interface SettingsChangedPayload {
 export interface WorkflowEventPayload {
   event: WorkflowEventKind;
   kind: Kind22;
-  step_key: StepKey3;
+  step_key: StepKey4;
   workflow: Workflow4;
 }
 export interface HostChangedPayload {
@@ -1634,7 +1651,7 @@ export interface ProblemPayload {
  */
 export interface ProblemConcern {
   candidate: Candidate;
-  step_key: StepKey4;
+  step_key: StepKey5;
   thread_id: ThreadId;
 }
 /**
@@ -1662,7 +1679,7 @@ export interface OpenTurnState {
    * `None` while the turn's record is being written.
    */
   state: TurnState | null;
-  step_key: StepKey5;
+  step_key: StepKey6;
   turn_id: TurnId7;
   turn_kind: TurnKind1;
 }

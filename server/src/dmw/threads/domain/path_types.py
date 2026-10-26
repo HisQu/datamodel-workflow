@@ -54,11 +54,18 @@ class WorkflowOutline:
     def step(self, key: str) -> OutlineStep | None:
         return next((step for step in self.steps if step.key == key), None)
 
+    @property
+    def keys(self) -> tuple[str, ...]:
+        return tuple(step.key for step in self.steps)
+
+    def steps_after(self, key: str) -> tuple[OutlineStep, ...]:
+        """The steps after `key`, in order; none for a key the outline lacks."""
+        keys = self.keys
+        return self.steps[keys.index(key) + 1 :] if key in keys else ()
+
     def following(self, key: str) -> OutlineStep | None:
-        keys = [step.key for step in self.steps]
-        if key not in keys or keys.index(key) + 1 >= len(keys):
-            return None
-        return self.steps[keys.index(key) + 1]
+        after = self.steps_after(key)
+        return after[0] if after else None
 
     def reviewer_of(self, key: str, part: str) -> OutlineStep | None:
         """The first `review_output` step that reviews this step's output part."""

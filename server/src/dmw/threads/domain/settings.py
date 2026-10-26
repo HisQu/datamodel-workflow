@@ -26,6 +26,9 @@ from dmw.threads.domain.values import (
 from dmw.threads.protocol.turns import AgentSetupKind, TurnRoute, TurnTools
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import SegmentStep
 
 MAXIMUM_STEP_ROUTES: Final = 100
@@ -91,11 +94,44 @@ class ThreadBindings(ThreadsModel):
 
     @property
     def subject_document(self) -> VersionRef | None:
-        if self.subject is None:
-            return None
-        if "#" in self.subject:
-            return SegmentRef.parse(self.subject).document
-        return VersionRef.parse(self.subject)
+        return bound_entry(self.subject)[0] if self.subject is not None else None
+
+    @property
+    def bound_entries(self) -> tuple[tuple[VersionRef, SegmentRef | None], ...]:
+        """The selection, or else the subject alone: each entry's document, and its segment
+        if it is one."""
+        references = self.selection or ((self.subject,) if self.subject is not None else ())
+        return tuple(bound_entry(reference) for reference in references)
+
+    def onto_documents(
+        self, corpus_version: str, documents: Mapping[ItemId, VersionRef]
+    ) -> ThreadBindings:
+        """These bindings on another version of their corpus: each bound entry names its
+        document's version in `documents`, and a segment keeps its path (D6)."""
+
+        def moved(reference: str) -> str:
+            document, segment = bound_entry(reference)
+            version = documents[document.item_id]
+            if segment is None:
+                return str(version)
+            return str(SegmentRef(document=version, segment_path=segment.segment_path))
+
+        return ThreadBindings.model_validate(
+            {
+                **self.model_dump(),
+                "corpus_version": corpus_version,
+                "subject": moved(self.subject) if self.subject is not None else None,
+                "selection": tuple(moved(reference) for reference in self.selection),
+            }
+        )
+
+
+def bound_entry(reference: str) -> tuple[VersionRef, SegmentRef | None]:
+    """A subject or selection entry: its document, and its segment if it is one."""
+    if "#" in reference:
+        segment = SegmentRef.parse(reference)
+        return segment.document, segment
+    return VersionRef.parse(reference), None
 
 
 class ThreadSettings(ThreadsModel):

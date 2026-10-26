@@ -130,7 +130,9 @@ class ChildObservation:
 def observe_child(  # noqa: PLR0911 - one return per status
     view: PathView, outline: WorkflowOutline | None, path: Sequence[ThreadEntry]
 ) -> ChildObservation:
-    """The item's status as its child Thread's log says it."""
+    """The item's status as its child Thread's log says it. Running and failed work comes
+    before completion: a rerun clears completion, and an open turn or a failed step is
+    never reported done (E-02)."""
     usage, turns, last_problem = _fold_turns(path)
     waiting = (
         view.open_human_step.step_key
@@ -143,8 +145,6 @@ def observe_child(  # noqa: PLR0911 - one return per status
             status=status, waiting_step=waiting, problem=problem, usage=usage, turns=turns
         )
 
-    if view.workflow_completed:
-        return observed(ChildStatus.DONE)
     if view.open_turn is not None:
         return observed(ChildStatus.RUNNING)
     for key, progress in view.step_progress.items():
@@ -155,6 +155,8 @@ def observe_child(  # noqa: PLR0911 - one return per status
             if problem.code in REFUSED_BEFORE_WORK:
                 return observed(ChildStatus.REFUSED, problem)
             return observed(ChildStatus.FAILED, problem)
+    if view.workflow_completed:
+        return observed(ChildStatus.DONE)
     blocked = _blocked_problem(view, path)
     if blocked is not None:
         return observed(ChildStatus.FAILED, blocked)

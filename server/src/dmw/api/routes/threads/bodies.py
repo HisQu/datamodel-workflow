@@ -112,6 +112,11 @@ class ForkBody(_Body):
     bindings: ThreadBindings | None = None
     workflow: VersionRefText | None = None
     continue_with_step: str | None = None
+    """The step to continue with; by default the first step the fork does not keep: one
+    that changed, was not done or skipped at the fork point, or works on other material."""
+    corpus_version: VersionRefText | None = None
+    """Another version of the Thread's corpus, `<corpus id>@<commit>`: the subject and
+    selection follow their documents into it (D6)."""
     client_request_id: ClientKey
 
 

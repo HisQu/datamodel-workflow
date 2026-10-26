@@ -75,7 +75,6 @@ class FoldHeader:
     bindings: ThreadBindings
     workflow: str | None
     workflow_active: bool
-    workflow_completed: bool = False
     last_number: int = 0
     open_turn: OpenTurn | None = None
     open_human_step: OpenHumanStep | None = None

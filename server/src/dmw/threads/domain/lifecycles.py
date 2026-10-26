@@ -116,6 +116,11 @@ class StepProgressEvent(StrEnum):
     OUTPUT_MISSING = "output_missing"
     RERUN = "rerun"
     SKIP = "skip"
+    REOPENED = "reopened"
+    """An earlier step runs again: this one waits for it (D22 (1))."""
+    RETAINED_DONE = "retained_done"
+    RETAINED_SKIPPED = "retained_skipped"
+    """A fork keeps the step as it was at the fork point (T-10, D6)."""
 
 
 STEP_PROGRESS_STATE_MACHINE: Final = StateMachine[StepProgressState, StepProgressEvent](
@@ -159,6 +164,23 @@ STEP_PROGRESS_STATE_MACHINE: Final = StateMachine[StepProgressState, StepProgres
         ),
         Transition(
             StepProgressState.SKIPPED, StepProgressEvent.RERUN, StepProgressState.IN_PROGRESS
+        ),
+        *(
+            Transition(state, StepProgressEvent.REOPENED, StepProgressState.NOT_DUE)
+            for state in (
+                StepProgressState.DUE,
+                StepProgressState.DONE,
+                StepProgressState.FAILED,
+                StepProgressState.SKIPPED,
+            )
+        ),
+        Transition(
+            StepProgressState.NOT_DUE, StepProgressEvent.RETAINED_DONE, StepProgressState.DONE
+        ),
+        Transition(
+            StepProgressState.NOT_DUE,
+            StepProgressEvent.RETAINED_SKIPPED,
+            StepProgressState.SKIPPED,
         ),
     ],
 )

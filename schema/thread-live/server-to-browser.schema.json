@@ -411,7 +411,7 @@
             {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
             {"type": "null"}
           ],
-          "description": "With another Workflow version: the step key to go on with.",
+          "description": "The step that becomes due: with `retained_steps`, the first one not kept; in older\nlogs, the step to go on with on another Workflow version.",
           "title": "Continue With Step"
         },
         "correction_base": {
@@ -433,6 +433,18 @@
         },
         "parent": {"title": "Parent", "type": "string"},
         "project_id": {"title": "Project Id", "type": "string"},
+        "retained_steps": {
+          "anyOf": [
+            {
+              "items": {"$ref": "#/$defs/RetainedStep"},
+              "type": "array"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The fork's continuation (`threads.fork_continuation`): the steps it keeps, in order;\nthe others start not due. Absent when the fork keeps the progress at the fork point as\nit is (same Workflow, same material, no step named), and in older logs.",
+          "title": "Retained Steps"
+        },
         "settings": {"$ref": "#/$defs/ThreadSettings"},
         "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"},
         "workflow": {
@@ -1278,6 +1290,25 @@
       },
       "required": ["type", "thread_id", "last_entry_number"],
       "title": "ResyncRequired",
+      "type": "object"
+    },
+    "RetainedStep": {
+      "additionalProperties": false,
+      "description": "A step a fork keeps as it was at the fork point (T-10, D6).",
+      "properties": {
+        "state": {
+          "enum": ["done", "skipped"],
+          "title": "State",
+          "type": "string"
+        },
+        "step_key": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+          "title": "Step Key",
+          "type": "string"
+        }
+      },
+      "required": ["step_key", "state"],
+      "title": "RetainedStep",
       "type": "object"
     },
     "RouteKind": {

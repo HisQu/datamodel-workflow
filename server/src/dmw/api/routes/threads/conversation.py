@@ -27,7 +27,7 @@ from dmw.api.routes.threads.dependencies import (
     Caller,
 )
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import ThreadEntry, ThreadListing
 
 DEFAULT_PAGE: Final = 100
@@ -143,6 +143,11 @@ async def fork_thread(thread_id: str, body: ForkBody, caller: Caller) -> ThreadB
         continue_with_step=body.continue_with_step,
         actor=caller.principal.user_id,
         client_key=body.client_request_id,
+        corpus_version=(
+            CollectionVersionRef.parse(body.corpus_version)
+            if body.corpus_version is not None
+            else None
+        ),
     )
     return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
 
