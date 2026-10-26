@@ -70,8 +70,9 @@ function SideRow({ node, port, y, side, cardWidth, shared, connectable }: { node
   return (
     <>
       <div className={classNames("app-flow-port-row", side === "right" ? "justify-end" : "", hollow ? "app-flow-port-unused" : "")} style={style} title={portTooltip(node, port, t)}>
-        <span className="truncate">{portLabel(node, port, t)}</span>
-        {port.direction === "input" && !port.connected ? <span className="app-flow-port-empty">{t("workflows.node.port.empty")}</span> : null}
+        {/* The name first and whole; an empty input says so by its hollow dot, its tooltip and to a screen reader. */}
+        <span className="app-flow-port-name truncate">{portLabel(node, port, t)}</span>
+        {port.direction === "input" && !port.connected ? <span className="sr-only">{t("workflows.node.port.empty")}</span> : null}
       </div>
       <Handle
         type={port.direction === "input" ? "target" : "source"}
@@ -80,6 +81,7 @@ function SideRow({ node, port, y, side, cardWidth, shared, connectable }: { node
         isConnectable={connectable && port.bindable}
         className={classNames("app-flow-port-dot", hollow ? "app-flow-port-hollow" : "", connectable && port.bindable ? "app-flow-port-bindable" : "")}
         style={at({ x: side === "left" ? 0 : cardWidth, y })}
+        title={portTooltip(node, port, t)}
         data-port={port.id}
       />
     </>

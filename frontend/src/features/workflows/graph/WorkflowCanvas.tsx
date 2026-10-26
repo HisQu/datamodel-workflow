@@ -16,6 +16,7 @@ import type { DetailContext } from "./detailLines";
 import { flowElements, ownStepKey, type ProcessFlowNode } from "./flowElements";
 import { canvasSize, fitsAt, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, pageCanvasHeight } from "./graphViewport";
 import GraphZoomControls from "./GraphZoomControls";
+import { cardWords } from "./cardWords";
 import { nodeText } from "./nodeText";
 import { PortEdge } from "./PortEdge";
 import { ProcessCard, ProcessFrame } from "./ProcessCard";
@@ -67,15 +68,20 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
   const { setViewport, getViewport, screenToFlowPosition } = useReactFlow();
   const canvasWidth = useStore((store) => store.width);
   const canvasHeight = useStore((store) => store.height);
+  const texts = useMemo(() => new Map(graph.nodes.map((node) => [node.id, nodeText(node, states.get(node.id) ?? null, t)])), [graph, states, t]);
+  const marks = useMemo(() => new Map(graph.nodes.map((node) => [node.id, editMarks(node, editing)])), [graph, editing]);
   const geometries = useMemo(() => {
     const byNode = new Map<string, CardGeometry>();
     for (const node of graph.nodes) {
-      if (!(isExpandable(node) && node.expanded)) {
-        byNode.set(node.id, cardGeometry(node, { density, open: opened.has(node.id) }));
+      const text = texts.get(node.id);
+      if (!(isExpandable(node) && node.expanded) && text !== undefined) {
+        // Each card is wide enough for its kind, chips and port names (R4).
+        const words = cardWords(node, text, states.get(node.id) ?? null, marks.get(node.id) ?? null, editing === undefined, t);
+        byNode.set(node.id, cardGeometry(node, { density, open: opened.has(node.id), words }));
       }
     }
     return byNode;
-  }, [graph, density, opened]);
+  }, [graph, texts, marks, states, editing, density, opened, t]);
   const boxes = useMemo(() => layoutWorkflowGraph(graph, (node) => geometries.get(node.id) ?? { width: 0, height: 0 }), [graph, geometries]);
   const routes = useMemo(
     () =>
@@ -90,7 +96,7 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
   const { nodes, edges } = useMemo(
     () =>
       flowElements(graph, boxes, routes, (node) => {
-        const text = nodeText(node, states.get(node.id) ?? null, t);
+        const text = texts.get(node.id) ?? nodeText(node, states.get(node.id) ?? null, t);
         const line = cardLines?.get(node.id);
         const box = boxes.get(node.id);
         const geometry = geometries.get(node.id) ?? null;
@@ -101,10 +107,10 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
           frameAnchors: geometry === null && box !== undefined ? frameAnchors(node, box.width, box.height) : null,
           open: opened.has(node.id),
           details: detailContexts.get(node.id) ?? null,
-          edit: editMarks(node, editing),
+          edit: marks.get(node.id) ?? null,
         };
       }, editing !== undefined),
-    [graph, boxes, routes, geometries, states, t, cardLines, opened, detailContexts, editing],
+    [graph, boxes, routes, geometries, texts, marks, states, t, cardLines, opened, detailContexts, editing],
   );
   // In the editor React Flow moves a dragged card in its own state. A new layout replaces
   // it before the next paint, never during a drag; the read view draws the layout as it is.

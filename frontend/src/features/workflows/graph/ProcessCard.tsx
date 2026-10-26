@@ -33,7 +33,7 @@ function CardHeader({ data }: { data: ProcessFlowNode["data"] }) {
   return (
     <span className="flex h-5 items-center gap-1.5">
       {text.number === null ? null : <StepNumber number={text.number} />}
-      <span className="app-text-muted min-w-0 flex-1 truncate text-xs" title={text.kind}>{text.kind}</span>
+      <span className="app-flow-card-kind app-text-muted min-w-0 flex-1 truncate text-xs" title={text.kind}>{text.kind}</span>
       {text.optional === null ? null : <OptionalChip text={text.optional} />}
       {state === null ? null : <StepStateChip state={state} link={threadLink} title={text.title} />}
       {edit?.changed === true ? <span className="app-chip shrink-0 px-1 py-0 text-[10px]">{t("workflows.edit.changedChip")}</span> : null}

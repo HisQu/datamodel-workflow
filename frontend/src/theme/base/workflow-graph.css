@@ -222,11 +222,6 @@
   color: var(--app-text-faint);
 }
 
-.app-flow-port-empty {
-  color: var(--app-text-faint);
-  font-size: 11px;
-}
-
 /* A port's dot sits on the card's edge, where its edge starts or ends. */
 .app-flow .react-flow__handle.app-flow-port-dot {
   width: 9px;
