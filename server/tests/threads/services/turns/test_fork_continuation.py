@@ -24,6 +24,7 @@ from dmw.threads.domain.runner import CompleteWorkflow, NoDecision, decide
 from tests.threads.log_builder import BINDINGS, OUTLINE, LogBuilder
 
 if TYPE_CHECKING:
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.settings import ThreadBindings
 
@@ -273,3 +274,44 @@ def test_a_fork_recorded_before_continuations_folds_as_before() -> None:
 
     assert _states(view) == {"annotate": NOT_DUE, "review": DUE, "propose": NOT_DUE}
     assert isinstance(decide(view, newer), NoDecision)
+
+
+def _fork_of_fork(*, renamed: bool) -> tuple[list[ThreadEntry], WorkflowOutline, int]:
+    """RF-01 (review reproduction): a fork onto W1 of a Thread on W0, forked again onto W2.
+    Each fork's continuation is planned as the service plans it. With `renamed`, W2 names
+    its first step differently."""
+    parent = _done_through_review()
+    first = _new_version(OUTLINE, "review")
+    fork = _fork(parent, first, plan_continuation(_point(parent), OUTLINE, first, BINDINGS, None))
+    at_first_fork = _view(parent, fork, first)
+    second = (
+        WorkflowOutline(
+            workflow=_version(),
+            steps=(replace(first.steps[0], key="renamed"), *first.steps[1:]),
+        )
+        if renamed
+        else _new_version(first, "propose")
+    )
+    again = _fork(
+        fork,
+        second,
+        plan_continuation(at_first_fork, first, second, BINDINGS, None),
+    )
+    return [*parent.entries, *fork.entries, *again.entries], second, again.first
+
+
+@pytest.mark.parametrize("renamed", [False, True], ids=["same keys", "renamed key"])
+def test_a_fork_of_a_fork_onto_another_workflow_version_folds(*, renamed: bool) -> None:
+    """RF-01: an ancestor's continuation belongs to its own Workflow; the fold applies only
+    the one recorded for the Workflow it tracks, and reads no ancestor's outline."""
+    path, outline, first_own = _fork_of_fork(renamed=renamed)
+
+    view = fold_path(path, outline, first_own_number=first_own)
+
+    expected = (
+        {"renamed": DUE, "review": NOT_DUE, "propose": NOT_DUE}
+        if renamed
+        else {"annotate": DONE, "review": DUE, "propose": NOT_DUE}
+    )
+    assert _states(view) == expected
+    assert not view.workflow_completed

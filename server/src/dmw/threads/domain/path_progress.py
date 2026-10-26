@@ -41,6 +41,9 @@ class WorkflowProgress:
     """The runner recorded the Workflow as completed, and no step ran again since: a rerun,
     a fork's continuation or another Workflow clears it (E-02). Ancestors' `completed`
     events stay as they are."""
+    tracking: bool = False
+    """The path follows the outline's Workflow now. While an ancestor followed another one,
+    its entries add history and outputs but no progress (RF-01)."""
 
     def tracks(self, key: str) -> bool:
         return key in self.steps
@@ -52,7 +55,8 @@ class WorkflowProgress:
         """Every step of `workflow` not due, if it is the outline's Workflow; else none."""
         self.steps = {}
         self.completed = False
-        if self.outline is None or workflow != str(self.outline.workflow):
+        self.tracking = self.outline is not None and workflow == str(self.outline.workflow)
+        if self.outline is None or not self.tracking:
             return
         self.steps = {
             step.key: StepProgress(state=StepProgressState.NOT_DUE, automatic_eligible=False)
@@ -72,7 +76,11 @@ class WorkflowProgress:
 
     def retain(self, retained: tuple[RetainedStep, ...], continue_with: str | None) -> None:
         """A fork's recorded continuation (`fork_continuation`): the kept steps as they were
-        at the fork point, the next one due but not eligible to start by itself."""
+        at the fork point, the next one due but not eligible to start by itself. An
+        ancestor's fork onto another Workflow than the outline's applies nothing: its keys
+        are that Workflow's, and the path's own fork records its own continuation (RF-01)."""
+        if not self.tracking:
+            return
         for step in retained:
             self.event(step.step_key, _RETAINED[step.state])
         if continue_with is None:
