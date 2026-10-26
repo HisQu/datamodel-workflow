@@ -178,7 +178,7 @@
     "connectorsLink": "Ihre Connectors",
     "facts": {
       "assert": "{{capability}} für dieses Projekt festhalten…",
-      "assertHint": "Niemand hat gesagt, ob dieses Modell Folgendes kann. Die Turns laufen trotzdem. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest; Kuratoren prüfen ihn wie jede Änderung.",
+      "assertHint": "Niemand hat gesagt, ob dieses LLM Folgendes kann. Die Turns laufen trotzdem. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest; Kuratoren prüfen ihn wie jede Änderung.",
       "capability": "Fähigkeit",
       "conflict": "unbekannt: Overrides widersprechen sich",
       "disagrees": "auch {{value}} laut",
@@ -188,7 +188,7 @@
       "outsideVocabulary": "Vom Anbieter gemeldet; nicht im Fähigkeitsvokabular von DMW, daher kann noch kein Schritt es verlangen.",
       "probeHint": "Oder testen Sie es auf Ihrem PC (eine kleine Anfrage, die der Anbieter berechnen kann):",
       "refresh": "Auf diesem PC neu prüfen",
-      "refreshHint": "Liest die Modelle und Modellkataloge der Agenten und die Modelllisten der APIs neu; kein Modell wird etwas gefragt.",
+      "refreshHint": "Liest die LLMs und LLM-Kataloge der Agenten und die LLM-Listen der APIs neu; kein LLM wird etwas gefragt.",
       "refreshing": "PC gefragt; die Angaben werden aktualisiert, sobald er antwortet.",
       "source": "Herkunft",
       "sources": {
@@ -227,7 +227,7 @@
       "notChecked": "DMW konnte die LLMs gerade nicht prüfen; es prüft jeden Schritt, wenn er läuft.",
       "replyTurns": "Antworten",
       "step": "Schritt {{step}}",
-      "uncertainTitle": "Dieses Modell kann diesen Thread ausführen; DMW weiß noch nicht alles, was er braucht",
+      "uncertainTitle": "Dieses LLM kann diesen Thread ausführen; DMW weiß noch nicht alles, was er braucht",
       "unknown": "{{capability}} unbekannt",
       "unknownExplained": "Unbekannt heißt: Weder Agent noch Modellliste des Anbieters, Test oder Turn hat es bisher gesagt. Die Turns laufen trotzdem, und DMW erfährt es aus dem, was Agent oder Anbieter dabei melden. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest."
     },
@@ -543,7 +543,7 @@
     "apiRoute": "API {{route}}, {{model}}",
     "askedAgent": "Asked the agent: {{what}}",
     "basedOn": "Eingabe berücksichtigt bis",
-    "capabilitiesUnknown": "DMW kannte {{capabilities}} des Modells beim Start dieses Turns nicht; er lief trotzdem.",
+    "capabilitiesUnknown": "DMW kannte {{capabilities}} des LLM beim Start dieses Turns nicht; er lief trotzdem.",
     "connector": "Connector",
     "covers": "Übergibt {{entries}}.",
     "defaultModel": "Standardmodell des Agenten",

@@ -170,7 +170,7 @@
     "connectorsLink": "Your connectors",
     "facts": {
       "assert": "Assert {{capability}} for this project…",
-      "assertHint": "Nobody has said whether this model can do the following. The turns run anyway. If your team knows, assert it in a capability override; curators review it like any change.",
+      "assertHint": "Nobody has said whether this LLM can do the following. The turns run anyway. If your team knows, assert it in a capability override; curators review it like any change.",
       "capability": "Capability",
       "conflict": "unknown: overrides disagree",
       "disagrees": "also {{value}} from",
@@ -180,7 +180,7 @@
       "outsideVocabulary": "Reported by the provider; not in DMW's capability vocabulary, so no step can require it yet.",
       "probeHint": "Or test it on your PC (one small request the provider may bill):",
       "refresh": "Look again on this PC",
-      "refreshHint": "Reads the agents' models and model catalogues and the API listings again; no model is asked anything.",
+      "refreshHint": "Reads the agents' LLMs and LLM catalogues and the API listings again; no LLM is asked anything.",
       "refreshing": "Asked the PC; the facts update when it reports back.",
       "source": "Where it comes from",
       "sources": {
@@ -219,7 +219,7 @@
       "notChecked": "DMW could not check the LLMs now; it checks each step when it runs.",
       "replyTurns": "Replies",
       "step": "Step {{step}}",
-      "uncertainTitle": "This model can run this Thread; DMW does not know everything it needs yet",
+      "uncertainTitle": "This LLM can run this Thread; DMW does not know everything it needs yet",
       "unknown": "{{capability}} unknown",
       "unknownExplained": "Unknown means no agent, provider listing, probe or turn has said so yet. The turns run anyway, and DMW learns it from what the agent or provider reports in them. If your team knows it, assert it in a capability override."
     },
@@ -535,7 +535,7 @@
     "apiRoute": "API {{route}}, {{model}}",
     "askedAgent": "Asked the agent: {{what}}",
     "basedOn": "Input reflects up to",
-    "capabilitiesUnknown": "DMW did not know the model's {{capabilities}} when this turn started; it ran anyway.",
+    "capabilitiesUnknown": "DMW did not know the LLM's {{capabilities}} when this turn started; it ran anyway.",
     "connector": "Connector",
     "covers": "Hands over {{entries}}.",
     "defaultModel": "the agent's default model",
