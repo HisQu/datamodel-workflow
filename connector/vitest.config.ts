@@ -4,6 +4,8 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
+    // Vitest's default cache sits at the workspace root Vite finds, a folder above the checkout that every checkout shares.
+    fsModuleCachePath: "node_modules/.vitest-cache",
     testTimeout: 15_000,
     restoreMocks: true,
     setupFiles: ["test/support/setup.ts"],
