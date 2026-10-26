@@ -23,7 +23,8 @@ import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../../features/workflows/view
  *
  * Action handoffs also use query parameters: pairing takes `?user_code=` from the
  * connector (RFC 8628), and Workflow edit mode consumes `?add=<exact item version>`
- * into its local draft. The Workflow being edited remains in the path.
+ * into its local draft and `?step=<step key>` by opening that step's form. The Workflow
+ * being edited remains in the path.
  */
 export const ROUTE_PATTERNS = {
   landing: "/",
@@ -76,6 +77,9 @@ export const HOME_PATH = ROUTE_PATTERNS.sources;
 
 /** An exact item version to add to the Workflow editor's local draft. */
 export const WORKFLOW_ADD_PARAMETER = "add";
+
+/** A step of the Workflow whose form the editor opens: a graph card's "Edit…". */
+export const WORKFLOW_EDIT_STEP_PARAMETER = "step";
 
 /** The query parameter of the pairing page that carries the user code. */
 export const PAIRING_USER_CODE_PARAMETER = "user_code";
@@ -158,6 +162,11 @@ export const appPaths = {
   workflowEdit: (reference: string, addReference: string | null = null) => {
     const parameters = new URLSearchParams({ [PROCESS_MODE_PARAMETER]: EDIT_MODE });
     if (addReference !== null) parameters.set(WORKFLOW_ADD_PARAMETER, addReference);
+    return `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${parameters.toString()}`;
+  },
+  /** Edit this Workflow version with the form of its step `stepKey` open. */
+  workflowEditStep: (reference: string, stepKey: string) => {
+    const parameters = new URLSearchParams({ [PROCESS_MODE_PARAMETER]: EDIT_MODE, [WORKFLOW_EDIT_STEP_PARAMETER]: stepKey });
     return `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${parameters.toString()}`;
   },
   reviews: () => ROUTE_PATTERNS.reviews,

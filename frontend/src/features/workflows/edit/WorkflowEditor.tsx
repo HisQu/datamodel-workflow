@@ -20,7 +20,7 @@ import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
 import { useLibraryItems } from "../library/libraryItems";
 import { workflowChanges } from "../model/workflowChanges";
-import { workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
+import { isStepUse, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
 import EditPalette from "./EditPalette";
 import { editorProblems } from "./editorProblems";
@@ -30,6 +30,7 @@ import type { PaletteItem } from "./paletteDrag";
 import { useEditorCatalogue } from "./useEditorCatalogue";
 import WorkflowChangeList from "./WorkflowChangeList";
 import { useCarriedItem } from "./useCarriedItem";
+import { useStepHandoff } from "./useStepHandoff";
 
 // React Flow loads with the first graph shown, not with the app.
 const EditGraph = lazy(() => import("./EditGraph"));
@@ -109,7 +110,7 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
   const invalidCarriedItem = useCallback(() => { setMessage(t("authoring.similar.invalidUse")); }, [t]);
   useCarriedItem(base.itemId, add, invalidCarriedItem);
 
-  const openStepForm = (forKey: string | null, reference: string | null) => {
+  const openStepForm = useCallback((forKey: string | null, reference: string | null) => {
     if (reference === null) {
       setDrawer({ forKey, base: null });
       return;
@@ -124,7 +125,23 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
         reportUiError(toUiError(caught));
       },
     );
-  };
+  }, []);
+
+  const baseSteps = base.content.steps;
+  const editHandedStep = useCallback(
+    (stepKey: string) => {
+      const step = baseSteps.find((candidate) => candidate.key === stepKey);
+      if (step === undefined) {
+        return;
+      }
+      setSelectedKey(stepKey);
+      if (isStepUse(step)) {
+        openStepForm(stepKey, step.step);
+      }
+    },
+    [baseSteps, openStepForm],
+  );
+  useStepHandoff(editHandedStep);
 
   const stepAdded = async (addedTo: string, reference: string | null) => {
     setStepChangeSetId(addedTo);

@@ -2,10 +2,10 @@ import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { classNames } from "../../../ui/styles/classNames";
-import { HANDLES } from "../graph/flowElements";
+import { portHandle } from "../model/graphPorts";
 import { stepKeyOf } from "../model/workflowGraph";
 import { EditCardContext } from "./editCardContext";
-import { portHandle, type EditFlowNode } from "./editFlowElements";
+import { EDIT_HANDLES as HANDLES, type EditFlowNode } from "./editFlowElements";
 
 /**
  * A card of the graph editor (AU-6, mockup `workflow-editor.html`): kind, title, and its
@@ -82,7 +82,7 @@ export function EditCard({ data }: NodeProps<EditFlowNode>) {
           {text.title}
         </button>
       )}
-      {text.detail === null ? null : <span className="app-text-muted block truncate text-[11px]">{text.detail}</span>}
+      {text.fact === null ? null : <span className="app-text-muted block truncate text-[11px]">{text.fact}</span>}
       <span className="app-text-muted mt-1 flex justify-around gap-1 truncate text-[9px]" aria-hidden={true}>
         {outputs.map(([part]) => <span key={part} className="truncate font-mono">{part}</span>)}
       </span>

@@ -809,6 +809,64 @@ same loader, so the page shows everything the Thread shows.
   artifacts until it finds them. Roles resolve at the latest content version, also in a
   Thread, where the run used its bound version.
 
+## As built: named ports and settings on the card (P-14, D14; 2026-10-26)
+
+Johannes accepted the graph design (D14, [johannes-intent-2026-10-26.md](../sources/johannes-intent-2026-10-26.md))
+with its defaults: ports named by each step's own input and output names (D1), the entry
+being worked on listed in the card's settings rather than drawn (D2), settings opened on
+the card (D3), and outputs no later step uses drawn hollow (D4). He added: "maybe make the
+view a bit configurable for information density, in form of some usersettings that are
+also saved in the cloud database for the user". This replaces the edges and cards above.
+
+- **Ports and edges.** Every edge runs from a named output to a named input
+  (`graphPorts.ts`): one edge per input. An input filled from the band above (a source, or
+  an input step's result) is a tab on the card's top edge, named by its slot or
+  placeholder; an input an earlier pipeline step fills, or that nothing fills ("(empty)"),
+  is a row on the left edge; outputs are rows on the right edge of a pipeline card and dots
+  on an input's bottom edge. Solid: an earlier step's result into the input it fills.
+  Dashed: read from the project or prepared beforehand. Thin: "then", two pipeline steps
+  that follow each other with nothing passed; dotted when the next runs on request. An
+  edge that skips steps runs under the row, in a lane of its own. An agent's `answer` is
+  drawn only where a later step uses it. The legend says the same.
+- **Inputs.** Ontology terms a step reads (`ontology_terms`) and an item other than an
+  artifact that an `item` selector names (by role too) are input nodes, like a label list.
+  A source read by several steps of a level is one node with an edge per reading input;
+  its key fact names only the read settings all of them share (`nodeText.ts`). Questions
+  with other tags, examples by other tags or ranking, and terms under another filter are
+  other sources.
+- **Cards.** Number, kind, name and one key fact, at fixed line counts, so the port rows
+  line up along the top-aligned pipeline (`cardGeometry.ts`). The chevron opens a card in
+  place: 380 px wide, its settings as readable lines in a block that scrolls inside
+  (`detailLines.ts`), then Open the step, Edit… and Ask the agent. Edit… opens the
+  Workflow's editor with that step's form (`?step=`), so the new step version and the
+  Workflow pinned to it go into one change set; artifacts and label lists open their own
+  forms. An input that holds steps (a sub-workflow, an artifact with a producer) opens into
+  its frame instead, whose header carries Edit… and Ask the agent. Opening a card keeps the
+  zoom and moves the graph only enough to keep it in view; if the whole graph was in view
+  and no longer is, it zooms out just enough, never below 80 %.
+- **Density.** A user setting kept with the account ([accounts.md](accounts.md), As built:
+  each user's view settings): compact (kind and name), standard (and the key fact) and
+  detailed (and what the step does; every input starts expanded). The graph's toolbar and
+  Profile change the same value.
+- **Edges meet their ports.** An edge's path comes from the same anchors the card draws its
+  ports at (`edgeRoutes.ts`), not from where React Flow measured its handles. React Flow
+  measures a handle once and divides by its own zoom only, so in a page its host scales
+  (CSS zoom 1.25, as a preview at Windows 125 % may do) edges started about 23 px off their
+  cards at 60 % of their height, the pattern in Johannes's screenshot. Hidden-tab loads
+  were not the cause here: emulated, they attached before and after. `edgeRoutes.test.ts`
+  checks the model; `just check-graph-ports <workflow> [project]` checks a running app in
+  a browser, loaded directly, while hidden, in a 1.25-scaled host and with a card open,
+  and fails if an edge end lies more than 2 px from its port.
+- **Fit.** At 1920 × 1080 the demo's six steps open at about 107 %, and at 1536 × 864 at
+  80 %, all in view. The DMW library's eight steps fit at 80 % with the Workflows sidebar
+  closed; with it open, the last step is off the canvas and the graph pans.
+- **Edit mode** shares the ports' names and handles (`portHandle`, `stepPorts`) but still
+  draws its own card (`edit/EditCard.tsx`) and canvas (`EditGraph.tsx`). The read view's
+  card and canvas are built so the editor can move onto them (component audit G10): card
+  geometry and edge routes are pure and take any card size, and the editor needs its
+  gestures (bind by dragging a port, move, drop) and its selection and problem marks on
+  the shared card.
+
 ## As built: resources and context on the Workflow page (2026-10-21)
 
 Johannes ([intent 2026-10-21](../sources/johannes-intent-2026-10-21.md), "On tools and the

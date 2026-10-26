@@ -1,92 +1,108 @@
-import { Handle, Position, type NodeProps } from "@xyflow/react";
+import type { NodeProps } from "@xyflow/react";
+import { lazy, Suspense } from "react";
 import { classNames } from "../../../ui/styles/classNames";
-import { HANDLES, type ProcessFlowNode } from "./flowElements";
-import { NodeControls, NodeTitle, OptionalChip, StepNumber, StepStateChip } from "./NodeControls";
+import { CARD, THEN_Y } from "../model/cardGeometry";
+import type { ProcessFlowNode } from "./flowElements";
+import { useGraphActions } from "./graphActions";
+import { ArtifactLinksOf, CardChevron, NodeTitle, OptionalChip, StepNumber, StepStateChip } from "./NodeControls";
+import { FramePorts, NodePorts, ThenHandles } from "./NodePorts";
+
+// The settings block loads with the first card or frame opened.
+const CardDetails = lazy(() => import("./CardDetails"));
+const FrameActions = lazy(() => import("./CardDetails").then((module) => ({ default: module.FrameActions })));
 
 /**
- * The two node types of the Workflow graph: a step card, and a node that opens in place
- * (a sub-workflow or an artifact source). Open, the second becomes a frame whose own
- * steps React Flow draws inside it. Inputs have a dashed border, as in P-14's sketch;
- * optional steps (started on request) a dotted one and a chip. A card is one link to what
- * it names; a frame's title is.
+ * The two node types of the Workflow graph (P-14): a card, and an open frame. A card shows
+ * its number, kind, name and one key fact, with its named ports around it; its chevron
+ * opens its settings in place, or opens an input that holds steps into a frame whose own
+ * steps React Flow draws inside it. Inputs have a dashed border; optional steps (started
+ * on request) a dotted one and a chip. Collapsed, a card is one link to what it names.
  */
 
-function NodeHandles() {
+function CardHeader({ data }: { data: ProcessFlowNode["data"] }) {
+  const { node, state, text, open } = data;
+  const { stepLinkInThread } = useGraphActions();
+  const threadLink = node.kind === "step" && node.progressKey !== null && stepLinkInThread !== null ? stepLinkInThread(node.progressKey) : null;
   return (
-    <>
-      <Handle type="target" id={HANDLES.flowIn} position={Position.Left} isConnectable={false} className="app-flow-handle" />
-      <Handle type="target" id={HANDLES.feedIn} position={Position.Top} isConnectable={false} className="app-flow-handle" />
-      <Handle type="source" id={HANDLES.flowOut} position={Position.Right} isConnectable={false} className="app-flow-handle" />
-      <Handle type="source" id={HANDLES.bottomOut} position={Position.Bottom} isConnectable={false} className="app-flow-handle" />
-      <Handle type="target" id={HANDLES.skipIn} position={Position.Bottom} isConnectable={false} className="app-flow-handle" />
-    </>
+    <span className="flex h-5 items-center gap-1.5">
+      {text.number === null ? null : <StepNumber number={text.number} />}
+      <span className="app-text-muted min-w-0 flex-1 truncate text-xs" title={text.kind}>{text.kind}</span>
+      {text.optional === null ? null : <OptionalChip text={text.optional} />}
+      {state === null ? null : <StepStateChip state={state} link={threadLink} title={text.title} />}
+      <CardChevron node={node} title={text.title} open={open} />
+    </span>
   );
 }
 
-function CardBody({ data }: { data: ProcessFlowNode["data"] }) {
-  const { node, state, text } = data;
-  return (
-    <>
-      <span className="flex items-start gap-2">
-        {text.number === null ? null : <StepNumber number={text.number} />}
-        <span className="app-text-muted min-w-0 flex-1 truncate text-xs">{text.kind}</span>
-        {text.optional === null ? null : <OptionalChip text={text.optional} />}
-        {state === null ? null : <StepStateChip state={state} />}
-      </span>
-      <NodeTitle node={node} title={text.title} stretched={true} className="line-clamp-2 shrink-0 text-sm leading-snug" />
-      {/* One row, so that a long title keeps its two lines on the fixed-height card. */}
-      <span className="mt-auto flex min-w-0 items-baseline gap-2">
-        {text.detail === null ? null : <span className="app-text-muted min-w-0 flex-1 truncate text-xs" title={text.detail}>{text.detail}</span>}
-        <NodeControls node={node} title={text.title} />
-      </span>
-    </>
-  );
-}
-
-export function StepNode({ data }: NodeProps<ProcessFlowNode>) {
-  return (
-    <div
-      className={classNames(
-        "app-card app-flow-card relative flex h-full flex-col gap-0.5 px-3 py-2",
-        data.node.band === "input" ? "app-flow-input" : "",
-        data.text.optional === null ? "" : "app-flow-optional",
-        data.state === "in_progress" ? "app-flow-running" : "",
-      )}
-    >
-      <NodeHandles />
-      <CardBody data={data} />
-    </div>
-  );
-}
-
-export function ExpandableNode({ data }: NodeProps<ProcessFlowNode>) {
-  const { node } = data;
-  const expanded = node.kind !== "step" && node.expanded;
-  if (!expanded) {
-    return (
-      <div className={classNames("app-card app-flow-card app-flow-collapsed relative flex h-full flex-col gap-0.5 px-3 py-2", node.band === "input" ? "app-flow-input" : "")}>
-        <NodeHandles />
-        <CardBody data={data} />
-      </div>
-    );
+export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
+  const { node, text, geometry, open, details } = data;
+  if (geometry === null) {
+    return null;
   }
+  const factLines = Math.min(geometry.factLines, 2);
+  const doesLines = geometry.factLines - factLines;
   return (
-    <div className={classNames("app-flow-frame flex h-full flex-col gap-0.5 px-3 py-2", node.band === "input" ? "app-flow-input" : "")}>
-      <NodeHandles />
-      {/* Kind and state above, so the title has the frame's full width (frameHeader). */}
-      <span className="flex items-start gap-2">
-        {data.text.number === null ? null : <StepNumber number={data.text.number} />}
-        <span className="app-text-muted min-w-0 flex-1 truncate text-xs">{data.text.kind}</span>
-        {data.state === null ? null : <StepStateChip state={data.state} />}
-      </span>
-      <NodeTitle node={node} title={data.text.title} className="line-clamp-2 text-sm leading-snug" />
-      {/* An open artifact names the Workflow drawn inside it. */}
-      <span className="flex min-w-0 items-baseline gap-2">
-        {node.kind === "artifact" && data.text.detail !== null ? (
-          <span className="app-text-muted min-w-0 flex-1 truncate text-xs" title={data.text.detail}>{data.text.detail}</span>
-        ) : null}
-        <NodeControls node={node} title={data.text.title} />
-      </span>
-    </div>
+    <>
+      <div
+        className={classNames(
+          "app-card app-flow-card h-full w-full",
+          node.band === "input" ? "app-flow-input" : "",
+          text.optional === null ? "" : "app-flow-optional",
+          data.state === "in_progress" ? "app-flow-running" : "",
+          open ? "app-flow-open" : "",
+        )}
+      >
+        <div className="app-flow-card-body">
+          <CardHeader data={data} />
+          <NodeTitle node={node} title={text.title} stretched={!open} className="app-flow-card-title line-clamp-2" />
+          {factLines === 0 || text.fact === null ? null : (
+            <p className="app-flow-card-fact" style={{ height: factLines * CARD.factLine, WebkitLineClamp: factLines }} title={text.fact}>
+              {text.fact}
+            </p>
+          )}
+          {doesLines === 0 || text.does === null ? null : (
+            <p className="app-flow-card-fact app-flow-card-does" style={{ height: doesLines * CARD.factLine, WebkitLineClamp: doesLines }} title={text.does}>
+              {text.does}
+            </p>
+          )}
+        </div>
+        {geometry.portsTop === null ? null : <span className="app-flow-ports-rule" style={{ top: geometry.portsTop }} aria-hidden="true" />}
+        {geometry.details === null || details === null ? null : (
+          <Suspense fallback={null}>
+            <CardDetails node={node} title={text.title} context={details} style={{ top: geometry.details.top, height: geometry.details.height + CARD.actions }} />
+          </Suspense>
+        )}
+      </div>
+      <NodePorts node={node} geometry={geometry} />
+    </>
+  );
+}
+
+export function ProcessFrame({ data, width }: NodeProps<ProcessFlowNode>) {
+  const { node, text, state, frameAnchors } = data;
+  return (
+    <>
+      <div className={classNames("app-flow-frame flex h-full flex-col gap-0.5 px-3 py-2", node.band === "input" ? "app-flow-input" : "")}>
+        {/* Kind and state above, so the title has the frame's full width (frameHeader). */}
+        <span className="flex h-5 items-center gap-1.5">
+          {text.number === null ? null : <StepNumber number={text.number} />}
+          <span className="app-text-muted min-w-0 flex-1 truncate text-xs">{text.kind}</span>
+          {node.kind === "artifact" ? <ArtifactLinksOf node={node} title={text.title} /> : null}
+          <Suspense fallback={null}>
+            <FrameActions node={node} title={text.title} />
+          </Suspense>
+          {state === null ? null : <StepStateChip state={state} />}
+          <CardChevron node={node} title={text.title} open={true} />
+        </span>
+        <NodeTitle node={node} title={text.title} className="line-clamp-2 text-sm leading-snug" />
+        {text.fact === null ? null : (
+          <span className="app-text-muted min-w-0 truncate text-xs" title={text.fact}>
+            {text.fact}
+          </span>
+        )}
+      </div>
+      <ThenHandles width={width ?? 0} y={THEN_Y} />
+      {frameAnchors === null ? null : <FramePorts node={node} anchors={frameAnchors} />}
+    </>
   );
 }

@@ -3,7 +3,12 @@ import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
+import type { AgentSubject } from "../../processAuthoring/agent/agentSubject";
+import { useUserPreferences } from "../../profile/preferences/userPreferences";
 import type { LoadedProcess } from "../data/processCatalogue";
+import DensityControl from "../graph/DensityControl";
+import GraphLegend from "../graph/GraphLegend";
 import type { CanvasSizing } from "../graph/WorkflowGraphView";
 import { GraphActionsContext, type GraphActions } from "../graph/graphActions";
 import { graphProgress } from "../model/graphProgress";
@@ -21,38 +26,51 @@ interface ProcessViewProps {
   stepLinkInThread: ((progressKey: string) => string | null) | null;
   /** How tall the graph's canvas is (`WorkflowGraphView`). */
   canvas: CanvasSizing;
-  /** The project whose content the context map reads; without it the view offers none. */
+  /**
+   * The project the view works in: the context map reads its content, and Ask the agent
+   * starts there. Without it the view offers neither.
+   */
   contextProjectId?: string | null;
 }
 
 const NO_PROGRESS = new Map<string, StepProgressState>();
+const NOTHING = new Set<string>();
 
 // React Flow loads with the first graph shown, not with the app.
 const WorkflowGraphView = lazy(() => import("../graph/WorkflowGraphView"));
 const ContextGraphView = lazy(() => import("../context/ContextGraphView"));
 
 /**
- * A Workflow as the user first sees it: the main pipeline, every input closed (P-14).
- * The user opens inputs one by one, or all at once, and can switch to the list view.
+ * A Workflow as the user first sees it: the main pipeline, every input closed (P-14), or
+ * every input open at the detailed density. The user opens inputs one by one, or all at
+ * once, opens a card on its settings, and can switch to the list view.
  */
 export default function ProcessView({ process, display, onDisplayChange, progress, stepLinkInThread, canvas, contextProjectId = null }: ProcessViewProps) {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
-  const [showContext, setShowContext] = useState(false);
-  const graph = useMemo(() => workflowGraph(process.workflow, process.catalogue, expanded), [process, expanded]);
+  const { preferences, status } = useUserPreferences();
+  const density = preferences.workflowGraphDensity;
   const allExpandable = useMemo(() => expandableNodeIds(process.workflow, process.catalogue), [process]);
+  const [expandedByUser, setExpandedByUser] = useState<ReadonlySet<string> | null>(null);
+  // Until the user opens or closes an input, the density decides: all open when detailed.
+  const startOpen = status === "loaded" && density === "detailed";
+  const expanded = expandedByUser ?? (startOpen ? allExpandable : NOTHING);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  const [showContext, setShowContext] = useState(false);
+  const [asking, setAsking] = useState<AgentSubject | null>(null);
+  const graph = useMemo(() => workflowGraph(process.workflow, process.catalogue, expanded), [process, expanded]);
   const states = useMemo(() => (progress === null ? NO_PROGRESS : graphProgress(graph, progress)), [graph, progress]);
 
-  const toggle = useCallback((nodeId: string) => {
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (!next.delete(nodeId)) {
-        next.add(nodeId);
-      }
-      return next;
-    });
+  const toggle = useCallback(
+    (nodeId: string) => {
+      setExpandedByUser((current) => toggled(current ?? (startOpen ? allExpandable : NOTHING), nodeId));
+    },
+    [startOpen, allExpandable],
+  );
+  const toggleCard = useCallback((nodeId: string) => {
+    setOpened((current) => toggled(current, nodeId));
   }, []);
-  const actions = useMemo<GraphActions>(() => ({ toggle, stepLinkInThread }), [toggle, stepLinkInThread]);
+  const askAgent = useMemo(() => (contextProjectId === null ? null : (subject: AgentSubject) => { setAsking(subject); }), [contextProjectId]);
+  const actions = useMemo<GraphActions>(() => ({ toggle, toggleCard, stepLinkInThread, askAgent }), [toggle, toggleCard, stepLinkInThread, askAgent]);
   const allOpen = allExpandable.size > 0 && [...allExpandable].every((id) => expanded.has(id));
 
   return (
@@ -75,17 +93,6 @@ export default function ProcessView({ process, display, onDisplayChange, progres
               </button>
             ))}
           </div>
-          {allExpandable.size === 0 ? null : (
-            <AppButton
-              variant="secondary"
-              size="xs"
-              onClick={() => {
-                setExpanded(allOpen ? new Set() : allExpandable);
-              }}
-            >
-              {allOpen ? t("workflows.view.collapseAll") : t("workflows.view.expandAll")}
-            </AppButton>
-          )}
           {display === "graph" && contextProjectId !== null ? (
             <AppButton
               variant={showContext ? "primary" : "secondary"}
@@ -98,20 +105,49 @@ export default function ProcessView({ process, display, onDisplayChange, progres
               {t("workflows.context.toggle")}
             </AppButton>
           ) : null}
-          {display === "graph" ? <span className="app-text-muted text-xs">{t("workflows.view.legend")}</span> : null}
+          {allExpandable.size === 0 ? null : (
+            <AppButton
+              variant="secondary"
+              size="xs"
+              onClick={() => {
+                setExpandedByUser(allOpen ? new Set() : allExpandable);
+              }}
+            >
+              {allOpen ? t("workflows.view.collapseAll") : t("workflows.view.expandAll")}
+            </AppButton>
+          )}
+          {display === "graph" ? <DensityControl /> : null}
+          {display === "graph" ? <GraphLegend /> : null}
         </div>
         {display === "graph" ? (
           <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
             {showContext && contextProjectId !== null ? (
-              <ContextGraphView projectId={contextProjectId} process={process} graph={graph} states={states} canvas={canvas} />
+              <ContextGraphView projectId={contextProjectId} process={process} graph={graph} states={states} canvas={canvas} density={density} opened={opened} />
             ) : (
-              <WorkflowGraphView graph={graph} states={states} className="app-card overflow-hidden" sizing={canvas} />
+              <WorkflowGraphView graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} opened={opened} />
             )}
           </Suspense>
         ) : (
           <WorkflowOutline graph={graph} states={states} />
         )}
       </div>
+      {asking === null || contextProjectId === null ? null : (
+        <AskTheAgentDialog
+          projectId={contextProjectId}
+          subject={asking}
+          onClose={() => {
+            setAsking(null);
+          }}
+        />
+      )}
     </GraphActionsContext.Provider>
   );
+}
+
+function toggled(set: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  const next = new Set(set);
+  if (!next.delete(id)) {
+    next.add(id);
+  }
+  return next;
 }

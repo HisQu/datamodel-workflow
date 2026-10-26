@@ -1,0 +1,146 @@
+import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
+import type { ProcessCatalogue, StepSummary } from "../../../api/content/processDefinitions";
+import type { GraphEdge, GraphNode, GraphPort, PortSide } from "./workflowGraph";
+import { stepPorts } from "./workflowPorts";
+
+/**
+ * The named ports of the graph's cards (processes.md P-14): every edge runs from a named
+ * output to a named input, so a card says what it takes and what it gives. A step's ports
+ * come from its definition (`stepPorts`, as the editor binds them); a source the steps
+ * read has one output. Inputs filled from the band above sit on the card's top edge,
+ * inputs filled by an earlier pipeline step, or by nothing, on its left edge; outputs sit
+ * on the right edge of a pipeline card and on the bottom edge of an input. Pure.
+ */
+
+/** A card's handle for an input slot or an output part, the same in the view and the editor. */
+export const portHandle = {
+  input: (slot: string) => `in:${slot}`,
+  output: (part: string) => `out:${part}`,
+} as const;
+
+export function portOfHandle(handle: string | null | undefined, side: "in" | "out"): string | null {
+  return handle?.startsWith(`${side}:`) === true ? handle.slice(side.length + 1) : null;
+}
+
+/** The one output of a source (an artifact, a selection, ontology terms, an item). */
+export const SOURCE_OUTPUT = "out";
+
+/**
+ * Every agent step gives its `answer` as text; it is drawn only where a later step uses
+ * it, so that the card shows what the step is for.
+ */
+const SHOWN_WHEN_USED: ReadonlySet<string> = new Set(["answer"]);
+
+interface Declared {
+  readonly name: string;
+  readonly kinds: readonly ValueKind[];
+  readonly required: boolean;
+  /** A selector read: drawn only where a source node feeds it. */
+  readonly read: boolean;
+}
+
+/**
+ * The ports of each node, once the edges are known: an input's side is where its edge comes
+ * from, an output is marked used or not, and parts an edge names but the definition does
+ * not list (a tool that could not be read) are added, so that every edge has both ends.
+ */
+export function nodePorts(nodes: readonly GraphNode[], edges: readonly GraphEdge[], catalogue: ProcessCatalogue): ReadonlyMap<string, readonly GraphPort[]> {
+  const into = new Map<string, GraphEdge[]>();
+  const outOf = new Map<string, GraphEdge[]>();
+  for (const edge of edges) {
+    if (edge.targetPort !== null) {
+      into.set(edge.target, [...(into.get(edge.target) ?? []), edge]);
+    }
+    if (edge.sourcePort !== null) {
+      outOf.set(edge.source, [...(outOf.get(edge.source) ?? []), edge]);
+    }
+  }
+  const ports = new Map<string, readonly GraphPort[]>();
+  for (const node of nodes) {
+    ports.set(node.id, portsOf(node, into.get(node.id) ?? [], outOf.get(node.id) ?? [], catalogue));
+  }
+  return ports;
+}
+
+function portsOf(node: GraphNode, incoming: readonly GraphEdge[], outgoing: readonly GraphEdge[], catalogue: ProcessCatalogue): GraphPort[] {
+  const ports: GraphPort[] = [];
+  const add = (port: GraphPort) => {
+    if (!ports.some((existing) => existing.id === port.id)) {
+      ports.push(port);
+    }
+  };
+  for (const input of node.kind === "step" && node.step !== null ? inputOrder(node.step) : []) {
+    const id = portHandle.input(input.name);
+    const edge = incoming.find((candidate) => candidate.targetPort === id);
+    if (!input.read || edge !== undefined) {
+      add({ id, direction: "input", name: input.name, side: inputSide(edge), kinds: input.kinds, required: input.required, connected: edge !== undefined });
+    }
+  }
+  for (const edge of incoming) {
+    if (edge.targetPort !== null) {
+      add({ id: edge.targetPort, direction: "input", name: portOfHandle(edge.targetPort, "in") ?? edge.targetPort, side: inputSide(edge), kinds: [], required: false, connected: true });
+    }
+  }
+  const outputSide: PortSide = node.band === "main" ? "right" : "bottom";
+  for (const output of declaredOutputs(node, catalogue)) {
+    const id = portHandle.output(output.name);
+    const connected = outgoing.some((edge) => edge.sourcePort === id);
+    if (connected || !SHOWN_WHEN_USED.has(output.name)) {
+      add({ id, direction: "output", name: output.name, side: outputSide, kinds: output.kinds, required: false, connected });
+    }
+  }
+  for (const edge of outgoing) {
+    if (edge.sourcePort !== null) {
+      add({ id: edge.sourcePort, direction: "output", name: portOfHandle(edge.sourcePort, "out") ?? edge.sourcePort, side: outputSide, kinds: [], required: false, connected: true });
+    }
+  }
+  return ports;
+}
+
+/**
+ * A step's inputs in the order its definition mentions them: placeholders and tool inputs
+ * first (a selector read is an input too, named by its placeholder), then slots no
+ * placeholder names.
+ */
+function inputOrder(step: StepSummary): Declared[] {
+  const slots = Object.entries(stepPorts(step.definition, null).inputs).map(([name, slot]): Declared => ({ name, kinds: slot.accepts, required: slot.required, read: false }));
+  const reads = new Set(step.selectorReads.map((read) => read.input));
+  const definition = step.definition;
+  const sources = definition.kind === "agent" ? definition.placeholders : definition.kind === "tool" ? definition.inputs : {};
+  const ordered: Declared[] = [];
+  for (const [name, source] of Object.entries(sources)) {
+    const slot = source.source === "input" ? slots.find((candidate) => candidate.name === source.input) : undefined;
+    const port: Declared | undefined = slot ?? (reads.has(name) ? { name, kinds: [], required: true, read: true } : undefined);
+    if (port !== undefined && !ordered.some((existing) => existing.name === port.name)) {
+      ordered.push(port);
+    }
+  }
+  return [...ordered, ...slots.filter((slot) => !ordered.some((existing) => existing.name === slot.name))];
+}
+
+/** The output parts a node declares, its own result first: what the step is for. */
+function declaredOutputs(node: GraphNode, catalogue: ProcessCatalogue): Declared[] {
+  switch (node.kind) {
+    case "step": {
+      if (node.step === null) {
+        return [];
+      }
+      const tool = node.step.tool === null ? null : (catalogue.tools.get(node.step.tool) ?? null);
+      const outputs = Object.entries(stepPorts(node.step.definition, tool === null ? null : tool.outputs).outputs);
+      const isResult = ([name]: readonly [string, unknown]) => name === "result" || name === "choice";
+      return [...outputs.filter(isResult), ...outputs.filter((output) => !isResult(output))].map(([name, kinds]) => ({ name, kinds, required: false, read: false }));
+    }
+    case "sub_workflow":
+      return node.expanded || node.workflow === null ? [] : Object.keys(node.workflow.exports).map((name) => ({ name, kinds: [], required: false, read: false }));
+    case "artifact":
+    case "selection":
+    case "terms":
+    case "item":
+      return [{ name: SOURCE_OUTPUT, kinds: [], required: false, read: false }];
+  }
+}
+
+/** Top when the band above fills it; left when an earlier pipeline step does, or nothing. */
+function inputSide(edge: GraphEdge | undefined): PortSide {
+  return edge?.route === "feed" ? "top" : "left";
+}

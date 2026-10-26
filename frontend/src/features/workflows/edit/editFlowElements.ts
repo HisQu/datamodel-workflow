@@ -5,25 +5,20 @@ import type { NodeBox } from "../model/graphLayout";
 import { stepKeyOf, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
 import { isStepUse } from "../model/workflowDraft";
 import type { StepPorts } from "../model/workflowPorts";
-import { HANDLES } from "../graph/flowElements";
 import type { NodeText } from "../graph/nodeText";
+import { portHandle } from "../model/graphPorts";
 
 /**
  * The editor's draft as React Flow nodes and edges (AU-6). Only the Workflow's own level is
  * drawn, sub-workflows and artifacts collapsed: the editor never edits inside them. Each
- * card has a port per input slot above and per output part below; a binding is an edge
- * from a part to a slot. The pipeline's order is the solid edge along the row.
+ * card has a port per input slot above and per output part below, named as in the view
+ * (`portHandle`); a binding is an edge from a part to a slot. A step that follows the one
+ * before with nothing passed has a thin `then` edge along the row; a source the steps read
+ * feeds in from above.
  */
 
-/** An editable card's handle for an input slot or an output part. */
-export const portHandle = {
-  input: (slot: string) => `in:${slot}`,
-  output: (part: string) => `out:${part}`,
-} as const;
-
-export function portOfHandle(handle: string | null | undefined, side: "in" | "out"): string | null {
-  return handle?.startsWith(`${side}:`) === true ? handle.slice(side.length + 1) : null;
-}
+/** An editable card's sides, where `then` and source edges attach. */
+export const EDIT_HANDLES = { flowIn: "left", flowOut: "right", feedIn: "top", bottomOut: "bottom" } as const;
 
 export interface EditNodeData extends Record<string, unknown> {
   readonly node: GraphNode;
@@ -100,15 +95,18 @@ export function editFlowElements(
     ];
   });
   const shown = new Set(nodes.map((node) => node.id));
+  const sources = new Set(graph.nodes.filter((node) => stepKeyOf(node) === null).map((node) => node.id));
   const edges: Edge[] = [];
   for (const edge of graph.edges) {
-    if (edge.kind !== "data" && shown.has(edge.source) && shown.has(edge.target)) {
+    // Bindings come from the draft, below; these are the order and the sources read.
+    const drawn = edge.kind === "then" || (edge.kind === "read" && sources.has(edge.source));
+    if (drawn && shown.has(edge.source) && shown.has(edge.target)) {
       edges.push({
         id: edge.id,
         source: edge.source,
         target: edge.target,
-        sourceHandle: edge.kind === "sequence" ? HANDLES.flowOut : HANDLES.bottomOut,
-        targetHandle: edge.kind === "sequence" ? HANDLES.flowIn : HANDLES.feedIn,
+        sourceHandle: edge.kind === "then" ? EDIT_HANDLES.flowOut : EDIT_HANDLES.bottomOut,
+        targetHandle: edge.kind === "then" ? EDIT_HANDLES.flowIn : EDIT_HANDLES.feedIn,
         type: "smoothstep",
         className: `app-flow-edge app-flow-edge-${edge.kind}`,
         markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14 },
@@ -129,7 +127,7 @@ export function editFlowElements(
         sourceHandle: portHandle.output(binding.part),
         targetHandle: portHandle.input(slot),
         type: "smoothstep",
-        className: "app-flow-edge app-flow-edge-data",
+        className: "app-flow-edge app-flow-edge-step_result",
         markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14 },
         // The ports at both ends name the part and the slot; a label would repeat them.
         focusable: false,

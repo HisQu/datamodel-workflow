@@ -1,83 +1,113 @@
 import { MarkerType, type Edge, type Node } from "@xyflow/react";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
+import type { CardGeometry, Point } from "../model/cardGeometry";
+import type { EdgeRoute } from "../model/edgeRoutes";
 import type { NodeBox } from "../model/graphLayout";
-import type { GraphEdge, GraphNode, WorkflowGraph } from "../model/workflowGraph";
+import { isExpandable, type GraphEdge, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
+import type { DetailContext } from "./detailLines";
 import type { NodeText } from "./nodeText";
 
 /**
  * The graph model and its layout as React Flow nodes and edges. Nothing here decides what
- * is shown or where; it only translates (P-14: React Flow only renders).
+ * is shown or where; it only translates (P-14: React Flow only renders). Each port is a
+ * handle, so React Flow knows which edge belongs where; the edge's path comes from the
+ * layout's anchors (`edgeRoutes`), never from where React Flow measured the handle.
  */
 
-export interface ProcessNodeData extends Record<string, unknown> {
-  readonly node: GraphNode;
+/** What the view knows about each node beyond the graph model. */
+export interface NodeDescription {
   readonly state: StepProgressState | null;
   readonly text: NodeText;
+  /** A card's geometry; `null` for an open frame, which holds other nodes. */
+  readonly geometry: CardGeometry | null;
+  /** An open frame's port anchors; `null` for a card. */
+  readonly frameAnchors: ReadonlyMap<string, Point> | null;
+  /** Its card is open: it shows its settings. */
+  readonly open: boolean;
+  /** What an open card's settings need beyond the node; `null` while closed. */
+  readonly details: Omit<DetailContext, "promptSections"> | null;
 }
 
-export type ProcessFlowNode = Node<ProcessNodeData, "processStep" | "processExpandable">;
+export interface ProcessNodeData extends NodeDescription, Record<string, unknown> {
+  readonly node: GraphNode;
+}
 
-/** Handle IDs: the pipeline flows left to right; inputs feed in from above; skips run below. */
-export const HANDLES = { flowIn: "left", flowOut: "right", feedIn: "top", bottomOut: "bottom", skipIn: "bottom-in" } as const;
+export type ProcessFlowNode = Node<ProcessNodeData, "processCard" | "processFrame">;
 
-const EDGE_HANDLES: Readonly<Record<GraphEdge["route"], { readonly sourceHandle: string; readonly targetHandle: string }>> = {
-  flow: { sourceHandle: HANDLES.flowOut, targetHandle: HANDLES.flowIn },
-  feed: { sourceHandle: HANDLES.bottomOut, targetHandle: HANDLES.feedIn },
-  skip: { sourceHandle: HANDLES.bottomOut, targetHandle: HANDLES.skipIn },
+export interface PortEdgeData extends Record<string, unknown> {
+  readonly route: EdgeRoute;
+  readonly kind: GraphEdge["kind"];
+}
+
+export type PortFlowEdge = Edge<PortEdgeData, "port">;
+
+/** The handles a `then` arrow runs between: the cards' sides at header height. */
+export const THEN_HANDLES = { in: "then:in", out: "then:out" } as const;
+
+const MARKERS: Readonly<Record<GraphEdge["kind"], { readonly size: number; readonly color: string }>> = {
+  step_result: { size: 16, color: "var(--app-flow-edge-step)" },
+  read: { size: 14, color: "var(--app-flow-edge-read)" },
+  then: { size: 12, color: "var(--app-flow-edge-then)" },
 };
 
 export function flowElements(
   graph: WorkflowGraph,
   boxes: ReadonlyMap<string, NodeBox>,
-  states: ReadonlyMap<string, StepProgressState>,
-  describe: (node: GraphNode, state: StepProgressState | null) => NodeText,
-): { nodes: ProcessFlowNode[]; edges: Edge[] } {
+  routes: ReadonlyMap<string, EdgeRoute>,
+  describe: (node: GraphNode) => NodeDescription,
+): { nodes: ProcessFlowNode[]; edges: PortFlowEdge[] } {
   const depthOf = new Map(graph.nodes.map((node) => [node.id, node.depth]));
-  const optional = new Set(graph.nodes.filter((node) => node.kind === "step" && node.start === "on_request").map((node) => node.id));
+  const onRequest = new Set(graph.nodes.filter((node) => node.kind === "step" && node.start === "on_request").map((node) => node.id));
   const nodes = graph.nodes.flatMap((node): ProcessFlowNode[] => {
     const box = boxes.get(node.id);
     if (box === undefined) {
       return [];
     }
-    const state = states.get(node.id) ?? null;
-    const text = describe(node, state);
+    const described = describe(node);
     return [
       {
         id: node.id,
-        type: node.kind === "step" ? "processStep" : "processExpandable",
+        type: isExpandable(node) && node.expanded ? "processFrame" : "processCard",
         position: { x: box.x, y: box.y },
         width: box.width,
         height: box.height,
         style: { width: box.width, height: box.height },
         ...(node.parentId === null ? {} : { parentId: node.parentId, extent: "parent" as const }),
-        data: { node, state, text },
-        ariaLabel: text.label,
+        data: { node, ...described },
+        ariaLabel: described.text.label,
         draggable: false,
         connectable: false,
         selectable: false,
         // The node's buttons and links take the focus; the node itself is a labelled group.
         focusable: false,
+        // An open card stands above its neighbours.
+        ...(described.open ? { zIndex: 10 + node.depth } : {}),
       },
     ];
   });
-  const edges = graph.edges.map((edge) => flowEdge(edge, Math.max(depthOf.get(edge.source) ?? 0, depthOf.get(edge.target) ?? 0), optional.has(edge.target)));
+  const edges = graph.edges.flatMap((edge): PortFlowEdge[] => {
+    const route = routes.get(edge.id);
+    if (route === undefined) {
+      return [];
+    }
+    const dotted = edge.kind === "then" && onRequest.has(edge.target);
+    return [
+      {
+        id: edge.id,
+        type: "port",
+        source: edge.source,
+        target: edge.target,
+        sourceHandle: edge.sourcePort ?? THEN_HANDLES.out,
+        targetHandle: edge.targetPort ?? THEN_HANDLES.in,
+        className: `app-flow-edge app-flow-edge-${edge.kind}${dotted ? " app-flow-edge-optional" : ""}`,
+        markerEnd: { type: MarkerType.ArrowClosed, width: MARKERS[edge.kind].size, height: MARKERS[edge.kind].size, color: MARKERS[edge.kind].color },
+        data: { route, kind: edge.kind },
+        // Edges between steps inside an open frame are drawn above the frame.
+        zIndex: Math.max(depthOf.get(edge.source) ?? 0, depthOf.get(edge.target) ?? 0),
+        focusable: false,
+        selectable: false,
+      },
+    ];
+  });
   return { nodes, edges };
-}
-
-/** `toOptional`: the edge leads to a step that runs only on request. */
-function flowEdge(edge: GraphEdge, depth: number, toOptional: boolean): Edge {
-  return {
-    id: edge.id,
-    source: edge.source,
-    target: edge.target,
-    ...EDGE_HANDLES[edge.route],
-    type: "smoothstep",
-    className: `app-flow-edge app-flow-edge-${edge.kind}${toOptional && edge.kind === "sequence" ? " app-flow-edge-optional" : ""}`,
-    markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
-    ...(edge.inputs.length === 0 ? {} : { label: edge.inputs.join(", "), labelBgPadding: [4, 2] as [number, number], labelBgBorderRadius: 4 }),
-    // Edges between steps inside an open frame are drawn above the frame.
-    zIndex: depth,
-    focusable: false,
-    selectable: false,
-  };
 }

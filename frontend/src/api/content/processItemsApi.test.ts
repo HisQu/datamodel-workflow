@@ -66,8 +66,20 @@ describe("decodeProcessItem", () => {
           inputs: {
             table: { source: "selector", selector: { kind: "item", version: 1, item: { item: "0192f0e2-bbbb-7000-8000-000000000001" } } },
             corpus: { source: "selector", selector: { kind: "item", version: 1, item: { role: "corpus_description" } } },
-            terms: { source: "selector", selector: { kind: "ontology_terms", version: 3, modules: [{ version: "0192f0e2-bbbb-7000-8000-000000000002@c0ffee" }], annotation_properties_from: { role: "term_properties" } } },
-            questions: { source: "selector", selector: { kind: "competency_questions", version: 1, tags: [] } },
+            terms: {
+              source: "selector",
+              selector: {
+                kind: "ontology_terms",
+                version: 3,
+                term_kinds: ["class"],
+                modules: [{ version: "0192f0e2-bbbb-7000-8000-000000000002@c0ffee" }],
+                filter: "all",
+                render: "term_cards",
+                annotation_properties: [],
+                annotation_properties_from: { role: "term_properties" },
+              },
+            },
+            questions: { source: "selector", selector: { kind: "competency_questions", version: 1, tags: [], include_sparql: false } },
             text: { source: "input", input: "subject" },
           },
           input_slots: {},
@@ -84,17 +96,17 @@ describe("decodeProcessItem", () => {
         kind: "tool",
         tool: "builtin:run_checks@1",
         selectorReads: [
-          { input: "table", selector: "item", targets: [{ by: "item", item: "0192f0e2-bbbb-7000-8000-000000000001" }] },
-          { input: "corpus", selector: "item", targets: [{ by: "role", role: "corpus_description" }] },
+          { input: "table", selector: { kind: "item" }, targets: [{ by: "item", item: "0192f0e2-bbbb-7000-8000-000000000001" }] },
+          { input: "corpus", selector: { kind: "item" }, targets: [{ by: "role", role: "corpus_description" }] },
           {
             input: "terms",
-            selector: "ontology_terms",
+            selector: { kind: "ontology_terms" },
             targets: [
               { by: "version", version: "0192f0e2-bbbb-7000-8000-000000000002@c0ffee" },
               { by: "role", role: "term_properties" },
             ],
           },
-          { input: "questions", selector: "competency_questions", targets: [] },
+          { input: "questions", selector: { kind: "competency_questions" }, targets: [] },
         ],
         proposes: { by: "role", role: "abbreviation_table" },
       },
@@ -114,5 +126,60 @@ describe("decodeProcessItem", () => {
       kind: "other",
       item: { reference: "0192f0e2-aaaa-7000-8000-000000000001@c0ffee1", kind: "label_list" },
     });
+  });
+
+  it("reads a tool item's outputs and model use, and a label list's labels", () => {
+    const tool = decodeProcessItem(
+      itemBody("tool", { kind: "tool", name: "render_guideline", description: "", runtime: "node", model_use: "none", inputs: {}, parameters: {}, outputs: { guideline: { kind: "text", description: null } } }),
+    );
+    expect(tool).toEqual({ kind: "tool", tool: { reference: "0192f0e2-aaaa-7000-8000-000000000001@c0ffee1", name: "render_guideline", outputs: { guideline: "text" }, modelUse: "none" } });
+    const labels = decodeProcessItem(itemBody("label_list", { kind: "label_list", name: "Labels", description: "", labels: [{ key: "a" }, { key: "b" }] }));
+    expect(labels).toMatchObject({ kind: "other", item: { kind: "label_list", labelCount: 2 } });
+  });
+
+  it("reads steps that propose into the corpus, write instance data or ask for a file", () => {
+    const corpus = decodeProcessItem(
+      itemBody("step", {
+        kind: "step",
+        definition: {
+          kind: "tool",
+          name: "Import the document records",
+          description: "",
+          tool: "0192f0e2-aaaa-7000-8000-00000000000b@b10b0002",
+          inputs: { path: { source: "input", input: "path" } },
+          input_slots: { path: { accepts: ["text"], required: true } },
+          parameters: {},
+          propose: { output: "corpus", title: "Replace the corpus", as: { kind: "corpus", corpus: "bound", mode: "replace_all" } },
+          requirements: [],
+          limits: null,
+        },
+      }),
+    );
+    expect(corpus).toMatchObject({ kind: "step", step: { proposes: null, definition: { propose: { as: { kind: "corpus", mode: "replace_all" } } } } });
+    const extraction = decodeProcessItem(
+      itemBody("step", {
+        kind: "step",
+        definition: {
+          kind: "agent",
+          name: "Extract",
+          description: "",
+          prompt: "0192f0e2-aaaa-7000-8000-00000000000c@b10b0003",
+          placeholders: {},
+          inputs: {},
+          skills: [],
+          tools: { dmw: [], item_tools: [], skill_servers: [] },
+          output: { kind: "instance_data", required: true },
+          session: { mode: "isolated" },
+          context_compaction: { method: "none", version: 1, parameters: {} },
+          requirements: [],
+          limits: null,
+        },
+      }),
+    );
+    expect(extraction).toMatchObject({ kind: "step", step: { definition: { output: { kind: "instance_data" } } } });
+    const file = decodeProcessItem(
+      itemBody("step", { kind: "step", definition: { kind: "human", name: "Choose the file", description: "", instructions: "", inputs: {}, response: { kind: "workspace_file", suffixes: [".json"] } } }),
+    );
+    expect(file).toMatchObject({ kind: "step", step: { definition: { response: { kind: "workspace_file", suffixes: [".json"] } } } });
   });
 });

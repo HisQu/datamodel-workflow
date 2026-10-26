@@ -5,17 +5,20 @@ import { useTranslation } from "react-i18next";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { nodeText } from "../graph/nodeText";
-import { layoutWorkflowGraph } from "../model/graphLayout";
+import { GRAPH_LAYOUT, layoutWorkflowGraph } from "../model/graphLayout";
+import { portOfHandle } from "../model/graphPorts";
 import { stepKeyOf, workflowGraph, type GraphNode } from "../model/workflowGraph";
 import { referenceOf, type Binding, type WorkflowRole } from "../model/workflowDraft";
 import type { PortCatalogue } from "../model/workflowPorts";
 import { EditCard } from "./EditCard";
 import { EditCardContext } from "./editCardContext";
-import { definitionOfDraft, EDIT_CARD_HEIGHT, editFlowElements, portOfHandle, type EditFlowNode } from "./editFlowElements";
+import { definitionOfDraft, EDIT_CARD_HEIGHT, editFlowElements, type EditFlowNode } from "./editFlowElements";
 import { readPaletteDrag, type PaletteItem } from "./paletteDrag";
 
 const NODE_TYPES = { editCard: EditCard };
 const NO_EXPANSION = new Set<string>();
+/** Every editable card is the same size: its ports sit in rows above and below its title. */
+const EDIT_CARD_SIZE = { width: GRAPH_LAYOUT.nodeWidth, height: EDIT_CARD_HEIGHT };
 
 interface EditGraphProps {
   draft: WorkflowContent;
@@ -45,7 +48,7 @@ function EditCanvas({ draft, reference, catalogue, ports, selectedKey, problemsB
   const { t } = useTranslation();
   const { screenToFlowPosition, fitView } = useReactFlow();
   const graph = useMemo(() => workflowGraph(definitionOfDraft(draft, reference), catalogue, NO_EXPANSION), [draft, reference, catalogue]);
-  const boxes = useMemo(() => layoutWorkflowGraph(graph, EDIT_CARD_HEIGHT), [graph]);
+  const boxes = useMemo(() => layoutWorkflowGraph(graph, () => EDIT_CARD_SIZE), [graph]);
   const referenceByKey = useMemo(() => new Map(draft.steps.map((step) => [step.key, referenceOf(step)])), [draft]);
   const elements = useMemo(
     () =>

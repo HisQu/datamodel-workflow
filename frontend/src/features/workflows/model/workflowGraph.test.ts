@@ -12,7 +12,7 @@ import {
   LABEL_LIST,
   PREPARE_SUBJECT,
 } from "./processFixtures";
-import { expandableNodeIds, stepNumbers, workflowGraph, type GraphNode } from "./workflowGraph";
+import { expandableNodeIds, stepNumbers, workflowGraph, type GraphEdge, type GraphNode, type WorkflowGraph } from "./workflowGraph";
 
 const ARTIFACT_NODE = `artifact:${GUIDELINE_ITEM}`;
 const CORPUS_NODE = "artifact:role:corpus_description";
@@ -24,34 +24,63 @@ function ids(nodes: readonly GraphNode[]) {
   return nodes.map((node) => node.id);
 }
 
+/** Edges of one kind as `source.port -> target.port (route)`. */
+function edges(graph: WorkflowGraph, kind: GraphEdge["kind"]): string[] {
+  return graph.edges.filter((edge) => edge.kind === kind).map((edge) => `${edge.source}.${String(edge.sourcePort)} -> ${edge.target}.${String(edge.targetPort)} (${edge.route})`);
+}
+
+function ports(graph: WorkflowGraph, id: string): string[] {
+  return (graph.nodes.find((node) => node.id === id)?.ports ?? []).map((port) => `${port.id} ${port.side}`);
+}
+
 describe("workflowGraph", () => {
   it("shows the main pipeline in order with every input collapsed by default", () => {
     const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
     expect(ids(graph.nodes.filter((node) => node.band === "main"))).toEqual(["annotate", "review_annotations", "propose", "check", "assess"]);
     expect(ids(graph.nodes.filter((node) => node.band === "input"))).toEqual(["prepare_subject", ARTIFACT_NODE, CORPUS_NODE, LABELS_NODE, QUESTIONS_NODE]);
     expect(graph.nodes.every((node) => node.parentId === null)).toBe(true);
-    expect(graph.edges.filter((edge) => edge.kind === "sequence").map((edge) => `${edge.source}>${edge.target}`)).toEqual([
-      "annotate>review_annotations",
-      "review_annotations>propose",
-      "propose>check",
-      "check>assess",
+  });
+
+  it("draws one edge per input, from a named output to the input it fills", () => {
+    const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
+    expect(edges(graph, "step_result")).toEqual([
+      "annotate.out:result -> review_annotations.in:annotations (flow)",
+      // `propose` reads `annotate`, which is not just before it: under the row.
+      "annotate.out:result -> propose.in:annotations (skip)",
+      "review_annotations.out:result -> propose.in:decision (flow)",
+      "propose.out:result -> check.in:change_set (flow)",
+    ]);
+    expect(edges(graph, "read")).toEqual([
+      `${ARTIFACT_NODE}.out:out -> annotate.in:guideline (feed)`,
+      `${CORPUS_NODE}.out:out -> annotate.in:corpus (feed)`,
+      `${LABELS_NODE}.out:out -> annotate.in:labels (feed)`,
+      `${CORPUS_NODE}.out:out -> propose.in:corpus (feed)`,
+      `${QUESTIONS_NODE}.out:out -> propose.in:questions (feed)`,
+      "prepare_subject.out:expanded -> annotate.in:expanded (feed)",
     ]);
   });
 
-  it("draws inputs as dashed feeds into the steps that read them, and skips bindings the sequence already shows", () => {
+  it("draws a thin then between pipeline steps that pass nothing", () => {
     const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
-    const feeds = graph.edges.filter((edge) => edge.route === "feed");
-    expect(feeds.map((edge) => [edge.kind, edge.source, edge.target, edge.inputs])).toEqual([
-      ["artifact", ARTIFACT_NODE, "annotate", ["guideline"]],
-      ["artifact", CORPUS_NODE, "annotate", ["corpus"]],
-      ["selection", LABELS_NODE, "annotate", ["labels"]],
-      ["artifact", CORPUS_NODE, "propose", ["corpus"]],
-      ["selection", QUESTIONS_NODE, "propose", ["questions"]],
-      ["data", "prepare_subject", "annotate", ["expanded"]],
-    ]);
-    // `propose` reads `annotate` (not its predecessor) and `review_annotations` (its predecessor).
-    const dataInPipeline = graph.edges.filter((edge) => edge.kind === "data" && edge.route === "skip");
-    expect(dataInPipeline.map((edge) => [edge.source, edge.target, edge.inputs])).toEqual([["annotate", "propose", ["annotations"]]]);
+    expect(edges(graph, "then")).toEqual(["check.null -> assess.null (flow)"]);
+  });
+
+  it("names the ports of each card: inputs from above on top, from the pipeline on the left", () => {
+    const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
+    expect(ports(graph, "annotate")).toEqual(["in:guideline top", "in:corpus top", "in:labels top", "in:expanded top", "out:result right"]);
+    expect(ports(graph, "propose")).toEqual(["in:corpus top", "in:questions top", "in:annotations left", "in:decision left", "out:result right"]);
+    expect(ports(graph, "prepare_subject")).toEqual(["out:expanded bottom"]);
+    expect(ports(graph, LABELS_NODE)).toEqual(["out:out bottom"]);
+  });
+
+  it("marks an output no later step uses, and shows an agent's answer only where it is used", () => {
+    const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
+    const check = graph.nodes.find((node) => node.id === "check");
+    // The tool's own output, from its interface; nothing reads it.
+    expect(check?.ports.find((port) => port.id === "out:report")).toMatchObject({ connected: false, kinds: ["check_report"] });
+    const review = graph.nodes.find((node) => node.id === "review_annotations");
+    expect(review?.ports.find((port) => port.id === "out:comment")).toMatchObject({ connected: false });
+    expect(graph.nodes.find((node) => node.id === "assess")?.ports.some((port) => port.name === "answer")).toBe(false);
   });
 
   it("expands a sub-workflow in place with flattened keys, and binds through its export", () => {
@@ -59,7 +88,7 @@ describe("workflowGraph", () => {
     const inner = graph.nodes.find((node) => node.id === "prepare_subject.expand");
     expect(inner).toMatchObject({ kind: "step", parentId: "prepare_subject", depth: 1, progressKey: "prepare_subject.expand" });
     expect(ids(graph.nodes).indexOf("prepare_subject")).toBeLessThan(ids(graph.nodes).indexOf("prepare_subject.expand"));
-    expect(graph.edges.find((edge) => edge.target === "annotate" && edge.kind === "data")?.source).toBe("prepare_subject.expand");
+    expect(graph.edges.find((edge) => edge.targetPort === "in:expanded")).toMatchObject({ kind: "read", source: "prepare_subject.expand", sourcePort: "out:expanded", route: "feed" });
   });
 
   it("opens an artifact source to its producing Workflow, outside the Thread's progress", () => {
@@ -70,10 +99,30 @@ describe("workflowGraph", () => {
     expect(render).toMatchObject({ kind: "step", stepKey: "render", progressKey: null });
   });
 
-  it("draws item selections as sources: a named label list, and the questions of the model version", () => {
+  it("draws item selections as sources: a named label list, and the questions of the content version", () => {
     const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
-    expect(graph.nodes.find((node) => node.id === LABELS_NODE)).toMatchObject({ kind: "selection", selector: "label_list", item: LABEL_LIST, expandable: false });
-    expect(graph.nodes.find((node) => node.id === QUESTIONS_NODE)).toMatchObject({ kind: "selection", selector: "competency_questions", item: null });
+    expect(graph.nodes.find((node) => node.id === LABELS_NODE)).toMatchObject({ kind: "selection", selector: { kind: "label_list" }, item: LABEL_LIST, count: 14, expandable: false });
+    expect(graph.nodes.find((node) => node.id === QUESTIONS_NODE)).toMatchObject({ kind: "selection", selector: { kind: "competency_questions" }, item: null, count: 4 });
+  });
+
+  it("draws the ontology terms a step reads as an input of their own", () => {
+    const graph = workflowGraph(fixtureWorkflow(BUILD_GUIDELINE), fixtureCatalogue(), new Set());
+    expect(graph.nodes.find((node) => node.kind === "terms")).toMatchObject({ id: "terms:class:", band: "input", modules: [], selector: { term_kinds: ["class"] } });
+    expect(edges(graph, "read")).toContain("terms:class:.out:out -> render.in:terms (feed)");
+  });
+
+  it("draws an item other than an artifact that a role names as an input", () => {
+    const named = { reference: "0192f0e2-bbbb-7000-8000-000000000012@d00d004", name: "Corpus notes", kind: "skill", labelCount: null };
+    const catalogue = fixtureCatalogue({
+      artifacts: new Map([[GUIDELINE_ITEM, GUIDELINE]]),
+      namedItems: new Map([
+        ["role:label_list", LABEL_LIST],
+        ["role:corpus_description", named],
+      ]),
+    });
+    const graph = workflowGraph(annotateAndModel, catalogue, new Set());
+    expect(graph.nodes.find((node) => node.id === "item:role:corpus_description")).toMatchObject({ kind: "item", item: named, band: "input" });
+    expect(edges(graph, "read")).toContain("item:role:corpus_description.out:out -> propose.in:corpus (feed)");
   });
 
   it("opens an artifact made by hand to the Workflow that declares it proposes it", () => {

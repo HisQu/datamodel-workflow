@@ -154,6 +154,90 @@
     "writes": "Writes",
     "writesMarker": "writes"
   },
+  "density": {
+    "help": {
+      "compact": "Kind and name only",
+      "detailed": "Also what each step does; every input starts expanded",
+      "standard": "Kind, name and one key fact"
+    },
+    "label": "How much each card shows",
+    "options": {"compact": "Compact", "detailed": "Detailed", "standard": "Standard"},
+    "short": "Cards:"
+  },
+  "details": {
+    "after": "{{start}}, after step {{step}}",
+    "askNamed": "Ask the agent about {{name}}",
+    "budget": "At most {{count, number}} input tokens.",
+    "capabilities": {
+      "reasoning": "reasoning",
+      "text": "text",
+      "tools": "tools",
+      "vision": "images"
+    },
+    "contextWindow": "a {{count, number}}-token context",
+    "corpus": "the corpus",
+    "earlierResults": "earlier results of this Thread",
+    "edit": "Edit…",
+    "editNamed": "Edit {{name}}",
+    "editsProposed": "Edits are proposed as a change set for review.",
+    "entry": "The entry being worked on",
+    "fromStep": "from step {{step}}, {{part}}",
+    "givesAnnotations": {
+      "content_change_set": "annotations, {{need}}, saved as a content change set",
+      "knowledge_data": "annotations, {{need}}, saved into the knowledge data"
+    },
+    "givesChangeSet": "a change set of {{kinds}}, {{need}}",
+    "givesInstanceData": "instance data, {{need}}",
+    "givesText": "an answer in text",
+    "labels": {
+      "agent": "Agent",
+      "answer": "Answer",
+      "asks": "Asks",
+      "does": "Does",
+      "from": "From",
+      "gives": "Gives",
+      "holds": "Holds",
+      "madeBy": "Made by",
+      "mayCall": "May call",
+      "prompt": "Prompt",
+      "reads": "Reads",
+      "starts": "Starts",
+      "tool": "Tool",
+      "version": "Version",
+      "with": "With"
+    },
+    "list": "{{first}} and {{last}}",
+    "needs": "Needs {{needs}}.",
+    "open": "Open",
+    "openNamed": "Open {{name}}",
+    "openOntology": "Open the ontology",
+    "openOntologyNamed": "Open the ontology that {{name}} reads",
+    "openPrompt": "Open the prompt",
+    "openStep": "Open the step",
+    "openStepNamed": "Open the step {{name}}",
+    "promptVersion": "prompt {{version}}",
+    "proposes": "proposes “{{name}}” for review",
+    "render": {"numbered_segments": "in numbered segments", "plain": "as plain text"},
+    "sections_one": "({{count}} section)",
+    "sections_other": "({{count}} sections)",
+    "session": {
+      "isolated": "Own session.",
+      "thread": "Thread session: earlier turns stay in its context."
+    },
+    "shortenedFirst": "Shortened first: {{inputs}}.",
+    "skills_one": "{{count}} skill.",
+    "skills_other": "{{count}} skills.",
+    "start": {"automatic": "Automatically", "on_request": "On request"},
+    "stepVersion": "step version {{version}}",
+    "termFilter": {
+      "all": "all terms",
+      "labels_matching_subject": "terms whose labels match the entry"
+    },
+    "unbound": "nothing bound",
+    "whole": "whole",
+    "wholeContentVersion": "the whole content version",
+    "wholeDataModel": "the whole data model"
+  },
   "edit": {
     "addExport": "Export",
     "addInput": "+ input",
@@ -239,6 +323,13 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out"
   },
+  "legend": {
+    "label": "What the lines mean",
+    "onRequest": "Dotted: runs only when someone starts it",
+    "read": "Read from the project, or prepared beforehand",
+    "stepResult": "An earlier step's result, into the input it fills",
+    "then": "Then: runs next, nothing passed"
+  },
   "library": {
     "empty": "This project has no Workflows yet. Save one from a Thread, or propose one in a change set.",
     "filter": "Filter Workflows",
@@ -247,13 +338,47 @@
     "noMatch": "No Workflow matches the filter."
   },
   "node": {
-    "builtBy": "Built by “{{workflow}}”; this version by hand",
+    "allQuestions": "All competency questions",
+    "builtBy": "Built by “{{workflow}}”; this version was made by hand",
     "builtInTool": "Built-in tool {{tool}}",
     "collapse": "Collapse",
     "collapseNamed": "Collapse {{name}}",
     "expand": "Expand",
     "expandNamed": "Expand {{name}}",
-    "fromModelVersion": "From the model version",
+    "facts": {
+      "annotations": "Writes annotations with the labels",
+      "annotationsToData": "Writes annotations into the knowledge data",
+      "answer": "Writes an answer",
+      "builtInTool": "Built-in {{tool}}, {{model}}",
+      "changeSet": "Proposes a change set for curator review",
+      "changeSetOptional": "Can propose a change set for review",
+      "choice": "Chooses one of: {{options}}",
+      "examples": {"all": "all examples", "matching_subject": "examples that match the entry"},
+      "fewShot_one": "At most {{count}} example",
+      "fewShot_other": "At most {{count}} examples",
+      "instanceData": "Writes instance data for review",
+      "itemWhole": "Read whole",
+      "labels_one": "{{count}} label",
+      "labels_other": "{{count}} labels",
+      "questions_one": "{{count}} question",
+      "questions_other": "{{count}} questions",
+      "review": "Correct and confirm, comment optional",
+      "reviewWithComment": "Correct and confirm, with a comment",
+      "subWorkflow_one": "{{count}} step: {{steps}}",
+      "subWorkflow_other": "{{count}} steps: {{steps}}",
+      "taggedQuestions": "Tagged {{tags}}",
+      "termProperties": "With {{properties}}",
+      "termPropertiesFrom": "With the properties “{{item}}” names",
+      "termRender": {"term_cards": "As term cards", "turtle": "As Turtle"},
+      "text": "Answers in text",
+      "tool": "{{tool}}, {{model}}",
+      "withGuidelines": "with guidelines",
+      "withSparql": "with SPARQL",
+      "withoutSparql": "without SPARQL",
+      "workspaceFile": "Hands in a file ({{suffixes}})"
+    },
+    "gives": "Gives {{ports}}",
+    "hideSettingsNamed": "Hide the settings of {{name}}",
     "isCollapsed": "Collapsed",
     "isExpanded": "Expanded",
     "isInput": "Input to the pipeline",
@@ -261,20 +386,38 @@
       "agent": "Agent step",
       "artifact": "Artifact",
       "human": "Person step",
-      "selection": "Item selection",
       "sub_workflow": "Sub-workflow",
+      "terms": "Ontology terms",
       "tool": "Tool step",
       "unreadable": "Could not be read"
     },
     "madeBy": "Made by “{{workflow}}”",
     "madeByHand": "Made by hand",
     "number": "Step {{number}}",
-    "onRequest": "Optional, on request",
+    "onRequest": "On request",
     "openProducer": "Workflow",
     "openProducerNamed": "Open the Workflow that makes {{name}}",
     "openProducerThread": "Thread",
     "openProducerThreadNamed": "Open the Thread that made {{name}}",
+    "port": {
+      "empty": "(empty)",
+      "gives": "{{name}}: gives {{kinds}}; {{used}}",
+      "optional": "optional",
+      "required": "required",
+      "takes": "{{name}}: takes {{kinds}}; {{need}}",
+      "unfilled": "nothing fills it",
+      "unused": "no later step uses it",
+      "used": "a later step uses it"
+    },
     "projectTool": "Project tool",
+    "results": {
+      "annotations": "annotations",
+      "change_set": "change set",
+      "choice": "choice",
+      "instance_data": "instance data",
+      "reviewed": "reviewed",
+      "workspace_file": "file"
+    },
     "selectors": {
       "competency_questions": "Competency questions",
       "few_shot_examples": "Few-shot examples",
@@ -282,9 +425,22 @@
     },
     "showInThread": "In Thread",
     "showInThreadNamed": "Show {{name}} in the Thread",
+    "showSettingsNamed": "Show the settings of {{name}}",
     "state": "State: {{state}}",
     "steps_one": "{{count}} step",
-    "steps_other": "{{count}} steps"
+    "steps_other": "{{count}} steps",
+    "takes": "Takes {{ports}}",
+    "termKinds": {
+      "annotation_property": "Annotation properties",
+      "class": "Classes",
+      "datatype_property": "Datatype properties",
+      "individual": "Individuals",
+      "object_property": "Object properties"
+    },
+    "termKindsAll": "Terms",
+    "termKindsMany": "{{first}} and {{last}}",
+    "termsOfModel": "{{kinds}} of the data model",
+    "termsOfModules": "{{kinds}} of {{modules}}"
   },
   "outline": {"feeds": "Feeds: {{steps}}", "inputs": "Inputs", "pipeline": "Pipeline"},
   "view": {
@@ -293,7 +449,6 @@
     "display": "Display",
     "displays": {"graph": "Graph", "list": "List"},
     "expandAll": "Expand all inputs",
-    "legend": "Dashed lines: inputs.",
     "loading": "Loading the Workflow…",
     "run": "Run this Workflow…"
   }

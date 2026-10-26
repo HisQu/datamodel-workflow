@@ -98,3 +98,28 @@ function axisOffset(start: number, length: number, canvasLength: number, zoom: n
 function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), high);
 }
+
+/** Whether the whole graph is in view at `zoom`, with the padding around it. */
+export function fitsAt(bounds: Bounds, zoom: number, canvas: Size): boolean {
+  const { padding } = GRAPH_VIEWPORT;
+  return bounds.width * zoom + 2 * padding <= canvas.width + 0.5 && bounds.height * zoom + 2 * padding <= canvas.height + 0.5;
+}
+
+/**
+ * The viewport that shows `box` (graph coordinates) with the least movement, at the same
+ * zoom; `null` when it is in view already. A box bigger than the canvas shows its top left.
+ */
+export function keepInView(viewport: Viewport, box: Bounds, canvas: Size): Viewport | null {
+  const { padding } = GRAPH_VIEWPORT;
+  const shift = (start: number, length: number, offset: number, canvasLength: number) => {
+    const low = start * viewport.zoom + offset;
+    const high = low + length * viewport.zoom;
+    if (low < padding) {
+      return padding - low;
+    }
+    return high > canvasLength - padding ? Math.max(canvasLength - padding - high, padding - low) : 0;
+  };
+  const dx = shift(box.x, box.width, viewport.x, canvas.width);
+  const dy = shift(box.y, box.height, viewport.y, canvas.height);
+  return dx === 0 && dy === 0 ? null : { x: viewport.x + dx, y: viewport.y + dy, zoom: viewport.zoom };
+}

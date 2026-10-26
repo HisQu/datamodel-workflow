@@ -120,10 +120,35 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-info) 30%, transparent);
 }
 
-.app-flow-edge-data .react-flow__edge-path,
-.app-flow-edge-artifact .react-flow__edge-path,
-.app-flow-edge-selection .react-flow__edge-path {
+/*
+ * Edges (processes.md P-14, design D14). Solid: an earlier step's result, into the input it
+ * fills. Dashed: read from the project, or prepared beforehand. Thin: then, nothing
+ * passed; dotted when the next step runs only on request. The legend draws the same.
+ */
+.app-flow,
+.app-flow-legend {
+  --app-flow-edge-step: color-mix(in srgb, var(--app-text) 72%, var(--app-surface));
+  --app-flow-edge-read: color-mix(in srgb, var(--app-text-muted) 85%, var(--app-surface));
+  --app-flow-edge-then: color-mix(in srgb, var(--app-text-muted) 60%, var(--app-surface));
+}
+
+.app-flow-edge-step_result .react-flow__edge-path,
+.app-flow-legend-step_result {
+  stroke: var(--app-flow-edge-step);
+  stroke-width: 1.8;
+}
+
+.app-flow-edge-read .react-flow__edge-path,
+.app-flow-legend-read {
+  stroke: var(--app-flow-edge-read);
+  stroke-width: 1.4;
   stroke-dasharray: 5 4;
+}
+
+.app-flow-edge-then .react-flow__edge-path,
+.app-flow-legend-then {
+  stroke: var(--app-flow-edge-then);
+  stroke-width: 1.2;
 }
 
 .app-flow-edge-optional .react-flow__edge-path {
@@ -131,14 +156,233 @@
   stroke-linecap: round;
 }
 
-.app-flow-edge-sequence .react-flow__edge-path {
-  stroke-width: 1.5;
+.app-flow-legend-head-step_result {
+  fill: var(--app-flow-edge-step);
 }
 
-/* Handles only anchor edges; nothing is connected by hand. */
+.app-flow-legend-head-read {
+  fill: var(--app-flow-edge-read);
+}
+
+.app-flow-legend-head-then {
+  fill: var(--app-flow-edge-then);
+}
+
+.app-flow-legend-dot {
+  fill: var(--app-accent);
+}
+
+/* The legend beside the graph's toolbar: each entry is a line sample and its words. */
+.app-flow-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  font-size: var(--app-font-size-xs);
+  color: var(--app-text-muted);
+}
+
+.app-flow-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.app-flow-legend svg {
+  flex: none;
+}
+
+/* Handles that only anchor edges; nothing is connected by hand. */
 .app-flow-handle {
   opacity: 0;
   pointer-events: none;
+}
+
+/*
+ * Cards (cardGeometry.ts holds the same numbers): a header row of 20 px, a title of two
+ * 18 px lines, a key fact of 16 px lines, then the port rows of 20 px. Everything the
+ * edges meet sits at a fixed place, so the rows line up across the pipeline.
+ */
+.app-flow-card-body {
+  padding: 8px 12px 0;
+}
+
+.app-flow-card .app-flow-card-title {
+  display: -webkit-box;
+  height: 36px;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.app-flow-card-fact {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  color: var(--app-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-flow-card-does {
+  margin-top: 0;
+  color: var(--app-text-faint);
+}
+
+.app-flow-ports-rule {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: var(--app-border-width) solid color-mix(in srgb, var(--app-border) 70%, transparent);
+}
+
+.app-flow-port-row {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--app-text);
+}
+
+.app-flow-port-unused {
+  color: var(--app-text-faint);
+}
+
+.app-flow-port-empty {
+  color: var(--app-text-faint);
+  font-size: 11px;
+}
+
+/* A port's dot sits on the card's edge, where its edge starts or ends. */
+.app-flow .react-flow__handle.app-flow-port-dot {
+  width: 9px;
+  height: 9px;
+  min-width: 0;
+  min-height: 0;
+  border: 2px solid var(--app-accent);
+  border-radius: 9999px;
+  background: var(--app-accent);
+  pointer-events: none;
+}
+
+.app-flow .react-flow__handle.app-flow-port-read {
+  width: 11px;
+  height: 11px;
+  border-color: var(--app-flow-edge-read);
+  background: var(--app-surface);
+}
+
+/* An output no later step uses, or an input nothing fills. */
+.app-flow .react-flow__handle.app-flow-port-hollow {
+  border-color: var(--app-border-strong);
+  background: var(--app-surface);
+}
+
+/* An input filled from the band above: a named tab on the card's top edge. */
+.app-flow-tab {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding: 0 6px;
+  border: var(--app-border-width) solid var(--app-accent);
+  border-radius: 9999px;
+  background: var(--app-surface);
+  color: var(--app-accent);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+/* The name of an input's output, beside its dot under the card. */
+.app-flow-port-below {
+  position: absolute;
+  color: var(--app-text-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.app-flow-chevron {
+  display: grid;
+  width: 22px;
+  height: 20px;
+  place-items: center;
+  border: var(--app-border-width) solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface);
+  color: var(--app-text-muted);
+}
+
+.app-flow-chevron:hover {
+  border-color: var(--app-accent);
+  color: var(--app-accent);
+}
+
+.app-flow-chevron-open {
+  border-color: var(--app-accent);
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+/* A card open on its settings stands out, above its neighbours. */
+.app-flow-card.app-flow-open {
+  border-color: var(--app-accent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--app-accent) 25%, transparent),
+    0 6px 18px color-mix(in srgb, var(--app-text) 10%, transparent);
+}
+
+.app-flow-details {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 6px;
+  border-top: var(--app-border-width) solid color-mix(in srgb, var(--app-border) 70%, transparent);
+  background: color-mix(in srgb, var(--app-surface-muted) 55%, var(--app-surface));
+  border-radius: 0 0 var(--app-radius-lg) var(--app-radius-lg);
+  cursor: auto;
+}
+
+/* The settings scroll inside their block; the actions stay below them. */
+.app-flow-details-lines {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: 4.5rem 1fr;
+  align-content: start;
+  gap: 0.3rem 0.5rem;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.38;
+}
+
+.app-flow-details-lines dt {
+  color: var(--app-text-faint);
+}
+
+.app-flow-details-lines dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--app-text);
+}
+
+.app-flow-details-lines li + li {
+  margin-top: 2px;
+}
+
+.app-flow-details-lines code {
+  font-size: 11.5px;
+}
+
+.app-flow-details-actions {
+  padding-top: 6px;
 }
 
 /* Edit mode (authoring-ui.md AU-6): ports are handles people connect; bound ones are filled. */
@@ -173,8 +417,9 @@
   }
 }
 
-/* The Graph and List tabs: the selected one tinted and outlined with the accent, in every theme. */
-.app-flow-display-tabs .app-page-switcher-button[aria-selected="true"] {
+/* The Graph and List tabs and the density: the chosen one tinted and outlined with the accent, in every theme. */
+.app-flow-display-tabs .app-page-switcher-button[aria-selected="true"],
+.app-flow-display-tabs .app-page-switcher-button[aria-pressed="true"] {
   border-color: var(--app-accent);
   background: color-mix(in srgb, var(--app-accent) 24%, var(--app-surface));
   color: var(--app-text);
