@@ -1,6 +1,7 @@
 # DMW for local use: the web app, the server and MongoDB. `just configure-local docker`
-# first (it writes the secrets below), then `docker compose up --build`, then open
-# http://127.0.0.1:8080. Only `web` is published, on 127.0.0.1.
+# first (it writes the secrets below), then `just up`, then open http://127.0.0.1:8080.
+# Only `web` is published, on 127.0.0.1. Another port: `just docker_port=8091
+# configure-local docker`; `just up` passes it on as LOCAL_DOCKER_WEB_PORT.
 #
 # One public origin (Q-35): `web` serves the app and forwards /api/... (with WebSockets)
 # and /id/... to `server`, which is reachable only inside this network. On a server, a
@@ -14,7 +15,7 @@ services:
     build:
       context: ./frontend
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${LOCAL_DOCKER_WEB_PORT:-8080}:8080"
     networks:
       dmw:
         # The one address the server trusts to name the client (security review M-1).
@@ -28,8 +29,8 @@ services:
       context: ./server
     environment:
       # The one origin of app and API, as browsers and connectors reach it.
-      DMW_THREADS__CONNECTOR_HUB__PUBLIC_ORIGIN: http://127.0.0.1:8080
-      DMW_DATA__IDENTIFIERS__IRI_BASE: http://127.0.0.1:8080/id
+      DMW_THREADS__CONNECTOR_HUB__PUBLIC_ORIGIN: http://127.0.0.1:${LOCAL_DOCKER_WEB_PORT:-8080}
+      DMW_DATA__IDENTIFIERS__IRI_BASE: http://127.0.0.1:${LOCAL_DOCKER_WEB_PORT:-8080}/id
       # Only `web` names the client's address: it sets X-Forwarded-For to it alone.
       DMW_SERVER__TRUSTED_PROXY_ADDRESSES: '["172.28.71.10"]'
       # Plain HTTP on 127.0.0.1 only; behind TLS remove this line.

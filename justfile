@@ -4,6 +4,7 @@
 # Ports and the app's address come from .local/dmw/settings.env, which
 # `just configure-local` writes. To use other ports, pass them once to that step:
 #   just web_port=5191 server_port=8091 mongo_port=27091 configure-local
+#   just docker_port=8091 configure-local docker      (Path B)
 #
 # Only the recipe that starts a program sets its DMW_* variables: the server stops on any
 # DMW_* variable it does not know, so none is exported to every recipe.
@@ -15,6 +16,8 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPoli
 web_port := env("LOCAL_WEB_PORT", "5173")
 server_port := env("LOCAL_SERVER_PORT", "8000")
 mongo_port := env("LOCAL_MONGO_PORT", "27017")
+# Path B's one published port; `just up` hands LOCAL_DOCKER_WEB_PORT from settings.env to compose.yaml.
+docker_port := env("LOCAL_DOCKER_WEB_PORT", "8080")
 origin := env("LOCAL_ORIGIN", "http://127.0.0.1:" + web_port)
 
 local := justfile_directory() / ".local" / "dmw"
@@ -46,7 +49,7 @@ install:
 
 # Write the git-ignored local configuration with a new setup token (`just configure-local docker` for Path B).
 configure-local path="native" claude_config_dir="":
-    {{setup}} configure-local --mode {{path}} --web-port {{web_port}} --server-port {{server_port}} --mongo-port {{mongo_port}} {{ if claude_config_dir == "" { "" } else { "--claude-config-dir=" + quote(claude_config_dir) } }}
+    {{setup}} configure-local --mode {{path}} --web-port {{web_port}} --server-port {{server_port}} --mongo-port {{mongo_port}} --docker-web-port {{docker_port}} {{ if claude_config_dir == "" { "" } else { "--claude-config-dir=" + quote(claude_config_dir) } }}
 
 # Send mail through Resend (hidden prompt for the key, or RESEND_API_KEY); `just mail-setup --off` switches it off.
 mail-setup *options:
@@ -62,13 +65,13 @@ setup-token:
 
 # ---------------------------------------------------------------- Path A: run without Docker
 
-# Start MongoDB: use a running service, or start the container dmw-mongo.
+# Start MongoDB: use a running service, or start the container dmw-mongo (dmw-mongo-<port> on another port).
 db-start:
     {{setup}} db-start --mongo-port {{mongo_port}}
 
-# Stop the MongoDB container dmw-mongo (its data stays).
+# Stop the MongoDB container `just db-start` started (its data stays).
 db-stop:
-    {{setup}} db-stop
+    {{setup}} db-stop --mongo-port {{mongo_port}}
 
 # Run the DMW server in this terminal (Ctrl+C stops it).
 server: _server
@@ -161,6 +164,9 @@ connector-capabilities: connector-build (_connector "capabilities list")
 
 # Refresh one route by hand: an agent opens one session; an API route lists again, or probes one model (may be billed).
 connector-probe route model="": connector-build (_connector "capabilities probe " + route + " " + model)
+
+# Sign an agent in with its own login, in the dedicated profile its turns use, e.g. `just connector-login claude-code`.
+connector-login agent: connector-build (_connector "agents login " + agent)
 
 # Pair this PC's connector with the app; approve it in the browser.
 connector-pair: connector-build (_connector "pair " + origin + " --label dmw-local")

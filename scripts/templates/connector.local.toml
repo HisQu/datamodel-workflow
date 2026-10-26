@@ -18,14 +18,14 @@ adapter = "@agentclientprotocol/claude-agent-acp"
 profile = "dedicated"
 restrictive_mode = "default"
 install_hint = "the adapter is part of the connector; run `just install`"
-login_hint = "dedicated login: docs/demo/2026-10-21/khaleesi-setup.md, step 6 (`claude auth login` with CLAUDE_CONFIG_DIR)"
+login_hint = "dedicated login: `just connector-login claude-code` (README.md, step 4)"
 
 [agents.codex]
 adapter = "@agentclientprotocol/codex-acp"
 profile = "dedicated"
 restrictive_mode = "read-only"
 install_hint = "the adapter is part of the connector; run `just install`"
-login_hint = "dedicated login: docs/demo/2026-10-21/khaleesi-setup.md, step 6 (`codex login --device-auth` with CODEX_HOME)"
+login_hint = "dedicated login: `just connector-login codex` (README.md, step 4)"
 
 [agents.gemini-cli]
 command = ["gemini", "--experimental-acp"]

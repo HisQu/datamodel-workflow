@@ -18,15 +18,15 @@ import platform
 import re
 import secrets
 import shutil
-import socket
 import stat
 import subprocess
 import sys
-import time
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
+
+from local_mongo import DEFAULT_MONGO_PORT, port_answers, start_database, stop_database
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -61,10 +61,6 @@ EMAIL_ENVIRONMENT_PREFIX: Final = "DMW_ACCOUNTS__EMAIL__"
 
 DOCKER_WEB_PORT: Final = 8080
 DATABASE_NAME: Final = "dmw"
-MONGO_CONTAINER: Final = "dmw-mongo"
-MONGO_VOLUME: Final = "dmw-mongo-data"
-MONGO_IMAGE: Final = "mongo:8.0"
-MONGO_START_TIMEOUT_SECONDS: Final = 60
 MINIMUM_NODE_MAJOR: Final = 24
 SETUP_TOKEN_BYTES: Final = 32
 MONGO_PASSWORD_BYTES: Final = 24
@@ -166,7 +162,7 @@ def _version_problem(prerequisite: Prerequisite, version: str | None) -> str | N
 
 
 def _mongo_status(port: int) -> str:
-    if _port_answers(port):
+    if port_answers(port):
         return "ok (answers)"
     if shutil.which("docker") is not None:
         return "not running; `just db-start` starts it in a container"
@@ -181,6 +177,8 @@ class LocalPorts:
     web: int
     server: int
     mongo: int
+    docker_web: int = DOCKER_WEB_PORT
+    """Path B's one published port (compose.yaml reads it from settings.env)."""
 
 
 def configure_local(mode: RunMode, ports: LocalPorts, claude_config_dir: str | None = None) -> int:
@@ -257,7 +255,7 @@ def _mail_status(mail_table: str) -> str:
 
 
 def _app_origin(mode: RunMode, ports: LocalPorts) -> str:
-    web_port = DOCKER_WEB_PORT if mode == "docker" else ports.web
+    web_port = ports.docker_web if mode == "docker" else ports.web
     return f"http://127.0.0.1:{web_port}"
 
 
@@ -467,13 +465,15 @@ def gta_repository() -> str:
 
 
 def _just_settings(mode: RunMode, ports: LocalPorts, origin: str) -> str:
-    # The ports are those of Path A; compose.yaml fixes Path B's. Kept for switching back.
+    # Both paths' ports are kept, for switching between them; `just up` hands
+    # LOCAL_DOCKER_WEB_PORT to compose.yaml.
     return f"""\
 # Read by the justfile. Written by `just configure-local`; no secrets.
 LOCAL_RUN_MODE={mode}
 LOCAL_WEB_PORT={ports.web}
 LOCAL_SERVER_PORT={ports.server}
 LOCAL_MONGO_PORT={ports.mongo}
+LOCAL_DOCKER_WEB_PORT={ports.docker_web}
 LOCAL_ORIGIN={origin}
 """
 
@@ -505,91 +505,6 @@ def print_setup_token() -> int:
     return 0
 
 
-# ---------------------------------------------------------------- db-start, db-stop
-
-
-def start_database(port: int) -> int:
-    if _port_answers(port):
-        _say(f"MongoDB already answers on 127.0.0.1:{port}.")
-        return 0
-    if shutil.which("docker") is None:
-        _say(f"Nothing answers on 127.0.0.1:{port}, and Docker is not installed.")
-        _say(_native_service_hint("start"))
-        return 1
-    state = _container_state()
-    if state is None:
-        _docker(
-            "run", "--detach", "--name", MONGO_CONTAINER,
-            "--publish", f"127.0.0.1:{port}:27017",
-            "--volume", f"{MONGO_VOLUME}:/data/db", MONGO_IMAGE,
-        )  # fmt: skip
-    elif state != "running":
-        _docker("start", MONGO_CONTAINER)
-    return _wait_for_container_mongo(port)
-
-
-def stop_database() -> int:
-    if shutil.which("docker") is not None and _container_state() is not None:
-        _docker("stop", MONGO_CONTAINER)
-        _say(f"Stopped the container {MONGO_CONTAINER}; its data stays in {MONGO_VOLUME}.")
-        return 0
-    _say(f"No container {MONGO_CONTAINER}. A natively installed MongoDB runs as a service:")
-    _say(_native_service_hint("stop"))
-    return 0
-
-
-def _container_state() -> str | None:
-    completed = subprocess.run(  # noqa: S603 - fixed command
-        ["docker", "container", "inspect", "--format", "{{.State.Status}}", MONGO_CONTAINER],  # noqa: S607
-        capture_output=True, text=True, check=False,
-    )  # fmt: skip
-    return completed.stdout.strip() if completed.returncode == 0 else None
-
-
-def _wait_for_container_mongo(port: int) -> int:
-    deadline = time.monotonic() + MONGO_START_TIMEOUT_SECONDS
-    ping = [
-        "docker",
-        "exec",
-        MONGO_CONTAINER,
-        "mongosh",
-        "--quiet",
-        "--eval",
-        "db.runCommand({ ping: 1 }).ok",
-    ]
-    while time.monotonic() < deadline:
-        completed = subprocess.run(ping, capture_output=True, text=True, check=False)  # noqa: S603
-        if completed.returncode == 0 and completed.stdout.strip() == "1":
-            _say(f"MongoDB runs in the container {MONGO_CONTAINER} on 127.0.0.1:{port}.")
-            return 0
-        time.sleep(1)
-    _say(f"MongoDB did not answer within {MONGO_START_TIMEOUT_SECONDS} s.")
-    _say(f"Its log: docker logs {MONGO_CONTAINER}")
-    return 1
-
-
-def _native_service_hint(action: Literal["start", "stop"]) -> str:
-    match platform.system():
-        case "Windows":
-            return f"  In an administrator PowerShell: {action.capitalize()}-Service MongoDB"
-        case "Darwin":
-            return f"  brew services {action} mongodb-community@8.0"
-        case _:
-            return f"  sudo systemctl {action} mongod"
-
-
-def _docker(*arguments: str) -> None:
-    subprocess.run(["docker", *arguments], check=True)  # noqa: S603, S607
-
-
-def _port_answers(port: int) -> bool:
-    try:
-        with socket.create_connection(("127.0.0.1", port), timeout=1):
-            return True
-    except OSError:
-        return False
-
-
 # ---------------------------------------------------------------- reset-local-data
 
 
@@ -600,7 +515,7 @@ def reset_local_data() -> int:
         _say("Removed the compose containers and their volumes.")
     else:
         server_port = int(settings.get("LOCAL_SERVER_PORT", "8000"))
-        if _port_answers(server_port):
+        if port_answers(server_port):
             _say(f"The server still runs on 127.0.0.1:{server_port}. Stop it (Ctrl+C) first.")
             return 1
         _drop_database()
@@ -652,7 +567,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
             return check_prerequisites(options.mode, options.mongo_port)
         case "configure-local":
             ports = LocalPorts(
-                web=options.web_port, server=options.server_port, mongo=options.mongo_port
+                web=options.web_port,
+                server=options.server_port,
+                mongo=options.mongo_port,
+                docker_web=options.docker_web_port,
             )
             return configure_local(options.mode, ports, options.claude_config_dir or None)
         case "setup-token" | "prepare-rg-workspace":
@@ -662,7 +580,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         case "db-start":
             return start_database(options.mongo_port)
         case "db-stop":
-            return stop_database()
+            return stop_database(options.mongo_port)
         case "reset-local-data":
             return reset_local_data()
         case _:
@@ -679,11 +597,15 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument("--mode", choices=("native", "docker"), default="native")
         command.add_argument("--web-port", type=int, default=5173)
         command.add_argument("--server-port", type=int, default=8000)
-        command.add_argument("--mongo-port", type=int, default=27017)
+        command.add_argument("--mongo-port", type=int, default=DEFAULT_MONGO_PORT)
+        if name == "configure-local":
+            command.add_argument("--docker-web-port", type=int, default=DOCKER_WEB_PORT)
     commands.add_parser("setup-token")
     commands.add_parser("prepare-rg-workspace")
-    commands.add_parser("db-start").add_argument("--mongo-port", type=int, default=27017)
-    commands.add_parser("db-stop")
+    for name in ("db-start", "db-stop"):
+        commands.add_parser(name).add_argument(
+            "--mongo-port", type=int, default=DEFAULT_MONGO_PORT
+        )
     commands.add_parser("reset-local-data")
     return parser
 
