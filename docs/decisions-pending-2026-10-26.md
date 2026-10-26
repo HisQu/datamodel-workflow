@@ -367,4 +367,5 @@ approval from the DMW server, so a hacked server or a stolen login can't make a 
    (Windows notification with Allow / Open code). Just as quiet, and no web page can click it.
 4. With D7 (b), tools you wrote or approved, and those of projects you curate, don't ask at all; they show
    as "ran Tool X v3 (yours)".
-**Recommend:** 1, 2 and (a) now, with (b) once reviews are signed and auto-approval exists.
+**Recommend:** 1, 2 and 4, with (a): it is what you asked for, and its risk needs a hacked DMW server plus your
+browser open on that PC. Choose (b) if you want the strict lock kept.
