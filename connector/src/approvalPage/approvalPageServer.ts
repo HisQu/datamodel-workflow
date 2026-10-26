@@ -68,9 +68,14 @@ export class ApprovalPageServer {
     const address = server.address() as AddressInfo;
     const page = new ApprovalPageServer(server, options, `http://127.0.0.1:${String(address.port)}`);
     server.on("request", (request, response) => {
-      // A failed request (an aborted upload, an unreadable answers file) must never stop `run`.
+      // A failed request (an aborted upload, an unreadable answers file) must never stop `run`,
+      // nor may a failing log or answer on the way out.
       page.handle(request, response).catch((error: unknown) => {
-        options.logger.log("error", "approval_page_request_failed", { problem: error instanceof Error ? error.message : "unknown" });
+        try {
+          options.logger.log("error", "approval_page_request_failed", { problem: error instanceof Error ? error.message : "unknown" });
+        } catch {
+          // The log is unwritable; the answer below still goes out.
+        }
         try {
           if (!response.headersSent) page.refuse(request, response, 500, "The page could not do that; see the connector log.");
           else response.destroy();

@@ -7,7 +7,7 @@ import { ApprovalPageServer } from "../../src/approvalPage/approvalPageServer.js
 import { PageAccess, requestProblem, sessionLifetimeMilliseconds, unlockTokenLifetimeMilliseconds } from "../../src/approvalPage/pageAccess.js";
 import { startApprovalPage } from "../../src/approvalPage/runningApprovalPage.js";
 import { openPage } from "../../src/cli/commands/toolsCommand.js";
-import { silentLogger } from "../../src/logging/logger.js";
+import { silentLogger, StructuredLogger } from "../../src/logging/logger.js";
 import { ToolConsentStore } from "../../src/tools/consent/consentStore.js";
 import { consentRequestOf } from "../../src/tools/consent/toolConsent.js";
 import { temporaryDirectory } from "../support/fixtures.js";
@@ -153,6 +153,16 @@ describe("the approval page server", () => {
       expect(answer).toContain("not valid");
     }
     expect((await request(target, "GET", "/", {})).status).toBe(200);
+  });
+
+  it("keeps serving when its log cannot be written", async () => {
+    const store = new ToolConsentStore(temporaryDirectory("approval-page-log"));
+    const unwritable = new StructuredLogger({ write: () => { throw new Error("EIO: the log disk failed"); } });
+    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: unwritable, onSignInLinkRequested: () => false });
+    // A refusal is logged first, so the log failure is what fails the request.
+    const refused = await request(page, "GET", "/", { "sec-fetch-site": "cross-site", "sec-fetch-dest": "empty" });
+    expect([refused.status, JSON.parse(refused.body)]).toEqual([500, { problem: expect.stringMatching(/could not do that/) as unknown }]);
+    expect((await request(page, "GET", "/", {})).status).toBe(200);
   });
 
   it("shows waiting tools and takes answers only with a session from a one-time link", async () => {
