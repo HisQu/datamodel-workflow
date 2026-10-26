@@ -80,12 +80,14 @@ export async function openPage(serverDirectory: string): Promise<number> {
     printLine(`The connector did not send a link (HTTP ${String(response.status)}); try again in a few seconds.`);
     return 1;
   }
-  // A connector from before `browser_opened` always opened the browser.
+  // A connector from before `browser_opened` does not say; it may or may not have opened the browser.
   const answer = (await response.json().catch(() => ({}))) as { browser_opened?: unknown };
   printLine(
-    answer.browser_opened === false
-      ? "The connector printed a one-time sign-in link in its window (open_browser = \"never\"). Open it in your browser."
-      : `The connector opened ${address.url} in your browser, signed in. If no page opened, use the link it printed in its window.`,
+    answer.browser_opened === true
+      ? `The connector opened ${address.url} in your browser, signed in. If no page opened, use the link it printed in its window.`
+      : answer.browser_opened === false
+        ? "The connector printed a one-time sign-in link in its window (open_browser = \"never\"). Open it in your browser."
+        : "The connector printed a one-time sign-in link in its window, and may have opened it in your browser. If no signed-in page opened, open that link.",
   );
   return 0;
 }

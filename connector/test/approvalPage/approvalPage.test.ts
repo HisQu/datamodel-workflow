@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApprovalPageServer } from "../../src/approvalPage/approvalPageServer.js";
 import { PageAccess, requestProblem, sessionLifetimeMilliseconds, unlockTokenLifetimeMilliseconds } from "../../src/approvalPage/pageAccess.js";
+import { writePageAddress } from "../../src/approvalPage/pageAddress.js";
 import { startApprovalPage } from "../../src/approvalPage/runningApprovalPage.js";
 import { openPage } from "../../src/cli/commands/toolsCommand.js";
 import { silentLogger, StructuredLogger } from "../../src/logging/logger.js";
@@ -224,6 +225,27 @@ describe("opening the owner's browser (open_browser)", () => {
 
 describe("what the owner is told about a requested sign-in link", () => {
   afterEach(() => { vi.restoreAllMocks(); });
+
+  it("does not claim the browser opened when an older connector does not say", async () => {
+    // A connector from before `browser_opened`, as fa2c1bec built it: with open_browser =
+    // "never" it opened nothing, and its answer has no field telling.
+    const older = http.createServer((_, response) => {
+      response.writeHead(202, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ sent: true }));
+    });
+    await new Promise<void>((resolve) => { older.listen(0, "127.0.0.1", resolve); });
+    const folder = temporaryDirectory("approval-page-older");
+    writePageAddress(folder, `http://127.0.0.1:${String((older.address() as net.AddressInfo).port)}/`);
+    const printed: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((line: string) => { printed.push(line); });
+    try {
+      expect(await openPage(folder)).toBe(0);
+      expect(printed.join("\n")).toMatch(/printed a one-time sign-in link in its window, and may have opened it/);
+      expect(printed.join("\n")).not.toMatch(/The connector opened/);
+    } finally {
+      await new Promise<void>((resolve) => { older.close(() => { resolve(); }); });
+    }
+  });
 
   it.each([
     ["never", /printed a one-time sign-in link in its window/, /print a one-time sign-in link in its window/],
