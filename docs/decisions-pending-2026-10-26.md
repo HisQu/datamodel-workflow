@@ -460,3 +460,25 @@ His words are in `docs/sources/johannes-intent-2026-10-26.md`, section "Astra, T
   `v2/AGENTS.md` stays hand-kept, beside the generated untracked rules.
 - **Lords memory:** memory gets scopes like rules (long-term and short-term, global, project and repo). This is
   feedback for the next Lords version, through OWL-RS.
+
+## Decided on 26 Oct, near midnight: JD-1 to JD-3 (consolidation report §5)
+
+His words are in `docs/sources/johannes-intent-2026-10-26.md`, section "Docker build cache, JD-1, JD-2, JD-3 and GTA
+access". The report is `.local/ux-review/consolidation-2026-10-26/report.md`.
+
+- **Reuse, refined (AGENTS.md `reuse-components`):** large, maintained projects with their own use elsewhere stay
+  their own repos and are pinned. Small code only DMW needs moves under DMW, into its proper module, and its copies
+  go. "we don't want tech debt".
+- **JD-1 (D11), proposed under that rule; waiting for his nod.**
+  - `HisQu/Ontology-Development` holds the RG ontology and its docs site, which have their own use, so it stays a
+    repo.
+  - Its `rg_ontology_processor` is about 1,700 lines of scripts; the guideline branch, unmerged since 25 Sep, has
+    about 2,600. Only v1 DMW uses them.
+  - The guideline and label parts move into DMW's library as Python tool items, replacing the two JavaScript copies.
+    The other scripts stay where they are.
+- **JD-2 (Q-98):** whoever can read a library may pin it. Everything pinned into a project is visible to its members;
+  a library pinned through another library follows the same rule. Allow-listing projects per library becomes a
+  configurable setting of the permission system, off by default. Johannes: "So get on that".
+- **JD-3 (D32):** option (a). Python owns the text-position rule and a golden file; the web app keeps a small
+  converter that passes the same file.
+- **Docker build cache:** pruned once with his go; 8.8 GB freed.

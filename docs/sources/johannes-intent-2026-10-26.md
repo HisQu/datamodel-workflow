@@ -506,3 +506,38 @@ files so far. It doesn't yet manage memory with scopes the way it manages rules.
 
 > We shoud mirror this back and give feedback on the lrods design to get that into the next v ersion
 > -> and we can go with (a)
+
+## Docker build cache, JD-1, JD-2, JD-3 and GTA access
+
+On pruning Docker's build cache once (8.9 GB):
+
+> Yes
+
+On JD-1 (D11, keep the guideline tool's repository and pin it, or move it into DMW):
+
+> Which repositories where?
+> -> i would expect that we can have a concluded design so maybe (b) but i am unsure what the repositories are we
+> don't want tech debt
+>
+> reuse them if they are small can sometimes mean incoporate them... Put them in the proper order udner the DMW
+> umbrella
+> But if they are large and have use on their own elsewhere and are already full repositories we can maybe pin them,
+> if they get maintained and we don'T have tech ebt that way
+
+On JD-2 (Q-98, who may pin a library):
+
+> Wait is DH-1 andJD-2 the same questions? (or similar in type) -> is there some kinda of consens to extract for our
+> taste?
+> You said a library is a project, that holds shared steps and workflows -> if thigns you bring into a project are
+> visible to everyone then thats fine i think
+> -> that you can pin the libraries that are under your access anyways
+> -> (b) sounds clunky, but we migth just make that configurable setting for the permission system anyways
+> So get on that ;)
+
+On JD-3 (D32, one text-position rule):
+
+> yes (a) makes sense
+
+On read access to `HisQu/GTA` for the fleet's Linux hosts:
+
+> What can i do here? Can you make that happen?
