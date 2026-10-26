@@ -164,3 +164,17 @@ def test_the_job_ends_with_the_gates_own_summary_line(
     assert last.startswith("GATE PASSED" if code == 0 else "GATE FAILED")
     if state == "failed" and log is not None:
         assert "pytest output" in printed.out
+
+
+def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The measurement each target's ram_gb comes from: the start minus the lowest sample.
+    readings = iter([20.0, 17.5, 12.25, 15.0])
+    monkeypatch.setattr(fleet, "available_memory_gb", lambda: next(readings, 15.0))
+    monkeypatch.setattr(fleet, "MEMORY_SAMPLE_SECONDS", 0.01)
+
+    with fleet.host_memory_sampled():
+        fleet.time.sleep(0.2)
+
+    assert "7.8 GB peak rise" in capsys.readouterr().out

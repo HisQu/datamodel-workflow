@@ -19,10 +19,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Final, TextIO, override
+from typing import TYPE_CHECKING, ClassVar, Final, TextIO, override
 
 from .common import GateError, capture
 
@@ -46,6 +47,7 @@ SUMMARY_PREFIX: Final = "GATE "
 # How often the waiting side says why the job still waits.
 WAIT_SLICE_SECONDS: Final = 300
 RETRY_SECONDS: Final = 15
+MEMORY_SAMPLE_SECONDS: Final = 2
 LINUX_STEP: Final = 'eval "$(sh scripts/fleet/install-toolchain.sh env)" && exec python "$@"'
 
 
@@ -66,18 +68,25 @@ class Target:
     linux: bool = True
 
 
+# How each ask was set: ram_gb is the measured peak rise of the host's used memory during a gate
+# (WSL and Docker included; every fleet run prints it, `Host memory during the gate`), plus the
+# host's eviction floor and a sampling margin; est_min is the measured run time plus a margin.
+# Until a target has a measurement, its ask stays the unmeasured first guess and says so.
 TARGETS: Final = {
     # Only this PC has the capability dmw.gate-local requires; it is the host `just gate` runs on.
+    # est_min: 7.3 min measured (dmw-gate-this-pc-db301be9-e680, 26 Oct 2026, a fresh host-cache
+    # snapshot), plus a third for a host shared with other work. ram_gb: unmeasured.
     "this-pc": Target(
         kind="dmw.gate-local",
         where="this PC",
         cores=8,
         ram_gb=10,
-        est_min=30,
+        est_min=10,
         linux=sys.platform != "win32",
     ),
     # A Linux test host with Docker (office-pc). NRESE is deferred: its test runs only where its
-    # image already is, and the summary names it as a host constraint where it is not.
+    # image already is, and the summary names it as a host constraint where it is not. ram_gb and
+    # est_min: unmeasured (no run yet: the fleet refuses its compose stack on office-pc).
     "docker-host": Target(
         kind="dmw.gate",
         where="a Linux test host with Docker",
@@ -90,7 +99,8 @@ TARGETS: Final = {
     # Any Linux test host: the checks that need no database. The WSL hosts first: office-pc and
     # phuoc-yu are OWL-RS's timing hosts (Johannes, 26 Oct 2026). The connector's tests install
     # GTA over SSH from the private HisQu/GTA repo, so a host without that access fails them
-    # (gamergrill, 26 Oct 2026); no fleet capability names that access yet.
+    # (gamergrill, 26 Oct 2026); no fleet capability names that access yet. ram_gb and est_min:
+    # unmeasured (that run stopped after 2.8 min at the connector checks).
     "linux": Target(
         kind="dmw.gate",
         where="a Linux test host, database-free checks only",
@@ -245,6 +255,57 @@ def report(job_id: str, ended: dict[str, str]) -> int:
     return 0 if ended["state"] == "done" and summary.startswith("GATE PASSED") else 1
 
 
+def available_memory_gb() -> float:
+    """The host's available memory: what the fleet's own probe reads (MemAvailable; on Windows,
+    free and standby pages), so Docker's and WSL's VMs count as used."""
+    if sys.platform == "win32":
+        import ctypes  # noqa: PLC0415 - platform-specific
+
+        class MemoryStatus(ctypes.Structure):
+            _fields_: ClassVar = [
+                ("length", ctypes.c_ulong),
+                ("load", ctypes.c_ulong),
+                ("total_physical", ctypes.c_ulonglong),
+                ("available_physical", ctypes.c_ulonglong),
+                ("rest", ctypes.c_ulonglong * 5),
+            ]
+
+        status = MemoryStatus(length=ctypes.sizeof(MemoryStatus))
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
+        available_bytes = float(status.available_physical)
+    else:
+        with Path("/proc/meminfo").open(encoding="ascii") as meminfo:
+            line = next(line for line in meminfo if line.startswith("MemAvailable:"))
+        available_bytes = float(line.split()[1]) * 1024
+    return available_bytes / 2**30
+
+
+@contextlib.contextmanager
+def host_memory_sampled() -> Iterator[None]:
+    """Sample the host's available memory while the gate runs, then print its peak rise: the
+    measurement a target's ram_gb comes from. Other work on the host counts too."""
+    samples = [available_memory_gb()]
+    stop = threading.Event()
+
+    def sample() -> None:
+        while not stop.wait(MEMORY_SAMPLE_SECONDS):
+            samples.append(available_memory_gb())
+
+    sampler = threading.Thread(target=sample, daemon=True)
+    sampler.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        sampler.join()
+        print(
+            f"\nHost memory during the gate: {samples[0] - min(samples):.1f} GB peak rise "
+            f"(available {samples[0]:.1f} GB at the start, {min(samples):.1f} GB at the lowest; "
+            f"{len(samples)} samples, every {MEMORY_SAMPLE_SECONDS} s).",
+            flush=True,
+        )
+
+
 class Tee(io.TextIOBase):
     """A text stream that writes to its stream and to the job's log."""
 
@@ -276,6 +337,7 @@ def logged_to_job_results() -> Iterator[None]:
     with (Path(results) / LOG_NAME).open("w", encoding="utf-8") as log:
         sys.stdout, sys.stderr = Tee(streams[0], log), Tee(streams[1], log)
         try:
-            yield
+            with host_memory_sampled():
+                yield
         finally:
             sys.stdout, sys.stderr = streams
