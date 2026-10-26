@@ -310,3 +310,12 @@ components or German texts.
 **Options:** (a) local copies of the few consent-card helpers; (b) a small neutral package that both the app and the
 connector pin, for the texts and card styles.
 **Recommend (b)** once D7's tool review page exists, because the texts must not drift; until then, (a).
+
+## D34 · What the workflow graph shows when it opens (graph review F2)
+
+**At stake:** the agreed design opens the graph fitted but never below 80 % zoom, so names stay readable. In a
+Thread's narrow column a long Workflow is then cut off on the right, and you pan to see the rest. The "Fit"
+button does the same, so it doesn't show the whole Workflow either.
+**Options:** (a) keep the readable opening view and add a separate "Show whole Workflow" button that zooms out
+as far as needed; (b) open with the whole Workflow visible, at any zoom; (c) keep it as it is.
+**Recommend (a):** names stay readable when you arrive, and the overview is one click away.
