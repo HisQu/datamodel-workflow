@@ -1,4 +1,4 @@
-# ruff: noqa: T201, S101
+# ruff: noqa: S101
 """Shared gate settings and command execution."""
 
 from __future__ import annotations
@@ -9,8 +9,9 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
-from typing import Final
+from typing import Final, TextIO
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 LOCAL_FOLDER: Final = Path(".local")
@@ -33,6 +34,8 @@ OPT_IN_EXCLUSIONS: Final = {
 }
 EXCHANGE_TEST: Final = "tests/data/knowledge/test_real_exchange.py"
 OUTCOME_REPORT: Final = ".gate-outcomes.xml"
+# The static checks run beside the server tests and write their output here.
+STATIC_CHECKS_LOG: Final = ".gate-static-checks.log"
 UTF8_DECODER: Final = codecs.getincrementaldecoder("utf-8")
 PIPE_CHUNK_BYTES: Final = 65536
 
@@ -42,11 +45,18 @@ class GateError(Exception):
 
 
 def run(
-    argv: list[str], cwd: Path, env: dict[str, str] | None = None, *, quiet: bool = False
+    argv: list[str],
+    cwd: Path,
+    env: dict[str, str] | None = None,
+    *,
+    quiet: bool = False,
+    output: TextIO | None = None,
 ) -> str:
-    """Run a command, echo its output as it comes, return it; GateError on a non-zero exit."""
+    """Run a command, echo its output as it comes (to `output`, else stdout), return it;
+    GateError on a non-zero exit."""
+    stream = sys.stdout if output is None else output
     if not quiet:
-        print(f"\n$ {' '.join(argv)}", flush=True)
+        print(f"\n$ {' '.join(argv)}", file=stream, flush=True)
     if in_snapshot(cwd):
         # The snapshot owns its environments; a host's no-sync flag must not leak in.
         env = dict(os.environ if env is None else env)
@@ -61,7 +71,7 @@ def run(
     while chunk := os.read(process.stdout.fileno(), PIPE_CHUNK_BYTES):
         parts.append(text := decoder.decode(chunk))
         if not quiet:
-            print(text, end="", flush=True)
+            print(text, end="", file=stream, flush=True)
     parts.append(decoder.decode(b"", final=True))
     code = process.wait()
     if code != 0:

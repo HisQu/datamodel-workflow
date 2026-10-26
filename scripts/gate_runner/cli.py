@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import subprocess
 import sys
@@ -27,6 +28,7 @@ from .containers import Exchange, pinned_mongo_image, test_against_databases
 from .outcomes import forbidden_outcomes
 from .runs import GateRun
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
+from .static_checks import static_checks_beside
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -139,10 +141,10 @@ def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> in
         run([tool("uv"), "sync", "--directory", "server", "--locked"], snapshot)
         if not arguments.tests:
             install_node_packages(snapshot)
-            run([tool("just"), CHECK_RECIPE], snapshot)
-        test_against_databases(
-            arguments, snapshot, pytest, exchange, mongo_image, nrese_image, gate_run
-        )
+        with contextlib.nullcontext() if arguments.tests else static_checks_beside(snapshot):
+            test_against_databases(
+                arguments, snapshot, pytest, exchange, mongo_image, nrese_image, gate_run
+            )
         skipped = forbidden_outcomes(snapshot / "server" / OUTCOME_REPORT)
         if skipped:
             message = "required tests skipped or xfailed:\n  " + "\n  ".join(skipped)
@@ -169,7 +171,7 @@ def plan(  # noqa: PLR0913
     where = snapshot.relative_to(ROOT).as_posix()
     steps = [f"snapshot of HEAD {head} in {where} (installed packages kept)"]
     if not arguments.tests:
-        steps.append(f"just {CHECK_RECIPE}")
+        steps.append(f"just {CHECK_RECIPE}, beside the server tests")
     steps.append(
         f"disposable MongoDB {mongo_image} as {gate_run.mongo_container} on a port Docker "
         f"picks, its data in memory ({MEMORY_LIMIT}, {CPU_LIMIT} cpus)"

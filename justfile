@@ -232,7 +232,7 @@ verify $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"): _require-test-m
 _require-test-mongo:
     {{ if env("DMW_TEST_MONGO_URL", "") == "" { error("Set DMW_TEST_MONGO_URL to a disposable test MongoDB (.claude/skills/verify/SKILL.md, step 1): without it pytest skips every MongoDB test.") } else { "" } }}
 
-# The gate before a push: just check-except-server-tests on a clean snapshot of HEAD, then the whole server suite once against a disposable MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once). `just gate --dry-run` prints the plan.
+# The gate before a push: on a clean snapshot of HEAD, just check-except-server-tests beside the whole server suite, run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --dry-run` prints the plan.
 # Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.
 gate *options:
     python scripts/gate.py {{options}}
