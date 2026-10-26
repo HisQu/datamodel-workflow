@@ -24,6 +24,11 @@
       "check": "field",
       "file": "ui/controls/VersionSelector.tsx",
       "reason": "Its custom listbox branch labels a button; the choice control (audit rank 9) replaces it."
+    },
+    {
+      "check": "tabs",
+      "file": "features/workflows/view/ProcessView.tsx",
+      "reason": "The Graph and List switch sits beside the workflow canvas, which the workflow-graph package is changing now (2026-10-26); it moves to Tabs with that work, and its app-flow-display-tabs styling goes with it."
     }
   ],
   "checks": [
@@ -75,6 +80,12 @@
         "Identifier[name=/^FORM_LABEL/]"
       ],
       "use": "Field, FieldGroup, OptionLabel, ChoiceCard or MarkdownField (src/ui/forms/), which tie the label, hint and problems to the control"
+    },
+    {
+      "id": "tabs",
+      "owners": ["ui/navigation/"],
+      "selectors": ["JSXAttribute[name.name='role'][value.value=/^tab(list|panel)?$/]"],
+      "use": "Tabs for views with a panel, or SegmentedControl for a filter, mode or kind (src/ui/navigation/)"
     }
   ],
   "description": "One shared component or helper per presentation job (Johannes, D16). Each check names an AST selector for a hand-built copy, the files that own the job, and what to use instead. Checked by ESLint (dmw/shared-components, scripts/eslint-shared-components.mjs). The baseline lists today's exceptions with a reason and only shrinks.",

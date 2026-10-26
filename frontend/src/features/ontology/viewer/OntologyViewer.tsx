@@ -1,6 +1,5 @@
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import AppButton from "../../../ui/buttons/AppButton";
 import ResizableSplitPane from "../../../ui/layout/ResizableSplitPane";
 import type { EntityLookup } from "./detailParts";
 import OntologyEntityDetails from "./OntologyEntityDetails";
@@ -15,6 +14,7 @@ import {
 } from "./relationTree";
 import type { OntologyDisplayMode, OntologyEntity, OntologyEntityType, OntologyViewerModel, OntologyViewerPane } from "./types";
 import { entityDisplayName, isOntologyRootIri, ONTOLOGY_ROOT_IRIS, ONTOLOGY_VIEWER_PANES } from "./types";
+import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 
 interface OntologyViewerProps {
   model: OntologyViewerModel;
@@ -106,41 +106,24 @@ export default function OntologyViewer({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
-          {displayMode === "structured"
-            ? ONTOLOGY_VIEWER_PANES.map((nextEntityType) => (
-                <AppButton
-                  key={nextEntityType}
-                  type="button"
-                  variant={entityType === nextEntityType ? "primary" : "secondary"}
-                  size="sm"
-                  aria-pressed={entityType === nextEntityType}
-                  title={t(`ontologyViewer.entityTypeHints.${nextEntityType}`)}
-                  onClick={() => {
-                    onEntityTypeChange(nextEntityType);
-                  }}
-                >
-                  {t(ENTITY_TYPE_LABEL_KEYS[nextEntityType])}
-                </AppButton>
-              ))
-            : null}
-        </div>
-        <div className="flex gap-2">
-          {(["structured", "raw"] as const).map((mode) => (
-            <AppButton
-              key={mode}
-              type="button"
-              variant={displayMode === mode ? "primary" : "secondary"}
-              size="sm"
-              aria-pressed={displayMode === mode}
-              onClick={() => {
-                onDisplayModeChange(mode);
-              }}
-            >
-              {t(`ontologyViewer.${mode}`)}
-            </AppButton>
-          ))}
-        </div>
+        {displayMode === "structured" ? (
+          <SegmentedControl
+            label={t("ontologyViewer.entityTypeChoice")}
+            options={ONTOLOGY_VIEWER_PANES.map((pane) => ({ key: pane, label: t(ENTITY_TYPE_LABEL_KEYS[pane]), title: t(`ontologyViewer.entityTypeHints.${pane}`) }))}
+            selected={entityType}
+            onSelect={onEntityTypeChange}
+            size="regular"
+          />
+        ) : (
+          <span />
+        )}
+        <SegmentedControl
+          label={t("ontologyViewer.displayMode")}
+          options={(["structured", "raw"] as const).map((mode) => ({ key: mode, label: t(`ontologyViewer.${mode}`) }))}
+          selected={displayMode}
+          onSelect={onDisplayModeChange}
+          size="regular"
+        />
       </div>
 
       {displayMode === "raw" ? (

@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { classNames } from "../../../ui/styles/classNames";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import FieldChangeList from "../../items/changes/FieldChangeList";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import { fieldDiff } from "../../../shared/diff/fieldDiff";
 import type { DefinitionCheck } from "./useDefinitionCheck";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import Tabs from "../../../ui/navigation/Tabs";
 
 type PanelView = "file" | "changes";
 
@@ -28,37 +28,34 @@ export default function DefinitionPanel({ content, base, check }: DefinitionPane
   const [view, setView] = useState<PanelView>("file");
   const text = useMemo(() => readableJsonText(content), [content]);
   const changes = useMemo(() => (base === null ? null : fieldDiff(base, content)), [base, content]);
+  const title = <h3 className="app-title flex-1 text-sm font-semibold">{t("authoring.definition.title")}</h3>;
+  const file = (
+    <>
+      <p className="app-help-text text-xs">{t("authoring.definition.fileHint")}</p>
+      <pre className="app-code-panel max-h-[28rem] overflow-auto rounded p-2 text-[11px] leading-snug" tabIndex={0}>{text}</pre>
+    </>
+  );
   return (
     <aside className="space-y-3" aria-label={t("authoring.definition.label")}>
       <section className="app-card space-y-2 p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="app-title flex-1 text-sm font-semibold">{t("authoring.definition.title")}</h3>
-          {changes === null ? null : (
-            <div className="flex gap-1" role="tablist" aria-label={t("authoring.definition.views")}>
-              {(["file", "changes"] as const).map((candidate) => (
-                <button
-                  key={candidate}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === candidate}
-                  className={classNames("app-page-switcher-button rounded px-2 py-0.5 text-xs", view === candidate ? "app-nav-item-active" : "")}
-                  onClick={() => {
-                    setView(candidate);
-                  }}
-                >
-                  {candidate === "file" ? t("authoring.definition.file") : t("authoring.definition.changes", { count: changes.length })}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {view === "changes" && changes !== null ? (
-          <FieldChangeList changes={changes} />
-        ) : (
+        {changes === null ? (
           <>
-            <p className="app-help-text text-xs">{t("authoring.definition.fileHint")}</p>
-            <pre className="app-code-panel max-h-[28rem] overflow-auto rounded p-2 text-[11px] leading-snug" tabIndex={0}>{text}</pre>
+            {title}
+            {file}
           </>
+        ) : (
+          <Tabs
+            label={t("authoring.definition.views")}
+            options={[
+              { key: "file", label: t("authoring.definition.file") },
+              { key: "changes", label: t("authoring.definition.changes", { count: changes.length }) },
+            ]}
+            selected={view}
+            onSelect={setView}
+            header={title}
+          >
+            {view === "changes" ? <FieldChangeList changes={changes} /> : file}
+          </Tabs>
         )}
       </section>
       <CheckSummary check={check} />

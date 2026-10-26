@@ -8,7 +8,6 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import { classNames } from "../../../ui/styles/classNames";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
@@ -17,6 +16,7 @@ import StartThreadDialog from "../start/StartThreadDialog";
 import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
 import Field from "../../../ui/forms/Field";
+import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 
 type ThreadFilter = "all" | "mine" | "shared";
 const THREAD_FILTERS: readonly ThreadFilter[] = ["all", "mine", "shared"];
@@ -82,19 +82,13 @@ export default function ThreadsSidebar() {
         <ThreadSearchResults query={query} nameOf={people.nameOf} />
       ) : (
         <>
-          <div className="app-page-switcher flex" role="group" aria-label={t("threads.list.filterLabel")}>
-            {THREAD_FILTERS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                className={classNames("app-page-switcher-button flex-1 px-2 py-1 text-xs", filter === option && "app-topbar-nav-button-active")}
-                aria-pressed={filter === option}
-                onClick={() => { setFilter(option); }}
-              >
-                {t(`threads.list.filters.${option}`)}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label={t("threads.list.filterLabel")}
+            options={THREAD_FILTERS.map((option) => ({ key: option, label: t(`threads.list.filters.${option}`) }))}
+            selected={filter}
+            onSelect={setFilter}
+            fill
+          />
           <ProjectThreads projectId={projectId} filter={filter} currentUserId={people.currentUserId} nameOf={people.nameOf} />
         </>
       )}

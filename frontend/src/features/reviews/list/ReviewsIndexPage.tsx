@@ -10,13 +10,13 @@ import { useProjects } from "../../../projects/projectContext";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import { classNames } from "../../../ui/styles/classNames";
 import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ImportProposalList from "../../importProposals/ImportProposalList";
 import InboxView from "../inbox/InboxView";
 import ReviewStateBadge from "./ReviewStateBadge";
 import Chip from "../../../ui/feedback/Chip";
+import Tabs from "../../../ui/navigation/Tabs";
 
 type IndexView = "for_me" | "open" | "merged";
 
@@ -34,30 +34,22 @@ export default function ReviewsIndexPage() {
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <h2 className="app-title text-xl font-bold">{t("sections.reviews")}</h2>
       <p className="app-text-muted max-w-2xl text-sm">{t("reviews.index.intro")}</p>
-      <div className="flex gap-2" role="tablist">
-        {VIEWS.map((candidate) => (
-          <button
-            key={candidate}
-            type="button"
-            role="tab"
-            aria-selected={candidate === view}
-            className={classNames("app-page-switcher-button rounded px-3 py-1 text-sm", candidate === view ? "app-nav-item-active" : "")}
-            onClick={() => {
-              setView(candidate);
-            }}
-          >
-            {t(`reviews.index.views.${candidate}`)}
-          </button>
-        ))}
-      </div>
-      {projectId === null ? (
-        <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
-      ) : (
-        <>
-          {view === "for_me" ? <Inbox projectId={projectId} /> : <ReviewList projectId={projectId} view={view} />}
-          <ImportProposalList projectId={projectId} state={view === "merged" ? "merged" : "open"} />
-        </>
-      )}
+      <Tabs
+        label={t("sections.reviews")}
+        options={VIEWS.map((candidate) => ({ key: candidate, label: t(`reviews.index.views.${candidate}`) }))}
+        selected={view}
+        onSelect={setView}
+        size="regular"
+      >
+        {projectId === null ? (
+          <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
+        ) : (
+          <>
+            {view === "for_me" ? <Inbox projectId={projectId} /> : <ReviewList projectId={projectId} view={view} />}
+            <ImportProposalList projectId={projectId} state={view === "merged" ? "merged" : "open"} />
+          </>
+        )}
+      </Tabs>
     </div>
   );
 }

@@ -6,7 +6,9 @@
   "cycleReference": "Zyklus",
   "declaredIn": "Deklariert in",
   "definitions": "Definitionen",
+  "displayMode": "Ansicht",
   "domain": "Gilt für (Domain)",
+  "entityTypeChoice": "Art der Entität",
   "entityTypeHints": {
     "annotationProperties": "OWL-Annotationseigenschaften: Hinweise und Bezeichnungen",
     "classes": "OWL-Klassen: Arten von Dingen",

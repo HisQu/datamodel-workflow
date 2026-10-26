@@ -73,7 +73,7 @@ describe("one instance-data result", () => {
 
   it("shows coverage when the source tab is opened without selecting a claim", async () => {
     await render();
-    await click(container.querySelector('#abox-source'));
+    await click([...container.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === i18n.t("data.abox.source")));
     expect(container.querySelectorAll("mark").length).toBeGreaterThan(0);
     expect(container.querySelector('mark[data-selected="true"]')).toBeNull();
   });

@@ -5,7 +5,7 @@ import { classNames } from "../../../ui/styles/classNames";
 import ConflictLevelBadge from "../page/ConflictLevelBadge";
 import type { OutlineFilter, OutlineGroup, OutlineRow } from "./reviewOutline";
 import Chip from "../../../ui/feedback/Chip";
-import { chipClassName } from "../../../ui/styles/chipStyles";
+import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 
 const FILTERS: readonly OutlineFilter[] = ["all", "needs_me", "open", "duplicates"];
 
@@ -41,21 +41,12 @@ export default function OutlinePane({
   const { t } = useTranslation();
   return (
     <nav className="space-y-2" aria-label={t("reviews.curation.outline.label")}>
-      <div className="flex flex-wrap gap-1" role="group" aria-label={t("reviews.curation.outline.filters")}>
-        {FILTERS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={filter === option}
-            className={classNames(chipClassName(filter === option ? "info" : "neutral"), filter === option && "font-semibold")}
-            onClick={() => {
-              onFilter(option);
-            }}
-          >
-            {t(`reviews.curation.outline.filter.${option}`)}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        label={t("reviews.curation.outline.filters")}
+        options={FILTERS.map((option) => ({ key: option, label: t(`reviews.curation.outline.filter.${option}`) }))}
+        selected={filter}
+        onSelect={onFilter}
+      />
       <input
         ref={filterInput}
         className={FORM_COMPACT_CONTROL_CLASS}

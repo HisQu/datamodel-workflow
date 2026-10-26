@@ -7,9 +7,9 @@ import { CURATION_STATES } from "../../api/knowledgeData/knowledgeDataDecoders";
 import { appPaths } from "../../shared/routing/appPaths";
 import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
 import AppButton from "../../ui/buttons/AppButton";
-import { classNames } from "../../ui/styles/classNames";
 import DatasetMetadataForm from "./datasets/DatasetMetadataForm";
 import ExtractionList from "./extractions/ExtractionList";
+import SegmentedControl from "../../ui/navigation/SegmentedControl";
 
 /**
  * `/data`: the project's extraction results, which come from Thread outputs and wait for a
@@ -72,26 +72,17 @@ function NewDataset({ projectId }: { projectId: string }) {
 function Extractions({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const [state, setState] = useState<CurationState | null>("proposed");
-  const filters: readonly (CurationState | null)[] = [...CURATION_STATES, null];
+  const filters: readonly (CurationState | "all")[] = [...CURATION_STATES, "all"];
   return (
     <section className="space-y-2" aria-labelledby="extractions">
       <h3 id="extractions" className="app-title text-base font-semibold">{t("data.index.extractions")}</h3>
-      <div className="flex flex-wrap gap-2" role="tablist">
-        {filters.map((candidate) => (
-          <button
-            key={candidate ?? "all"}
-            type="button"
-            role="tab"
-            aria-selected={candidate === state}
-            className={classNames("app-page-switcher-button rounded px-3 py-1 text-sm", candidate === state ? "app-nav-item-active" : "")}
-            onClick={() => {
-              setState(candidate);
-            }}
-          >
-            {candidate === null ? t("data.index.all") : t(`data.states.${candidate}`)}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        label={t("data.index.extractions")}
+        options={filters.map((candidate) => ({ key: candidate, label: candidate === "all" ? t("data.index.all") : t(`data.states.${candidate}`) }))}
+        selected={state ?? "all"}
+        onSelect={(candidate) => { setState(candidate === "all" ? null : candidate); }}
+        size="regular"
+      />
       <ExtractionList projectId={projectId} state={state} />
     </section>
   );

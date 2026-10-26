@@ -11,6 +11,7 @@ import { CATALOGUE_STATES } from "./memoryActions";
 import MemoryPolicyControls from "./MemoryPolicyControls";
 import MemoryRow from "./MemoryRow";
 import { DEFAULT_MEMORY_VIEW } from "./memoryViews";
+import SegmentedControl from "../../ui/navigation/SegmentedControl";
 
 interface ProjectMemoriesProps {
   projectId: string;
@@ -37,13 +38,13 @@ export default function ProjectMemories({ projectId, initialView = DEFAULT_MEMOR
     <section className="space-y-3" aria-label={t("memories.title")}>
       {onlyScope === undefined ? <ProjectControls projectId={projectId} onCleanedUp={memories.refresh} /> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label={t("memories.stateFilter")} className="flex gap-1">
-          {CATALOGUE_STATES.map((state) => (
-            <AppButton key={state} role="tab" aria-selected={view === state} size="sm" variant={view === state ? "primary" : "ghost"} onClick={() => { setView(state); }}>
-              {t(`memories.state.${state}`)}
-            </AppButton>
-          ))}
-        </div>
+        <SegmentedControl
+          label={t("memories.stateFilter")}
+          options={CATALOGUE_STATES.map((state) => ({ key: state, label: t(`memories.state.${state}`) }))}
+          selected={view}
+          onSelect={setView}
+          size="regular"
+        />
         {onlyScope === undefined ? (
           <div className="w-44">
             <select className={FORM_SELECT_CLASS} value={scope ?? ""} aria-label={t("memories.scopeFilter")} onChange={(event) => { setScope(event.target.value === "" ? null : (event.target.value as MemoryScope)); }}>
