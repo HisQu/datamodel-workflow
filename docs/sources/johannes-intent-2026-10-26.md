@@ -329,3 +329,18 @@ On "jscpd as a pinned development tool for the duplicate-code check":
 
 > thats what i mean with ownership levels and abstraction levels anyways, it makes more sense so that we have better
 > control over the code and also changes are more easy t make too
+
+## Learning from mistakes at the bigger-picture level (late evening)
+
+> does the dmw gate realyl need to speedtest the old ways because it will jsut take randomly a long time we already
+> know it takes long we just need to know that it speeds up generally, if its only 2x maybe we can still measure the
+> original time to confirm its 2x, but if its 10x or 20x then we can omit the measurement of the slow one because we
+> know its owrth it. These are the kind of thinks to think of when you think about what owns wahat, whats the logical
+> best next step to take rather than following a process blindly it shoud make surethe choices make sense in the
+> bigger picture of things
+
+> also think about the generaliztion of those thoughtsm what is implied, check if there are rules to extract from
+> this and confirm with me to maybe encode them with that into the process itself
+
+> you are responsibly to be a bit more smart on that higher abstraction bigger picture level, thats why we are
+> talking about these so we can learn from our mistakes

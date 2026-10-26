@@ -62,7 +62,9 @@ as the functionality still works and the result is cleaner.
   owner should hold this job? Keep one owner for each job, state and decision; reuse or fix
   it there, or route the issue with evidence. Use
   [architect/references/design-red-flags.md](.claude/skills/architect/references/design-red-flags.md)
-  for the check. Resolve authority through the existing decision rules.
+  for the check. Resolve authority through the existing decision rules. Before each step,
+  ask what it would change: skip a step whose result is already known or can't change the
+  decision, and give every loop a budget and a stop condition (2026-10-26).
 - **Writing:** <!-- rule:writing --> plain English, short sentences, no filler. Stable
   IDs (`FR-…`, `NFR-…`, `C-…`, `ADR-…`, `Q-…`) so items can be discussed by ID. Diagrams
   in Mermaid.
