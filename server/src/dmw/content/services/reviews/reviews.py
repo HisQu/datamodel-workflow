@@ -137,9 +137,13 @@ class ReviewService:
                 details={"state_machine": "change_set", "state": record.state.value},
             )
         if kind is ReviewDecisionKind.REQUEST_CHANGES:
-            await self._change_sets.send_back_change_set(change_set_id, actor=actor, reason=comment)
+            await self._change_sets.send_back_change_set(
+                change_set_id, reviewed_head=reviewed_head, actor=actor, reason=comment
+            )
         elif kind is ReviewDecisionKind.SCRAP:
-            await self._change_sets.scrap_change_set(change_set_id, actor=actor, reason=comment)
+            await self._change_sets.scrap_change_set(
+                change_set_id, reviewed_head=reviewed_head, actor=actor, reason=comment
+            )
         await self._record(
             change_set_id,
             kind=kind,
