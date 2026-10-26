@@ -5,6 +5,7 @@ before the release checks downloads labelled and is not exported. Fictional data
 
 from __future__ import annotations
 
+import hashlib
 from typing import TYPE_CHECKING
 
 import pytest
@@ -181,8 +182,11 @@ def _package_labels(
     client: TestClient, versions: str, iri_path: str, reader: dict[str, str]
 ) -> dict[tuple[str, str], tuple[str, str]]:
     """Release-check header and file name of version 1's package, by route and extension:
-    the download route (`?format=`) and the version's IRI (`Accept`)."""
+    the download route (`?format=`) and the version's IRI (`Accept`). On the way, each
+    strong ETag is the digest of the bytes sent: the same on both routes for the same
+    bytes, different for N-Quads and TriG (Sol review, round 3)."""
     labels: dict[tuple[str, str], tuple[str, str]] = {}
+    tags: dict[str, set[str]] = {}
     for package_format, media_type, extension in (
         ("nquads", "application/n-quads", "nq"),
         ("trig", "application/trig", "trig"),
@@ -196,8 +200,13 @@ def _package_labels(
         ):
             assert response.status_code == 200, response.text
             assert response.headers["content-type"].startswith(media_type)
+            digest = hashlib.sha256(response.content).hexdigest()
+            assert response.headers["etag"] == f'"sha256:{digest}"'
+            tags.setdefault(extension, set()).add(response.headers["etag"])
             labels[route, extension] = (
                 response.headers["dmw-release-checks"],
                 response.headers["content-disposition"],
             )
+    assert [len(same) for same in tags.values()] == [1, 1], "one tag per format, both routes"
+    assert tags["nq"] != tags["trig"], "different bytes, different strong tags"
     return labels

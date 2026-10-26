@@ -3,6 +3,10 @@ route and the version's IRI (K-5, K-10). It says whether the version passed its 
 checks (D4): in a header, and in the file name of an unchecked one. The package bytes cannot
 say it, because an old version's digest fixes them.
 
+The strong `ETag` is the digest of the bytes sent, so N-Quads and TriG differ and the same
+bytes have the same tag on both routes. For N-Quads it equals `package_digest`, the
+package's canonical identity, which hashes those bytes.
+
 No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
 """
 
@@ -11,6 +15,7 @@ from typing import Final
 from fastapi import Response
 
 from dmw.data import DatasetVersion, PackageFormat
+from dmw.kernel.digests import sha256_digest
 
 RELEASE_CHECKS_HEADER: Final = "DMW-Release-Checks"
 """`pass`, or `unchecked` for a version made before the release checks."""
@@ -35,7 +40,7 @@ def package_response(
         headers={
             **(headers or {}),
             "Content-Disposition": f'attachment; filename="{file_name}"',
-            "ETag": f'"{version.package_digest}"',
+            "ETag": f'"{sha256_digest(content)}"',
             RELEASE_CHECKS_HEADER: label,
         },
     )

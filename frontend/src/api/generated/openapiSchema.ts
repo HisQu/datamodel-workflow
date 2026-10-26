@@ -20496,7 +20496,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The package; `ETag` is its digest. `DMW-Release-Checks` is `pass`, or `unchecked` for a version made before the release checks (D4), whose file name then ends in `-unchecked`. */
+            /** @description The package; `ETag` is the digest of these bytes (for N-Quads, the version's `package_digest`). `DMW-Release-Checks` is `pass`, or `unchecked` for a version made before the release checks (D4), whose file name then ends in `-unchecked`. */
             200: {
                 headers: {
                     /** @description `pass` or `unchecked`. */

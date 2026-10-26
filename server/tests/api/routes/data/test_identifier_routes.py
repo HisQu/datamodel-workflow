@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.api.routes.data.knowledge_world import annotated, ok
+from tests.api.routes.data.knowledge_world import annotated, curated, ok
 from tests.support import at
 
 if TYPE_CHECKING:
@@ -91,3 +91,47 @@ def test_signed_out_html_iri_hands_off_to_login_and_machine_auth_stays_401(
     machine = world.client.get(path, headers={"Accept": "application/json"})
     assert machine.status_code == 401
     assert machine.json()["code"] == "authentication_required"
+
+
+def test_a_version_iri_chooses_its_representation_by_q_value(api_world: ApiWorld) -> None:
+    """`q=0` excludes a format, a higher q-value is preferred, and JSON wins ties and
+    wildcards (Sol review, round 3: the format was picked by substring before)."""
+    world = api_world
+    client = world.client
+    source, _path, reader = curated(world)
+    dataset = ok(
+        client.post(
+            f"/api/projects/{world.project_id}/datasets",
+            headers=world.headers,
+            json={"title": "Fictional", "description": "", "licence": "CC0-1.0", "keywords": []},
+        ),
+        201,
+    )
+    version = ok(
+        client.post(
+            f"/api/datasets/{dataset['dataset_id']}/versions",
+            headers=world.headers,
+            json={"members": [source], "expected_latest_version": 0},
+        ),
+        201,
+    )
+    iri_path = str(version["iri"]).removeprefix("http://dmw.example.invalid")
+
+    chosen = {
+        accept: client.get(iri_path, headers={**reader, "Accept": accept}).headers["content-type"]
+        for accept in (
+            "application/n-quads;q=0, application/trig;q=1",
+            "application/trig;q=0.1, application/n-quads;q=0.9",
+            "application/n-quads;q=0",
+            "application/json;q=0.5, application/trig",
+            "*/*",
+        )
+    }
+
+    assert [media.split(";")[0] for media in chosen.values()] == [
+        "application/trig",
+        "application/n-quads",
+        "application/json",
+        "application/trig",
+        "application/json",
+    ]

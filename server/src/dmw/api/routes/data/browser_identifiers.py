@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from urllib.parse import quote
 
+from dmw.api.content_negotiation import explicit_quality, media_ranges
 from dmw.api.resources import application_resources
 from dmw.data import DatasetIri, ExtractionIri, ItemVersionIri, ResultKey, ThreadIri
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -17,24 +18,11 @@ if TYPE_CHECKING:
 
 def prefers_html(accept: str) -> bool:
     """Explicit HTML must outrank JSON/RDF. Wildcards retain the JSON default."""
-    qualities: dict[str, float] = {}
-    for entry in accept.split(","):
-        media, *parameters = entry.strip().lower().split(";")
-        quality = 1.0
-        for parameter in parameters:
-            if parameter.strip().startswith("q="):
-                try:
-                    quality = float(parameter.strip()[2:])
-                except ValueError:
-                    quality = 0.0
-        qualities[media] = max(qualities.get(media, 0.0), quality)
-    html = qualities.get("text/html", 0.0)
+    ranges = media_ranges(accept)
+    html = explicit_quality(ranges, "text/html")
     machine = max(
-        (
-            qualities.get(media, 0.0)
-            for media in ("application/json", "application/n-quads", "application/trig")
-        ),
-        default=0.0,
+        explicit_quality(ranges, media)
+        for media in ("application/json", "application/n-quads", "application/trig")
     )
     return html > 0 and html > machine
 

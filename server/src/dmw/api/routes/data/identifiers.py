@@ -17,6 +17,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
 from dmw.accounts import Action
+from dmw.api.content_negotiation import preferred
 from dmw.api.paths import api_path
 from dmw.api.routes.data.bodies import IriDescriptionBody
 from dmw.api.routes.data.browser_identifiers import browser_destination, prefers_html
@@ -39,6 +40,8 @@ from dmw.data import (
 from dmw.kernel.refs import ThreadEntryRef
 
 RDF_FORMATS: Final = [PackageFormat.N_QUADS.media_type, PackageFormat.TRIG.media_type]
+_JSON: Final = "application/json"
+"""Offered first: the JSON description wins ties and wildcards, as before RDF existed."""
 
 
 def identifiers_router() -> APIRouter:
@@ -83,10 +86,10 @@ def identifiers_router() -> APIRouter:
 
 
 def _requested_format(accept: str) -> PackageFormat | None:
-    for package_format in PackageFormat:
-        if package_format.media_type in accept:
-            return package_format
-    return None
+    """The RDF format the header prefers over JSON by q-value (`content_negotiation`); `None`
+    for JSON, which wins ties and wildcards and is the answer when nothing is acceptable."""
+    chosen = preferred(accept, (_JSON, *(f.media_type for f in PackageFormat)))
+    return next((f for f in PackageFormat if f.media_type == chosen), None)
 
 
 async def _rdf(

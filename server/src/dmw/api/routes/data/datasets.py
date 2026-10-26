@@ -132,7 +132,8 @@ async def read_dataset_version(dataset_id: str, number: int, caller: Caller) -> 
     responses={
         **DATA_READ_RESPONSES,
         200: {
-            "description": "The package; `ETag` is its digest. `DMW-Release-Checks` is `pass`, "
+            "description": "The package; `ETag` is the digest of these bytes (for N-Quads, the "
+            "version's `package_digest`). `DMW-Release-Checks` is `pass`, "
             "or `unchecked` for a version made before the release checks (D4), whose file name "
             "then ends in `-unchecked`.",
             "headers": {
