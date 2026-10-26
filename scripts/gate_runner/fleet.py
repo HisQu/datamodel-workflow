@@ -103,14 +103,16 @@ TARGETS: Final = {
     # Any Linux test host: the checks that need no database. The WSL hosts first: office-pc and
     # phuoc-yu are OWL-RS's timing hosts (Johannes, 26 Oct 2026). The connector's tests install
     # GTA from the private HisQu/GTA repository, which these hosts can't read: the job brings the
-    # pinned commit along (gta_input.py). ram_gb and est_min:
-    # unmeasured (that run stopped after 2.8 min at the connector checks).
+    # pinned commit along (gta_input.py). Measured on gamergrill (dmw-gate-linux-7b8dc735-0d5d,
+    # 27 Oct 2026, a warm host-cache snapshot): 2.1 GB peak rise, 4.4 min. gamergrill sets no
+    # eviction floor. ram_gb: the peak about doubled, since a cold first run (`npm ci`) went
+    # unsampled and a Linux step's slice cap is hard; est_min: 4.4 min plus a third.
     "linux": Target(
         kind="dmw.gate",
         where="a Linux test host, database-free checks only",
         cores=4,
-        ram_gb=6,
-        est_min=15,
+        ram_gb=4,
+        est_min=6,
         requires={"os": "linux"},
         gate_options=("--static-only",),
         prefer=("khaleesi-wsl", "gamergrill"),
