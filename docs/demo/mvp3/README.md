@@ -60,21 +60,15 @@ configuration, with no extracted instances. Fresh Hanna sign-in through
 `:5173/login` returned to the exact class page in **1.99 seconds after reset**
 ([screen](screens/19-rs-bootstrap-signin.png)).
 
-After step 4 exports version 1, prepare its ResearchSpace configuration **outside
-DMW**, from this worktree. Copy the dataset UUID from its DMW URL:
-
-```powershell
-$datasetId = 'paste the dataset UUID here'
-& server\.venv\Scripts\python.exe scripts\demo\generate.py $datasetId 1
-just rs-restart
-```
-
-Generation/installation took about **1 second**; restart to HTTP-ready took
-**12.45 seconds**. Allow 15 seconds, then open the resource in ResearchSpace.
-Repeat with version 2 after the correction. Exporting alone does not switch the
-installed configuration. The clearly labelled date shape is supplied separately
-to the generator; it is absent from dataset packages. This is the remaining C9
-fallback, not a reviewed RG SHACL demonstration.
+Since F2/F5 (knowledge-data.md K-12, K-13) DMW does the ResearchSpace side itself: a
+release published to ResearchSpace from the Ontology page's **Release…** dialog is exported,
+its configuration regenerated and applied, and ResearchSpace restarted; the dialog waits
+until it answers. Before the first release, switch "Publish releases to ResearchSpace" on in
+the project's settings. The demo configuration needs `[data.researchspace]` set: the
+ResearchSpace export target, the RG label predicates and the clearly labelled date shape as
+a separately supplied shape (it is absent from dataset packages; the remaining C9 fallback,
+not a reviewed RG SHACL demonstration). Measured before F2: generation and installation
+about **1 second**, restart to HTTP-ready **12.45 seconds**.
 
 The dedicated resources are MongoDB `dmw-demo-mongo` (`dmw.owner=demo`, 1 GiB/one
 CPU, loopback **27080**, named volume `dmw-demo-ready-data`), database
@@ -208,11 +202,12 @@ carry-eligible evidence. Future model output can differ. The unchanged A result
 was not re-run. B is a new Thread, so its acceptance does not supersede the
 separate old changed-entry A Thread automatically.
 
-Create dataset **MVP 3 - RG demo 2026-10-26**. In **New version**, select the
-participant-reviewed B result and unchanged A result. **Explicitly uncheck the
-old changed A result** `01a1758e-bff4-74b9-90d3-6242e1c873bf#48`. Check the two
-result references, not just their statement counts. Create **version 1 with 2
-results**. Wait for its row, then **Export → ResearchSpace QLever → Export**.
+On the Ontology page, open **Release…**. Under **What**, keep the newest data model
+version and select the participant-reviewed B result and unchanged A result.
+**Explicitly uncheck the old changed A result** `01a1758e-bff4-74b9-90d3-6242e1c873bf#48`.
+Check the two result references, not just their statement counts. Under **Metadata**, title
+it **MVP 3 - RG demo 2026-10-26** (the first release creates the dataset); under **Where**,
+keep **Publish to ResearchSpace**. Release the 2 results.
 The video package had 3,119 quads / 13 graphs; future outputs can differ.
 
 **Since D4 (2026-10-26), not rehearsed on this stack.** Creating the version now checks
@@ -225,9 +220,8 @@ and a failure refuses the release with the reasons; do not present a refused rel
 pass. A version made before D4 has no report and can no longer be exported; create a new one.
 The video and its "PASS" predate this check.
 
-Now run the checklist's `generate.py <dataset UUID> 1` and `just rs-restart`
-**outside DMW**. Allow ResearchSpace to become HTTP-ready before opening it.
-Export alone does not change the installed publication configuration.
+Release with **Publish to ResearchSpace** checked; the dialog shows **In ResearchSpace**
+once ResearchSpace answers again.
 
 ### 5. ResearchSpace pages, sign-in, backlink and Finder — PASS with data-specific search
 
@@ -275,13 +269,13 @@ No agent turn or human-edit SHACL re-check is claimed for the correction. Since 
 corrected release itself runs the release checks of step 4 on both results; this was not
 rehearsed.
 
-Open the dataset. **New version** selects the corrected B head; the previous B
+Open **Release…** again. **What** selects the corrected B head; the previous B
 revision is unchecked automatically. **Explicitly uncheck the independent old
-changed A result again**. Keep the unchanged A result. Create **version 2 with 2
-results**, wait for the **Version 2** row, then use that row's **Export** and send
-it to ResearchSpace. The video corrected package had 3,120 quads / 13 graphs.
+changed A result again**. Keep the unchanged A result and release the 2 results to
+ResearchSpace; release 1 then shows **Replaced**. The video corrected package had 3,120
+quads / 13 graphs.
 
-Run `generate.py <dataset UUID> 2`, then `just rs-restart`, outside DMW. Open the
+Open the
 **ordinary regest individual page** at its existing IRI. It must show **only
 `1451-02-27`**, no `1451-02-26`, and its provenance line. In the video the line
 links **a DMW user** to Hanna's user IRI and **Thread result** to her correction

@@ -481,20 +481,27 @@ A release is a dataset version (K-5); only the place and the steps change.
      project administrators, the way to the project setting. QLever and NRESE are not on
      screen: the store behind ResearchSpace is system design (K-13).
   After "Veröffentlichen", the dialog shows the checks and, once made, the release with its
-  **file download** (N-Quads, TriG) and the ResearchSpace state. *The download stays as
-  proposed; whether it stays is open with Johannes (F2, "Not decided yet").*
+  **file download** (N-Quads, TriG) and the ResearchSpace state. The download stays (decided 26 Oct,
+  late evening).
 - **Server.** `POST /projects/{p}/releases` takes the metadata, the members, the model
   version (`model_version`, a commit on the project content's `main`; empty: the newest)
   and `expected_latest_version` (0 for the first release). It checks the members first; a
   release that fails its checks creates neither dataset nor version. The dataset record is
   written only after the version passes, so a refused first release leaves nothing behind.
-  It returns the version. The other dataset routes stay for API clients.
+  It returns the release. It replaces the routes that created an empty dataset, changed its
+  metadata and added a version (`POST /projects/{p}/datasets`, `PATCH /datasets/{d}`,
+  `POST /datasets/{d}/versions`), which are gone, with the service operations only they used.
 - **Sidebar.** The Ontology sidebar lists **Releases** below the model versions, newest
   first: number, title, time and the ResearchSpace state. Each links to the release page
   `/ontology/releases/{d}#version-{n}`, which shows the metadata, each version's checks,
   its download and its ResearchSpace state, with "In ResearchSpace veröffentlichen" for a
-  checked version that is not live there. The export-target picker is gone from screen;
-  `GET /knowledge-data/export-targets` and `POST …/exports` stay as API (companion apps).
+  checked version that is not live there. The export-target picker and its route
+  (`GET /knowledge-data/export-targets`) are gone. `POST …/exports` still pushes a version to a
+  named target: the companion-capture tests and the MVP 3 round trip use it; moving them onto
+  the ResearchSpace publication and removing it is proposed to their owner.
+- **Download.** Decided (Johannes, 26 Oct, late evening): the file download stays beside
+  ResearchSpace. It is D4's labelled download (`package_response`; an unchecked version's file
+  name ends in `-unchecked`).
 
 ### K-13 · One ResearchSpace per installation, published per project (F5, 2026-10-26)
 
@@ -546,17 +553,27 @@ configuration and restarted it by hand (`docs/demo/mvp3/README.md`, `scripts/dem
   | `ResearchSpaceRuntime` | `apply_configuration(configuration)` | install the composed configuration graphs and make ResearchSpace reload; return once it answers or the wait ends |
   | | `status()` | `running`, `stopped`, `unreachable` or `not_configured`, for the setting and the dialog |
 
-  The first adapter, `ComposeResearchSpaceRuntime`, does what `just rs-restart` does today
-  (`docker compose -f compose.researchspace.yml restart researchspace`), after the tool's
-  install step, and then waits for ResearchSpace's address to answer. Who starts and keeps
-  the containers running is F9 (an ADR, separate); nothing here starts or stops a stack.
-- **Host needs of the first adapter** (named, not decided): the server process runs the
+  The first adapter, `ComposeResearchSpaceRuntime`, sends the composed configuration graphs
+  (`install/graphs.json`, one N-Triples file per graph, written by the tool's `compose`) to
+  the store through the ResearchSpace export target, with its configured endpoint and token,
+  and deletes the graphs the app no longer has. Then it does what `just rs-restart` does
+  today (`docker compose -f compose.researchspace.yml restart researchspace`) and waits for
+  ResearchSpace's address to answer. The tool names no endpoint and holds no token. Who
+  starts and keeps the containers running is F9 (an ADR, separate); nothing here starts or
+  stops a stack.
+- **Developer PCs only** (ADR-0030, proposed): the first adapter is configured as
+  `kind = "developer_compose"`, and the configuration is refused when ResearchSpace is set up
+  and the server listens beyond loopback (`server.host`), as an installation's does. An
+  installation publishes to ResearchSpace once the supervisor implements the port.
+- **Host needs of the first adapter**: the server process runs the
   `docker` CLI against the Docker engine of the ResearchSpace stack, which is
-  administrator-equivalent access to that host; and it runs the tool through `uv` with the
-  tool's own environment. Whether the server may hold Docker access is a security
-  decision for F9.
+  administrator-equivalent access to that host; it runs the tool through `uv` with the
+  tool's own environment (`tool_command`); and it writes the folder the stack mounts
+  (`installed_directory`). Engine access is root-equivalent, hence the rule above.
 - **Open.** Pages for resources two projects share; per-project label predicates and UI
-  languages (installation-wide for now); the file download (F2).
+  languages (installation-wide for now); setting the ResearchSpace connection on the
+  administrators' screen (F10: installation administrators own it; today it is the
+  configuration file).
 
 ## States and lifecycle
 
@@ -605,11 +622,11 @@ and its parts, and the types in their signatures. Errors are `DmwError`; not fou
 | `extractions.record` | `ExtractionFacts` → `ExtractionView` | `output_invalid` | by output entry |
 | `extractions.decide` | result, accept or reject, comment, curator → `ExtractionView` | `illegal_state_transition`, `invalid_value` | no |
 | `extractions.list` · `view` | project, state filter · result | not found | yes |
-| `datasets.create` · `update` · `list` · `view` | project, metadata, actor | `invalid_value` | no |
-| `datasets.create_version` | dataset, members, expected latest, actor → version with its check report | `dataset_version_conflict`, `dataset_member_invalid`, `dataset_checks_failed`, `content_limit_exceeded` | no |
+| `datasets.list` · `view` · `versions_of` | project · dataset | not found | yes |
+| `datasets.freeze` | dataset record, members, expected latest, model version, actor → version with its check report; `Releases` is its one caller | `dataset_version_conflict`, `dataset_member_invalid`, `dataset_checks_failed`, `content_limit_exceeded` | no |
 | `datasets.package` | version, format → bytes | `stored_data_invalid` | yes |
 | `exports.push` | version, target, actor → export record | not found, `dataset_version_unchecked`, `export_target_changed`, `export_target_failed` | no (but repeatable) |
-| `releases.release` | project, metadata, members, model version, expected latest, actor → version (K-12) | as `create_version` | no |
+| `releases.release` · `list_of` | project, metadata, members, model version, expected latest, actor → version (K-12) · project → releases with their ResearchSpace state | as `freeze` | no · yes |
 | `researchspace.setting` · `set_publishing` | project · project, on/off, actor → setting (K-13) | `researchspace_not_configured` | yes |
 | `researchspace.publish` | version, actor → publication record (K-13) | `researchspace_not_configured`, `researchspace_not_enabled`, `dataset_version_unchecked`, `export_target_changed`, `researchspace_projects_conflict`, `researchspace_unavailable` | no (but repeatable) |
 | `queries.select` | project, SPARQL → solutions | `invalid_value`, `content_limit_exceeded` | yes |
@@ -619,10 +636,10 @@ HTTP (`dmw.api.routes.data`), behind module A's session:
 
 | Route | Needs |
 |---|---|
-| `GET /projects/{p}/knowledge-data/extractions` · `GET /knowledge-data/extractions/{t}/{n}` · `GET /projects/{p}/datasets` · `GET /datasets/{d}` · `…/versions/{n}` · `…/package` · `…/exports` · `GET /knowledge-data/export-targets` · `POST /projects/{p}/knowledge-data/sparql` · `GET {base path}/…` | `read_project` |
+| `GET /projects/{p}/knowledge-data/extractions` · `GET /knowledge-data/extractions/{t}/{n}` · `GET /projects/{p}/datasets` · `GET /datasets/{d}` · `…/versions/{n}` · `…/package` · `…/exports` · `POST /projects/{p}/knowledge-data/sparql` · `GET {base path}/…` | `read_project` |
 | `POST /knowledge-data/extractions/{t}/{n}/decisions` | `review_change` on the label list item (its curator, FR-ACCESS-3; Q-75) |
-| `POST /projects/{p}/datasets` · `PATCH /datasets/{d}` · `POST /datasets/{d}/versions` · `POST …/versions/{n}/exports` · `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `propose_change` (Q-76) |
-| `GET /projects/{p}/knowledge-data/researchspace` · `GET …/versions/{n}/researchspace` | `read_project` |
+| `POST …/versions/{n}/exports` · `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `propose_change` (Q-76) |
+| `GET /projects/{p}/releases` (each release with its newest publication and whether it is live) · `GET /projects/{p}/knowledge-data/researchspace` · `GET /knowledge-data/researchspace` | `read_project` (the last: any signed-in user) |
 | `PUT /projects/{p}/knowledge-data/researchspace` | `manage_members` (K-13, built provisionally) |
 | `POST /threads/{t}/entries/{n}/knowledge-data` | `propose_change` in the Thread's project |
 
@@ -632,7 +649,9 @@ New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422
 `export_target_failed` (502), `export_interrupted` (500, recorded only),
 `stored_data_invalid` (500); since K-13 `researchspace_not_configured` (409),
 `researchspace_not_enabled` (409), `researchspace_projects_conflict` (409, the shared
-resources in `details.resources`), `researchspace_unavailable` (502, recorded) and
+resources in `details.resources`), `researchspace_configuration_failed` (422, recorded: the
+generator refused the release, its words in `details.tool`), `researchspace_unavailable`
+(502, recorded) and
 `researchspace_interrupted` (500, recorded only).
 
 `dataset_member_invalid` for refused members has a fixed message and lists each problem in
@@ -815,7 +834,7 @@ gate … we can't just omit SHACL for ABox acceptance".
 **Behaviour change.** Before, SHACL ran once, when each instance-data result was submitted
 (K-9), against the model version its Thread was pinned to. A release froze accepted results,
 possibly made against different model versions, without checking them together, and the
-consistency check never ran on what was published. Now `datasets.create_version` checks the
+consistency check never ran on what was published. Now `datasets.create_version` (since K-12, `freeze`) checks the
 release first (`services/release_checks.py`), through module B's existing checker
 (`InstanceDataService`, behind the `ReleaseSources` port; no second checker):
 
