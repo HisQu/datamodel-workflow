@@ -23,6 +23,8 @@ from dmw.content.versioning.ports import WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.versioning.ports import (
@@ -99,7 +101,15 @@ def read_item_version(
     store: VersionStore, reference: VersionRef, codec: ItemFileCodec
 ) -> ProjectItemVersion | None:
     """The item version a reference names, or `None`."""
-    content = store.read_blob(reference.version)
+    return item_version_from(store.read_blob, reference, codec)
+
+
+def item_version_from(
+    read_blob: Callable[[GitObjectId], bytes | None], reference: VersionRef, codec: ItemFileCodec
+) -> ProjectItemVersion | None:
+    """The item version a reference names, its blob read from wherever `read_blob` looks;
+    `None` if it finds none, or the blob is no item file."""
+    content = read_blob(reference.version)
     if content is None:
         return None
     try:

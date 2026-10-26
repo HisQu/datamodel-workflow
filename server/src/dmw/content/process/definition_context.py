@@ -9,8 +9,8 @@ from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.requirements import requirement_problems
 from dmw.content.process.vocabulary_types import no_model_classes
+from dmw.content.project.project_repository import item_version_from
 from dmw.kernel.config import shipped_capability_vocabulary
-from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -112,15 +112,9 @@ def resolve_pinned(
 ) -> ResolvedItem | None:
     """The item a pinned reference names, as runs and the definition checks both resolve
     it; `None` if no repository holds the blob or it is no valid item file."""
-    content = read_blob(reference.version)
-    if content is None:
+    version = item_version_from(read_blob, reference, codec)
+    if version is None:
         return None
-    try:
-        version = codec.item_version(reference, content)
-    except DmwError as error:
-        if error.code is ErrorCode.STORED_CONTENT_INVALID:
-            return None
-        raise
     definition = version.content if isinstance(version, ProcessItemVersion) else None
     return ResolvedItem(kind=version.kind, definition=definition)
 

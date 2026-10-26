@@ -424,18 +424,18 @@ class ProjectChangeSetService:
         self, collection_id: CollectionId, at_commit: GitObjectId, edits: Sequence[ItemEdit]
     ) -> PlannedItemEdits:
         """The edits as tree changes on `at_commit`; raises if any edit is invalid, or
-        creates an item whose ID another project holds. Pins first: definitions may pin
-        items of the libraries the edits pin."""
+        creates an item whose ID another project holds. Pins first: definitions may use them."""
         await self._libraries.require_valid_pins(collection_id, edits)
 
         def plan_edits() -> PlannedItemEdits:
             store = self._context.open_store(collection_id)
             bindings = bindings_after(edits, read_bindings(store, at_commit))
-            version = CollectionVersionRef(collection_id, at_commit)
+            own = (CollectionVersionRef(collection_id, at_commit), store)
+            pinned = searched_modules_with(self._context, own, bindings)
             context = ItemEditContext(
                 stored_file_at=lambda path: store.read_file(at_commit, path),
                 read_blob=store.read_blob,
-                read_pinned_blob=searched_modules_with(self._context, version, bindings).read_blob,
+                read_pinned_blob=pinned.read_blob,
                 blob_id_of=store.blob_id_of,
                 codec=self._context.item_files,
                 catalogue=self._context.step_catalogue,

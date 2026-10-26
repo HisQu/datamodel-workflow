@@ -35,7 +35,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Iterable, Iterator, Sequence
 
     from pydantic import JsonValue
 
@@ -162,55 +162,75 @@ def pins_closure(
     return tuple(closure.values())
 
 
-@dataclass(frozen=True, slots=True)
+type Module = tuple[CollectionVersionRef, VersionStore]
+"""A content version and its repository."""
+
+
+@final
 class SearchedModules:
     """Where a reference made at a content version resolves, at a run and in the definition
     checks alike: the content version, then the library versions it pins, nearest first
-    (PG-5). Synchronous, for worker threads."""
+    (PG-5). The pins are read and the libraries opened only once a lookup gets past the
+    content version itself. Synchronous and short-lived, for one worker-thread task."""
 
-    modules: tuple[tuple[CollectionVersionRef, VersionStore], ...]
+    __slots__ = ("_context", "_libraries", "_library_modules", "own")
 
-    @property
-    def own(self) -> tuple[CollectionVersionRef, VersionStore]:
-        """The content version the references are made at, and its repository."""
-        return self.modules[0]
+    def __init__(
+        self,
+        context: ContentContext,
+        own: Module,
+        libraries: Callable[[], Sequence[LibraryVersion]],
+    ) -> None:
+        self._context = context
+        self.own = own
+        self._libraries = libraries
+        self._library_modules: tuple[Module, ...] | None = None
 
     def read_blob(self, blob: GitObjectId) -> bytes | None:
         """The blob from the first module that holds it: a pinned reference."""
         return next(
-            (found for _, store in self.modules if (found := store.read_blob(blob)) is not None),
+            (found for _, store in self._modules() if (found := store.read_blob(blob)) is not None),
             None,
         )
 
-    def stored_item(self, kind: ProjectItemKind, item_id: ItemId) -> VersionRef | None:
-        """The version an item has in the first module whose tree holds it: a floating
-        reference."""
-        for version, store in self.modules:
-            for path in item_paths(kind, item_id):
-                stored = store.read_file(version.commit, path)
-                if stored is not None:
-                    return VersionRef(item_id=item_id, version=stored.blob)
+    def stored_item(self, kinds: Iterable[ProjectItemKind], item_id: ItemId) -> VersionRef | None:
+        """The version an item of one of `kinds` has in the first module whose tree holds it:
+        a floating reference."""
+        searched_kinds = tuple(kinds)
+        for version, store in self._modules():
+            for kind in searched_kinds:
+                for path in item_paths(kind, item_id):
+                    stored = store.read_file(version.commit, path)
+                    if stored is not None:
+                        return VersionRef(item_id=item_id, version=stored.blob)
         return None
 
+    def _modules(self) -> Iterator[Module]:
+        yield self.own
+        if self._library_modules is None:
+            self._library_modules = tuple(
+                (library.version, self._context.open_store(library.version.collection_id))
+                for library in self._libraries()
+            )
+        yield from self._library_modules
 
-def searched_modules(context: ContentContext, version: CollectionVersionRef) -> SearchedModules:
-    """The content version and the library versions its bindings pin."""
-    found = bindings_at(context, version)
-    return searched_modules_with(context, version, None if found is None else found.bindings)
+
+def searched_modules(
+    context: ContentContext, version: CollectionVersionRef, store: VersionStore | None = None
+) -> SearchedModules:
+    """The content version and the library versions its bindings pin; `store` is its
+    repository if the caller has it open."""
+    own = (version, store or context.open_store(version.collection_id))
+    return SearchedModules(context, own, lambda: library_closure(context, version))
 
 
 def searched_modules_with(
-    context: ContentContext, version: CollectionVersionRef, bindings: ProjectBindings | None
+    context: ContentContext, own: Module, bindings: ProjectBindings | None
 ) -> SearchedModules:
-    """The content version and the library versions `bindings` pin: those a commit on it
+    """A content version and the library versions `bindings` pin: those a commit on it
     writes, or else those it has."""
-    pinned = pins_closure(context, bindings, version.collection_id)
-    return SearchedModules(
-        tuple(
-            (module, context.open_store(module.collection_id))
-            for module in (version, *(library.version for library in pinned))
-        )
-    )
+    collection_id = own[0].collection_id
+    return SearchedModules(context, own, lambda: pins_closure(context, bindings, collection_id))
 
 
 @final

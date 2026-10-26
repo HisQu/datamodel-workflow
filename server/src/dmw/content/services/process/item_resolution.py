@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ProcessItemVersion, RdfItemVersion
-from dmw.content.process.definition_rules import resolve_pinned
 from dmw.content.process.definition_values import (
     FloatingItemSelector,
     PinnedItemSelector,
@@ -20,6 +19,7 @@ from dmw.content.process.definition_values import (
 )
 from dmw.content.process.value_kinds import ItemValue
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.project_repository import item_version_from
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import searched_modules
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -60,9 +60,9 @@ class ItemResolution:
         def resolve() -> VersionRef | None:
             modules = searched_modules(self._context, version)
             if isinstance(named, FloatingItemSelector):
-                return modules.stored_item(kind, named.item_id)
+                return modules.stored_item((kind,), named.item_id)
             reference = named.reference
-            found = resolve_pinned(modules.read_blob, self._context.item_files, reference)
+            found = item_version_from(modules.read_blob, reference, self._context.item_files)
             return reference if found is not None and found.kind is kind else None
 
         resolved = await in_worker_thread(resolve)
@@ -88,16 +88,7 @@ class ItemResolution:
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
 
         def resolve() -> VersionRef | None:
-            modules = searched_modules(self._context, version)
-            # Item IDs are unique on a server (D-3), so at most one kind and module holds it.
-            return next(
-                (
-                    found
-                    for kind in ProjectItemKind
-                    if (found := modules.stored_item(kind, item_id)) is not None
-                ),
-                None,
-            )
+            return searched_modules(self._context, version).stored_item(ProjectItemKind, item_id)
 
         reference = await in_worker_thread(resolve)
         if reference is None:

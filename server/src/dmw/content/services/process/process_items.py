@@ -217,12 +217,13 @@ class ProcessItemService(ItemResolution):
             # its `main` pins (PG-5); blobs are content-addressed, so any commit reads alike.
             store = self._context.open_store(record.collection_id)
             head = store.read_reference(main_branch)
-            modules = (
-                searched_modules(self._context, CollectionVersionRef(record.collection_id, head))
+            read_blob = (
+                searched_modules(
+                    self._context, CollectionVersionRef(record.collection_id, head), store
+                ).read_blob
                 if head is not None
-                else None
+                else store.read_blob
             )
-            read_blob = modules.read_blob if modules is not None else store.read_blob
 
             def read(pinned: VersionRef) -> ProcessContent | None:
                 resolved = resolve_pinned(read_blob, codec, pinned)
@@ -265,7 +266,11 @@ class ProcessItemService(ItemResolution):
             bindings = bindings_at(self._context, version) if version is not None else None
             return validation_problems(
                 content,
-                modules=searched_modules(self._context, version) if version is not None else None,
+                modules=(
+                    searched_modules(self._context, version, store)
+                    if version is not None and store is not None
+                    else None
+                ),
                 codec=self._context.item_files,
                 catalogue=self._context.step_catalogue,
                 item_id=item_id,
