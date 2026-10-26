@@ -3,17 +3,54 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import itertools
 import shutil
+import sys
 import tarfile
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, BinaryIO
 
-from .common import GateError, run, tool
+from .common import GateError, run, snapshot_slot, tool
 
 if TYPE_CHECKING:
     import subprocess
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
+
+
+@contextlib.contextmanager
+def claimed_snapshot(local: Path) -> Iterator[Path]:
+    """The first snapshot slot no other gate holds: `gate` alone, `gate-2` and on beside others.
+
+    A slot keeps its installed packages for the next gate that claims it. The claim is an OS
+    file lock, so a gate that dies frees its slot."""
+    for number in itertools.count(1):
+        snapshot = local / snapshot_slot(number)
+        if (lock := try_lock(local / f"{snapshot.name}.lock")) is not None:
+            with lock:
+                yield snapshot
+            return
+
+
+def try_lock(path: Path) -> BinaryIO | None:
+    """An exclusive lock on the file, held while the handle is open; None if another holds it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = path.open("a+b")
+    handle.seek(0)
+    try:
+        if sys.platform == "win32":
+            import msvcrt  # noqa: PLC0415 - platform-specific
+
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl  # noqa: PLC0415 - platform-specific
+
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return None
+    return handle
 
 
 def preserved_folders(root: Path) -> list[Path]:

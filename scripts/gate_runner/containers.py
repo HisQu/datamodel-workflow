@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import json
 import os
 import re
 import socket
@@ -11,33 +13,29 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
-from .common import (
-    CPU_LIMIT,
-    EXCHANGE_OVERRIDE,
-    EXCHANGE_PROJECT,
-    MEMORY_LIMIT,
-    MONGO_CONTAINER,
-    OWNER_LABEL,
-    READY_TIMEOUT_SECONDS,
-    GateError,
-    run,
-    tool,
-)
+from .common import CPU_LIMIT, MEMORY_LIMIT, READY_TIMEOUT_SECONDS, GateError, run, tool
+from .runs import docker_lines, remove_run
 
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Callable
     from pathlib import Path
 
+    from .runs import GateRun
+
+MONGO_PORT: Final = 27017
+EXCHANGE_SERVICES: Final = ("qlever", "nrese")
+
 
 @dataclass(frozen=True, slots=True)
 class Exchange:
-    """What compose.exchange.yml publishes, read from the file so the gate repeats no value."""
+    """What compose.exchange.yml declares, read from the file so the gate repeats no value."""
 
-    qlever_port: int
-    nrese_port: int
+    qlever_port_variable: str
+    nrese_port_variable: str
+    volumes: tuple[str, ...]
     token: str
 
     @classmethod
@@ -47,19 +45,28 @@ class Exchange:
             message = "compose.exchange.yml sets no QLever access token."
             raise GateError(message)
         return cls(
-            qlever_port=published_port(compose_text, "qlever"),
-            nrese_port=published_port(compose_text, "nrese"),
+            qlever_port_variable=port_variable(compose_text, "qlever"),
+            nrese_port_variable=port_variable(compose_text, "nrese"),
+            volumes=top_level_names(compose_text, "volumes"),
             token=token[1],
         )
 
 
-def published_port(compose_text: str, service: str) -> int:
+def port_variable(compose_text: str, service: str) -> str:
+    """The variable that sets the service's loopback host port, `${NAME:-default}` in the file."""
     block = re.search(rf"^  {service}:\n((?:    .*\n|\n)+)", compose_text, re.MULTILINE)
-    port = None if block is None else re.search(r'ports: \["127\.0\.0\.1:(\d+):', block[1])
+    port = (
+        None if block is None else re.search(r'ports: \["127\.0\.0\.1:\$\{(\w+):-\d+\}:', block[1])
+    )
     if port is None:
-        message = f"compose.exchange.yml publishes no loopback port for {service}."
+        message = f"compose.exchange.yml publishes no configurable loopback port for {service}."
         raise GateError(message)
-    return int(port[1])
+    return port[1]
+
+
+def top_level_names(compose_text: str, section: str) -> tuple[str, ...]:
+    block = re.search(rf"^{section}:\n((?:  .*\n?)+)", compose_text, re.MULTILINE)
+    return () if block is None else tuple(re.findall(r"^  ([\w.-]+):", block[1], re.MULTILINE))
 
 
 def pinned_mongo_image(compose_text: str) -> str:
@@ -70,10 +77,29 @@ def pinned_mongo_image(compose_text: str) -> str:
     return image[1]
 
 
-def free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
+def free_ports(count: int) -> list[int]:
+    """Distinct loopback ports free right now; all probes stay open so none repeats."""
+    with contextlib.ExitStack() as stack:
+        probes = [stack.enter_context(socket.socket()) for _ in range(count)]
+        for probe in probes:
+            probe.bind(("127.0.0.1", 0))
+        return [int(probe.getsockname()[1]) for probe in probes]
+
+
+def exchange_override(gate_run: GateRun, exchange: Exchange) -> str:
+    """Compose override: the run's labels on every service, volume and the network, and limits."""
+    labels = "{" + ", ".join(f'{key}: "{value}"' for key, value in gate_run.labels.items()) + "}"
+    lines = ["services:"]
+    for service in EXCHANGE_SERVICES:
+        lines += [
+            f"  {service}:",
+            f"    labels: {labels}",
+            f"    mem_limit: {MEMORY_LIMIT}",
+            f"    cpus: {CPU_LIMIT}",
+        ]
+    lines += ["volumes:", *(f"  {volume}: {{labels: {labels}}}" for volume in exchange.volumes)]
+    lines += ["networks:", f"  default: {{labels: {labels}}}"]
+    return "\n".join(lines) + "\n"
 
 
 def wait_until(label: str, ready: Callable[[], bool]) -> None:
@@ -97,6 +123,67 @@ def http_ok(url: str, token: str = "") -> bool:
         return False
 
 
+def mongo_ready(docker: str, container: str) -> bool:
+    ping = [
+        docker,
+        "exec",
+        container,
+        "mongosh",
+        "--quiet",
+        "--eval",
+        "db.runCommand({ping: 1}).ok",
+    ]
+    result = subprocess.run(ping, capture_output=True, text=True, check=False)  # noqa: S603
+    return result.stdout.strip() == "1"
+
+
+def start_mongo(docker: str, gate_run: GateRun, image: str, snapshot: Path) -> str:
+    """Start the run's MongoDB on a port Docker picks; its loopback address."""
+    labels = [f"{key}={value}" for key, value in gate_run.labels.items()]
+    # The image's declared volumes, mounted as labelled anonymous volumes so cleanup finds them.
+    inspect = ["image", "inspect", image, "--format", "{{json .Config.Volumes}}"]
+    try:
+        declared = docker_lines(docker, *inspect)
+    except GateError:
+        run([docker, "pull", image], snapshot)
+        declared = docker_lines(docker, *inspect)
+    volumes: dict[str, object] = json.loads(declared[0]) or {}
+    mounts = [
+        argument
+        for path in volumes
+        for argument in (
+            "--mount",
+            ",".join([f"type=volume,dst={path}", *(f"volume-label={label}" for label in labels)]),
+        )
+    ]
+    run(
+        [
+            docker,
+            "run",
+            "--detach",
+            "--rm",
+            "--name",
+            gate_run.mongo_container,
+            *(argument for label in labels for argument in ("--label", label)),
+            *mounts,
+            "--memory",
+            MEMORY_LIMIT,
+            "--cpus",
+            CPU_LIMIT,
+            "--publish",
+            f"127.0.0.1::{MONGO_PORT}",
+            image,
+        ],
+        snapshot,
+    )
+    published = docker_lines(docker, "port", gate_run.mongo_container, str(MONGO_PORT))
+    address = next((line for line in published if line.startswith("127.0.0.1:")), None)
+    if address is None:
+        message = f"{gate_run.mongo_container} publishes no loopback port: {published}"
+        raise GateError(message)
+    return address
+
+
 def test_against_databases(
     arguments: argparse.Namespace,
     snapshot: Path,
@@ -104,112 +191,61 @@ def test_against_databases(
     exchange: Exchange,
     mongo_image: str,
     nrese_image: str,
+    gate_run: GateRun,
 ) -> str:
     docker = tool("docker")
-    port = free_port()
     environment = {
         **os.environ,
         "PYTHONPATH": os.pathsep.join(
             filter(None, [str(snapshot / "scripts"), os.environ.get("PYTHONPATH", "")])
         ),
-        "DMW_TEST_MONGO_URL": f"mongodb://127.0.0.1:{port}",
-        "COMPOSE_PROJECT_NAME": EXCHANGE_PROJECT,
+        "COMPOSE_PROJECT_NAME": gate_run.exchange_project,
         "DMW_NRESE_IMAGE": nrese_image,
     }
     compose = [docker, "compose", "-f", "compose.exchange.yml", "-f", ".gate-override.yml"]
-    (snapshot / ".gate-override.yml").write_text(EXCHANGE_OVERRIDE, encoding="utf-8")
+    (snapshot / ".gate-override.yml").write_text(
+        exchange_override(gate_run, exchange), encoding="utf-8"
+    )
     failure: BaseException | None = None
-    cleanup_errors: list[str] = []
     try:
-        run(
-            [
-                docker,
-                "run",
-                "--detach",
-                "--rm",
-                "--name",
-                MONGO_CONTAINER,
-                "--label",
-                OWNER_LABEL,
-                "--memory",
-                MEMORY_LIMIT,
-                "--cpus",
-                CPU_LIMIT,
-                "--publish",
-                f"127.0.0.1:{port}:27017",
-                mongo_image,
-            ],
-            snapshot,
-        )
-        wait_until(
-            "MongoDB",
-            lambda: (
-                subprocess.run(  # noqa: S603
-                    [
-                        docker,
-                        "exec",
-                        MONGO_CONTAINER,
-                        "mongosh",
-                        "--quiet",
-                        "--eval",
-                        "db.runCommand({ping: 1}).ok",
-                    ],
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                ).stdout.strip()
-                == "1"
-            ),
-        )
+        mongo = start_mongo(docker, gate_run, mongo_image, snapshot)
+        environment["DMW_TEST_MONGO_URL"] = f"mongodb://{mongo}"
+        # Start everything first, then wait: the stacks come up side by side.
+        readiness = [("MongoDB", lambda: mongo_ready(docker, gate_run.mongo_container))]
         if not arguments.only_mongo:
-            run([*compose, "up", "--detach", "qlever", "nrese"], snapshot, environment)
-            wait_until(
-                "QLever and NRESE",
-                lambda: (
-                    http_ok(
-                        f"http://127.0.0.1:{exchange.qlever_port}/?query=ASK%7B%7D", exchange.token
-                    )
-                    and http_ok(f"http://127.0.0.1:{exchange.nrese_port}/readyz")
-                ),
+            qlever_port, nrese_port = free_ports(2)
+            environment |= {
+                exchange.qlever_port_variable: str(qlever_port),
+                exchange.nrese_port_variable: str(nrese_port),
+            }
+            run([*compose, "up", "--detach", *EXCHANGE_SERVICES], snapshot, environment)
+            qlever_url = f"http://127.0.0.1:{qlever_port}"
+            nrese_url = f"http://127.0.0.1:{nrese_port}"
+            readiness.append(
+                (
+                    "QLever and NRESE",
+                    lambda: (
+                        http_ok(f"{qlever_url}/?query=ASK%7B%7D", exchange.token)
+                        and http_ok(f"{nrese_url}/readyz")
+                    ),
+                )
             )
             environment |= {
-                "DMW_TEST_QLEVER_URL": f"http://127.0.0.1:{exchange.qlever_port}",
+                "DMW_TEST_QLEVER_URL": qlever_url,
                 "DMW_TEST_QLEVER_TOKEN": exchange.token,
-                "DMW_TEST_NRESE_URL": f"http://127.0.0.1:{exchange.nrese_port}/dataset/data",
+                "DMW_TEST_NRESE_URL": f"{nrese_url}/dataset/data",
                 "DMW_TEST_EXCHANGE_RESTART": "1",
             }
+        for label, ready in readiness:
+            wait_until(label, ready)
         return run(pytest, snapshot, environment)
     except BaseException as error:
         failure = error
         raise
     finally:
-        try:
-            if not arguments.only_mongo:
-                run([*compose, "down", "--volumes", "--remove-orphans"], snapshot, environment)
-        except (GateError, OSError) as error:
-            cleanup_errors.append(str(error))
-        finally:
-            try:
-                if container_exists(docker, MONGO_CONTAINER):
-                    run(
-                        [docker, "rm", "--force", "--volumes", MONGO_CONTAINER],
-                        snapshot,
-                        quiet=True,
-                    )
-            except (GateError, OSError) as error:
-                cleanup_errors.append(str(error))
-        if cleanup_errors:
+        print(f"\nRemoving the resources labelled {gate_run.run_id}.", flush=True)  # noqa: T201
+        if cleanup_errors := remove_run(docker, gate_run.run_id):
             message = "cleanup failed: " + "; ".join(cleanup_errors)
             if failure is not None:
                 message = f"{failure}; {message}"
             raise GateError(message) from failure
-
-
-def container_exists(docker: str, container: str) -> bool:
-    result = subprocess.run(  # noqa: S603
-        [docker, "ps", "--all", "--quiet", "--filter", f"name=^{container}$"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return bool(result.stdout.strip())
