@@ -126,7 +126,10 @@ def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> in
     finally:
         if arguments.clean:
             remove_tree(snapshot)
-    print(f"\nGATE PASSED at {head}: required outcomes passed. Excluded: {', '.join(exclusions)}.")
+    print(
+        f"\nGATE PASSED at {head} ({gate_run.run_id}): required outcomes passed. "
+        f"Excluded: {', '.join(exclusions)}."
+    )
     return 0
 
 
