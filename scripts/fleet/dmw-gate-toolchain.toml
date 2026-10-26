@@ -1,0 +1,40 @@
+# The toolchain DMW's gate jobs use on fleet hosts (Linux x86_64), installed by
+# install-toolchain.sh into ~/fleet/cache/dmw-gate/ and nowhere else (README.md).
+#
+# Versions follow the repository, not the hosts: uv as CI pins it (.github/workflows,
+# setup-uv `version`), Node as CI pins it (`node-version: 24`; scripts/local_setup.py
+# MINIMUM_NODE_MAJOR, connector `engines`), just as the justfile is run with on the main PC.
+# Each sha256 is copied from the release's own checksum file, named in `checksum_source`.
+# No tool updates itself: change a version here, with its checksum, and run the install job again.
+#
+# The script reads a strict subset of TOML: comments, `key = "string"`, `key = integer`,
+# one-line string arrays and `[[tool]]` headers.
+
+# `prune` shrinks the cache (tools, Python, uv and npm caches) towards this size.
+cache_limit_mb = 1024
+# The Python minor version uv installs into the cache; uv verifies its download itself.
+python = "3.13"
+
+[[tool]]
+name = "uv"
+version = "0.9.17"
+url = "https://github.com/astral-sh/uv/releases/download/0.9.17/uv-x86_64-unknown-linux-gnu.tar.gz"
+sha256 = "0114d54f9aafd07516cf1cadfe72afa970f5fd293fbe82dd924b8a7b42c984d8"
+checksum_source = "https://github.com/astral-sh/uv/releases/download/0.9.17/uv-x86_64-unknown-linux-gnu.tar.gz.sha256"
+bin = ["uv-x86_64-unknown-linux-gnu/uv", "uv-x86_64-unknown-linux-gnu/uvx"]
+
+[[tool]]
+name = "node"
+version = "24.22.1"
+url = "https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-x64.tar.gz"
+sha256 = "eb6728e77c576a35162c122c45ccadf224d89ff00abc8dae46cc2897c6002d7c"
+checksum_source = "https://nodejs.org/dist/v24.22.1/SHASUMS256.txt"
+bin = ["node-v24.22.1-linux-x64/bin/node", "node-v24.22.1-linux-x64/bin/npm", "node-v24.22.1-linux-x64/bin/npx"]
+
+[[tool]]
+name = "just"
+version = "1.43.0"
+url = "https://github.com/casey/just/releases/download/1.43.0/just-1.43.0-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "a1bc93654f31669fd964ea3011a5e5e9676b9b6f8adcd762606e5140632ea72d"
+checksum_source = "https://github.com/casey/just/releases/download/1.43.0/SHA256SUMS"
+bin = ["just"]
