@@ -8,7 +8,7 @@
     "membership_granted": "joined as {{role}}",
     "membership_revoked": "left the project",
     "project_role_changed": "became {{role}}",
-    "project_setting_changed": "changed a rule"
+    "project_settings_changed": "changed the project's rules"
   },
   "empty": "No permission has changed yet.",
   "everyItemOf": "every item of the kind {{kind}}",
@@ -21,6 +21,7 @@
     "project_administrator": "project administrator",
     "reader": "reader"
   },
-  "ruleChanged": "The rule “{{rule}}” was set to: {{value}}",
+  "rulesChanged": "The project's rules changed: {{rules}}",
+  "rulesFromDefaults": "The project's rules were set from the installation's defaults",
   "title": "Permission history"
 }

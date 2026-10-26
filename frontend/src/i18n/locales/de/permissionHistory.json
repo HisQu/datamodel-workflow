@@ -8,7 +8,7 @@
     "membership_granted": "ist beigetreten als {{role}}",
     "membership_revoked": "hat das Projekt verlassen",
     "project_role_changed": "ist jetzt {{role}}",
-    "project_setting_changed": "hat eine Regel geändert"
+    "project_settings_changed": "hat die Regeln des Projekts geändert"
   },
   "empty": "Noch hat sich keine Berechtigung geändert.",
   "everyItemOf": "jedes Elements der Art {{kind}}",
@@ -21,6 +21,7 @@
     "project_administrator": "Projektadministration",
     "reader": "Lesende Person"
   },
-  "ruleChanged": "Die Regel „{{rule}}“ ist jetzt: {{value}}",
+  "rulesChanged": "Die Regeln des Projekts haben sich geändert: {{rules}}",
+  "rulesFromDefaults": "Die Regeln des Projekts wurden aus den Vorgaben der Installation übernommen",
   "title": "Verlauf der Berechtigungen"
 }

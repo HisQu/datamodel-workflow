@@ -22,6 +22,8 @@ import InvitationForm from "./InvitationForm";
 interface MembersSectionProps {
   projectId: string;
   projectName: string;
+  /** Preselected in the add and invite forms (ST-1). */
+  newMemberRole: ProjectRole;
   permitted: ReadonlySet<PermittedAction>;
 }
 
@@ -31,7 +33,7 @@ interface MembersSectionProps {
  * place and removes a member; who may manage curators sets the kinds a member curates.
  * Everyone else reads it.
  */
-export default function MembersSection({ projectId, projectName, permitted }: MembersSectionProps) {
+export default function MembersSection({ projectId, projectName, newMemberRole, permitted }: MembersSectionProps) {
   const { t } = useTranslation();
   const loadMembers = useCallback((signal: AbortSignal) => listProjectMembers(projectId, signal), [projectId]);
   const { state: members, reload: reloadMembers } = useLoad(loadMembers);
@@ -63,8 +65,8 @@ export default function MembersSection({ projectId, projectName, permitted }: Me
       ) : null}
       {mayManageMembers ? (
         <div className="grid gap-3 md:grid-cols-2">
-          <AddMemberForm projectId={projectId} onAdded={reload} />
-          <InvitationForm projectId={projectId} />
+          <AddMemberForm projectId={projectId} initialRole={newMemberRole} onAdded={reload} />
+          <InvitationForm projectId={projectId} initialProjectRole={newMemberRole} />
         </div>
       ) : null}
     </Section>

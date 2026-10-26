@@ -166,18 +166,17 @@ components that should be standard"
   - *Curators*: per member, the kinds they curate, readable ("every item of 14 kinds",
     or the kinds by name), with adding and removing a kind-wide assignment for those who
     may manage curators.
-  - *Rules*: the project's switches ([accounts.md PS-1](accounts.md#ps-1--project-settings-with-history-and-a-reason)).
-    Each shows its value, whether it differs from the installation default, and who last
-    changed it, when and why. Changing one asks for a reason. A switch that is decided but
-    not available yet is listed, greyed out, with a one-line reason.
-  - *Defaults*: what the installation sets for every project, read-only: the default of each
-    rule, whether members may create projects and how many, and whether a project's creator
-    curates every kind.
-  - *Permission history*, for those who may manage members (see PS-3 for how it reads).
+  - *Rules*: the role new members join with, who may merge their own change per kind of
+    change and role (ADR-0028), and personal skills in shared Threads, with who changed
+    each last, when and why ([accounts.md ST-1](accounts.md#st-1--settings-are-records-with-a-reason)).
+    "Edit…" turns them editable; saving needs a reason. Publishing to ResearchSpace (K-13)
+    sits here; write-back (F8) is listed, greyed out, until F6.
+  - *What the installation sets*: who may create projects, how many, and whether a creator
+    curates, read-only.
+  - *Permission history*, for those who may manage members (see ST-3 for how it reads).
   Readers and contributors see members, roles, curators, rules and defaults read-only.
-- **Inviting someone to DMW** is an installation job. It moves to the administrators'
-  **Accounts** page in the profile area, where registrations are approved. The project
-  settings keep inviting someone into the project.
+- **Inviting someone to DMW** is an installation job: Administration → Accounts (WA-8). The
+  project settings keep inviting someone into the project.
 
 ## WA-6 · Help: the "?" menu and help at a field
 
@@ -213,3 +212,23 @@ Status: decided by Johannes on 26 Oct (F3)
 - "Source" keeps its other meanings where they are meant: a hosted Git repository on the
   setup card (F4 rebuilds that card), a source segment, a source version. Internal code
   names (`features/sources/`, `sources.*` text keys) stay; they are not shown.
+
+## WA-8 · Administration
+
+Status: decided by Johannes on 26 Oct (F10's split)
+([F10](../decisions-frontend.md#f10--permissions-on-screen)).
+
+- Administrators reach **Administration** from the top bar (`/administration/…`), as GitHub's
+  and GitLab's admin areas. It holds what the installation sets: **Accounts** (inviting
+  someone to DMW, registrations waiting for approval), **Server keys** (ADR-0023) and
+  **Installation** (who may create projects and how many, whether a creator curates, and
+  the rules new projects start with, with the list of changes and their reasons;
+  [accounts.md ST-1](accounts.md#st-1--settings-are-records-with-a-reason)). The
+  ResearchSpace connection (K-13) joins it as its own page.
+- The profile keeps what is the user's own: the account, connectors and personal memories,
+  and one line pointing to where tool approval and the connector's permission profile are
+  set, on the user's PC.
+- Settings that change only with a reason use one form (`ui/forms/ReasonedChangeForm`):
+  read-only until "Edit…", then the fields, a required reason, Save or Cancel. The project's
+  rules and the installation's defaults for new projects share one set of fields
+  (`ProjectRulesFields`).

@@ -3,7 +3,7 @@ import type { PermissionEvent } from "../../../api/permissionHistoryApi";
 /** Kind-wide grants this close together, by the same actor to the same person, are one act. */
 const ONE_ACT_WITHIN_MS = 60_000;
 
-/** One line of the permission history as the settings page shows it (accounts.md PS-3). */
+/** One line of the permission history as the settings page shows it (accounts.md ST-3). */
 export interface HistoryLine {
   /** The line's event, or the first of the kind-wide grants it groups. */
   readonly first: PermissionEvent;

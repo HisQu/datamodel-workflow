@@ -1,10 +1,10 @@
 import type { TFunction } from "i18next";
-import type { HistoryPerson } from "../../api/permissionHistoryApi";
-import type { ProjectRuleName } from "../../api/projectRulesApi";
+import type { HistoryPerson } from "../../api/people";
+import type { ProjectRuleName } from "../../api/settingsApi";
 
-/** One text of a project rule: its title, description or the name of one of its values. */
-export function ruleText(t: TFunction, rule: ProjectRuleName, key: string): string {
-  return t(`projects.settings.rules.${rule}.${key}`);
+/** The name of a project rule, as the settings page and the history show it. */
+export function ruleName(t: TFunction, rule: ProjectRuleName): string {
+  return t(`projects.settings.rules.names.${rule}`);
 }
 
 /** A person's display name; a removed account is named as such. */

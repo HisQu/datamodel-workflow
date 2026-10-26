@@ -2,6 +2,8 @@ import { ArrowsRightLeftIcon, Bars3Icon, ViewColumnsIcon } from "@heroicons/reac
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 import { appPaths } from "../shared/routing/appPaths";
+import { useSession } from "../session/sessionContext";
+import { sessionPermits } from "../session/sessionMachine";
 import ConnectionIndicator from "../serverStatus/ConnectionIndicator";
 import ReviewInboxBadge from "../features/reviews/inbox/ReviewInboxBadge";
 import HostOfferBadge from "../features/threads/hosting/HostOfferBadge";
@@ -27,6 +29,8 @@ interface TopBarProps {
 export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: TopBarProps) {
   const { t } = useTranslation();
   const main = variant === "main";
+  const { session } = useSession();
+  const mayAdminister = sessionPermits(session, "manage_installation");
   const splitOpen = split?.sidePath != null;
 
   return (
@@ -107,6 +111,11 @@ export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: T
             layout="inline"
             variant="topbar"
           />
+          {mayAdminister ? (
+            <TopbarControl as="link" to={appPaths.administrationAccounts()} className="mr-1">
+              {t("administration.title")}
+            </TopbarControl>
+          ) : null}
           <TopbarControl as="link" to={appPaths.profile()} className="mr-1">
             {t("app.profile")}
           </TopbarControl>

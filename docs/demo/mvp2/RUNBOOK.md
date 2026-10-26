@@ -66,7 +66,7 @@ both SAP downloads after about 1 MB (`IncompleteRead`), from scripts and from cu
 them from a browser, or leave SAP out: the walkthrough needs only Bayer 2025 live.
 
 **Who can do what.** The project's creator curates every item kind and the corpus
-(`creator_curates`, on by default), so you approve and merge your own change sets. People
+(`creator_curates`, on by default), and while you are the project's only member the merge rules let you merge your own change sets. People
 you invite as contributors can propose and comment; approving and merging stays with
 curators. Once a project has a second member, a change to a **tool** needs a curator other
 than its author (a project rule in the project's settings), and only a corpus curator re-imports a corpus
@@ -133,10 +133,11 @@ For DMW on a shared server, not a demo PC. Details: [frontend/README.md](../../.
    `compose.yaml` and `set_real_ip_from` in `frontend/nginx.conf` together.
 6. **MongoDB** stays without a host port and with its login (compose does both). Back up
    the volumes `mongo-data` and `server-data`.
-7. **Before inviting anyone,** decide `self_registration`, `create_projects`,
-   `project_limit` and `creator_curates`. Keep
-   `[accounts.project_defaults] executable_items_require_second_reviewer = "when_shared"`
-   or make it `"always"`; each project can change it in its settings.
+7. **Before inviting anyone,** decide `self_registration`. Who may create projects, how
+   many, whether a creator curates and the rules new projects start with are set in
+   Administration → Installation; the configuration file only seeds them at the first
+   start. Keep the tools row of the merge rules at "alone while the only member" or make it
+   "never alone"; each project can change it in its settings.
 8. **Isolate** the stack from other apps: its own compose network, no shared volumes.
 
 ## If something goes wrong

@@ -1,0 +1,97 @@
+import { useTranslation } from "react-i18next";
+import { PROJECT_ROLE_CHOICES, type ProjectRole } from "../../../api/projectsApi";
+import { SELF_MERGE_VALUES, type ProjectRules, type SelfMerge } from "../../../api/settingsApi";
+import Field from "../../../ui/forms/Field";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
+import { ruleName } from "../settingsTexts";
+
+/** The merge rule's columns: the author's project role. Readers author nothing. */
+const AUTHOR_ROLES = [
+  ["contributor", "contributor"],
+  ["projectAdministrator", "project_administrator"],
+] as const;
+
+interface ProjectRulesFieldsProps {
+  rules: ProjectRules;
+  /** Omitted: the rules are shown read-only. */
+  onChange?: (rules: ProjectRules) => void;
+}
+
+/**
+ * A project's rules (accounts.md ST-1): the role new members join with, who may merge their
+ * own change per kind of change and role (ADR-0028), and personal skills in shared Threads
+ * (J-2). The project's settings and the installation's defaults for new projects use it.
+ */
+export default function ProjectRulesFields({ rules, onChange }: ProjectRulesFieldsProps) {
+  const { t } = useTranslation();
+  const roleName = (role: ProjectRole) => t(`permissionHistory.roles.${role}`);
+  const selfMergeName = (value: SelfMerge) => t(`projects.settings.selfMerge.${value}`);
+
+  const setMergeValue = (kind: string, role: "contributor" | "projectAdministrator", value: SelfMerge) => {
+    const rule = rules.mergeRules[kind];
+    if (rule !== undefined) onChange?.({ ...rules, mergeRules: { ...rules.mergeRules, [kind]: { ...rule, [role]: value } } });
+  };
+
+  return (
+    <div className="space-y-4 text-sm">
+      <Field label={ruleName(t, "new_member_role")} hint={t("projects.settings.rules.newMemberRoleHint")} layout="inline">
+        {(control) =>
+          onChange === undefined ? (
+            <span id={control.id} className="font-semibold">{roleName(rules.newMemberRole)}</span>
+          ) : (
+            <select {...control} className={`${FORM_COMPACT_CONTROL_CLASS} max-w-xs`} value={rules.newMemberRole}
+              onChange={(event) => { onChange({ ...rules, newMemberRole: event.target.value as ProjectRole }); }}>
+              {PROJECT_ROLE_CHOICES.map((role) => <option key={role} value={role}>{roleName(role)}</option>)}
+            </select>
+          )
+        }
+      </Field>
+
+      <div className="space-y-1">
+        <p className="app-label">{ruleName(t, "merge_rules")}</p>
+        <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.mergeRulesHint")}</p>
+        <table className="w-full text-left">
+          <thead>
+            <tr className="app-text-muted text-xs">
+              <th scope="col" className="py-1 pr-3 font-semibold">{t("projects.settings.rules.kindOfChange")}</th>
+              {AUTHOR_ROLES.map(([role, projectRole]) => <th key={role} scope="col" className="py-1 pr-3 font-semibold">{roleName(projectRole)}</th>)}
+            </tr>
+          </thead>
+          <tbody className="app-divide-y">
+            {Object.entries(rules.mergeRules).map(([kind, rule]) => (
+              <tr key={kind}>
+                <th scope="row" className="py-1.5 pr-3 font-normal">{t(`projects.settings.changeKinds.${kind}`)}</th>
+                {AUTHOR_ROLES.map(([role, projectRole]) => (
+                  <td key={role} className="py-1.5 pr-3">
+                    {onChange === undefined ? (
+                      selfMergeName(rule[role])
+                    ) : (
+                      <Field label={t("projects.settings.rules.cellLabel", { kind: t(`projects.settings.changeKinds.${kind}`), role: roleName(projectRole) })} labelHidden={true}>
+                        {(control) => (
+                          <select {...control} className={FORM_COMPACT_CONTROL_CLASS} value={rule[role]}
+                            onChange={(event) => { setMergeValue(kind, role, event.target.value as SelfMerge); }}>
+                            {SELF_MERGE_VALUES.map((value) => <option key={value} value={value}>{selfMergeName(value)}</option>)}
+                          </select>
+                        )}
+                      </Field>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="space-y-1">
+        <OptionLabel>
+          <input type="checkbox" checked={rules.personalSkillsInSharedThreads} disabled={onChange === undefined}
+            onChange={(event) => { onChange?.({ ...rules, personalSkillsInSharedThreads: event.target.checked }); }} />
+          {ruleName(t, "personal_skills_in_shared_threads")}
+        </OptionLabel>
+        <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.personalSkillsHint")}</p>
+      </div>
+    </div>
+  );
+}

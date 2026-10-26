@@ -21,6 +21,7 @@ const PERMITTED_ACTIONS = enumMembers<PermittedAction>({
   read_repository: true,
   push_repository: true,
   manage_server_keys: true,
+  manage_installation: true,
 });
 
 /** Decode a `permitted_actions` list of a server response. */

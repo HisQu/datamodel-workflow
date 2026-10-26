@@ -13,7 +13,9 @@ import DataIndexPage from "../features/knowledgeData/DataIndexPage";
 import DatasetPage from "../features/knowledgeData/datasets/DatasetPage";
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
-import AccountApprovalsPage from "../features/profile/AccountApprovalsPage";
+import AccountsPage from "../features/administration/AccountsPage";
+import AdministrationLayout from "../features/administration/AdministrationLayout";
+import InstallationSettingsPage from "../features/administration/InstallationSettingsPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
 import MemoriesPage from "../features/memories/MemoriesPage";
 import MyMemoriesPage from "../features/memories/MyMemoriesPage";
@@ -104,8 +106,14 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.profile, element: <ProfilePage />, handle: helpHandle("profile") },
                   { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage />, handle: helpHandle("connectors") },
                   { path: ROUTE_PATTERNS.profileMemories, element: <MyMemoriesPage />, handle: helpHandle("memories") },
-                  { path: ROUTE_PATTERNS.profileAccounts, element: <AccountApprovalsPage />, handle: helpHandle("administration") },
-                  { path: ROUTE_PATTERNS.profileServerKeys, element: <ServerKeysPage />, handle: helpHandle("administration") },
+                ],
+              },
+              {
+                element: <AdministrationLayout />,
+                children: [
+                  { path: ROUTE_PATTERNS.administrationAccounts, element: <AccountsPage />, handle: helpHandle("administration") },
+                  { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("administration") },
+                  { path: ROUTE_PATTERNS.administrationInstallation, element: <InstallationSettingsPage />, handle: helpHandle("administration") },
                 ],
               },
               { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: helpHandle("connectors") },

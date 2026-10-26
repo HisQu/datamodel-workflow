@@ -1,7 +1,7 @@
 import type { CuratorAssignment } from "../../../api/curatorsApi";
 import { CURATABLE_ITEM_KINDS } from "../itemKindNames";
 
-/** What one member curates, for one table cell (accounts.md PS-3: readable, no IDs). */
+/** What one member curates, for one table cell (accounts.md ST-3: readable, no IDs). */
 export interface CurationSummary {
   /** Kinds they curate every item of, in the settings page's order. */
   readonly kindWide: readonly string[];

@@ -84,8 +84,8 @@ still count; the decision names who approved and what they covered then (Q-67).
 
 **Four eyes on executable items (security review H-1, 2026-10-20).** A tool runs on the
 PC of whoever hosts a Thread, so in a shared project its author must not be its only
-reviewer. Where the project's rule `executable_items_require_second_reviewer` applies
-([accounts.md PS-2](accounts.md#ps-2--the-first-rule-four-eyes-on-executable-items)), an
+reviewer. Where the project's merge rule for executable changes applies
+([accounts.md ST-2](accounts.md#st-2--what-is-applied-today-and-the-seams)), an
 approval or merge by one of the change set's authors (who opened it or committed to it)
 does not cover its executable items; another curator of that kind must approve them on the head.
 The author may still merge once that approval exists. `"when_shared"` (default) applies
@@ -362,7 +362,7 @@ HTTP, all behind module A's session:
 `[content]`: `maximum_listed_conflict_findings` (2000), `maximum_comment_characters`
 (10000), `maximum_listed_discussion_entries` (500). `[content.conflict_rules]`: the
 table in R-5. The four-eyes rule of R-2 is a project setting owned by module A
-([accounts.md PS-2](accounts.md#ps-2--the-first-rule-four-eyes-on-executable-items)); the API
+([accounts.md ST-2](accounts.md#st-2--what-is-applied-today-and-the-seams)); the API
 hands B the resulting fact per request.
 
 ## Testing

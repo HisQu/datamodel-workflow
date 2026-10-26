@@ -40,6 +40,15 @@
   "picker": {"choose": "Choose a project…", "label": "Project"},
   "settings": {
     "allProjects": "← All projects",
+    "changeKinds": {
+      "corpus": "Corpus updates",
+      "data_model": "Data model",
+      "editorial": "Editorial: names, descriptions, labels",
+      "executable": "Tools and skills with code",
+      "governance": "Governance: library pins, retiring items",
+      "knowledge_data": "Accepting knowledge data",
+      "process": "Process: prompts, steps, Workflows"
+    },
     "curation": {
       "dialogTitle": "What {{name}} curates",
       "edit": "Curation…",
@@ -54,10 +63,7 @@
       "singleItems_other": "{{count}} single items"
     },
     "defaults": {
-      "creatorCurates": "A project's creator curates every kind of item",
-      "hint": "What the installation sets for every project. An administrator changes these in the installation's configuration.",
-      "memberProjectLimit": "Projects one member may create",
-      "membersCreateProjects": "Members may create projects",
+      "hint": "What the installation sets for every project. Administrators change it in Administration.",
       "no": "No",
       "noLimit": "No limit",
       "title": "Defaults",
@@ -84,26 +90,26 @@
       }
     },
     "rules": {
-      "change": "Change…",
-      "changeTitle": "Change “{{rule}}”",
-      "differsFromDefault": "Differs from the default",
-      "executable_items_require_second_reviewer": {
-        "description": "Tools and skills with code run on members' PCs. This rule says whether their author's own approval is enough to merge a change to one.",
-        "title": "A second curator for tools",
-        "values": {
-          "always": "Always: another curator must approve",
-          "never": "Never: the author's own approval is enough",
-          "when_shared": "Once the project has a second member"
-        }
-      },
+      "cellLabel": "{{kind}}, {{role}}",
+      "fromDefaults": "{{rule}}: the installation's default when the project was created ({{at}})",
       "hint": "How this project reviews changes. Every change to a rule needs a reason, and the permission history keeps it.",
-      "installationDefault": "the installation's default",
-      "lastChange": "Changed by {{name}}, {{at}}: “{{reason}}”",
-      "neverChanged": "As the installation sets it; not changed in this project.",
-      "reason": "Reason",
-      "reasonHint": "Why the project needs this. Everyone who reads the permission history sees it.",
-      "save": "Save rule",
+      "kindOfChange": "Kind of change",
+      "lastChange": "{{rule}}: changed by {{name}}, {{at}}: “{{reason}}”",
+      "mergeRulesHint": "Whether an author's own curator approval is enough to merge, by kind of change and the author's role. Today only the row for tools applies; the others apply once reviews tell the kinds of change apart.",
+      "names": {
+        "merge_rules": "Who may merge their own change",
+        "new_member_role": "New members join as",
+        "personal_skills_in_shared_threads": "Personal skills in shared Threads"
+      },
+      "newMemberRoleHint": "Preselected when someone is added or invited.",
+      "personalSkillsHint": "A Thread's host may use their personal skills in a Thread shared with others. Takes effect once personal skills are available.",
       "title": "Rules"
+    },
+    "selfMerge": {
+      "allowed": "Alone",
+      "never": "Never alone",
+      "only_when_alone": "Alone while the only member",
+      "only_without_other_curator": "Alone if nobody else curates it"
     },
     "title": "Settings of {{project}}"
   },

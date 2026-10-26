@@ -6,7 +6,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import ExpandableSection from "../../../ui/layout/ExpandableSection";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { itemKindName } from "../itemKindNames";
-import { personName, ruleText } from "../settingsTexts";
+import { personName, ruleName } from "../settingsTexts";
 import { historyLines, type HistoryLine } from "./historyLines";
 
 /**
@@ -60,7 +60,7 @@ function HistoryEntry({ line }: { line: HistoryLine }) {
         {itemKinds === null ? <EventText event={event} /> : t("permissionHistory.becameKindCurator", { count: itemKinds.length })}
       </p>
       {itemKinds === null ? null : <p className="app-text-muted text-xs">{itemKinds.map((kind) => itemKindName(t, kind)).join(", ")}</p>}
-      {event.rule === null ? null : <p className="text-xs">{t("permissionHistory.reason", { reason: event.rule.reason })}</p>}
+      {event.rules === null || event.rules.reason === "" ? null : <p className="text-xs">{t("permissionHistory.reason", { reason: event.rules.reason })}</p>}
       <p className="app-text-muted text-xs">
         {formatDateTime(event.at, i18n.language)},{" "}
         {event.actor === null ? t("permissionHistory.reconstructed") : t("permissionHistory.by", { name: personName(t, event.actor) })}
@@ -71,8 +71,10 @@ function HistoryEntry({ line }: { line: HistoryLine }) {
 
 function EventText({ event }: { event: PermissionEvent }) {
   const { t } = useTranslation();
-  if (event.rule !== null) {
-    return <>{t("permissionHistory.ruleChanged", { rule: ruleText(t, event.rule.name, "title"), value: ruleText(t, event.rule.name, `values.${event.rule.value}`) })}</>;
+  if (event.rules !== null) {
+    return event.rules.reason === ""
+      ? <>{t("permissionHistory.rulesFromDefaults")}</>
+      : <>{t("permissionHistory.rulesChanged", { rules: event.rules.changed.map((name) => ruleName(t, name)).join(", ") })}</>;
   }
   let scope = "";
   if (event.itemKind !== null) {

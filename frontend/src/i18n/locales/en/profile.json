@@ -17,12 +17,11 @@
   "notifySignUps": "Email me when someone signs up (when enabled for this installation)",
   "pages": {
     "account": "Account",
-    "accounts": "Accounts",
     "connectors": "Connectors",
     "label": "Profile pages",
-    "memories": "My memories",
-    "serverKeys": "Server keys"
+    "memories": "My memories"
   },
+  "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your connector's permission profile, and when a Thread asks you. See",
   "reportIssue": "Report a problem",
   "threadView": {
     "condensed": "Condensed",

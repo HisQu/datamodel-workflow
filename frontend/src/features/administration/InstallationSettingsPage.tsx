@@ -1,0 +1,100 @@
+import { useCallback, useId } from "react";
+import { useTranslation } from "react-i18next";
+import { changeInstallationSettings, readInstallationSettings, type InstallationSettings, type InstallationSettingsRecord } from "../../api/settingsApi";
+import ProjectRulesFields from "../../projects/settings/rules/ProjectRulesFields";
+import { personName } from "../../projects/settings/settingsTexts";
+import { formatDateTime } from "../../shared/formatting/dateTimes";
+import { useLoad } from "../../shared/loading/useLoad";
+import EmptyState from "../../ui/feedback/EmptyState";
+import LoadStatus from "../../ui/feedback/LoadStatus";
+import Field from "../../ui/forms/Field";
+import OptionLabel from "../../ui/forms/OptionLabel";
+import ReasonedChangeForm from "../../ui/forms/ReasonedChangeForm";
+import Section from "../../ui/forms/Section";
+import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
+
+/**
+ * `/administration/installation` (accounts.md ST-1): what members may do beyond their
+ * project roles, and the rules a new project starts with; each project then chooses within
+ * them. Every change needs a reason; the list below says who changed what, when and why.
+ */
+export default function InstallationSettingsPage() {
+  const { t } = useTranslation();
+  const load = useCallback((signal: AbortSignal) => readInstallationSettings(signal), []);
+  const { state, reload, refresh } = useLoad(load);
+
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  const current = state.value.at(-1);
+  if (current === undefined) return <EmptyState>{t("administration.installation.none")}</EmptyState>;
+  return (
+    <div className="max-w-4xl space-y-6">
+      <Section title={t("administration.installation.title")} hint={t("administration.installation.hint")}>
+        <ReasonedChangeForm
+          value={current.settings}
+          mayChange={true}
+          onSave={async (settings, reason) => { await changeInstallationSettings(settings, reason); refresh(); }}
+        >
+          {(settings, onChange) => <InstallationFields settings={settings} onChange={onChange} />}
+        </ReasonedChangeForm>
+      </Section>
+      <Section title={t("administration.installation.history")}>
+        <ol className="app-divide-y text-sm">
+          {[...state.value].reverse().map((record) => <RecordLine key={record.at} record={record} />)}
+        </ol>
+      </Section>
+    </div>
+  );
+}
+
+function InstallationFields({ settings, onChange }: { settings: InstallationSettings; onChange?: (settings: InstallationSettings) => void }) {
+  const { t } = useTranslation();
+  const limitId = useId();
+  const readOnly = onChange === undefined;
+  return (
+    <div className="space-y-4 text-sm">
+      <OptionLabel>
+        <input type="checkbox" checked={settings.membersCreateProjects} disabled={readOnly}
+          onChange={(event) => { onChange?.({ ...settings, membersCreateProjects: event.target.checked }); }} />
+        {t("administration.installation.membersCreateProjects")}
+      </OptionLabel>
+      <Field id={limitId} label={t("administration.installation.memberProjectLimit")} hint={t("administration.installation.memberProjectLimitHint")} layout="inline">
+        {(control) => (
+          <input {...control} type="number" min={1} className={`${FORM_COMPACT_CONTROL_CLASS} w-28`} disabled={readOnly}
+            value={settings.memberProjectLimit ?? ""}
+            onChange={(event) => {
+              const limit = Number.parseInt(event.target.value, 10);
+              onChange?.({ ...settings, memberProjectLimit: Number.isInteger(limit) && limit >= 1 ? limit : null });
+            }} />
+        )}
+      </Field>
+      <OptionLabel>
+        <input type="checkbox" checked={settings.creatorCurates} disabled={readOnly}
+          onChange={(event) => { onChange?.({ ...settings, creatorCurates: event.target.checked }); }} />
+        {t("administration.installation.creatorCurates")}
+      </OptionLabel>
+      <div className="space-y-2">
+        <p className="app-title font-semibold">{t("administration.installation.newProjects")}</p>
+        <p className="app-help-text">{t("administration.installation.newProjectsHint")}</p>
+        <ProjectRulesFields rules={settings.newProjects} onChange={onChange === undefined ? undefined : (rules) => { onChange({ ...settings, newProjects: rules }); }} />
+      </div>
+    </div>
+  );
+}
+
+function RecordLine({ record }: { record: InstallationSettingsRecord }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <li className="space-y-0.5 py-2">
+      <p>
+        {record.actor === null
+          ? t("administration.installation.firstStart")
+          : t("administration.installation.changed", { names: record.changed.map((name) => t(`administration.installation.names.${name}`)).join(", ") })}
+      </p>
+      {record.reason === "" ? null : <p className="text-xs">{t("permissionHistory.reason", { reason: record.reason })}</p>}
+      <p className="app-text-muted text-xs">
+        {formatDateTime(record.at, i18n.language)}
+        {record.actor === null ? null : `, ${t("permissionHistory.by", { name: personName(t, record.actor) })}`}
+      </p>
+    </li>
+  );
+}

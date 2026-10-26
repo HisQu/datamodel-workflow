@@ -8,11 +8,11 @@ import Field from "../../../ui/forms/Field";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 
 /** Adds someone who already has a DMW account to the project, by email (F-11). */
-export default function AddMemberForm({ projectId, onAdded }: { projectId: string; onAdded: () => void }) {
+export default function AddMemberForm({ projectId, initialRole, onAdded }: { projectId: string; initialRole: ProjectRole; onAdded: () => void }) {
   const { t } = useTranslation();
   const fieldId = useId();
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<ProjectRole>("contributor");
+  const [role, setRole] = useState<ProjectRole>(initialRole);
   const { state, submit } = useSubmission();
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {

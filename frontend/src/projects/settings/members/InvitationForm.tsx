@@ -14,6 +14,8 @@ import Field from "../../../ui/forms/Field";
 interface InvitationFormProps {
   /** Invite into this project, with a project role; `null` invites to DMW only (administrators). */
   readonly projectId: string | null;
+  /** The project's role for new members (ST-1), preselected. */
+  readonly initialProjectRole?: ProjectRole;
 }
 
 /**
@@ -21,11 +23,11 @@ interface InvitationFormProps {
  * without one, an administrator picks the account role. DMW sends no mail yet: the form
  * shows the acceptance link once, for the inviter to send on.
  */
-export default function InvitationForm({ projectId }: InvitationFormProps) {
+export default function InvitationForm({ projectId, initialProjectRole = "contributor" }: InvitationFormProps) {
   const { t, i18n } = useTranslation();
   const fieldId = useId();
   const [email, setEmail] = useState("");
-  const [projectRole, setProjectRole] = useState<ProjectRole>("contributor");
+  const [projectRole, setProjectRole] = useState<ProjectRole>(initialProjectRole);
   const [accountRole, setAccountRole] = useState<AccountRole>("member");
   const [issued, setIssued] = useState<IssuedInvitation | null>(null);
   const { state, submit } = useSubmission();

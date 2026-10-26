@@ -40,6 +40,15 @@
   "picker": {"choose": "Projekt wählen…", "label": "Projekt"},
   "settings": {
     "allProjects": "← Alle Projekte",
+    "changeKinds": {
+      "corpus": "Korpus-Aktualisierungen",
+      "data_model": "Datenmodell",
+      "editorial": "Redaktionell: Namen, Beschreibungen, Labels",
+      "executable": "Werkzeuge und Skills mit Code",
+      "governance": "Steuerung: Bibliotheks-Pins, Stilllegen",
+      "knowledge_data": "Wissensdaten annehmen",
+      "process": "Prozess: Prompts, Schritte, Workflows"
+    },
     "curation": {
       "dialogTitle": "Was {{name}} kuratiert",
       "edit": "Kuratierung…",
@@ -54,10 +63,7 @@
       "singleItems_other": "{{count}} einzelne Elemente"
     },
     "defaults": {
-      "creatorCurates": "Wer ein Projekt anlegt, kuratiert jede Art von Element",
-      "hint": "Was die Installation für jedes Projekt vorgibt. Eine Administratorin oder ein Administrator ändert das in der Konfiguration der Installation.",
-      "memberProjectLimit": "Projekte, die ein Mitglied anlegen darf",
-      "membersCreateProjects": "Mitglieder dürfen Projekte anlegen",
+      "hint": "Was die Installation für jedes Projekt vorgibt. Administratorinnen und Administratoren ändern das unter Administration.",
       "no": "Nein",
       "noLimit": "Unbegrenzt",
       "title": "Vorgaben",
@@ -84,26 +90,26 @@
       }
     },
     "rules": {
-      "change": "Ändern…",
-      "changeTitle": "„{{rule}}“ ändern",
-      "differsFromDefault": "Weicht von der Vorgabe ab",
-      "executable_items_require_second_reviewer": {
-        "description": "Werkzeuge und Skills mit Code laufen auf den PCs der Mitglieder. Diese Regel sagt, ob die eigene Freigabe ihrer Autorin oder ihres Autors reicht, um eine Änderung daran zusammenzuführen.",
-        "title": "Eine zweite Kuratorin oder ein zweiter Kurator für Werkzeuge",
-        "values": {
-          "always": "Immer: Jemand anderes muss freigeben",
-          "never": "Nie: Die eigene Freigabe reicht",
-          "when_shared": "Sobald das Projekt ein zweites Mitglied hat"
-        }
-      },
+      "cellLabel": "{{kind}}, {{role}}",
+      "fromDefaults": "{{rule}}: Vorgabe der Installation beim Anlegen des Projekts ({{at}})",
       "hint": "Wie dieses Projekt Änderungen prüft. Jede Änderung einer Regel braucht eine Begründung, und der Verlauf der Berechtigungen hält sie fest.",
-      "installationDefault": "Vorgabe der Installation",
-      "lastChange": "Geändert von {{name}}, {{at}}: „{{reason}}“",
-      "neverChanged": "Wie die Installation es vorgibt; in diesem Projekt nicht geändert.",
-      "reason": "Begründung",
-      "reasonHint": "Warum das Projekt das braucht. Alle, die den Verlauf der Berechtigungen lesen, sehen sie.",
-      "save": "Regel speichern",
+      "kindOfChange": "Art der Änderung",
+      "lastChange": "{{rule}}: geändert von {{name}}, {{at}}: „{{reason}}“",
+      "mergeRulesHint": "Ob die eigene Freigabe der Autorin oder des Autors zum Zusammenführen reicht, nach Art der Änderung und Rolle. Heute gilt nur die Zeile für Werkzeuge; die anderen gelten, sobald Reviews die Arten von Änderungen unterscheiden.",
+      "names": {
+        "merge_rules": "Wer die eigene Änderung zusammenführen darf",
+        "new_member_role": "Neue Mitglieder kommen hinzu als",
+        "personal_skills_in_shared_threads": "Persönliche Skills in geteilten Threads"
+      },
+      "newMemberRoleHint": "Vorausgewählt, wenn jemand hinzugefügt oder eingeladen wird.",
+      "personalSkillsHint": "Wer einen Thread hostet, darf persönliche Skills auch in einem mit anderen geteilten Thread nutzen. Wirkt, sobald es persönliche Skills gibt.",
       "title": "Regeln"
+    },
+    "selfMerge": {
+      "allowed": "Allein",
+      "never": "Nie allein",
+      "only_when_alone": "Allein, solange einziges Mitglied",
+      "only_without_other_curator": "Allein, wenn sonst niemand es kuratiert"
     },
     "title": "Einstellungen von {{project}}"
   },

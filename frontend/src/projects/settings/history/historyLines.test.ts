@@ -18,7 +18,7 @@ function event(id: string, change: PermissionEvent["change"], at: string, overri
     actor: CORA,
     at,
     reconstructed: false,
-    rule: null,
+    rules: null,
     ...overrides,
   };
 }
@@ -50,9 +50,9 @@ describe("historyLines", () => {
   });
 
   it("leaves a single grant and rule changes as they are", () => {
-    const rule = event("2", "project_setting_changed", "2026-10-26T09:00:00Z", {
+    const rule = event("2", "project_settings_changed", "2026-10-26T09:00:00Z", {
       person: null,
-      rule: { name: "executable_items_require_second_reviewer", value: "always", reason: "Fictional." },
+      rules: { changed: ["merge_rules"], reason: "Fictional." },
     });
     expect(shape(historyLines([grant("1", "tool"), rule]))).toEqual(["event", "event"]);
   });

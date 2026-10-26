@@ -17,12 +17,12 @@ import LoadStatus from "../../ui/feedback/LoadStatus";
 import InvitationForm from "../../projects/settings/members/InvitationForm";
 
 /**
- * `/profile/accounts` (administrators): inviting someone to DMW, an installation job
+ * `/administration/accounts`: inviting someone to DMW, an installation job
  * (web-app.md WA-5), and registrations waiting for a decision (Q-36). An
  * unconfirmed email must be verified before approval, unless the server sends no mail: then
  * nobody can verify and the administrator approves it as it is.
  */
-export default function AccountApprovalsPage() {
+export default function AccountsPage() {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listPendingAccounts(signal), []);
   const { state, reload } = useLoad(load);

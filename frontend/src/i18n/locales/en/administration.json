@@ -1,0 +1,29 @@
+{
+  "installation": {
+    "changed": "Changed: {{names}}",
+    "creatorCurates": "A project's creator curates every kind of item",
+    "firstStart": "Set from the configuration file at the first start",
+    "hint": "What members may do beyond their project roles, and the rules new projects start with. Each project then chooses within them. Every change needs a reason.",
+    "history": "Changes",
+    "memberProjectLimit": "Projects one member may create",
+    "memberProjectLimitHint": "Empty: no limit. Administrators have none.",
+    "membersCreateProjects": "Members may create projects",
+    "names": {
+      "creator_curates": "creator curates",
+      "member_project_limit": "project limit",
+      "members_create_projects": "members create projects",
+      "new_projects": "rules for new projects"
+    },
+    "newProjects": "New projects start with",
+    "newProjectsHint": "Each project can change its own rules afterwards. Changing these leaves existing projects as they are.",
+    "none": "The installation has no settings yet.",
+    "title": "Installation settings"
+  },
+  "onlyAdministrators": "Only administrators administer the installation.",
+  "pages": {
+    "accounts": "Accounts",
+    "installation": "Installation",
+    "serverKeys": "Server keys"
+  },
+  "title": "Administration"
+}
