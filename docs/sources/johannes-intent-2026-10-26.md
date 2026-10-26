@@ -355,3 +355,27 @@ On the mount backend (amend ADR-0022, then delete it), the upload Threads' host,
 > can't get things desyncing, if people access a shared thread it makes more sense if it works properly for us, check
 > how industry standard does it
 > 3. yes
+
+## Shared Threads, Q-98 and the selective gate (late evening)
+
+On the eight shared-Thread decisions:
+
+> i would trust to in doubt check how T3 code does it and take their take, but i think they don't have the share
+> feature yet... Which might make it a bit more conservative so it might be better
+> we must make sure we don't break ToS :)
+>
+> ( so take recommended besides these:)
+
+On "Timing: are 15 s renewal and 120 s loss acceptable starting values? And what happens during long waits for a
+human approval?":
+
+> This one i am unsure, it depends on provider like having kisski we might need longer times, but maybe i
+> misunderstand what times you mean, can you make sure you explain that point? What are the recoveries
+
+On Q-98 (library membership and transitive pins):
+
+> i am unsure, can you elaborate?
+
+On the six decisions of the selective-gate measurement:
+
+> sounds good, accepted all
