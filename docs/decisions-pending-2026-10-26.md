@@ -213,3 +213,34 @@ Built on `wt/review-proposal` (provisional). A reviewer found these are decision
    steps only. **Recommend:** the last review before the proposal makes the proposal (no seed has two today).
 4. **A review is answered again:** a new proposal is made; a redelivered answer is recognised and makes none.
    **Recommend:** keep.
+
+## D23 · ADR-0026 revision 2: every data-model action is a step (from D1)
+
+`docs/adr/0026-reviews-and-server-actions-as-process-steps.md` (Proposed, revision 2). In short: any action that
+writes versioned content, changes the state of knowledge data or writes to an outside target is a step: a person
+answer for the judgement (approve, send back, scrap, accept, reject), a built-in tool step for the write. One review
+step per change set or result, in the producing Thread or a small review Thread. Threads learn outcomes through a
+written-once `outcome_notice`. Pages become views; old routes stay as thin adapters through the step, guarded by a
+check. No data migration. Slices: 1 (annotation review) built provisionally; 2 (review and merge of model and process
+change sets, with ADR-0028) 10–16 days; 3 (accept, release with D4's checks, export, corpus updates) 11–18 days.
+**Recommend:** accept revision 2; Q6 a send-back makes the proposal step due again, with the comment as input; Q7 a
+release is its own Workflow "Release the knowledge data"; Q8 old write routes stay as thin adapters through the step;
+Q9 comments, issues, assignments and settings stay outside steps.
+
+## D24 · ADR-0028: who may merge their own change (from D3)
+
+`docs/adr/0028-who-may-merge-their-own-change.md` (Proposed). A project setting in the permission module, with
+history and a reason per change, set by project administrators. The content module sorts each changed item into a
+kind by its type and diff (editorial, process, data model, executable, governance, corpus, knowledge data); "minor"
+is editorial (only names, descriptions, labels or comments changed). **Recommended defaults:** editorial changes and
+corpus updates: the author may merge alone; process changes and accepting knowledge data: alone only while no other
+member curates the item; data model, executable and governance changes: alone only while the author is the
+project's only member. The merge record names self-merged items and the rule. A typed reason is required when nobody
+else approved. **Recommend:** accept with these defaults (Q1–Q5).
+
+## D25 · ADR-0029: the process data model is its own project (from D8)
+
+`docs/adr/0029-the-process-data-model-is-its-own-project.md` (Proposed). A "DMW process model" project holds the
+process rules and conventions; the core vocabulary stays in code and is pinned into it from the code release, not
+copied; domain projects add reviewed extension terms and propose improvements upward. 3–5 days, after D5 and slice 2.
+**Recommend:** accept (Q1–Q3).
