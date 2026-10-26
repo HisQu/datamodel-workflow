@@ -113,10 +113,17 @@ password-reset link to that address instead, and confirming the link proves the
 email before it sets the password and clears `invited`. An invitation is accepted
 into the same account ID only while the placeholder still awaits verification;
 that account must then verify its email. A placeholder whose email was proven is
-never claimed, and a claim first withdraws the placeholder's verification links.
-Verification records the proof and moves the account on in one conditional write
-on the account as it read it, so a proof never passes to an invitation holder.
-Existing credentials and restrictive states survive.
+never claimed. Existing credentials and restrictive states survive.
+
+Each account has a credential generation. A claim and a reset start the next one,
+in the same write that sets the credential; a rehash of the same password does not. Every verification
+and reset link carries the generation it was issued at. The proof, the next state
+and a reset's password are one conditional write that requires that generation, so
+a proof never passes to a credential set after its link was issued. Links issued
+before generations existed count as issued at the initial one. A proof write that
+keeps losing to other changes gives up after three attempts with
+`email_link_conflict`; the link is used only after a successful proof, so it can
+be tried again.
 
 Existing emails are never duplicated. Verified ownership on both sides can match
 an existing account. Other existing emails remain unmatched external attribution;
@@ -160,6 +167,11 @@ source-control and API route tests passed (827, two live-Hydra tests skipped), a
 the tools/rg tests (51) and the web checks (579 tests). The email-proof interleavings,
 the completed open replay (untouched and reverted) and the incomplete volume
 inventory each have a regression test that failed before its fix.
+
+Credential generations (2026-10-26, same database): 832 server tests passed (two
+live-Hydra tests skipped), with the connector check (404 tests) and the web checks
+(579 tests). Links issued right before a claim's write and used right after it
+(verification and reset) failed on the previous commit and are refused now.
 
 Review follow-up (2026-10-26): the disposable MongoDB used port 27085 with owner
 label `dmw.owner=seed-format`. The accounts, seed, seeding, content, source-control,
