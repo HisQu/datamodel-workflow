@@ -408,3 +408,12 @@ On sharing machines with OWL-RS:
 On this PC being the single point:
 
 > True that is agiven!
+
+## Memory: no fixed budget, hierarchical, nothing useful deleted (late evening)
+
+> This sounds arbitrary it is better to have no fixed budget here but find ways to manage the extra knowledge at low
+> cost by diverging to additional sources, 30 lines is very low no?
+
+> (its dangeorus to just delete memories that might be useful, we ust try to reduce redundancies, and better have
+> things folded in and still keep verbaitm longer term memory somewhere, hierarchical memory structure that has long
+> term capability and scaleability, you can think about it and come to a better conclusion i am sure :)
