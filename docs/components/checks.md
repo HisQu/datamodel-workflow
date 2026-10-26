@@ -431,6 +431,25 @@ separate DL classification and realisation services.
 Q-39 (bounded worker process), Q-40 (merging with failing checks); NRESE as the engine
 (Q-4).
 
+**Fuller reasoning for releases (D4, 2026-10-26).** A release runs the consistency checks
+on its merged members (knowledge-data.md, "As built: release checks"). What runs there is
+the fullest reasoning available today: the `reasonable` OWL 2 RL closure and the eight
+false-head rules (`OWL 2 RL subset`), plus the four unsatisfiable-class patterns; each
+result names its rule set. The [NRESE A/B](../research/2026-10-21-nrese-check-ab.md) shows
+what is missing: `dt-not-type` (it makes the RG model plus the historians' taxonomy
+inconsistent, AB-3 a), `scm-int` (closed since in DMW's own pattern), and the DL cases
+(union, existential, cardinality; one DL-only inconsistency). Options, none built:
+
+| Option | Gains | Costs |
+|---|---|---|
+| (a) The remaining OWL 2 RL false-head rules as SPARQL in the embedded engine (`prp-npa1`, `prp-npa2`, `prp-adp`, `cls-maxc1`, `cls-maxqc1`, `cls-maxqc2`, `eq-diff2`, `eq-diff3`, `eq-irp`, `dt-not-type`) | complete RL inconsistency detection, the rule set becomes "OWL 2 RL"; no new infrastructure; module D alone | more SPARQL time on large closures (AB-4); `dt-not-type` needs literal value-space checks that `reasonable` does not do; new findings may appear on change sets that passed before |
+| (b) A `CheckEngine` adapter for NRESE's reasoning (`dmw-store-check/1`) | RL as in (a) plus EL/DL unsatisfiable classes and, through the repository route, DL consistency | a running NRESE service beside the server (Q-39's worker); upstream needs N-1 to N-4 of the A/B (DL `consistent` in the draft reply, named violations, no vacuous unsatisfiable list, a build revision) as pull requests to OWL-RS (rule:reuse-components) |
+| (c) GraphDB or another JVM reasoner | mature RL | rejected by rule:native-low-memory |
+
+Recommendation: (a) now, as the owner's next change of the embedded engine, because it needs
+no infrastructure and closes the gap the A/B found on real RG data; (b) when Q-39's worker
+exists. Johannes decides; until then the UI states "OWL 2 RL subset: 8 rules".
+
 ## Carry-over
 
 None. v1's capability-based store check (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/runtime/store_check.py`)
