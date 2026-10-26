@@ -1,4 +1,4 @@
-import type { CapabilityFact, FactSource, FactSubject, FactValue } from "../../protocol/messages.js";
+import type { CapabilityFact, FactProvenance, FactSource, FactSubject, FactValue } from "../../protocol/messages.js";
 import { protocolTimestamp } from "../../protocol/identifiers.js";
 
 /**
@@ -12,6 +12,8 @@ export interface FoundFact {
   readonly key: string;
   readonly value: FactValue;
   readonly evidence: string;
+  /** `estimate`: a hint the server shows and never decides with (D17); omitted is stated. */
+  readonly provenance?: FactProvenance;
 }
 
 export function routeSubject(routeKind: FactSubject["route_kind"], routeId: string, modelId: string | null): FactSubject {
@@ -32,6 +34,8 @@ export function factsOf(
     source,
     observed_at: observedAt,
     evidence: fact.evidence,
+    // Always sent: a server reads an observed context window without it as an estimate (R3-1).
+    provenance: fact.provenance ?? "stated",
   }));
 }
 

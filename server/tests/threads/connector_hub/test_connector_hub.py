@@ -18,11 +18,13 @@ from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPa
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.turns import InputBlock
 from tests.support import at, each
-from tests.threads.fictional_threads import finished_payload
+from tests.threads.fictional_threads import capability_report, finished_payload
 from tests.threads.hub_support import connected
 from tests.threads.support import FakeConnectorSocket
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.threads import LoadedThread, ThreadsModule
     from tests.threads.support import World
 
@@ -122,6 +124,110 @@ async def test_a_requested_turn_records_the_capability_facts_it_was_matched_on(
     start = at(socket.of_type("turn.start")[0], "payload")
     assert isinstance(start, dict)
     assert "capabilities" not in start, "the basis is the server's record, not the connector's"
+
+
+def _with_context_tokens(value: int | None) -> dict[str, JsonValue]:
+    """The fictional report with no context fact (`None`), or the host's `value`."""
+    report = capability_report()
+    facts = report["facts"]
+    assert isinstance(facts, list)
+    kept: list[JsonValue] = [
+        fact for fact in facts if not (isinstance(fact, dict) and fact["key"] == "context_tokens")
+    ]
+    if value is not None:
+        context = next(f for f in facts if isinstance(f, dict) and f["key"] == "context_tokens")
+        assert isinstance(context, dict)
+        kept.append({**context, "value": value})
+    report["facts"] = kept
+    return report
+
+
+async def _ask_without_workflow(
+    world: World, report: dict[str, JsonValue]
+) -> tuple[LoadedThread, list[dict[str, JsonValue]]]:
+    """A Workflow-less Thread asked one question, and the `turn.start` messages it caused."""
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Ask about the fictional entry",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="reply-start",
+    )
+    async with connected(world, report=report) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await world.threads.conversation.append_message(
+            loaded.thread.thread_id,
+            text="@agent who petitioned for the benefice in Sonstwo?",
+            mentions=(),
+            client_key="reply-ask",
+            actor=world.host,
+        )
+        await asyncio.sleep(1.0)
+    return loaded, socket.of_type("turn.start")
+
+
+async def test_a_reply_requires_the_window_its_input_fills_and_warns_when_unknown(
+    world: World,
+) -> None:
+    """Built provisionally, awaiting acceptance: D17's warning applied to replies."""
+    loaded, starts = await _ask_without_workflow(world, _with_context_tokens(None))
+    assert len(starts) == 1, "an unknown context size warns: the reply runs"
+    entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
+    requested = next(e.payload for e in entries if isinstance(e.payload, TurnRequestedPayload))
+    assert requested.capabilities is not None
+    context = next(
+        r for r in requested.capabilities.requirements if r.capability == "context_tokens"
+    )
+    assert context.outcome is RequirementOutcome.UNKNOWN
+    assert context.at_least is not None
+    text_length = sum(len(block.text) for block in requested.input)
+    assert 0 < context.at_least <= text_length, "an estimate from the prepared input"
+
+
+async def test_a_reply_whose_input_exceeds_a_known_window_is_not_started(world: World) -> None:
+    _, starts = await _ask_without_workflow(world, _with_context_tokens(1))
+    assert starts == [], "a known window too small blocks, as for steps"
+
+
+async def test_a_refresh_reaches_the_connected_connector_only(world: World) -> None:
+    hub = world.threads.connector_hub
+    assert not await hub.push_capabilities_refresh(world.connector_id, None), "not connected"
+    async with connected(world) as socket:
+        assert await hub.push_capabilities_refresh(world.connector_id, "fake-agent")
+        await socket.wait_for("capabilities.refresh")
+    assert at(socket.of_type("capabilities.refresh")[0], "payload") == {"agent_id": "fake-agent"}
+
+
+async def test_a_requirement_no_fact_states_warns_and_the_turn_still_runs(world: World) -> None:
+    """D17: a fresh PC whose agent has not stated its context window yet goes live."""
+    report = capability_report()
+    facts = report["facts"]
+    assert isinstance(facts, list)
+    report["facts"] = [
+        fact for fact in facts if not (isinstance(fact, dict) and fact["key"] == "context_tokens")
+    ]
+    loaded = await _workflow_thread(world)
+    async with connected(world, report=report) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+    requested = next(
+        entry.payload
+        for entry in await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
+        if isinstance(entry.payload, TurnRequestedPayload)
+    )
+    assert requested.capabilities is not None
+    context = next(
+        requirement
+        for requirement in requested.capabilities.requirements
+        if requirement.capability == "context_tokens"
+    )
+    assert (context.outcome, context.value, context.source) == (
+        RequirementOutcome.UNKNOWN,
+        None,
+        None,
+    )
 
 
 async def test_a_result_after_a_reconnect_is_accepted_once(world: World) -> None:

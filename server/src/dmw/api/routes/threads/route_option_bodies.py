@@ -57,7 +57,11 @@ class ResolvedCapabilityBody(_Body):
     """The vocabulary's description; `None` for a reported key outside the vocabulary,
     which is shown but cannot be required (CAP-5)."""
     decided: CapabilityClaimBody | None
-    """`None` when overrides of the same source disagree: the capability is then unknown."""
+    """`None` when nothing stated says it, or overrides of the same source disagree: the
+    capability is then unknown."""
+    hint: CapabilityClaimBody | None = None
+    """When nothing stated decides, an estimate an agent reported: shown, never matched
+    (D17)."""
     disagreeing: list[CapabilityClaimBody]
     """Later sources whose value differs, shown next to the decision (CAP-3)."""
 
@@ -71,6 +75,7 @@ class ResolvedCapabilityBody(_Body):
             if resolved.decided is not None
             else None,
             disagreeing=[CapabilityClaimBody.of(claim) for claim in resolved.disagreeing],
+            hint=CapabilityClaimBody.of(resolved.hint) if resolved.hint is not None else None,
         )
 
 
@@ -85,7 +90,8 @@ class TurnFitBody(_Body):
     requirements: list[RequirementBasis]
     """Every requirement of the turn, with the value, source and evidence that decided it."""
     gaps: list[CapabilityGapBody]
-    """The requirements not met: lacking (`no`) or not known (`unknown`)."""
+    """The requirements not met: lacking (`no`), which blocks, or not known (`unknown`),
+    which warns."""
 
 
 class RouteOptionBody(_Body):
@@ -100,6 +106,8 @@ class RouteOptionBody(_Body):
     capabilities: list[ResolvedCapabilityBody]
     fits: list[TurnFitBody]
     runs_every_turn: bool
+    """Available, and no turn lacks a capability it requires. Gaps that are only unknown
+    may remain: they are warnings, not blocks (D17)."""
     host_pays_allowed: bool
     """A server route whose key lets a Thread's host pay for other participants' turns
     (ADR-0023); always false for a connector's own routes."""

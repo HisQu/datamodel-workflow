@@ -18,7 +18,8 @@ export interface AcpLiveSession {
   readonly acpSessionId: string;
   readonly workingFolder: WorkingFolder;
   readonly workspace: WorkspaceBoundary;
-  configOptions: readonly SessionConfigOption[];
+  /** As the agent last stated them, kept by the connection for the session's life (R3-3). */
+  readonly configOptions: readonly SessionConfigOption[];
   readonly modes: SessionModeState | null;
   /**
    * The agent's cumulative cost after the last turn: `undefined` before the first turn

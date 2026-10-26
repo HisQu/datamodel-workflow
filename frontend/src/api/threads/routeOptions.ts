@@ -23,7 +23,7 @@ import type { AgentRoute, ApiKeyRoute } from "./liveMessages";
 
 export type CapabilitySource = ApiSchema<"CapabilitySource">;
 export type RequirementOutcome = ApiSchema<"RequirementOutcome">;
-type CapabilityValue = boolean | number | string;
+export type CapabilityValue = boolean | number | string;
 
 const CAPABILITY_SOURCES = enumMembers<CapabilitySource>({
   override_project: true,
@@ -54,6 +54,8 @@ export interface ResolvedCapability {
   /** `null` when overrides of one source disagree: then it is unknown. */
   readonly decided: CapabilityClaim | null;
   readonly disagreeing: readonly CapabilityClaim[];
+  /** When nothing stated decides: an estimate an agent reported, shown and never matched (D17). */
+  readonly hint: CapabilityClaim | null;
 }
 
 export interface RequirementBasis {
@@ -64,6 +66,8 @@ export interface RequirementBasis {
   readonly matchedKey: string | null;
   readonly source: CapabilitySource | null;
   readonly evidence: string | null;
+  /** For an unknown requirement, the estimate an agent reported, if any. */
+  readonly hint: CapabilityValue | null;
 }
 
 export interface CapabilityGap {
@@ -148,6 +152,7 @@ function decodeResolved(resolved: JsonObject): ResolvedCapability {
     description: readNullableString(resolved, "description"),
     decided: decided === null || decided === undefined ? null : decodeClaim(readObject(decided, "claim")),
     disagreeing: readArray(resolved["disagreeing"], "disagreeing", (item) => decodeClaim(readObject(item, "claim"))),
+    hint: resolved["hint"] === null || resolved["hint"] === undefined ? null : decodeClaim(readObject(resolved["hint"], "hint")),
   };
 }
 
@@ -172,6 +177,7 @@ function decodeRequirement(requirement: JsonObject): RequirementBasis {
     matchedKey: readNullableString(requirement, "matched_key"),
     source: source === null || source === undefined ? null : readOneOf(requirement, "source", CAPABILITY_SOURCES),
     evidence: readNullableString(requirement, "evidence"),
+    hint: requirement["hint"] === null || requirement["hint"] === undefined ? null : readValue(readObject(requirement["hint"], "hint"), "value"),
   };
 }
 

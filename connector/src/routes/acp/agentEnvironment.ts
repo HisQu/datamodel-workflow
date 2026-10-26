@@ -33,6 +33,13 @@ const passedToAdapter: Readonly<Record<string, readonly string[]>> = {
   "@agentclientprotocol/codex-acp": ["CODEX_HOME", "CODEX_PATH", "CODEX_CA_CERTIFICATE"],
 };
 
+/** A variable's value, its name compared without case as Windows does; empty counts as unset. */
+export function environmentValue(environment: NodeJS.ProcessEnv, name: string): string | undefined {
+  const key = Object.keys(environment).find((candidate) => candidate.toUpperCase() === name.toUpperCase());
+  const value = key === undefined ? undefined : environment[key];
+  return value === undefined || value === "" ? undefined : value;
+}
+
 /**
  * The connector's environment reduced to what this agent needs: `passedToEveryAgent`, the
  * adapter's own variables and the agent's configured `profile_environment_variable`.

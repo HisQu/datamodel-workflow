@@ -11,7 +11,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Final
 
-from pydantic import Field, StrictBool, StrictInt, StringConstraints
+from pydantic import Field, StrictBool, StrictInt, StringConstraints, model_validator
 
 from dmw.threads.protocol.values import (
     GtaComponent,
@@ -87,6 +87,16 @@ class FactSource(StrEnum):
     """The PC owner's assertion in `connector.toml`."""
 
 
+class FactProvenance(StrEnum):
+    """Whether a fact's value is what its source states, or only an estimate it passed on."""
+
+    STATED = "stated"
+    """What the agent, provider, probe or owner states: it decides (CAP-3)."""
+    ESTIMATE = "estimate"
+    """A value the source does not mark as the provider's own, such as an ACP
+    `usage_update.size` no adapter marks: a hint that is shown and never decides (D17)."""
+
+
 class AgentProfileKind(StrEnum):
     """Whether the agent runs with a profile of its own (CN-3) or the user's normal one."""
 
@@ -158,6 +168,25 @@ class McpTransports(ProtocolModel):
     stdio: bool
 
 
+class ModelCatalogueState(StrEnum):
+    READ = "read"
+    FAILED = "failed"
+    """The command failed, ran past its time or printed more than allowed."""
+
+
+class ModelCatalogueReport(ProtocolModel):
+    """What came of an agent's model catalogue, in counts only: never a row, an argument or
+    a path (capabilities.md, R2-4)."""
+
+    state: ModelCatalogueState
+    read_at: Timestamp | None
+    facts_reported: Annotated[int, Field(ge=0)]
+    facts_invalid: Annotated[int, Field(ge=0)]
+    """Rows the protocol would refuse, such as a model ID over 200 characters: left out."""
+    facts_over_budget: Annotated[int, Field(ge=0)]
+    """Valid rows left out because the report's fact limit was reached."""
+
+
 class AgentReport(ProtocolModel):
     """One configured agent. Facts the connector could not observe are `null`."""
 
@@ -174,6 +203,11 @@ class AgentReport(ProtocolModel):
     """When the model list was seen, in the most recent session; `null` before any."""
     profile_kind: AgentProfileKind
     runtime: AgentRuntime = AgentRuntime.ACP
+    model_catalogue: ModelCatalogueReport | None = None
+    """`null`: the agent has no catalogue, or the connector predates it."""
+    omitted_facts: Annotated[int, Field(ge=0)] = 0
+    """This route's optional facts (observations, reports) left out at the report's shared
+    limit: a diagnostic that never blocks (R4-2). `0` from connectors that predate it."""
 
 
 class ApiRouteReport(ProtocolModel):
@@ -191,6 +225,8 @@ class ApiRouteReport(ProtocolModel):
     """`null` from connectors that predate it."""
     provider_status: ProviderRouteStatus | None = None
     """`null` until a call, discovery or probe has shown the route's state."""
+    omitted_facts: Annotated[int, Field(ge=0)] = 0
+    """This route's optional facts left out at the report's shared limit (R4-2)."""
 
 
 MAXIMUM_REPORTED_FACTS: Final = 20000
@@ -219,6 +255,30 @@ class CapabilityFact(ProtocolModel):
     evidence: ShortText
     """Which response field, probe or turn said so, such as
     `anthropic_models: capabilities.image_input.supported`. Never a key or a path."""
+    provenance: FactProvenance = FactProvenance.STATED
+    """Connectors that predate it send none: `stated`, except an agent route's observed
+    context window (`legacy_provenance`)."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def legacy_provenance(cls, data: object) -> object:
+        """A fact without `provenance` comes from a connector that predates it (R3-1). Such
+        a connector sent each ACP `usage_update.size` as an agent route's `observed`
+        `context_tokens`, which no adapter marks as the provider's: that one is an estimate.
+        An API-key route's observed window was GTA's, from the provider's own overflow
+        error, and stays stated (R4-1). Decided from the fact's structure alone (route
+        kind, source, key), for incoming and stored reports alike."""
+        if not isinstance(data, dict) or "provenance" in data:
+            return data
+        subject = data.get("subject")
+        route_kind = subject.get("route_kind") if isinstance(subject, dict) else None
+        if (
+            route_kind == RouteKind.AGENT.value
+            and data.get("source") == FactSource.OBSERVED.value
+            and data.get("key") == "context_tokens"
+        ):
+            return {**data, "provenance": FactProvenance.ESTIMATE.value}
+        return data
 
 
 class ProfileReport(ProtocolModel):

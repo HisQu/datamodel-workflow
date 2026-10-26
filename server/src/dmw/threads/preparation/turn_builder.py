@@ -52,6 +52,7 @@ from dmw.threads.preparation.turn_inputs import (
 from dmw.threads.preparation.turn_policy import (
     READ_MEMORIES_TOOL,
     SAVE_MEMORY_TOOL,
+    reply_context_requirement,
     reply_requirements,
     turn_agent_setup,
 )
@@ -229,7 +230,15 @@ class TurnBuilder:
             next_route=choice.next_route,
             agent_setup=agent_setup,
         )
-        return PreparedTurn(payload=payload, requirements=body.requirements)
+        requirements = (
+            body.requirements
+            if plan.turn_kind is TurnKind.STEP
+            else (
+                *body.requirements,
+                reply_context_requirement(blocks, self._policy.characters_per_token),
+            )
+        )
+        return PreparedTurn(payload=payload, requirements=requirements)
 
     # ------------------------------------------------------------ parts
 

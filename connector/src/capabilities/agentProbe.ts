@@ -9,6 +9,7 @@ import { isAuthenticationRequired } from "../routes/acp/acpSessionOpener.js";
 import { adapterEnvironment, adapterLaunch, resolveAdapter } from "../routes/acp/adapterLaunch.js";
 import type { Logger } from "../logging/logger.js";
 import { removeFolder, removeLeftoverFolders } from "../storage/folderRemoval.js";
+import { withTimeout } from "../timing/timeouts.js";
 import { initializeFacts } from "./facts/acpFacts.js";
 import type { FoundFact } from "./facts/capabilityFacts.js";
 
@@ -106,8 +107,10 @@ export async function refreshAgentModels(agentId: string, agent: AgentConfigurat
         options.initializeTimeoutMilliseconds,
         options.connectorVersion,
       );
-      const session = await connection.newSession({ cwd: folder, mcpServers: [] });
-      await connection.closeSession(session.sessionId).catch(() => undefined);
+      // Bounded like `initialize`: an adapter that never answers is terminated below.
+      const deadline = options.initializeTimeoutMilliseconds;
+      const session = await withTimeout(connection.newSession({ cwd: folder, mcpServers: [] }), deadline, () => new Error("session/new timed out"));
+      await withTimeout(connection.closeSession(session.sessionId), deadline, () => new Error("session/close timed out")).catch(() => undefined);
       return { kind: "observed", configOptions: session.configOptions ?? [] };
     } catch (error) {
       if (isAuthenticationRequired(error)) return { kind: "not_logged_in" };

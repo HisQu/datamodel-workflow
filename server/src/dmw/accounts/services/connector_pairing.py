@@ -212,6 +212,13 @@ class ConnectorPairingService:
         """The principal's own connectors, newest pairing first."""
         return await self._storage.connector_devices.list_of_user(principal.user_id)
 
+    async def owned(self, principal: Principal, connector_id: ConnectorId) -> ConnectorDevice:
+        """The principal's own connector; `resource_not_found` for anyone else's."""
+        connector = await self._storage.connector_devices.find_by_id(connector_id)
+        if connector is None or connector.user_id != principal.user_id:
+            raise not_found(ResourceKindName.CONNECTOR, "No connector of yours has this ID.")
+        return connector
+
     async def revoke(self, principal: Principal, connector_id: ConnectorId) -> ConnectorDevice:
         """Revoke a connector: by its owner, or by an administrator."""
         connector = await self._storage.connector_devices.find_by_id(connector_id)

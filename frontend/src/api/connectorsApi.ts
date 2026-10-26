@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { decodeConnectorStatus, type ConnectorStatus } from "./connectorStatus";
-import { requestJson, withQuery } from "./http/httpClient";
+import { requestJson, requestWithoutContent, withQuery } from "./http/httpClient";
 import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 
 /**
@@ -121,6 +121,19 @@ export function revokeConnector(connectorId: string): Promise<Connector> {
     method: "DELETE",
     path: `/connectors/${encodeURIComponent(connectorId)}`,
     decodeResponse: (body) => decodeConnector(readObject(body, "connector")),
+  });
+}
+
+/**
+ * Ask a connected connector of yours to read its agents' models and model catalogues and
+ * its API listings again; its next capability report carries what it found (D17).
+ * `agentId` `null` asks for every agent. Fails with `connector_offline` when not connected.
+ */
+export function refreshConnectorCapabilities(connectorId: string, agentId: string | null): Promise<void> {
+  return requestWithoutContent({
+    method: "POST",
+    path: `/connectors/${encodeURIComponent(connectorId)}/capabilities/refresh`,
+    body: { kind: "json", value: { agent_id: agentId } },
   });
 }
 

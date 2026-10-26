@@ -1,5 +1,7 @@
 import type { SessionUpdate, ToolCall, ToolCallUpdate, UsageUpdate } from "@agentclientprotocol/sdk";
 
+import { currentModelIdOf } from "./acpSessionOpener.js";
+import { contextWindowOf, nextTurnWindow, type TurnWindow } from "./contextWindows.js";
 import type { ProgressEvent, UsageCost } from "../../protocol/messages.js";
 import type { TurnResultBuilder } from "../turnResultBuilder.js";
 import type { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
@@ -11,10 +13,14 @@ export interface UpdateMappingState {
   lastUpdateWasMessage: boolean;
   /** The agent's latest cumulative cost seen in this turn. */
   latestCumulativeCost: UsageCost | null;
+  /** The model the session has confirmed now: at the start, then from `config_option_update`. */
+  currentModelId: string | null;
+  /** The turn's context window so far, under the model confirmed when it came (`nextTurnWindow`). */
+  contextWindow: TurnWindow | null;
 }
 
-export function newUpdateMappingState(): UpdateMappingState {
-  return { messageSegment: 0, lastUpdateWasMessage: false, latestCumulativeCost: null };
+export function newUpdateMappingState(currentModelId: string | null): UpdateMappingState {
+  return { messageSegment: 0, lastUpdateWasMessage: false, latestCumulativeCost: null, currentModelId, contextWindow: null };
 }
 
 export interface UpdateMappingContext {
@@ -66,9 +72,21 @@ export function applySessionUpdate(update: SessionUpdate, context: UpdateMapping
         entries: update.entries.map((entry) => ({ content: entry.content, priority: entry.priority, status: entry.status })),
       });
       return;
-    case "usage_update":
+    case "usage_update": {
       state.latestCumulativeCost = costOf(update) ?? state.latestCumulativeCost;
+      const window = contextWindowOf(update);
+      if (window !== null) state.contextWindow = nextTurnWindow(state.contextWindow, state.currentModelId, window);
       return;
+    }
+    case "config_option_update": {
+      const modelId = currentModelIdOf(update.configOptions);
+      if (modelId !== state.currentModelId) {
+        // Another model from here on: sizes stated so far were the other model's.
+        state.currentModelId = modelId;
+        state.contextWindow = null;
+      }
+      return;
+    }
     case "compaction_update":
       result.markContextCompacted();
       return;

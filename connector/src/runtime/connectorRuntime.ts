@@ -91,6 +91,9 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     const gta = createConnectorGta(configuration, input.dataDirectory, apiKeys, logger);
     gta.onStateChange((state) => { logger.log("info", "gta_state", { state }); });
     const factStore = new FactStore(input.dataDirectory);
+    const unsupportedFacts = factStore.unsupportedFormat();
+    // Kept as it is, unused and unwritten: probed and observed facts are not stored this run (R3-8).
+    if (unsupportedFacts !== null) logger.log("warn", "capability_facts_format_unsupported", { format: unsupportedFacts });
     const consentStore = new ToolConsentStore(input.serverDirectory);
     const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined));
     approvalPage = page;

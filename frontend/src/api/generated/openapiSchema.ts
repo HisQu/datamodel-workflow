@@ -740,6 +740,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectors/{connector_id}/capabilities/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask your connected connector to read its models and their facts again
+         * @description The connector reads each agent's model catalogue, opens one probe session without a prompt and reads the API listings again (capabilities.md, D17); its next capability report carries what it found.
+         */
+        post: operations["refresh_connector_capabilities_api_connectors__connector_id__capabilities_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}": {
         parameters: {
             query?: never;
@@ -3545,6 +3565,8 @@ export interface components {
             agent_id: string;
             agent_info: components["schemas"]["AgentInfo"] | null;
             mcp_transports: components["schemas"]["McpTransports"] | null;
+            /** @description `null`: the agent has no catalogue, or the connector predates it. */
+            model_catalogue?: components["schemas"]["ModelCatalogueReport"] | null;
             /** Models */
             models: components["schemas"]["OfferedModel"][];
             /**
@@ -3552,6 +3574,13 @@ export interface components {
              * @description When the model list was seen, in the most recent session; `null` before any.
              */
             models_observed_at: string | null;
+            /**
+             * Omitted Facts
+             * @description This route's optional facts (observations, reports) left out at the report's shared
+             *     limit: a diagnostic that never blocks (R4-2). `0` from connectors that predate it.
+             * @default 0
+             */
+            omitted_facts: number;
             problem: components["schemas"]["Problem"] | null;
             profile_kind: components["schemas"]["AgentProfileKind"];
             prompt_capabilities: components["schemas"]["PromptCapabilities"] | null;
@@ -3766,6 +3795,12 @@ export interface components {
             /** Models Observed At */
             models_observed_at: string | null;
             models_source: components["schemas"]["ModelListSource"];
+            /**
+             * Omitted Facts
+             * @description This route's optional facts left out at the report's shared limit (R4-2).
+             * @default 0
+             */
+            omitted_facts: number;
             problem: components["schemas"]["Problem"] | null;
             /** @description `null` until a call, discovery or probe has shown the route's state. */
             provider_status?: components["schemas"]["ProviderRouteStatus"] | null;
@@ -4173,6 +4208,14 @@ export interface components {
          * @enum {string}
          */
         CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed";
+        /** CapabilitiesRefreshRequestBody */
+        CapabilitiesRefreshRequestBody: {
+            /**
+             * Agent Id
+             * @description One agent of the connector's configuration; `null` for every agent.
+             */
+            agent_id?: string | null;
+        };
         /** CapabilityClaimBody */
         CapabilityClaimBody: {
             /** Evidence */
@@ -4210,6 +4253,12 @@ export interface components {
              * @example 2026-10-19T12:00:00.000Z
              */
             observed_at: string;
+            /**
+             * @description Connectors that predate it send none: `stated`, except an agent route's observed
+             *     context window (`legacy_provenance`).
+             * @default stated
+             */
+            provenance: components["schemas"]["FactProvenance"];
             source: components["schemas"]["FactSource"];
             subject: components["schemas"]["FactSubject"];
             value: components["schemas"]["FactValue"];
@@ -6249,6 +6298,12 @@ export interface components {
             statements: number;
         };
         /**
+         * FactProvenance
+         * @description Whether a fact's value is what its source states, or only an estimate it passed on.
+         * @enum {string}
+         */
+        FactProvenance: "stated" | "estimate";
+        /**
          * FactSource
          * @description Where a fact the connector reports comes from (capabilities.md CAP-1). The server
          *     adds the project's and the installation's overrides.
@@ -8238,6 +8293,33 @@ export interface components {
          */
         MirrorStatus: "unchanged" | "fetched";
         /**
+         * ModelCatalogueReport
+         * @description What came of an agent's model catalogue, in counts only: never a row, an argument or
+         *     a path (capabilities.md, R2-4).
+         */
+        ModelCatalogueReport: {
+            /**
+             * Facts Invalid
+             * @description Rows the protocol would refuse, such as a model ID over 200 characters: left out.
+             */
+            facts_invalid: number;
+            /**
+             * Facts Over Budget
+             * @description Valid rows left out because the report's fact limit was reached.
+             */
+            facts_over_budget: number;
+            /** Facts Reported */
+            facts_reported: number;
+            /** Read At */
+            read_at: string | null;
+            state: components["schemas"]["ModelCatalogueState"];
+        };
+        /**
+         * ModelCatalogueState
+         * @enum {string}
+         */
+        ModelCatalogueState: "read" | "failed";
+        /**
          * ModelListSource
          * @enum {string}
          */
@@ -9642,6 +9724,8 @@ export interface components {
             equals: boolean | number | string | null;
             /** Evidence */
             evidence: string | null;
+            /** @description For an unknown requirement, the estimate an agent reported, if any. */
+            hint?: components["schemas"]["RequirementHint"] | null;
             /**
              * Matched Key
              * @description The key whose value decided: the capability itself, or an alternative the
@@ -9659,6 +9743,19 @@ export interface components {
             source: components["schemas"]["CapabilitySource"] | null;
             /** Value */
             value: boolean | number | string | null;
+        };
+        /**
+         * RequirementHint
+         * @description An estimate the agent reported for an unknown requirement: shown, never matched (D17).
+         */
+        RequirementHint: {
+            /** Evidence */
+            evidence: string;
+            /** Observed At */
+            observed_at: string | null;
+            source: components["schemas"]["CapabilitySource"];
+            /** Value */
+            value: boolean | number | string;
         };
         /**
          * RequirementOutcome
@@ -9740,6 +9837,7 @@ export interface components {
             description: string | null;
             /** Disagreeing */
             disagreeing: components["schemas"]["CapabilityClaimBody"][];
+            hint?: components["schemas"]["CapabilityClaimBody"] | null;
             /** Key */
             key: string;
         };
@@ -15716,6 +15814,91 @@ export interface operations {
                 };
             };
             /** @description `illegal_state_transition`: revoked already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    refresh_connector_capabilities_api_connectors__connector_id__capabilities_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapabilitiesRefreshRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no connector of yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_offline`: it is not connected now. */
             409: {
                 headers: {
                     [name: string]: unknown;

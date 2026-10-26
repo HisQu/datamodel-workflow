@@ -17,6 +17,8 @@ from dmw.threads.protocol.server_messages import (
     AuthChallenge,
     AuthChallengeMessage,
     CapabilitiesChangedAckMessage,
+    CapabilitiesRefresh,
+    CapabilitiesRefreshMessage,
     ClosingReason,
     ConnectionClosing,
     ConnectionClosingMessage,
@@ -194,6 +196,18 @@ def session_close(now: datetime, session_key: str, reason: AgentSessionCloseReas
                 **_envelope(now, None),
                 "type": "agent_session.close",
                 "payload": AgentSessionClose(session_key=session_key, reason=reason),
+            }
+        )
+    )
+
+
+def capabilities_refresh(now: datetime, agent_id: str | None) -> str:
+    return encode_server_message(
+        CapabilitiesRefreshMessage.model_validate(
+            {
+                **_envelope(now, None),
+                "type": "capabilities.refresh",
+                "payload": CapabilitiesRefresh.model_validate({"agent_id": agent_id}),
             }
         )
     )

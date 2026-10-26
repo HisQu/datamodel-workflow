@@ -1,6 +1,7 @@
 import type { PromptResponse, RequestPermissionRequest, RequestPermissionResponse } from "@agentclientprotocol/sdk";
 
 import type { AgentObservations } from "../../capabilities/agentObservations.js";
+import type { TurnWindow } from "./contextWindows.js";
 import { defaultPermissionProfile } from "../../config/builtInProfiles.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { Logger } from "../../logging/logger.js";
@@ -11,6 +12,7 @@ import { stopReasonOf, type TurnExecution, type TurnRoute } from "../turnRoute.j
 import { answerFor, decidePermission, isMcpToolApproval, type PermissionContext } from "./permissionAnswers.js";
 import {
   AgentNotInstalledError,
+  currentModelIdOf,
   isAuthenticationRequired,
   modelConfigOption,
   openAcpSession,
@@ -85,15 +87,14 @@ export class AcpTurnRoute implements TurnRoute {
     const { connection, acpSessionId } = session;
     this.dependencies.agentObservations.observeSession(session.agentId, session.configOptions);
     const modelOption = modelConfigOption(session.configOptions);
-    let selectedModel = modelOption?.currentValue ?? null;
     if (route.model_id !== null) {
       const offered = modelOption !== undefined && selectOptionsOf(modelOption).some((choice) => choice.value === route.model_id);
       if (modelOption === undefined || !offered) {
         this.fail(execution, "model_unavailable", "The agent does not offer the requested model.", { model_id: route.model_id });
         return false;
       }
+      // The agent's answer says which model it selected, perhaps under its own ID.
       if (modelOption.currentValue !== route.model_id) await connection.setConfigOption(acpSessionId, modelOption.id, route.model_id);
-      selectedModel = route.model_id;
     }
     const restrictiveMode = this.dependencies.configuration.agents[session.agentId]?.restrictive_mode;
     if (restrictiveMode !== undefined) {
@@ -109,7 +110,9 @@ export class AcpTurnRoute implements TurnRoute {
       }
     }
     const agentInfo = connection.initializeResponse.agentInfo;
-    execution.result.setAgent({ name: agentInfo?.name ?? session.agentId, version: agentInfo?.version ?? null, model_id: selectedModel });
+    this.dependencies.agentObservations.observeAgentVersion(session.agentId, agentInfo?.version ?? null);
+    // The model the agent confirms, not the one asked for (R2-3); the prompt follows changes.
+    execution.result.setAgent({ name: agentInfo?.name ?? session.agentId, version: agentInfo?.version ?? null, model_id: currentModelIdOf(session.configOptions) });
     execution.result.setAgentSetup(session.agentSetup);
     return true;
   }
@@ -117,7 +120,7 @@ export class AcpTurnRoute implements TurnRoute {
   private async prompt(execution: TurnExecution, session: AcpLiveSession): Promise<void> {
     const { turn, result, events, stopSignal } = execution;
     const { connection, acpSessionId } = session;
-    const mappingState = newUpdateMappingState();
+    const mappingState = newUpdateMappingState(execution.result.agentRan.model_id);
     const pendingPermissions = new Set<(response: RequestPermissionResponse) => void>();
     const internalStop = new AbortController();
     // Changed from callbacks, so kept in an object the compiler does not narrow.
@@ -180,7 +183,10 @@ export class AcpTurnRoute implements TurnRoute {
     result.raiseProviderContact("possible");
     try {
       const response = await connection.prompt(acpSessionId, turn.input.map((block) => ({ type: "text", text: block.text })));
+      // The model the session ended the turn on is the one that ran, its usage too (R3-7).
+      execution.result.setAgent({ ...execution.result.agentRan, model_id: mappingState.currentModelId });
       this.recordUsage(execution, session, response, mappingState.latestCumulativeCost);
+      if (response.stopReason !== "cancelled") this.observeContextWindow(session, mappingState.contextWindow);
       this.concludeFromStopReason(execution, response);
     } catch (error) {
       if (isAborted(stopSignal) || stopping.killedAfterGrace) this.concludeStopped(execution);
@@ -190,6 +196,16 @@ export class AcpTurnRoute implements TurnRoute {
       if (stopping.graceTimer !== null) clearTimeout(stopping.graceTimer);
       stopSignal.removeEventListener("abort", beginStop);
     }
+  }
+
+  /**
+   * The window the agent stated last in the turn, for the model the session had confirmed
+   * when it came. Never for the route as a whole (`model_id` `null`), which would make it a
+   * fact about every model; a size while no model was confirmed gives none.
+   */
+  private observeContextWindow(session: AcpLiveSession, window: TurnWindow | null): void {
+    if (window === null) return;
+    this.dependencies.agentObservations.observeContextWindow(session.agentId, window.modelId, window.observation);
   }
 
   private concludeFromStopReason(execution: TurnExecution, response: PromptResponse): void {

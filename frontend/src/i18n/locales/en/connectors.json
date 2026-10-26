@@ -98,6 +98,10 @@
       "openai": "OpenAI",
       "openai_compatible": "OpenAI-compatible"
     },
+    "catalogueFailed": "Its model catalogue could not be read.",
+    "catalogueLeftOut": "Model catalogue: {{reported}} facts reported; {{invalid}} invalid and {{overBudget}} over the report's limit left out.",
+    "factsOmitted_one": "{{count}} fact about it did not fit the report's limit, shared by every route of this PC, and was left out; it does not block turns.",
+    "factsOmitted_other": "{{count}} facts about it did not fit the report's limit, shared by every route of this PC, and were left out; they do not block turns.",
     "gta": "API routes run through GTA {{version}} ({{revision}}).",
     "gtaNotStarted": "GTA, which runs the API routes, has not started yet.",
     "kind": "Runs through",

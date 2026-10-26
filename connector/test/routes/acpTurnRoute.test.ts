@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { AgentObservations } from "../../src/capabilities/agentObservations.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import type { ProgressEvent, TurnStart } from "../../src/protocol/messages.js";
+import { currentModelIdOf } from "../../src/routes/acp/acpSessionOpener.js";
 import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
 import { TurnResultBuilder } from "../../src/routes/turnResultBuilder.js";
@@ -21,6 +22,7 @@ interface FakeAgentRecord {
   cancelled?: boolean;
   grandchildPid?: number;
   environmentNames?: string[];
+  sentIdleModel?: string;
 }
 
 function setUp(scenario: string, routeOverrides: Partial<TurnStart> = {}, agentToml = "") {
@@ -42,11 +44,19 @@ fetch = "deny"
 `, agentToml);
   const lostSessions: string[] = [];
   const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`));
-  const observations: AgentObservations & { statuses: string[] } = {
+  const observations: AgentObservations & { statuses: string[]; versions: (string | null)[]; contextWindows: string[] } = {
     statuses: [],
+    versions: [],
+    contextWindows: [],
     observeSession: () => undefined,
     observeStatus(_agentId, status) {
       this.statuses.push(status);
+    },
+    observeAgentVersion(_agentId, version) {
+      this.versions.push(version);
+    },
+    observeContextWindow(agentId, modelId, observation) {
+      this.contextWindows.push(`${agentId} ${modelId} ${String(observation.tokens)}${observation.authoritative ? " authoritative" : ""}`);
     },
   };
   const route = new AcpTurnRoute({
@@ -82,8 +92,25 @@ fetch = "deny"
         },
       },
     });
+  /** Another turn through the same route and sessions, such as one that continues a session. */
+  const runNext = async (overrides: Partial<TurnStart>): Promise<TurnResultBuilder> => {
+    const next = turnStartMessage({ permission_profile: "notes-read", ...overrides });
+    const nextResult = new TurnResultBuilder(next.payload);
+    await route.run({
+      turn: next.payload,
+      startMessageId: next.message_id,
+      result: nextResult,
+      stopSignal: new AbortController().signal,
+      events: {
+        progress: () => undefined,
+        beforeProviderContact: () => Promise.resolve(),
+        providerOutputArrived: () => { nextResult.raiseProviderContact("confirmed"); },
+      },
+    });
+    return nextResult;
+  };
   const readRecord = (): FakeAgentRecord => (fs.existsSync(recordFile) ? (JSON.parse(fs.readFileSync(recordFile, "utf8")) as FakeAgentRecord) : {});
-  return { run, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace };
+  return { run, runNext, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace };
 }
 
 describe("the ACP route against a scripted fake agent", () => {
@@ -109,6 +136,9 @@ describe("the ACP route against a scripted fake agent", () => {
       expect.objectContaining({ input_tokens: 1200, output_tokens: 300, cached_input_tokens: 100, reasoning_tokens: 40, cost: { amount: 0.25, currency: "USD" }, source: "agent_reported" }),
     ]);
     expect(test.contact.beforeCalls).toBe(1);
+    // The largest window the turn stated, for the default model the session named (CAP-1 `observed`).
+    expect(test.observations.contextWindows).toEqual(["fake fake-model-a 200000"]);
+    expect(test.observations.versions).toEqual(["0.0.1"]);
     expect(test.progress.some((event) => event.kind === "plan")).toBe(true);
     expect(test.progress.filter((event) => event.kind === "message_delta").map((event) => event.message_index)).toEqual([0, 0, 1]);
     // Isolated sessions are closed after the turn; the server is not told it was lost.
@@ -147,11 +177,62 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(server).toMatchObject({ name: "dmw", env: [{ name: "DMW_MCP_URL", value: "https://dmw.example.invalid/mcp" }, { name: "DMW_MCP_TOKEN", value: "dmwm_fictional-token-for-tests-only" }] });
   });
 
+  it("observes a window only for an identified model: the last size the turn stated", async () => {
+    const later = setUp("estimate_after_answer");
+    await later.run();
+    expect(later.observations.contextWindows).toEqual(["fake fake-model-a 120000"]);
+
+    const unnamed = setUp("no_model_option");
+    await unnamed.run();
+    expect(unnamed.result.build()).toMatchObject({ outcome: "completed", agent: { model_id: null } });
+    expect(unnamed.observations.contextWindows).toEqual([]);
+  });
+
+  it("files the window under the model the agent confirms, not the one the route asked for (R2-3)", async () => {
+    const aliased = setUp("model_alias", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b" } });
+    await aliased.run();
+    expect(aliased.result.build().agent.model_id).toBe("fake-model-b-2026-10");
+    expect(aliased.observations.contextWindows).toEqual(["fake fake-model-b-2026-10 200000"]);
+  });
+
+  it("follows a model change within a turn and into the turn that continues the session (R2-3)", async () => {
+    const session = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0de1" };
+    const test = setUp("switch_mid_turn", { agent_session: session });
+    await test.run();
+    expect(test.result.build().agent.model_id).toBe("fake-model-b");
+    // Its usage belongs to the model it ended on, too (R3-7).
+    expect(test.result.build().usage.records.map((record) => record.model_id)).toEqual(["fake-model-b"]);
+    // Sizes before the change were model A's: the window starts over with B's.
+    expect(test.observations.contextWindows).toEqual(["fake fake-model-b 64000"]);
+
+    // The next turn names no switch: the session's restated options say it is still on B.
+    const continued = await test.runNext({ agent_session: { mode: "continue", key: session.key } });
+    expect(continued.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b" } });
+    expect(test.observations.contextWindows).toEqual(["fake fake-model-b 64000", "fake fake-model-b 200000"]);
+    await test.registry.close(session.key);
+  });
+
+  it("keeps a session's config update between turns for the turn that continues it (R3-3)", async () => {
+    const session = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0de2" };
+    const test = setUp("idle_switch", { agent_session: session });
+    await test.run();
+    expect(test.result.build().agent.model_id).toBe("fake-model-a");
+    // The agent states B while no turn runs: the session keeps it before the next turn starts.
+    await eventually(() => test.readRecord().sentIdleModel === "fake-model-b");
+    await eventually(() => currentModelIdOf(required(test.registry.get(session.key)).configOptions) === "fake-model-b");
+
+    const continued = await test.runNext({ agent_session: { mode: "continue", key: session.key } });
+    expect(continued.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b" } });
+    expect(test.observations.contextWindows).toEqual(["fake fake-model-a 200000", "fake fake-model-b 200000"]);
+    await test.registry.close(session.key);
+  });
+
   it("selects the requested model, and fails before any prompt when it is not offered", async () => {
     const selected = setUp("complete", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-b" } });
     await selected.run();
     expect(selected.readRecord().setConfigOption).toMatchObject({ configId: "model", value: "fake-model-b" });
     expect(selected.result.build().agent.model_id).toBe("fake-model-b");
+    expect(selected.observations.contextWindows).toEqual(["fake fake-model-b 200000"]);
 
     const missing = setUp("complete", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-z" } });
     await missing.run();

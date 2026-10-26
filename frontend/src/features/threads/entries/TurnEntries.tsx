@@ -13,6 +13,7 @@ import CopyReference from "../../../ui/content/CopyReference";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
+import { capabilityLabel, hintText } from "../hosting/routeFitText";
 import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
@@ -35,12 +36,18 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
   const { t } = useTranslation();
   const { stepName } = useThreadContext();
   const what = payload.turn_kind === "step" ? stepName(payload.step_key, payload.step) : t("threads.turn.reply");
+  const unknown = unknownCapabilities(payload);
   return (
     <>
       <span>
         {t("threads.turn.askedAgent", { what })}
         {payload.covers.length === 0 ? null : ` ${t("threads.turn.covers", { entries: payload.covers.map((number) => `#${String(number)}`).join(", ") })}`}
       </span>
+      {unknown.length === 0 ? null : (
+        <p className="app-warning-highlight-text mt-1 text-xs">
+          {t("threads.turn.capabilitiesUnknown", { capabilities: unknown.map(({ capability, hint }) => (hint === null ? capabilityLabel(t, capability) : `${capabilityLabel(t, capability)} (${hintText(t, hint)})`)).join(", ") })}
+        </p>
+      )}
       <details className="mt-1">
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <div className="mt-2 space-y-3">
@@ -65,6 +72,15 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
       </details>
     </>
   );
+}
+
+/** The requirements no fact stated when the turn was prepared, with an agent's estimate if any: it ran with a warning (D17). */
+function unknownCapabilities(payload: TurnRequestedPayload): { readonly capability: string; readonly hint: boolean | number | string | null }[] {
+  const unknown = new Map<string, boolean | number | string | null>();
+  for (const requirement of payload.capabilities?.requirements ?? []) {
+    if (requirement.outcome === "unknown" && !unknown.has(requirement.capability)) unknown.set(requirement.capability, requirement.hint?.value ?? null);
+  }
+  return [...unknown].map(([capability, hint]) => ({ capability, hint }));
 }
 
 export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: ThreadEntry; payload: TurnFinishedPayload; turnStep?: TurnStep | null }) {

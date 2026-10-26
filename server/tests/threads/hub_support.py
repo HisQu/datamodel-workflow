@@ -13,6 +13,8 @@ from tests.threads.support import VALID_SIGNATURE, FakeConnectorSocket
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+    from pydantic import JsonValue
+
     from dmw.kernel.ids import ConnectorId
     from tests.threads.support import World
 
@@ -27,6 +29,7 @@ async def connected(
     pending_results: list[str] | None = None,
     live_sessions: list[str] | None = None,
     features: list[str] | None = None,
+    report: dict[str, JsonValue] | None = None,
 ) -> AsyncIterator[FakeConnectorSocket]:
     """A fake connector, authenticated (and with its hello sent), until the block ends."""
     socket = FakeConnectorSocket()
@@ -47,7 +50,7 @@ async def connected(
         socket.push(
             "connector.hello",
             {
-                "report": capability_report(),
+                "report": report or capability_report(),
                 "running_turns": running_turns or [],
                 "live_agent_sessions": live_sessions or [],
                 "pending_result_turn_ids": pending_results or [],

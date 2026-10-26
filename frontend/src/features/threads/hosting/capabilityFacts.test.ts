@@ -11,15 +11,15 @@ const OPTION: RouteOption = {
   fits: [
     {
       stepKey: null,
-      requirements: [{ capability: "text", equals: true, atLeast: null, outcome: "unknown", matchedKey: null, source: null, evidence: null }],
+      requirements: [{ capability: "text", equals: true, atLeast: null, outcome: "unknown", matchedKey: null, source: null, evidence: null, hint: null }],
       gaps: [{ capability: "text", known: "unknown" }],
     },
     {
       stepKey: "annotate",
       requirements: [
-        { capability: "text", equals: true, atLeast: null, outcome: "unknown", matchedKey: null, source: null, evidence: null },
-        { capability: "context_tokens", equals: null, atLeast: 32000, outcome: "unknown", matchedKey: null, source: null, evidence: null },
-        { capability: "reasoning", equals: true, atLeast: null, outcome: "not_met", matchedKey: "reasoning", source: "reported", evidence: "fictional" },
+        { capability: "text", equals: true, atLeast: null, outcome: "unknown", matchedKey: null, source: null, evidence: null, hint: null },
+        { capability: "context_tokens", equals: null, atLeast: 32000, outcome: "unknown", matchedKey: null, source: null, evidence: null, hint: null },
+        { capability: "reasoning", equals: true, atLeast: null, outcome: "not_met", matchedKey: "reasoning", source: "reported", evidence: "fictional", hint: null },
       ],
       gaps: [],
     },

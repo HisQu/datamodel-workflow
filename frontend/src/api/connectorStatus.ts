@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
-import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 
 /**
  * A connector's presence and its latest capability report (`ConnectorStatusBody`;
@@ -45,6 +45,21 @@ export interface ReportedAgent {
   /** What the agent calls itself, if it said. */
   readonly title: string | null;
   readonly models: readonly OfferedModel[];
+  /** What came of the agent's own model catalogue, in counts; `null` without one. */
+  readonly catalogue: ReportedCatalogue | null;
+  /** Why the agent does not work, as the connector says, such as facts that exceed the report. */
+  readonly problem: string | null;
+  /** Its optional facts left out at the report's shared limit: a diagnostic, never a block. */
+  readonly omittedFacts: number;
+}
+
+export interface ReportedCatalogue {
+  readonly state: "read" | "failed";
+  readonly reported: number;
+  /** Rows the protocol would refuse: left out. */
+  readonly invalid: number;
+  /** Valid rows left out at the report's fact limit. */
+  readonly overBudget: number;
 }
 
 export interface ReportedApiRoute {
@@ -59,6 +74,8 @@ export interface ReportedApiRoute {
   readonly providerState: ProviderRouteState | null;
   /** Why the route does not work, as the connector says. */
   readonly problem: string | null;
+  /** Its optional facts left out at the report's shared limit: a diagnostic, never a block. */
+  readonly omittedFacts: number;
 }
 
 /** How many reported facts of one route came from each source (capabilities.md CAP-1). */
@@ -155,6 +172,20 @@ function decodeAgent(agent: JsonObject): ReportedAgent {
     status: readOneOf(agent, "status", AGENT_STATUSES),
     title: described === null ? null : (readNullableString(described, "title") ?? readString(described, "name")),
     models: readModels(agent),
+    catalogue: decodeCatalogue(agent["model_catalogue"]),
+    problem: agent["problem"] === undefined || agent["problem"] === null ? null : readString(readObject(agent["problem"], "problem"), "detail"),
+    omittedFacts: omittedFactsOf(agent),
+  };
+}
+
+function decodeCatalogue(catalogue: unknown): ReportedCatalogue | null {
+  if (catalogue === undefined || catalogue === null) return null;
+  const read = readObject(catalogue, "model catalogue");
+  return {
+    state: readOneOf(read, "state", ["read", "failed"] as const),
+    reported: readInteger(read, "facts_reported"),
+    invalid: readInteger(read, "facts_invalid"),
+    overBudget: readInteger(read, "facts_over_budget"),
   };
 }
 
@@ -168,7 +199,13 @@ function decodeApiRoute(route: JsonObject): ReportedApiRoute {
     api: route["api"] === undefined || route["api"] === null ? null : readOneOf(route, "api", API_KINDS),
     providerState: decodeProviderState(route["provider_status"]),
     problem: route["problem"] === undefined || route["problem"] === null ? null : readString(readObject(route["problem"], "problem"), "detail"),
+    omittedFacts: omittedFactsOf(route),
   };
+}
+
+/** `0` from connectors that predate it. */
+function omittedFactsOf(route: JsonObject): number {
+  return route["omitted_facts"] === undefined ? 0 : readInteger(route, "omitted_facts");
 }
 
 function decodeProviderState(status: unknown): ProviderRouteState | null {
