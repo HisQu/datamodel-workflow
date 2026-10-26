@@ -257,7 +257,7 @@
     "collapseNamed": "Collapse {{name}}",
     "expand": "Expand",
     "expandNamed": "Expand {{name}}",
-    "fromModelVersion": "From the data model version",
+    "fromModelVersion": "From the content version",
     "isCollapsed": "Collapsed",
     "isExpanded": "Expanded",
     "isInput": "Input to the pipeline",

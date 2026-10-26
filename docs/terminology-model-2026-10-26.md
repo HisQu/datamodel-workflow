@@ -11,7 +11,8 @@ The orchestrator's default, open for the glossary pass:
 
 | Meaning | English | German |
 |---|---|---|
-| The ontology, shapes, labels and questions DMW versions (model version, model change, ontology module) | data model | Datenmodell |
+| The ontology, shapes, labels and questions DMW versions (model change, ontology module, its terms) | data model | Datenmodell |
+| A version of all project content: data model, Workflows, steps, prompts, artifacts ("model version" before) | content version | Inhaltsversion |
 | An LLM or embedding model: what a connector route runs, its capabilities, context window, provider | AI model | KI-Modell |
 
 Where the text already makes the meaning plain, the short form stays. Examples are a label
@@ -19,20 +20,24 @@ under a field called "AI model", or "the agent's default model". A bare "model" 
 meaning has to be guessed is gone from the areas listed below. The provider of an AI model
 is "AI provider" / "KI-Anbieter" in the two error texts that said "model provider".
 
-To swap a term later, search for "data model", "Datenmodell", "AI model", "KI-Modell" and
-"AI provider". No i18n key, code identifier, API field, stored value or seed item was renamed.
+"Content version" / "Inhaltsversion" was already the UI's word for the same thing (the
+provenance panel, the capability overrides and step forms). It is applied provisionally,
+awaiting Johannes (Q-model-1).
+
+To swap a term later, search for "data model", "Datenmodell", "content version",
+"Inhaltsversion", "AI model", "KI-Modell" and "AI provider". No i18n key, code identifier, API field, stored value or seed item was renamed.
 
 ## Counts
 
-| Area | Data model: changed / kept | AI model: changed / kept | Ambiguous (kept, question below) | Other (kept) |
-|---|---|---|---|---|
-| Web app locale keys (en + de) | 16 / 1 | 25 / 14 | 1 | 0 |
-| Web app guide (`frontend/public/guide`) | 23 / 0 | 4 / 0 | 0 | 3 rows |
-| Web app hard-coded strings | 0 / 0 | 0 / 1 | 0 | 1 row |
-| Server messages users see | 16 / 0 | 5 / 5 | 0 | 6 |
-| Connector CLI, consent page, turn errors | 0 / 0 | 7 / 14 | 0 | 0 |
-| ResearchSpace pages | 3 / 3 | 0 / 0 | 0 | 0 |
-| **Total** | **58 / 4** | **41 / 34** | **1** | |
+| Area | Data model: changed / kept | Content version: changed | AI model: changed / kept | Ambiguous (kept, question below) | Other (kept) |
+|---|---|---|---|---|---|
+| Web app locale keys (en + de) | 8 / 1 | 8 | 25 / 14 | 1 | 0 |
+| Web app guide (`frontend/public/guide`) | 21 / 0 | 2 | 4 / 0 | 0 | 3 rows |
+| Web app hard-coded strings | 0 / 0 | 0 | 0 / 1 | 0 | 1 row |
+| Server messages users see | 9 / 0 | 7 | 5 / 5 | 0 | 6 |
+| Connector CLI, consent page, turn errors | 0 / 0 | 0 | 7 / 14 | 0 | 0 |
+| ResearchSpace pages | 3 / 3 | 0 | 0 / 0 | 0 | 0 |
+| **Total** | **41 / 4** | **17** | **41 / 34** | **1** | |
 
 Not changed, listed as proposals: 34 seed item names and descriptions (section 8), and 9
 agent-facing texts plus the OpenAPI descriptions (section 7).
@@ -70,7 +75,7 @@ went from 58 to 56 (the two `ontologyViewer` keys), untranslated stays at 456.
 | `ontologyViewer.exactReference` | Copy the exact reference of this version<br>de: Genaue Referenz dieser Modellversion | data model | en kept<br>de: Genaue Referenz dieser Version kopieren |
 | `ontologyViewer.versions` | Versions<br>de: Modellversionen | data model | en kept<br>de: Versionen |
 | `serverKeys.keyDetails` | …{{hint}} · {{models}} models · added {{time}}<br>de: …{{hint}} · {{models}} Modelle · hinzugefügt {{time}} | AI model | …{{hint}} · {{models}} AI models · added {{time}}<br>de: …{{hint}} · {{models}} KI-Modelle · hinzugefügt {{time}} |
-| `threads.fork.onNewest` | Run the fork on the newest versions of the model and this Workflow<br>de: Die Abzweigung mit den neuesten Versionen des Modells und dieses Workflows ausführen | data model | Run the fork on the newest versions of the data model and this Workflow<br>de: Die Abzweigung mit den neuesten Versionen des Datenmodells und dieses Workflows ausführen |
+| `threads.fork.onNewest` | Run the fork on the newest versions of the model and this Workflow<br>de: Die Abzweigung mit den neuesten Versionen des Modells und dieses Workflows ausführen | content version | Run the fork on the newest content version and the newest version of this Workflow<br>de: Die Abzweigung mit der neuesten Inhaltsversion und der neuesten Version dieses Workflows ausführen |
 | `threads.header.importedExample` | Example run, recorded {{date}} with {{model}}. Nothing here runs again.<br>de: Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}}. Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt. | AI model | kept |
 | `threads.hosting.capabilityHint` | DMW checks per step whether the model can do what the step needs, and says so in the Thread if not.<br>de: DMW prüft je Schritt, ob das Modell kann, was der Schritt braucht, und sagt es im Thread, wenn nicht. | AI model | DMW checks per step whether the AI model can do what the step needs, and says so in the Thread if not.<br>de: DMW prüft je Schritt, ob das KI-Modell kann, was der Schritt braucht, und sagt es im Thread, wenn nicht. |
 | `threads.hosting.facts.assertHint` | Nobody has said whether this model can do the following. If your team knows, assert it in a capability override; curators review it like any change.<br>de: Niemand hat gesagt, ob dieses Modell Folgendes kann. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest; Kuratoren prüfen ihn wie jede Änderung. | AI model | kept |
@@ -85,16 +90,16 @@ went from 58 to 56 (the two `ontologyViewer` keys), untranslated stays at 456.
 | `threads.hosting.model` | Model<br>de: Modell | AI model | AI model<br>de: KI-Modell |
 | `threads.output.instanceData_one` | {{count}} statement of instance data about {{document}} against the model {{model}}<br>de: {{count}} Aussage der Instanzdaten zu {{document}} nach dem Modell {{model}} | data model | {{count}} statement of instance data about {{document}} against the data model {{model}}<br>de: {{count}} Aussage der Instanzdaten zu {{document}} nach dem Datenmodell {{model}} |
 | `threads.output.instanceData_other` | {{count}} statements of instance data about {{document}} against the model {{model}}<br>de: {{count}} Aussagen der Instanzdaten zu {{document}} nach dem Modell {{model}} | data model | {{count}} statements of instance data about {{document}} against the data model {{model}}<br>de: {{count}} Aussagen der Instanzdaten zu {{document}} nach dem Datenmodell {{model}} |
-| `threads.start.loadingVersions` | Loading model versions…<br>de: Modellversionen werden geladen … | data model | Loading data model versions…<br>de: Datenmodellversionen werden geladen … |
-| `threads.start.modelVersion` | Model version<br>de: Modellversion | data model | Data model version<br>de: Datenmodellversion |
-| `threads.start.noVersionBody` | A Thread works on an exact version of the project's model. This project has none yet; one is made with the first change set.<br>de: Ein Thread arbeitet auf einer genauen Version des Projektmodells. Dieses Projekt hat noch keine; sie entsteht mit dem ersten Änderungssatz. | data model | A Thread works on an exact version of the project's data model. This project has none yet; one is made with the first change set.<br>de: Ein Thread arbeitet auf einer genauen Version des Datenmodells des Projekts. Dieses Projekt hat noch keine; sie entsteht mit dem ersten Änderungssatz. |
-| `threads.start.noVersionTitle` | No model version yet<br>de: Noch keine Modellversion | data model | No data model version yet<br>de: Noch keine Datenmodellversion |
-| `threads.start.noWorkflows` | This model version has no Workflows.<br>de: Diese Modellversion hat keine Workflows. | data model | This data model version has no Workflows.<br>de: Diese Datenmodellversion hat keine Workflows. |
+| `threads.start.loadingVersions` | Loading model versions…<br>de: Modellversionen werden geladen … | content version | Loading content versions…<br>de: Inhaltsversionen werden geladen … |
+| `threads.start.modelVersion` | Model version<br>de: Modellversion | content version | Content version<br>de: Inhaltsversion |
+| `threads.start.noVersionBody` | A Thread works on an exact version of the project's model. This project has none yet; one is made with the first change set.<br>de: Ein Thread arbeitet auf einer genauen Version des Projektmodells. Dieses Projekt hat noch keine; sie entsteht mit dem ersten Änderungssatz. | content version | A Thread works on an exact content version of the project. This project has none yet; one is made with the first change set.<br>de: Ein Thread arbeitet auf einer genauen Inhaltsversion des Projekts. Dieses Projekt hat noch keine; sie entsteht mit dem ersten Änderungssatz. |
+| `threads.start.noVersionTitle` | No model version yet<br>de: Noch keine Modellversion | content version | No content version yet<br>de: Noch keine Inhaltsversion |
+| `threads.start.noWorkflows` | This model version has no Workflows.<br>de: Diese Modellversion hat keine Workflows. | content version | This content version has no Workflows.<br>de: Diese Inhaltsversion hat keine Workflows. |
 | `threads.toolTurn.modelUse` | Model use<br>de: Modellnutzung | AI model | AI model use<br>de: KI-Modellnutzung |
 | `threads.turn.agentRoute` | agent {{agent}}, {{model}}<br>de: Agent {{agent}}, {{model}} | AI model | kept |
 | `threads.turn.apiRoute` | API {{route}}, {{model}}<br>de: API {{route}}, {{model}} | AI model | kept |
 | `threads.turn.defaultModel` | the agent's default model<br>de: Standardmodell des Agenten | AI model | kept |
-| `threads.versions.contentVersion` | Model version<br>de: Modellversion | data model | Data model version<br>de: Datenmodellversion |
+| `threads.versions.contentVersion` | Model version<br>de: Modellversion | content version | Content version<br>de: Inhaltsversion |
 | `workflows.context.accessHelp.file` | The tool reads the file itself; nothing enters a model's context.<br>de: The tool reads the file itself; nothing enters a model's context. | AI model | The tool reads the file itself; nothing enters an AI model's context.<br>de: The tool reads the file itself; nothing enters an AI model's context. |
 | `workflows.context.card.model.none` | no model<br>de: no model | AI model | no AI model<br>de: no AI model |
 | `workflows.context.card.model.unknown` | model use unknown<br>de: model use unknown | AI model | AI model use unknown<br>de: AI model use unknown |
@@ -104,7 +109,7 @@ went from 58 to 56 (the two `ontologyViewer` keys), untranslated stays at 456.
 | `workflows.context.tool.model.embedding` | Local embedding model {{model}}.<br>de: Local embedding model {{model}}. | AI model | kept |
 | `workflows.context.tool.model.none` | No model.<br>de: No model. | AI model | No AI model.<br>de: No AI model. |
 | `workflows.context.tool.model.unknown` | Model use unknown.<br>de: Model use unknown. | AI model | AI model use unknown.<br>de: AI model use unknown. |
-| `workflows.node.fromModelVersion` | From the model version<br>de: From the model version | data model | From the data model version<br>de: From the data model version |
+| `workflows.node.fromModelVersion` | From the model version<br>de: From the model version | content version | From the content version<br>de: From the content version |
 
 Notes:
 
@@ -128,7 +133,7 @@ Notes:
 | glossary.html (Checks) | whether the model contradicts itself | data model | whether the data model contradicts itself |
 | glossary.html (Possible duplicate) | one the model already has | data model | one the data model already has |
 | glossary.html (term heading) | Datamodel, ontology, term | data model | Data model, ontology, term |
-| glossary.html (Fork) | newer versions of the model and the Workflow | data model | newer versions of the data model and the Workflow |
+| glossary.html (Fork) | newer versions of the model and the Workflow | content version | with a newer content version and Workflow version |
 | glossary.html (Capability override) | A fact your team states about a model | AI model | … about an AI model |
 | glossary.html (Provenance) | which model and who reviewed it | AI model | which AI model and who reviewed it |
 | glossary.html (Project) | its datamodel and the Workflows | data model | its data model and the Workflows |
@@ -148,7 +153,7 @@ Notes:
 | lesson-3.html | looks up the terms of the model | data model | looks up the terms of the data model |
 | lesson-3.html | which question the model cannot answer yet | data model | which question the data model cannot answer yet |
 | lesson-3.html | the model or the data does not yet say | data model | the data model or the instance data does not yet say |
-| lesson-3.html | Run the fork on the newest versions of the model and this Workflow | data model | … of the data model and this Workflow (the UI label) |
+| lesson-3.html | Run the fork on the newest versions of the model and this Workflow | content version | Run the fork on the newest content version and the newest version of this Workflow (the UI label) |
 | lesson-3.html (summary) | which ones the model cannot answer yet | data model | which ones the data model cannot answer yet |
 | all pages | lesson title "Modelling and review" | other (the activity) | kept |
 | lesson-3.html:39, 41 | "Modelling mode: annotate and model" | other (seed Workflow name) | kept until the seed name changes (section 8) |
@@ -183,10 +188,10 @@ reads and acts on, and generated change set titles.
 | `server/src/dmw/data/checks/shapes.py:52` | The model conforms to the shapes. | data model (but not always) | The checked graphs conform to the shapes. Shapes also check instance data and the process graph, so "the model" was not always true. |
 | `server/src/dmw/content/services/reviews/candidates.py:154` | The target is not a term of the model the change set is based on. | data model | … of the data model … |
 | `server/src/dmw/api/companion_proposals.py:223` (change set title) | Model change from ResearchSpace: {label} | data model | Data model change from ResearchSpace: {label} (new change sets only; stored titles stay) |
-| `server/src/dmw/content/services/process/item_resolution.py:76, 140` | The model version has no {kind} for this selector. / … no item with this ID. | data model | The data model version has … |
-| `server/src/dmw/content/services/project/ontology.py:193, 286` | The model version declares no term … / has no ontology module … | data model | The data model version … |
-| `server/src/dmw/seeding/change_set_history.py:179` (seed CLI) | more than N model versions to order | data model | … data model versions … |
-| `server/src/dmw/seeding/export_command.py:67, 87` (seed CLI) | commit ID of the model version; Exported N items of model version … | data model | … data model version … |
+| `server/src/dmw/content/services/process/item_resolution.py:76, 140` | The model version has no {kind} for this selector. / … no item with this ID. | content version | The content version has … |
+| `server/src/dmw/content/services/project/ontology.py:193, 286` | The model version declares no term … / has no ontology module … | content version | The content version … |
+| `server/src/dmw/seeding/change_set_history.py:179` (seed CLI) | more than N model versions to order | content version | … content versions … |
+| `server/src/dmw/seeding/export_command.py:67, 87` (seed CLI) | commit ID of the model version; Exported N items of model version … | content version | … content version … |
 | `server/src/dmw/threads/server_keys/service.py:145` | The provider did not list models with this key | AI model | kept (provider context) |
 | `server/src/dmw/threads/services/tool_turns/tool_turn_results.py:387` | another embedding model than the run named | AI model | kept ("embedding model") |
 | `server/src/dmw/threads/preparation/tool_turns.py:316` | embedding tools that run a local model from the connector's model folder | AI model | kept |
@@ -225,15 +230,15 @@ reads and acts on, and generated change set titles.
 ## 7. Agent-facing texts, not changed
 
 An AI agent reads these, not a person in the web app. "model version" is just as ambiguous
-for an LLM. Proposal: the same rename ("data model version", "against the data model") in a
+for an LLM. Proposal: the same rename ("content version", "against the data model") in a
 follow-up, with the agent prompt tests.
 
 | Where | Old | Class | Proposal |
 |---|---|---|---|
 | `server/src/dmw/threads/preparation/rendering.py:241` | Instance data about document {d} against model {m}: | data model | … against the data model {m}: |
-| `server/src/dmw/api/mcp/tools/model.py:64, 205`, `term_reads.py:48`, `process_discovery.py:65, 137, 207`, `process_items.py:243` (MCP tool descriptions) | … at the Thread's model version … | data model | … at the Thread's data model version … |
+| `server/src/dmw/api/mcp/tools/model.py:64, 205`, `term_reads.py:48`, `process_discovery.py:65, 137, 207`, `process_items.py:243` (MCP tool descriptions) | … at the Thread's model version … | content version | … at the Thread's content version … |
 | `server/src/dmw/api/mcp/tools/outputs.py:364` | only terms of the project's model are used | data model | … of the project's data model … |
-| OpenAPI summaries and field descriptions under `server/src/dmw/api/routes/` (about 25 lines) | model version | data model | data model version, with `just api-generate` |
+| OpenAPI summaries and field descriptions under `server/src/dmw/api/routes/` (about 25 lines) | model version | content version | content version, with `just api-generate` |
 
 ## 8. Seed items: proposals only
 
@@ -255,7 +260,7 @@ models ("the pinned Embedding package and model") stay.
 | `annual-reports/items/steps/draft-competency-questions.json`, `annual-reports/items/workflows/draft-competency-questions.json`, `library/items/workflows/draft-competency-questions.json`, `processes/items/steps/draft-competency-questions.json`, `processes/items/workflows/draft-competency-questions.json` | description | Turn what the expert wants the model to answer into … | Turn what the expert wants the data model to answer into … |
 | `annual-reports/items/steps/decide-links.json` | description | … which of the gathered links go into the model, … | … go into the data model, … |
 | `annual-reports/items/steps/propose-links.json` | description | Write the kept links between disclosures as model statements … | … as statements in the data model's terms … |
-| `annual-reports/prepared/steps/extract-disclosures.json`, `processes/items/steps/extract-knowledge.json` | description | … that a released model version can express … | … that a released data model version can express … |
+| `annual-reports/prepared/steps/extract-disclosures.json`, `processes/items/steps/extract-knowledge.json` | description | … that a released model version can express … | … that a released content version can express … |
 | `library/items/steps/extract-knowledge-from-the-entry.json` | description | … that the released model can express … | … that the released data model can express … |
 | `library/items/steps/extract-instance-data-from-the-entry.json` | description | … against the pinned model, … | … against the pinned data model, … |
 | `library/items/workflows/extraction-extract-instance-data.json` | description | Apply the pinned model to one entry … never changing the model. | Apply the pinned data model … never changing the data model. |
@@ -271,12 +276,13 @@ embedding tools' "Embedding package and model" / "sentence-transformers model".
 
 ## 9. Questions for Johannes
 
-- **Q-model-1, "model version".** A model version is a version of all project content: the
-  ontology, shapes, labels and questions, and also the Workflows, steps and prompts. "Data
-  model version" undersells that ("This data model version has no Workflows" reads oddly),
-  and the provenance panel already says "Content version" for the same thing. Default
-  applied: "data model version". Alternative: "project version" or "content version"
-  everywhere.
+- **Q-model-1, "model version": applied provisionally: content version, awaiting
+  Johannes.** A model version is a version of all project content: the ontology, shapes,
+  labels and questions, and also the Workflows, steps and prompts. "Data model version"
+  undersold that ("This data model version has no Workflows"), and the UI already said
+  "Content version" / "Inhaltsversion" for the same thing. Every "model version" in the
+  areas above now says "content version"; "data model" stays where only the ontology,
+  shapes, labels and questions are meant.
 - **Q-model-2, landing tagline.** "Model knowledge from your sources, together and step by
   step" (`landing.header.subtitle`) uses "model" as a verb and is kept. The feature title
   with the same words ("Model knowledge") was ambiguous on its own (a model's knowledge?)

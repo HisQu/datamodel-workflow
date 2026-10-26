@@ -257,7 +257,7 @@
     "collapseNamed": "{{name}} zuklappen",
     "expand": "Aufklappen",
     "expandNamed": "{{name}} aufklappen",
-    "fromModelVersion": "From the data model version",
+    "fromModelVersion": "From the content version",
     "isCollapsed": "Zugeklappt",
     "isExpanded": "Aufgeklappt",
     "isInput": "Eingabe der Pipeline",

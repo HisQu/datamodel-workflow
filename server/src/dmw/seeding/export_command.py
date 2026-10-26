@@ -64,9 +64,7 @@ def _parser() -> argparse.ArgumentParser:
         "every item its files name, transitively), joined by commas",
     )
     parser.add_argument("--to", type=Path, required=True, help="the seed folder to write")
-    parser.add_argument(
-        "--version", help="commit ID of the data model version (default: the latest)"
-    )
+    parser.add_argument("--version", help="commit ID of the content version (default: the latest)")
     parser.add_argument(
         "--with-history",
         action="store_true",
@@ -86,7 +84,7 @@ def _parser() -> argparse.ArgumentParser:
 
 def _report_text(seed_directory: Path, report: ExportReport) -> str:
     lines = [
-        f"Exported {len(report.items)} items of data model version {report.model_version} "
+        f"Exported {len(report.items)} items of content version {report.model_version} "
         f"into {seed_directory}:",
         *(
             f"  {item.path.as_posix()}  {item.entry.reference}  ({item.made_by})"
