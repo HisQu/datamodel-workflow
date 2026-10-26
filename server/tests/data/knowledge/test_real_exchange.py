@@ -16,9 +16,10 @@ import urllib.request
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit
 
 import pytest
-from pydantic import BaseModel, JsonValue, SecretStr
+from pydantic import BaseModel, Field, JsonValue, SecretStr
 
 from dmw.data import DatasetId, PackageFormat, open_data_module
 from dmw.data.knowledge.exporters.graph_store import GraphStoreExporter
@@ -61,6 +62,34 @@ def endpoint(engine: str) -> str:
     if not url:
         pytest.skip(f"Set {variable} to a disposable real {engine} Graph Store endpoint")
     return url
+
+
+class ComposePublisher(BaseModel):
+    host: str = Field(alias="URL")
+    published_port: int = Field(alias="PublishedPort")
+
+
+class ComposeContainer(BaseModel):
+    publishers: list[ComposePublisher] | None = Field(default=None, alias="Publishers")
+
+
+def owned_addresses(engine: str) -> set[tuple[str, int]]:
+    """Loopback addresses that compose.exchange.yml's container for `engine` publishes, in the
+    project COMPOSE_PROJECT_NAME names (the gate sets it per run), as Docker reports them."""
+    listing = subprocess.run(  # noqa: S603 - argv built here, no shell
+        ["docker", "compose", "-f", str(COMPOSE), "ps", "--format", "json", engine],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    containers = [
+        ComposeContainer.model_validate_json(line) for line in listing.splitlines() if line.strip()
+    ]
+    return {
+        (publisher.host, publisher.published_port)
+        for container in containers
+        for publisher in container.publishers or []
+    }
 
 
 class QueryBindings(BaseModel):
@@ -188,11 +217,10 @@ async def test_real_release_exchange(engine: str, tmp_path: Path) -> None:
     rows = query(engine, url, provenance_query)
     assert len(rows) == 2
     if EXCHANGE_ENV.get("DMW_TEST_EXCHANGE_RESTART") == "1":
-        expected = {
-            "qlever": "http://127.0.0.1:7019",
-            "nrese": "http://127.0.0.1:7020/dataset/data",
-        }
-        assert url == expected[engine], "Restart only the owned acceptance containers"
+        target = urlsplit(url)
+        assert (target.hostname, target.port) in owned_addresses(engine), (
+            "Restart only the owned acceptance containers"
+        )
         await asyncio.to_thread(
             subprocess.run,
             ["docker", "compose", "-f", str(COMPOSE), "restart", engine],
