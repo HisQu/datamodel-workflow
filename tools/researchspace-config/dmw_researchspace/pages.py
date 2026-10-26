@@ -156,7 +156,7 @@ def resource_page(
             f'<a class="btn btn-default" href="{html.escape(name, quote=True)}" {LINK}>'
             "Open in DMW</a> "
             f'<a class="btn btn-default" href="{html.escape(name, quote=True)}" {LINK}>'
-            "Propose a model change in DMW</a> "
+            "Propose a data model change in DMW</a> "
             f'<small class="text-muted"> ({html.escape(name)})</small>'
             for name in model_graphs
         ]

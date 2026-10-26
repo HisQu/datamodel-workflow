@@ -22,7 +22,7 @@ def finder_page(labels: Labels, scope: ReleaseScope) -> str:
     results = f"SELECT DISTINCT ?subject ?label WHERE {{ {match} }} ORDER BY ?label ?subject"
     return f"""<div class="page__body">
 <h1>Search resources</h1>
-<p>Search model labels and mention surface forms. Enter a word or word prefix.</p>
+<p>Search data model labels and mention surface forms. Enter a word or word prefix.</p>
 <semantic-search>
   <semantic-search-query-keyword query='{html.escape(query, quote=True)}'
     placeholder="Search resources" debounce=500></semantic-search-query-keyword>
