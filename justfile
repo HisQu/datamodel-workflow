@@ -168,8 +168,8 @@ connector-probe route model="": connector-build (_connector "capabilities probe 
 # Sign an agent in with its own login, in the dedicated profile its turns use, e.g. `just connector-login claude-code`.
 connector-login agent: connector-build (_connector "agents login " + agent)
 
-# Pair this PC's connector with the app; approve it in the browser.
-connector-pair: connector-build (_connector "pair " + origin + " --label dmw-local")
+# Pair this PC's connector with the app; approve it in the browser. `just connector-pair --no-browser` only prints the page.
+connector-pair *flags: connector-build (_connector "pair " + origin + " --label dmw-local " + flags)
 
 # Run the connector in this terminal so Threads can use your agents (Ctrl+C stops it).
 connector-run: connector-build (_connector "run --server " + origin)

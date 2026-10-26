@@ -4,6 +4,7 @@ runs it through scripts/local_setup.py."""
 
 from __future__ import annotations
 
+import json
 import platform
 import shutil
 import socket
@@ -11,7 +12,10 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
-from typing import Final, Literal
+from typing import TYPE_CHECKING, Final, Literal
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 DEFAULT_MONGO_PORT: Final = 27017
 MONGO_CONTAINER: Final = "dmw-mongo"
@@ -39,6 +43,19 @@ class MongoContainer:
         return cls(f"{MONGO_CONTAINER}-{port}", f"{MONGO_CONTAINER}-{port}-data")
 
 
+def container_for_port(
+    port: int, published_port: Callable[[str], int | None] | None = None
+) -> MongoContainer:
+    """The container `db-start` and `db-stop` use for this port. Before per-port names,
+    every port used `dmw-mongo` and `dmw-mongo-data`: if that container publishes this
+    port, it holds this installation's data and stays in use."""
+    named = MongoContainer.for_port(port)
+    if named.name == MONGO_CONTAINER:
+        return named
+    published = (published_port or _published_port)(MONGO_CONTAINER)
+    return MongoContainer(MONGO_CONTAINER, MONGO_VOLUME) if published == port else named
+
+
 def start_database(port: int) -> int:
     if port_answers(port):
         _say(f"MongoDB already answers on 127.0.0.1:{port}.")
@@ -47,7 +64,7 @@ def start_database(port: int) -> int:
         _say(f"Nothing answers on 127.0.0.1:{port}, and Docker is not installed.")
         _say(_native_service_hint("start"))
         return 1
-    container = MongoContainer.for_port(port)
+    container = container_for_port(port)
     state = _container_state(container)
     if state is None:
         _docker(
@@ -61,8 +78,9 @@ def start_database(port: int) -> int:
 
 
 def stop_database(port: int) -> int:
-    container = MongoContainer.for_port(port)
-    if shutil.which("docker") is not None and _container_state(container) is not None:
+    has_docker = shutil.which("docker") is not None
+    container = container_for_port(port) if has_docker else MongoContainer.for_port(port)
+    if has_docker and _container_state(container) is not None:
         _docker("stop", container.name)
         _say(f"Stopped the container {container.name}; its data stays in {container.volume}.")
         return 0
@@ -77,6 +95,19 @@ def _container_state(container: MongoContainer) -> str | None:
         capture_output=True, text=True, check=False,
     )  # fmt: skip
     return completed.stdout.strip() if completed.returncode == 0 else None
+
+
+def _published_port(name: str) -> int | None:
+    """The host port a container publishes MongoDB's 27017 on, running or stopped."""
+    completed = subprocess.run(  # noqa: S603 - fixed command
+        ["docker", "container", "inspect", "--format", "{{json .HostConfig.PortBindings}}", name],  # noqa: S607
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    if completed.returncode != 0:
+        return None
+    bindings = json.loads(completed.stdout or "null") or {}
+    ports = [binding.get("HostPort") for binding in bindings.get("27017/tcp") or []]
+    return next((int(port) for port in ports if port), None)
 
 
 def _wait_for_container_mongo(container: MongoContainer, port: int) -> int:

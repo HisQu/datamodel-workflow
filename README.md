@@ -24,8 +24,8 @@ with MongoDB in Docker. Each line links to its step below. Times were measured o
 
 | Step | What you do | Time |
 |---|---|---|
-| Tools | `winget install` Git, uv, Node.js LTS, just and Docker Desktop ([A1](#a1-install-the-tools-just-check-prerequisites), [B1](#b1-install-the-tools-just-check-prerequisites-docker)); start Docker Desktop; open a **new** PowerShell | 10–20 min, once |
-| Code | `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`, `cd dmw-v2`, `just check-prerequisites` ([A2](#a2-get-the-code)) | 1 min |
+| Tools | `winget install` Git, uv, Node.js LTS, just and Docker Desktop ([A1](#a1-install-the-tools), [B1](#b1-install-the-tools)); start Docker Desktop; open a **new** PowerShell | 10–20 min, once |
+| Code | `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`, `cd dmw-v2`, `just check-prerequisites` ([A2](#a2-get-the-code-just-check-prerequisites)) | 1 min |
 | Install | `just install` ([A3](#a3-install-the-dependencies-just-install)) | 1 min with warm caches, 3–5 min the first time |
 | Configure | `just configure-local`, then `just db-start` ([A4](#a4-write-the-local-configuration-just-configure-local), [A5](#a5-start-mongodb-just-db-start)) | 10 s; the first `db-start` downloads MongoDB (about 1 min) |
 | Run | `just server` in a second PowerShell, `just web` in a third, both in `dmw-v2` ([A6](#a6-start-the-server-just-server), [A7](#a7-start-the-web-app-just-web)) | 15 s |
@@ -67,7 +67,7 @@ describes; `just` with no arguments lists them all. Commands are the same on Win
 
 ### Path A, no Docker
 
-#### A1. Install the tools [`just check-prerequisites`]
+#### A1. Install the tools
 
 | Tool | Why | Official page |
 |---|---|---|
@@ -88,7 +88,7 @@ winget install --id MongoDB.Server --exact --version 8.0.23
 ```
 
 MongoDB installs as the Windows service "MongoDB" and starts with Windows. If you have
-Docker Desktop (step [B1](#b1-install-the-tools-just-check-prerequisites-docker)), skip
+Docker Desktop (step [B1](#b1-install-the-tools)), skip
 MongoDB: step A5 starts it in a container. Close the terminal and open a new one, so it
 finds the new programs.
 
@@ -134,7 +134,7 @@ git ls-remote git@github.com:HisQu/GTA.git
 It prints a list of commits when your SSH key has access. Agents (Claude Code, Codex) work
 without it.
 
-#### A2. Get the code
+#### A2. Get the code [`just check-prerequisites`]
 
 The repository is private. You need access to the HisQu organisation on GitHub; Git
 asks you to sign in in the browser the first time.
@@ -212,9 +212,9 @@ The app is at <http://127.0.0.1:5173> (or your `web_port`). Continue with
 
 ### Path B, Docker Compose
 
-#### B1. Install the tools [`just check-prerequisites docker`]
+#### B1. Install the tools
 
-Install Git, uv, Node.js 24 and just as in [step A1](#a1-install-the-tools-just-check-prerequisites),
+Install Git, uv, Node.js 24 and just as in [step A1](#a1-install-the-tools),
 without MongoDB. They load the examples and run the connector on your PC. Then install
 Docker:
 
@@ -250,15 +250,14 @@ brew install --cask docker-desktop
 sudo usermod -aG docker $USER
 ```
 
-Check:
+#### B2. Get the code [`just check-prerequisites docker`]
+
+Clone as in [step A2](#a2-get-the-code-just-check-prerequisites), then check the tools of
+step B1 in that folder:
 
 ```sh
 just check-prerequisites docker
 ```
-
-#### B2. Get the code
-
-As in [step A2](#a2-get-the-code).
 
 #### B3. Install the dependencies [`just install`]
 
@@ -406,8 +405,8 @@ just connector-pair
 
 It prints a code and opens a page in the app. Sign in if asked, check that the page
 shows the same key fingerprint, and choose **Approve pairing**. On a PC you reach
-remotely, `node connector/dist/cli/main.js pair <app address> --label dmw-local --no-browser
---config .local/dmw/connector.toml` only prints the page; open it in your own browser.
+remotely, `just connector-pair --no-browser` only prints the page; open it in your own
+browser. It pairs the same installation `just connector-run` uses.
 Then, in a fourth terminal (Path A) or a second one (Path B):
 
 ```sh

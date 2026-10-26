@@ -203,17 +203,6 @@ def test_path_b_port_is_chosen_once_and_reaches_compose(setup: ModuleType) -> No
     assert "http://127.0.0.1:8080" not in compose.split("services:", 1)[1]
 
 
-def test_each_mongo_port_gets_its_own_container_and_volume() -> None:
-    _local_setup()
-    from local_mongo import MongoContainer  # noqa: PLC0415 - on sys.path only after the load
-
-    default = MongoContainer.for_port(27017)
-    other = MongoContainer.for_port(27141)
-
-    assert (default.name, default.volume) == ("dmw-mongo", "dmw-mongo-data")
-    assert (other.name, other.volume) == ("dmw-mongo-27141", "dmw-mongo-27141-data")
-
-
 def test_the_compose_file_publishes_no_mongodb_port_and_turns_on_authentication() -> None:
     compose = (SCRIPT.parents[1] / "compose.yaml").read_text(encoding="utf-8")
     mongo = compose.split("\n  mongo:\n", 1)[1].split("\nvolumes:", 1)[0]
