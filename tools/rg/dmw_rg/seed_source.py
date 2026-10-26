@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,7 +24,7 @@ from dmw_rg.conversion import convert_corpus
 from dmw_rg.conversion_output import open_conversion
 from dmw_rg.provenance import source_commit
 from dmw_rg.sample import add_sample_arguments, sample_request, write_sample
-from dmw_rg.source import find_volumes
+from dmw_rg.source import VOLUME_FILE_NAME_PATTERN, RgVolume, find_volumes
 
 if TYPE_CHECKING:
     from dmw_rg.conversion_output import ConversionOutput
@@ -49,13 +48,18 @@ def write_seed_source(  # noqa: PLR0913 - the prepared output and its immutable 
         path.write_bytes(b"null\n")
         sys.stderr.write("No Git commit for prepared documents; source provenance left empty.\n")
         return path
-    checked = True
+    # The commit is the conversion's source only if it holds exactly the converted volumes,
+    # each with the bytes read: a volume deleted or added locally leaves it unverified.
+    repository_directory = git_directory or rg_data
+    checked = _committed_volume_names(repository_directory, commit) == {
+        volume.name for volume in conversion.volumes
+    }
     for volume in find_volumes(source):
         result = subprocess.run(  # noqa: S603 - fixed read-only Git argument vector
             [  # noqa: S607 - project Git executable; read-only show of a validated volume name
                 "git",
                 "-C",
-                str(git_directory or rg_data),
+                str(repository_directory),
                 "show",
                 f"{commit}:rg_json/{volume.path.name}",
             ],
@@ -76,7 +80,8 @@ def write_seed_source(  # noqa: PLR0913 - the prepared output and its immutable 
         commit=commit,
         converter=reference,
         converter_version=conversion.converter_version,
-        selection="all" if all_records else keys,
+        # `all` claims the commit's whole source, so only a verified commit may carry it.
+        selection="all" if all_records and checked else keys,
         payload_sha256=sha256_digest(payload),
         segmentation_sha256=sha256_digest(
             readable_json_bytes(
@@ -94,8 +99,13 @@ def write_seed_source(  # noqa: PLR0913 - the prepared output and its immutable 
             SourceFact(
                 fact="commit",
                 status="verified" if checked else "unverified",
-                note=("Compared every volume with the named local Git commit." if checked else
-                    "Working volume bytes differ from the commit; no baseline may be inferred."),
+                note=(
+                    "Compared the commit's complete volume inventory and every volume's bytes "
+                    "with the conversion input."
+                    if checked
+                    else "The conversion input differs from the commit's volumes or bytes; "
+                    "no baseline may be inferred."
+                ),
             ),
             SourceFact(
                 fact="converter",
@@ -122,6 +132,24 @@ def write_seed_source(  # noqa: PLR0913 - the prepared output and its immutable 
     path = output.with_suffix(output.suffix + ".source.json")
     path.write_bytes(readable_json_bytes(evidence.model_dump(mode="json")))
     return path
+
+
+def _committed_volume_names(directory: Path, commit: str) -> set[str] | None:
+    """Every volume the commit holds, as cited (`RG 4`); `None` if Git cannot list them."""
+    try:
+        names = _git(directory, "ls-tree", "-r", "--name-only", commit, "rg_json")
+    except subprocess.CalledProcessError:
+        return None
+    return {volume.name for volume in _committed_volumes(names.decode().splitlines())}
+
+
+def _committed_volumes(names: list[str]) -> list[RgVolume]:
+    """The volume files among a commit's `rg_json/` paths; other files are not volumes."""
+    return [
+        RgVolume(path=Path(name), number=int(match["number"]))
+        for name in names
+        if (match := VOLUME_FILE_NAME_PATTERN.fullmatch(name.removeprefix("rg_json/")))
+    ]
 
 
 def _git(directory: Path, *arguments: str) -> bytes:
@@ -154,9 +182,9 @@ def main() -> None:
             .decode()
             .splitlines()
         )
-        for name in names:
-            if re.fullmatch(r"rg_json/rg[0-9]+\.json", name):
-                (snapshot / name).write_bytes(_git(options.rg_data, "show", f"{commit}:{name}"))
+        for volume in _committed_volumes(names):
+            name = volume.path.as_posix()
+            (snapshot / name).write_bytes(_git(options.rg_data, "show", f"{commit}:{name}"))
         converted = snapshot / "converted"
         convert_corpus(snapshot / "rg_json", converted)
         conversion = open_conversion(converted)
