@@ -7,6 +7,59 @@ Steps 6–7 were repeated on `0c7f0115` after provisional correction fix `643429
 and Q-137 (a) fixes `450ac50a` through `bfa50dae`. The worktree was clean at that
 exact HEAD before starting; no dependency sync was needed.
 
+## Video click-through, 2026-10-26: current prepared output
+
+Owner-authorized route: normal B re-run instead of tailored narrow evidence.
+No product code changed. Both prepared saved runs were shown. The B re-run,
+participant confirmation, curator acceptance, two releases, real Hanna EDTF form
+save, correction acceptance and ordinary ResearchSpace read-back all passed.
+The current exact clicks are in the presenter's README steps 3–7.
+
+**Finding V3-1 — content impact / B evidence comparison.** Four broad evidence
+quotes in prepared A result `01a1758e-bff4-74b9-90d3-6242e1c873bf#48` span double
+spaces that B normalises. The byte-exact impact report marks these whitespace-only
+changes as changed: 4 changed, 5 unchanged, 4 moved, no removed anchors. All 13
+belong to a mixed result; bulk carry skips the entire result by design. Reviews
+offers no per-dependent/per-span decisions. Cora acknowledged the need to re-run
+before merging B. Proposal: the content-impact owner should assess how to present
+whitespace-only differences and provide an explicit reviewed path; do not weaken
+exact evidence matching or manufacture carry decisions for changed quotes.
+
+**UI route limit.** Fork preserves document/corpus and can refresh only model and
+Workflow versions (`forkVersions.ts` and its existing contract test). Therefore
+the B run started through Sources at latest B → Start a Thread → normal extraction
+Workflow, not a Fork pretending to use B. The independent old A result must be
+unchecked explicitly in **each** release form. This was done for versions 1 and 2.
+
+**Finding V3-2 — extraction/model guidance and Finder configuration.** The B agent
+used FCO `nameMentioned` for the people. The prepared Finder label predicates do
+not include it. Abeken returned no result; Bremen's `surfaceForm` search succeeded
+and its real link opened. Proposal: the owners should align name-property guidance
+and configured label predicates. Neither output nor configuration was edited to
+hide this difference; README uses the actually demonstrated search.
+
+The live B turn ran once on pc2 / Codex `gpt-6.1-sol`, 01:11:17.051–01:12:54.397
+UTC, **97.346 seconds**. It returned 10 statements / 16 individuals / 36 triples.
+The model left widowhood, deceased status, personal diocesan affiliation and
+specifically plenary remission as disclosed model gaps. Source date retained
+EDTF `1451-02-26`. No completed turn was retried. No new tool approval was needed;
+the prepared exact-version pc2 abbreviation approval remained in ask mode.
+
+Video dataset `01a175c6-a784-70b0-81cb-aba8e32faa38`: v1 has 3,119 quads / 13
+graphs; v2 has 3,120 / 13. The old changed A result was excluded from both.
+Hanna's form submitted once, HTTP 200, delivered true. Correction
+`01a175c9-57ab-74a3-bcc4-fc08f92f4a19#61` revises B's reviewed `...#58`, using its
+B evidence and `.../54/entities/` root. Cora accepted it. After external generation
+and installation for v2, the ordinary regest page shows only `1451-02-27`, with
+author fallback, correction-Thread link and time. V1 still downloads with SHA-256
+`7be8b81f72fe4feb95c002b258b840b3646476573ed0fd4bdd0c527ddb2823c8`.
+
+Evidence is retained under `.local/video/video-mvp3/`: raw recordings, timestamped
+screens/DOM text, `data-evidence.json`, `researchspace-save.json`, generator
+receipts/manifests, `ordinary-readback.json`, `ordinary-provenance.json` and
+`release-integrity.json`. These IDs are video evidence, not reset starting IDs.
+The labelled shape fixture and external configuration caveats remain unchanged.
+
 ## Observed result
 
 | Step | Result | Measured operations |

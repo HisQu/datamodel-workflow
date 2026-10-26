@@ -8,6 +8,12 @@ remains necessary. The older screenshots and operation timings below document
 the earlier click-through; the clean-start checks and fresh sign-in are recorded
 in [the findings](rehearsal-findings.md#clean-start-follow-up).
 
+The video click-through on 2026-10-26 found that the new A extraction's broad
+quotes do not survive B's whitespace normalisation byte for byte. The current
+route below therefore re-runs the changed entry on B, once. It does not carry r1.
+The complete B re-run, human correction and two-release read-back passed. Older
+screenshots document the earlier outputs; use the current clicks and counts below.
+
 All accounts are fictional. RG passages are published source text. Changing
 `1451-02-26` to `1451-02-27` is a rehearsal value, not a historical correction.
 
@@ -44,8 +50,9 @@ demo password is `correct horse battery staple`. ResearchSpace is
 After reset, the source and imported baseline are at A, all **72,070 documents**
 are present, the workspace/mount and two Cora-owned connectors are prepared,
 and the two reviewed live extractions are accepted. There are **no datasets,
-releases or corrections**. Show the saved runs rather than paying for another
-extraction. Their current IDs are in `.local/demo/ready/ids.json`.
+releases or corrections**. Show both saved runs. After the B merge, re-run only
+the changed entry as described in steps 3–4; its mixed evidence cannot be bulk
+carried. Their current IDs are in `.local/demo/ready/ids.json`.
 
 ResearchSpace initially uses `urn:dmw:demo-bootstrap-not-a-dmw-release`, labelled
 **demo bootstrap, not a DMW release**. It contains ontology/model graphs and
@@ -132,120 +139,148 @@ are never retried. In the clean snapshot, the converter is approved on PC 1 and
 the abbreviation tool on PC 2. If a tool is routed to another PC, that PC's owner
 must approve its exact version in ask mode before retrying the unexecuted step.
 
-### 3. Reviews, diff, impact and carry-forward — PASS; acknowledgement not applicable
+### 3. Reviews, diff and impact — current prepared results require a B re-run
 
 Open **Reviews → Update the corpus from the source (72696 documents)**.
-For `10100193`, choose **Inspect segments**, then expand **head**
-([screen](screens/04-regest-diff.png)). Full A→B has 626 additions, 57,313 changes,
-14,757 unchanged documents and no removals.
+For `10100193`, choose **Inspect segments**, then expand **head**. The complete
+A→B diff has 626 additions, 57,313 changes, 14,757 unchanged documents and no
+removed documents. The example head loses two whitespace characters.
 
-Scroll to **Impact on saved runs and other dependents**. In the earlier run,
-this took **2.66 s** and found
-**seven unchanged and four moved anchors**, none changed or removed. Entry
-`10600001` changes, but the extraction's quotes survive. No acknowledgement
-checkbox is required in this case; this rehearsal did not exercise that checkbox.
+Scroll to **Impact on saved runs and other dependents** and expand **All dependent
+anchors (13)**. With the current prepared changed result, the report has **4
+changed, 5 unchanged and 4 moved** evidence anchors. Four broad head quotations
+span the double spaces normalised by B. This is a byte-exact evidence comparison;
+do not describe these as substantive historical changes.
 
-Enter a reason and click **Merge: new corpus version** once: **13.77 s**. Then
-**Carry forward unchanged and moved anchors**: earlier **3.01 s**, eleven decisions
-applied ([screen](screens/17-impact-carry.png)). In **Data → Proposed**, review
-the **Carried forward** result and merge as Cora. The new prepared changed result
-has twelve statements; impact counts can differ from the earlier recording.
-The unchanged document's
-accepted result needs no revision. No API fallback was used.
+The entire result is a mixed group. **There are no per-span decision controls in
+the current Reviews UI.** Bulk carry-forward skips mixed results by design, so
+even its unchanged/moved anchors are not bulk eligible. This route does not make
+a carried revision. The older rehearsal's seven unchanged/four moved counts
+belonged to different model output.
 
-### 4. Extraction, acceptance, release and export — PASS
+Enter **Why**, tick **I have reviewed the changed and removed anchors and
+acknowledge their impact**, and fill **Impact acknowledgement: what needs review
+next**. State that the changed entry will be re-run on B and reviewed before
+publication; the unchanged entry stays accepted. Click **Merge: new corpus
+version** once. Wait for **Import merged.** The resulting **Carry forward
+unchanged and moved anchors (0)** is disabled; show that state without clicking.
+Do not resubmit a slow merge. Keep the review open until the confirmed state
+appears; operation durations vary.
 
-The clean point includes these real Codex / `gpt-6.1-sol` runs at A:
+Reload **Sources** after the merge. Confirm **72,696 documents** and source
+upstream/imported `91513182…`, **Up to date**. The page can retain its earlier
+corpus reference until reload.
 
-| Entry | Live time | Accepted result |
-|---|---:|---|
-| `10600001`, changed by B | 91.41 s | Twelve statements, including EDTF `1451-02-26` |
-| `10100001`, unchanged | 90.30 s | Eleven statements |
+### 4. Saved extractions, one B re-run, acceptance, release and export — PASS
 
-They supersede the earlier recordings, whose annotation guideline used outdated
-`hisqu.de/ontology#` IRIs. Native import refused the old missing pins; those files
-were not edited. The orchestrator authorized these two new live runs with the
-rebuilt guideline, once each. Calls fell from 41 to 37 and 35 to 18 respectively;
-elapsed time increased slightly. Later resets run neither model again.
+Show the two prepared accepted A runs in **Threads**:
+**Ready A: changed 10600001** (12 statements, 91.41 seconds in its original
+connector recording) and **Ready A: unchanged 10100001** (11 statements, 90.30
+seconds). They are saved real Codex `gpt-6.1-sol` runs, not new work at reset.
+Their exact model, document and Workflow versions and human confirmations remain
+in their Threads. Keep the unchanged result; re-run only the changed entry.
 
-From a source choose **Start a Thread with this document → Extraction: extract
-instance data**. Exact-key search found `10600001` in **0.05 s**: add it and remove
-the initial entry. Choose **Go live → Clickpath pc2 → Codex → 6.1 Sol → Put live**
-([screen](screens/05-live-codex.png)). The first abbreviation consent stopped
-before execution; only that unexecuted step was retried after local approval.
-Confirm the human review, inspect **Data / ABox**, then merge as Cora
-([screen](screens/06-abox-review.png)).
+**Do not use Fork to update the corpus.** The current Fork dialog refreshes only
+model/Workflow versions; it preserves the original document and corpus. Instead:
 
-Create dataset **MVP 3 - RG demo 2026-10-26**. The version form selects the
-carried and unchanged accepted heads, leaving the earlier A revision unchecked
-(C14). Export **Version 1 → ResearchSpace QLever → Export**
-([earlier screen](screens/07-release-export.png)). The reset test exported the two
-new A results successfully (3,180 quads / 13 graphs), then removed that test release.
-Wait for the new version's
-row before Export; an early automation click tonight harmlessly exported version
-1 again while version 2 refreshed. No completed model turn was replayed.
+1. In **Sources**, open the changed document at latest B. In **Open a document or
+   segment by its reference**, enter `01a17585-8ca0-7397-a57b-9406661905e2` without
+   an `@version`, then press Enter. Confirm key `10600001` and B document version
+   `1ef574595a2b7c60beb5fca9daf6bf4be111c235`.
+2. Click **Start a Thread with this document**. Select **Extraction: extract
+   instance data**, keep the newest model, title it **B re-run: changed 10600001**,
+   and **Start**. No tailored evidence request or changed process is supplied.
+3. **Go live → Clickpath pc2 → Codex → 6.1 Sol → dmw_tools_only → Put live**.
+   The normal Workflow expands abbreviations and extracts once. The prepared
+   abbreviation approval on pc2 was sufficient for the video; consent stays ask.
+4. Wait for **Review the instance data**. Inspect every statement against B,
+   retain the model gaps as gaps, add a review comment and **Confirm**. This
+   confirms the current set; the current form does not edit it or demonstrate
+   SHACL re-checking of human edits.
+5. In **Data → Proposed**, open **Reviewed by a participant**, inspect the ABox,
+   then **Merge into the project's knowledge data**, confirm once and wait for
+   **Accepted**. Do not accept the separate unreviewed agent output.
 
-### 5. ResearchSpace pages, sign-in, backlink and Finder — PASS; shape fixture remains
+The video's B run completed once in **97.346 seconds** (connector start to finish),
+with **10 statements, 16 individuals and 36 triples**, including EDTF
+`1451-02-26`. It used the normal broad quotations; no turn was repeated to obtain
+carry-eligible evidence. Future model output can differ. The unchanged A result
+was not re-run. B is a new Thread, so its acceptance does not supersede the
+separate old changed-entry A Thread automatically.
 
-Use DMW's **Open in ResearchSpace**. Hanna's first sign-in restored the exact
-target in **3.35 s**. Show the **Regest** class ([screen](screens/08-rs-class.png))
-and regest individual ([screen](screens/09-rs-individual.png)).
+Create dataset **MVP 3 - RG demo 2026-10-26**. In **New version**, select the
+participant-reviewed B result and unchanged A result. **Explicitly uncheck the
+old changed A result** `01a1758e-bff4-74b9-90d3-6242e1c873bf#48`. Check the two
+result references, not just their statement counts. Create **version 1 with 2
+results**. Wait for its row, then **Export → ResearchSpace QLever → Export**.
+The video package had 3,119 quads / 13 graphs; future outputs can differ.
 
-The class's **Open in DMW** opens its exact pinned model-item HTML page in
-**0.76 s** ([screen](screens/18-dmw-backlink.png)). In ResearchSpace choose
-**Search resources**, type **Abeken**, press Enter: **Abeken Melsinghes** appears
-in **1.39 s** ([screen](screens/15-rs-search.png)). The local label configuration
-includes `rdfs:label`, FCO `surfaceForm` and `variantNameForThePerson`, which this
-release uses. No keyword-query API fallback was needed.
+Now run the checklist's `generate.py <dataset UUID> 1` and `just rs-restart`
+**outside DMW**. Allow ResearchSpace to become HTTP-ready before opening it.
+Export alone does not change the installed publication configuration.
+
+### 5. ResearchSpace pages, sign-in, backlink and Finder — PASS with data-specific search
+
+Use DMW's **Open in ResearchSpace**. Keep Hanna in her separate context. Her
+fresh ResearchSpace sign-in goes through DMW and restores the exact requested
+target. Show the **Regest** class and the B result's regest individual. The class's
+**Open in DMW** opens its exact pinned model-item HTML page.
+
+Open **Search resources**, type **Bremen**, press Enter. In the video B run,
+**Bremen. dioc.** appears and opens the published mention. Its `surfaceForm` is
+one of the prepared label predicates. **Abeken returned no result in this run**:
+the agent used FCO `nameMentioned` for those names, while the local Finder label
+configuration includes `rdfs:label`, FCO `surfaceForm` and
+`variantNameForThePerson`. Inspect the actual output before promising a particular
+name search. Do not silently alter its facts or claim the missing search passed.
 
 **Remaining fallback, C9:** RG has no reviewed shapes. A clearly labelled fixture
-shape supplies the date field only to the configuration generator and is absent
-from dataset packages. This does not demonstrate reviewed RG SHACL acceptance.
-Configuration installation remains a local preparation step.
+shape supplies the date field only to the external configuration generator and
+is absent from dataset packages. This is not reviewed RG SHACL acceptance.
 
-### 6. Hanna's EDTF save on carried r1 — PASS
+### 6. Hanna's EDTF save on the accepted B re-run — PASS
 
-As Hanna, choose **Open form** on the regest. The generated field loads
-`1451-02-26`; enter the fictional `1451-02-27` and **Submit proposal**
-([screen](screens/10-rs-form.png)). The generator preserves EDTF without a
-handwritten datatype workaround (C10).
+Open the B result's regest individual in ResearchSpace. Individuals use the
+agent output's entity root. In the video it was
+`http://localhost:5173/id/extractions/01a175c2-867b-7262-b664-cd6e6cf8525a/54/entities/regest_1`;
+use the new run's actual root and individual in another presentation.
 
-Before this step, generate configuration from **version 1** and restart
-ResearchSpace, as in the checklist. This publishes the accepted carried result r1.
-Expect the correction to review r1's own B document and evidence. The earlier
-follow-up verified this real form handoff: HTTP 200, delivered true in **0.478 s**.
-The clean point contains no correction; the audience sees Hanna make it live.
+As Hanna, choose **Open form**. **Stated date (FIXTURE form)** loads `1451-02-26`.
+Enter the fictional rehearsal value `1451-02-27`, then **Submit proposal** once.
+The real video form response was HTTP 200, `state: delivered`, `delivered: true`.
+The form returns to the old published value: this is a proposal, not an immediate
+change of the release. The datatype remains EDTF without a handwritten workaround.
 
-### 7. Correction acceptance, corrected release and ordinary-page read-back — PASS
+This current route corrects the new accepted B result, not carried r1. Its form
+configuration must come from version 1, as installed after step 4.
 
-In **Data → Proposed**, open Hanna's result and **Open in the Thread**. The
-**Correct knowledge data** Thread records her answer to the correction request
-with her generation time ([earlier screen](screens/12-dmw-step-answer.png)).
-Its proposed ABox contains
-`1451-02-27`, using the carried result's B evidence and original individual IRIs.
+### 7. Acceptance, corrected release and ordinary-page read-back — PASS
 
-As Cora, click **Merge into the project's knowledge data**, confirm once, and wait
-for **Accepted**: **0.035 s**. This becomes the lineage's next accepted head.
-In the dataset, the new version form selects this head and the unchanged-entry
-result; the carried r1 and original A results are unchecked automatically.
+As Cora, **Data → Proposed → Reviewed by a participant → Open in the Thread**.
+The **Correct knowledge data** Thread records Hanna's real answer, human author
+and generation time. Return to the proposed ABox and inspect `1451-02-27` with
+the B evidence and the same individual IRIs. **Merge into the project's knowledge
+data**, confirm once and wait for **Accepted**. This is the B lineage's new head.
+No agent turn or human-edit SHACL re-check is claimed for the correction.
 
-On a fresh demo, create **version 2 with 2 results**. The earlier used instance's
-equivalent release was version 3: **0.194 s**. Open the new version's **Export**
-and send it to ResearchSpace: earlier **0.637 s**
-([screen](screens/13-corrected-release.png)). Install the generated configuration
-from the corrected version, then `just rs-restart`, before reading it in
-ResearchSpace. One installed configuration
-selects one publication; exporting alone does not switch that configuration.
+Open the dataset. **New version** selects the corrected B head; the previous B
+revision is unchecked automatically. **Explicitly uncheck the independent old
+changed A result again**. Keep the unchanged A result. Create **version 2 with 2
+results**, wait for the **Version 2** row, then use that row's **Export** and send
+it to ResearchSpace. The video corrected package had 3,120 quads / 13 graphs.
 
-Open the **ordinary regest individual page**. It shows **only `1451-02-27`**, with
-no `1451-02-26`; no verification-table fallback is needed
-([screen](screens/14-rs-ordinary-corrected.png)). Read and screenshot took **2.15 s**.
-The provenance line shows the author, corrected Thread result link and generation
-time; the current generator uses a readable user fallback and date. The assertion
-and provenance graphs are both release
-members, and the generator reports no missing provenance graphs.
-The earlier rehearsal verified both older releases retained their original digests.
-Q-137 (a) is exercised in the ordinary page, without deleting older release data.
+Run `generate.py <dataset UUID> 2`, then `just rs-restart`, outside DMW. Open the
+**ordinary regest individual page** at its existing IRI. It must show **only
+`1451-02-27`**, no `1451-02-26`, and its provenance line. In the video the line
+links **a DMW user** to Hanna's user IRI and **Thread result** to her correction
+answer, plus the readable generation date/time. The generator reports no missing
+provenance graphs. No verification-table or query API fallback was used for this
+read-back. Version 1's downloaded digest remained unchanged after version 2.
+
+At the end, run **demo-reset**, verify A / 72,070 documents / exactly two accepted
+results / no datasets, releases or corrections with `scripts/demo/verify_ready.py`
+from the demo worktree, then **demo-down**. Keep the ready snapshot and scoped
+device keys for the next presentation.
 
 ## Evidence and follow-up
 
