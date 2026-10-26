@@ -167,6 +167,15 @@ only: imported evidence grants no approval, membership or curator power.
 
 ## Verification and practical limits
 
+Final re-review follow-up (2026-10-26), on the head that merges v2: the disposable
+MongoDB used port 27088 with owner label `dmw.owner=seed-format`. The accounts, seeding,
+seed, content, source-control and API route tests and the change-set MCP tool tests
+passed (1038, two live-Hydra tests skipped), as did the tools/rg tests (52), the web
+checks (582 tests) and the connector check (404 tests). A commit during the checks of a
+replay's proposal or keyed commit, a resumed keyed proposal with a later commit, and a
+commit between a decision's head check and its scrap or send-back each have a regression
+test that failed before its fix.
+
 Final review follow-up (2026-10-26): the disposable MongoDB used port 27088 with owner
 label `dmw.owner=seed-format`. The accounts, seeding, seed, content, source-control and
 API route tests passed (1014, two live-Hydra tests skipped), as did the tools/rg tests
