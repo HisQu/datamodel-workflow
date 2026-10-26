@@ -52,7 +52,11 @@ class ContainerAbsent:
 
 @dataclass(frozen=True)
 class PublishedPort:
+    """The container exists and publishes MongoDB's 27017 on this host port."""
+
     port: int
+    volume: str | None = None
+    """The named volume mounted at /data/db; None for none or a folder."""
 
 
 @dataclass(frozen=True)
@@ -62,7 +66,7 @@ class PortUnknown:
     detail: str
 
 
-type LegacyBinding = ContainerAbsent | PublishedPort | PortUnknown
+type ContainerBinding = ContainerAbsent | PublishedPort | PortUnknown
 
 
 class ContainerRecord(Protocol):
@@ -77,50 +81,117 @@ class ContainerUnresolvedError(Exception):
     """Which container holds this port's data cannot be decided safely."""
 
 
+def _check_hint(name: str) -> str:
+    return (
+        f"Check it with `docker port {name}` and `docker inspect {name}`. If "
+        ".local/dmw/settings.env records it for this installation by mistake, remove its "
+        "LOCAL_MONGO_CONTAINER, LOCAL_MONGO_VOLUME and LOCAL_MONGO_CONTAINER_PORT lines and "
+        "run this again."
+    )
+
+
 def container_for_port(
-    port: int, inspect: Callable[[str], LegacyBinding] | None = None
+    port: int, inspect: Callable[[str], ContainerBinding] | None = None
 ) -> MongoContainer:
     """The container a first `db-start` chooses for this port, when the installation has
-    recorded none yet. `dmw-mongo` holds the data
-    of the installation whose port it publishes; every other port gets its own container
-    and volume, `dmw-mongo-27017` included when `dmw-mongo` belongs to another port. If
-    `dmw-mongo` exists but its port cannot be read, nothing is guessed: a wrong guess
-    would start an empty database in place of the real one."""
+    recorded none yet. `dmw-mongo` holds the data of the installation whose port it
+    publishes; every other port gets its own container and volume, `dmw-mongo-27017`
+    included when `dmw-mongo` belongs to another port. If `dmw-mongo` exists but its port
+    cannot be read, nothing is guessed: a wrong guess would start an empty database in
+    place of the real one."""
     match (inspect or _inspect_container)(MONGO_CONTAINER):
         case ContainerAbsent():
             return LEGACY_CONTAINER if port == DEFAULT_MONGO_PORT else _own_container(port)
-        case PublishedPort(port=published):
-            return LEGACY_CONTAINER if published == port else _own_container(port)
+        case PublishedPort(port=published, volume=volume):
+            if published != port:
+                return _own_container(port)
+            if volume is None:
+                # `db-start` always mounted a named volume; this one was made another way.
+                message = (
+                    f"The container {MONGO_CONTAINER} publishes port {port}, but keeps its data "
+                    "in no named volume, so `just db-start` cannot record where this "
+                    f"installation's data lives. {_check_hint(MONGO_CONTAINER)} Start and stop "
+                    "a container you made yourself with Docker directly."
+                )
+                raise ContainerUnresolvedError(message)
+            return MongoContainer(MONGO_CONTAINER, volume)
         case PortUnknown(detail=detail):
             message = (
                 f"The container {MONGO_CONTAINER} exists, but its port could not be read "
                 f"({detail}), so it is unclear whether it holds the data for port {port}. "
-                f"Check it with `docker port {MONGO_CONTAINER}` and "
-                f"`docker inspect {MONGO_CONTAINER}`. If it belongs to no installation of "
-                f"yours, `docker rm {MONGO_CONTAINER}` removes it and keeps its data in the "
-                f"volume {MONGO_VOLUME}; then run this again."
+                f"{_check_hint(MONGO_CONTAINER)} If it belongs to no installation of yours, "
+                f"`docker rm {MONGO_CONTAINER}` removes it and keeps its data in the volume "
+                f"{MONGO_VOLUME}."
             )
             raise ContainerUnresolvedError(message)
 
 
+def container_exists_as_expected(
+    container: MongoContainer,
+    port: int,
+    inspect: Callable[[str], ContainerBinding] | None = None,
+) -> bool:
+    """Whether the container exists. If it does, it must publish this port and mount its
+    volume: a stale or hand-edited record, or another installation's container under the
+    same name, is refused rather than started or stopped."""
+    match (inspect or _inspect_container)(container.name):
+        case ContainerAbsent():
+            return False
+        case PublishedPort(port=published, volume=volume) if (
+            published == port and volume == container.volume
+        ):
+            return True
+        case PublishedPort(port=published, volume=volume):
+            message = (
+                f"The container {container.name} should hold this installation's data on "
+                f"port {port} in the volume {container.volume}, but it publishes port "
+                f"{published} and mounts {volume or 'no named volume'}. It may belong to "
+                f"another installation. {_check_hint(container.name)}"
+            )
+            raise ContainerUnresolvedError(message)
+        case PortUnknown(detail=detail):
+            message = (
+                f"The container {container.name} exists, but its port could not be read "
+                f"({detail}). {_check_hint(container.name)}"
+            )
+            raise ContainerUnresolvedError(message)
+
+
+def _container_for(port: int, record: ContainerRecord) -> tuple[MongoContainer, bool, bool]:
+    """This port's container, checked against Docker: the recorded one, or the one a first
+    start chooses. Also whether it exists, and whether it still needs recording."""
+    recorded = record.recorded(port)
+    container = recorded or container_for_port(port)
+    return container, container_exists_as_expected(container, port), recorded is None
+
+
 def start_database(port: int, record: ContainerRecord) -> int:
-    if port_answers(port):
-        _say(f"MongoDB already answers on 127.0.0.1:{port}.")
-        return 0
+    answers = port_answers(port)
     if shutil.which("docker") is None:
+        if answers:
+            _say(f"MongoDB already answers on 127.0.0.1:{port}.")
+            return 0
         _say(f"Nothing answers on 127.0.0.1:{port}, and Docker is not installed.")
         _say(_native_service_hint("start"))
         return 1
-    container = record.recorded(port)
-    if container is None:
+    try:
+        container, exists, unrecorded = _container_for(port, record)
+    except ContainerUnresolvedError as error:
+        _say(str(error))
+        return 1
+    state = _container_state(container) if exists else None
+    if answers:
+        if state != "running":
+            # The installed service, or another program: nothing of DMW's to record.
+            _say(f"MongoDB already answers on 127.0.0.1:{port}.")
+            return 0
+        if unrecorded:
+            record.record(container, port)
+        _say(f"MongoDB runs in the container {container.name} on 127.0.0.1:{port}.")
+        return 0
+    if unrecorded:
         # The first start chooses once; the record keeps the choice stable from then on.
-        try:
-            container = container_for_port(port)
-        except ContainerUnresolvedError as error:
-            _say(str(error))
-            return 1
         record.record(container, port)
-    state = _container_state(container)
     if state is None:
         _docker(
             "run", "--detach", "--name", container.name,
@@ -137,14 +208,12 @@ def stop_database(port: int, record: ContainerRecord) -> int:
         _say("Docker is not installed. A natively installed MongoDB runs as a service:")
         _say(_native_service_hint("stop"))
         return 0
-    container = record.recorded(port)
-    if container is None:
-        try:
-            container = container_for_port(port)
-        except ContainerUnresolvedError as error:
-            _say(str(error))
-            return 1
-    if _container_state(container) is not None:
+    try:
+        container, exists, _unrecorded = _container_for(port, record)
+    except ContainerUnresolvedError as error:
+        _say(str(error))
+        return 1
+    if exists:
         _docker("stop", container.name)
         _say(f"Stopped the container {container.name}; its data stays in {container.volume}.")
         return 0
@@ -161,11 +230,12 @@ def _container_state(container: MongoContainer) -> str | None:
     return completed.stdout.strip() if completed.returncode == 0 else None
 
 
-def _inspect_container(name: str) -> LegacyBinding:
-    """Whether the container exists, and the host port it publishes MongoDB's 27017 on,
-    running or stopped."""
+def _inspect_container(name: str) -> ContainerBinding:
+    """Whether the container exists, the host port it publishes MongoDB's 27017 on, and the
+    named volume at /data/db, running or stopped."""
+    template = '{"ports":{{json .HostConfig.PortBindings}},"mounts":{{json .Mounts}}}'
     completed = subprocess.run(  # noqa: S603 - fixed command
-        ["docker", "container", "inspect", "--format", "{{json .HostConfig.PortBindings}}", name],  # noqa: S607
+        ["docker", "container", "inspect", "--format", template, name],  # noqa: S607
         capture_output=True, text=True, check=False,
     )  # fmt: skip
     if completed.returncode != 0:
@@ -173,14 +243,23 @@ def _inspect_container(name: str) -> LegacyBinding:
             return ContainerAbsent()
         return PortUnknown(completed.stderr.strip() or f"docker exited with {completed.returncode}")
     try:
-        bindings = json.loads(completed.stdout or "null") or {}
+        found = json.loads(completed.stdout)
+        bindings = found.get("ports") or {}
         ports = [binding.get("HostPort") for binding in bindings.get("27017/tcp") or []]
         published = next((int(port) for port in ports if port), None)
+        volume = next(
+            (
+                mount.get("Name")
+                for mount in found.get("mounts") or []
+                if mount.get("Type") == "volume" and mount.get("Destination") == "/data/db"
+            ),
+            None,
+        )
     except (ValueError, AttributeError, TypeError):
-        return PortUnknown(f"unexpected port bindings {completed.stdout.strip()!r}")
+        return PortUnknown(f"unexpected inspection {completed.stdout.strip()!r}")
     if published is None:
         return PortUnknown("it publishes no host port for 27017")
-    return PublishedPort(published)
+    return PublishedPort(published, volume)
 
 
 def _wait_for_container_mongo(container: MongoContainer, port: int) -> int:

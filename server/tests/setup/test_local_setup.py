@@ -206,6 +206,29 @@ def test_configure_local_keeps_the_recorded_mongodb_container(setup: ModuleType)
     assert settings["LOCAL_MONGO_PORT"] == "27017", "the rest is written as before"
 
 
+def test_an_interrupted_configure_local_leaves_every_file_whole(
+    setup: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review of 91b5ea6a: configure-local rewrote settings.env in place, so a stop
+    mid-write left part of a MongoDB record. Each file is now replaced in one step."""
+    ports = setup.LocalPorts(web=5173, server=8000, mongo=27017)
+    assert setup.configure_local("native", ports) == 0
+    folder = setup.JUST_SETTINGS_FILE.parent
+    before = {path.name: path.read_bytes() for path in folder.iterdir() if path.is_file()}
+
+    def interrupted(_self: Path, _target: Path) -> None:
+        message = "interrupted"
+        raise OSError(message)
+
+    monkeypatch.setattr(Path, "replace", interrupted)
+    with pytest.raises(OSError, match="interrupted"):
+        setup.configure_local("native", setup.LocalPorts(web=5191, server=8091, mongo=27091))
+
+    assert {
+        path.name: path.read_bytes() for path in folder.iterdir() if path.is_file()
+    } == before, "no temp file"
+
+
 def test_path_b_port_is_chosen_once_and_reaches_compose(setup: ModuleType) -> None:
     """A second installation on the same PC needs another published port; compose.yaml
     reads it from the variable `just up` loads from settings.env."""

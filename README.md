@@ -170,7 +170,9 @@ just configure-local
 
 This writes `.local/dmw/`, which Git ignores: the server's settings, the connector's
 settings and a new random **setup token** for the first administrator. It prints the
-token. Running it again keeps the token.
+token. Running it again keeps the token. These files belong to exactly one
+installation: two checkouts that share one `.local/dmw/` (through a link or a copy)
+are one installation, with one database. Give each installation its own clone.
 
 It uses the ports 5173 (web app), 8000 (server) and 27017 (MongoDB). If one is taken,
 choose others once here, for example
@@ -189,8 +191,12 @@ is installed, it starts MongoDB in the container `dmw-mongo`, with its data in t
 `dmw-mongo-<port>` and `dmw-mongo-<port>-data`, so two installations on one PC keep apart.
 If `dmw-mongo` exists but its port cannot be read, the step stops and says how to check it.
 The first start records the container and volume it chose in `.local/dmw/settings.env`
-(`LOCAL_MONGO_CONTAINER`, `LOCAL_MONGO_VOLUME`); every later `just db-start` and
-`just db-stop` uses those, whatever other installations on the PC do.
+(`LOCAL_MONGO_CONTAINER`, `LOCAL_MONGO_VOLUME`, `LOCAL_MONGO_CONTAINER_PORT`), also when
+the container already runs; every later `just db-start` and `just db-stop` uses those,
+whatever other installations on the PC do. Before it starts or stops the container, it
+checks that the container publishes this port and mounts that volume; a mismatch, or
+an incomplete record, stops with what to check instead of touching another
+installation's database.
 
 #### A6. Start the server [`just server`]
 

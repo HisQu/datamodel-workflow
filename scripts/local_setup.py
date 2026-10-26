@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
 
 from local_mongo import DEFAULT_MONGO_PORT, port_answers, start_database, stop_database
-from local_settings import SettingsContainerRecord, read_environment_file
+from local_settings import SettingsContainerRecord, read_environment_file, write_atomically
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -481,7 +481,7 @@ LOCAL_ORIGIN={origin}
 
 
 def _write(path: Path, text: str) -> None:
-    path.write_text(text, encoding="utf-8", newline="\n")
+    write_atomically(path, text)
 
 
 def _readable_by_owner_only(path: Path) -> None:
