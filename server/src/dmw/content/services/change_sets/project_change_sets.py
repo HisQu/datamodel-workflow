@@ -16,15 +16,14 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView
 from dmw.content.process.skills import parse_skill
 from dmw.content.project.item_diffs import diff_items
-from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
-from dmw.content.project.project_repository import ontology_module_files
 from dmw.content.services.change_sets.change_set_heads import (
     ComparedVersions,
     displayed_head_of,
     touched_items,
 )
 from dmw.content.services.change_sets.check_runs import ChangeScope, run_checks_at
+from dmw.content.services.change_sets.edit_planning import plan_project_edits
 from dmw.content.services.change_sets.proposal_retries import (
     complete_proposal,
     ensure_proposal_branch,
@@ -33,16 +32,10 @@ from dmw.content.services.change_sets.proposal_retries import (
 )
 from dmw.content.services.change_sets.question_imports import propose_question_import
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import (
-    ProjectLibraryService,
-    read_bindings,
-    searched_modules_with,
-)
+from dmw.content.services.process.project_libraries import ProjectLibraryService
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ItemId
-from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -428,32 +421,9 @@ class ProjectChangeSetService:
     async def _planned(
         self, collection_id: CollectionId, at_commit: GitObjectId, edits: Sequence[ItemEdit]
     ) -> PlannedItemEdits:
-        """The edits as tree changes on `at_commit`; raises if any edit is invalid, or
-        creates an item whose ID another project holds. Pins first: definitions may use them."""
-        await self._libraries.require_valid_pins(collection_id, edits)
-
-        def plan_edits() -> PlannedItemEdits:
-            store = self._context.open_store(collection_id)
-            own = (CollectionVersionRef(collection_id, at_commit), store)
-            context = ItemEditContext(
-                stored_file_at=lambda path: store.read_file(at_commit, path),
-                read_blob=store.read_blob,
-                pinned_blob_reader=lambda after: (
-                    searched_modules_with(self._context, own, after).read_blob
-                ),
-                blob_id_of=store.blob_id_of,
-                codec=self._context.item_files,
-                catalogue=self._context.step_catalogue,
-                new_item_id=ItemId.generate,
-                maximum_edits_per_commit=self._context.maximum_edits_per_commit,
-                stored_bindings=read_bindings(store, at_commit),
-                ontology_modules=lambda: ontology_module_files(store, at_commit),
-            )
-            return plan_item_edits(edits, context)
-
-        plan = await in_worker_thread(plan_edits)
-        await self._refuse_ids_of_other_collections(collection_id, plan.created_item_ids)
-        return plan
+        return await plan_project_edits(
+            self._context, self._libraries, collection_id, at_commit, edits
+        )
 
     async def _commit_plan(
         self,
@@ -475,22 +445,6 @@ class ProjectChangeSetService:
             changes=plan.changes,
             description=CommitDescription(message=plan.message, author=actor),
         )
-
-    async def _refuse_ids_of_other_collections(
-        self, collection_id: CollectionId, item_ids: Sequence[ItemId]
-    ) -> None:
-        """An item ID is unique on a server, so a bare reference finds its content (D-3).
-        Creating an item whose ID another project's content holds would make references to
-        that ID resolve in the wrong project, so it is refused."""
-        for item_id in item_ids:
-            owner = await self._context.records.item_locations.collection_of(item_id)
-            if owner is not None and owner != collection_id:
-                raise DmwError(
-                    ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    f"The item ID {item_id} belongs to another project's content. Item IDs "
-                    "are unique on a server; create the item with a new ID.",
-                    details={"resource_kind": "item", "item_id": str(item_id)},
-                )
 
     def _diff_base(
         self, store: VersionStore, record: ChangeSetRecord, head: GitObjectId
