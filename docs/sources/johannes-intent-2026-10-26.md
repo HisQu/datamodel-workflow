@@ -344,3 +344,102 @@ On "jscpd as a pinned development tool for the duplicate-code check":
 
 > you are responsibly to be a bit more smart on that higher abstraction bigger picture level, thats why we are
 > talking about these so we can learn from our mistakes
+
+## Answers on the import package's questions (late evening)
+
+On the mount backend (amend ADR-0022, then delete it), the upload Threads' host, and the Cloud import's daily default:
+
+> 1. agreed
+> 2. yes ofc all theads are owned by their individual uplaoder and can be shared, and we already agreed that someone
+> that takes a shared thread, takes temporary ownership and then pushes to that same thread, so that basically we
+> can't get things desyncing, if people access a shared thread it makes more sense if it works properly for us, check
+> how industry standard does it
+> 3. yes
+
+## Shared Threads, Q-98 and the selective gate (late evening)
+
+On the eight shared-Thread decisions:
+
+> i would trust to in doubt check how T3 code does it and take their take, but i think they don't have the share
+> feature yet... Which might make it a bit more conservative so it might be better
+> we must make sure we don't break ToS :)
+>
+> ( so take recommended besides these:)
+
+On "Timing: are 15 s renewal and 120 s loss acceptable starting values? And what happens during long waits for a
+human approval?":
+
+> This one i am unsure, it depends on provider like having kisski we might need longer times, but maybe i
+> misunderstand what times you mean, can you make sure you explain that point? What are the recoveries
+
+On Q-98 (library membership and transitive pins):
+
+> i am unsure, can you elaborate?
+
+On the six decisions of the selective-gate measurement:
+
+> sounds good, accepted all
+
+## Tool versions, MongoDB, NRESE and the fleet (late evening)
+
+On moving the MongoDB pin to 8.2:
+
+> Yes if we can migrate the current user accounts from the v1
+> -> honestly keeping tooling up to date is a security must anyways
+
+On tool versions pinned in three places:
+
+> Is that a backlog thing or could we do that first?
+
+On getting the NRESE image onto the fleet machines:
+
+> We can do just QLever for now, i think NRESE is marked for later, we don't need to preemptively check for that
+> when there is still a lot unclear about it, we just need to keep it in the back of our minds that we might
+> migrate in the future, especially as it might be a good replacement for many of our components all at once, so
+> we need to make sure its modular there ;) (and it might have been renamed then, its not worth adding images of it
+> now and updating them over and over, when we won't use it in the near term)
+
+On sharing machines with OWL-RS:
+
+> That is fine, both of you are mindful and there is a priority setting for a reason, we can probably always use
+> the empty machines for gate runs first, as there is usually plenty free on GamerGrill or khaleesi as well, or
+> even on this machine here. We ll deal with the bottleneck if it occurs in practice, no need to panick now
+
+On this PC being the single point:
+
+> True that is agiven!
+
+## Memory: no fixed budget, hierarchical, nothing useful deleted (late evening)
+
+> This sounds arbitrary it is better to have no fixed budget here but find ways to manage the extra knowledge at low
+> cost by diverging to additional sources, 30 lines is very low no?
+
+> (its dangeorus to just delete memories that might be useful, we ust try to reduce redundancies, and better have
+> things folded in and still keep verbaitm longer term memory somewhere, hierarchical memory structure that has long
+> term capability and scaleability, you can think about it and come to a better conclusion i am sure :)
+
+On the toolchain helper's question (MongoDB 8.2 has been end of life since July 2026; 9.0 is current and supported
+until 2031):
+
+> cam ypu handle that we must strive for best security and upgradeability going forward, but i fear the useraccoutn
+> thing hasn't been propagated to the agent?
+
+## The fleet gate, conflicting rules and v1 accounts (late evening)
+
+On which machines can run the whole gate:
+
+> Then i would assume thats being worked on NOW :D
+
+On the gate not knowing the fleet yet, and briefs saying "run `just gate`":
+
+> Ok before we split and scatter brain more, make sure we don'T have conflicting rules, i thought we had that covered
+> by moving to Lords Command
+
+On importing v1's accounts:
+
+> Yes we should do that but its not priority now, we should just do it tho maybe even sol agent proposal is enough
+> for this as its a one time thing that just runs once
+
+On carrying passwords over or sending invitations:
+
+> Carry passwords
