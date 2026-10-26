@@ -2,12 +2,13 @@ import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 
-const FORWARDED_PATH_PREFIXES = ["/api", "/id"] as const;
+const FORWARDED_PATH_PREFIXES = ["/api", "/id", "/git"] as const;
 const DEFAULT_DEVELOPMENT_SERVER_URL = "http://127.0.0.1:8000";
 
 // In development the browser talks only to Vite, the one origin of app and API (Q-35). Vite
-// forwards `/api/*` and the public IRIs `/id/*` to the DMW server as they are, so no CORS
-// set-up is needed (see README, "Configuration"). WebSockets are forwarded too; the server
+// forwards `/api/*`, the public IRIs `/id/*` and the hosted workspaces' Git endpoint `/git/*`
+// (a connector's sync) to the DMW server as they are, so no CORS set-up is needed (see README,
+// "Configuration"). WebSockets are forwarded too; the server
 // checks their Origin against threads.live_updates.allowed_origins.
 export default defineConfig(({ mode }) => {
   const environment = loadEnv(mode, process.cwd(), "DMW_");
