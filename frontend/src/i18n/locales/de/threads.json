@@ -96,11 +96,14 @@
   },
   "fork": {
     "atLatest": "Abzweigen",
+    "corpusVersion": "Korpusversion",
+    "corpusVersionDetail": "Mit einer anderen Version arbeitet die Abzweigung mit dem Dokument, wie es dort ist, und ihre Schritte beginnen wieder beim ersten. Der Verlauf bis hier bleibt.",
     "defaultTitle": "{{title}} (abgezweigt bei #{{entry}})",
     "explanation": "Die Abzweigung teilt den Verlauf bis zu diesem Eintrag. Sie hosten sie; sie ist gespeichert, bis Sie sie live schalten. Nichts läuft von selbst, und das Original bleibt unberührt.",
     "onNewest": "Die Abzweigung mit den neuesten Versionen des Modells und dieses Workflows ausführen",
-    "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten in der Abzweigung; dieser Thread bleibt, wie er ist.",
+    "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten in der Abzweigung; dieser Thread bleibt, wie er ist. Schritte vor dem ersten geänderten behalten ihre Ergebnisse, und die Abzweigung macht dort weiter.",
     "submit": "Abzweigen",
+    "thisThread": "Dieser Thread",
     "title": "Bei Eintrag #{{entry}} abzweigen"
   },
   "handOff": {

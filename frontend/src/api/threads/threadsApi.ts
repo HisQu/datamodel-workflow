@@ -108,6 +108,8 @@ export interface ForkRequest {
   readonly clientRequestId: string;
   /** Other bindings and Workflow version than at the fork point; omitted: the same. */
   readonly onto?: { readonly bindings: ThreadBindings; readonly workflow: string | null };
+  /** Another version of the Thread's corpus; the server moves the subject and selection to their documents' versions there (D6). */
+  readonly corpusVersion?: string;
 }
 
 /** A new Thread the user hosts, saved until they attach a connector (T-10). */
@@ -116,6 +118,7 @@ export function forkThread(threadId: string, request: ForkRequest): Promise<Thre
     at_entry: request.atEntry,
     title: request.title,
     client_request_id: request.clientRequestId,
+    ...(request.corpusVersion === undefined ? {} : { corpus_version: request.corpusVersion }),
     ...(request.onto === undefined ? {} : { bindings: { ...request.onto.bindings, selection: request.onto.bindings.selection ?? [], context_outputs: request.onto.bindings.context_outputs ?? [] }, workflow: request.onto.workflow }),
   } satisfies ApiSchema<"ForkBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/fork"), body: jsonBody(body), decodeResponse: decodeThreadOverview });

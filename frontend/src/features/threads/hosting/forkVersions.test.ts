@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
-import { changesVersions, forkOntoNewest, type ForkVersions } from "./forkVersions";
+import { boundCorpusId, changesVersions, forkOntoNewest, otherCorpusVersion, type ForkVersions } from "./forkVersions";
 
 const MODELLING = "0192f0e2-aaaa-7000-8000-000000000001";
 const OTHER = "0192f0e2-aaaa-7000-8000-000000000002";
@@ -44,5 +44,20 @@ describe("forking onto the newest versions", () => {
 
     expect(forkOntoNewest(upToDate, LATEST)).toEqual(upToDate);
     expect(changesVersions(upToDate, upToDate)).toBe(false);
+  });
+});
+
+describe("forking onto another corpus version (D6)", () => {
+  const NEWER_CORPUS = "0192f0e2-dddd-7000-8000-000000000001@d0c0002";
+
+  it("offers the versions of the corpus the Thread is bound to", () => {
+    expect(boundCorpusId(CURRENT)).toBe("0192f0e2-dddd-7000-8000-000000000001");
+    expect(boundCorpusId({ ...CURRENT, bindings: { ...CURRENT.bindings, corpus_version: null, subject: null } })).toBeNull();
+  });
+
+  it("names a corpus version only when it is not the Thread's own", () => {
+    expect(otherCorpusVersion(CURRENT, NEWER_CORPUS)).toBe(NEWER_CORPUS);
+    expect(otherCorpusVersion(CURRENT, CURRENT.bindings.corpus_version)).toBeUndefined();
+    expect(otherCorpusVersion(CURRENT, null)).toBeUndefined();
   });
 });

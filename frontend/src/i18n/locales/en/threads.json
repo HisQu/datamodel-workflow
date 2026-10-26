@@ -88,11 +88,14 @@
   },
   "fork": {
     "atLatest": "Fork",
+    "corpusVersion": "Corpus version",
+    "corpusVersionDetail": "On another version the fork works on the document as it is there, and its steps start again from the first one. The history up to here stays.",
     "defaultTitle": "{{title}} (fork at #{{entry}})",
     "explanation": "Copies the history up to here. You host the copy; the original stays as it is.",
     "onNewest": "Run the fork on the newest versions of the model and this Workflow",
-    "onNewestDetail": "Merged changes to steps, prompts and labels apply in the fork.",
+    "onNewestDetail": "Merged changes to steps, prompts and labels apply in the fork. Steps before the first changed one keep their results, and the fork goes on from there.",
     "submit": "Fork",
+    "thisThread": "This Thread",
     "title": "Fork at entry #{{entry}}"
   },
   "handOff": {
