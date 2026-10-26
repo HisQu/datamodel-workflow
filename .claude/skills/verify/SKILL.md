@@ -14,10 +14,12 @@ can't run slash skills runs it.
 ## 1. Package checks
 
 A disposable MongoDB answers on `127.0.0.1:27018`; start your own on a free port if it
-does not, and remove it afterwards. Use bounded, labelled disposable containers:
+does not, and remove it afterwards. Use bounded, labelled disposable containers. Like
+`just gate`, keep its data in memory (`--tmpfs`): on a Docker Desktop disk every index
+build waits for fsync, which makes the MongoDB tests many times slower.
 
 ```sh
-docker run --rm -d --name dmw-verify-mongo --label dmw.owner=verify --memory 1g --cpus 1 -p 127.0.0.1:27018:27017 mongo:8.0
+docker run --rm -d --name dmw-verify-mongo --label dmw.owner=verify --memory 1g --cpus 1 --tmpfs /data/db --tmpfs /data/configdb -p 127.0.0.1:27018:27017 mongo:8.0
 # In a finally block or EXIT trap, including when checks fail:
 docker rm -f -v dmw-verify-mongo
 ```
