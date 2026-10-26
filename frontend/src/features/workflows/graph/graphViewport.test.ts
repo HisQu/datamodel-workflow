@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { cardGeometry } from "../model/cardGeometry";
 import { GRAPH_LAYOUT, layoutWorkflowGraph } from "../model/graphLayout";
-import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
+import { THEN_Y } from "../model/cardGeometry";
+import { edgeRoutes } from "../model/edgeRoutes";
+import { ANNOTATE_AND_MODEL, denseWorkflow, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
+import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { workflowGraph } from "../model/workflowGraph";
-import { fitsAt, fittedCanvasHeight, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, pageCanvasHeight } from "./graphViewport";
+import { canvasSize, fitsAt, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, pageCanvasHeight } from "./graphViewport";
 
 const { padding, readableZoom, maxZoom, minHeight } = GRAPH_VIEWPORT;
 
@@ -52,22 +55,50 @@ describe("pageCanvasHeight", () => {
   });
 });
 
-describe("fittedCanvasHeight", () => {
-  it("is the graph's height at its opening zoom plus padding, at least the minimum", () => {
-    expect(fittedCanvasHeight({ x: 0, y: 0, width: 1400, height: 400 }, 900)).toBe(400 * readableZoom + 2 * padding);
-    expect(fittedCanvasHeight({ x: 0, y: 0, width: 1400, height: 40 }, 900)).toBe(minHeight);
-    expect(fittedCanvasHeight(null, 900)).toBe(minHeight);
+/** The cards' and the drawn graph's bounds, as the canvas computes them. */
+function drawnBounds(workflow: WorkflowDefinition) {
+  const graph = workflowGraph(workflow, fixtureCatalogue(), new Set());
+  const sizes = new Map(graph.nodes.map((node) => [node.id, cardGeometry(node, { density: "standard", open: false })]));
+  const boxes = layoutWorkflowGraph(graph, (node) => sizes.get(node.id) ?? { width: 0, height: 0 });
+  const routes = edgeRoutes(graph, boxes, (node) => sizes.get(node.id) ?? { anchors: new Map(), thenY: THEN_Y });
+  const cardBoxes = graph.nodes.flatMap((node) => boxes.get(node.id) ?? []);
+  return { graph, sizes, cards: graphBounds(cardBoxes), drawn: graphBounds([...cardBoxes, ...[...routes.values()].map((route) => route.extent)]) };
+}
+
+describe("canvasSize", () => {
+  it("is the cards' height at their opening zoom plus padding, at least the minimum", () => {
+    const cards = { x: 0, y: 0, width: 1400, height: 400 };
+    expect(canvasSize("content", cards, cards, 900, 700)).toEqual({ height: 400 * readableZoom + 2 * padding, maxHeight: GRAPH_VIEWPORT.maxHeight });
+    const flat = { x: 0, y: 0, width: 1400, height: 40 };
+    expect(canvasSize("content", flat, flat, 900, 700).height).toBe(minHeight);
+    expect(canvasSize("content", null, null, 900, 700).height).toBe(minHeight);
+    expect(canvasSize("page", cards, cards, 900, 700).height).toBe(700);
   });
 
   it("fits the demo pipeline with its inputs closed without empty canvas", () => {
-    const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), fixtureCatalogue(), new Set());
-    const sizes = new Map(graph.nodes.map((node) => [node.id, cardGeometry(node, { density: "standard", open: false })]));
-    const boxes = layoutWorkflowGraph(graph, (node) => sizes.get(node.id) ?? { width: 0, height: 0 });
-    const bounds = graphBounds(graph.nodes.flatMap((node) => boxes.get(node.id) ?? []));
-    expect(bounds).not.toBeNull();
-    const height = fittedCanvasHeight(bounds, 1100);
+    const { graph, sizes, cards, drawn } = drawnBounds(fixtureWorkflow(ANNOTATE_AND_MODEL));
+    const { height } = canvasSize("content", cards, drawn, 1100, 800);
     const tallest = (band: string) => Math.max(...graph.nodes.filter((node) => node.band === band).map((node) => sizes.get(node.id)?.height ?? 0));
-    expect(height).toBeLessThan(tallest("input") + tallest("main") + GRAPH_LAYOUT.bandGap + 2 * padding + 1);
+    const lanes = (drawn?.y ?? 0) + (drawn?.height ?? 0) - ((cards?.y ?? 0) + (cards?.height ?? 0));
+    expect(height).toBeLessThan(tallest("input") + tallest("main") + GRAPH_LAYOUT.bandGap + lanes + 2 * padding + 1);
+  });
+
+  it("grows past its maximum by the lanes under a dense pipeline, at the readable zoom", () => {
+    const { cards, drawn } = drawnBounds(denseWorkflow(32));
+    if (cards === null || drawn === null) {
+      throw new Error("no graph");
+    }
+    const lanes = Math.ceil((drawn.y + drawn.height - (cards.y + cards.height)) * readableZoom);
+    const content = canvasSize("content", cards, drawn, 1750, 1080);
+    // Sixty edges skip steps: with their lanes the graph is taller than the content canvas's
+    // maximum at 1080 px (min(70vh, 44rem) = 704 px), so the maximum grows by the lanes.
+    expect(content.height).toBeGreaterThan(704);
+    expect(content.height).toBeGreaterThanOrEqual(Math.ceil(drawn.height * readableZoom + 2 * padding) - 1);
+    expect(content.maxHeight).toBe(`calc(${GRAPH_VIEWPORT.maxHeight} + ${String(lanes)}px)`);
+    // On the page, the canvas grows below the window instead of cutting the lanes off.
+    const page = canvasSize("page", cards, drawn, 1750, 760);
+    expect(page.height).toBeGreaterThan(760);
+    expect(openingViewport(drawn, { width: 1750, height: content.height }).zoom).toBe(readableZoom);
   });
 });
 

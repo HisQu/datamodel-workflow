@@ -204,6 +204,22 @@ export function fixtureCatalogue(overrides: Partial<ProcessCatalogue> = {}): Pro
   };
 }
 
+export const DENSE = "0192f0e2-aaaa-7000-8000-0000000000d3@c0ffeed";
+
+/**
+ * A fictional dense Workflow (review round 2, R1 and R2): Annotate, then `count - 1`
+ * Propose steps that each bind both their inputs to Annotate's result, so every Propose
+ * after the first is reached by two edges that skip steps.
+ */
+export function denseWorkflow(count: number): WorkflowDefinition {
+  const proposes = Array.from({ length: count - 1 }, (_, index) =>
+    stepUse(`s${String(index + 1)}`, "main", "step-propose@1", {
+      inputBindings: { annotations: { fromStep: "s0", part: "result" }, decision: { fromStep: "s0", part: "result" } },
+    }),
+  );
+  return { reference: DENSE, name: "Dense", description: "", exports: {}, steps: [stepUse("s0", "main", "step-annotate@1"), ...proposes] };
+}
+
 export function fixtureWorkflow(reference: string): WorkflowDefinition {
   const workflow = WORKFLOWS.find((candidate) => candidate.reference === reference);
   if (workflow === undefined) {

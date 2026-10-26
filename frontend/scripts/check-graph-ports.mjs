@@ -12,6 +12,10 @@
 //
 //   just check-graph-ports /workflows/<item id>@<version> [project id]
 //   just check-graph-ports "/workflows/<item id>@<version>?mode=edit" [project id]     (the editor)
+//   just check-graph-ports "fixture:dense-32[?mode=edit]" <project id of `just seed-mvp1`>
+//
+// A `fixture:` Workflow is served by the check itself (`graph-fixtures.mjs`): a fictional
+// version built from the demo seed's steps, for cases no seed has, such as 32 dense steps.
 //
 // Needs a running app (DMW_CHECK_ORIGIN, default http://127.0.0.1:5173) and an account with
 // fictional data: DMW_CHECK_EMAIL and DMW_CHECK_PASSWORD, read from the environment and never
@@ -22,13 +26,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { fixtureItem, GRAPH_FIXTURES } from "./graph-fixtures.mjs";
 
-const [workflowPath, projectId = null] = process.argv.slice(2);
-const editor = workflowPath?.includes("mode=edit") === true;
-if (workflowPath === undefined || !workflowPath.startsWith("/workflows/")) {
-  console.error("usage: check-graph-ports.mjs /workflows/<item id>@<version> [project id]");
+const [target, projectId = null] = process.argv.slice(2);
+const editor = target?.includes("mode=edit") === true;
+const fixtureName = target?.startsWith("fixture:") === true ? target.slice("fixture:".length).split("?")[0] : null;
+const fixture = fixtureName === null ? null : GRAPH_FIXTURES[fixtureName];
+if (target === undefined || fixture === undefined || (fixture === null && !target.startsWith("/workflows/"))) {
+  console.error(`usage: check-graph-ports.mjs /workflows/<item id>@<version>[?mode=edit] [project id], or fixture:<${Object.keys(GRAPH_FIXTURES).join("|")}>[?mode=edit] <project id>`);
   process.exit(2);
 }
+const workflowPath = fixture === null ? target : `/workflows/${fixture.reference}${editor ? "?mode=edit" : ""}`;
 const origin = process.env.DMW_CHECK_ORIGIN ?? "http://127.0.0.1:5173";
 const email = process.env.DMW_CHECK_EMAIL;
 const password = process.env.DMW_CHECK_PASSWORD;
@@ -130,6 +138,9 @@ try {
     const login = await context.request.post(`${origin}/api/accounts/sessions`, { data: { email, password, transport: "cookie" } });
     if (!login.ok()) throw new Error(`Sign-in failed with HTTP ${String(login.status())}.`);
     const page = await context.newPage();
+    if (fixture !== null) {
+      await page.route(`**/api/content/items/${fixture.reference}`, (route) => route.fulfill({ json: fixtureItem(fixture) }));
+    }
     await page.goto(origin + workflowPath, { waitUntil: "networkidle" });
     if (run.release) {
       await page.waitForTimeout(2000);

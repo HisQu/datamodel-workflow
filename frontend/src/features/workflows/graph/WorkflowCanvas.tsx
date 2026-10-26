@@ -14,7 +14,7 @@ import { readPaletteDrag } from "../edit/paletteDrag";
 import type { CanvasEditing, EditMarks } from "./canvasEditing";
 import type { DetailContext } from "./detailLines";
 import { flowElements, ownStepKey, type ProcessFlowNode } from "./flowElements";
-import { fitsAt, fittedCanvasHeight, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, pageCanvasHeight } from "./graphViewport";
+import { canvasSize, fitsAt, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, pageCanvasHeight } from "./graphViewport";
 import GraphZoomControls from "./GraphZoomControls";
 import { nodeText } from "./nodeText";
 import { PortEdge } from "./PortEdge";
@@ -117,6 +117,7 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
   }, [nodes, dragging, setDraggedNodes]);
   const flowNodes = editing === undefined ? nodes : draggedNodes;
   // The graph is its cards and its edges: lanes under a row reach below every card.
+  const cardBounds = useMemo(() => graphBounds(topLevelBoxes(graph, boxes)), [graph, boxes]);
   const bounds = useMemo(() => graphBounds([...topLevelBoxes(graph, boxes), ...[...routes.values()].map((route) => route.extent)]), [graph, boxes, routes]);
   const opening = useRef(false);
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
@@ -193,8 +194,8 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
     editing === undefined
       ? null
       : editGestures(editing, flowNodes, graph, boxes, screenToFlowPosition, setDragging);
-  const style: CSSProperties =
-    sizing === "page" ? { height: pageHeight } : { height: fittedCanvasHeight(bounds, canvasWidth), maxHeight: GRAPH_VIEWPORT.maxHeight };
+  const size = canvasSize(sizing, cardBounds, bounds, canvasWidth, pageHeight);
+  const style: CSSProperties = { height: size.height, maxHeight: size.maxHeight };
   return (
     <div
       ref={setCanvas}
