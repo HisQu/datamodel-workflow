@@ -4412,6 +4412,8 @@ export interface components {
             description: string;
             /** History */
             history: components["schemas"]["HistoryEntryBody"][];
+            /** @description The last write given a retry key, if any. */
+            last_keyed_commit?: components["schemas"]["KeyedCommitBody"] | null;
             merge: components["schemas"]["MergeFactsBody"] | null;
             /**
              * Opened At
@@ -4435,6 +4437,11 @@ export interface components {
         };
         /** ChangeSetCommitBody */
         ChangeSetCommitBody: {
+            /**
+             * Client Key
+             * @description Key of this write. The change set keeps its last keyed write with the head it left, so a caller resuming its own commits sees whether anyone else committed.
+             */
+            client_key?: string | null;
             /** Edits */
             edits: components["schemas"]["ItemEditBody"][];
             /**
@@ -7786,6 +7793,16 @@ export interface components {
          * @enum {string}
          */
         KeyState: "active" | "revoked";
+        /** KeyedCommitBody */
+        KeyedCommitBody: {
+            /** Client Key */
+            client_key: string;
+            /**
+             * Head
+             * @description The head the keyed write left; later commits move away.
+             */
+            head: string;
+        };
         /** KnowledgeInboxBody */
         KnowledgeInboxBody: {
             /** My Proposals */

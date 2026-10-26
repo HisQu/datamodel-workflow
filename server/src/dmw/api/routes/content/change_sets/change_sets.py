@@ -133,6 +133,7 @@ async def commit_item_edits(
         expected_head=GitObjectId.parse(body.expected_head),
         edits=edits,
         actor=caller.principal.user_id,
+        client_key=body.client_key,
     )
     return ChangeSetViewBody.of(view)
 

@@ -94,10 +94,28 @@ class CorpusImportOutcome(_Read):
     created_version: bool
 
 
+class KeyedCommit(_Read):
+    """A change set's last write with a retry key, and the head that write left."""
+
+    client_key: str
+    head: str
+
+
+class _HistoryEntryRead(_Read):
+    event: str
+
+
 class ChangeSetSummary(_Read):
     change_set_id: str
     title: str
     state: str
+    last_keyed_commit: KeyedCommit | None = None
+    history: tuple[_HistoryEntryRead, ...] = ()
+
+    @property
+    def events(self) -> tuple[str, ...]:
+        """Its state transitions so far, in order."""
+        return tuple(entry.event for entry in self.history)
 
 
 class ItemChange(_Read):
@@ -266,17 +284,34 @@ class DmwApiClient:
         return self._call_list("GET", path, ChangeSetSummary, query={"state": state})
 
     def propose_change_set(
-        self, project_id: str, title: str, edits: Sequence[JsonValue]
+        self,
+        project_id: str,
+        title: str,
+        edits: Sequence[JsonValue],
+        *,
+        client_key: str | None = None,
     ) -> ChangeSetHead:
-        body: JsonValue = {"title": title, "edits": list(edits)}
+        """With `client_key`, a retried proposal returns the same change set, which keeps
+        the key with its initial head."""
+        body: dict[str, JsonValue] = {"title": title, "edits": list(edits)}
+        if client_key is not None:
+            body["client_key"] = client_key
         path = f"/projects/{project_id}/content/change-sets"
         return self._call("POST", path, ChangeSetHead, json_body=body)
 
     def commit_item_edits(
-        self, change_set_id: str, expected_head: str, edits: Sequence[JsonValue]
+        self,
+        change_set_id: str,
+        expected_head: str,
+        edits: Sequence[JsonValue],
+        *,
+        client_key: str | None = None,
     ) -> ChangeSetHead:
-        """A further commit on an open change set, on the head the caller saw."""
-        body: JsonValue = {"expected_head": expected_head, "edits": list(edits)}
+        """A further commit on an open change set, on the head the caller saw. The change
+        set keeps a `client_key` with the head this commit left."""
+        body: dict[str, JsonValue] = {"expected_head": expected_head, "edits": list(edits)}
+        if client_key is not None:
+            body["client_key"] = client_key
         path = f"/content/change-sets/{change_set_id}/commits"
         return self._call("POST", path, ChangeSetHead, json_body=body)
 

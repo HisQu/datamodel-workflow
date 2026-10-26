@@ -81,6 +81,16 @@ class ChangeSetOrigin:
 
 
 @dataclass(frozen=True, slots=True)
+class KeyedCommit:
+    """The last write a caller gave a retry key, and the head that write left. Whoever
+    commits after it moves the head away from it, so a caller resuming its own commits
+    can tell them from anyone else's."""
+
+    client_key: str
+    head: GitObjectId
+
+
+@dataclass(frozen=True, slots=True)
 class ChangeSetRecord:
     """A change set as stored. `revision` counts writes; each write expects the last one."""
 
@@ -100,6 +110,8 @@ class ChangeSetRecord:
     origin: ChangeSetOrigin | None = None
     client_key: str | None = None
     """Proposal retry key, unique within the collection and author."""
+    last_keyed_commit: KeyedCommit | None = None
+    """Set by a keyed proposal once it is ready, and by each keyed commit after it."""
     proposal_ready: bool = True
     """False only while a keyed proposal's initial edits and checks are being recovered."""
     corpus_import: CorpusImportProvenance | None = None

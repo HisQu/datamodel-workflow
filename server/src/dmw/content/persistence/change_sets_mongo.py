@@ -18,6 +18,7 @@ from dmw.content.domain.change_sets import (
     ChangeSetOrigin,
     ChangeSetRecord,
     ChangeSetState,
+    KeyedCommit,
 )
 from dmw.content.domain.corpus_imports import (
     CorpusImportProvenance,
@@ -48,6 +49,11 @@ class _HistoryEntryDocument(StoredDocument):
 class _MergeDocument(StoredDocument):
     change_set_head: str
     merge_commit: str
+
+
+class _KeyedCommitDocument(StoredDocument):
+    client_key: str
+    head: str
 
 
 class _ImportedSourceFileDocument(StoredDocument):
@@ -90,6 +96,7 @@ class _ChangeSetDocument(StoredDocument):
     description: str = ""
     """Records written before RGC-18 have none."""
     client_key: str | None = None
+    last_keyed_commit: _KeyedCommitDocument | None = None
     proposal_ready: bool = True
     origin_thread_entries: tuple[str, ...] | None = None
     """Records written before M5 have no origin."""
@@ -183,6 +190,14 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
         title=record.title,
         description=record.description,
         client_key=record.client_key,
+        last_keyed_commit=(
+            None
+            if record.last_keyed_commit is None
+            else _KeyedCommitDocument(
+                client_key=record.last_keyed_commit.client_key,
+                head=str(record.last_keyed_commit.head),
+            )
+        ),
         proposal_ready=record.proposal_ready,
         target_branch_name=record.target_branch_name,
         base_commit=str(record.base_commit),
@@ -284,6 +299,14 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
         title=stored.title,
         description=stored.description,
         client_key=stored.client_key,
+        last_keyed_commit=(
+            None
+            if stored.last_keyed_commit is None
+            else KeyedCommit(
+                client_key=stored.last_keyed_commit.client_key,
+                head=GitObjectId(stored.last_keyed_commit.head),
+            )
+        ),
         proposal_ready=stored.proposal_ready,
         target_branch_name=stored.target_branch_name,
         base_commit=GitObjectId(stored.base_commit),

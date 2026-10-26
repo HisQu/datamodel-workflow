@@ -2017,6 +2017,13 @@
             "title": "History",
             "type": "array"
           },
+          "last_keyed_commit": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/KeyedCommitBody"},
+              {"type": "null"}
+            ],
+            "description": "The last write given a retry key, if any."
+          },
           "merge": {
             "anyOf": [
               {"$ref": "#/components/schemas/MergeFactsBody"},
@@ -2056,6 +2063,14 @@
       "ChangeSetCommitBody": {
         "additionalProperties": false,
         "properties": {
+          "client_key": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Key of this write. The change set keeps its last keyed write with the head it left, so a caller resuming its own commits sees whether anyone else committed.",
+            "title": "Client Key"
+          },
           "edits": {
             "items": {"$ref": "#/components/schemas/ItemEditBody"},
             "minItems": 1,
@@ -7363,6 +7378,20 @@
         "enum": ["active", "revoked"],
         "title": "KeyState",
         "type": "string"
+      },
+      "KeyedCommitBody": {
+        "additionalProperties": false,
+        "properties": {
+          "client_key": {"title": "Client Key", "type": "string"},
+          "head": {
+            "description": "The head the keyed write left; later commits move away.",
+            "title": "Head",
+            "type": "string"
+          }
+        },
+        "required": ["client_key", "head"],
+        "title": "KeyedCommitBody",
+        "type": "object"
       },
       "KnowledgeInboxBody": {
         "properties": {

@@ -28,6 +28,7 @@ from dmw.content.services.change_sets.check_runs import ChangeScope, run_checks_
 from dmw.content.services.change_sets.proposal_retries import (
     complete_proposal,
     ensure_proposal_branch,
+    record_keyed_commit,
     reserve_proposal,
 )
 from dmw.content.services.change_sets.question_imports import propose_question_import
@@ -182,10 +183,10 @@ class ProjectChangeSetService:
         if view.diff.head != record.base_commit and view.check_run is None:
             await self.run_checks(record.change_set_id)
             view = await self.change_set_view(record.change_set_id)
-        await complete_proposal(self._context, view.record)
+        await complete_proposal(self._context, view.record, view.diff.head)
         return await self.change_set_view(record.change_set_id)
 
-    async def commit_item_edits(
+    async def commit_item_edits(  # noqa: PLR0913 - one commit, by keyword
         self,
         change_set_id: ChangeSetId,
         *,
@@ -193,10 +194,12 @@ class ProjectChangeSetService:
         edits: Sequence[ItemEdit],
         actor: UserId,
         run_checks: bool = True,
+        client_key: str | None = None,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change
         nothing make no commit and no new check run. Without `run_checks` the caller runs
-        them once it has recorded what the commit was for (a candidate resolution)."""
+        them once it has recorded what the commit was for (a candidate resolution). The
+        record keeps a `client_key` with the head this write left."""
         record, _ = await self.project_change_set(change_set_id)
         current_head = await self._change_sets.change_set_head(change_set_id)
         if current_head != expected_head:
@@ -206,7 +209,9 @@ class ProjectChangeSetService:
                 details={"change_set_id": str(change_set_id), "state": record.state.value},
             )
         plan = await self._planned(record.collection_id, expected_head, edits)
-        if await self._commit_plan(record, expected_head, plan, actor) is not None and run_checks:
+        head = await self._commit_plan(record, expected_head, plan, actor)
+        await record_keyed_commit(self._context, record, client_key, head or expected_head)
+        if head is not None and run_checks:
             await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
 
