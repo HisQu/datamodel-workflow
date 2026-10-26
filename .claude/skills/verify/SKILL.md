@@ -13,18 +13,16 @@ can't run slash skills runs it.
 
 ## 1. Package checks
 
-A disposable MongoDB answers on `127.0.0.1:27018`; start your own on a free port if it
-does not, and remove it afterwards. Use bounded, labelled disposable containers:
+Start a disposable MongoDB that your task owns, and point the checks at it. A database
+that merely answers on some port is not yours: never reuse one. The image is the one
+`versions.toml` pins; Docker picks a free loopback port.
 
 ```sh
-docker run --rm -d --name dmw-verify-mongo --label dmw.owner=verify --memory 1g --cpus 1 -p 127.0.0.1:27018:27017 \
-  mongo:9.0.4@sha256:dc28ed5a9d0fc616903c3f463bb1e53b92b49f441721b91926e87d90bf957ce8
-# In a finally block or EXIT trap, including when checks fail:
-docker rm -f -v dmw-verify-mongo
-```
-
-```sh
-export DMW_TEST_MONGO_URL=mongodb://127.0.0.1:27018
+name="dmw-verify-<your task>"
+image=$(python scripts/pinned_versions.py image mongo)
+docker run --rm -d --name "$name" --label dmw.owner="<your task>" --memory 1g --cpus 1 -p 127.0.0.1::27017 "$image"
+trap 'docker rm -f -v "$name"' EXIT  # removes exactly this container, also when checks fail
+export DMW_TEST_MONGO_URL="mongodb://127.0.0.1:$(docker port "$name" 27017/tcp | head -n 1 | cut -d: -f2)"
 just check
 ```
 

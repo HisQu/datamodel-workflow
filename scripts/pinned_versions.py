@@ -1,10 +1,13 @@
 """The versions DMW pins, read from their one owner, versions.toml at the repository root.
 
+`python scripts/pinned_versions.py image mongo` prints an image reference for shell recipes.
+
 Standard library only: `just` runs the scripts that import this without the server's packages.
 """
 
 from __future__ import annotations
 
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -82,3 +85,17 @@ def load(root: Path = REPOSITORY_ROOT) -> PinnedVersions:
 
 def copies(patterns: tuple[str, ...], root: Path = REPOSITORY_ROOT) -> list[Path]:
     return sorted({path for pattern in patterns for path in root.glob(pattern)})
+
+
+def main(arguments: list[str]) -> int:
+    """`python scripts/pinned_versions.py image <name>` prints the reference Docker pulls."""
+    images = load().images
+    if len(arguments) != 2 or arguments[0] != "image" or arguments[1] not in images:
+        sys.stderr.write(f"usage: pinned_versions.py image {{{','.join(images)}}}\n")
+        return 2
+    sys.stdout.write(f"{images[arguments[1]].reference}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

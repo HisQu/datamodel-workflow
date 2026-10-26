@@ -408,3 +408,46 @@ On sharing machines with OWL-RS:
 On this PC being the single point:
 
 > True that is agiven!
+
+## Memory: no fixed budget, hierarchical, nothing useful deleted (late evening)
+
+> This sounds arbitrary it is better to have no fixed budget here but find ways to manage the extra knowledge at low
+> cost by diverging to additional sources, 30 lines is very low no?
+
+> (its dangeorus to just delete memories that might be useful, we ust try to reduce redundancies, and better have
+> things folded in and still keep verbaitm longer term memory somewhere, hierarchical memory structure that has long
+> term capability and scaleability, you can think about it and come to a better conclusion i am sure :)
+
+On the toolchain helper's question (MongoDB 8.2 has been end of life since July 2026; 9.0 is current and supported
+until 2031):
+
+> cam ypu handle that we must strive for best security and upgradeability going forward, but i fear the useraccoutn
+> thing hasn't been propagated to the agent?
+
+## The fleet gate, conflicting rules and v1 accounts (late evening)
+
+On which machines can run the whole gate:
+
+> Then i would assume thats being worked on NOW :D
+
+On the gate not knowing the fleet yet, and briefs saying "run `just gate`":
+
+> Ok before we split and scatter brain more, make sure we don'T have conflicting rules, i thought we had that covered
+> by moving to Lords Command
+
+On importing v1's accounts:
+
+> Yes we should do that but its not priority now, we should just do it tho maybe even sol agent proposal is enough
+> for this as its a one time thing that just runs once
+
+On carrying passwords over or sending invitations:
+
+> Carry passwords
+
+## Tests defend the spec (late evening)
+
+On what a test review should ask:
+
+> It especially should ask if it defends the design spec that we decided on, that is the main ask, there can be many
+> tests that are just there to protect some design decision that might even be stupid, keep things in that palce not
+> being able to unify the code later, that would be sad

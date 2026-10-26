@@ -431,3 +431,12 @@ modes, its "allow once / always allow / deny" answers and its allow and deny rul
   - A merge is compared against its merge base.
   - Stale German translations become a ratchet.
   - Type checks and lint run in full for each touched package.
+
+## Decided on 26 Oct, late evening: v1 accounts and MongoDB
+
+- **MongoDB 9.0.4** (current major, supported until 2031), pinned by digest in `versions.toml`. Johannes: "we must strive
+  for best security and upgradeability going forward".
+- **v1 accounts:** a one-time import, not a priority. A Sol agent's proposal is enough. Carry the passwords over: v2
+  verifies v1's Argon2id hashes and rehashes them at first login. The documented route is v1 8.2.1, then an 8.2
+  staging restore, then v2's import into 9.0. Touching real v1 data still needs Johannes's go under the
+  v1-transition exception.

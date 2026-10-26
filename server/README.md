@@ -183,12 +183,16 @@ uv run pytest              # tests
 ```
 
 Tests marked `mongo_integration` need a real MongoDB and are skipped (and listed as
-skipped) unless `DMW_TEST_MONGO_URL` is set:
+skipped) unless `DMW_TEST_MONGO_URL` is set. Start one of your own from the image
+`versions.toml` pins, on a free loopback port, as the verify skill does
+(`.claude/skills/verify/SKILL.md`):
 
 ```sh
-docker run --detach --rm --name dmw-test-mongo --publish 127.0.0.1:27018:27017 \
-  mongo:9.0.4@sha256:dc28ed5a9d0fc616903c3f463bb1e53b92b49f441721b91926e87d90bf957ce8
-DMW_TEST_MONGO_URL=mongodb://127.0.0.1:27018 uv run pytest
+name=dmw-test-mongo
+docker run --detach --rm --name "$name" --label dmw.owner=server-tests --memory 1g --cpus 1 \
+  --publish 127.0.0.1::27017 "$(python ../scripts/pinned_versions.py image mongo)"
+trap 'docker rm -f -v "$name"' EXIT  # removes exactly this container
+DMW_TEST_MONGO_URL="mongodb://127.0.0.1:$(docker port "$name" 27017/tcp | head -n 1 | cut -d: -f2)" uv run pytest
 ```
 
 Use a disposable MongoDB with fictional data only, never a real one. CI runs all of the

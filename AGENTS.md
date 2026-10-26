@@ -15,7 +15,8 @@ milestone order of [architecture §9](docs/architecture.md#9-mvp-build-order).
 The MVP completes the architecture and system design properly; it is not the fastest
 thing out. Code is strongly typed and explicitly named. Status changes are explicit
 state machines. Domain logic is stateless where possible. Concerns are separated and
-nothing is duplicated. Tests cover the crucial parts, not trivia. Build only what the
+nothing is duplicated. Tests defend the agreed design and the crucial behaviour, not
+trivia or implementation details, so they never block unifying code. Build only what the
 requirements' MVP rows ask for, and leave room for what comes after.
 
 <!-- rule:code-organisation -->
@@ -42,8 +43,9 @@ as the functionality still works and the result is cleaner.
   `docs/sources/johannes-intent-*.md`. When asked, sort his notes into design documents
   using `docs/outlines/`. Keep his intent, link each item back to its note, and ask
   instead of filling gaps. Never edit his notes. Where the spec and his words disagree,
-  report it. Answer questions with evidence from v1 (`../legacy/`) or established
-  practice. Proposals go to [docs/open-questions.md](docs/open-questions.md), or to the
+  report it. Before asking him, look up how v1 decided it (`../legacy/`, and the branches
+  in `docs/carry-over/v1-branches.md`) or what established practice does, and answer with
+  that evidence. Proposals go to [docs/open-questions.md](docs/open-questions.md), or to the
   orchestrator if your brief says so.
 - **Top-down order:** <!-- rule:top-down-order --> requirements → architecture →
   component specs → carry-over. A lower document never decides something a higher one
@@ -81,7 +83,7 @@ as the functionality still works and the result is cleaner.
   coherent changes.
   <!-- DMW: in the shared checkout, three commits swept up another agent's uncommitted files in one week, one of them the orchestrator's (2026-10-25). -->
 - **Push only gated commits.** <!-- rule:push-gated --> Push only when asked. Helpers
-  never push; the orchestrator pushes commits on which `just check` passed.
+  never push; the orchestrator pushes only commits that passed the gate (`ci-on-demand`).
 - **Reference branches** <!-- rule:reference-branches --> (Johannes, 2026-10-20): `mvp-1`
   (the signed-off demo, `demo-2026-10-21`), `mvp-2` (the finished prototype) and, once it
   works end to end, `mvp-3` (ResearchSpace and source connections). Never commit to, move
@@ -90,20 +92,23 @@ as the functionality still works and the result is cleaner.
   <!-- DMW: d1675063 swept up another agent's staged files; ad0d306c dropped a section 4f4ff6f6 had just added; temporary-index commits left the shared index stale; a `uv run` sync deleted launchers of running servers (2026-10-20). -->
   <!-- DMW: 91b3de4c's index was read before a long verify run, so it silently reverted 4bd03d1e (2026-10-20); 62717ef7 took another process's index and reverted two commits (2026-10-21). -->
   Commit only your own paths or
-  hunks, on top of the current HEAD, one commit at a time across agents. Use the lock
-  commit tool your brief names; without one, build a temporary index from HEAD right
-  before `git commit`, after your checks, and re-sync the shared index for your paths
-  afterwards. Never stash, reset others' files, amend or rewrite commits. While any
-  agent's server runs, use `uv run --no-sync` (`UV_NO_SYNC=1` for `just`).
+  hunks, on top of the current HEAD, one commit at a time across agents. Here, commit only
+  through the lock commit tool, today `../.local/relay2/safe-commit.sh`, which reads HEAD
+  inside its lock; without it, don't commit: ask the orchestrator. In a worktree that is
+  yours alone, plain `git commit` is fine. Never stash, reset others' files, amend or
+  rewrite commits. While any agent's server runs, use `uv run --no-sync` (`UV_NO_SYNC=1`
+  for `just`).
 - **Checks before every commit.** <!-- rule:pre-commit-checks -->
   <!-- DMW: helpers skipped /verify as "not available to me"; commits said "full just check pending: other agents' WIP" (audit AUD-54). -->
   Run `/simplify` (or
-  `/code-review` on the diff), then `/verify` as far as the change needs (`just verify`
-  where slash skills aren't available). Docs-only commits need no test run. Name any check
-  you couldn't run in the commit message; `just check` passes on HEAD before a push.
-- **The gate is local.** <!-- rule:ci-on-demand --> `just check` is the gate. Cloud CI does
-  not run on push; start it only when someone needs it (`just ci-cloud`, or label a pull
-  request `ci`). After changing `.github/workflows`, run `just check-ci`.
+  `/code-review` on the diff), then `/verify` as far as the change needs. Where slash
+  skills aren't available, review your own diff with the design lens
+  (`owner-and-level-first`) and run `just verify`. Docs-only commits need no test run. Name
+  any check you couldn't run in the commit message.
+- **One gate; cloud CI on demand.** <!-- rule:ci-on-demand --> `just gate` is the gate
+  before a push. Cloud CI does not run on push; start it only when someone needs it
+  (`just ci-cloud`, or label a pull request `ci`). After changing `.github/workflows`, run
+  `just check-ci`.
 - **Clean up what you made, keep what has use.** <!-- rule:resources-cleanup --> Remove
   only what your own work created and no longer needs; keep results, documentation and
   reusable scripts where they are, or move them where they belong. Temporary things clean
