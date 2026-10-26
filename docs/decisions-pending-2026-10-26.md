@@ -277,3 +277,36 @@ candidates as extra context.
 **At stake:** v1 checked label triggers against the raw and the abbreviation-expanded corpus; the library step
 checks only raw text (the tool accepts expanded text, nothing binds it).
 **Recommend:** bind the expanded corpus from the existing "Prepare the entry" expansion, so coverage matches v1.
+
+## D30 · Choice controls: native selects or one combobox (component pass, rank 9)
+
+**At stake:** the next component step merges the project picker, the language and theme controls and the version
+selector into one `ChoiceField`. The version selector's own listbox has no keyboard focus handling, and its
+`disabled` doesn't work.
+**Options:** (a) native `<select>` in the top bar, and a combobox only where search is needed (versions);
+(b) one styled combobox everywhere, as v1's version picker looked.
+**Recommend (a):** native selects are keyboard- and screen-reader-safe for free; the combobox only where a list
+is long enough to search.
+
+## D31 · Do arrows between steps show input and output ports? (rank 12)
+
+**At stake:** the workflow canvas and its cards become one component. Your earlier note: "these bugs with the
+view of the arrows would be fixed if the arrows actually go to some input field". The graph package (G10) is
+building named ports now.
+**Recommend:** yes: an arrow ends at the named input it fills, so the shared card owns its ports. This ties rank
+12 to the graph package; it starts after G10 is merged.
+
+## D32 · One way to count text positions (rank 13)
+
+**At stake:** the evidence text counts positions by character, while v1's span editor counts JavaScript string
+units. Positions disagree on emoji and some rare characters, so a span could land a few characters off.
+**Recommend:** one contract, Unicode code points as in the stored data, with tests. The span editor converts at
+its edge, and its look stays unchanged.
+
+## D33 · Shared wording for the connector's consent page (rank 14)
+
+**At stake:** the consent page is served by the connector, a separate deployment, so it can't import the app's
+components or German texts.
+**Options:** (a) local copies of the few consent-card helpers; (b) a small neutral package that both the app and the
+connector pin, for the texts and card styles.
+**Recommend (b)** once D7's tool review page exists, because the texts must not drift; until then, (a).
