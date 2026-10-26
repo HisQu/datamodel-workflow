@@ -417,3 +417,9 @@ On this PC being the single point:
 > (its dangeorus to just delete memories that might be useful, we ust try to reduce redundancies, and better have
 > things folded in and still keep verbaitm longer term memory somewhere, hierarchical memory structure that has long
 > term capability and scaleability, you can think about it and come to a better conclusion i am sure :)
+
+On the toolchain helper's question (MongoDB 8.2 has been end of life since July 2026; 9.0 is current and supported
+until 2031):
+
+> cam ypu handle that we must strive for best security and upgradeability going forward, but i fear the useraccoutn
+> thing hasn't been propagated to the agent?
