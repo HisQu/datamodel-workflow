@@ -3526,6 +3526,13 @@ export interface components {
              * @description When the model list was seen, in the most recent session; `null` before any.
              */
             models_observed_at: string | null;
+            /**
+             * Omitted Facts
+             * @description This route's optional facts (observations, reports) left out at the report's shared
+             *     limit: a diagnostic that never blocks (R4-2). `0` from connectors that predate it.
+             * @default 0
+             */
+            omitted_facts: number;
             problem: components["schemas"]["Problem"] | null;
             profile_kind: components["schemas"]["AgentProfileKind"];
             prompt_capabilities: components["schemas"]["PromptCapabilities"] | null;
@@ -3740,6 +3747,12 @@ export interface components {
             /** Models Observed At */
             models_observed_at: string | null;
             models_source: components["schemas"]["ModelListSource"];
+            /**
+             * Omitted Facts
+             * @description This route's optional facts left out at the report's shared limit (R4-2).
+             * @default 0
+             */
+            omitted_facts: number;
             problem: components["schemas"]["Problem"] | null;
             /** @description `null` until a call, discovery or probe has shown the route's state. */
             provider_status?: components["schemas"]["ProviderRouteStatus"] | null;

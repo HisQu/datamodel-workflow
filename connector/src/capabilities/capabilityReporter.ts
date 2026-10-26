@@ -404,7 +404,9 @@ function overflowDetail(overflowing: readonly OverflowingOverride[]): string {
   return `Its capability_overrides do not fit the report's limit of ${String(reportFactLimit)} facts, shared by every route of this PC: ${shown.join("; ")}${more}. Narrow these model patterns.`;
 }
 
+/** The owner's text without control characters, at most 60 of them. */
 function shortened(text: string): string {
-  const printable = [...text].filter((character) => character >= " ").join("");
+  let printable = "";
+  for (const character of text) if (character >= " ") printable += character;
   return printable.length > 60 ? `${printable.slice(0, 59)}…` : printable;
 }
