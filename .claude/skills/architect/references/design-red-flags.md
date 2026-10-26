@@ -3,15 +3,15 @@
 <!-- DMW adaptation: this file is DMW's one shared design lens, used when designing (architect), building and reviewing (blast-radius, every review brief); AGENTS.md `owner-and-level-first` points here. -->
 Screen every candidate before synthesis, and every change while building or reviewing it. A red flag is a reason to revise or reject the shape.
 
-<!-- DMW adaptation: replaces upstream's "Split ownership", "Two ways to do one task" and "Hand-synced list" flags. The search, the report format and the seam exception come from DMW's retired one-owner-review skill (Johannes, 2026-10-26). -->
+<!-- DMW adaptation: replaces upstream's "Split ownership", "Two ways to do one task" and "Hand-synced list" flags. The search, the report format and the seam exception come from DMW's retired one-owner-review skill, the search by value and the divergence check from the one-owner audit (Johannes, 2026-10-26). -->
 ## One owner per job
 
 A reader of the diff alone can't see what the diff duplicates. So:
 
 1. **Name each changed job,** its abstraction level and the module that should own it. Name the job by what it does, not by the new code's name.
-2. **Search beyond the diff** for competing implementations: the same strings, constants, data shape, call or pattern under another name. `docs/code-map.md` names the owner of each area. Before building something new, also look outside the repo: v1 in `../legacy/` (read-only), the branches in `docs/carry-over/v1-branches.md`, the carry-over matrix and the HisQu components DMW reuses. A hit outside the repo is a reuse-versus-rebuild choice for Johannes (AGENTS.md, `reuse-components`).
-3. **Reuse or fix the owner, and remove the superseded path** in the same change. Each piece of state has one writer; others read it or ask the owner. Each task has one supported way. A list that must match another is derived from it, or the build fails when they disagree. Deliberate adapters and generated views are not extra owners.
-4. **Report** job → competing `file:line` locations → proper owner and reason → smallest change, or the search that cleared it. Rank scattering that already causes divergent behaviour above duplication that is merely untidy. A wrong owner fails the design contract even when nothing breaks yet.
+2. **Search beyond the diff by value, not by name.** Grep each literal, pattern, format, key and limit of the change in every layer and language, tests included: each retypes one rule under its own name. `docs/code-map.md` names the owner of each area. Before building something new, also look outside the repo: v1 in `../legacy/` (read-only), the branches in `docs/carry-over/v1-branches.md`, the carry-over matrix and the HisQu components DMW reuses. A hit outside the repo is a reuse-versus-rebuild choice for Johannes (AGENTS.md, `reuse-components`).
+3. **Reuse or fix the owner, and remove the superseded path** in the same change. Each piece of state has one writer; others read it or ask the owner. Each task has one supported way. A rule's copy in another layer is acceptable only as a generated type or under a shared golden test; a literal that matches a setting is always wrong. Deliberate adapters and generated views are not extra owners.
+4. **Report** job → competing `file:line` locations → whether they diverge, from running both on edge inputs → proper owner and reason → smallest change, or the search that cleared it. Rank a weaker copy of a security rule first, then copies that diverge, then duplication that is merely untidy. A wrong owner fails the design contract even when nothing breaks yet.
 5. **For a recurring failure, apply [`correct`](../../correct/SKILL.md);** prefer architecture, types and checks to another written rule.
 
 ## Shallow module
