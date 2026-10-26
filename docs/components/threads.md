@@ -782,7 +782,8 @@ report retention for both paths remains after-demo work; no new storage is added
 Built provisionally, awaiting acceptance: this changes when, and from which entry, a
 content annotation proposal is made (Q-43, W-11, reviews.md R-8). Johannes's decision on
 the direction ("the person step is the review, and what they save is what gets
-proposed") is pending. The engine step audit's E-01 and E-04 name the defects this fixes.
+proposed") is decided (`decision.dmw.review-makes-the-proposal`, D2). The engine step
+audit's E-01 and E-04 name the defects this fixes.
 One rule decides it,
 in `threads/domain/content_annotations.py`. It reads the Workflow version's definition:
 a `review_output` human step whose reviewed input slot is bound to an agent step's
@@ -835,3 +836,36 @@ Step names play no part.
   second `review_output` step bound to the first review's `result` proposes nothing: only
   the first review in the Workflow proposes, so the second one's edits reach later steps
   only. No seed Workflow chains two reviews.
+
+## As built: editing a review in the web app (2026-10-26)
+
+The person step is the review (`decision.dmw.review-makes-the-proposal`, D2): a
+`review_output` step on annotations is answered in v1's span editor in edit mode, as v1's
+annotation review worked (`legacy/dmw/datamodel-workflow/frontend/src/components/ner/AnnotationReviewDialog.tsx`).
+While the step waits for a participant who may write, the reviewed set shows once, in the
+editor, instead of the read-only input view.
+
+- Select text in a segment and choose a label to add a span; choose a span to change its
+  label or remove it. A span is moved by removing it and selecting the right text, as in
+  v1; there are no drag handles. A changed label keeps the agent's note; an added span has
+  none. Every document the set anchors shows, so spans can be added to one without any.
+- The button reads Confirm while the set is unchanged and Submit changes once it differs.
+  Both send the set through the existing human-input route as `result`, so the server's
+  checks above admit it and its set is what the Workflow proposes.
+- The editor works in UTF-16 offsets of one segment's text; `documentOffsetsOf`
+  (`features/annotation/annotationPlacement.ts`) turns an added span into the server's
+  code points of the whole document, at the same boundary that places the spans.
+- An `output_invalid` refusal's `problems` name annotations by their index in the sent
+  set, which is the span's `id` in the editor. Each reason shows on its span (outlined
+  label tag, under the text, in the tooltip); reasons with `index: null` show above the
+  text. They show only while the sent set is the one on screen.
+- Checked in the browser on a disposable instance with fictional data (2026-10-26): on a
+  live "annotate and model" Thread, a span was added (overlapping two others), one
+  relabelled and one removed; the answer was sent with Submit changes, and the change set
+  "Annotations of V12/0001" was saved from that `human_input` entry with exactly the
+  edited set. Keeping an agent's note and showing a refusal on its span are covered by
+  unit tests only: that agent wrote no notes, and the editor makes no span the server
+  refuses.
+- A review of instance data still confirms the result as it is, with a comment: no
+  statement editor is built. The seeded "Review the instance data" step's instructions
+  still ask to correct, add or remove statements; that is open.
