@@ -147,3 +147,26 @@ answers, the UX reviews and the design sketch are in `.local/ux-review/` and `.l
 > D21: Yes please make those consistant recommendations approved
 > D22: Build the proposal i ll revisit it in action and comment then
 > D23 to D25 i ll review after my lunch break
+
+## On the fork review (D6, D22), late afternoon
+
+On "steps kept from an earlier Workflow version are applied only to that version" (fork of a fork):
+
+> Soudns good, forks are kinda a hard thing to do i get it, but we can maybe also give the user the knowledge that
+> things can break if they work that way and warn them never to build a fork on a fork that might change, and
+> therefore it can only beafe if they kidna rebase and give them that functionality as a workaround?
+
+On "a step is kept only if DMW can prove it would read exactly the same inputs":
+
+> Not sure if thats a fix . we should think about: What is actually the purpose of rerunnning a thread, its for
+> getting to see how it works? Its more for repeating LLM steps or changing things, like mid workflow usign a new
+> tool at some place, so you can run there and do it. If the results are kept we don'T need to rerun it right?
+> Depends bascialyl if you are fine with those results. But the workflows are schemas, the threads are
+> instantiations of that schema, and the run thread can be split up at any point to put new work in, if you rerun a
+> point it is just like a split at that road and the workflow stays the same
+>
+> does that make sense to you?
+
+On "the old request is marked superseded by a newer output … the review is asked again for the new output":
+
+> Yes the fix is adequate and accepted
