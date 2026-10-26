@@ -8,14 +8,11 @@ description: "Sketch types, signatures, and module structure for a DMW v2 compon
 
 Sketch types, function signatures, class shapes, and module boundaries with `not implemented` bodies and pseudocode. Synthesize across multiple model perspectives, then fill in code against the chosen sketch.
 
-<!-- DMW adaptation: DMW boundaries for every phase of this skill. -->
+<!-- DMW adaptation: DMW's workspace, delegation and decision rules apply by reference; only this skill's own boundaries are listed. -->
 ## DMW boundaries
 
-- Johannes designs; agents give input. Phase C is mandatory. When any step would decide something hard to reverse, stop and present the options with their trade-offs.
-- Work top-down: requirements → architecture → component specs → code. A sketch never decides what a higher document leaves open; raise it as a `Q-…` in `docs/open-questions.md`.
-- Subagents and candidate runners start with the `t3-agents` MCP `spawn_agent` (or T3's `delegate_task` where that is the harness's tool), never the plain Agent tool. Pass AGENTS.md's rules in each handoff.
-- Candidates are drafted in scratch folders outside the repo, one per runner. Never create a separate git checkout or a candidate branch. Delete the scratch folders when done.
-- Never commit, push or open a pull request yourself. Propose commits to the parent agent or the user. No AI attribution.
+- Follow [AGENTS.md](../../../AGENTS.md) for workspace, delegation and decision rules. Phase C is mandatory because Johannes designs.
+- Candidates are drafted in scratch folders outside the repo, one per runner. Delete them when done.
 - Read chat logs or external services (Slack, Notion and similar) only when the user asks.
 
 ## Start
@@ -33,14 +30,14 @@ Open a todolist with one entry per phase before starting.
 <!-- DMW adaptation: pstack's `how` and `why` skills are not vendored; grounding uses DMW's own documents and v1 evidence. -->
 Build a real mental model of every system the new code touches. Read the requirement rows (`docs/requirements.md`), the architecture section, the ADRs and the component spec that own this work, then the code. Naming a file isn't grounding. Write down how the touched subsystems work: their data, their owners, and their boundaries. If the design redefines ownership or layering, also find out why the existing shape is what it is (git history, ADRs) so the rationale becomes a constraint, not a guess.
 
-Check `../legacy/` (read-only), the branches in `docs/carry-over/v1-branches.md` and the carry-over matrix for a working component that already does the job. If one exists, the first design question is reuse versus rebuild, and it goes to Johannes in Phase C.
+Run the search of [`references/design-red-flags.md`](references/design-red-flags.md#one-owner-per-job), in the repo and beyond it, for a working component that already does the job. If one exists, the first design question is reuse versus rebuild, and it goes to Johannes in Phase C.
 
 Skip Phase A only when the work is genuinely greenfield with no surrounding system to integrate.
 
 ## Phase B: Sketch
 
-<!-- DMW adaptation: pstack's `arena` skill and model sheet replaced by parallel runners through t3-agents, each in its own scratch folder. -->
-Start at least two candidate runners through `spawn_agent`, on different models where available. Give each the design-sketch task, the Phase A grounding, [`references/runner-prompt.md`](references/runner-prompt.md) as its prompt, and its own scratch folder outside the repo. Then compare the candidates and synthesize one design.
+<!-- DMW adaptation: pstack's `arena` skill and model sheet replaced by parallel runners through the harness's orchestration tool, each in its own scratch folder. -->
+Start at least two candidate runners through your harness's orchestration tool, on different models where available. Give each the design-sketch task, the Phase A grounding, [`references/runner-prompt.md`](references/runner-prompt.md) as its prompt, and its own scratch folder outside the repo. Then compare the candidates and synthesize one design.
 
 Design it twice. Require at least two structurally distinct candidates before synthesis, even when the first looks sufficient. Whole-shape alternatives, not point fixes inside one shape.
 
