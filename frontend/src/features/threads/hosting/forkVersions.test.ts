@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
-import { boundCorpusId, changesVersions, forkOntoNewest, otherCorpusVersion, type ForkVersions } from "./forkVersions";
+import type { ForkPreview } from "../../../api/threads/threadsApi";
+import { boundCorpusId, changesVersions, forkOntoNewest, otherCorpusVersion, shortVersion, stepOutcome, type ForkVersions } from "./forkVersions";
 
 const MODELLING = "0192f0e2-aaaa-7000-8000-000000000001";
 const OTHER = "0192f0e2-aaaa-7000-8000-000000000002";
@@ -59,5 +60,26 @@ describe("forking onto another corpus version (D6)", () => {
     expect(otherCorpusVersion(CURRENT, NEWER_CORPUS)).toBe(NEWER_CORPUS);
     expect(otherCorpusVersion(CURRENT, CURRENT.bindings.corpus_version)).toBeUndefined();
     expect(otherCorpusVersion(CURRENT, null)).toBeUndefined();
+  });
+});
+
+describe("the fork preview (D37)", () => {
+  const preview: ForkPreview = {
+    atEntry: 9,
+    continueWithStep: "confirm",
+    steps: [
+      { stepKey: "describe", state: "done", kept: true },
+      { stepKey: "confirm", state: "due", kept: false },
+      { stepKey: "publish", state: "not_due", kept: false },
+    ],
+    notes: [{ stepKey: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222222" }],
+  };
+
+  it("names which steps keep their results and which run from the fork point", () => {
+    expect(preview.steps.map((step) => stepOutcome(preview, step))).toEqual(["kept", "continues", "later"]);
+  });
+
+  it("shows a version by its short form", () => {
+    expect(shortVersion("0192f0e2-aaaa-7000-8000-000000000001@1111111111")).toBe("11111111");
   });
 });

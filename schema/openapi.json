@@ -5178,6 +5178,13 @@
             ],
             "description": "Explicit review base; absent in ordinary forks and older logs."
           },
+          "kept_input_changes": {
+            "default": [],
+            "description": "Kept steps that read data the fork binds at another version, found once at the fork;\nabsent when there are none, and in older logs.",
+            "items": {"$ref": "#/components/schemas/KeptInputChange"},
+            "title": "Kept Input Changes",
+            "type": "array"
+          },
           "kind": {"const": "fork_origin", "title": "Kind", "type": "string"},
           "offer_entry": {
             "anyOf": [
@@ -5241,6 +5248,96 @@
         },
         "required": ["at_entry", "bindings", "workflow"],
         "title": "ForkPointBody",
+        "type": "object"
+      },
+      "ForkPreviewBody": {
+        "additionalProperties": false,
+        "description": "What a fork would keep and run, from the same plan as the fork; nothing is\nwritten (D37).",
+        "properties": {
+          "at_entry": {"title": "At Entry", "type": "integer"},
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
+          "continue_with_step": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Continue With Step"
+          },
+          "kept_input_changes": {
+            "items": {"$ref": "#/components/schemas/KeptInputChange"},
+            "title": "Kept Input Changes",
+            "type": "array"
+          },
+          "steps": {
+            "items": {"$ref": "#/components/schemas/ForkPreviewStepBody"},
+            "title": "Steps",
+            "type": "array"
+          },
+          "workflow": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow"
+          }
+        },
+        "required": [
+          "at_entry",
+          "workflow",
+          "bindings",
+          "continue_with_step",
+          "steps",
+          "kept_input_changes"
+        ],
+        "title": "ForkPreviewBody",
+        "type": "object"
+      },
+      "ForkPreviewStepBody": {
+        "additionalProperties": false,
+        "properties": {
+          "kept": {"title": "Kept", "type": "boolean"},
+          "state": {"$ref": "#/components/schemas/StepProgressState"},
+          "step_key": {"title": "Step Key", "type": "string"}
+        },
+        "required": ["step_key", "state", "kept"],
+        "title": "ForkPreviewStepBody",
+        "type": "object"
+      },
+      "ForkRequestBody": {
+        "additionalProperties": false,
+        "description": "What a fork asks for; its preview takes the same (D37).",
+        "properties": {
+          "at_entry": {"title": "At Entry", "type": "integer"},
+          "bindings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ThreadBindings"},
+              {"type": "null"}
+            ]
+          },
+          "continue_with_step": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Continue With Step"
+          },
+          "corpus_version": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 3, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Corpus Version"
+          },
+          "workflow": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 3, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow"
+          }
+        },
+        "required": ["at_entry"],
+        "title": "ForkRequestBody",
         "type": "object"
       },
       "FrozenUnit": {
@@ -7210,6 +7307,38 @@
         },
         "required": ["scope", "title", "sources"],
         "title": "KeepMemoryBody",
+        "type": "object"
+      },
+      "KeptInputChange": {
+        "additionalProperties": false,
+        "description": "A step the fork keeps read data whose version differs from what the fork binds\n(`threads.fork_notes`): a quiet note, never a reason to run the step again.",
+        "properties": {
+          "input": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The placeholder or tool input that read it; `None` for the content version.",
+            "title": "Input"
+          },
+          "now": {
+            "description": "That item's version at the fork's content version, or the fork's content version.",
+            "title": "Now",
+            "type": "string"
+          },
+          "read": {
+            "description": "The item version the step read, or the content version it ran on.",
+            "title": "Read",
+            "type": "string"
+          },
+          "step_key": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+            "title": "Step Key",
+            "type": "string"
+          }
+        },
+        "required": ["step_key", "input", "read", "now"],
+        "title": "KeptInputChange",
         "type": "object"
       },
       "KeyState": {
@@ -32059,6 +32188,83 @@
           }
         },
         "summary": "The bindings and Workflow at an entry, which a fork there inherits",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/fork-preview": {
+      "post": {
+        "operationId": "preview_fork_api_threads__thread_id__fork_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ForkRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ForkPreviewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What a fork would keep and run, from the fork's own plan; writes nothing",
         "tags": ["threads"]
       }
     },

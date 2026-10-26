@@ -8,7 +8,6 @@ saved, and nothing runs at a fork. Both are idempotent by the client's key.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.services import RunScope
@@ -17,23 +16,25 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
-from dmw.threads.domain.entries import ForkOriginPayload, ThreadStartedPayload, user_author
-from dmw.threads.domain.fork_continuation import plan_continuation
+from dmw.threads.domain.entries import ThreadStartedPayload, user_author
 from dmw.threads.domain.lifecycles import ThreadState
-from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.protocol.turns import TurnTools
+from dmw.threads.services.thread_actions.fork_planning import (
+    ForkPlanning,
+    ForkRequest,
+    invalid_binding,
+)
 from dmw.threads.services.thread_log.log import EntryDraft
-from dmw.threads.services.turns.outlines import current_workflow
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ItemId, UserId
+    from dmw.kernel.ids import UserId
     from dmw.threads.domain.entries import CorrectionBase
-    from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_actions.fork_planning import ForkPoint, ForkPreview
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 DEFAULT_PERMISSION_PROFILE: Final = "dmw_tools_only"
@@ -42,21 +43,13 @@ STARTED_KEY: Final = "thread-started"
 FORK_ORIGIN_KEY: Final = "fork-origin"
 
 
-@dataclass(frozen=True, slots=True)
-class ForkPoint:
-    source: LoadedThread
-    view: PathView
-    """The path folded up to the fork point."""
-    outline: WorkflowOutline | None
-    """The Workflow the path followed there."""
-
-
 @final
 class ThreadStarts:
-    __slots__ = ("_context",)
+    __slots__ = ("_context", "_planning")
 
     def __init__(self, context: ServiceContext) -> None:
         self._context = context
+        self._planning = ForkPlanning(context, self)
 
     def default_settings(self) -> ThreadSettings:
         policy = self._context.policy
@@ -148,55 +141,33 @@ class ThreadStarts:
         and selection follow their documents into it (D6). The continuation, which steps
         the fork keeps and which one is due, is decided here once (`plan_continuation`)."""
         context = self._context
-        at = await self.fork_point(thread_id, at_entry)
-        source, point, point_outline = at.source, at.view, at.outline
-        owner = await self._owner_of(source.thread, at_entry)
-        chosen_bindings = bindings or point.bindings
-        if corpus_version is not None:
-            chosen_bindings = await self._onto_corpus_version(chosen_bindings, corpus_version)
-        project_id = ProjectId.parse(point.project_id)
-        await self.check_bindings(project_id, chosen_bindings)
-        await self.check_references(project_id, workflow)
-        chosen_workflow = str(workflow) if workflow is not None else point.workflow
-        await self.check_workflow_lifecycle(
-            VersionRef.parse(chosen_workflow) if chosen_workflow is not None else None,
-            scope=RunScope.NEW_WORK,
+        plan = await self._planning.plan(
+            thread_id,
+            ForkRequest(
+                at_entry=at_entry,
+                bindings=bindings,
+                workflow=workflow,
+                continue_with_step=continue_with_step,
+                corpus_version=corpus_version,
+            ),
         )
-        continuation = plan_continuation(
-            point,
-            point_outline,
-            await context.outlines.outline(chosen_workflow),
-            chosen_bindings,
-            continue_with_step,
-        )
-        new_id = ThreadId.generate()
         record = await self._insert(
-            thread_id=new_id,
-            project_id=project_id,
+            thread_id=ThreadId.generate(),
+            project_id=ProjectId.parse(plan.point.view.project_id),
             title=title,
-            parent=ThreadEntryRef(thread_id=owner, entry_number=at_entry),
+            parent=ThreadEntryRef(thread_id=plan.owner, entry_number=at_entry),
             first_own_number=at_entry + 1,
             actor=actor,
             client_key=client_key,
-            workflow=chosen_workflow,
+            workflow=plan.workflow,
         )
         await context.log.append(
             record,
             EntryDraft(
                 author=user_author(actor),
-                payload=ForkOriginPayload(
-                    kind="fork_origin",
-                    project_id=point.project_id,
+                payload=plan.origin(
                     title=title,
-                    parent=str(ThreadEntryRef(thread_id=owner, entry_number=at_entry)),
-                    by=str(actor),
-                    bindings=chosen_bindings,
-                    workflow=chosen_workflow,
-                    settings=point.settings,
-                    continue_with_step=(
-                        continuation.continue_with if continuation is not None else None
-                    ),
-                    retained_steps=continuation.retained if continuation is not None else None,
+                    by=actor,
                     offer_entry=offer_entry,
                     correction_base=correction_base,
                 ),
@@ -209,21 +180,14 @@ class ThreadStarts:
         return await context.runner.load(record.thread_id)
 
     async def fork_point(self, thread_id: ThreadId, at_entry: int) -> ForkPoint:
-        """The Thread as it was at entry `at_entry`, where a fork of it starts: the
-        bindings, Workflow and progress a fork inherits (T-10). `invalid_fork_point` for an
-        entry outside the path or inside an open turn."""
-        context = self._context
-        source = await context.runner.load(thread_id)
-        if not 1 <= at_entry <= source.view.last_number:
-            raise _invalid_fork_point(at_entry, "The fork point is not an entry of this Thread.")
-        prefix = source.path[:at_entry]
-        outline = await context.outlines.outline(current_workflow(prefix))
-        view = fold_path(prefix, outline, first_own_number=source.thread.first_own_number)
-        if view.open_turn is not None:
-            raise _invalid_fork_point(
-                at_entry, "The fork point lies inside an open turn; fork at a message or an output."
-            )
-        return ForkPoint(source=source, view=view, outline=outline)
+        """The Thread as it was at an entry, which a fork there inherits (`ForkPlanning`)."""
+        return await self._planning.fork_point(thread_id, at_entry)
+
+    async def preview_fork(
+        self, thread_id: ThreadId, request: ForkRequest, actor: UserId
+    ) -> ForkPreview:
+        """The fork a request would make, written nowhere: the same plan as `fork` (D37)."""
+        return await self._planning.preview(thread_id, request, actor)
 
     async def check_references(
         self,
@@ -257,22 +221,22 @@ class ThreadStarts:
         content_version = CollectionVersionRef.parse(bindings.content_version)
         project_content = await content.project_content.project_content(project_id)
         if project_content.collection_id != content_version.collection_id:
-            raise _invalid_binding(field="content_version", rule="is not this project's content")
+            raise invalid_binding(field="content_version", rule="is not this project's content")
         if bindings.corpus_version is not None:
             corpus_version = CollectionVersionRef.parse(bindings.corpus_version)
             corpus = await content.corpora.corpus(corpus_version.collection_id)
             if corpus.project_id != project_id or corpus.kind is not CollectionKind.CORPUS:
-                raise _invalid_binding(
+                raise invalid_binding(
                     field="corpus_version", rule="is not a corpus of this project"
                 )
         for document, segment in bindings.bound_entries:
             if bindings.corpus_version is None:
-                raise _invalid_binding(field="subject", rule="needs a corpus version")
+                raise invalid_binding(field="subject", rule="needs a corpus version")
             in_version = await content.corpora.open_document_in_version(
                 CollectionVersionRef.parse(bindings.corpus_version), document.item_id
             )
             if in_version.reference != document:
-                raise _invalid_binding(
+                raise invalid_binding(
                     field="subject", rule="is not the document's version in the corpus"
                 )
             if segment is not None:
@@ -281,7 +245,7 @@ class ThreadStarts:
             source_version = CollectionVersionRef.parse(bindings.source_version)
             source = await content.hosting.describe(source_version.collection_id)
             if source.project_id != project_id or source.kind is not CollectionKind.SOURCE:
-                raise _invalid_binding(
+                raise invalid_binding(
                     field="source_version", rule="is not a hosted source of this project"
                 )
             await content.source_versions.tree(source_version, ())
@@ -290,52 +254,13 @@ class ThreadStarts:
             ref = ThreadEntryRef.parse(reference)
             thread = await self._context.storage.threads.find(ref.thread_id)
             if thread is None or thread.project_id != project_id:
-                raise _invalid_binding(field="context_outputs", rule="is not of this project")
+                raise invalid_binding(field="context_outputs", rule="is not of this project")
             loaded = await self._context.runner.load(ref.thread_id)
             if not any(
                 output.entry == ref.entry_number and output.kind.value == "instance_data"
                 for output in loaded.view.outputs.values()
             ):
-                raise _invalid_binding(
-                    field="context_outputs", rule="is not a final checked output"
-                )
-
-    async def _onto_corpus_version(
-        self, bindings: ThreadBindings, corpus_version: CollectionVersionRef
-    ) -> ThreadBindings:
-        """The bindings on another version of their corpus: each bound document is its
-        version in `corpus_version`, and a segment keeps its path (D6). `check_bindings`
-        then checks the result like any other."""
-        bound = (
-            CollectionVersionRef.parse(bindings.corpus_version)
-            if bindings.corpus_version is not None
-            else None
-        )
-        if bound is None or bound.collection_id != corpus_version.collection_id:
-            raise _invalid_binding(
-                field="corpus_version", rule="is not a version of the Thread's corpus"
-            )
-        corpora = self._context.content.corpora
-        documents: dict[ItemId, VersionRef] = {}
-        for document, _ in bindings.bound_entries:
-            if document.item_id in documents:
-                continue  # several segments of one document
-            try:
-                moved = await corpora.open_document_in_version(corpus_version, document.item_id)
-            except DmwError as error:
-                if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
-                    raise
-                raise _invalid_binding(
-                    field="subject", rule="is not a document of that corpus version"
-                ) from error
-            documents[document.item_id] = moved.reference
-        return bindings.onto_documents(str(corpus_version), documents)
-
-    async def _owner_of(self, thread: ThreadRecord, number: int) -> ThreadId:
-        for segment in reversed(await self._context.log.path_segments(thread)):
-            if number >= segment.first_own_number:
-                return segment.thread_id
-        return thread.thread_id
+                raise invalid_binding(field="context_outputs", rule="is not a final checked output")
 
     async def _insert(  # noqa: PLR0913 - keyword-only fields of one record
         self,
@@ -387,15 +312,3 @@ class ThreadStarts:
         if record is None:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new Thread record vanished.")
         return record
-
-
-def _invalid_fork_point(at_entry: int, message: str) -> DmwError:
-    return DmwError(ErrorCode.INVALID_FORK_POINT, message, details={"entry_number": at_entry})
-
-
-def _invalid_binding(*, field: str, rule: str) -> DmwError:
-    return DmwError(
-        ErrorCode.INVALID_VALUE,
-        f"The binding {field} {rule}.",
-        details={"field": f"bindings.{field}", "rule": rule},
-    )

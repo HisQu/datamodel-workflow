@@ -2975,6 +2975,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/fork-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a fork would keep and run, from the fork's own plan; writes nothing */
+        post: operations["preview_fork_api_threads__thread_id__fork_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/forks": {
         parameters: {
             query?: never;
@@ -6420,6 +6437,13 @@ export interface components {
             /** @description Explicit review base; absent in ordinary forks and older logs. */
             correction_base?: components["schemas"]["CorrectionBase"] | null;
             /**
+             * Kept Input Changes
+             * @description Kept steps that read data the fork binds at another version, found once at the fork;
+             *     absent when there are none, and in older logs.
+             * @default []
+             */
+            kept_input_changes: components["schemas"]["KeptInputChange"][];
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -6457,6 +6481,47 @@ export interface components {
             bindings: components["schemas"]["ThreadBindings"];
             /** Workflow */
             workflow: string | null;
+        };
+        /**
+         * ForkPreviewBody
+         * @description What a fork would keep and run, from the same plan as the fork; nothing is
+         *     written (D37).
+         */
+        ForkPreviewBody: {
+            /** At Entry */
+            at_entry: number;
+            bindings: components["schemas"]["ThreadBindings"];
+            /** Continue With Step */
+            continue_with_step: string | null;
+            /** Kept Input Changes */
+            kept_input_changes: components["schemas"]["KeptInputChange"][];
+            /** Steps */
+            steps: components["schemas"]["ForkPreviewStepBody"][];
+            /** Workflow */
+            workflow: string | null;
+        };
+        /** ForkPreviewStepBody */
+        ForkPreviewStepBody: {
+            /** Kept */
+            kept: boolean;
+            state: components["schemas"]["StepProgressState"];
+            /** Step Key */
+            step_key: string;
+        };
+        /**
+         * ForkRequestBody
+         * @description What a fork asks for; its preview takes the same (D37).
+         */
+        ForkRequestBody: {
+            /** At Entry */
+            at_entry: number;
+            bindings?: components["schemas"]["ThreadBindings"] | null;
+            /** Continue With Step */
+            continue_with_step?: string | null;
+            /** Corpus Version */
+            corpus_version?: string | null;
+            /** Workflow */
+            workflow?: string | null;
         };
         /** FrozenUnit */
         FrozenUnit: {
@@ -7660,6 +7725,30 @@ export interface components {
             sources: components["schemas"]["MemorySourceRequestBody"][];
             /** Title */
             title: string;
+        };
+        /**
+         * KeptInputChange
+         * @description A step the fork keeps read data whose version differs from what the fork binds
+         *     (`threads.fork_notes`): a quiet note, never a reason to run the step again.
+         */
+        KeptInputChange: {
+            /**
+             * Input
+             * @description The placeholder or tool input that read it; `None` for the content version.
+             */
+            input: string | null;
+            /**
+             * Now
+             * @description That item's version at the fork's content version, or the fork's content version.
+             */
+            now: string;
+            /**
+             * Read
+             * @description The item version the step read, or the content version it ran on.
+             */
+            read: string;
+            /** Step Key */
+            step_key: string;
         };
         /**
          * KeyState
@@ -28909,6 +28998,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForkPointBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    preview_fork_api_threads__thread_id__fork_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForkRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForkPreviewBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

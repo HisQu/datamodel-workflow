@@ -192,6 +192,24 @@ export type Note = string;
 export type Triples = [string, ...string[]];
 export type Statements = InstanceStatement[];
 export type ResultRef = string;
+/**
+ * The placeholder or tool input that read it; `None` for the content version.
+ */
+export type Input = string | null;
+/**
+ * That item's version at the fork's content version, or the fork's content version.
+ */
+export type Now = string;
+/**
+ * The item version the step read, or the content version it ran on.
+ */
+export type Read = string;
+export type StepKey = string;
+/**
+ * Kept steps that read data the fork binds at another version, found once at the fork;
+ * absent when there are none, and in older logs.
+ */
+export type KeptInputChanges = KeptInputChange[];
 export type Kind6 = "fork_origin";
 /**
  * The `fork_offered` entry this fork accepts, if any.
@@ -206,7 +224,7 @@ export type ProjectId1 = string;
  */
 export type RetainedSteps = RetainedStep[] | null;
 export type State = "done" | "skipped";
-export type StepKey = string;
+export type StepKey1 = string;
 export type Title1 = string;
 export type Workflow1 = string | null;
 /**
@@ -300,7 +318,7 @@ export type Required = boolean;
 export type InputPurpose =
   "agent_instructions" | "history_preamble" | "pending_messages" | "step_prompt" | "turn_note";
 export type Text1 = string;
-export type Input = InputBlock[];
+export type Input1 = InputBlock[];
 export type InputDigest = string;
 export type Kind11 = "turn_requested";
 export type MaximumToolRounds = number;
@@ -326,7 +344,7 @@ export type Use = "offered" | "requested";
  */
 export type Skills = TurnSkill[];
 export type Step = string | null;
-export type StepKey1 = string | null;
+export type StepKey2 = string | null;
 /**
  * A rerun's withdrawal of the waiting human step request after its step: that request
  * showed an older output (RF-03). One entry with the rerun, so neither takes effect
@@ -622,7 +640,7 @@ export type RunDigest = string;
 export type Tool1 = string;
 export type ToolName = string;
 export type Step2 = string;
-export type StepKey2 = string;
+export type StepKey3 = string;
 /**
  * A rerun's withdrawal of the waiting human step request after its step: that request
  * showed an older output (RF-03). One entry with the rerun, so neither takes effect
@@ -632,7 +650,7 @@ export type Supersedes1 = number | null;
 export type TurnId5 = string;
 export type ContentVersion2 = string;
 export type CorpusVersion2 = string | null;
-export type Input1 = string;
+export type Input2 = string;
 /**
  * The `step_output` or other entry an input slot was bound to.
  */
@@ -690,7 +708,7 @@ export type Inputs2 = HumanStepInput[];
 export type Instructions = string;
 export type Kind19 = "human_step_requested";
 export type Step4 = string;
-export type StepKey3 = string;
+export type StepKey4 = string;
 export type AnswersEntry = number;
 export type Choice = string | null;
 export type Comment = string | null;
@@ -699,7 +717,7 @@ export type Kind21 = "settings_changed";
 export type PreviousEntry = number;
 export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed";
 export type Kind22 = "workflow_event";
-export type StepKey4 = string | null;
+export type StepKey5 = string | null;
 export type Workflow4 = string | null;
 export type ConnectorId2 = string;
 export type FromUser = string;
@@ -725,7 +743,7 @@ export type ToUser1 = string;
  * The runner's candidate (`step:<key>` or `reply:<last message>`), if it blocked one.
  */
 export type Candidate = string | null;
-export type StepKey5 = string | null;
+export type StepKey6 = string | null;
 export type ThreadId = string | null;
 export type Kind26 = "problem";
 export type ThreadId1 = string;
@@ -741,7 +759,7 @@ export type Host1 = string;
 export type LastEntryNumber1 = number;
 export type TurnState =
   "queued" | "dispatched" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
-export type StepKey6 = string | null;
+export type StepKey7 = string | null;
 export type TurnId7 = string;
 export type TurnKind1 = string;
 export type ThreadState = "saved" | "live" | "closed";
@@ -943,6 +961,7 @@ export interface ForkOriginPayload {
    * Explicit review base; absent in ordinary forks and older logs.
    */
   correction_base?: CorrectionBase | null;
+  kept_input_changes?: KeptInputChanges;
   kind: Kind6;
   offer_entry: OfferEntry;
   parent: Parent;
@@ -990,11 +1009,21 @@ export interface InstanceEvidence {
   start: Start;
 }
 /**
+ * A step the fork keeps read data whose version differs from what the fork binds
+ * (`threads.fork_notes`): a quiet note, never a reason to run the step again.
+ */
+export interface KeptInputChange {
+  input: Input;
+  now: Now;
+  read: Read;
+  step_key: StepKey;
+}
+/**
  * A step a fork keeps as it was at the fork point (T-10, D6).
  */
 export interface RetainedStep {
   state: State;
-  step_key: StepKey;
+  step_key: StepKey1;
 }
 export interface MessagePayload {
   addresses_agent: AddressesAgent;
@@ -1025,7 +1054,7 @@ export interface TurnRequestedPayload {
   capabilities?: TurnCapabilityBasis | null;
   covers: Covers;
   expected_output: ExpectedOutput;
-  input: Input;
+  input: Input1;
   input_digest: InputDigest;
   kind: Kind11;
   limits: TurnLimits;
@@ -1036,7 +1065,7 @@ export interface TurnRequestedPayload {
   session: AgentSessionRequest;
   skills?: Skills;
   step: Step;
-  step_key: StepKey1;
+  step_key: StepKey2;
   supersedes?: Supersedes;
   tools: TurnTools1;
   turn_id: TurnId1;
@@ -1420,7 +1449,7 @@ export interface ToolTurnRequestedPayload {
   route: ToolTurnRoute;
   run: ToolRunPlan;
   step: Step2;
-  step_key: StepKey2;
+  step_key: StepKey3;
   supersedes?: Supersedes1;
   turn_id: TurnId5;
   versions_used: ToolVersionsUsed;
@@ -1516,7 +1545,7 @@ export interface ToolVersionsUsed {
  * How one tool input was filled: by which selector or input slot, reading what.
  */
 export interface ToolInputUse {
-  input: Input1;
+  input: Input2;
   input_entry: InputEntry1;
   references_read: ReferencesRead2;
   selector_kind: SelectorKind1;
@@ -1585,7 +1614,7 @@ export interface HumanStepRequestedPayload {
   kind: Kind19;
   response: Response;
   step: Step4;
-  step_key: StepKey3;
+  step_key: StepKey4;
 }
 /**
  * One input a human step shows, frozen when it was requested.
@@ -1628,7 +1657,7 @@ export interface SettingsChangedPayload {
 export interface WorkflowEventPayload {
   event: WorkflowEventKind;
   kind: Kind22;
-  step_key: StepKey4;
+  step_key: StepKey5;
   workflow: Workflow4;
 }
 export interface HostChangedPayload {
@@ -1665,7 +1694,7 @@ export interface ProblemPayload {
  */
 export interface ProblemConcern {
   candidate: Candidate;
-  step_key: StepKey5;
+  step_key: StepKey6;
   thread_id: ThreadId;
 }
 /**
@@ -1693,7 +1722,7 @@ export interface OpenTurnState {
    * `None` while the turn's record is being written.
    */
   state: TurnState | null;
-  step_key: StepKey6;
+  step_key: StepKey7;
   turn_id: TurnId7;
   turn_kind: TurnKind1;
 }

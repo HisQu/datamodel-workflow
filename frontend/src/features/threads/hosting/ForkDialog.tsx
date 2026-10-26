@@ -1,11 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import type { CollectionVersionSummary } from "../../../api/content/contentDecoders";
 import { listCorpusVersions } from "../../../api/content/corporaApi";
 import { listWorkflows } from "../../../api/content/workflowsApi";
-import { forkThread, newClientKey, readForkPoint } from "../../../api/threads/threadsApi";
+import { forkThread, newClientKey, readForkPoint, type ForkChoice } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
@@ -16,6 +16,7 @@ import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { versionLabel } from "../data/versionLabels";
+import ForkPreviewList from "./ForkPreviewList";
 import { boundCorpusId, changesVersions, forkOntoNewest, otherCorpusVersion, type ForkVersions } from "./forkVersions";
 
 interface ForkDialogProps {
@@ -65,7 +66,7 @@ function ForkForm({ threadId, threadTitle, projectId, current, atEntry, onClose 
   const { state, submit } = useSubmission();
   const loadLatest = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state: latest } = useLoad(loadLatest);
-  const newest = latest.status === "loaded" ? forkOntoNewest(current, latest.value) : null;
+  const newest = useMemo(() => (latest.status === "loaded" ? forkOntoNewest(current, latest.value) : null), [latest, current]);
   const newerExists = newest !== null && changesVersions(current, newest);
   const corpusId = boundCorpusId(current);
   const loadCorpusVersions = useCallback(
@@ -82,18 +83,16 @@ function ForkForm({ threadId, threadTitle, projectId, current, atEntry, onClose 
       i18n.resolvedLanguage,
     );
   const ownCorpusVersionListed = corpusVersions.status !== "loaded" || ownCorpusVersion === null || corpusVersions.value.some((version) => version.reference === ownCorpusVersion);
+  // One request for the preview and the fork, so what is shown is what is made (D37).
+  const choice = useMemo((): ForkChoice => {
+    const onto = onNewest && newest !== null ? newest : undefined;
+    const onCorpus = otherCorpusVersion(current, corpusVersion);
+    return { atEntry, ...(onto === undefined ? {} : { onto }), ...(onCorpus === undefined ? {} : { corpusVersion: onCorpus }) };
+  }, [atEntry, onNewest, newest, current, corpusVersion]);
 
   const fork = () => {
     submit(async () => {
-      const onto = onNewest && newest !== null ? newest : undefined;
-      const onCorpus = otherCorpusVersion(current, corpusVersion);
-      const created = await forkThread(threadId, {
-        atEntry,
-        title: title.trim() === "" ? suggested : title.trim(),
-        clientRequestId,
-        ...(onto === undefined ? {} : { onto }),
-        ...(onCorpus === undefined ? {} : { corpusVersion: onCorpus }),
-      });
+      const created = await forkThread(threadId, { ...choice, title: title.trim() === "" ? suggested : title.trim(), clientRequestId });
       notifyThreadListChanged();
       onClose();
       void navigate(appPaths.thread(created.threadId));
@@ -132,6 +131,7 @@ function ForkForm({ threadId, threadTitle, projectId, current, atEntry, onClose 
           <span className={FORM_HELP_TEXT_CLASS}>{t("threads.fork.corpusVersionDetail")}</span>
         </label>
       ) : null}
+      <ForkPreviewList threadId={threadId} choice={choice} />
       {latest.status === "failed" ? <ErrorNotice error={latest.error} compact={true} /> : null}
       {corpusVersions.status === "failed" ? <ErrorNotice error={corpusVersions.error} compact={true} /> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

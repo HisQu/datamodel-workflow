@@ -422,6 +422,13 @@
           "default": null,
           "description": "Explicit review base; absent in ordinary forks and older logs."
         },
+        "kept_input_changes": {
+          "default": [],
+          "description": "Kept steps that read data the fork binds at another version, found once at the fork;\nabsent when there are none, and in older logs.",
+          "items": {"$ref": "#/$defs/KeptInputChange"},
+          "title": "Kept Input Changes",
+          "type": "array"
+        },
         "kind": {"const": "fork_origin", "title": "Kind", "type": "string"},
         "offer_entry": {
           "anyOf": [
@@ -730,6 +737,38 @@
       "type": "object"
     },
     "JsonValue": {},
+    "KeptInputChange": {
+      "additionalProperties": false,
+      "description": "A step the fork keeps read data whose version differs from what the fork binds\n(`threads.fork_notes`): a quiet note, never a reason to run the step again.",
+      "properties": {
+        "input": {
+          "anyOf": [
+            {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "description": "The placeholder or tool input that read it; `None` for the content version.",
+          "title": "Input"
+        },
+        "now": {
+          "description": "That item's version at the fork's content version, or the fork's content version.",
+          "title": "Now",
+          "type": "string"
+        },
+        "read": {
+          "description": "The item version the step read, or the content version it ran on.",
+          "title": "Read",
+          "type": "string"
+        },
+        "step_key": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+          "title": "Step Key",
+          "type": "string"
+        }
+      },
+      "required": ["step_key", "input", "read", "now"],
+      "title": "KeptInputChange",
+      "type": "object"
+    },
     "ListedOpenTurn": {
       "additionalProperties": false,
       "properties": {

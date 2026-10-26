@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { readForkPoint } from "./threadsApi";
+import { previewFork, readForkPoint } from "./threadsApi";
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -17,4 +17,29 @@ it("reads the bindings and Workflow at the chosen entry, not the Thread's latest
 
   expect(fetch.mock.calls[0]?.[0]).toBe("/api/threads/0192f0e2-ffff-7000-8000-000000000001/fork-point?at_entry=4");
   expect(point).toMatchObject({ atEntry: 4, bindings: { corpus_version: bindings.corpus_version, subject: bindings.subject }, workflow: "0192f0e2-aaaa-7000-8000-000000000001@0001" });
+});
+
+it("previews a fork with the same request the fork sends, and reads what it keeps", async () => {
+  // Spec: D37, the dialog's preview and the fork take one request.
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(
+    Response.json({
+      at_entry: 4,
+      workflow: null,
+      bindings: { content_version: "0192f0e2-cccc-7000-8000-000000000001@c0ffee1", corpus_version: null, subject: null },
+      continue_with_step: "confirm",
+      steps: [{ step_key: "describe", state: "done", kept: true }, { step_key: "confirm", state: "due", kept: false }],
+      kept_input_changes: [{ step_key: "describe", input: null, read: "0192f0e2-cccc-7000-8000-000000000001@c0ffee1", now: "0192f0e2-cccc-7000-8000-000000000001@c0ffee2" }],
+    }),
+  );
+  vi.stubGlobal("fetch", fetch);
+
+  const preview = await previewFork("0192f0e2-ffff-7000-8000-000000000001", { atEntry: 4, corpusVersion: "0192f0e2-dddd-7000-8000-000000000001@d0c0002" });
+
+  const [url, options] = fetch.mock.calls[0] ?? [];
+  expect(url).toBe("/api/threads/0192f0e2-ffff-7000-8000-000000000001/fork-preview");
+  expect(options?.method).toBe("POST");
+  expect(typeof options?.body === "string" ? (JSON.parse(options.body) as unknown) : null).toEqual({ at_entry: 4, corpus_version: "0192f0e2-dddd-7000-8000-000000000001@d0c0002" });
+  expect(preview.continueWithStep).toBe("confirm");
+  expect(preview.steps.map((step) => step.kept)).toEqual([true, false]);
+  expect(preview.notes).toEqual([{ stepKey: "describe", input: null, read: "0192f0e2-cccc-7000-8000-000000000001@c0ffee1", now: "0192f0e2-cccc-7000-8000-000000000001@c0ffee2" }]);
 });

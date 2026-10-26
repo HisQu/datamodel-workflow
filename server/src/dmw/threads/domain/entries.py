@@ -123,6 +123,19 @@ class RetainedStep(ThreadsModel):
     state: Literal[StepProgressState.DONE, StepProgressState.SKIPPED]
 
 
+class KeptInputChange(ThreadsModel):
+    """A step the fork keeps read data whose version differs from what the fork binds
+    (`threads.fork_notes`): a quiet note, never a reason to run the step again."""
+
+    step_key: StepKey
+    input: KeyName | None
+    """The placeholder or tool input that read it; `None` for the content version."""
+    read: VersionRefText
+    """The item version the step read, or the content version it ran on."""
+    now: VersionRefText
+    """That item's version at the fork's content version, or the fork's content version."""
+
+
 class ForkOriginPayload(ThreadsModel):
     """Always the first own entry of a fork; it continues numbering after `parent`."""
 
@@ -143,6 +156,11 @@ class ForkOriginPayload(ThreadsModel):
     """The fork's continuation (`threads.fork_continuation`): the steps it keeps, in order;
     the others start not due. Absent when the fork keeps the progress at the fork point as
     it is (same Workflow, same material, no step named), and in older logs."""
+    kept_input_changes: tuple[KeptInputChange, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
+    """Kept steps that read data the fork binds at another version, found once at the fork;
+    absent when there are none, and in older logs."""
     offer_entry: EntryNumber | None
     """The `fork_offered` entry this fork accepts, if any."""
     correction_base: CorrectionBase | None = Field(

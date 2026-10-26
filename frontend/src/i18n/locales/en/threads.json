@@ -96,6 +96,17 @@
     "loadingPoint": "Reading the versions at this entry…",
     "onNewest": "Run the fork on the newest versions of the model and this Workflow",
     "onNewestDetail": "Merged changes to steps, prompts and labels apply in the fork. Steps before the first changed one keep their results, and the fork goes on from there.",
+    "preview": {
+      "continues": "runs from here",
+      "failed": "failed; you can run it again",
+      "inputNote": "Made with {{input}} {{read}}; {{now}} is current.",
+      "kept": "keeps its result",
+      "later": "runs after that",
+      "loading": "Working out what the fork keeps…",
+      "modelNote": "Made with model version {{read}}; the fork uses {{now}}.",
+      "title": "What the fork keeps",
+      "waiting": "waits for its answer, as it did"
+    },
     "submit": "Fork",
     "title": "Fork at entry #{{entry}}"
   },

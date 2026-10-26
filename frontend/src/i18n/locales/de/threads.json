@@ -104,6 +104,17 @@
     "loadingPoint": "Die Versionen bei diesem Eintrag werden gelesen …",
     "onNewest": "Die Abzweigung mit den neuesten Versionen des Modells und dieses Workflows ausführen",
     "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten in der Abzweigung; dieser Thread bleibt, wie er ist. Schritte vor dem ersten geänderten behalten ihre Ergebnisse, und die Abzweigung macht dort weiter.",
+    "preview": {
+      "continues": "läuft ab hier",
+      "failed": "fehlgeschlagen; Sie können ihn erneut ausführen",
+      "inputNote": "Mit {{input}} {{read}} erstellt; aktuell ist {{now}}.",
+      "kept": "behält sein Ergebnis",
+      "later": "läuft danach",
+      "loading": "Es wird ermittelt, was die Abzweigung behält …",
+      "modelNote": "Mit Modellversion {{read}} erstellt; die Abzweigung nutzt {{now}}.",
+      "title": "Was die Abzweigung behält",
+      "waiting": "wartet wie zuvor auf seine Antwort"
+    },
     "submit": "Abzweigen",
     "title": "Bei Eintrag #{{entry}} abzweigen"
   },

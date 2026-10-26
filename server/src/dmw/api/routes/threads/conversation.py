@@ -14,6 +14,8 @@ from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
     ForkBody,
     ForkPointBody,
+    ForkPreviewBody,
+    ForkRequestBody,
     HumanInputBody,
     PostMessageBody,
     RequestTurnBody,
@@ -28,7 +30,7 @@ from dmw.api.routes.threads.dependencies import (
     Caller,
 )
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, ThreadListing
 
 DEFAULT_PAGE: Final = 100
@@ -150,22 +152,32 @@ async def search_threads(
 )
 async def fork_thread(thread_id: str, body: ForkBody, caller: Caller) -> ThreadBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.PROPOSE_CHANGE)
+    request = body.request()
     loaded = await caller.threads.starts.fork(
         thread.thread_id,
-        at_entry=body.at_entry,
+        at_entry=request.at_entry,
         title=body.title,
-        bindings=body.bindings,
-        workflow=VersionRef.parse(body.workflow) if body.workflow is not None else None,
-        continue_with_step=body.continue_with_step,
+        bindings=request.bindings,
+        workflow=request.workflow,
+        continue_with_step=request.continue_with_step,
         actor=caller.principal.user_id,
         client_key=body.client_request_id,
-        corpus_version=(
-            CollectionVersionRef.parse(body.corpus_version)
-            if body.corpus_version is not None
-            else None
-        ),
+        corpus_version=request.corpus_version,
     )
     return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+
+
+@threads_router.post(
+    "/threads/{thread_id}/fork-preview",
+    summary="What a fork would keep and run, from the fork's own plan; writes nothing",
+    responses=THREAD_RESPONSES,
+)
+async def preview_fork(thread_id: str, body: ForkRequestBody, caller: Caller) -> ForkPreviewBody:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    preview = await caller.threads.starts.preview_fork(
+        thread.thread_id, body.request(), caller.principal.user_id
+    )
+    return ForkPreviewBody.of(preview)
 
 
 @threads_router.post(
