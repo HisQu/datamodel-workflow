@@ -23,17 +23,14 @@ from dmw.data import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.threads.domain.content_annotations import (
-    goes_to_content,
-    reviews_content_annotations,
-    superseded_requests,
-)
+from dmw.threads.domain.content_annotations import goes_to_content, reviews_content_annotations
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
     HumanInputPayload,
     HumanStepRequestedPayload,
     UserAuthor,
 )
+from dmw.threads.domain.path_rules import superseded_requests
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     InstanceDataSet,

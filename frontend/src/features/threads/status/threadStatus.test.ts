@@ -97,9 +97,10 @@ describe("thread display status", () => {
   });
 });
 
-describe("a review superseded by a newer output (RF-03)", () => {
+describe("a review superseded by a rerun's newer output (RF-03)", () => {
+  // Only the fields the status reads; a real request entry holds the whole frozen turn.
   const superseded = (number: number, request: number) =>
-    entry(number, { kind: "workflow_event", event: "superseded", step_key: "review", workflow: null, request_entry: request });
+    entry(number, { kind: "turn_requested", turn_id: "rerun-1", step_key: "annotate", step: null, supersedes: request } as unknown as EntryPayload);
 
   it("closes the waiting request, and a later request is open again", () => {
     expect(openHumanStepEntry(null, [humanStep(4), superseded(5, 4)])).toBeNull();

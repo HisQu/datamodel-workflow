@@ -197,10 +197,10 @@ class Hosting:
                     )
                 await self._starts.check_references(loaded.thread.project_id, workflow)
                 await self._context.outlines.outline(str(workflow))
-            case WorkflowEventKind.COMPLETED | WorkflowEventKind.SUPERSEDED:
+            case WorkflowEventKind.COMPLETED:
                 raise DmwError(
                     ErrorCode.INVALID_VALUE,
-                    "The server records completion and supersession itself.",
+                    "The runner records completion itself.",
                     details={"field": "event"},
                 )
         appended = await self._context.log.append(

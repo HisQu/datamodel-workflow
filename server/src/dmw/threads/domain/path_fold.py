@@ -81,7 +81,7 @@ class _Fold:
     covers_of_open_turn: tuple[UncoveredMessage, ...] = ()
     blocked: set[str] = field(default_factory=set)
     superseded: set[int] = field(default_factory=set)
-    """Human step requests a `superseded` event withdrew."""
+    """Human step requests a rerun withdrew (`supersedes`)."""
     results_by_entry: dict[int, PartOutput] = field(default_factory=dict)
     """Each structured result by its output entry and, for an agent turn, by the turn's
     result entry too: what a fork at that entry binds as `@fork_point` (W-11)."""
@@ -113,18 +113,8 @@ class _Fold:
                         text=payload.text,
                         addresses_agent=payload.addresses_agent,
                     )
-            case TurnRequestedPayload():
-                self._turn_opened(
-                    entry.number,
-                    payload.turn_id,
-                    payload.turn_kind,
-                    payload.step_key,
-                    payload.covers,
-                )
-            case ToolTurnRequestedPayload():
-                self._turn_opened(
-                    entry.number, payload.turn_id, TurnKind.STEP, payload.step_key, ()
-                )
+            case TurnRequestedPayload() | ToolTurnRequestedPayload():
+                self._turn_opened(entry.number, payload)
             case StepOutputPayload():
                 parts = self.step_outputs.setdefault(payload.turn_id, {})
                 parts[payload.part] = (entry.number, payload.output)
@@ -231,18 +221,21 @@ class _Fold:
             self.progress.became_due(continue_with, own=False)
 
     def _turn_opened(
-        self,
-        number: int,
-        turn_id: str,
-        turn_kind: TurnKind,
-        step_key: str | None,
-        covers: tuple[int, ...],
+        self, number: int, payload: TurnRequestedPayload | ToolTurnRequestedPayload
     ) -> None:
         header = self.header
         if header.open_turn is not None:
             raise DmwError(
                 ErrorCode.THREAD_LOG_INVALID, "A turn was requested while another was open."
             )
+        if payload.supersedes is not None:
+            self._superseded(payload.supersedes)
+        turn_id, step_key = payload.turn_id, payload.step_key
+        turn_kind, covers = (
+            (payload.turn_kind, payload.covers)
+            if isinstance(payload, TurnRequestedPayload)
+            else (TurnKind.STEP, ())
+        )
         self.blocked.clear()
         self.covers_of_open_turn = tuple(
             self.uncovered.pop(message) for message in covers if message in self.uncovered
@@ -393,8 +386,6 @@ class _Fold:
                     # Skipping a waiting human step withdraws its request (FR-WF-4).
                     header.open_human_step = None
                 self.progress.settled(payload.step_key, StepProgressEvent.SKIP, own=own)
-            case WorkflowEventKind.SUPERSEDED:
-                self._superseded(payload)
             case WorkflowEventKind.LEFT:
                 header.workflow_active = False
             case WorkflowEventKind.RESUMED:
@@ -409,16 +400,12 @@ class _Fold:
             case _:
                 raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A workflow event lacks its step key.")
 
-    def _superseded(self, payload: WorkflowEventPayload) -> None:
-        """The waiting request is withdrawn: the step is not due until the earlier step's
-        rerun finishes, and an answer to the request changes nothing (RF-03)."""
+    def _superseded(self, request_entry: int) -> None:
+        """The rerun withdraws the waiting request: the step is not due until the rerun
+        finishes, and an answer to the request changes nothing (RF-03)."""
         header = self.header
         open_step = header.open_human_step
-        if (
-            open_step is None
-            or open_step.request_entry != payload.request_entry
-            or open_step.step_key != payload.step_key
-        ):
+        if open_step is None or open_step.request_entry != request_entry:
             raise DmwError(
                 ErrorCode.THREAD_LOG_INVALID, "A supersession names no waiting human step."
             )

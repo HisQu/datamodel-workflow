@@ -230,7 +230,9 @@ class LogBuilder:
         covers: tuple[int, ...] = (),
         required: bool = False,
         destination: AnnotationDestination | None = None,
+        supersedes: int | None = None,
     ) -> int:
+        """With `supersedes`, a rerun that withdraws that waiting human step request."""
         blocks = (InputBlock(purpose=InputPurpose.TURN_NOTE, text="A fictional note."),)
         return self._add(
             TurnRequestedPayload(
@@ -273,6 +275,7 @@ class LogBuilder:
                     destination=destination,
                 ),
                 requested_by=None,
+                supersedes=supersedes,
             ),
             SYSTEM_AUTHOR,
         )
@@ -421,18 +424,6 @@ class LogBuilder:
                 workflow=None,
             ),
             SYSTEM_AUTHOR,
-        )
-
-    def superseded(self, step_key: str, request_entry: int) -> int:
-        """The server withdraws a waiting human request before an earlier step reruns."""
-        return self._add(
-            WorkflowEventPayload(
-                kind="workflow_event",
-                event=WorkflowEventKind.SUPERSEDED,
-                step_key=step_key,
-                workflow=None,
-                request_entry=request_entry,
-            )
         )
 
     def skipped(self, step_key: str) -> int:

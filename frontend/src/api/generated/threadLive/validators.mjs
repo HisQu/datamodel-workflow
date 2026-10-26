@@ -4027,7 +4027,7 @@ function validate39(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate39.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema63 = { "additionalProperties": false, "description": "The frozen turn (T-4): the connector receives exactly this input.", "properties": { "agent_setup": { "$ref": "#/$defs/AgentSetupKind", "default": "extend", "description": "`dmw_only` when the turn must not use the host's own agent setup (AP-6)." }, "based_on_entry": { "minimum": 1, "title": "Based On Entry", "type": "integer" }, "capabilities": { "anyOf": [{ "$ref": "#/$defs/TurnCapabilityBasis" }, { "type": "null" }], "default": null, "description": "What the route was matched on (CAP-3); `None` in turns before capability facts." }, "covers": { "description": "Message entries this turn hands over.", "items": { "minimum": 1, "type": "integer" }, "title": "Covers", "type": "array" }, "expected_output": { "$ref": "#/$defs/ExpectedOutput" }, "input": { "items": { "$ref": "#/$defs/InputBlock" }, "title": "Input", "type": "array" }, "input_digest": { "pattern": "^sha256-jcs:[0-9a-f]{64}$", "title": "Input Digest", "type": "string" }, "kind": { "const": "turn_requested", "title": "Kind", "type": "string" }, "limits": { "$ref": "#/$defs/TurnLimits" }, "next_route": { "anyOf": [{ "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }] }, { "type": "null" }], "default": null, "description": "The allowed route after this one, named if this one's credit runs out (Q-93).", "title": "Next Route" }, "permission_profile": { "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "title": "Permission Profile", "type": "string" }, "requested_by": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The participant who asked for it, or `None` for the runner.", "title": "Requested By" }, "route": { "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }], "title": "Route" }, "session": { "$ref": "#/$defs/AgentSessionRequest" }, "skills": { "default": [], "description": "The step's skills, pinned; empty for replies and turns before skills existed.", "items": { "$ref": "#/$defs/TurnSkill" }, "title": "Skills", "type": "array" }, "step": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Step" }, "step_key": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "title": "Step Key" }, "tools": { "$ref": "#/$defs/TurnTools" }, "turn_id": { "title": "Turn Id", "type": "string" }, "turn_kind": { "$ref": "#/$defs/TurnKind" }, "versions_used": { "$ref": "#/$defs/VersionsUsed" } }, "required": ["kind", "turn_id", "turn_kind", "step_key", "step", "covers", "based_on_entry", "input", "input_digest", "versions_used", "route", "permission_profile", "tools", "session", "limits", "expected_output", "requested_by"], "title": "TurnRequestedPayload", "type": "object" };
+var schema63 = { "additionalProperties": false, "description": "The frozen turn (T-4): the connector receives exactly this input.", "properties": { "agent_setup": { "$ref": "#/$defs/AgentSetupKind", "default": "extend", "description": "`dmw_only` when the turn must not use the host's own agent setup (AP-6)." }, "based_on_entry": { "minimum": 1, "title": "Based On Entry", "type": "integer" }, "capabilities": { "anyOf": [{ "$ref": "#/$defs/TurnCapabilityBasis" }, { "type": "null" }], "default": null, "description": "What the route was matched on (CAP-3); `None` in turns before capability facts." }, "covers": { "description": "Message entries this turn hands over.", "items": { "minimum": 1, "type": "integer" }, "title": "Covers", "type": "array" }, "expected_output": { "$ref": "#/$defs/ExpectedOutput" }, "input": { "items": { "$ref": "#/$defs/InputBlock" }, "title": "Input", "type": "array" }, "input_digest": { "pattern": "^sha256-jcs:[0-9a-f]{64}$", "title": "Input Digest", "type": "string" }, "kind": { "const": "turn_requested", "title": "Kind", "type": "string" }, "limits": { "$ref": "#/$defs/TurnLimits" }, "next_route": { "anyOf": [{ "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }] }, { "type": "null" }], "default": null, "description": "The allowed route after this one, named if this one's credit runs out (Q-93).", "title": "Next Route" }, "permission_profile": { "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "title": "Permission Profile", "type": "string" }, "requested_by": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The participant who asked for it, or `None` for the runner.", "title": "Requested By" }, "route": { "oneOf": [{ "$ref": "#/$defs/AgentRoute" }, { "$ref": "#/$defs/ApiKeyRoute" }], "title": "Route" }, "session": { "$ref": "#/$defs/AgentSessionRequest" }, "skills": { "default": [], "description": "The step's skills, pinned; empty for replies and turns before skills existed.", "items": { "$ref": "#/$defs/TurnSkill" }, "title": "Skills", "type": "array" }, "step": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Step" }, "step_key": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string" }, { "type": "null" }], "title": "Step Key" }, "supersedes": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "default": null, "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.", "title": "Supersedes" }, "tools": { "$ref": "#/$defs/TurnTools" }, "turn_id": { "title": "Turn Id", "type": "string" }, "turn_kind": { "$ref": "#/$defs/TurnKind" }, "versions_used": { "$ref": "#/$defs/VersionsUsed" } }, "required": ["kind", "turn_id", "turn_kind", "step_key", "step", "covers", "based_on_entry", "input", "input_digest", "versions_used", "route", "permission_profile", "tools", "session", "limits", "expected_output", "requested_by"], "title": "TurnRequestedPayload", "type": "object" };
 var schema81 = { "additionalProperties": false, "description": "A skill the step offers or requests in this turn (processes.md P-9); the MCP\nendpoint's `list_skills` and `read_skill` serve exactly these.", "properties": { "description": { "maxLength": 1024, "minLength": 1, "title": "Description", "type": "string" }, "name": { "maxLength": 64, "minLength": 1, "title": "Name", "type": "string" }, "skill": { "title": "Skill", "type": "string" }, "use": { "enum": ["offered", "requested"], "title": "Use", "type": "string" } }, "required": ["skill", "name", "description", "use"], "title": "TurnSkill", "type": "object" };
 var schema83 = { "enum": ["reply", "step"], "title": "TurnKind", "type": "string" };
 var schema66 = { "additionalProperties": false, "properties": { "at_least": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "title": "At Least" }, "capability": { "pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Capability", "type": "string" }, "equals": { "anyOf": [{ "type": "boolean" }, { "type": "integer" }, { "type": "string" }, { "type": "null" }], "title": "Equals" }, "evidence": { "anyOf": [{ "maxLength": 400, "minLength": 1, "type": "string" }, { "type": "null" }], "title": "Evidence" }, "matched_key": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string" }, { "type": "null" }], "description": "The key whose value decided: the capability itself, or an alternative the\nvocabulary names (`skills` met by `tools`).", "title": "Matched Key" }, "observed_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Observed At" }, "outcome": { "$ref": "#/$defs/RequirementOutcome" }, "override": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The `capability_overrides` item version that decided, if a project override did.", "title": "Override" }, "source": { "anyOf": [{ "$ref": "#/$defs/CapabilitySource" }, { "type": "null" }] }, "value": { "anyOf": [{ "type": "boolean" }, { "type": "integer" }, { "type": "string" }, { "type": "null" }], "title": "Value" } }, "required": ["capability", "equals", "at_least", "outcome", "matched_key", "value", "source", "observed_at", "evidence", "override"], "title": "RequirementBasis", "type": "object" };
@@ -7520,130 +7520,66 @@ function validate43(data, { instancePath = "", parentData, parentDataProperty, r
                                             var valid0 = true;
                                           }
                                           if (valid0) {
-                                            if (data.tools !== void 0) {
-                                              let data38 = data.tools;
+                                            if (data.supersedes !== void 0) {
+                                              let data38 = data.supersedes;
                                               const _errs118 = errors;
                                               const _errs119 = errors;
-                                              if (errors === _errs119) {
-                                                if (data38 && typeof data38 == "object" && !Array.isArray(data38)) {
-                                                  let missing7;
-                                                  if (data38.dmw === void 0 && (missing7 = "dmw") || data38.skill_servers === void 0 && (missing7 = "skill_servers") || data38.agent_skills === void 0 && (missing7 = "agent_skills")) {
-                                                    validate43.errors = [{ instancePath: instancePath + "/tools", schemaPath: "#/$defs/TurnTools/required", keyword: "required", params: { missingProperty: missing7 }, message: "must have required property '" + missing7 + "'" }];
-                                                    return false;
-                                                  } else {
-                                                    if (data38.agent_skills !== void 0) {
-                                                      let data39 = data38.agent_skills;
-                                                      const _errs121 = errors;
-                                                      if (errors === _errs121) {
-                                                        if (Array.isArray(data39)) {
-                                                          var valid28 = true;
-                                                          const len3 = data39.length;
-                                                          for (let i3 = 0; i3 < len3; i3++) {
-                                                            let data40 = data39[i3];
-                                                            const _errs123 = errors;
-                                                            if (errors === _errs123) {
-                                                              if (typeof data40 === "string") {
-                                                                if (!pattern4.test(data40)) {
-                                                                  validate43.errors = [{ instancePath: instancePath + "/tools/agent_skills/" + i3, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
-                                                                  return false;
-                                                                }
-                                                              } else {
-                                                                validate43.errors = [{ instancePath: instancePath + "/tools/agent_skills/" + i3, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                                                return false;
-                                                              }
-                                                            }
-                                                            var valid28 = _errs123 === errors;
-                                                            if (!valid28) {
-                                                              break;
-                                                            }
-                                                          }
-                                                        } else {
-                                                          validate43.errors = [{ instancePath: instancePath + "/tools/agent_skills", schemaPath: "#/$defs/TurnTools/properties/agent_skills/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
-                                                          return false;
-                                                        }
-                                                      }
-                                                      var valid27 = _errs121 === errors;
-                                                    } else {
-                                                      var valid27 = true;
-                                                    }
-                                                    if (valid27) {
-                                                      if (data38.dmw !== void 0) {
-                                                        let data41 = data38.dmw;
-                                                        const _errs125 = errors;
-                                                        if (errors === _errs125) {
-                                                          if (Array.isArray(data41)) {
-                                                            var valid29 = true;
-                                                            const len4 = data41.length;
-                                                            for (let i4 = 0; i4 < len4; i4++) {
-                                                              let data42 = data41[i4];
-                                                              const _errs127 = errors;
-                                                              if (errors === _errs127) {
-                                                                if (typeof data42 === "string") {
-                                                                  if (!pattern8.test(data42)) {
-                                                                    validate43.errors = [{ instancePath: instancePath + "/tools/dmw/" + i4, schemaPath: "#/$defs/TurnTools/properties/dmw/items/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
-                                                                    return false;
-                                                                  }
-                                                                } else {
-                                                                  validate43.errors = [{ instancePath: instancePath + "/tools/dmw/" + i4, schemaPath: "#/$defs/TurnTools/properties/dmw/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                                                  return false;
-                                                                }
-                                                              }
-                                                              var valid29 = _errs127 === errors;
-                                                              if (!valid29) {
-                                                                break;
-                                                              }
-                                                            }
-                                                          } else {
-                                                            validate43.errors = [{ instancePath: instancePath + "/tools/dmw", schemaPath: "#/$defs/TurnTools/properties/dmw/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
-                                                            return false;
-                                                          }
-                                                        }
-                                                        var valid27 = _errs125 === errors;
-                                                      } else {
-                                                        var valid27 = true;
-                                                      }
-                                                      if (valid27) {
-                                                        if (data38.skill_servers !== void 0) {
-                                                          let data43 = data38.skill_servers;
-                                                          const _errs129 = errors;
-                                                          if (errors === _errs129) {
-                                                            if (Array.isArray(data43)) {
-                                                              var valid30 = true;
-                                                              const len5 = data43.length;
-                                                              for (let i5 = 0; i5 < len5; i5++) {
-                                                                let data44 = data43[i5];
-                                                                const _errs131 = errors;
-                                                                if (errors === _errs131) {
-                                                                  if (typeof data44 === "string") {
-                                                                    if (!pattern4.test(data44)) {
-                                                                      validate43.errors = [{ instancePath: instancePath + "/tools/skill_servers/" + i5, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
-                                                                      return false;
-                                                                    }
-                                                                  } else {
-                                                                    validate43.errors = [{ instancePath: instancePath + "/tools/skill_servers/" + i5, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                                                    return false;
-                                                                  }
-                                                                }
-                                                                var valid30 = _errs131 === errors;
-                                                                if (!valid30) {
-                                                                  break;
-                                                                }
-                                                              }
-                                                            } else {
-                                                              validate43.errors = [{ instancePath: instancePath + "/tools/skill_servers", schemaPath: "#/$defs/TurnTools/properties/skill_servers/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
-                                                              return false;
-                                                            }
-                                                          }
-                                                          var valid27 = _errs129 === errors;
-                                                        } else {
-                                                          var valid27 = true;
-                                                        }
-                                                      }
-                                                    }
-                                                  }
+                                              let valid26 = false;
+                                              const _errs120 = errors;
+                                              if (!(typeof data38 == "number" && (!(data38 % 1) && !isNaN(data38)))) {
+                                                const err56 = { instancePath: instancePath + "/supersedes", schemaPath: "#/properties/supersedes/anyOf/0/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                                                if (vErrors === null) {
+                                                  vErrors = [err56];
                                                 } else {
-                                                  validate43.errors = [{ instancePath: instancePath + "/tools", schemaPath: "#/$defs/TurnTools/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
-                                                  return false;
+                                                  vErrors.push(err56);
+                                                }
+                                                errors++;
+                                              }
+                                              if (errors === _errs120) {
+                                                if (typeof data38 == "number") {
+                                                  if (data38 < 1 || isNaN(data38)) {
+                                                    const err57 = { instancePath: instancePath + "/supersedes", schemaPath: "#/properties/supersedes/anyOf/0/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" };
+                                                    if (vErrors === null) {
+                                                      vErrors = [err57];
+                                                    } else {
+                                                      vErrors.push(err57);
+                                                    }
+                                                    errors++;
+                                                  }
+                                                }
+                                              }
+                                              var _valid9 = _errs120 === errors;
+                                              valid26 = valid26 || _valid9;
+                                              const _errs122 = errors;
+                                              if (data38 !== null) {
+                                                const err58 = { instancePath: instancePath + "/supersedes", schemaPath: "#/properties/supersedes/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                                if (vErrors === null) {
+                                                  vErrors = [err58];
+                                                } else {
+                                                  vErrors.push(err58);
+                                                }
+                                                errors++;
+                                              }
+                                              var _valid9 = _errs122 === errors;
+                                              valid26 = valid26 || _valid9;
+                                              if (!valid26) {
+                                                const err59 = { instancePath: instancePath + "/supersedes", schemaPath: "#/properties/supersedes/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                                if (vErrors === null) {
+                                                  vErrors = [err59];
+                                                } else {
+                                                  vErrors.push(err59);
+                                                }
+                                                errors++;
+                                                validate43.errors = vErrors;
+                                                return false;
+                                              } else {
+                                                errors = _errs119;
+                                                if (vErrors !== null) {
+                                                  if (_errs119) {
+                                                    vErrors.length = _errs119;
+                                                  } else {
+                                                    vErrors = null;
+                                                  }
                                                 }
                                               }
                                               var valid0 = _errs118 === errors;
@@ -7651,42 +7587,174 @@ function validate43(data, { instancePath = "", parentData, parentDataProperty, r
                                               var valid0 = true;
                                             }
                                             if (valid0) {
-                                              if (data.turn_id !== void 0) {
-                                                const _errs133 = errors;
-                                                if (typeof data.turn_id !== "string") {
-                                                  validate43.errors = [{ instancePath: instancePath + "/turn_id", schemaPath: "#/properties/turn_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                                  return false;
+                                              if (data.tools !== void 0) {
+                                                let data39 = data.tools;
+                                                const _errs124 = errors;
+                                                const _errs125 = errors;
+                                                if (errors === _errs125) {
+                                                  if (data39 && typeof data39 == "object" && !Array.isArray(data39)) {
+                                                    let missing7;
+                                                    if (data39.dmw === void 0 && (missing7 = "dmw") || data39.skill_servers === void 0 && (missing7 = "skill_servers") || data39.agent_skills === void 0 && (missing7 = "agent_skills")) {
+                                                      validate43.errors = [{ instancePath: instancePath + "/tools", schemaPath: "#/$defs/TurnTools/required", keyword: "required", params: { missingProperty: missing7 }, message: "must have required property '" + missing7 + "'" }];
+                                                      return false;
+                                                    } else {
+                                                      if (data39.agent_skills !== void 0) {
+                                                        let data40 = data39.agent_skills;
+                                                        const _errs127 = errors;
+                                                        if (errors === _errs127) {
+                                                          if (Array.isArray(data40)) {
+                                                            var valid29 = true;
+                                                            const len3 = data40.length;
+                                                            for (let i3 = 0; i3 < len3; i3++) {
+                                                              let data41 = data40[i3];
+                                                              const _errs129 = errors;
+                                                              if (errors === _errs129) {
+                                                                if (typeof data41 === "string") {
+                                                                  if (!pattern4.test(data41)) {
+                                                                    validate43.errors = [{ instancePath: instancePath + "/tools/agent_skills/" + i3, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
+                                                                    return false;
+                                                                  }
+                                                                } else {
+                                                                  validate43.errors = [{ instancePath: instancePath + "/tools/agent_skills/" + i3, schemaPath: "#/$defs/TurnTools/properties/agent_skills/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                  return false;
+                                                                }
+                                                              }
+                                                              var valid29 = _errs129 === errors;
+                                                              if (!valid29) {
+                                                                break;
+                                                              }
+                                                            }
+                                                          } else {
+                                                            validate43.errors = [{ instancePath: instancePath + "/tools/agent_skills", schemaPath: "#/$defs/TurnTools/properties/agent_skills/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                            return false;
+                                                          }
+                                                        }
+                                                        var valid28 = _errs127 === errors;
+                                                      } else {
+                                                        var valid28 = true;
+                                                      }
+                                                      if (valid28) {
+                                                        if (data39.dmw !== void 0) {
+                                                          let data42 = data39.dmw;
+                                                          const _errs131 = errors;
+                                                          if (errors === _errs131) {
+                                                            if (Array.isArray(data42)) {
+                                                              var valid30 = true;
+                                                              const len4 = data42.length;
+                                                              for (let i4 = 0; i4 < len4; i4++) {
+                                                                let data43 = data42[i4];
+                                                                const _errs133 = errors;
+                                                                if (errors === _errs133) {
+                                                                  if (typeof data43 === "string") {
+                                                                    if (!pattern8.test(data43)) {
+                                                                      validate43.errors = [{ instancePath: instancePath + "/tools/dmw/" + i4, schemaPath: "#/$defs/TurnTools/properties/dmw/items/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' }];
+                                                                      return false;
+                                                                    }
+                                                                  } else {
+                                                                    validate43.errors = [{ instancePath: instancePath + "/tools/dmw/" + i4, schemaPath: "#/$defs/TurnTools/properties/dmw/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                    return false;
+                                                                  }
+                                                                }
+                                                                var valid30 = _errs133 === errors;
+                                                                if (!valid30) {
+                                                                  break;
+                                                                }
+                                                              }
+                                                            } else {
+                                                              validate43.errors = [{ instancePath: instancePath + "/tools/dmw", schemaPath: "#/$defs/TurnTools/properties/dmw/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                              return false;
+                                                            }
+                                                          }
+                                                          var valid28 = _errs131 === errors;
+                                                        } else {
+                                                          var valid28 = true;
+                                                        }
+                                                        if (valid28) {
+                                                          if (data39.skill_servers !== void 0) {
+                                                            let data44 = data39.skill_servers;
+                                                            const _errs135 = errors;
+                                                            if (errors === _errs135) {
+                                                              if (Array.isArray(data44)) {
+                                                                var valid31 = true;
+                                                                const len5 = data44.length;
+                                                                for (let i5 = 0; i5 < len5; i5++) {
+                                                                  let data45 = data44[i5];
+                                                                  const _errs137 = errors;
+                                                                  if (errors === _errs137) {
+                                                                    if (typeof data45 === "string") {
+                                                                      if (!pattern4.test(data45)) {
+                                                                        validate43.errors = [{ instancePath: instancePath + "/tools/skill_servers/" + i5, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" }, message: 'must match pattern "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"' }];
+                                                                        return false;
+                                                                      }
+                                                                    } else {
+                                                                      validate43.errors = [{ instancePath: instancePath + "/tools/skill_servers/" + i5, schemaPath: "#/$defs/TurnTools/properties/skill_servers/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                      return false;
+                                                                    }
+                                                                  }
+                                                                  var valid31 = _errs137 === errors;
+                                                                  if (!valid31) {
+                                                                    break;
+                                                                  }
+                                                                }
+                                                              } else {
+                                                                validate43.errors = [{ instancePath: instancePath + "/tools/skill_servers", schemaPath: "#/$defs/TurnTools/properties/skill_servers/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                                return false;
+                                                              }
+                                                            }
+                                                            var valid28 = _errs135 === errors;
+                                                          } else {
+                                                            var valid28 = true;
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  } else {
+                                                    validate43.errors = [{ instancePath: instancePath + "/tools", schemaPath: "#/$defs/TurnTools/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                                    return false;
+                                                  }
                                                 }
-                                                var valid0 = _errs133 === errors;
+                                                var valid0 = _errs124 === errors;
                                               } else {
                                                 var valid0 = true;
                                               }
                                               if (valid0) {
-                                                if (data.turn_kind !== void 0) {
-                                                  let data46 = data.turn_kind;
-                                                  const _errs135 = errors;
-                                                  if (typeof data46 !== "string") {
-                                                    validate43.errors = [{ instancePath: instancePath + "/turn_kind", schemaPath: "#/$defs/TurnKind/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                if (data.turn_id !== void 0) {
+                                                  const _errs139 = errors;
+                                                  if (typeof data.turn_id !== "string") {
+                                                    validate43.errors = [{ instancePath: instancePath + "/turn_id", schemaPath: "#/properties/turn_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                     return false;
                                                   }
-                                                  if (!(data46 === "reply" || data46 === "step")) {
-                                                    validate43.errors = [{ instancePath: instancePath + "/turn_kind", schemaPath: "#/$defs/TurnKind/enum", keyword: "enum", params: { allowedValues: schema83.enum }, message: "must be equal to one of the allowed values" }];
-                                                    return false;
-                                                  }
-                                                  var valid0 = _errs135 === errors;
+                                                  var valid0 = _errs139 === errors;
                                                 } else {
                                                   var valid0 = true;
                                                 }
                                                 if (valid0) {
-                                                  if (data.versions_used !== void 0) {
-                                                    const _errs138 = errors;
-                                                    if (!validate54(data.versions_used, { instancePath: instancePath + "/versions_used", parentData: data, parentDataProperty: "versions_used", rootData, dynamicAnchors })) {
-                                                      vErrors = vErrors === null ? validate54.errors : vErrors.concat(validate54.errors);
-                                                      errors = vErrors.length;
+                                                  if (data.turn_kind !== void 0) {
+                                                    let data47 = data.turn_kind;
+                                                    const _errs141 = errors;
+                                                    if (typeof data47 !== "string") {
+                                                      validate43.errors = [{ instancePath: instancePath + "/turn_kind", schemaPath: "#/$defs/TurnKind/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                      return false;
                                                     }
-                                                    var valid0 = _errs138 === errors;
+                                                    if (!(data47 === "reply" || data47 === "step")) {
+                                                      validate43.errors = [{ instancePath: instancePath + "/turn_kind", schemaPath: "#/$defs/TurnKind/enum", keyword: "enum", params: { allowedValues: schema83.enum }, message: "must be equal to one of the allowed values" }];
+                                                      return false;
+                                                    }
+                                                    var valid0 = _errs141 === errors;
                                                   } else {
                                                     var valid0 = true;
+                                                  }
+                                                  if (valid0) {
+                                                    if (data.versions_used !== void 0) {
+                                                      const _errs144 = errors;
+                                                      if (!validate54(data.versions_used, { instancePath: instancePath + "/versions_used", parentData: data, parentDataProperty: "versions_used", rootData, dynamicAnchors })) {
+                                                        vErrors = vErrors === null ? validate54.errors : vErrors.concat(validate54.errors);
+                                                        errors = vErrors.length;
+                                                      }
+                                                      var valid0 = _errs144 === errors;
+                                                    } else {
+                                                      var valid0 = true;
+                                                    }
                                                   }
                                                 }
                                               }
@@ -12777,7 +12845,7 @@ function validate68(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate68.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema131 = { "additionalProperties": false, "description": "The frozen tool turn.", "properties": { "based_on_entry": { "minimum": 1, "title": "Based On Entry", "type": "integer" }, "kind": { "const": "tool_turn_requested", "title": "Kind", "type": "string" }, "permission_profile": { "anyOf": [{ "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "type": "string" }, { "type": "null" }], "description": "The host's profile for item tools; `None` for a built-in tool.", "title": "Permission Profile" }, "proposes": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string" }, { "type": "null" }], "description": "The output the step proposes as a change set when the run completes.", "title": "Proposes" }, "requested_by": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Requested By" }, "route": { "$ref": "#/$defs/ToolTurnRoute" }, "run": { "$ref": "#/$defs/ToolRunPlan" }, "step": { "title": "Step", "type": "string" }, "step_key": { "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "title": "Step Key", "type": "string" }, "turn_id": { "title": "Turn Id", "type": "string" }, "versions_used": { "$ref": "#/$defs/ToolVersionsUsed" } }, "required": ["kind", "turn_id", "step_key", "step", "based_on_entry", "route", "permission_profile", "run", "versions_used", "proposes", "requested_by"], "title": "ToolTurnRequestedPayload", "type": "object" };
+var schema131 = { "additionalProperties": false, "description": "The frozen tool turn.", "properties": { "based_on_entry": { "minimum": 1, "title": "Based On Entry", "type": "integer" }, "kind": { "const": "tool_turn_requested", "title": "Kind", "type": "string" }, "permission_profile": { "anyOf": [{ "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "type": "string" }, { "type": "null" }], "description": "The host's profile for item tools; `None` for a built-in tool.", "title": "Permission Profile" }, "proposes": { "anyOf": [{ "pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string" }, { "type": "null" }], "description": "The output the step proposes as a change set when the run completes.", "title": "Proposes" }, "requested_by": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Requested By" }, "route": { "$ref": "#/$defs/ToolTurnRoute" }, "run": { "$ref": "#/$defs/ToolRunPlan" }, "step": { "title": "Step", "type": "string" }, "step_key": { "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "title": "Step Key", "type": "string" }, "supersedes": { "anyOf": [{ "minimum": 1, "type": "integer" }, { "type": "null" }], "default": null, "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.", "title": "Supersedes" }, "turn_id": { "title": "Turn Id", "type": "string" }, "versions_used": { "$ref": "#/$defs/ToolVersionsUsed" } }, "required": ["kind", "turn_id", "step_key", "step", "based_on_entry", "route", "permission_profile", "run", "versions_used", "proposes", "requested_by"], "title": "ToolTurnRequestedPayload", "type": "object" };
 var schema134 = { "enum": ["node", "python"], "title": "ToolRuntimeKind", "type": "string" };
 function validate92(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -14485,26 +14553,94 @@ function validate90(data, { instancePath = "", parentData, parentDataProperty, r
                             var valid0 = true;
                           }
                           if (valid0) {
-                            if (data.turn_id !== void 0) {
+                            if (data.supersedes !== void 0) {
+                              let data9 = data.supersedes;
                               const _errs30 = errors;
-                              if (typeof data.turn_id !== "string") {
-                                validate90.errors = [{ instancePath: instancePath + "/turn_id", schemaPath: "#/properties/turn_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                              const _errs31 = errors;
+                              let valid4 = false;
+                              const _errs32 = errors;
+                              if (!(typeof data9 == "number" && (!(data9 % 1) && !isNaN(data9)))) {
+                                const err11 = { instancePath: instancePath + "/supersedes", schemaPath: "#/properties/supersedes/anyOf/0/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                                if (vErrors === null) {
+                                  vErrors = [err11];
+                                } else {
+                                  vErrors.push(err11);
+                                }
+                                errors++;
+                              }
+                              if (errors === _errs32) {
+                                if (typeof data9 == "number") {
+                                  if (data9 < 1 || isNaN(data9)) {
+                                    const err12 = { instancePath: instancePath + "/supersedes", schemaPath: "#/properties/supersedes/anyOf/0/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" };
+                                    if (vErrors === null) {
+                                      vErrors = [err12];
+                                    } else {
+                                      vErrors.push(err12);
+                                    }
+                                    errors++;
+                                  }
+                                }
+                              }
+                              var _valid3 = _errs32 === errors;
+                              valid4 = valid4 || _valid3;
+                              const _errs34 = errors;
+                              if (data9 !== null) {
+                                const err13 = { instancePath: instancePath + "/supersedes", schemaPath: "#/properties/supersedes/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                if (vErrors === null) {
+                                  vErrors = [err13];
+                                } else {
+                                  vErrors.push(err13);
+                                }
+                                errors++;
+                              }
+                              var _valid3 = _errs34 === errors;
+                              valid4 = valid4 || _valid3;
+                              if (!valid4) {
+                                const err14 = { instancePath: instancePath + "/supersedes", schemaPath: "#/properties/supersedes/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                if (vErrors === null) {
+                                  vErrors = [err14];
+                                } else {
+                                  vErrors.push(err14);
+                                }
+                                errors++;
+                                validate90.errors = vErrors;
                                 return false;
+                              } else {
+                                errors = _errs31;
+                                if (vErrors !== null) {
+                                  if (_errs31) {
+                                    vErrors.length = _errs31;
+                                  } else {
+                                    vErrors = null;
+                                  }
+                                }
                               }
                               var valid0 = _errs30 === errors;
                             } else {
                               var valid0 = true;
                             }
                             if (valid0) {
-                              if (data.versions_used !== void 0) {
-                                const _errs32 = errors;
-                                if (!validate101(data.versions_used, { instancePath: instancePath + "/versions_used", parentData: data, parentDataProperty: "versions_used", rootData, dynamicAnchors })) {
-                                  vErrors = vErrors === null ? validate101.errors : vErrors.concat(validate101.errors);
-                                  errors = vErrors.length;
+                              if (data.turn_id !== void 0) {
+                                const _errs36 = errors;
+                                if (typeof data.turn_id !== "string") {
+                                  validate90.errors = [{ instancePath: instancePath + "/turn_id", schemaPath: "#/properties/turn_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  return false;
                                 }
-                                var valid0 = _errs32 === errors;
+                                var valid0 = _errs36 === errors;
                               } else {
                                 var valid0 = true;
+                              }
+                              if (valid0) {
+                                if (data.versions_used !== void 0) {
+                                  const _errs38 = errors;
+                                  if (!validate101(data.versions_used, { instancePath: instancePath + "/versions_used", parentData: data, parentDataProperty: "versions_used", rootData, dynamicAnchors })) {
+                                    vErrors = vErrors === null ? validate101.errors : vErrors.concat(validate101.errors);
+                                    errors = vErrors.length;
+                                  }
+                                  var valid0 = _errs38 === errors;
+                                } else {
+                                  var valid0 = true;
+                                }
                               }
                             }
                           }
@@ -16545,7 +16681,7 @@ function validate119(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate119.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema161 = { "enum": ["started", "skipped", "left", "resumed", "completed", "superseded"], "title": "WorkflowEventKind", "type": "string" };
+var schema161 = { "enum": ["started", "skipped", "left", "resumed", "completed"], "title": "WorkflowEventKind", "type": "string" };
 function validate122(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -16565,7 +16701,7 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!(key0 === "event" || key0 === "kind" || key0 === "request_entry" || key0 === "step_key" || key0 === "workflow")) {
+          if (!(key0 === "event" || key0 === "kind" || key0 === "step_key" || key0 === "workflow")) {
             validate122.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -16579,7 +16715,7 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
               validate122.errors = [{ instancePath: instancePath + "/event", schemaPath: "#/$defs/WorkflowEventKind/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
-            if (!(data0 === "started" || data0 === "skipped" || data0 === "left" || data0 === "resumed" || data0 === "completed" || data0 === "superseded")) {
+            if (!(data0 === "started" || data0 === "skipped" || data0 === "left" || data0 === "resumed" || data0 === "completed")) {
               validate122.errors = [{ instancePath: instancePath + "/event", schemaPath: "#/$defs/WorkflowEventKind/enum", keyword: "enum", params: { allowedValues: schema161.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
@@ -16604,39 +16740,38 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
               var valid0 = true;
             }
             if (valid0) {
-              if (data.request_entry !== void 0) {
-                let data2 = data.request_entry;
+              if (data.step_key !== void 0) {
+                let data2 = data.step_key;
                 const _errs7 = errors;
                 const _errs8 = errors;
                 let valid2 = false;
                 const _errs9 = errors;
-                if (!(typeof data2 == "number" && (!(data2 % 1) && !isNaN(data2)))) {
-                  const err0 = { instancePath: instancePath + "/request_entry", schemaPath: "#/properties/request_entry/anyOf/0/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
-                  if (vErrors === null) {
-                    vErrors = [err0];
-                  } else {
-                    vErrors.push(err0);
-                  }
-                  errors++;
-                }
                 if (errors === _errs9) {
-                  if (typeof data2 == "number") {
-                    if (data2 < 1 || isNaN(data2)) {
-                      const err1 = { instancePath: instancePath + "/request_entry", schemaPath: "#/properties/request_entry/anyOf/0/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" };
+                  if (typeof data2 === "string") {
+                    if (!pattern14.test(data2)) {
+                      const err0 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/0/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$"' };
                       if (vErrors === null) {
-                        vErrors = [err1];
+                        vErrors = [err0];
                       } else {
-                        vErrors.push(err1);
+                        vErrors.push(err0);
                       }
                       errors++;
                     }
+                  } else {
+                    const err1 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err1];
+                    } else {
+                      vErrors.push(err1);
+                    }
+                    errors++;
                   }
                 }
                 var _valid0 = _errs9 === errors;
                 valid2 = valid2 || _valid0;
                 const _errs11 = errors;
                 if (data2 !== null) {
-                  const err2 = { instancePath: instancePath + "/request_entry", schemaPath: "#/properties/request_entry/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                  const err2 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                   if (vErrors === null) {
                     vErrors = [err2];
                   } else {
@@ -16647,7 +16782,7 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
                 var _valid0 = _errs11 === errors;
                 valid2 = valid2 || _valid0;
                 if (!valid2) {
-                  const err3 = { instancePath: instancePath + "/request_entry", schemaPath: "#/properties/request_entry/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                  const err3 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                   if (vErrors === null) {
                     vErrors = [err3];
                   } else {
@@ -16671,53 +16806,41 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
                 var valid0 = true;
               }
               if (valid0) {
-                if (data.step_key !== void 0) {
-                  let data3 = data.step_key;
+                if (data.workflow !== void 0) {
+                  let data3 = data.workflow;
                   const _errs13 = errors;
                   const _errs14 = errors;
                   let valid3 = false;
                   const _errs15 = errors;
-                  if (errors === _errs15) {
-                    if (typeof data3 === "string") {
-                      if (!pattern14.test(data3)) {
-                        const err4 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/0/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$"' };
-                        if (vErrors === null) {
-                          vErrors = [err4];
-                        } else {
-                          vErrors.push(err4);
-                        }
-                        errors++;
-                      }
+                  if (typeof data3 !== "string") {
+                    const err4 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err4];
                     } else {
-                      const err5 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                      if (vErrors === null) {
-                        vErrors = [err5];
-                      } else {
-                        vErrors.push(err5);
-                      }
-                      errors++;
+                      vErrors.push(err4);
                     }
+                    errors++;
                   }
                   var _valid1 = _errs15 === errors;
                   valid3 = valid3 || _valid1;
                   const _errs17 = errors;
                   if (data3 !== null) {
-                    const err6 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                    const err5 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                     if (vErrors === null) {
-                      vErrors = [err6];
+                      vErrors = [err5];
                     } else {
-                      vErrors.push(err6);
+                      vErrors.push(err5);
                     }
                     errors++;
                   }
                   var _valid1 = _errs17 === errors;
                   valid3 = valid3 || _valid1;
                   if (!valid3) {
-                    const err7 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                    const err6 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                     if (vErrors === null) {
-                      vErrors = [err7];
+                      vErrors = [err6];
                     } else {
-                      vErrors.push(err7);
+                      vErrors.push(err6);
                     }
                     errors++;
                     validate122.errors = vErrors;
@@ -16735,61 +16858,6 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
                   var valid0 = _errs13 === errors;
                 } else {
                   var valid0 = true;
-                }
-                if (valid0) {
-                  if (data.workflow !== void 0) {
-                    let data4 = data.workflow;
-                    const _errs19 = errors;
-                    const _errs20 = errors;
-                    let valid4 = false;
-                    const _errs21 = errors;
-                    if (typeof data4 !== "string") {
-                      const err8 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                      if (vErrors === null) {
-                        vErrors = [err8];
-                      } else {
-                        vErrors.push(err8);
-                      }
-                      errors++;
-                    }
-                    var _valid2 = _errs21 === errors;
-                    valid4 = valid4 || _valid2;
-                    const _errs23 = errors;
-                    if (data4 !== null) {
-                      const err9 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                      if (vErrors === null) {
-                        vErrors = [err9];
-                      } else {
-                        vErrors.push(err9);
-                      }
-                      errors++;
-                    }
-                    var _valid2 = _errs23 === errors;
-                    valid4 = valid4 || _valid2;
-                    if (!valid4) {
-                      const err10 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                      if (vErrors === null) {
-                        vErrors = [err10];
-                      } else {
-                        vErrors.push(err10);
-                      }
-                      errors++;
-                      validate122.errors = vErrors;
-                      return false;
-                    } else {
-                      errors = _errs20;
-                      if (vErrors !== null) {
-                        if (_errs20) {
-                          vErrors.length = _errs20;
-                        } else {
-                          vErrors = null;
-                        }
-                      }
-                    }
-                    var valid0 = _errs19 === errors;
-                  } else {
-                    var valid0 = true;
-                  }
                 }
               }
             }

@@ -2195,6 +2195,15 @@ export const serverToBrowserSchema: object = {
           "title": "Step Key",
           "type": "string"
         },
+        "supersedes": {
+          "anyOf": [
+            {"minimum": 1, "type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.",
+          "title": "Supersedes"
+        },
         "turn_id": {"title": "Turn Id", "type": "string"},
         "versions_used": {"$ref": "#/$defs/ToolVersionsUsed"}
       },
@@ -2607,6 +2616,15 @@ export const serverToBrowserSchema: object = {
             {"type": "null"}
           ],
           "title": "Step Key"
+        },
+        "supersedes": {
+          "anyOf": [
+            {"minimum": 1, "type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.",
+          "title": "Supersedes"
         },
         "tools": {"$ref": "#/$defs/TurnTools"},
         "turn_id": {"title": "Turn Id", "type": "string"},
@@ -3051,7 +3069,7 @@ export const serverToBrowserSchema: object = {
       "type": "object"
     },
     "WorkflowEventKind": {
-      "enum": ["started", "skipped", "left", "resumed", "completed", "superseded"],
+      "enum": ["started", "skipped", "left", "resumed", "completed"],
       "title": "WorkflowEventKind",
       "type": "string"
     },
@@ -3060,15 +3078,6 @@ export const serverToBrowserSchema: object = {
       "properties": {
         "event": {"$ref": "#/$defs/WorkflowEventKind"},
         "kind": {"const": "workflow_event", "title": "Kind", "type": "string"},
-        "request_entry": {
-          "anyOf": [
-            {"minimum": 1, "type": "integer"},
-            {"type": "null"}
-          ],
-          "default": null,
-          "description": "`superseded`: the waiting request it withdraws; absent for other events.",
-          "title": "Request Entry"
-        },
         "step_key": {
           "anyOf": [
             {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},

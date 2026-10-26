@@ -34,6 +34,7 @@ from dmw.threads.domain.entries import (
     WorkflowEventKind,
     WorkflowEventPayload,
 )
+from dmw.threads.domain.path_rules import superseded_requests
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     StepOutputPayload,
@@ -125,18 +126,6 @@ def all_due(
     indexed = _PathIndex(path, outline)
     found = (indexed.due(index) for index in range(len(path)))
     return [due for due in found if due is not None]
-
-
-def superseded_requests(path: Sequence[ThreadEntry]) -> frozenset[int]:
-    """The human step requests a `superseded` event withdrew (RF-03): an answer to one is
-    history and settles nothing."""
-    return frozenset(
-        entry.payload.request_entry
-        for entry in path
-        if isinstance(entry.payload, WorkflowEventPayload)
-        and entry.payload.event is WorkflowEventKind.SUPERSEDED
-        and entry.payload.request_entry is not None
-    )
 
 
 def reviews_content_annotations(
@@ -292,10 +281,10 @@ class _PathIndex:
                         and last != request.step_key  # an earlier review of a chain
                     ):
                         latest[last] = carried
-                case WorkflowEventPayload(
-                    event=WorkflowEventKind.SUPERSEDED, step_key=str() as key
-                ):
-                    shown.pop(key, None)
+                case TurnRequestedPayload(supersedes=int() as withdrawn):
+                    request = self._request(withdrawn)
+                    if request is not None:
+                        shown.pop(request.step_key, None)
                 case WorkflowEventPayload(event=WorkflowEventKind.SKIPPED, step_key=str() as key):
                     target = shown.pop(key, None) or latest.get(key)
                     if target is not None and target.output_entry not in settled:

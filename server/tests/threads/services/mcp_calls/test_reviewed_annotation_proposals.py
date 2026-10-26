@@ -93,11 +93,16 @@ EDITED = _marks("Ortwin", "person")
 
 
 def _annotated(
-    log: LogBuilder, destination: AnnotationDestination = AnnotationDestination.CONTENT_CHANGE_SET
+    log: LogBuilder,
+    destination: AnnotationDestination = AnnotationDestination.CONTENT_CHANGE_SET,
+    supersedes: int | None = None,
 ) -> tuple[int, StepOutputPayload]:
-    """An `annotate` turn whose annotations go to `destination`; its output entry."""
+    """An `annotate` turn whose annotations go to `destination`, which may withdraw a
+    waiting review (`supersedes`); its output entry."""
     turn = TurnId.generate()
-    request = log.requested(turn, step_key="annotate", required=True, destination=destination)
+    request = log.requested(
+        turn, step_key="annotate", required=True, destination=destination, supersedes=supersedes
+    )
     output = log.step_output(turn, AGENT)
     log.finished(turn, request, output_entry=output)
     payload = next(entry.payload for entry in log.entries if entry.number == output)
@@ -237,8 +242,7 @@ def test_an_answer_to_a_superseded_review_proposes_nothing() -> None:
     log = LogBuilder().started(workflow=True)
     _, reviewed = _annotated(log)
     waiting = log.human_step("review", reviews=reviewed)
-    log.superseded("review", waiting)
-    rerun, again = _annotated(log)
+    rerun, again = _annotated(log, supersedes=waiting)
     late = log.answered(waiting, EDITED)
     assert due_at(_path(log), REVIEWED, late) is None
     answer = log.answered(log.human_step("review", reviews=again), AGENT)
@@ -249,8 +253,7 @@ def test_an_answer_to_a_superseded_review_proposes_nothing() -> None:
     skipping = LogBuilder().started(workflow=True)
     _, reviewed = _annotated(skipping)
     waiting = skipping.human_step("review", reviews=reviewed)
-    skipping.superseded("review", waiting)
-    rerun, _ = _annotated(skipping)
+    rerun, _ = _annotated(skipping, supersedes=waiting)
     skip = skipping.skipped("review")
     due = due_at(_path(skipping), REVIEWED, skip)
     assert due is not None

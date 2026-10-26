@@ -98,9 +98,8 @@ def test_a_waiting_review_is_superseded_by_a_rerun_and_asked_again() -> None:
         log.attached()
         _annotate(log)
         waiting = log.human_step("review")
-        log.superseded("review", waiting)
         turn = TurnId.generate()
-        request = log.requested(turn, step_key="annotate")
+        request = log.requested(turn, step_key="annotate", supersedes=waiting)
         if answered_while_running:
             log.answered(waiting)
         log.finished(turn, request)
@@ -119,11 +118,11 @@ def test_a_waiting_review_is_superseded_by_a_rerun_and_asked_again() -> None:
         assert decide(view, OUTLINE) == RequestHumanStep(step_key="review", candidate="step:review")
 
 
-def test_a_supersession_must_name_the_waiting_request() -> None:
+def test_a_rerun_must_supersede_the_waiting_request_it_names() -> None:
     log = LogBuilder().started(workflow=True)
     _annotate(log)
     waiting = log.human_step("review")
-    log.superseded("review", waiting + 1)
+    log.requested(TurnId.generate(), step_key="annotate", supersedes=waiting + 1)
 
     with pytest.raises(DmwError) as defect:
         _view(log)

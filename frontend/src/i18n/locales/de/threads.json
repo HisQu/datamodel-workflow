@@ -91,8 +91,7 @@
       "left": "Workflow verlassen; das Gespräch geht frei weiter.",
       "resumed": "Zurück im Workflow.",
       "skipped": "Schritt {{step}} übersprungen.",
-      "started": "Workflow {{workflow}} gestartet.",
-      "superseded": "Schritt {{step}} wird erneut gefragt: Ein früherer Schritt läuft noch einmal, seine wartende Anfrage zeigte also ein älteres Ergebnis."
+      "started": "Workflow {{workflow}} gestartet."
     }
   },
   "fork": {

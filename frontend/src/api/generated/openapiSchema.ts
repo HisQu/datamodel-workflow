@@ -11643,6 +11643,13 @@ export interface components {
             step: string;
             /** Step Key */
             step_key: string;
+            /**
+             * Supersedes
+             * @description A rerun's withdrawal of the waiting human step request after its step: that request
+             *     showed an older output (RF-03). One entry with the rerun, so neither takes effect
+             *     alone; absent for other requests.
+             */
+            supersedes?: number | null;
             /** Turn Id */
             turn_id: string;
             versions_used: components["schemas"]["ToolVersionsUsed"];
@@ -11917,6 +11924,13 @@ export interface components {
             step: string | null;
             /** Step Key */
             step_key: string | null;
+            /**
+             * Supersedes
+             * @description A rerun's withdrawal of the waiting human step request after its step: that request
+             *     showed an older output (RF-03). One entry with the rerun, so neither takes effect
+             *     alone; absent for other requests.
+             */
+            supersedes?: number | null;
             tools: components["schemas"]["TurnTools"];
             /** Turn Id */
             turn_id: string;
@@ -12271,7 +12285,7 @@ export interface components {
          * WorkflowEventKind
          * @enum {string}
          */
-        WorkflowEventKind: "started" | "skipped" | "left" | "resumed" | "completed" | "superseded";
+        WorkflowEventKind: "started" | "skipped" | "left" | "resumed" | "completed";
         /** WorkflowEventPayload */
         WorkflowEventPayload: {
             event: components["schemas"]["WorkflowEventKind"];
@@ -12280,11 +12294,6 @@ export interface components {
              * @enum {string}
              */
             kind: "workflow_event";
-            /**
-             * Request Entry
-             * @description `superseded`: the waiting request it withdraws; absent for other events.
-             */
-            request_entry?: number | null;
             /** Step Key */
             step_key: string | null;
             /** Workflow */

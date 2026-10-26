@@ -83,8 +83,7 @@
       "left": "Left the Workflow; the conversation goes on freely.",
       "resumed": "Back on the Workflow.",
       "skipped": "Step {{step}} skipped.",
-      "started": "Workflow {{workflow}} started.",
-      "superseded": "Step {{step}} is asked again: an earlier step runs again, so its waiting request showed an older output."
+      "started": "Workflow {{workflow}} started."
     }
   },
   "fork": {
