@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, NoReturn
 import pytest
 
 from dmw.content.public.project import read_item_file
-from dmw.seeding import DmwApiClient
+from dmw.seeding import DmwApiClient, saved_run_seeding
 from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.saved_run_seeding import replay_history
@@ -181,3 +181,52 @@ def test_a_completed_open_replay_is_never_replayed_again(
             (recorded.replay_title,) if afterwards == "reverted" else ()
         )
         assert other.review(replay.change_set_id).review.head == head
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_a_commit_after_the_replays_last_write_is_never_merged_under_it(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, interrupted: bool
+) -> None:
+    """Spec: final review of the seed format: someone commits to the replay after its last
+    write, before seeding merges it (also when an interrupted replay had no revision left).
+    Seeding stops there and reports the replay instead of merging the other edit."""
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    history = _two_revision_history(api)
+    (recorded,) = history.change_sets
+    directory = tmp_path / "target"
+    directory.mkdir()
+    with running_application(directory) as target:
+        other = DmwApiClient(TestClientTransport(target))
+        other.log_in(CURATOR_EMAIL, PASSWORD)
+        target_project = other.create_project("Fictional concurrent target").id
+        if interrupted:
+
+            def stopped(*_arguments: object, **_keywords: object) -> NoReturn:
+                message = "Seeding stopped before the merge."
+                raise SeedingFailedError(message)
+
+            with monkeypatch.context() as patched:
+                patched.setattr(DmwApiClient, "merge", stopped)
+                with pytest.raises(SeedingFailedError):
+                    replay_history(other, target_project, history)
+        edits: list[str] = []
+        original = saved_run_seeding._write_revisions  # noqa: SLF001 - the window under test
+
+        def then_someone_commits(
+            client_api: DmwApiClient, project_id: str, change_set_id: str, *rest: object
+        ) -> object:
+            written = original(client_api, project_id, change_set_id, *rest)  # type: ignore[arg-type]
+            head = client_api.review(change_set_id).review.head
+            edits.append(_rename(client_api, project_id, change_set_id, head, "Someone's name"))
+            return written
+
+        with monkeypatch.context() as patched:
+            patched.setattr(saved_run_seeding, "_write_revisions", then_someone_commits)
+            report = replay_history(other, target_project, history)
+
+        assert report.edited_replays_left == (recorded.replay_title,)
+        assert other.change_sets(target_project, state="merged") == []
+        (still_open,) = other.change_sets(target_project, state="open")
+        assert other.review(still_open.change_set_id).review.head == edits[-1]

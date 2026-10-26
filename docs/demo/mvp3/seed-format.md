@@ -103,8 +103,10 @@ a key, and the change set keeps its last keyed write with the head that write le
 sent-back replay from its next revision only while its head is still that head. A
 completed replay is left at its head. A replay someone committed to after its last
 write, or one an earlier seeding wrote without keys, is left as it is, gets no
-historical reviews, and the seeding report names it. File contents are not used
-to guess progress: they cannot tell an interruption from a later edit.
+historical reviews, and the seeding report names it. Seeding merges, scraps or
+sends back a replay only at the head its own last write left; a commit made before
+that decision leaves the replay unfinished and reported the same way. File contents
+are not used to guess progress: they cannot tell an interruption from a later edit.
 
 Restoration creates no password, session, invitation token, verification mail or
 other secret. Unknown actors become passwordless pending invited members without

@@ -21,7 +21,7 @@ from dmw.seeding.failures import SeedingFailedError
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.seeding.api_client import ChangeSetSummary, DmwApiClient
+    from dmw.seeding.api_client import ChangeSetSummary, DmwApiClient, ReviewState
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem, SavedRun
 
 _REPLAYED_STATES: Final = ("open", "sent_back", "merged", "scrapped")
@@ -38,7 +38,7 @@ class SavedRunReport:
     """An incompatible recording was not replayed or imported; names its document keys."""
     edited_replays_left: tuple[str, ...] = ()
     """Titles of open replays someone committed to after the replay's last write, or that
-    no keyed replay wrote: left as they are, unresumed."""
+    no keyed replay wrote: left as they are, unresumed or unfinished."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,8 +171,10 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
                     progress = _replay_progress(api, existing, keys)
                     if progress is None:
                         return _Replayed(change_set_id=own_id, made=0, edited=True)
-                    if not _replayed_completely(existing, change_set, progress.written):
-                        _resume_replay(api, project_id, existing, change_set, progress)
+                    if not _replayed_completely(
+                        existing, change_set, progress.written
+                    ) and not _resume_replay(api, project_id, existing, change_set, progress):
+                        return _Replayed(change_set_id=own_id, made=0, edited=True)
                 _restore_reviews(api, own_id, change_set)
                 return _Replayed(change_set_id=own_id, made=0)
     revisions = _revisions(change_set)
@@ -181,10 +183,11 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
         project_id, change_set.replay_title, edits, client_key=keys[0]
     )
     change_set_id = proposed.change_set.change_set_id
-    _write_revisions(
+    head = _write_revisions(
         api, project_id, change_set_id, change_set, _Progress(written=1, head=proposed.head)
     )
-    _finish_replay(api, change_set_id, change_set, "open")
+    if not _finish_replay(api, change_set_id, change_set, "open", head):
+        return _Replayed(change_set_id=change_set_id, made=1, edited=True)
     _restore_reviews(api, change_set_id, change_set)
     return _Replayed(change_set_id=change_set_id, made=1)
 
@@ -240,14 +243,16 @@ def _write_revisions(
     change_set_id: str,
     change_set: ReplayedChangeSet,
     progress: _Progress,
-) -> None:
-    """Write the revisions after `progress` on its head, each as its keyed write."""
+) -> str:
+    """Write the revisions after `progress` on its head, each as its keyed write; the head
+    the last of them left, or `progress.head` if none was left to write."""
     head = progress.head
     keys = _revision_keys(change_set)
     for key, items in list(zip(keys, _revisions(change_set), strict=True))[progress.written :]:
         edits = _edits_at(api, project_id, head, items)
         if edits:
             head = api.commit_item_edits(change_set_id, head, edits, client_key=key).head
+    return head
 
 
 def _resume_replay(
@@ -256,9 +261,10 @@ def _resume_replay(
     existing: ChangeSetSummary,
     change_set: ReplayedChangeSet,
     progress: _Progress,
-) -> None:
+) -> bool:
     """Write the revisions an interrupted replay has not, on the head it left, then end
-    it as recorded. A commit someone makes meanwhile fails the write instead."""
+    it as recorded. A commit someone makes meanwhile fails the write instead, or leaves
+    the replay unfinished: False then."""
     own_id, state = existing.change_set_id, existing.state
     target = (
         change_set.review_history.state
@@ -272,8 +278,8 @@ def _resume_replay(
             json_body={"reason": "Resume the recorded seed proposal."},
         )
         state = "open"
-    _write_revisions(api, project_id, own_id, change_set, progress)
-    _finish_replay(api, own_id, change_set, state)
+    head = _write_revisions(api, project_id, own_id, change_set, progress)
+    return _finish_replay(api, own_id, change_set, state, head)
 
 
 def _finish_replay(
@@ -281,11 +287,18 @@ def _finish_replay(
     change_set_id: str,
     change_set: ReplayedChangeSet,
     state: str,
-) -> None:
+    head: str,
+) -> bool:
+    """End the replay as recorded, deciding on `head`, the replay's last write. False, and
+    the replay left as it is, if someone committed after it: their edit is not seeding's to
+    merge, scrap or send back. The server refuses a decision on a head that moved later."""
+    review = api.review(change_set_id)
+    if review.review.head != head:
+        return False
     if change_set.merged:
-        _merge(api, change_set_id, change_set)
+        _merge(api, change_set_id, change_set, review)
     elif change_set.scrapped:
-        _scrap(api, change_set_id, change_set)
+        _scrap(api, change_set_id, change_set, head)
     elif (
         state == "open"
         and change_set.review_history is not None
@@ -299,10 +312,11 @@ def _finish_replay(
             f"/content/change-sets/{change_set_id}/decisions",
             json_body={
                 "kind": "request_changes",
-                "reviewed_head": api.review(change_set_id).review.head,
+                "reviewed_head": head,
                 "comment": reasons[-1] if reasons else "Historical review requested changes.",
             },
         )
+    return True
 
 
 def _restore_reviews(api: DmwApiClient, own_id: str, change_set: ReplayedChangeSet) -> None:
@@ -314,15 +328,14 @@ def _restore_reviews(api: DmwApiClient, own_id: str, change_set: ReplayedChangeS
         )
 
 
-def _scrap(api: DmwApiClient, change_set_id: str, change_set: ReplayedChangeSet) -> None:
-    """Turn the replay down as the recorded proposal was, so it is not left open."""
-    state = api.review(change_set_id)
+def _scrap(api: DmwApiClient, change_set_id: str, change_set: ReplayedChangeSet, head: str) -> None:
+    """Turn the replay down at `head` as the recorded proposal was, so it is not left open."""
     reason = (
         change_set.scrap_reason or f"Scrapped in saved run {change_set.recorded_change_set_id}."
     )
     body: JsonValue = {
         "kind": "scrap",
-        "reviewed_head": state.review.head,
+        "reviewed_head": head,
         "comment": reason[:2000],
     }
     api.json("POST", f"/content/change-sets/{change_set_id}/decisions", json_body=body)
@@ -385,15 +398,17 @@ def _edits_at(
     return edits
 
 
-def _merge(api: DmwApiClient, change_set_id: str, change_set: ReplayedChangeSet) -> None:
-    """Merge the replay as the recorded change set was merged. Findings a curator
-    acknowledged then (conflicts with examples that use changed terms, say) are
-    acknowledged again with the recorded reason; a failing check still stops seeding."""
+def _merge(
+    api: DmwApiClient, change_set_id: str, change_set: ReplayedChangeSet, state: ReviewState
+) -> None:
+    """Merge the replay at the head of `state` as the recorded change set was merged.
+    Findings a curator acknowledged then (conflicts with examples that use changed terms,
+    say) are acknowledged again with the recorded reason; a failing check still stops
+    seeding."""
     review = api.json("GET", f"/content/change-sets/{change_set_id}/review")
     if not isinstance(review, dict):
         message = f"Change set {change_set_id} has no review to read."
         raise SeedingFailedError(message)
-    state = api.review(change_set_id)
     findings = state.open_findings
     if findings.failing_check_ids or findings.not_runnable_check_ids:
         message = (
