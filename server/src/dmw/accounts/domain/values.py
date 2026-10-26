@@ -29,6 +29,22 @@ def invalid_value(*, field: str, rule: str, message: str) -> DmwError:
     return DmwError(ErrorCode.INVALID_VALUE, message, details={"field": field, "rule": rule})
 
 
+REASON_MAXIMUM_LENGTH: Final = 500
+"""A reason someone gives for a decision: a companion proposal's review, a rule change."""
+
+
+def checked_reason(reason: str) -> str:
+    """The reason, trimmed; `invalid_value` when empty or longer than the maximum."""
+    text = reason.strip()
+    if not 0 < len(text) <= REASON_MAXIMUM_LENGTH:
+        raise invalid_value(
+            field="reason",
+            rule="length",
+            message=f"A reason has 1 to {REASON_MAXIMUM_LENGTH} characters.",
+        )
+    return text
+
+
 @dataclass(frozen=True, slots=True)
 class EmailAddress:
     """An email address in normalised form: trimmed and lowercased. Two spellings of one

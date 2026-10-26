@@ -75,10 +75,8 @@ from dmw.accounts.domain.preferences import (
     WorkflowGraphDensity,
 )
 from dmw.accounts.domain.project_settings import (
-    MAXIMUM_REASON_CHARACTERS,
     ProjectSettingChange,
     ProjectSettingName,
-    ProjectSettingValue,
 )
 from dmw.accounts.domain.projects import (
     CurationScope,
@@ -95,7 +93,13 @@ from dmw.accounts.domain.scoped_tokens import (
 )
 from dmw.accounts.domain.sessions import Session, SessionState, SessionTransport
 from dmw.accounts.domain.users import AccountRole, AccountState, MessageLocale, User
-from dmw.accounts.domain.values import DisplayName, EmailAddress, ItemKindName, ProjectName
+from dmw.accounts.domain.values import (
+    REASON_MAXIMUM_LENGTH,
+    DisplayName,
+    EmailAddress,
+    ItemKindName,
+    ProjectName,
+)
 from dmw.accounts.email.messages import EmailTemplate, RenderedEmail
 from dmw.accounts.persistence.permission_events import AccountPermissionEvent
 from dmw.accounts.ports import Clock, EmailSender, OidcEngine
@@ -119,7 +123,7 @@ from dmw.accounts.services.connector_pairing import (
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
 from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.services.module import AccountsModule, build_accounts_module
-from dmw.accounts.services.project_settings import ProjectSettingState, SettingLastChange
+from dmw.accounts.services.project_settings import ProjectSettingState
 from dmw.accounts.services.projects import ProjectOverview
 from dmw.accounts.services.registration import Registration, RegistrationStatus
 from dmw.accounts.services.request_throttle import ClientAddress
@@ -135,7 +139,7 @@ from dmw.accounts.services.sessions import (
 )
 
 __all__ = [
-    "MAXIMUM_REASON_CHARACTERS",
+    "REASON_MAXIMUM_LENGTH",
     "SIGN_IN_PAGE",
     "AcceptedInvitation",
     "AccountPermissionEvent",
@@ -207,7 +211,6 @@ __all__ = [
     "ProjectSettingChange",
     "ProjectSettingName",
     "ProjectSettingState",
-    "ProjectSettingValue",
     "RecordingEmailSender",
     "Registration",
     "RegistrationStatus",
@@ -224,7 +227,6 @@ __all__ = [
     "SessionId",
     "SessionState",
     "SessionTransport",
-    "SettingLastChange",
     "StartedDeviceAuthorization",
     "StartedSession",
     "SystemClock",

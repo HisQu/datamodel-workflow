@@ -11,20 +11,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.permission_history import PermissionChange
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.project_settings import (
     ProjectSettingChange,
     ProjectSettingName,
     ProjectSettings,
     ProjectSettingValue,
-    checked_reason,
+    allowed_values,
     executable_items_need_second_reviewer,
     parse_setting_value,
     project_settings_at,
 )
+from dmw.accounts.domain.values import checked_reason, invalid_value
 from dmw.accounts.services.shared_lookups import existing_project
-from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.config import SecondReviewerPolicy
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -52,6 +52,7 @@ class ProjectSettingState:
     name: ProjectSettingName
     value: ProjectSettingValue
     installation_default: ProjectSettingValue
+    allowed_values: tuple[str, ...]
     last_change: SettingLastChange | None
     """None while the rule has never been changed in this project."""
 
@@ -75,18 +76,13 @@ class ProjectSettingsService:
         self._history = history
         self._defaults = defaults
 
-    @property
-    def defaults(self) -> ProjectSettings:
-        """The installation's defaults every project starts with."""
-        return self._defaults
-
     async def list_settings(
         self, principal: Principal, project_id: ProjectId
     ) -> list[ProjectSettingState]:
         """Every rule with its value, default and last change. Needs `read_project`."""
         await self._access.require(principal, Action.READ_PROJECT, ProjectResource(project_id))
         await existing_project(self._storage.projects, project_id)
-        return self._states(await self._setting_events(project_id))
+        return await self._states(project_id)
 
     async def change(
         self,
@@ -103,51 +99,52 @@ class ProjectSettingsService:
             principal, Action.MANAGE_PROJECT_SETTINGS, ProjectResource(project_id)
         )
         await existing_project(self._storage.projects, project_id)
-        typed_value = parse_setting_value(name, value)
-        change = ProjectSettingChange(name=name, value=typed_value, reason=checked_reason(reason))
-        events = await self._setting_events(project_id)
-        if self._current(events).value_of(name) == typed_value:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "The rule already has this value.",
-                details={"field": "value", "setting": name.value},
+        change = ProjectSettingChange(
+            name=name, value=parse_setting_value(name, value), reason=checked_reason(reason)
+        )
+        current = self._fold(project_id, await self._setting_changes(project_id))
+        if current.value_of(name) == change.value:
+            raise invalid_value(
+                field="value", rule="changed", message="The rule already has this value."
             )
         await self._history.setting_changed(project_id, change, actor=principal.user_id)
-        return self._states(await self._setting_events(project_id))
+        return await self._states(project_id)
 
     async def executable_items_need_second_reviewer(self, project_id: ProjectId) -> bool:
-        """The four-eyes fact for module B (PS-2): the project's rule now and whether it has
-        more than one member. The caller has checked access to the project."""
-        settings = self._current(await self._setting_events(project_id))
-        member_count = len(await self._storage.memberships.list_for_project(project_id))
-        return executable_items_need_second_reviewer(
-            settings.executable_items_require_second_reviewer, member_count=member_count
+        """The four-eyes fact for module B (PS-2): the project's rule now and, only where it
+        depends on it, whether the project has more than one member. The caller has
+        checked access to the project."""
+        current = self._fold(project_id, await self._setting_changes(project_id))
+        policy = current.executable_items_require_second_reviewer
+        member_count = (
+            await self._storage.memberships.count_for_project(project_id)
+            if policy is SecondReviewerPolicy.WHEN_SHARED
+            else 0
         )
+        return executable_items_need_second_reviewer(policy, member_count=member_count)
 
-    async def _setting_events(self, project_id: ProjectId) -> list[PermissionEvent]:
-        events = await self._storage.permission_events.list_for(project_id, limit=None)
-        return [
-            event for event in events if event.change is PermissionChange.PROJECT_SETTING_CHANGED
-        ]
+    async def _setting_changes(self, project_id: ProjectId) -> list[PermissionEvent]:
+        return await self._storage.permission_events.setting_changes(project_id)
 
-    def _current(self, events: list[PermissionEvent]) -> ProjectSettings:
-        if not events:
-            return self._defaults
-        return project_settings_at(events[0].project_id, self._defaults, events, self._clock.now())
+    def _fold(self, project_id: ProjectId, events: list[PermissionEvent]) -> ProjectSettings:
+        return project_settings_at(project_id, self._defaults, events, self._clock.now())
 
-    def _states(self, events: list[PermissionEvent]) -> list[ProjectSettingState]:
-        current = self._current(events)
-        last_changes: dict[ProjectSettingName, SettingLastChange] = {}
-        for event in events:
-            if event.setting is not None:
-                last_changes[event.setting.name] = SettingLastChange(
-                    actor=event.actor, at=event.at, reason=event.setting.reason
-                )
+    async def _states(self, project_id: ProjectId) -> list[ProjectSettingState]:
+        events = await self._setting_changes(project_id)
+        current = self._fold(project_id, events)
+        last_changes = {
+            event.setting.name: SettingLastChange(
+                actor=event.actor, at=event.at, reason=event.setting.reason
+            )
+            for event in events
+            if event.setting is not None
+        }
         return [
             ProjectSettingState(
                 name=name,
                 value=current.value_of(name),
                 installation_default=self._defaults.value_of(name),
+                allowed_values=allowed_values(name),
                 last_change=last_changes.get(name),
             )
             for name in ProjectSettingName

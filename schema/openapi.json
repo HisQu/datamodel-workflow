@@ -9854,6 +9854,12 @@
       "ProjectSettingBody": {
         "additionalProperties": false,
         "properties": {
+          "allowed_values": {
+            "description": "The values the rule takes, in order.",
+            "items": {"type": "string"},
+            "title": "Allowed Values",
+            "type": "array"
+          },
           "installation_default": {"title": "Installation Default", "type": "string"},
           "last_change": {
             "anyOf": [
@@ -9865,7 +9871,7 @@
           "name": {"$ref": "#/components/schemas/ProjectSettingName"},
           "value": {"title": "Value", "type": "string"}
         },
-        "required": ["name", "value", "installation_default", "last_change"],
+        "required": ["name", "value", "installation_default", "allowed_values", "last_change"],
         "title": "ProjectSettingBody",
         "type": "object"
       },

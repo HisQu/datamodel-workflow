@@ -19,11 +19,11 @@ from dmw.accounts import (
 )
 from dmw.accounts.domain.project_settings import (
     ProjectSettings,
-    checked_reason,
     executable_items_need_second_reviewer,
     parse_setting_value,
     project_settings_at,
 )
+from dmw.accounts.domain.values import checked_reason
 from dmw.kernel.config import SecondReviewerPolicy
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId

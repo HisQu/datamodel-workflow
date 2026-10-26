@@ -45,6 +45,7 @@ def _change_a_rule(client: TestClient) -> None:
             "name": FOUR_EYES,
             "value": "when_shared",
             "installation_default": "when_shared",
+            "allowed_values": ["always", "when_shared", "never"],
             "last_change": None,
         }
     ]

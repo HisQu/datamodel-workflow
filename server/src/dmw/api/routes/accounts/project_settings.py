@@ -12,7 +12,7 @@ from fastapi import APIRouter
 from pydantic import Field
 
 from dmw.accounts import (
-    MAXIMUM_REASON_CHARACTERS,
+    REASON_MAXIMUM_LENGTH,
     AccountsModule,
     ProjectSettingName,
     ProjectSettingState,
@@ -23,10 +23,10 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
-from dmw.api.routes.accounts.permission_history import PersonBody
+from dmw.api.routes.accounts.permission_history import PersonBody, display_names, person_body
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ResponseBody
-from dmw.kernel.ids import ProjectId
+from dmw.kernel.ids import ProjectId, UserId
 
 project_settings_router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -46,6 +46,7 @@ class ProjectSettingBody(ResponseBody):
     name: ProjectSettingName
     value: str
     installation_default: str
+    allowed_values: list[str] = Field(description="The values the rule takes, in order.")
     last_change: SettingChangeBody | None = Field(
         description="None while the rule has never been changed in this project."
     )
@@ -66,7 +67,7 @@ class ProjectSettingsBody(ResponseBody):
 
 class SettingChangeRequestBody(RequestBody):
     value: str = Field(min_length=1, max_length=100)
-    reason: str = Field(min_length=1, max_length=MAXIMUM_REASON_CHARACTERS)
+    reason: str = Field(min_length=1, max_length=REASON_MAXIMUM_LENGTH)
 
 
 @project_settings_router.get(
@@ -107,12 +108,14 @@ async def change_project_setting(
 async def _settings_body(
     accounts: AccountsModule, states: list[ProjectSettingState]
 ) -> ProjectSettingsBody:
-    actors = {
-        state.last_change.actor
-        for state in states
-        if state.last_change is not None and state.last_change.actor is not None
-    }
-    names = await accounts.users.display_names(actors)
+    names = await display_names(
+        accounts,
+        [
+            state.last_change.actor
+            for state in states
+            if state.last_change is not None and state.last_change.actor is not None
+        ],
+    )
     member_permissions = accounts.settings.member_permissions
     return ProjectSettingsBody(
         rules=[
@@ -120,22 +123,8 @@ async def _settings_body(
                 name=state.name,
                 value=state.value.value,
                 installation_default=state.installation_default.value,
-                last_change=(
-                    None
-                    if state.last_change is None
-                    else SettingChangeBody(
-                        actor=(
-                            None
-                            if state.last_change.actor is None
-                            else PersonBody(
-                                user_id=str(state.last_change.actor),
-                                display_name=names.get(state.last_change.actor),
-                            )
-                        ),
-                        at=state.last_change.at,
-                        reason=state.last_change.reason,
-                    )
-                ),
+                allowed_values=list(state.allowed_values),
+                last_change=_change_body(state, names),
             )
             for state in states
         ],
@@ -144,4 +133,15 @@ async def _settings_body(
             member_project_limit=member_permissions.project_limit,
             creator_curates=member_permissions.creator_curates,
         ),
+    )
+
+
+def _change_body(state: ProjectSettingState, names: dict[UserId, str]) -> SettingChangeBody | None:
+    change = state.last_change
+    if change is None:
+        return None
+    return SettingChangeBody(
+        actor=person_body(change.actor, names) if change.actor is not None else None,
+        at=change.at,
+        reason=change.reason,
     )

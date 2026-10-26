@@ -149,6 +149,18 @@ class PermissionEventRepository:
         )
         return [_event_from(document) for document in reversed(documents)]
 
+    async def setting_changes(self, project_id: ProjectId) -> list[PermissionEvent]:
+        """The project's rule changes (PS-1) in recorded order."""
+        documents = await self._collection.find_many(
+            {
+                "project_id": project_id.value,
+                "change": PermissionChange.PROJECT_SETTING_CHANGED.value,
+            },
+            sort=(("_id", SortDirection.ASCENDING),),
+            limit=None,
+        )
+        return [_event_from(document) for document in documents]
+
     async def is_empty(self) -> bool:
         return await self._collection.count({}) == 0
 

@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, Self
+from typing import TYPE_CHECKING, Self
 
+from dmw.accounts.domain.values import invalid_value
 from dmw.kernel.config import SecondReviewerPolicy
-from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -22,8 +22,6 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.permission_history import PermissionEvent
     from dmw.kernel.config import ProjectDefaultSettings
     from dmw.kernel.ids import ProjectId
-
-MAXIMUM_REASON_CHARACTERS: Final = 500
 
 
 class ProjectSettingName(StrEnum):
@@ -72,30 +70,24 @@ class ProjectSettingChange:
     reason: str
 
 
-def parse_setting_value(name: ProjectSettingName, raw: str) -> ProjectSettingValue:
-    """The typed value of `raw` for the rule `name`; `invalid_value` if it has none."""
+def allowed_values(name: ProjectSettingName) -> tuple[str, ...]:
+    """The values the rule `name` takes, in the order a choice lists them."""
     match name:
         case ProjectSettingName.EXECUTABLE_ITEMS_REQUIRE_SECOND_REVIEWER:
-            allowed = [policy.value for policy in SecondReviewerPolicy]
-            if raw not in allowed:
-                raise DmwError(
-                    ErrorCode.INVALID_VALUE,
-                    f"The rule {name.value} takes one of: {', '.join(allowed)}.",
-                    details={"field": "value", "allowed": ", ".join(allowed)},
-                )
-            return SecondReviewerPolicy(raw)
+            return tuple(policy.value for policy in SecondReviewerPolicy)
 
 
-def checked_reason(reason: str) -> str:
-    """The reason, trimmed; `invalid_value` when empty or too long (PS-1)."""
-    trimmed = reason.strip()
-    if not trimmed or len(trimmed) > MAXIMUM_REASON_CHARACTERS:
-        raise DmwError(
-            ErrorCode.INVALID_VALUE,
-            f"A rule change needs a reason of 1 to {MAXIMUM_REASON_CHARACTERS} characters.",
-            details={"field": "reason", "maximum": MAXIMUM_REASON_CHARACTERS},
+def parse_setting_value(name: ProjectSettingName, raw: str) -> ProjectSettingValue:
+    """The typed value of `raw` for the rule `name`; `invalid_value` if it has none."""
+    if raw not in allowed_values(name):
+        raise invalid_value(
+            field="value",
+            rule="allowed_values",
+            message=f"The rule {name.value} takes one of: {', '.join(allowed_values(name))}.",
         )
-    return trimmed
+    match name:
+        case ProjectSettingName.EXECUTABLE_ITEMS_REQUIRE_SECOND_REVIEWER:
+            return SecondReviewerPolicy(raw)
 
 
 def project_settings_at(
@@ -104,9 +96,10 @@ def project_settings_at(
     events: Iterable[PermissionEvent],
     at: datetime,
 ) -> ProjectSettings:
-    """Replay the project's setting changes up to and including `at` over the defaults."""
+    """Replay the project's setting changes, in recorded order, up to and including `at`
+    over the defaults."""
     settings = defaults
-    for event in sorted(events, key=lambda event: event.id.value):
+    for event in events:
         if event.project_id != project_id or event.at > at or event.setting is None:
             continue
         settings = settings.with_value(event.setting.name, event.setting.value)

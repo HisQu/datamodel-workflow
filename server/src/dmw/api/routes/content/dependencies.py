@@ -104,8 +104,8 @@ class ContentCaller:
 
     async def second_reviewer_required(self, project_id: ProjectId) -> bool:
         """Whether executable items need a curator other than their author (reviews.md
-        R-2): module A answers from the project's rule and its member count (PS-2)."""
-        await self.require(Action.READ_PROJECT, project_id)
+        R-2): module A answers from the project's rule and its member count (PS-2). The
+        caller has checked `read_project` in the project."""
         return await self.accounts.project_settings.executable_items_need_second_reviewer(
             project_id
         )

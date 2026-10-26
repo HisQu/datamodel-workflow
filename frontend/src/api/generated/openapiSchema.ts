@@ -9351,6 +9351,11 @@ export interface components {
         ProjectRole: "reader" | "contributor" | "project_administrator";
         /** ProjectSettingBody */
         ProjectSettingBody: {
+            /**
+             * Allowed Values
+             * @description The values the rule takes, in order.
+             */
+            allowed_values: string[];
             /** Installation Default */
             installation_default: string;
             /** @description None while the rule has never been changed in this project. */
