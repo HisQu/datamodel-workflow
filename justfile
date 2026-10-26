@@ -111,9 +111,9 @@ seed-mvp2 email project="reports" *flags:
 seed-mvp2-prepared email project="reports" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports --with-prepared {{flags}}
 
-# Build the text converter's wheel and copy your folder of text documents into the connector's workspace.
-text-corpus-prepare folder:
-    uv run --no-project --python 3.13 scripts/text_corpus_prepare.py "{{join(invocation_directory_native(), folder)}}"
+# Build the text converter's wheel for the connector; the documents are uploaded in the web app (Dokumente, Importieren).
+text-corpus-prepare:
+    uv run --no-project --python 3.13 scripts/text_corpus_prepare.py
 
 # Load the text-corpus starter (Ingest text documents, segmentation rules, Annotate a document) into a project; asks for the password.
 seed-text-corpus email project="texts" *flags:

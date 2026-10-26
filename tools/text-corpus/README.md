@@ -79,9 +79,10 @@ example's files into `.local/` and refuses any whose digest is not the pinned on
 
 **In DMW, as a process.** The Workflow "Ingest text documents"
 ([seed](../../server/seed/text-corpus/README.md)) runs the converter as a reviewed Python
-tool, `convert_text_documents`, that pins this package by version and reads a folder of
-the PC owner's workspace. `just text-corpus-prepare <folder>` builds the wheel the
-connector installs and copies the folder into the workspace. Raise `version` in
+tool, `convert_text_documents`, that pins this package by version and reads the files of
+the bound source version, staged for the run: an uploaded folder (Dokumente, Importieren,
+Lokal) or a connected repository. `just text-corpus-prepare` builds the wheel the
+connector installs. Raise `version` in
 `pyproject.toml` and the pin in the tool item together.
 
 ## Check

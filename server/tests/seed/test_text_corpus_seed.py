@@ -5,8 +5,8 @@ rules that are a reviewed artifact, and a generic starter annotates it.
 Every item parses as the kind its folder names; the definitions are canonical, pinned to
 current versions and pass W-12's cross-item checks; the rules artifact is the converter's
 defaults; the tool pins the converter version tools/text-corpus declares; its documents
-come from the host's workspace and go into the Thread's corpus as a proposal; no item ID
-is another seed's.
+are the files of the bound source version, staged for the run (content.md D-18), and go
+into the Thread's corpus as a proposal; no item ID is another seed's.
 """
 
 from __future__ import annotations
@@ -27,10 +27,11 @@ from dmw.content.process.definition_rules import (
     ResolvedItem,
     require_valid_definitions,
 )
-from dmw.content.process.steps import HumanStepDefinition, StepContent, TextResponse
+from dmw.content.process.steps import HumanStepDefinition, StepContent
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.tools import ToolContent, ToolRuntime
 from dmw.content.process.value_kinds import ValueKind
+from dmw.content.process.workflows import WorkflowContent
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import definitions_of, layer_items
 from tests.seed.seed_files import content_defaults, declared_item_id
@@ -120,16 +121,22 @@ def test_the_converter_tool_pins_the_converter_version_tools_text_corpus_declare
     }
 
 
-def test_the_workflow_takes_a_workspace_folder_and_proposes_into_the_bound_corpus() -> None:
-    choose = _definition("steps/choose-documents.json")
+def test_the_workflow_converts_the_bound_source_version_into_the_bound_corpus() -> None:
+    # Spec: content.md D-18 (F4): tools get their files per run, pinned and recorded; the
+    # upload is the choice, so no step asks for a folder on the host's PC.
+    workflow = _definition("workflows/ingest-text-documents.json")
     convert = _definition("steps/convert-documents.json")
     check = _definition("steps/check-findings.json")
+    tool = _definition("tools/convert_text_documents.py")
 
-    assert isinstance(choose, StepContent)
-    assert isinstance(choose.definition, HumanStepDefinition)
-    assert isinstance(choose.definition.response, TextResponse)
+    assert isinstance(workflow, WorkflowContent)
+    assert [step.key for step in workflow.steps] == ["convert_documents", "check_findings"]
     assert isinstance(convert, StepContent)
+    assert convert.reads_source_version
     assert isinstance(convert.definition, ToolStepDefinition)
+    assert convert.definition.input_slots == {}
+    assert isinstance(tool, ToolContent)
+    assert tool.inputs["documents"].accepts == (ValueKind.SOURCE_VERSION,)
     assert convert.definition.propose is not None
     target = convert.definition.propose.target
     assert isinstance(target, CorpusProposalTarget)

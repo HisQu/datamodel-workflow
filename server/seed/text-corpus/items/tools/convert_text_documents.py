@@ -2,14 +2,14 @@
 # format = "dmw-tool/1"
 # item_id = "01a157fb-c0ab-7a7e-8855-ef40f368431e"
 # name = "convert_text_documents"
-# description = "Convert a folder of TXT, Markdown, HTML, DOCX or PDF files into documents."
+# description = "Convert the TXT, Markdown, HTML, DOCX and PDF files of a source version."
 # runtime = "python"
 # model_use = "none"
 #
 # [inputs.documents]
-# accepts = ["text"]
+# accepts = ["source_version"]
 # required = true
-# description = "A folder or file in the PC owner's workspace, by path; files stay on the PC."
+# description = "The bound source version, staged for the run: an uploaded folder or a repository."
 #
 # [inputs.rules]
 # accepts = ["item"]
@@ -49,14 +49,16 @@
 # [tool.uv]
 # exclude-newer = "2026-10-20T00:00:00Z"
 # ///
-"""Convert a folder of text documents from the PC owner's workspace into DMW documents.
+"""Convert the text documents of a hosted source version into DMW documents.
 
 A thin wrapper around the converter package dmw_text_corpus (tools/text-corpus in the DMW
 repository), pinned above to the version reviewed with this tool, together with the
-readers its output depends on. The reviewed segmentation rules say how files become
-documents and documents become segments. The outputs are the corpus import (each document
-with its segment tree, file name, digests and, for PDFs, page map) and the findings,
-written for the person who checks them.
+readers its output depends on. The connector stages the files of the bound source version
+for this run and checks each against its commit (content.md D-18); the tool reads only
+them. The reviewed segmentation rules say how files become documents and documents become
+segments. The outputs are the corpus import (each document with its segment tree, file
+name, digests and, for PDFs, the page map) and the findings, written for the person who
+checks them.
 """
 
 from pathlib import Path
@@ -66,25 +68,26 @@ from dmw_text_corpus.rules import rules_from_value
 from dmw_tool_sdk import file_reference, output_folder, read_request, write_result
 
 
+def staged_directory(value: object) -> Path:
+    """The run folder's copy of the source version's files."""
+    if not isinstance(value, dict) or value.get("format") != "dmw-local-source-version/1":
+        message = "The documents must be a staged source version (dmw-local-source-version/1)."
+        raise SystemExit(message)
+    directory = value.get("directory")
+    if not isinstance(directory, str) or not Path(directory).is_dir():
+        message = "The staged source version has no folder of files."
+        raise SystemExit(message)
+    return Path(directory)
+
+
 def main() -> None:
     request = read_request()
-    workspace = request["workspace"]
-    if workspace is None:
-        message = (
-            "This tool reads a folder of your workspace. Choose a permission profile that "
-            'opens one to reviewed tools (item_tools_workspace = "read") under Go live.'
-        )
-        raise SystemExit(message)
-    root = Path(workspace["path"]).resolve()
-    named = request["inputs"]["documents"].strip().strip("/")
-    source = (root / named).resolve()
-    if not source.is_relative_to(root) or not source.exists():
-        message = f"{named!r} is no folder or file in the workspace {root}."
-        raise SystemExit(message)
+    documents_input = request["inputs"]["documents"]
+    source = staged_directory(documents_input)
     rules = rules_from_value(request["inputs"]["rules"]["content"]["content"])
     documents = output_folder("corpus") / "documents.jsonl"
     findings = convert(source, rules, documents)
-    report = findings.report(f"Conversion of `{named or '.'}`")
+    report = findings.report(f"Conversion of {documents_input['source']}")
     if findings.document_count == 0:
         message = f"No documents to import.\n\n{report}"
         raise SystemExit(message)
