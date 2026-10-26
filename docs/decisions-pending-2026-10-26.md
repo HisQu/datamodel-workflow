@@ -184,3 +184,19 @@ chapter that is a very long scroll to find a few annotations.
 **Options:** (a) show all segments, as v1; (b) show only segments that carry annotations, with a "show the whole
 text" toggle.
 **Recommend (b)** for documents above a few segments; short entries (RG regests) look exactly as in v1 either way.
+
+## D21 · Terminology details (from the "model" sweep)
+
+The sweep (`docs/terminology-model-2026-10-26.md`, package `model-terms`) changed 99 texts. Four details:
+1. **"Model version" covers more than the data model.** It versions all project content (Workflows, steps,
+   prompts, ontology, shapes), and the provenance panel already calls it "Content version". **Applied
+   provisionally:** "content version" / "Inhaltsversion" where the whole project content is meant; "data model
+   version" only where it is just ontology, shapes, labels and questions.
+2. **Landing tagline** "Model knowledge from your sources…" uses "model" as a verb; the feature title is now
+   "Build a data model". **Recommend:** keep the tagline.
+3. **Spelling:** the glossary says "Datamodel", the UI and guide "data model". **Recommend:** "data model"
+   everywhere; the glossary follows in the glossary pass.
+4. **"AI provider" / "KI-Anbieter"** in two error texts (was "model provider"). **Recommend:** keep.
+Also proposed, not yet changed: 34 seed item names and descriptions (e.g. "Propose the model change" → "Propose
+the data model change") go through a reviewed process change; texts that agents read (MCP tool descriptions,
+prompt lines, OpenAPI descriptions) follow in a second pass.
