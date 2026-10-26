@@ -170,3 +170,12 @@ On "a step is kept only if DMW can prove it would read exactly the same inputs":
 On "the old request is marked superseded by a newer output … the review is asked again for the new output":
 
 > Yes the fix is adequate and accepted
+
+## Tool and agent approval, and viewing a tool's code (evening)
+
+> the tool and agent runs stuff approval can we make that more subtle like in t3 code or any other coding
+> environment, it currently seems weird.
+>
+> And the code a tool consists of, can we attach like a local editor like vs code or something to open it in a
+> proper code view if people actually want to check the code, like have theconnector also be used for that makes
+> sense right?

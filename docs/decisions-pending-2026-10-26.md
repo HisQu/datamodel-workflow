@@ -344,3 +344,27 @@ again, which means new paid calls. Steps set to start on request wait.
 Thread shows it in its progress right after the fork. v1's refactor had a continuation preview.
 **Recommend:** add the preview to the dialog, computed by the same planner that makes the fork, so the
 two can't differ. After the D6 fixes.
+
+## D38 · Approval inside the Thread, and a tool's code in the PC's own editor (extends D7)
+
+**You said (26 Oct, evening):** make the tool and agent approval "more subtle like in t3 code or any other coding
+environment"; open a tool's code "in a proper code view" in a local editor such as VS Code, through the connector.
+**Today:** a tool version's first run is refused, and the PC owner approves it on a separate page the connector
+serves on this PC. Agent permission requests are answered by the PC's permission profile, without asking.
+**Why the separate page exists:** only the PC owner may let code run on their PC. The connector never takes an
+approval from the DMW server, so a hacked server or a stolen login can't make a PC run code (security review H-1).
+**Proposal:**
+1. **In the Thread, like T3:** the step shows one quiet line, "Tool X v3 by Ada wants to run on your PC", with
+   **Allow**, **Deny** and **Open code**. The step waits instead of failing, and runs on Allow.
+2. **Open code:** the connector writes the tool's exact, checked files into a read-only folder on this PC and
+   opens them in the PC's editor (VS Code if installed, else the configured one); against the last approved
+   version it opens the diff. The app's own Monaco view stays for people without an editor.
+3. **Where the click goes:** either
+   (a) from the browser straight to the connector on this PC, never through the server. A browser is linked
+   once with a code shown in the connector's window. It looks exactly like T3; the remaining risk is that a
+   hacked DMW server could serve a page that clicks Allow for you on a linked browser; or
+   (b) the line in the Thread only announces it; Allow is a small desktop notification from the connector
+   (Windows notification with Allow / Open code). Just as quiet, and no web page can click it.
+4. With D7 (b), tools you wrote or approved, and those of projects you curate, don't ask at all; they show
+   as "ran Tool X v3 (yours)".
+**Recommend:** 1, 2 and (a) now, with (b) once reviews are signed and auto-approval exists.
