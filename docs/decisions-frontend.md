@@ -32,27 +32,75 @@ job) moves off this page.
 
 **Passed on.** No, waiting for his sign-off.
 
-## F2 · Quellen and Daten: one place or two
+## F2 · Releasing and exporting move to the Ontology page
 
-**At stake.** He finds two top-bar sections, Quellen and Daten, hard to tell apart, and
-expects the import to be reachable from Daten.
+**At stake.** Daten has a button **Neuer Datensatz**
+(`frontend/src/features/knowledgeData/DataIndexPage.tsx:44-55`). It doesn't import
+anything. It creates an empty dataset (name, licence); later a version of it freezes
+picked accepted results and exports them as a download or to QLever or NRESE
+(`knowledgeData/datasets/DatasetPage.tsx:21-24`, `ExportDialog.tsx:16-19`). In German
+"Datensatz" reads as "one record", so the button looks like an import. He first asked why
+Quellen and Daten are two pages
+([his words](sources/johannes-intent-2026-10-26-frontend.md#quellen-and-daten-as-one-place-f2)).
+Quellen is the input (the corpus's documents, to read and annotate; v1's regest list,
+`legacy/dmw/datamodel-workflow/frontend/src/components/drawer/RegestList.tsx`). Daten is
+the output (extracted facts waiting for a curator, and their releases).
 
-- **Quellen** is the input: the documents of the project's corpus (in RG, the regests).
-  It isn't code. It lists the documents in the sidebar and opens one to read and annotate
-  it. This is v1's main view, the regest list in the left drawer
-  (`legacy/dmw/datamodel-workflow/frontend/src/components/drawer/RegestList.tsx`). Its
-  page also holds "Dokumente importieren" (a JSON Lines file) and source connections
-  (`frontend/src/features/sources/SourcesIndexPage.tsx`).
-- **Daten** is the output: extraction results from Threads, waiting for a curator, and
-  datasets, the licensed and versioned releases of accepted results
-  (`frontend/src/features/knowledgeData/DataIndexPage.tsx:14-18`).
-- **Neuer Datensatz** on Daten doesn't import anything. It creates an empty release (name,
-  licence) for accepted results. In German "Datensatz" usually means a single record,
-  which adds to the confusion.
+**Decision (26 Oct).** The button is misleading. No tab for releases. Releasing and
+exporting belong on the Ontology page, as a button such as "Export" or "Release".
+[His words](sources/johannes-intent-2026-10-26-frontend.md#releases-on-the-ontology-page-the-sections-name-and-the-setup-card-f2-to-f4)
 
-**Options.** Open; not presented to him yet.
+**Proposal for the design (not yet accepted).**
+- A **Veröffentlichen…** button at the top right of the Ontology page, like GitHub's
+  "Draft a new release" beside its tags.
+- It opens one dialog in three steps: what (the model version, preselected, and the
+  accepted results), metadata (title, licence, taken from the last release), where
+  (download, QLever, NRESE).
+- The releases are listed in the Ontology sidebar beside the model versions. The first
+  release creates the dataset, so nobody creates an empty one first.
+
+**Passed on.** No.
+
+## F3 · The name of the Quellen section
+
+**At stake.** "Quellen" (Sources) is the section with the corpus's documents. The same
+word also names a Git repository on the setup card ("Gehostete Quelle"), so it means two
+things. The glossary already calls the unit a document (`docs/glossary.md:12`).
+
+**Options.** Dokumente / Documents; Korpus / Corpus; Daten / Data (clashes with the Daten
+section); keep Quellen.
+
+**Decision.** Open. He leans to Documents ("Documents actually makes the most sense").
+[His words](sources/johannes-intent-2026-10-26-frontend.md#releases-on-the-ontology-page-the-sections-name-and-the-setup-card-f2-to-f4)
+
+**Passed on.** No.
+
+## F4 · The setup card on Quellen: import Local or Cloud, workspace elsewhere
+
+**At stake.** The card "Quellen und Arbeitsbereich einrichten"
+(`frontend/src/features/sources/connections/SourceSetup.tsx`) holds three forms: a hosted
+Git copy and its mirror (`MirrorSetup.tsx`), the project workspace and what is mounted in
+it (`WorkspaceSetup.tsx`), and linking a hosted copy to a corpus through an update
+Workflow (`ConnectionSetup.tsx`). Importing a file is a separate page. The workspace is the
+project's one shared cloud folder that the connector brings onto members' PCs
+(ADR-0022, SC-2, Q-123). SC-2 says every project has exactly one, yet the card offers a
+"create workspace" button.
+
+**His expectation (26 Oct).** Two ways to import: Cloud (a repository connection) or
+Local. He doubts that creating a workspace belongs in this view.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#releases-on-the-ontology-page-the-sections-name-and-the-setup-card-f2-to-f4)
+
+**Proposal (not yet accepted).**
+- One **Importieren** button above the document list opens a choice: **Lokal** (upload a
+  file) or **Cloud** (connect a Git repository). This is how Label Studio and Vercel do it.
+- Cloud is one form: repository URL, target corpus, automatic or on request. Branch,
+  fetch interval, paths and the update Workflow fold under "Erweitert". Behind it, the
+  hosted copy, its mirror and the link to the corpus are created together.
+- The connected repositories stay on the page as a list with status and "Jetzt
+  aktualisieren", the one action that's needed often.
+- The workspace leaves this view. It is created with the project; what goes onto the PCs
+  is set in the project's settings or follows from the connected repositories.
 
 **Decision.** Open.
-[His words](sources/johannes-intent-2026-10-26-frontend.md#quellen-and-daten-as-one-place-f2)
 
 **Passed on.** No.

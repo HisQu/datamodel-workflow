@@ -29,3 +29,17 @@ as in Linear or Vercel, B: a labelled icon, C: as is):
 > Also how would a Dataimport work, do we have material, docs that are easy for onboarding to get through?
 
 "That button" is **Neuer Datensatz** on the Daten page (his screenshot).
+
+## Releases on the Ontology page, the section's name, and the setup card (F2 to F4)
+
+His reply to the explanation that Daten is the output and "Neuer Datensatz" creates an empty
+release rather than importing anything:
+
+> Ok then this is missleading, and i would also not add a tab for that, i would expect that to be covered by the Ontology page and have a button there that says like export7or release or something, you ll figure out a good design for UI/UX and propose that to me then we can add that maybe to the changes wish list we are documenting here
+>
+> Quellen is a good term in german for the english sources, but i like korpus or Data or Documents more, Documents actually makes the most sense, what do you think
+>
+> also please review this card from a ui/ux designers perspective, what here is reudnant, what can be folded away and what makes sense. I would expect two options of import: Cloud (repo connection) or local
+> -> and creating a workspace, is that really something for this view? Is that something the Sources panel should own? What is a workspace
+
+"This card" is the card "Quellen und Arbeitsbereich einrichten" on the Quellen page.
