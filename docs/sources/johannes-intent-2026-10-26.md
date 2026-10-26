@@ -297,3 +297,19 @@ Windows notification (b)?"):
 > ensloppyfied and maybe even trim that part down a bit
 
 > (for those dig ups its possible to use sol agents probably)
+
+## Answers on the one-owner audit's three questions (evening)
+
+On "How server limits reach the web app. I recommend a `limits` block in the project or session data the app
+already loads":
+
+> Yes that makes sense!
+
+On "Where the shared code of the three corpus converters lives. I recommend the server's public corpus interface":
+
+> Yes
+
+On "jscpd as a pinned development tool for the duplicate-code check":
+
+> Ye sure, we can also do insustry leading code standard checks too if there is good tooling so we don'T need to
+> reinvent the wheel
