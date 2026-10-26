@@ -80,6 +80,8 @@ async function completeTurn(client, sessionId, session) {
   await update(client, sessionId, { sessionUpdate: "plan", entries: [{ content: "Annotate", priority: "high", status: "in_progress" }] });
   await update(client, sessionId, { sessionUpdate: "agent_message_chunk", messageId: "m2", content: { type: "text", text: "Done." } });
   await update(client, sessionId, { sessionUpdate: "usage_update", used: 1200, size: 200000, cost: { amount: 0.25, currency: "USD" } });
+  // An adapter's estimate again after the answer, smaller than the window it stated.
+  if (scenario === "estimate_after_answer") await update(client, sessionId, { sessionUpdate: "usage_update", used: 1200, size: 120000 });
   return { stopReason: "end_turn", usage: { totalTokens: 1500, inputTokens: 1200, outputTokens: 300, cachedReadTokens: 100, thoughtTokens: 40 } };
 }
 
@@ -111,10 +113,12 @@ agent({ name: "fake-acp-agent" })
   })
   .onRequest(methods.agent.session.new, (context) => {
     if (scenario === "auth_required") throw RequestError.authRequired();
+    if (scenario === "session_new_hangs") return new Promise(() => {});
     remember("newSession", context.params);
     const sessionId = `fake-session-${sessions.size + 1}`;
     sessions.set(sessionId, { cwd: context.params.cwd, onCancel: null });
-    return { sessionId, configOptions: [modelOption] };
+    // An agent that names no model: the turn runs on its default model, ID unknown.
+    return { sessionId, configOptions: scenario === "no_model_option" ? [] : [modelOption] };
   })
   .onRequest(methods.agent.session.setConfigOption, (context) => {
     remember("setConfigOption", context.params);

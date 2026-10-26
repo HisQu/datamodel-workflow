@@ -14,10 +14,16 @@ import type { GtaSidecar } from "../gta/gtaSidecar.js";
 import { ApiRouteReports, type ApiCapabilitySource } from "./apiRouteReports.js";
 import { readModelCatalogue, type ModelCatalogueRead } from "./catalogues/modelCatalogue.js";
 import { sessionConfigFacts } from "./facts/acpFacts.js";
+import type { ContextWindowObservation } from "../routes/acp/contextWindows.js";
+import { observedWindowFact } from "./facts/observedWindows.js";
+import { isValidCapabilityFact, reportFactLimit } from "../protocol/validation.js";
 import { factsOf, mergeFacts } from "./facts/capabilityFacts.js";
 import type { FactStore } from "./facts/factStore.js";
 import { hostOverrideFacts } from "./facts/hostOverrides.js";
 import { reportedProblem, type ReportedProblem } from "./reportedProblem.js";
+
+/** One agent's catalogue may fill at most half of a report, so the other facts still fit. */
+const maximumCatalogueFacts = Math.floor(reportFactLimit / 2);
 
 interface AgentState {
   probe: AgentProbeResult | null;
@@ -139,15 +145,22 @@ export class CapabilityReporter implements AgentObservations {
   private async refreshAgent(id: string, readingCatalogue = true): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
-    const [catalogue, refreshed] = await Promise.all([
-      readingCatalogue ? this.readCatalogue(id, agent) : null,
+    // The catalogue is reported as soon as it is read, whatever the probe session does.
+    const catalogueRead = readingCatalogue
+      ? this.readCatalogue(id, agent).then((catalogue) => {
+          const known = this.agents.get(id);
+          if (known === undefined) return;
+          known.catalogue = catalogue;
+          this.notifyChange();
+        })
+      : Promise.resolve();
+    const [, refreshed] = await Promise.all([
+      catalogueRead,
       // A probe never ends the connector (F-1): whatever it throws becomes the agent's status.
       refreshAgentModels(id, agent, this.dependencies.probeOptions).catch(
         (): ModelRefreshResult => ({ kind: "failed", detail: "the probe session failed unexpectedly" }),
       ),
     ]);
-    const known = this.agents.get(id);
-    if (known !== undefined && catalogue !== null) known.catalogue = catalogue;
     if (refreshed.kind === "observed") {
       // A session opened, so an earlier login request or failure no longer holds.
       const state = this.agents.get(id);
@@ -210,9 +223,12 @@ export class CapabilityReporter implements AgentObservations {
     void this.discoverAgent(agentId, agent).then(() => { this.notifyChange(); });
   }
 
-  observeContextWindow(agentId: string, modelIds: readonly (string | null)[], tokens: number): void {
-    const found = modelIds.map((modelId) => ({ modelId, key: "context_tokens", value: tokens, evidence: "acp usage_update: size, after a completed turn" }));
-    if (this.dependencies.factStore.observed("agent", agentId, found)) this.notifyChange();
+  observeContextWindow(agentId: string, modelId: string, observation: ContextWindowObservation): void {
+    const stored = this.dependencies.factStore
+      .facts()
+      .find((fact) => fact.source === "observed" && fact.key === "context_tokens" && fact.subject.route_id === agentId && fact.subject.route_kind === "agent" && fact.subject.model_id === modelId);
+    const found = observedWindowFact(modelId, observation, stored !== undefined && typeof stored.value === "number" ? { tokens: stored.value, evidence: stored.evidence } : null);
+    if (found !== null && this.dependencies.factStore.observed("agent", agentId, [found])) this.notifyChange();
   }
 
   /** Calls the change listeners when another process (a probe) recorded facts. */
@@ -262,7 +278,9 @@ export class CapabilityReporter implements AgentObservations {
       const modelIds = state.models.map((model) => model.model_id);
       return [
         ...(probe === null ? [] : factsOf("agent", agentId, probe.facts, "reported", probe.probedAt)),
-        ...(state.catalogue.kind === "read" ? factsOf("agent", agentId, state.catalogue.facts, "reported", state.catalogue.readAt) : []),
+        ...(state.catalogue.kind === "read"
+          ? factsOf("agent", agentId, state.catalogue.facts, "reported", state.catalogue.readAt).slice(0, maximumCatalogueFacts)
+          : []),
         ...state.sessionFacts,
         ...factsOf("agent", agentId, hostOverrideFacts(agent.capability_overrides, modelIds), "override_host"),
       ];
@@ -279,7 +297,8 @@ export class CapabilityReporter implements AgentObservations {
       fact.subject.route_kind === "agent"
         ? configuration.agents[fact.subject.route_id] !== undefined
         : configuration.api_routes[fact.subject.route_id] !== undefined;
-    return [...agentFacts, ...apiFacts, ...this.dependencies.factStore.facts().filter(configured)];
+    // A fact the protocol would refuse is left out, so it cannot invalidate the whole report.
+    return [...agentFacts, ...apiFacts, ...this.dependencies.factStore.facts().filter(configured)].filter(isValidCapabilityFact).slice(0, reportFactLimit);
   }
 
   private agentReport(agentId: string, profileKind: AgentReport["profile_kind"], reportMessageId: string): AgentReport {

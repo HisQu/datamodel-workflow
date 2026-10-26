@@ -29,7 +29,7 @@ const formats: Readonly<Record<ModelCatalogue["format"], (output: string, eviden
 
 export interface CatalogueCommand {
   readonly catalogue: ModelCatalogue;
-  /** What the evidence names: the command, without any folder. */
+  /** What the evidence names: the format and the program's name, never an argument or a folder. */
   readonly label: string;
 }
 
@@ -40,14 +40,14 @@ export interface CatalogueCommand {
  * configuration folder (`CODEX_HOME`), so it lists what those sessions offer.
  */
 export function modelCatalogueOf(agent: AgentConfiguration, environment: NodeJS.ProcessEnv): CatalogueCommand | null {
-  const configured = (catalogue: ModelCatalogue): CatalogueCommand => ({ catalogue, label: commandLabel(catalogue.command) });
+  const configured = (catalogue: ModelCatalogue): CatalogueCommand => ({ catalogue, label: catalogueLabel(catalogue) });
   if (agent.model_catalogue !== undefined) return configured(agent.model_catalogue);
   if (agent.adapter !== codexAdapter) return null;
   const codexPath = environmentValue(environment, "CODEX_PATH");
   if (codexPath !== undefined) return configured({ command: [codexPath, "debug", "models"], format: "codex_models" });
   const bundled = bundledCodexScript();
   if (bundled === null) return null;
-  return { catalogue: { command: [process.execPath, bundled, "debug", "models"], format: "codex_models" }, label: "codex debug models (bundled with codex-acp)" };
+  return { catalogue: { command: [process.execPath, bundled, "debug", "models"], format: "codex_models" }, label: "codex_models catalogue of the codex bundled with codex-acp" };
 }
 
 function bundledCodexScript(): string | null {
@@ -88,8 +88,11 @@ export async function readModelCatalogue(agentId: string, agent: AgentConfigurat
   return { kind: "read", facts: formats[catalogue.format](output, label), readAt: protocolTimestamp() };
 }
 
-/** The command with no folder in any part, so evidence names no local path (CAP-2 "Report"). */
-function commandLabel(command: ModelCatalogue["command"]): string {
-  const [program, ...args] = command.map((part) => part.split(/[\\/]/).pop() ?? part);
-  return [(program ?? "").replace(/\.(exe|cmd|bat)$/i, ""), ...args].join(" ");
+/**
+ * The format and the program's name: arguments may hold a secret and folders a local path,
+ * so neither reaches the server (CAP-2 "Report").
+ */
+function catalogueLabel(catalogue: ModelCatalogue): string {
+  const name = (catalogue.command[0].split(/[\\/]/).pop() ?? "").replace(/\.(exe|cmd|bat)$/i, "");
+  return `${catalogue.format} catalogue of ${name}`;
 }

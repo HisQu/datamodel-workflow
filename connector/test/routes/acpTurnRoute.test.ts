@@ -53,8 +53,8 @@ fetch = "deny"
     observeAgentVersion(_agentId, version) {
       this.versions.push(version);
     },
-    observeContextWindow(agentId, modelIds, tokens) {
-      this.contextWindows.push(`${agentId} ${modelIds.map((modelId) => modelId ?? "(default)").join(",")} ${String(tokens)}`);
+    observeContextWindow(agentId, modelId, observation) {
+      this.contextWindows.push(`${agentId} ${modelId} ${String(observation.tokens)}${observation.authoritative ? " authoritative" : ""}`);
     },
   };
   const route = new AcpTurnRoute({
@@ -117,8 +117,8 @@ describe("the ACP route against a scripted fake agent", () => {
       expect.objectContaining({ input_tokens: 1200, output_tokens: 300, cached_input_tokens: 100, reasoning_tokens: 40, cost: { amount: 0.25, currency: "USD" }, source: "agent_reported" }),
     ]);
     expect(test.contact.beforeCalls).toBe(1);
-    // The agent's last stated window, for the default model and the model it ran (CAP-1 `observed`).
-    expect(test.observations.contextWindows).toEqual(["fake (default),fake-model-a 200000"]);
+    // The largest window the turn stated, for the default model the session named (CAP-1 `observed`).
+    expect(test.observations.contextWindows).toEqual(["fake fake-model-a 200000"]);
     expect(test.observations.versions).toEqual(["0.0.1"]);
     expect(test.progress.some((event) => event.kind === "plan")).toBe(true);
     expect(test.progress.filter((event) => event.kind === "message_delta").map((event) => event.message_index)).toEqual([0, 0, 1]);
@@ -156,6 +156,17 @@ describe("the ACP route against a scripted fake agent", () => {
     await test.run();
     const [server] = test.readRecord().newSession?.mcpServers ?? [];
     expect(server).toMatchObject({ name: "dmw", env: [{ name: "DMW_MCP_URL", value: "https://dmw.example.invalid/mcp" }, { name: "DMW_MCP_TOKEN", value: "dmwm_fictional-token-for-tests-only" }] });
+  });
+
+  it("observes a window only for an identified model, the largest the turn stated", async () => {
+    const later = setUp("estimate_after_answer");
+    await later.run();
+    expect(later.observations.contextWindows).toEqual(["fake fake-model-a 200000"]);
+
+    const unnamed = setUp("no_model_option");
+    await unnamed.run();
+    expect(unnamed.result.build()).toMatchObject({ outcome: "completed", agent: { model_id: null } });
+    expect(unnamed.observations.contextWindows).toEqual([]);
   });
 
   it("selects the requested model, and fails before any prompt when it is not offered", async () => {

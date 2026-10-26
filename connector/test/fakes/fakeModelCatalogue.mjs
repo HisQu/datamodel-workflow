@@ -8,6 +8,9 @@ if (mode === "hang") {
 } else if (mode === "fail") {
   process.stderr.write("not signed in\n");
   process.exit(2);
+} else if (mode === "bad_row") {
+  // One row the protocol would refuse (a model ID over 200 characters) among good ones.
+  process.stdout.write(JSON.stringify({ models: [{ slug: "m".repeat(300), context_window: 1000 }, { slug: "fake-model-a", context_window: 120000 }] }));
 } else if (mode === "flood") {
   process.stdout.write("x".repeat(9 * 1024 * 1024));
 } else {

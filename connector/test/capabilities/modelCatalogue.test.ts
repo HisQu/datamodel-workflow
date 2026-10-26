@@ -38,7 +38,7 @@ describe("an agent's own model catalogue (CAP-1 reported)", () => {
     expect(read.kind).toBe("read");
     const facts = read.kind === "read" ? read.facts : [];
     expect(facts.map((fact) => `${fact.modelId ?? "*"} ${fact.key}=${String(fact.value)}`)).toEqual(["fake-model-a context_tokens=120000", "fake-model-b context_tokens=64000"]);
-    expect(facts[0]?.evidence).toMatch(/^node fakeModelCatalogue\.mjs catalogue: context_window$/);
+    expect(facts[0]?.evidence).toBe("codex_models catalogue of node: context_window");
   });
 
   it("gives no facts for a command that fails, hangs or floods its output", async () => {
@@ -58,7 +58,7 @@ describe("an agent's own model catalogue (CAP-1 reported)", () => {
     expect(bundled?.catalogue.command.slice(2)).toEqual(["debug", "models"]);
     expect(modelCatalogueOf(codex, { codex_path: "C:/tools/codex.exe" })).toEqual({
       catalogue: { command: ["C:/tools/codex.exe", "debug", "models"], format: "codex_models" },
-      label: "codex debug models",
+      label: "codex_models catalogue of codex",
     });
     expect(modelCatalogueOf(claude, {})).toBeNull();
   });

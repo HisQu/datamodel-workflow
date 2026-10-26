@@ -1,6 +1,7 @@
 import type { PromptResponse, RequestPermissionRequest, RequestPermissionResponse } from "@agentclientprotocol/sdk";
 
 import type { AgentObservations } from "../../capabilities/agentObservations.js";
+import type { ContextWindowObservation } from "./contextWindows.js";
 import { defaultPermissionProfile } from "../../config/builtInProfiles.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { Logger } from "../../logging/logger.js";
@@ -182,7 +183,7 @@ export class AcpTurnRoute implements TurnRoute {
     try {
       const response = await connection.prompt(acpSessionId, turn.input.map((block) => ({ type: "text", text: block.text })));
       this.recordUsage(execution, session, response, mappingState.latestCumulativeCost);
-      if (response.stopReason !== "cancelled") this.observeContextWindow(execution, session, mappingState.latestContextWindowTokens);
+      if (response.stopReason !== "cancelled") this.observeContextWindow(execution, session, mappingState.contextWindow);
       this.concludeFromStopReason(execution, response);
     } catch (error) {
       if (isAborted(stopSignal) || stopping.killedAfterGrace) this.concludeStopped(execution);
@@ -194,13 +195,15 @@ export class AcpTurnRoute implements TurnRoute {
     }
   }
 
-  /** The window the agent stated in the turn, for the model it ran and, when the route named none, its default model. */
-  private observeContextWindow(execution: TurnExecution, session: AcpLiveSession, tokens: number | null): void {
-    if (tokens === null) return;
-    const ranAs = execution.result.agentRan.model_id;
-    const routeModel = (execution.turn.route as AgentRoute).model_id;
-    const modelIds = routeModel === null ? [null, ...(ranAs === null ? [] : [ranAs])] : [routeModel];
-    this.dependencies.agentObservations.observeContextWindow(session.agentId, modelIds, tokens);
+  /**
+   * The window the agent stated in the turn, for the model it ran: the route's, or the
+   * default model the session named. Never for the route as a whole (`model_id` `null`),
+   * which would make it a fact about every model; a default model without an ID gets none.
+   */
+  private observeContextWindow(execution: TurnExecution, session: AcpLiveSession, window: ContextWindowObservation | null): void {
+    const modelId = (execution.turn.route as AgentRoute).model_id ?? execution.result.agentRan.model_id;
+    if (window === null || modelId === null) return;
+    this.dependencies.agentObservations.observeContextWindow(session.agentId, modelId, window);
   }
 
   private concludeFromStopReason(execution: TurnExecution, response: PromptResponse): void {

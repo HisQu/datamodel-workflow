@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ApiCapabilitySource } from "../../src/capabilities/apiRouteReports.js";
 import { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
+import { buildConnectorMessage } from "../../src/protocol/envelope.js";
+import { checkOutbound } from "../../src/protocol/validation.js";
 import { FactStore } from "../../src/capabilities/facts/factStore.js";
 import type { GtaRouteCapabilities } from "../../src/gta/gtaContract.js";
 import { JsonRpcError } from "../../src/gta/jsonRpcConnection.js";
@@ -183,14 +185,40 @@ describe("context windows of agents (D17: discovered, never a constant)", () => 
     expect(facts.every((fact) => fact.evidence.endsWith("context_window") && !fact.evidence.includes("/"))).toBe(true);
   });
 
-  it("are kept from a completed turn across a restart, and a repeated value does not report again", async () => {
+  it("drop a catalogue row the protocol would refuse and keep the others", async () => {
+    const { reporter } = reporterFor("", listed, {}, catalogueToml.replace('"]', '", "bad_row"]'));
+    await reporter.discoverAgents();
+    const report = reporter.buildReport("0192f0d0-0000-7000-8000-000000000009");
+    const windows = (report.facts ?? []).filter((fact) => fact.key === "context_tokens");
+    expect(windows.map((fact) => fact.subject.model_id)).toEqual(["fake-model-a"]);
+    expect(checkOutbound(buildConnectorMessage("capabilities.changed", { report }, null, "0192f0d0-0000-7000-8000-000000000009"))).toEqual([]);
+  });
+
+  it("name the format and the program in their evidence, never an argument", async () => {
+    const withSecret = `model_catalogue = { command = ["${process.execPath.replaceAll("\\", "/")}", "${fakeCatalogue}", "--api-key=sk-fictional0123456789"], format = "codex_models" }`;
+    const { reporter } = reporterFor("", listed, {}, withSecret);
+    await reporter.discoverAgents();
+    const evidence = reporter.facts().filter((fact) => fact.key === "context_tokens").map((fact) => fact.evidence);
+    expect(evidence.length).toBeGreaterThan(0);
+    expect(new Set(evidence)).toEqual(new Set(["codex_models catalogue of node: context_window"]));
+  });
+
+  it("keep the largest a turn observed, unless a smaller one is authoritative, across a restart", async () => {
     const first = reporterFor("", listed, {});
     await first.reporter.discoverAgents();
     let changes = 0;
     first.reporter.onChange(() => { changes += 1; });
-    first.reporter.observeContextWindow("fake", [null, "fake-model-a"], 200_000);
-    first.reporter.observeContextWindow("fake", [null, "fake-model-a"], 200_000);
+    first.reporter.observeContextWindow("fake", "fake-model-a", { tokens: 200_000, authoritative: false });
+    first.reporter.observeContextWindow("fake", "fake-model-a", { tokens: 200_000, authoritative: false });
+    first.reporter.observeContextWindow("fake", "fake-model-a", { tokens: 120_000, authoritative: false });
     expect(changes).toBe(1);
+    const window = () => first.reporter.facts().find((fact) => fact.key === "context_tokens" && fact.source === "observed");
+    expect(window()?.value).toBe(200_000);
+    expect(window()?.evidence).toContain("at least");
+    first.reporter.observeContextWindow("fake", "fake-model-a", { tokens: 128_000, authoritative: true });
+    expect(window()?.value).toBe(128_000);
+    first.reporter.observeContextWindow("fake", "fake-model-a", { tokens: 300_000, authoritative: false });
+    expect(window()?.value).toBe(128_000);
 
     const restarted = new CapabilityReporter({
       configuration: testConfiguration(),
@@ -201,8 +229,33 @@ describe("context windows of agents (D17: discovered, never a constant)", () => 
       gta: fakeGta(listed),
     });
     const observed = restarted.facts().filter((fact) => fact.key === "context_tokens" && fact.source === "observed");
-    expect(observed.map((fact) => fact.subject.model_id)).toEqual([null, "fake-model-a"]);
-    expect(observed[0]?.evidence).toBe("acp usage_update: size, after a completed turn");
+    expect(observed.map((fact) => [fact.subject.model_id, fact.value])).toEqual([["fake-model-a", 128_000]]);
+  });
+
+  it("are published from the catalogue though the probe session never opens, which is ended at its deadline", async () => {
+    const dataDirectory = temporaryDirectory("reporter");
+    const reporter = new CapabilityReporter({
+      configuration: testConfiguration("", catalogueToml),
+      connectorVersion: "0.0.0-test",
+      probeOptions: { dataDirectory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 2_000 },
+      apiKeys: new LocalFirstApiKeyResolver(new InMemorySecretStore()),
+      factStore: new FactStore(dataDirectory),
+      gta: fakeGta(listed),
+    });
+    useFakeAgent("session_new_hangs");
+    await reporter.discoverAgents();
+    const events: string[] = [];
+    reporter.onChange(() => {
+      const windows = reporter.facts().filter((fact) => fact.key === "context_tokens" && fact.source === "reported").length;
+      events.push(`change with ${String(windows)} catalogue windows`);
+    });
+    const started = Date.now();
+    await reporter.refreshModels("fake").then(() => events.push("refresh done"));
+    expect(Date.now() - started).toBeLessThan(10_000);
+    // The catalogue is reported while the probe session still hangs, before the refresh ends.
+    expect(events[0]).toBe("change with 2 catalogue windows");
+    expect(events.indexOf("refresh done")).toBeGreaterThan(0);
+    expect(reporter.buildReport("0192f0d0-0000-7000-8000-00000000000a").agents[0]).toMatchObject({ status: "failed" });
   });
 
   it("are read again when a turn shows the agent was updated", async () => {

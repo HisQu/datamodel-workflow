@@ -1,5 +1,6 @@
 import type { SessionUpdate, ToolCall, ToolCallUpdate, UsageUpdate } from "@agentclientprotocol/sdk";
 
+import { contextWindowOf, largerWindow, type ContextWindowObservation } from "./contextWindows.js";
 import type { ProgressEvent, UsageCost } from "../../protocol/messages.js";
 import type { TurnResultBuilder } from "../turnResultBuilder.js";
 import type { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
@@ -11,16 +12,12 @@ export interface UpdateMappingState {
   lastUpdateWasMessage: boolean;
   /** The agent's latest cumulative cost seen in this turn. */
   latestCumulativeCost: UsageCost | null;
-  /**
-   * The context window size of the turn's latest `usage_update`. Only the last of a
-   * completed turn is kept as a fact: an adapter may send an estimate until the provider's
-   * answer states the window (claude-agent-acp does).
-   */
-  latestContextWindowTokens: number | null;
+  /** The largest context window the turn's `usage_update`s stated (`largerWindow`). */
+  contextWindow: ContextWindowObservation | null;
 }
 
 export function newUpdateMappingState(): UpdateMappingState {
-  return { messageSegment: 0, lastUpdateWasMessage: false, latestCumulativeCost: null, latestContextWindowTokens: null };
+  return { messageSegment: 0, lastUpdateWasMessage: false, latestCumulativeCost: null, contextWindow: null };
 }
 
 export interface UpdateMappingContext {
@@ -72,10 +69,12 @@ export function applySessionUpdate(update: SessionUpdate, context: UpdateMapping
         entries: update.entries.map((entry) => ({ content: entry.content, priority: entry.priority, status: entry.status })),
       });
       return;
-    case "usage_update":
+    case "usage_update": {
       state.latestCumulativeCost = costOf(update) ?? state.latestCumulativeCost;
-      state.latestContextWindowTokens = Number.isSafeInteger(update.size) && update.size > 0 ? update.size : state.latestContextWindowTokens;
+      const window = contextWindowOf(update);
+      if (window !== null) state.contextWindow = largerWindow(state.contextWindow, window);
       return;
+    }
     case "compaction_update":
       result.markContextCompacted();
       return;
