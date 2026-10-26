@@ -37,6 +37,8 @@ export function gtaFacts(routeId: string, models: readonly GtaModelFacts[], list
         source: fact.source satisfies FactSource,
         observed_at: gtaTimestamp(fact.learned_at ?? listedAt),
         evidence: `gta: ${field}`,
+        // GTA's facts are what the provider states: a listing, a probe, an overflow error's window.
+        provenance: "stated",
       }];
     }),
   );

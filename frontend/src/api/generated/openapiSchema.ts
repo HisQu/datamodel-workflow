@@ -4193,7 +4193,8 @@ export interface components {
              */
             observed_at: string;
             /**
-             * @description `stated` from connectors that predate it.
+             * @description Connectors that predate it send none: `stated`, except an observed context window
+             *     (`legacy_provenance`).
              * @default stated
              */
             provenance: components["schemas"]["FactProvenance"];

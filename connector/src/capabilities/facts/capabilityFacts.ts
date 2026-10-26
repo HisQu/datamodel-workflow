@@ -34,7 +34,8 @@ export function factsOf(
     source,
     observed_at: observedAt,
     evidence: fact.evidence,
-    ...(fact.provenance === undefined ? {} : { provenance: fact.provenance }),
+    // Always sent: a server reads an observed context window without it as an estimate (R3-1).
+    provenance: fact.provenance ?? "stated",
   }));
 }
 

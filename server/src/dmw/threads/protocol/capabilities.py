@@ -11,7 +11,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Final
 
-from pydantic import Field, StrictBool, StrictInt, StringConstraints
+from pydantic import Field, StrictBool, StrictInt, StringConstraints, model_validator
 
 from dmw.threads.protocol.values import (
     GtaComponent,
@@ -251,7 +251,24 @@ class CapabilityFact(ProtocolModel):
     """Which response field, probe or turn said so, such as
     `anthropic_models: capabilities.image_input.supported`. Never a key or a path."""
     provenance: FactProvenance = FactProvenance.STATED
-    """`stated` from connectors that predate it."""
+    """Connectors that predate it send none: `stated`, except an observed context window
+    (`legacy_provenance`)."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def legacy_provenance(cls, data: object) -> object:
+        """A fact without `provenance` comes from a connector that predates it (R3-1). Such
+        a connector sent each ACP `usage_update.size` as `observed` `context_tokens`, which
+        no adapter marks as the provider's: that one is an estimate. Decided from the
+        fact's structure alone, for incoming and stored reports alike."""
+        if (
+            isinstance(data, dict)
+            and "provenance" not in data
+            and data.get("source") == FactSource.OBSERVED.value
+            and data.get("key") == "context_tokens"
+        ):
+            return {**data, "provenance": FactProvenance.ESTIMATE.value}
+        return data
 
 
 class ProfileReport(ProtocolModel):

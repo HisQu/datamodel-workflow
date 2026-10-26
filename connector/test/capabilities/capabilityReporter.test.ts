@@ -88,6 +88,8 @@ note = "checked by hand"
         "local/fake-model tools=true override_host",
       ]),
     );
+    // Every fact names its provenance: a server reads an unmarked observed window as an estimate (R3-1).
+    expect((report.facts ?? []).filter((fact) => fact.provenance !== "stated").map((fact) => fact.key)).toEqual([]);
     // Configured models narrow what is offered, and the facts with them.
     expect(summary.some((line) => line.includes("other-model"))).toBe(false);
     expect(summary.some((line) => line.startsWith("removed-agent"))).toBe(false);

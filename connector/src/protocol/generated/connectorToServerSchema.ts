@@ -499,7 +499,7 @@ export const connectorToServerSchema: object = {
         "provenance": {
           "$ref": "#/$defs/FactProvenance",
           "default": "stated",
-          "description": "`stated` from connectors that predate it."
+          "description": "Connectors that predate it send none: `stated`, except an observed context window\n(`legacy_provenance`)."
         },
         "source": {"$ref": "#/$defs/FactSource"},
         "subject": {"$ref": "#/$defs/FactSubject"},
