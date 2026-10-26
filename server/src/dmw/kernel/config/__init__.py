@@ -48,6 +48,7 @@ from dmw.kernel.config.content import (
 from dmw.kernel.config.data import (
     CheckSettings,
     CompanionAppDataSettings,
+    ComposeRuntimeSettings,
     DataSettings,
     DirectoryTargetSettings,
     ExportSettings,
@@ -55,7 +56,9 @@ from dmw.kernel.config.data import (
     GraphStoreTargetSettings,
     IdentifierSettings,
     KnowledgeSettings,
+    ResearchSpaceSettings,
     ShaclEngineName,
+    SuppliedShapesSettings,
 )
 from dmw.kernel.config.loader import (
     DEFAULTS_FILE_NAME,
@@ -117,6 +120,7 @@ __all__ = [
     "CompanionAppDataSettings",
     "CompanionAppSettings",
     "CompanionIdentitySettings",
+    "ComposeRuntimeSettings",
     "ConfigurationValues",
     "ConflictLevelName",
     "ConflictRuleSettings",
@@ -145,6 +149,7 @@ __all__ = [
     "PasswordHashingSettings",
     "PreparationSettings",
     "RequestThrottlingSettings",
+    "ResearchSpaceSettings",
     "ReviewSettings",
     "SecondReviewerPolicy",
     "SecretPatternSetting",
@@ -156,6 +161,7 @@ __all__ = [
     "ShaclEngineName",
     "SignUpApproval",
     "SignUpSettings",
+    "SuppliedShapesSettings",
     "ThreadsSettings",
     "ToolRunSettings",
     "TrialGrantSettings",

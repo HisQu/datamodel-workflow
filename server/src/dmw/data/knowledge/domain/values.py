@@ -44,3 +44,13 @@ KeyName = Annotated[str, StringConstraints(pattern=KEY_NAME_PATTERN)]
 Digest = Annotated[str, StringConstraints(pattern=DIGEST_PATTERN)]
 """`sha256:` and 64 lowercase hexadecimal characters."""
 ShortText = Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+
+@final
+class PublicationId(TypedIdentifier):
+    """A ResearchSpace publication (K-13)."""
+
+    __slots__ = ()
+
+
+PublicationIdText = Annotated[str, parsed_by(PublicationId.parse)]

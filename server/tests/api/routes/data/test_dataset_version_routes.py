@@ -38,26 +38,16 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
         "licence": "CC-BY-4.0",
         "keywords": ["fictional"],
     }
-    dataset = ok(
-        client.post(
-            f"/api/projects/{world.project_id}/datasets", headers=world.headers, json=metadata
-        ),
-        201,
-    )
+    releases = f"/api/projects/{world.project_id}/releases"
+    release: dict[str, JsonValue] = {
+        "metadata": metadata,
+        "members": [source],
+        "expected_latest_version": 0,
+    }
+    dataset = ok(client.post(releases, headers=world.headers, json=release), 201)
     versions = f"/api/datasets/{dataset['dataset_id']}/versions"
-    version = ok(
-        client.post(
-            versions,
-            headers=world.headers,
-            json={"members": [source], "expected_latest_version": 0},
-        ),
-        201,
-    )
-    stale = client.post(
-        versions,
-        headers=world.headers,
-        json={"members": [source], "expected_latest_version": 0},
-    )
+    version = ok(client.get(f"{versions}/1", headers=world.headers))
+    stale = client.post(releases, headers=world.headers, json=release)
     assert stale.json()["code"] == "dataset_version_conflict"
     # D4: the release was checked as a whole and its report is served with it.
     read = ok(client.get(f"{versions}/1", headers=reader))
@@ -93,8 +83,6 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
     )
     assert (described["kind"], described["api_path"]) == ("extraction_graph", path)
 
-    targets = ok(client.get("/api/knowledge-data/export-targets", headers=world.headers))
-    assert [at(item, "target_id") for item in each(targets, "items")] == ["nrese-stand-in"]
     exported = ok(
         client.post(
             f"{versions}/1/exports", headers=world.headers, json={"target_id": "nrese-stand-in"}
@@ -129,22 +117,18 @@ def test_a_version_made_before_release_checks_downloads_labelled_and_is_not_expo
     source, _path, reader = curated(world)
     dataset = ok(
         client.post(
-            f"/api/projects/{world.project_id}/datasets",
+            f"/api/projects/{world.project_id}/releases",
             headers=world.headers,
-            json={"title": "Fictional", "description": "", "licence": "CC0-1.0", "keywords": []},
+            json={
+                "metadata": {"title": "Fictional", "licence": "CC0-1.0"},
+                "members": [source],
+                "expected_latest_version": 0,
+            },
         ),
         201,
     )
     versions = f"/api/datasets/{dataset['dataset_id']}/versions"
-    created = ok(
-        client.post(
-            versions,
-            headers=world.headers,
-            json={"members": [source], "expected_latest_version": 0},
-        ),
-        201,
-    )
-    iri_path = str(created["iri"]).removeprefix("http://dmw.example.invalid")
+    iri_path = str(at(dataset, "version", "iri")).removeprefix("http://dmw.example.invalid")
     stem = f"{dataset['dataset_id']}-v1"
     assert _package_labels(client, versions, iri_path, reader) == {
         (route, extension): ("pass", f'attachment; filename="{stem}.{extension}"')

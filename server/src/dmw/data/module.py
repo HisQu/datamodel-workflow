@@ -16,6 +16,10 @@ if TYPE_CHECKING:
     from datetime import datetime
     from pathlib import Path
 
+    from dmw.data.knowledge.researchspace.ports import (
+        ResearchSpaceConfigurator,
+        ResearchSpaceRuntime,
+    )
     from dmw.kernel.config import CheckSettings, DataSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -35,6 +39,7 @@ async def open_data_module(
     *,
     now: Callable[[], datetime],
     store_directory: Path | None,
+    researchspace_adapters: tuple[ResearchSpaceConfigurator, ResearchSpaceRuntime] | None = None,
 ) -> AsyncIterator[DataModule]:
     """The module with its check engine and knowledge store running; both stopped when the
     context ends. The store lives in `store_directory` (the configured
@@ -46,6 +51,7 @@ async def open_data_module(
             connection,
             now=now,
             store_directory=store_directory,
+            researchspace_adapters=researchspace_adapters,
         ),
     )
     module.check_engine.start()

@@ -35,6 +35,7 @@ class _Server(HTTPServer):
         self.token = token
         self.store: pyoxigraph.Store | None = None
         self.puts: list[str] = []
+        self.deletes: list[str] = []
 
     def opened(self) -> pyoxigraph.Store:
         if self.store is None:
@@ -64,6 +65,20 @@ class _Handler(BaseHTTPRequestHandler):
         store.load(body, pyoxigraph.RdfFormat.N_TRIPLES, to_graph=name)
         self.server.puts.append(graph)
         self._answer(HTTPStatus.NO_CONTENT if existed else HTTPStatus.CREATED, b"", "text/plain")
+
+    def do_DELETE(self) -> None:
+        parts = urlsplit(self.path)
+        graph = parse_qs(parts.query).get("graph", [None])[0]
+        if not self._authorised() or parts.path != STORE_PATH or graph is None:
+            return
+        store = self.server.opened()
+        name = pyoxigraph.NamedNode(graph)
+        if not store.contains_named_graph(name):
+            self._answer(HTTPStatus.NOT_FOUND, b"", "text/plain")
+            return
+        store.remove_graph(name)
+        self.server.deletes.append(graph)
+        self._answer(HTTPStatus.NO_CONTENT, b"", "text/plain")
 
     def do_GET(self) -> None:
         parts = urlsplit(self.path)
@@ -127,6 +142,10 @@ class GraphStoreStandIn:
     @property
     def puts(self) -> list[str]:
         return list(self._server.puts)
+
+    @property
+    def deletes(self) -> list[str]:
+        return list(self._server.deletes)
 
     def __enter__(self) -> GraphStoreStandIn:
         self._thread.start()

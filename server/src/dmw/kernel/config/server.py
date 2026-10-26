@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 from enum import StrEnum
 from typing import Final
 
@@ -21,6 +22,17 @@ class ServerSettings(SettingsSection):
     """Proxies whose `X-Forwarded-For` names the client address (uvicorn's
     `forwarded_allow_ips`): addresses or networks; none by default. `*` trusts every peer,
     so any client can name any address; the server warns at startup."""
+
+    @property
+    def loopback_only(self) -> bool:
+        """Whether the server listens on this machine alone: a developer PC, not an
+        installation that faces the network."""
+        if self.host == "localhost":
+            return True
+        try:
+            return ipaddress.ip_address(self.host).is_loopback
+        except ValueError:
+            return False
 
 
 class MongoSettings(SettingsSection):

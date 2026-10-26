@@ -2,22 +2,19 @@
 named graph, N-Triples bodies. Works with NRESE (`/dataset/data`), QLever (its server URL,
 with `ACCESS_TOKEN` and `PERSIST_UPDATES`), the Oxigraph server (`/store`) and Fuseki.
 
-A `PUT` replaces the graph, so exporting again leaves the same state. The bearer token
-goes only into the request header: never into a record, a problem or a log line.
+A `PUT` replaces the graph, so exporting again leaves the same state. The protocol and the
+token are `graph_store_client.py`'s.
 """
 
 from __future__ import annotations
 
 import asyncio
-import urllib.error
-import urllib.request
-from typing import TYPE_CHECKING, Final, Literal, final
-from urllib.parse import quote
+from typing import TYPE_CHECKING, Literal, final
 
 from dmw.data.knowledge.domain.exports import GraphReceipt
+from dmw.data.knowledge.exporters.graph_store_client import GraphStoreClient
 from dmw.data.knowledge.graphs.comparison import comparison_digest
 from dmw.kernel.digests import sha256_digest
-from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import canonical_n_triples
 
 if TYPE_CHECKING:
@@ -27,25 +24,22 @@ if TYPE_CHECKING:
     from dmw.kernel.config import GraphStoreTargetSettings
     from dmw.kernel.rdf import Iri, Quad
 
-N_TRIPLES_MEDIA_TYPE: Final = "application/n-triples"
-_ACCEPTED_STATUSES: Final = frozenset({200, 201, 204})
-
 
 @final
 class GraphStoreExporter:
-    __slots__ = ("_settings", "_timeout_seconds")
+    __slots__ = ("_client", "_title")
 
     def __init__(self, settings: GraphStoreTargetSettings, *, timeout_seconds: int) -> None:
-        self._settings = settings
-        self._timeout_seconds = timeout_seconds
+        self._client = GraphStoreClient(settings, timeout_seconds=timeout_seconds)
+        self._title = settings.title
 
     @property
     def target_id(self) -> str:
-        return self._settings.id
+        return self._client.target_id
 
     @property
     def title(self) -> str:
-        return self._settings.title
+        return self._title
 
     @property
     def kind(self) -> Literal["graph_store"]:
@@ -64,56 +58,15 @@ class GraphStoreExporter:
 
     def _digest_of(self, graph: Iri) -> str | None:
         """The graph as the target holds it, by value; `None` if it cannot be read."""
-        request = urllib.request.Request(  # noqa: S310 - the endpoint is configured http(s)
-            f"{self._settings.endpoint}?graph={quote(graph.value, safe='')}",
-            method="GET",
-            headers={"Accept": N_TRIPLES_MEDIA_TYPE},
-        )
-        token = self._settings.bearer_token.get_secret_value()
-        if token:
-            request.add_unredirected_header("Authorization", f"Bearer {token}")
-        try:
-            with urllib.request.urlopen(request, timeout=self._timeout_seconds) as response:  # noqa: S310
-                return comparison_digest(response.read())
-        except (urllib.error.URLError, TimeoutError, OSError):
-            return None
+        held = self._client.read(graph)
+        return comparison_digest(held) if held is not None else None
 
     def _put(self, graph: Iri, quads: tuple[Quad, ...]) -> GraphReceipt:
         body = canonical_n_triples(quads)
-        request = urllib.request.Request(  # noqa: S310 - the endpoint is configured http(s)
-            f"{self._settings.endpoint}?graph={quote(graph.value, safe='')}",
-            data=body,
-            method="PUT",
-            headers={"Content-Type": f"{N_TRIPLES_MEDIA_TYPE}; charset=utf-8"},
-        )
-        token = self._settings.bearer_token.get_secret_value()
-        if token:
-            request.add_unredirected_header("Authorization", f"Bearer {token}")
-        try:
-            with urllib.request.urlopen(request, timeout=self._timeout_seconds) as response:  # noqa: S310
-                status = int(response.status)
-        except urllib.error.HTTPError as error:
-            status = error.code
-        except (urllib.error.URLError, TimeoutError, OSError) as error:
-            raise self._failed(graph, status=None, reason=type(error).__name__) from None
-        if status not in _ACCEPTED_STATUSES:
-            raise self._failed(graph, status=status, reason="refused")
+        status = self._client.replace(graph, body)
         return GraphReceipt(
             graph=graph.value,
             digest=sha256_digest(body),
             triples=body.count(b"\n"),
             status=status,
-        )
-
-    def _failed(self, graph: Iri, *, status: int | None, reason: str) -> DmwError:
-        return DmwError(
-            ErrorCode.EXPORT_TARGET_FAILED,
-            f"The export target '{self._settings.id}' did not take a graph"
-            + (f" (HTTP {status})." if status is not None else f" ({reason})."),
-            details={
-                "target_id": self._settings.id,
-                "graph": graph.value,
-                "status": status,
-                "reason": reason,
-            },
         )

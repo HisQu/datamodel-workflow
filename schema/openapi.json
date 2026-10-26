@@ -4866,37 +4866,9 @@
         "title": "ExportState",
         "type": "string"
       },
-      "ExportTargetBody": {
-        "additionalProperties": false,
-        "properties": {
-          "kind": {
-            "enum": ["graph_store", "directory"],
-            "title": "Kind",
-            "type": "string"
-          },
-          "target_id": {"title": "Target Id", "type": "string"},
-          "title": {"title": "Title", "type": "string"}
-        },
-        "required": ["target_id", "title", "kind"],
-        "title": "ExportTargetBody",
-        "type": "object"
-      },
       "ExportTargetKind": {
         "enum": ["graph_store", "directory"],
         "type": "string"
-      },
-      "ExportTargetListBody": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {"$ref": "#/components/schemas/ExportTargetBody"},
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": ["items"],
-        "title": "ExportTargetListBody",
-        "type": "object"
       },
       "ExtractionBody": {
         "additionalProperties": false,
@@ -9407,7 +9379,13 @@
               "correction_base_stale",
               "export_target_changed",
               "export_interrupted",
-              "stored_data_invalid"
+              "stored_data_invalid",
+              "researchspace_not_configured",
+              "researchspace_not_enabled",
+              "researchspace_projects_conflict",
+              "researchspace_configuration_failed",
+              "researchspace_unavailable",
+              "researchspace_interrupted"
             ],
             "title": "Code",
             "type": "string"
@@ -9940,6 +9918,68 @@
         "title": "ProviderRouteStatus",
         "type": "object"
       },
+      "Publication": {
+        "additionalProperties": false,
+        "description": "One release put into ResearchSpace: exported, configured, applied.",
+        "properties": {
+          "configuration_digest": {
+            "anyOf": [
+              {"pattern": "^sha256:[0-9a-f]{64}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Of the composed app ResearchSpace was given.",
+            "title": "Configuration Digest"
+          },
+          "dataset_id": {"title": "Dataset Id", "type": "string"},
+          "export_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The export record of step one, once it ran.",
+            "title": "Export Id"
+          },
+          "finished_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Finished At"
+          },
+          "problem": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ExportProblem"},
+              {"type": "null"}
+            ]
+          },
+          "project_id": {"title": "Project Id", "type": "string"},
+          "publication_id": {"title": "Publication Id", "type": "string"},
+          "requested_at": {"format": "date-time", "title": "Requested At", "type": "string"},
+          "requested_by": {"title": "Requested By", "type": "string"},
+          "state": {"$ref": "#/components/schemas/PublicationState"},
+          "version": {"minimum": 1, "title": "Version", "type": "integer"}
+        },
+        "required": [
+          "publication_id",
+          "project_id",
+          "dataset_id",
+          "version",
+          "state",
+          "requested_by",
+          "requested_at",
+          "finished_at",
+          "export_id",
+          "configuration_digest",
+          "problem"
+        ],
+        "title": "Publication",
+        "type": "object"
+      },
+      "PublicationState": {
+        "enum": ["requested", "exporting", "configuring", "applying", "published", "failed"],
+        "title": "PublicationState",
+        "type": "string"
+      },
       "QuestionImportBody": {
         "additionalProperties": false,
         "properties": {
@@ -10385,6 +10425,30 @@
         "title": "RegistrationStatusBody",
         "type": "object"
       },
+      "ReleaseBody": {
+        "additionalProperties": false,
+        "description": "One release of the project: a dataset version, with its newest publication.",
+        "properties": {
+          "dataset_id": {"title": "Dataset Id", "type": "string"},
+          "live_in_researchspace": {
+            "description": "ResearchSpace shows this release for the project now; a later publication replaced an earlier one.",
+            "title": "Live In Researchspace",
+            "type": "boolean"
+          },
+          "researchspace": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/Publication"},
+              {"type": "null"}
+            ],
+            "description": "Its newest ResearchSpace publication, or null."
+          },
+          "title": {"title": "Title", "type": "string"},
+          "version": {"$ref": "#/components/schemas/DatasetVersionSummaryBody"}
+        },
+        "required": ["dataset_id", "title", "version", "researchspace", "live_in_researchspace"],
+        "title": "ReleaseBody",
+        "type": "object"
+      },
       "ReleaseChecks": {
         "additionalProperties": false,
         "description": "The check report of a release: what ran, on which model version, and what it found.\nCompact, since a release may have thousands of members: per member only its status and\nreasons; the checkers' texts within one byte budget (`release_report_budget`).",
@@ -10462,6 +10526,50 @@
           }
         },
         "title": "ReleaseContext",
+        "type": "object"
+      },
+      "ReleaseListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "items": {"$ref": "#/components/schemas/ReleaseBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["items"],
+        "title": "ReleaseListBody",
+        "type": "object"
+      },
+      "ReleaseRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_latest_version": {
+            "description": "The project's newest release number; 0 before its first release.",
+            "minimum": 0,
+            "title": "Expected Latest Version",
+            "type": "integer"
+          },
+          "members": {
+            "description": "Accepted extraction results, as `<thread>#<n>`.",
+            "items": {"type": "string"},
+            "minItems": 1,
+            "title": "Members",
+            "type": "array"
+          },
+          "metadata": {"$ref": "#/components/schemas/DatasetMetadataBody"},
+          "model_version": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A commit on the project content's `main` to check against; null: the newest model version.",
+            "title": "Model Version"
+          }
+        },
+        "required": ["metadata", "members", "expected_latest_version"],
+        "title": "ReleaseRequestBody",
         "type": "object"
       },
       "RemoveItemBody": {
@@ -10748,6 +10856,56 @@
         "enum": ["met", "not_met", "unknown"],
         "title": "RequirementOutcome",
         "type": "string"
+      },
+      "ResearchSpaceProjectBody": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "description": "The installation has a ResearchSpace.",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "live": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/Publication"},
+              {"type": "null"}
+            ],
+            "description": "The publication ResearchSpace shows for the project, while it publishes."
+          },
+          "publishes": {
+            "description": "The project publishes its releases to it.",
+            "title": "Publishes",
+            "type": "boolean"
+          }
+        },
+        "required": ["available", "publishes", "live"],
+        "title": "ResearchSpaceProjectBody",
+        "type": "object"
+      },
+      "ResearchSpaceSettingBody": {
+        "additionalProperties": false,
+        "properties": {
+          "publishes": {"title": "Publishes", "type": "boolean"}
+        },
+        "required": ["publishes"],
+        "title": "ResearchSpaceSettingBody",
+        "type": "object"
+      },
+      "ResearchSpaceStatusBody": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {"title": "Available", "type": "boolean"},
+          "status": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RuntimeStatus"},
+              {"type": "null"}
+            ],
+            "description": "Null when there is no ResearchSpace."
+          }
+        },
+        "required": ["available", "status"],
+        "title": "ResearchSpaceStatusBody",
+        "type": "object"
       },
       "ResolutionBody": {
         "additionalProperties": false,
@@ -11347,6 +11505,11 @@
         "required": ["name", "rules"],
         "title": "RuleSetBody",
         "type": "object"
+      },
+      "RuntimeStatus": {
+        "enum": ["running", "stopped", "unreachable"],
+        "title": "RuntimeStatus",
+        "type": "string"
       },
       "SavedStepBody": {
         "additionalProperties": false,
@@ -15631,27 +15794,6 @@
         "enum": ["major", "minor", "patch"],
         "title": "VersionBump",
         "type": "string"
-      },
-      "VersionRequestBody": {
-        "additionalProperties": false,
-        "properties": {
-          "expected_latest_version": {
-            "description": "0 before the first version.",
-            "minimum": 0,
-            "title": "Expected Latest Version",
-            "type": "integer"
-          },
-          "members": {
-            "description": "Accepted extraction results, as `<thread>#<n>`.",
-            "items": {"type": "string"},
-            "minItems": 1,
-            "title": "Members",
-            "type": "array"
-          }
-        },
-        "required": ["members", "expected_latest_version"],
-        "title": "VersionRequestBody",
-        "type": "object"
       },
       "VersionsUsed": {
         "additionalProperties": false,
@@ -23902,214 +24044,6 @@
         },
         "summary": "A dataset with its versions, newest first",
         "tags": ["knowledge data"]
-      },
-      "patch": {
-        "operationId": "update_dataset_api_datasets__dataset_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "dataset_id",
-            "required": true,
-            "schema": {"title": "Dataset Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/DatasetMetadataBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/DatasetBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "New metadata for the dataset's next version; existing versions keep theirs",
-        "tags": ["knowledge data"]
-      }
-    },
-    "/api/datasets/{dataset_id}/versions": {
-      "post": {
-        "operationId": "create_dataset_version_api_datasets__dataset_id__versions_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "dataset_id",
-            "required": true,
-            "schema": {"title": "Dataset Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/VersionRequestBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/DatasetVersionBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Freeze exactly these accepted results into the next, immutable version",
-        "tags": ["knowledge data"]
       }
     },
     "/api/datasets/{dataset_id}/versions/{number}": {
@@ -24484,6 +24418,109 @@
           }
         },
         "summary": "The version's package as canonical N-Quads or TriG: the same bytes every time",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/datasets/{dataset_id}/versions/{number}/researchspace": {
+      "post": {
+        "operationId": "publish_to_researchspace_api_datasets__dataset_id__versions__number__researchspace_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {"title": "Dataset Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {"title": "Number", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Publication"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`researchspace_not_configured`, `researchspace_not_enabled`, `researchspace_projects_conflict` (with `details.resources` and `details.projects`), `dataset_version_unchecked` or `export_target_changed`. A publication that failed on the way is returned as a record in state `failed`, not as an error."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Publish the version to ResearchSpace: export, regenerate the project's pages, and make ResearchSpace use them",
         "tags": ["knowledge data"]
       }
     },
@@ -25079,50 +25116,6 @@
         "tags": ["discussions"]
       }
     },
-    "/api/knowledge-data/export-targets": {
-      "get": {
-        "operationId": "list_export_targets_api_knowledge_data_export_targets_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ExportTargetListBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "The targets this installation can export dataset versions to",
-        "tags": ["knowledge data"]
-      }
-    },
     "/api/knowledge-data/extractions/{thread_id}/{entry}": {
       "get": {
         "operationId": "read_extraction_api_knowledge_data_extractions__thread_id___entry__get",
@@ -25319,6 +25312,50 @@
           }
         },
         "summary": "Accept the result into the knowledge data, or reject it with a reason",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/knowledge-data/researchspace": {
+      "get": {
+        "operationId": "read_researchspace_status_api_knowledge_data_researchspace_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ResearchSpaceStatusBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Whether the installation has a ResearchSpace, and how it runs",
         "tags": ["knowledge data"]
       }
     },
@@ -28303,109 +28340,6 @@
         },
         "summary": "The project's datasets, most recently changed first",
         "tags": ["knowledge data"]
-      },
-      "post": {
-        "operationId": "create_dataset_api_projects__project_id__datasets_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/DatasetMetadataBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/DatasetBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Create a dataset; its metadata goes into its next version",
-        "tags": ["knowledge data"]
       }
     },
     "/api/projects/{project_id}/discussion": {
@@ -28889,6 +28823,187 @@
           }
         },
         "summary": "The project's extraction results, newest first",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/projects/{project_id}/knowledge-data/researchspace": {
+      "get": {
+        "operationId": "read_researchspace_setting_api_projects__project_id__knowledge_data_researchspace_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ResearchSpaceProjectBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Whether the project publishes to ResearchSpace, and its live release there",
+        "tags": ["knowledge data"]
+      },
+      "put": {
+        "operationId": "write_researchspace_setting_api_projects__project_id__knowledge_data_researchspace_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ResearchSpaceSettingBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ResearchSpaceProjectBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`researchspace_not_configured`, `researchspace_not_enabled`, `researchspace_projects_conflict` (with `details.resources` and `details.projects`), `dataset_version_unchecked` or `export_target_changed`. A publication that failed on the way is returned as a record in state `failed`, not as an error."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Switch publishing to ResearchSpace on or off (project administrators; built provisionally, awaiting acceptance)",
         "tags": ["knowledge data"]
       }
     },
@@ -30135,6 +30250,187 @@
         },
         "summary": "Who held which role and curation in the project at a time",
         "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/releases": {
+      "get": {
+        "operationId": "list_releases_api_projects__project_id__releases_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ReleaseListBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The project's releases, newest first, each with its newest ResearchSpace publication",
+        "tags": ["knowledge data"]
+      },
+      "post": {
+        "operationId": "create_release_api_projects__project_id__releases_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ReleaseRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ReleaseBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Release accepted results: the first release creates the project's dataset, later ones are its next versions",
+        "tags": ["knowledge data"]
       }
     },
     "/api/projects/{project_id}/reviews": {

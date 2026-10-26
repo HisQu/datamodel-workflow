@@ -33,7 +33,8 @@ from tests.content.mongo_support import (
     mongo_test_settings,
 )
 from tests.data.knowledge import fictional_facts as fictional
-from tests.data.knowledge.test_datasets_and_exports import CURATOR, METADATA, _accepted, _source
+from tests.data.knowledge.curation_support import accepted_result, new_dataset, next_version
+from tests.data.knowledge.test_datasets_and_exports import CURATOR, METADATA, _source
 from tests.data.knowledge.test_release_context_and_guard import FakeModuleB
 
 if TYPE_CHECKING:
@@ -120,11 +121,12 @@ async def release_package(tmp_path: Path) -> ExportPackage:
         ):
             knowledge = data.knowledge
             knowledge.release_sources.attach(FakeModuleB())
-            member = await _accepted(knowledge, 7)
-            dataset = await knowledge.datasets.create(
-                ProjectId.parse(fictional.PROJECT), METADATA, CURATOR
+            member = await accepted_result(knowledge, curator=CURATOR, output_entry=7)
+            dataset = await new_dataset(
+                knowledge, ProjectId.parse(fictional.PROJECT), METADATA, CURATOR
             )
-            version = await knowledge.datasets.create_version(
+            version = await next_version(
+                knowledge,
                 DatasetId.parse(dataset.dataset_id),
                 members=[_source(member)],
                 expected_latest_version=0,

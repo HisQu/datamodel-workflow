@@ -1,0 +1,262 @@
+"""Publishing releases to the installation's one ResearchSpace (K-13, F5).
+
+A project switches publishing on; publishing a release then runs one recorded publication:
+export the version to ResearchSpace's store, regenerate the project's pages, compose the
+installation's app from every live project, and make ResearchSpace use it. Publications
+run one at a time, so two never compose at once.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, final
+
+from dmw.data.knowledge.domain.exports import ExportProblem, ExportState
+from dmw.data.knowledge.domain.values import DatasetId, PublicationId
+from dmw.data.knowledge.researchspace.domain import (
+    PUBLICATION_STATE_MACHINE,
+    ProjectPublishing,
+    Publication,
+    PublicationEvent,
+    PublicationState,
+)
+from dmw.data.knowledge.researchspace.ports import ReleaseInput
+from dmw.data.knowledge.services.exports import unchecked
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId
+from dmw.kernel.refs import VersionRef
+
+if TYPE_CHECKING:
+    from dmw.data.knowledge.domain.datasets import DatasetVersion
+    from dmw.data.knowledge.researchspace.persistence import (
+        MongoProjectPublishing,
+        MongoPublications,
+    )
+    from dmw.data.knowledge.researchspace.ports import (
+        ProjectFolder,
+        ResearchSpaceConfigurator,
+        ResearchSpaceRuntime,
+        RuntimeStatus,
+    )
+    from dmw.data.knowledge.services.context import KnowledgeContext
+    from dmw.data.knowledge.services.datasets import Datasets
+    from dmw.data.knowledge.services.exports import Exports
+    from dmw.kernel.config import ResearchSpaceSettings
+    from dmw.kernel.ids import UserId
+
+
+@dataclass(frozen=True, slots=True)
+class PublishingView:
+    """A project's ResearchSpace setting as the settings page and the dialog show it."""
+
+    available: bool
+    """The installation has a ResearchSpace."""
+    publishes: bool
+    live: Publication | None
+    """The release ResearchSpace shows for the project, while it publishes."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ResearchSpaceParts:
+    settings: ResearchSpaceSettings
+    configurator: ResearchSpaceConfigurator
+    runtime: ResearchSpaceRuntime
+    projects: MongoProjectPublishing
+    publications: MongoPublications
+
+
+@final
+class ResearchSpacePublishing:
+    __slots__ = ("_context", "_datasets", "_exports", "_lock", "_parts")
+
+    def __init__(
+        self,
+        context: KnowledgeContext,
+        datasets: Datasets,
+        exports: Exports,
+        parts: ResearchSpaceParts,
+    ) -> None:
+        self._context = context
+        self._datasets = datasets
+        self._exports = exports
+        self._parts = parts
+        self._lock = asyncio.Lock()
+
+    @property
+    def available(self) -> bool:
+        return self._parts.settings.configured
+
+    async def ensure_ready(self) -> None:
+        await self._parts.projects.ensure_ready()
+        await self._parts.publications.ensure_ready()
+
+    async def view(self, project_id: ProjectId) -> PublishingView:
+        setting = await self._parts.projects.find(project_id)
+        publishes = setting is not None and setting.publishes
+        live = await self._parts.publications.latest_published(project_id) if publishes else None
+        return PublishingView(available=self.available, publishes=publishes, live=live)
+
+    async def status(self) -> RuntimeStatus | None:
+        return await self._parts.runtime.status() if self.available else None
+
+    async def set_publishing(
+        self, project_id: ProjectId, *, publishes: bool, actor: UserId
+    ) -> PublishingView:
+        """Switch the project on or off. If ResearchSpace already holds pages of the
+        project, or held them before, the app is composed and applied again, so they
+        appear or go at once; the project's graphs stay in the store."""
+        self._require_available()
+        async with self._lock:
+            await self._parts.projects.save(
+                ProjectPublishing(
+                    project_id=str(project_id),
+                    publishes=publishes,
+                    changed_by=str(actor),
+                    changed_at=self._context.now(),
+                )
+            )
+            if self._parts.configurator.folder_of(str(project_id)) is not None:
+                configuration = await self._parts.configurator.compose(await self._live_folders())
+                await self._parts.runtime.apply_configuration(configuration)
+        return await self.view(project_id)
+
+    async def publish(self, version: DatasetVersion, actor: UserId) -> Publication:
+        """Put the version into ResearchSpace. The record says how far it came; a failed
+        publication can simply be repeated, since every step overwrites."""
+        self._require_available()
+        release = version.release
+        project_id = ProjectId.parse(release.project_id)
+        setting = await self._parts.projects.find(project_id)
+        if setting is None or not setting.publishes:
+            raise DmwError(
+                ErrorCode.RESEARCHSPACE_NOT_ENABLED,
+                "This project does not publish to ResearchSpace; a project administrator "
+                "can switch it on in the project's settings.",
+                details={"project_id": str(project_id)},
+            )
+        if not version.checks_passed:
+            raise unchecked(version)
+        async with self._lock:
+            return await self._run(version, actor)
+
+    async def _run(self, version: DatasetVersion, actor: UserId) -> Publication:
+        parts = self._parts
+        release = version.release
+        record = Publication(
+            publication_id=str(PublicationId.generate()),
+            project_id=release.project_id,
+            dataset_id=release.dataset_id,
+            version=release.number,
+            state=PublicationState.REQUESTED,
+            requested_by=str(actor),
+            requested_at=self._context.now(),
+            finished_at=None,
+            export_id=None,
+            configuration_digest=None,
+            problem=None,
+        )
+        await parts.publications.insert(record)
+        record = await self._move(record, PublicationEvent.EXPORT)
+        package = await self._datasets.export_package(version)
+        try:
+            export = await self._exports.push(
+                version, target_id=parts.settings.export_target, actor=actor, package=package
+            )
+        except DmwError as error:
+            return await self._fail(record, ExportProblem.of(error))
+        record = record.model_copy(update={"export_id": export.export_id})
+        if export.state is not ExportState.SUCCEEDED:
+            return await self._fail(record, export.problem)
+        record = await self._move(record, PublicationEvent.CONFIGURE)
+        staged: ProjectFolder | None = None
+        try:
+            staged = await parts.configurator.generate(
+                self._release_input(version, package.n_quads)
+            )
+            others = [f for f in await self._live_folders() if f.project_key != staged.project_key]
+            configuration = await parts.configurator.compose([*others, staged])
+            record = await self._move(
+                record.model_copy(update={"configuration_digest": configuration.digest}),
+                PublicationEvent.APPLY,
+            )
+            await parts.runtime.apply_configuration(configuration)
+        except DmwError as error:
+            if staged is not None:
+                await parts.configurator.discard(staged)
+            return await self._fail(record, ExportProblem.of(error))
+        await parts.configurator.promote(staged)
+        return await self._move(record, PublicationEvent.PUBLISH)
+
+    async def list_of(self, version: DatasetVersion) -> list[Publication]:
+        release = version.release
+        return await self._parts.publications.list_of_version(
+            DatasetId.parse(release.dataset_id), release.number
+        )
+
+    async def list_of_project(self, project_id: ProjectId) -> list[Publication]:
+        return await self._parts.publications.list_of_project(project_id)
+
+    async def recover(self) -> None:
+        """At startup: a publication a stopped server left open failed; publishing again
+        repeats every step."""
+        interrupted = ExportProblem(
+            code=ErrorCode.RESEARCHSPACE_INTERRUPTED.identifier,
+            detail="The server stopped during this publication; publish the release again.",
+            details={},
+        )
+        for record in await self._parts.publications.list_open():
+            await self._fail(record, interrupted)
+
+    async def _live_folders(self) -> list[ProjectFolder]:
+        folders: list[ProjectFolder] = []
+        for setting in await self._parts.projects.publishing():
+            folder = self._parts.configurator.folder_of(setting.project_id)
+            if folder is not None:
+                folders.append(folder)
+        return folders
+
+    def _release_input(self, version: DatasetVersion, package: bytes) -> ReleaseInput:
+        release = version.release
+        iris = self._context.iris
+        documents = {
+            iris.item_version(VersionRef.parse(text)).value for text in release.context.documents
+        }
+        return ReleaseInput(
+            project_key=release.project_id,
+            publication=iris.dataset_version(
+                DatasetId.parse(release.dataset_id), release.number
+            ).value,
+            package=package,
+            model_graphs=tuple(graph for graph in release.context.graphs if graph not in documents),
+            shapes=tuple(
+                (shapes.graph, shapes.file)
+                for shapes in self._parts.settings.separately_supplied_shapes
+                if shapes.project_id == release.project_id
+            ),
+        )
+
+    async def _move(
+        self, record: Publication, event: PublicationEvent, problem: ExportProblem | None = None
+    ) -> Publication:
+        state = PUBLICATION_STATE_MACHINE.apply(record.state, event)
+        finished = state in (PublicationState.PUBLISHED, PublicationState.FAILED)
+        changed = record.model_copy(
+            update={
+                "state": state,
+                "finished_at": self._context.now() if finished else None,
+                "problem": problem,
+            }
+        )
+        return await self._parts.publications.transition(record, event, changed)
+
+    async def _fail(self, record: Publication, problem: ExportProblem | None) -> Publication:
+        return await self._move(record, PublicationEvent.FAIL, problem)
+
+    def _require_available(self) -> None:
+        if not self.available:
+            raise DmwError(
+                ErrorCode.RESEARCHSPACE_NOT_CONFIGURED,
+                "This installation has no ResearchSpace.",
+                details={"setting": "data.researchspace.export_target"},
+            )

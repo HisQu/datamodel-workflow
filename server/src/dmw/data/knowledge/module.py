@@ -13,14 +13,25 @@ from dmw.data.knowledge.companion_admissions.service import ConnectedApps
 from dmw.data.knowledge.domain.release_report_budget import ReportLimits
 from dmw.data.knowledge.exporters.directory import DirectoryExporter
 from dmw.data.knowledge.exporters.graph_store import GraphStoreExporter
+from dmw.data.knowledge.exporters.graph_store_client import GraphStoreClient
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
 from dmw.data.knowledge.graphs.mapping import load_provenance_mapping
+from dmw.data.knowledge.researchspace.compose_runtime import ComposeResearchSpaceRuntime
+from dmw.data.knowledge.researchspace.persistence import (
+    PROJECTS_COLLECTION_NAME,
+    PUBLICATIONS_COLLECTION_NAME,
+    MongoProjectPublishing,
+    MongoPublications,
+)
+from dmw.data.knowledge.researchspace.service import ResearchSpaceParts, ResearchSpacePublishing
+from dmw.data.knowledge.researchspace.tool_configurator import ToolConfigurator
 from dmw.data.knowledge.services.context import KnowledgeContext, KnowledgePolicy, KnowledgeRecords
 from dmw.data.knowledge.services.datasets import Datasets
 from dmw.data.knowledge.services.exports import Exports
 from dmw.data.knowledge.services.extractions import Extractions
 from dmw.data.knowledge.services.queries import KnowledgeQueries
 from dmw.data.knowledge.services.release_sources import LateReleaseSources
+from dmw.data.knowledge.services.releases import Releases
 from dmw.data.knowledge.store.oxigraph_store import OxigraphKnowledgeStore
 from dmw.kernel.config import GraphStoreTargetSettings
 
@@ -31,6 +42,10 @@ if TYPE_CHECKING:
 
     from dmw.data.knowledge.exporters.ports import DatasetExporter
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
+    from dmw.data.knowledge.researchspace.ports import (
+        ResearchSpaceConfigurator,
+        ResearchSpaceRuntime,
+    )
     from dmw.kernel.config import DataSettings, ExportSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -42,7 +57,9 @@ class KnowledgeData:
 
     extractions: Extractions
     datasets: Datasets
+    releases: Releases
     exports: Exports
+    researchspace: ResearchSpacePublishing
     connected_apps: ConnectedApps
     queries: KnowledgeQueries
     iris: KnowledgeIris
@@ -57,6 +74,8 @@ class KnowledgeData:
         await self.records.ensure_ready()
         await self.connected_apps.recover()
         await self.exports.recover()
+        await self.researchspace.ensure_ready()
+        await self.researchspace.recover()
 
 
 def build_knowledge_data(
@@ -65,8 +84,10 @@ def build_knowledge_data(
     *,
     now: Callable[[], datetime],
     store_directory: Path | None,
+    researchspace_adapters: tuple[ResearchSpaceConfigurator, ResearchSpaceRuntime] | None = None,
 ) -> KnowledgeData:
-    """Build without I/O. `store_directory` `None` keeps the store in memory (tests)."""
+    """Build without I/O. `store_directory` `None` keeps the store in memory (tests);
+    `researchspace_adapters` replace the tool and Compose adapters (tests)."""
     knowledge = settings.knowledge
     mapping = load_provenance_mapping(knowledge.provenance_mapping_file)
     iris = KnowledgeIris(settings.identifiers.iri_base)
@@ -99,10 +120,44 @@ def build_knowledge_data(
     )
     extractions = Extractions(context)
     datasets = Datasets(context)
+    exporters = _exporters(settings.exports)
+    exports = Exports(context, datasets, exporters)
+    researchspace = settings.researchspace
+    researchspace_store = next(
+        (
+            GraphStoreClient(target, timeout_seconds=settings.exports.request_timeout_seconds)
+            for target in settings.exports.targets
+            if isinstance(target, GraphStoreTargetSettings)
+            and target.id == researchspace.export_target
+        ),
+        None,
+    )
+    configurator, runtime = researchspace_adapters or (
+        ToolConfigurator(researchspace),
+        ComposeResearchSpaceRuntime(researchspace, researchspace_store),
+    )
+    researchspace_publishing = ResearchSpacePublishing(
+        context,
+        datasets,
+        exports,
+        ResearchSpaceParts(
+            settings=researchspace,
+            configurator=configurator,
+            runtime=runtime,
+            projects=MongoProjectPublishing(
+                connection.document_collection(PROJECTS_COLLECTION_NAME)
+            ),
+            publications=MongoPublications(
+                connection.document_collection(PUBLICATIONS_COLLECTION_NAME)
+            ),
+        ),
+    )
     return KnowledgeData(
         extractions=extractions,
         datasets=datasets,
-        exports=Exports(context, datasets, _exporters(settings.exports)),
+        releases=Releases(datasets, researchspace_publishing),
+        exports=exports,
+        researchspace=researchspace_publishing,
         connected_apps=ConnectedApps(
             context,
             datasets,

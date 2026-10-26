@@ -371,6 +371,30 @@ class ErrorCode(Enum):
     STORED_DATA_INVALID = ErrorCodeSpecification(
         "stored_data_invalid", HTTPStatus.INTERNAL_SERVER_ERROR, "Stored data invalid"
     )
+    RESEARCHSPACE_NOT_CONFIGURED = ErrorCodeSpecification(
+        "researchspace_not_configured", HTTPStatus.CONFLICT, "No ResearchSpace configured"
+    )
+    RESEARCHSPACE_NOT_ENABLED = ErrorCodeSpecification(
+        "researchspace_not_enabled",
+        HTTPStatus.CONFLICT,
+        "Project does not publish to ResearchSpace",
+    )
+    RESEARCHSPACE_PROJECTS_CONFLICT = ErrorCodeSpecification(
+        "researchspace_projects_conflict", HTTPStatus.CONFLICT, "ResearchSpace pages conflict"
+    )
+    RESEARCHSPACE_CONFIGURATION_FAILED = ErrorCodeSpecification(
+        "researchspace_configuration_failed",
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        "ResearchSpace configuration failed",
+    )
+    RESEARCHSPACE_UNAVAILABLE = ErrorCodeSpecification(
+        "researchspace_unavailable", HTTPStatus.BAD_GATEWAY, "ResearchSpace unavailable"
+    )
+    RESEARCHSPACE_INTERRUPTED = ErrorCodeSpecification(
+        "researchspace_interrupted",
+        HTTPStatus.INTERNAL_SERVER_ERROR,
+        "ResearchSpace publication interrupted",
+    )
 
     @property
     def identifier(self) -> str:
