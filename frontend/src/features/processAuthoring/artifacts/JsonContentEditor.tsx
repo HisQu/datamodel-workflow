@@ -9,24 +9,22 @@ export default function JsonContentEditor({ value, onChange }: { value: unknown;
   const [text, setText] = useState(() => readableJsonText(value));
   const [invalid, setInvalid] = useState(false);
   return (
-    <div className="space-y-1">
-      <SourceView
-        label={t("authoring.artifact.json")}
-        language="json"
-        value={text}
-        presentation="full"
-        maxHeight={420}
-        onChange={(next) => {
-          setText(next);
-          try {
-            onChange(JSON.parse(next));
-            setInvalid(false);
-          } catch {
-            setInvalid(true);
-          }
-        }}
-      />
-      {invalid ? <p className="app-error-text text-xs">{t("authoring.artifact.jsonInvalid")}</p> : null}
-    </div>
+    <SourceView
+      label={t("authoring.artifact.json")}
+      language="json"
+      value={text}
+      presentation="full"
+      maxHeight={420}
+      error={invalid ? t("authoring.artifact.jsonInvalid") : undefined}
+      onChange={(next) => {
+        setText(next);
+        try {
+          onChange(JSON.parse(next));
+          setInvalid(false);
+        } catch {
+          setInvalid(true);
+        }
+      }}
+    />
   );
 }

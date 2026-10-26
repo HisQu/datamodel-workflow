@@ -1,11 +1,12 @@
 import { DiffEditor, Editor } from "@monaco-editor/react";
 import type * as MonacoApi from "monaco-editor/editor/editor.api";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../../../theme/themeContext";
 import AppButton from "../../../buttons/AppButton";
 import SegmentedControl from "../../../navigation/SegmentedControl";
 import type { SourceLanguage } from "../sourceLanguage";
+import { markEditableSurface } from "./editableSurface";
 import { EDITOR_THEMES } from "./editorThemes";
 import { EDITOR_LANGUAGES } from "./monacoSetup";
 
@@ -19,6 +20,8 @@ export type MonacoSourceProps =
       readonly maxHeight: number;
       /** Makes the text editable; without it the view is read-only. */
       readonly onChange?: (value: string) => void;
+      /** While the text is invalid: the id of the message that says why. */
+      readonly errorId?: string;
     }
   | {
       readonly kind: "diff";
@@ -80,8 +83,10 @@ export default function MonacoSource(props: MonacoSourceProps) {
   return <MonacoDiff {...props} editorTheme={editorTheme} />;
 }
 
-function MonacoView({ language, label, value, maxHeight, onChange, editorTheme }: Extract<MonacoSourceProps, { kind: "view" }> & { editorTheme: string }) {
+function MonacoView({ language, label, value, maxHeight, onChange, errorId, editorTheme }: Extract<MonacoSourceProps, { kind: "view" }> & { editorTheme: string }) {
   const { height, follow } = useContentHeight(maxHeight);
+  const [editor, setEditor] = useState<MonacoApi.editor.ICodeEditor | null>(null);
+  useEffect(() => { markEditableSurface(editor?.getDomNode() ?? null, errorId); }, [editor, errorId]);
   return (
     <div className="app-code-panel overflow-hidden">
       <Editor
@@ -90,7 +95,10 @@ function MonacoView({ language, label, value, maxHeight, onChange, editorTheme }
         loading={null}
         theme={editorTheme}
         value={value}
-        onMount={follow}
+        onMount={(mounted) => {
+          setEditor(mounted);
+          follow(mounted);
+        }}
         onChange={(next) => onChange?.(next ?? "")}
         options={{ ...COMMON_OPTIONS, ariaLabel: label, readOnly: onChange === undefined }}
       />

@@ -1,5 +1,5 @@
 import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
-import { lazy, Suspense, useState, type ComponentProps, type ReactNode } from "react";
+import { lazy, Suspense, useId, useState, type ComponentProps, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import AppButton from "../../buttons/AppButton";
 import LoadingIndicator from "../../feedback/LoadingIndicator";
@@ -24,6 +24,11 @@ interface SourceViewProps {
   presentation?: "inline" | "full";
   /** Makes a full view editable; the caller keeps the draft and its checks. */
   onChange?: (value: string) => void;
+  /**
+   * An editable full view's validation: why the text as it stands is invalid. It shows under
+   * the editor, is announced, and marks the editor invalid and described by it.
+   */
+  error?: string;
   /** The tallest a full view grows, in pixels; inline blocks stop at 16rem. */
   maxHeight?: number;
   className?: string;
@@ -33,14 +38,16 @@ interface SourceViewProps {
  * Source text (plain text, JSON, Turtle or Markdown source) shown or edited the same way
  * everywhere. Rendered prose stays MarkdownRenderer; this is for text read as written.
  */
-export default function SourceView({ label, language, value, presentation = "inline", onChange, maxHeight = 560, className }: SourceViewProps) {
+export default function SourceView({ label, language, value, presentation = "inline", onChange, error, maxHeight = 560, className }: SourceViewProps) {
   const { t } = useTranslation();
   const [fullOpen, setFullOpen] = useState(false);
+  const errorId = useId();
   if (presentation === "full") {
     return (
       <div className={classNames("space-y-1", className)}>
         <SourceToolbar value={value} />
-        <FullSource kind="view" label={label} language={language} value={value} maxHeight={maxHeight} onChange={onChange} />
+        <FullSource kind="view" label={label} language={language} value={value} maxHeight={maxHeight} onChange={onChange} errorId={error === undefined ? undefined : errorId} />
+        {error === undefined ? null : <p id={errorId} role="alert" className="app-error-text text-xs">{error}</p>}
       </div>
     );
   }
