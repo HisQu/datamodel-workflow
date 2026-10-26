@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import html
 import json
 import tomllib
 from importlib.metadata import version
@@ -12,68 +11,23 @@ from urllib.parse import quote, urlsplit
 
 from rdflib import OWL, RDF, RDFS, SH, Dataset, Graph, Literal, Namespace, URIRef
 
-from dmw_researchspace.finder import FINDER, FINDER_LINK, finder_page
+from dmw_researchspace.finder import FINDER, finder_page
 from dmw_researchspace.forms import ClassShape, compile_shape, form_page, iri, text
 from dmw_researchspace.forms import identifier as identifier
+from dmw_researchspace.labels import DEFAULT_UI_LANGUAGES, Labels
+from dmw_researchspace.pages import BASE as BASE
+from dmw_researchspace.pages import resource_page
+from dmw_researchspace.release_scope import release_scope
 
 PLATFORM = Namespace("http://www.researchspace.org/resource/system/")
 CONFIG = Namespace("http://www.researchspace.org/pattern/system/resource_configuration/")
 CRM = Namespace("http://www.cidoc-crm.org/cidoc-crm/")
-BASE = "http://www.researchspace.org/resource/dmw/"
 
 
 def write_template(output: Path, resource: str, content: str) -> None:
     path = output / "data/templates" / (quote(resource, safe="") + ".html")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
-
-
-def resource_page(
-    labels: list[str],
-    type_iri: str | None = None,
-    *,
-    model_graphs: list[str] | None = None,
-    dmw_origin: str | None = None,
-) -> str:
-    path = "|".join(f"<{iri(p)}>" for p in labels)
-    label_query = html.escape(f"SELECT ?label WHERE {{ ?? {path} ?label }}", quote=True)
-    form = ""
-    if type_iri is not None:
-        form = (
-            f'<semantic-link iri="{BASE}forms/{identifier(type_iri)}" '
-            'urlqueryparam-subject="[[this]]">Open form</semantic-link>'
-        )
-    backlinks = '<a href="[[this]]" rel="noopener noreferrer">Open in DMW: [[this]]</a>'
-    if type_iri is None and model_graphs is None:
-        if dmw_origin is None:
-            form = '<a href="[[this]]" rel="noopener noreferrer">Correct in DMW</a>'
-        else:
-            query = (
-                "SELECT ?dmw WHERE { BIND(IRI(CONCAT("
-                + Literal(dmw_origin).n3()
-                + ', REPLACE(STR(??), "^https?://[^/]+", ""))) AS ?dmw) }'
-            )
-            link = '<a href="{{dmw.value}}" rel="noopener noreferrer">Correct in DMW</a>'
-            form = (
-                f"<semantic-query query='{html.escape(query, quote=True)}' "
-                f"template='{html.escape(link, quote=True)}'></semantic-query>"
-            )
-    if model_graphs:
-        backlinks = "\n".join(
-            f'<a href="{html.escape(name, quote=True)}">Open in DMW: {html.escape(name)}</a>'
-            f' <a href="{html.escape(name, quote=True)}">Propose a model change in DMW</a>'
-            for name in model_graphs
-        )
-    return f"""<div class="page__body">
-{FINDER_LINK}
-<h1><mp-label iri="[[this]]"></mp-label></h1>
-<code>[[this]]</code>
-{backlinks}
-<semantic-table query='{label_query}'></semantic-table>
-<semantic-table query='SELECT ?property ?value ?graph WHERE {{
- GRAPH ?graph {{ ?? ?property ?value }} }}'></semantic-table>
-{form}
-</div>"""
 
 
 def generate(
@@ -102,11 +56,9 @@ def generate(
     if not model_graphs:
         raise ValueError("At least one model graph is required")
     settings = tomllib.loads(config.read_text(encoding="utf-8"))
-    if set(settings) != {"label_predicates"}:
-        raise ValueError("Configuration accepts only label_predicates")
-    labels = [iri(p) for p in settings["label_predicates"]]
-    if not labels:
-        raise ValueError("At least one label predicate is required")
+    if "label_predicates" not in settings or set(settings) - {"label_predicates", "ui_languages"}:
+        raise ValueError("Configuration accepts only label_predicates and ui_languages")
+    predicates = [iri(p) for p in settings["label_predicates"]]
     data = Dataset()
     data.parse(release, format="nquads" if release.suffix == ".nq" else "trig")
     model = Graph()
@@ -116,8 +68,12 @@ def generate(
             raise ValueError(f"Model graph is absent or empty: {name}")
         model += graph
     for predicate in sorted(model.subjects(RDFS.subPropertyOf, RDFS.label), key=str):
-        if str(predicate) not in labels:
-            labels.append(iri(str(predicate)))
+        if str(predicate) not in predicates:
+            predicates.append(iri(str(predicate)))
+    languages = settings.get("ui_languages", list(DEFAULT_UI_LANGUAGES))
+    if not isinstance(languages, list) or any(not isinstance(tag, str) for tag in languages):
+        raise ValueError("ui_languages must be a list of language tags")
+    labels = Labels(tuple(predicates), tuple(languages))
     classes = {str(s) for kind in (OWL.Class, RDFS.Class) for s in model.subjects(RDF.type, kind)}
     for node in model.all_nodes():
         if isinstance(node, URIRef):
@@ -137,6 +93,13 @@ def generate(
                 if class_iri in shapes:
                     raise ValueError(f"Several reviewed shapes target class {class_iri}")
                 shapes[class_iri] = compile_shape(shape_graph, shape_node, name, model)
+    scope = release_scope(data, publication)
+    for name in scope.graphs:
+        iri(name)
+    for name in model_graphs:
+        if name not in scope.graphs:
+            raise ValueError(f"Configured model graph is not listed in the release: {name}")
+    separately_supplied_shapes_graphs = [name for name in shapes_graphs if name not in scope.graphs]
     coverage: list[dict[str, object]] = []
     output.mkdir(parents=True, exist_ok=True)
     previous = output / "manifest.json"
@@ -149,10 +112,15 @@ def generate(
             (output / "data/templates" / filename).unlink(missing_ok=True)
     (output / "config").mkdir(exist_ok=True)
     (output / "config/ui.prop").write_text(
-        "preferredLabels = " + ",".join(f"<{p}>" for p in labels) + "\n", encoding="utf-8"
+        "preferredLabels = "
+        + ",".join(f"<{p}>" for p in labels.predicates)
+        + "\npreferredLanguages = "
+        + ",".join(labels.languages)
+        + "\n",
+        encoding="utf-8",
     )
     configurations = Dataset()
-    write_template(output, FINDER, finder_page(labels))
+    write_template(output, FINDER, finder_page(labels, scope))
 
     def model_page(term: str) -> str:
         # Ontology terms can have external namespaces. Their DMW resource is the
@@ -162,7 +130,7 @@ def generate(
             for name in model_graphs
             if any(data.graph(URIRef(name)).triples((URIRef(term), None, None)))
         ]
-        return resource_page(labels, model_graphs=sources)
+        return resource_page(labels, scope, model_graphs=sources)
 
     for type_iri in sorted(classes):
         key = identifier(type_iri)
@@ -190,7 +158,7 @@ def generate(
             (
                 config_iri,
                 CONFIG.resource_label_sparql_pattern,
-                Literal("?item " + "|".join(f"<{p}>" for p in labels) + " ?label ."),
+                Literal(scope.pattern(f"?item {labels.path} ?label .")),
             )
         )
         graph.add((config_iri, CONFIG.resource_card_icon, Literal("description")))
@@ -232,13 +200,13 @@ def generate(
         if shape is not None:
             form_iri = BASE + "forms/" + key
             graph.add((config_iri, CONFIG.resource_form, URIRef(form_iri)))
-            write_template(output, form_iri, form_page(shape, publication))
+            write_template(output, form_iri, form_page(shape, publication, scope, labels))
         # A class is a model term: its page always stays read-only.
         write_template(output, type_iri, model_page(type_iri))
         write_template(
             output,
             "Template:" + type_iri,
-            resource_page(labels, type_iri if shape else None, dmw_origin=dmw_origin),
+            resource_page(labels, scope, type_iri if shape else None, dmw_origin=dmw_origin),
         )
     terms = {str(s) for s in model.subjects() if isinstance(s, URIRef)}
     for term in sorted(terms - classes):
@@ -268,7 +236,10 @@ def generate(
                 "generated_templates": generated,
                 "model_graphs": model_graphs,
                 "shapes_graphs": shapes_graphs,
+                "separately_supplied_shapes_graphs": separately_supplied_shapes_graphs,
                 "publication": publication,
+                "release_graphs": list(scope.graphs),
+                "missing_provenance_graphs": scope.missing_provenance(data),
                 "classes": len(classes),
                 "model_terms": len(terms),
             },
@@ -282,6 +253,7 @@ def generate(
             {
                 "generator_version": version("dmw-researchspace-config"),
                 "publication": publication,
+                "separately_supplied_shapes_graphs": separately_supplied_shapes_graphs,
                 "classes": coverage,
             },
             indent=2,

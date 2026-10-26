@@ -782,7 +782,10 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   Agent annotation steps now declare `destination` (`content_change_set` or
   `knowledge_data`, required; `/1` reads as `knowledge_data`). Content annotations are
   proposed as an artifact (`dmw-annotation-set/1`) when the turn completes, origin the
-  `step_output`; the K-1 handoff to module D skips them and their human review.
+  `step_output`; the K-1 handoff to module D skips them and their human review. Where a
+  `review_output` step reviews them, the reviewed result is proposed at its answer
+  instead (2026-10-26, provisional: [threads.md, As built: content annotations after
+  review](threads.md#as-built-content-annotations-after-review-2026-10-26)).
 - **Skills (P-8, P-10):** `render_skill` does not write bundled tool code into the folder;
   the generated Tools section says to call `run_tool` (W2-6). The turn records its
   skills (`skills` on `turn_requested`); the turn note names them and asks for requested

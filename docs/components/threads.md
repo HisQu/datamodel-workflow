@@ -748,3 +748,90 @@ The import's provenance names the source and the old and new commits (old: the c
 last merged import from this source), and merging it marks the new commit imported.
 Not built: server-side preparation without any host's PC (Q-124's decision points there;
 ADR-0022 proposes bounded server jobs and leaves the runtime seam to a spec change).
+
+## As built: checks on human structured answers (2026-10-25)
+
+Module C checks a human answer before appending it (T-8). A review keeps the input
+slot's output kind, document versions, label-list version and instance-data model
+version; a review without that structured input is refused. Instance data runs
+through B's existing instance-data checker: model terms,
+triples and the pinned version's SHACL shapes. Evidence must match the quoted text
+and half-open code-point offsets in its frozen document and segment. Annotation
+edits use the existing annotation checker and the same exact-span check.
+
+A refusal is `output_invalid`, with indexed `problems`; no answer is appended and
+the human step remains waiting. A B check stopped for a transient reason
+(`time_limit_exceeded`, `engine_failed`; `CannotRunReason.is_transient`) is no verdict on
+the answer: it is `dependency_unavailable`, nothing is appended, and the same answer can
+be sent again. Any other reason a check could not run repeats on every run, so it is one
+of the `output_invalid` problems, with B's reason. An answer holds 1 to
+`maximum_annotations_per_submission` statements, or at most that many annotations, as
+an agent's submission does. A human step records no turn's `versions_used`, so the
+segment-level selection anchors of an agent turn are not applied; the allowed sources
+are the reviewed result's frozen document versions. Successful instance statements retain B's canonical
+triples. An unchanged confirmation passes the same checks. A carried correction
+uses the document and model of the explicit frozen review input, not historical
+Thread bindings or the project's latest versions.
+
+B returns a check report, but agent submissions currently retain only the checked
+output, not that report. Human answers follow the same storage contract. Durable
+report retention for both paths remains after-demo work; no new storage is added.
+
+## As built: content annotations after review (2026-10-26)
+
+Built provisionally, awaiting acceptance: this changes when, and from which entry, a
+content annotation proposal is made (Q-43, W-11, reviews.md R-8). Johannes's decision on
+the direction ("the person step is the review, and what they save is what gets
+proposed") is pending. The engine step audit's E-01 and E-04 name the defects this fixes.
+One rule decides it,
+in `threads/domain/content_annotations.py`. It reads the Workflow version's definition:
+a `review_output` human step whose reviewed input slot is bound to an agent step's
+`result` reviews that step's annotations; if several are, the first in the Workflow does.
+Step names play no part.
+
+| The Workflow | Proposed set | When | Origin entry |
+| --- | --- | --- | --- |
+| No `review_output` step reviews the agent step | the agent's | its turn completes | the agent's `step_output` (unchanged) |
+| A `review_output` step reviews it | the participant's confirmed or edited set | they answer that step | the `human_input` |
+| That review step is skipped | the agent's set the skipped request showed; without a request, the step's latest | the skip is recorded | the agent's `step_output` |
+
+- The answer's set has already passed the checks of [checks on human structured
+  answers](#as-built-checks-on-human-structured-answers-2026-10-25): the agent's annotation
+  checker, the exact-span check, and the reviewed result's document and label-list
+  versions. The artifact's `derived_from` is the agent turn's content version, document,
+  label list and subject. The answer leads back to the agent's output entry: its
+  `answers_entry` is the review request, whose reviewed input names that entry.
+- An answer proposes the output its request showed, even if the agent step ran again
+  while the review waited; the newer output waits for a review of its own.
+- Each answer and each skip makes at most one proposal. A retried answer (same client
+  key) appends nothing, so it proposes nothing again. A skip proposes nothing for an output
+  an answer or an earlier skip already settled. If the review step is asked again and
+  answered again, that second answer is a new proposal, just as a rerun of the agent step
+  is.
+- The proposal's client key is its kind, the entry that owns it and its target
+  (`annotation-set:<thread>#<entry>->project-content`; a batch chunk's is
+  `annotation-chunk:<batch>#<chunk>->project-content`). B reserves the key before the
+  change set's branch exists (`propose_change_set` with `client_key`). So when the log
+  publishes an entry's event again after an interrupted append, or a chunk is proposed
+  again, the same change set is returned and finished. The origin stays evidence, not
+  the uniqueness rule. A chunk still searches by origin, but only for finished
+  proposals made before keys existed. A keyed one that a stop cut off after B reserved
+  it is finished through its key on the next round.
+- A failure to read the path or propose is a `problem` entry naming the entry (NFR-5).
+- Batches use the same rule (`all_due`). With `chunked` change sets, the children propose
+  nothing of their own, and a chunk's origin is each item's answer or, where the review
+  was skipped ("review at the end"), each item's output entry. A rerun completed while the
+  review waited is not grouped until a review settles it.
+- Module D still receives no human-reviewed content annotations (K-1): they reach curated
+  content through this proposal only. The exclusion follows the review chain
+  (`reviews_content_annotations`): a review of an earlier answer is excluded when the
+  agent output at the start of the chain goes to content.
+- A rerun of the agent step after its review is settled is proposed only when the review
+  step is run again and answered, or skipped. Step progress does not make a done step due
+  again (`path_fold._became_due`), so the runner does not ask for that review by itself.
+- Open, not decided by a default: a Thread that leaves its Workflow while the review
+  waits proposes nothing for that output. Whether a rerun should make its review due
+  again (the general rule for steps after a rerun) belongs to the Workflow runner. A
+  second `review_output` step bound to the first review's `result` proposes nothing: only
+  the first review in the Workflow proposes, so the second one's edits reach later steps
+  only. No seed Workflow chains two reviews.

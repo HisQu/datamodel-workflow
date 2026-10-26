@@ -41,7 +41,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.content import ContentModule
-    from dmw.content.public.services import CorpusChangeSetView
+    from dmw.content.public.services import CorpusChangeSetView, ImpactReport
     from dmw.kernel.refs import VersionRef
     from tests.content.in_memory_records import InMemoryContentRecords
 
@@ -63,7 +63,11 @@ class _Source:
         assert documents
         return self.dependents
 
-    async def apply(self, decisions: Sequence[ImpactDecision]) -> None:
+    async def apply(
+        self,
+        decisions: Sequence[ImpactDecision],
+        report: ImpactReport,  # noqa: ARG002
+    ) -> None:
         self.applied.append(tuple(decisions))
 
 
@@ -237,7 +241,10 @@ async def test_concurrent_carry_forward_reports_a_domain_conflict(
     await _merge(content_module, view)
     entered, release = asyncio.Event(), asyncio.Event()
 
-    async def apply(decisions: Sequence[ImpactDecision]) -> None:
+    async def apply(
+        decisions: Sequence[ImpactDecision],
+        report: ImpactReport,  # noqa: ARG001
+    ) -> None:
         source.applied.append(tuple(decisions))
         entered.set()
         await asyncio.wait_for(release.wait(), timeout=5)
@@ -250,7 +257,7 @@ async def test_concurrent_carry_forward_reports_a_domain_conflict(
     try:
         with pytest.raises(DmwError) as conflict:
             await content_module.impact.carry_forward_easy(view.record.change_set_id, ACTOR)
-        assert conflict.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS
+        assert conflict.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
     finally:
         release.set()
         outcome = await first

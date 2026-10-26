@@ -18,7 +18,10 @@ from dmw.threads.batches import BatchRequest, BatchSettings, HumanStepHandling, 
 from dmw.threads.batches.domain.source import PlanBatchSource
 from dmw.threads.batches.domain.states import BatchItemState
 from dmw.threads.batches.persistence.batches import BatchRepository
-from dmw.threads.services.mcp_calls.instance_data_submission import EvidenceDraft, StatementDraft
+from dmw.threads.services.output_checks.instance_data_submission import (
+    EvidenceDraft,
+    StatementDraft,
+)
 from tests.support import at
 from tests.threads.batch_support import _until_running, finish, settle, started_turns
 from tests.threads.fictional_threads import instance_data_step

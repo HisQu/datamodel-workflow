@@ -11,13 +11,13 @@ from typing import TYPE_CHECKING, Final
 import pyoxigraph
 import pytest
 
-from dmw.data import ExtractionFacts, KnowledgeIris, load_provenance_mapping
+from dmw.data import ExtractionFacts, KnowledgeIris, ResultKey, load_provenance_mapping
 from dmw.data.knowledge.domain.datasets import DatasetMetadata, DatasetRelease
 from dmw.data.knowledge.graphs.packages import extraction_graphs, package_quads
 from dmw.kernel.ids import UserId
 from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
 from dmw.kernel.rdf_vocabularies import OA, PROV, RDF_TYPE, XSD_NON_NEGATIVE_INTEGER
-from dmw.kernel.refs import SegmentRef, ThreadEntryRef, VersionRef
+from dmw.kernel.refs import SegmentRef, VersionRef
 from tests.data.knowledge import fictional_facts as fictional
 
 if TYPE_CHECKING:
@@ -91,15 +91,30 @@ def test_provenance_names_versions_model_host_and_never_copies_model_text() -> N
             assert "made-up" not in text
 
 
-def test_a_review_revises_the_reviewed_result_and_names_its_reviewer() -> None:
+@pytest.mark.parametrize("revision", [0, 1])
+def test_a_review_revises_the_reviewed_result_and_names_its_reviewer(revision: int) -> None:
+    """Spec: K-9b and the correction decision allow a review of an exact revision.
+
+    Older review records still read and serialize without a migration.
+    """
     facts = fictional.human_facts(reviewed_entry=7)
+    data = facts.model_dump(mode="json")
+    generation = data["generation"]
+    assert isinstance(generation, dict)
+    key = ResultKey.parse(f"{fictional.THREAD}#7")
+    if revision:
+        key = ResultKey(key.thread_id, key.entry_number, revision)
+        generation["reviewed_output"] = str(key)
+    facts = ExtractionFacts.model_validate(data)
+    assert facts.model_dump(mode="json") == data
     provenance = extraction_graphs(facts, MAPPING, IRIS).provenance
     extraction = IRIS.extraction(facts.source)
-    reviewed = IRIS.extraction(ThreadEntryRef.parse(f"{fictional.THREAD}#7"))
+    reviewed = IRIS.extraction(key)
 
     assert _objects(provenance, extraction, PROV["wasRevisionOf"]) == {reviewed}
     (activity,) = _objects(provenance, extraction, PROV["wasGeneratedBy"])
     assert isinstance(activity, Iri)
+    assert reviewed in _objects(provenance, activity, PROV["used"])
     assert IRIS.user(UserId.parse(fictional.REVIEWER)) in _objects(
         provenance, activity, PROV["wasAssociatedWith"]
     )

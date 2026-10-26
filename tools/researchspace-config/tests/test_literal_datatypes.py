@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import pytest
-from rdflib import Graph, Literal, URIRef
+from rdflib import DCTERMS, Dataset, Literal, URIRef
 from rdflib.query import ResultRow
 
 from dmw_researchspace.generate import BASE, generate, identifier
@@ -21,6 +21,8 @@ def generated(tmp_path: Path, datatype: str, extra: str = "") -> tuple[str, dict
     release = tmp_path / "release.trig"
     release.write_text(
         f"""@prefix sh: <http://www.w3.org/ns/shacl#> .
+<{EX}publication> {{ <{EX}publication> <http://purl.org/dc/terms/hasPart>
+ <{EX}model>, <{EX}shapes>, <{EX}data> . }}
 <{EX}model> {{ <{EX}Factoid> a <http://www.w3.org/2002/07/owl#Class> . }}
 <{EX}shapes> {{ <{EX}Shape> a sh:NodeShape ; sh:targetClass <{EX}Factoid> ;
  sh:property [ sh:path <{EX}date> ; sh:datatype <{datatype}> ;
@@ -50,9 +52,12 @@ def test_custom_literal_replacement_keeps_datatype(tmp_path: Path) -> None:
     subject, predicate = URIRef(EX + "factoid"), URIRef(EX + "date")
     old = Literal("1450/1451", datatype=URIRef(EDTF))
     new = Literal('1452? "fictional"', datatype=URIRef(EDTF))
-    graph = Graph()
+    data = Dataset(default_union=True)
+    publication = URIRef(EX + "publication")
+    data.graph(publication).add((publication, DCTERMS.hasPart, URIRef(EX + "data")))
+    graph = data.graph(URIRef(EX + "data"))
     graph.add((subject, predicate, old))
-    rows = list(graph.query(field["selectPattern"].replace("$subject", subject.n3())))
+    rows = list(data.query(field["selectPattern"].replace("$subject", subject.n3())))
     assert len(rows) == 1 and isinstance(rows[0], ResultRow)
     assert rows[0][0] == Literal(str(old))
     for pattern, value in (("deletePattern", old), ("insertPattern", new)):

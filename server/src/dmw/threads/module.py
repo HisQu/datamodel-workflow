@@ -357,7 +357,9 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
     knowledge_handoff = KnowledgeHandoff(context, reads, knowledge)
     events.subscribe(ThreadEntryAppended, knowledge_handoff.on_entry_appended)
-    conversation = Conversation(context)
+    conversation = Conversation(
+        context, maximum_output_items=mcp.maximum_annotations_per_submission
+    )
     batches = build_batch_runs(
         connection,
         settings.batches,

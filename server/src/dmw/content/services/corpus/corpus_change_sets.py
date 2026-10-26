@@ -335,10 +335,6 @@ class CorpusChangeSetService:
         await self._change_sets.merge_change_set(
             change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason
         )
-        await prepare_entry_index(
-            self._context,
-            CollectionVersionRef(corpus.collection_id, self._main_head(corpus.collection_id)),
-        )
         provenance = record.corpus_import
         if (
             provenance is not None
@@ -352,6 +348,10 @@ class CorpusChangeSetService:
                     corpus.collection_id,
                     GitObjectId.parse(provenance.source_version.new),
                 )
+        await prepare_entry_index(
+            self._context,
+            CollectionVersionRef(corpus.collection_id, self._main_head(corpus.collection_id)),
+        )
         return await self.view(change_set_id)
 
     def on_source_imported(self, listener: SourceImportListener) -> None:

@@ -3,7 +3,8 @@
 from dmw.content.public.corpus import CorpusDocument, Segment
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, SegmentRef, VersionRef
-from dmw.threads.services.mcp_calls.mcp_tool_calls import AnnotationDraft, _anchor
+from dmw.threads.services.output_checks.annotations import AnnotationDraft
+from dmw.threads.services.output_checks.annotations import anchor_annotations as _anchor
 
 
 def test_nested_segment_offsets_use_the_original_document_code_points() -> None:

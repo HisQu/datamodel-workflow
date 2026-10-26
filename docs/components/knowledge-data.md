@@ -352,11 +352,22 @@ the decision rights below, awaiting acceptance.
     rebase. Rejecting is always possible.
   - *Known limit.* The check and the writes are separate operations, so two curators acting
     in one lineage at the same moment can both pass. The writes are conditional per result,
-    so no result gets two decisions.
+    so no result gets two decisions. Serialising acceptance within a lineage remains work
+    after the demo; release membership validation does not resolve this race.
 - **Review.** `GET /knowledge-data/extractions/{t}/{n}` returns `instance_statements` (the
   triples with the stable IRIs and the evidence). The web app's extraction page lists them:
   what each says, the passage that says it, the triples on request. The fuller ABox view
   (abox-view.md) reuses this body.
+
+**As built: review of a carried revision (2026-10-25).** Built provisionally, awaiting
+acceptance: the demo-correction owner decision extends `HumanGeneration.reviewed_output`
+from an output-entry reference to a result key, including `/r<n>`. Existing entry
+references remain valid and serialize unchanged. A correction fork freezes the published
+revision's output and key in its optional `correction_base`; its human review uses that
+key for entity-root resolution, `prov:used`, `prov:wasRevisionOf` and K-9b's base-chain
+check. The original Thread history is retained. Ordinary forks omit the new field and
+keep their existing behavior. No migration or rewriting of old review records is needed
+([companion-proposals.md](companion-proposals.md#as-built-correction-of-a-carried-revision-2026-10-25)).
 
 ### K-10 · Releases for a viewer: model graphs, source graphs and the export guard (M3-5, Q-126)
 
@@ -492,6 +503,14 @@ New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422
 `export_target_failed` (502), `export_interrupted` (500, recorded only),
 `stored_data_invalid` (500).
 
+`dataset_member_invalid` for refused members has a fixed message and lists each problem in
+`details.problems`, in one of two shapes. Clients word them in their own language.
+
+| Shape | Meaning |
+|---|---|
+| `{extraction, reason}` | The member is no result of the project (`reason`: `not_found`) or is not accepted (`reason`: its curation state, such as `proposed`). |
+| `{lineage, reason, members, accepted_head}` | Several members are revisions of one lineage (`reason`: `multiple_revisions`): the selected `members`, and the lineage's current `accepted_head` or `null`. |
+
 ## Required interfaces (ports)
 
 | Port | Provider | Smallest interface |
@@ -581,7 +600,7 @@ against real QLever and NRESE).
 ## As built in M3-4 (2026-10-21)
 
 Instance data, K-9. Server: `content/services/instance_data.py` (the term and shapes gate,
-module B), `threads/services/mcp_calls/instance_data_submission.py` and `span_anchoring.py` (evidence),
+module B), `threads/services/output_checks/instance_data_submission.py` and `span_anchoring.py` (evidence),
 the MCP tool `submit_instance_data`, `ValueKind.INSTANCE_DATA`, `InstanceDataOutput` in step
 definitions, `data/knowledge/graphs/instance_assertions.py` and `ntriples.py` (graph),
 `ExtractionFacts.instance_data`. The kernel `Literal` gained an optional language tag, which
@@ -627,3 +646,22 @@ texts and the shared member-name display.
 Tests: `test_lineages.py`, `test_superseding.py`, `test_instance_data_routes.py`,
 `test_extraction_workflow.py`, and `LineageNotice.test.ts` cover the merge rules,
 serialization, permissions, inbox, newer-proposal notice and merge confirmation.
+
+### As built: release lineage validation (2026-10-25)
+
+Module D's `services/datasets.py` enforces ADR-0025's one-revision-per-lineage rule
+when creating a version. `dataset_member_invalid` reports one `multiple_revisions`
+problem per conflicting lineage, with its selected `members` and current
+`accepted_head`, even when that head is not selected. This includes carried revisions
+of annotations whose original result has no indexed lineage. An older accepted revision
+alone is valid: the curator chooses which state to release. Existing datasets and frozen
+versions are unchanged; their package reads do not revalidate current membership.
+
+The web version form still defaults to accepted heads. Selecting another revision
+replaces the selection from that lineage. A refusal lists each of `details.problems` in
+English or German (both shapes are under "New error codes" above), including the
+conflicting members and current head. English and German text explains the selection rule.
+Tests in `test_lineages.py`, `acceptedResults.test.ts` and `NewVersionForm.test.ts`
+cover conflicting lineages, carried results, head and older-state releases, unchanged
+earlier package bytes, manual selection, and server error display. Concurrent acceptance
+within a lineage remains the separate K-9b limit above, to address after the demo.

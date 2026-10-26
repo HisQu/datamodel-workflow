@@ -597,10 +597,21 @@ Hydra and rs-gateway call):
 - **M3-9-G1 · Superseded values stay visible in ResearchSpace.** Exports never remove a
   graph (K-7), and QLever's default graph is the union of all graphs (RS-2). After step 11,
   an unfiltered read of the petition's date gives both `1431-03-07` and `1431-03-08`.
-  Proposal: generated pages read values only from the graphs of the current publication's
-  release (`dcterms:hasPart`). The alternative is an exporter that removes superseded
-  members, with reference counting across datasets; that decides what a target holds.
-  Owners: lane R (generator), lane X (K-7). Johannes decides.
+  **Resolved by Q-137 (a), built in `3a1508a5` (2026-10-25).** Generated pages, form
+  reads and suggestions, label paths and Finder read only the named graphs listed in
+  the configured release's metadata graph (`dcterms:hasPart`). Ontology module labels
+  remain available. Form saves retain the publication target. Generating for an older
+  release reads that release; neither DMW nor the exporter removes history. Individual
+  pages show associated agents, the Thread result and recorded time from release-listed
+  PROV-O graphs. The exporter already includes each result's provenance graph; the
+  manifest reports missing provenance membership without changing the exporter.
+  Lane R's 222 package tests pass, including generated queries executed against two
+  fictional releases in a union-enabled store. No rehearsal stack was started; live
+  rendering and QLever text search remain for verification after merge. Ontology model
+  graphs must be listed. Shapes are generator configuration and may be supplied separately
+  by item-version IRI or a clearly labelled fixture IRI until M3-9-G2 lands with lane X.
+  The manifest and coverage report list their IRIs in `separately_supplied_shapes_graphs`;
+  their data never widens the release-scoped reads. The round-trip helper stays unchanged.
 - **M3-9-G2 · A release carries no shapes.** Forms need reviewed shapes, but K-10 releases
   carry ontology modules only. The test adds the project's shapes item, named by its
   item-version IRI, to the generator's input. Proposal: K-10 adds the reviewed shapes graphs

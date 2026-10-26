@@ -18,11 +18,10 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.public.process import AgentStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import (
-    Annotation,
     AnnotationSet,
     ChangeSetResult,
     InstanceDataSet,
@@ -33,18 +32,18 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
-from dmw.threads.services.mcp_calls.instance_data_submission import (
+from dmw.threads.services.output_checks.annotations import anchor_annotations
+from dmw.threads.services.output_checks.instance_data_submission import (
     StatementDraft,
     anchored_evidence,
     model_problems,
     recorded_statements,
 )
-from dmw.threads.services.mcp_calls.selection_anchoring import (
+from dmw.threads.services.output_checks.selection_anchoring import (
     anchored_documents,
     selection_anchors,
     subject_scope,
 )
-from dmw.threads.services.mcp_calls.span_anchoring import anchor_span
 from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.tool_turns.tool_problems import tool_problem_summary
 
@@ -53,11 +52,10 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.public.corpus import CorpusDocument
     from dmw.kernel.ids import AgentSessionKey, ThreadId
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.mcp_calls.selection_anchoring import SelectionAnchors
+    from dmw.threads.services.output_checks.annotations import AnnotationDraft
 
 TOOL_CALL_KIND: Final = "tool_call"
 STEP_OUTPUT_KIND: Final = "step_output"
@@ -67,18 +65,6 @@ STEP_OUTPUT_KIND: Final = "step_output"
 class ActiveTurn:
     turn: TurnRecord
     request: TurnRequestedPayload
-
-
-@dataclass(frozen=True, slots=True)
-class AnnotationDraft:
-    """What an agent submits: a quote and its occurrence, never offsets."""
-
-    segment_path: str
-    quote: str
-    occurrence: int
-    label: str
-    note: str
-    document: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -222,7 +208,7 @@ class ToolSupport:
         labels = (
             await content.process_items.open_label_list(VersionRef.parse(expected.label_list))
         ).label_keys()
-        annotations, problems = _anchor(
+        annotations, problems = anchor_annotations(
             next(iter(sources.documents.values())),
             sources.default,
             drafts,
@@ -362,76 +348,6 @@ class ToolSupport:
             expected_last=None,
         )
         return appended.entry.number
-
-
-def _anchor(  # noqa: PLR0913 - legacy helper with the selected-source resolver
-    document: CorpusDocument,
-    reference: VersionRef,
-    drafts: Sequence[AnnotationDraft],
-    labels: frozenset[str],
-    *,
-    scope: SegmentRef | None = None,
-    sources: SelectionAnchors | None = None,
-) -> tuple[list[Annotation], list[JsonValue]]:
-    annotations: list[Annotation] = []
-    problems: list[JsonValue] = []
-    seen: set[tuple[str, int, int, str]] = set()
-    for index, draft in enumerate(drafts):
-        reason = _problem_of(draft, labels)
-        if reason is None:
-            anchored = (
-                sources.anchor(
-                    document=draft.document,
-                    segment_path=draft.segment_path,
-                    quote=draft.quote,
-                    occurrence=draft.occurrence,
-                )
-                if sources is not None
-                else anchor_span(
-                    document,
-                    reference,
-                    segment_path=draft.segment_path,
-                    quote=draft.quote,
-                    occurrence=draft.occurrence,
-                    scope=scope,
-                )
-            )
-            if isinstance(anchored, str):
-                reason = anchored
-            elif (
-                anchored.segment.partition("#")[0],
-                anchored.start,
-                anchored.end,
-                draft.label,
-            ) in seen:
-                reason = "The same span already has this label."
-            else:
-                seen.add(
-                    (anchored.segment.partition("#")[0], anchored.start, anchored.end, draft.label)
-                )
-                annotations.append(
-                    Annotation(
-                        segment=anchored.segment,
-                        start=anchored.start,
-                        end=anchored.end,
-                        quote=draft.quote,
-                        label=draft.label,
-                        note=draft.note,
-                    )
-                )
-        if reason is not None:
-            problems.append({"index": index, "reason": reason})
-    return annotations, problems
-
-
-def _problem_of(draft: AnnotationDraft, labels: frozenset[str]) -> str | None:
-    if draft.label not in labels:
-        return f"'{draft.label}' is no label of the label list."
-    if not draft.quote:
-        return "The quote is empty."
-    if draft.occurrence < 1:
-        return "The occurrence counts from 1."
-    return None
 
 
 def _invalid(problems: list[JsonValue]) -> DmwError:

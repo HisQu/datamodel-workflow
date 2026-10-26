@@ -29,6 +29,7 @@ from dmw.kernel.rdf import Literal, canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads import (
+    CorrectionBase,
     InstanceDataSet,
     InstanceEvidence,
     InstanceStatement,
@@ -37,12 +38,19 @@ from dmw.threads import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
     from datetime import datetime
 
     from dmw.accounts import AccountsModule
     from dmw.content import ContentModule
-    from dmw.data import Admission, CompanionCapture, CompanionProposal, KnowledgeData
+    from dmw.data import (
+        Admission,
+        CompanionCapture,
+        CompanionProposal,
+        ExtractionFacts,
+        KnowledgeData,
+        RecordedStatement,
+    )
     from dmw.kernel.config import CompanionAppDataSettings
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads import ThreadsModule
@@ -274,11 +282,21 @@ class CompanionProposals:
             )
         base = ResultKey.parse(proposal.base_results[0].result_ref)
         facts = (await self._knowledge.extractions.view(base)).facts
+        original = (
+            (await self._knowledge.extractions.view(facts.source)).facts if base.revision else facts
+        )
+        instance = facts.instance_data
+        if instance is None:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "An instance correction has no instance data.")
+        review_base = CorrectionBase(
+            result_ref=str(base),
+            output=_instance_data_set(facts, instance.model, instance.statements),
+        )
         # An agent's step_output is inside its turn. The completed turn exposes the
         # same result, with the original output entry retained for review provenance.
         at_entry = (
-            facts.generation.result_entry
-            if facts.generation.kind == "agent_turn"
+            original.generation.result_entry
+            if original.generation.kind == "agent_turn"
             else base.entry_number
         )
         key = proposal.delegation_ref
@@ -291,6 +309,7 @@ class CompanionProposals:
             continue_with_step=settings.correction_step,
             actor=actor,
             client_key=f"{_FORK_KEY_PREFIX}{key}",
+            correction_base=review_base,
         )
         step = loaded.view.open_human_step
         if step is None:
@@ -320,27 +339,7 @@ class CompanionProposals:
             answers_entry=step.request_entry,
             comment=None,
             choice=None,
-            result=InstanceDataSet(
-                output_kind="instance_data",
-                document=corrected.document,
-                model=corrected.model,
-                statements=tuple(
-                    InstanceStatement(
-                        triples=statement.triples,
-                        evidence=tuple(
-                            InstanceEvidence(
-                                segment=evidence.segment,
-                                start=evidence.start,
-                                end=evidence.end,
-                                quote=evidence.quote,
-                            )
-                            for evidence in statement.evidence
-                        ),
-                        note=statement.note,
-                    )
-                    for statement in corrected.statements
-                ),
-            ),
+            result=_instance_data_set(facts, corrected.model, corrected.statements),
             client_key=f"{_ANSWER_KEY_PREFIX}{key}",
             actor=actor,
         )
@@ -370,6 +369,32 @@ class CompanionProposals:
             proposal.form.marker_graph
         )
         return project_id
+
+
+def _instance_data_set(
+    facts: ExtractionFacts, model: str, statements: Sequence[RecordedStatement]
+) -> InstanceDataSet:
+    """Module D's statements as module C's output, on the base result's document versions:
+    a result anchored in several selected documents keeps all of them (W-15)."""
+    return InstanceDataSet(
+        output_kind="instance_data",
+        document=facts.document,
+        documents=facts.documents,
+        model=model,
+        statements=tuple(
+            InstanceStatement(
+                triples=statement.triples,
+                evidence=tuple(
+                    InstanceEvidence(
+                        segment=span.segment, start=span.start, end=span.end, quote=span.quote
+                    )
+                    for span in statement.evidence
+                ),
+                note=statement.note,
+            )
+            for statement in statements
+        ),
+    )
 
 
 async def run_companion_deliveries(

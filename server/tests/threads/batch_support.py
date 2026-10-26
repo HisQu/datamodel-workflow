@@ -27,7 +27,7 @@ from dmw.threads.batches import (
 )
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
-from dmw.threads.services.mcp_calls.mcp_tool_calls import AnnotationDraft
+from dmw.threads.services.output_checks.annotations import AnnotationDraft
 from tests.support import at
 from tests.threads.fictional_threads import (
     ANNOTATION_PROMPT,
@@ -38,6 +38,8 @@ from tests.threads.fictional_threads import (
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.threads.batches import BatchRecord, ChangeSetGrouping
     from dmw.threads.domain.entries import ThreadEntry
     from tests.threads.support import FakeConnectorSocket, World
@@ -53,6 +55,19 @@ REVIEW_STEP: Final = StepContent(
         inputs={},
         response=TextResponse(kind="text"),
     ),
+)
+REVIEW_OUTPUT_STEP: Final = StepContent.model_validate(
+    {
+        "kind": "step",
+        "definition": {
+            "kind": "human",
+            "name": "Review the marks",
+            "description": "A participant confirms or corrects the fictional marks.",
+            "instructions": "Confirm the marks, or correct them.",
+            "inputs": {"annotations": {"accepts": ["annotations"], "required": True}},
+            "response": {"kind": "review_output", "input": "annotations", "comment": "optional"},
+        },
+    }
 )
 
 
@@ -77,12 +92,17 @@ async def with_entries(world: World, count: int) -> CollectionVersionRef:
 
 
 async def content_annotation_workflow(
-    world: World, *, review: bool = False, optional_step: bool = False
+    world: World,
+    *,
+    review: bool = False,
+    review_output: bool = False,
+    optional_step: bool = False,
 ) -> tuple[VersionRef, CollectionVersionRef]:
     """A merged Workflow whose one agent step proposes its annotations to project content,
-    then (with `review`) a human step, then (with `optional_step`) the same agent step
-    started on request, as the library's Workflows end with their assistant; the Workflow
-    and the content version."""
+    then (with `review`) a human step, or (with `review_output`) one that confirms or edits
+    the annotations, then (with `optional_step`) the same agent step started on request, as
+    the library's Workflows end with their assistant; the Workflow and the content
+    version."""
     proposal = Proposal(world)
     prompt = await proposal.add(ANNOTATION_PROMPT)
     labels = await proposal.add(LABELS)
@@ -94,6 +114,9 @@ async def content_annotation_workflow(
     steps = [use("annotate", step)]
     if review:
         steps.append(use("review", await proposal.add(REVIEW_STEP)))
+    if review_output:
+        reviewed: JsonValue = {"annotations": {"from_step": "annotate", "part": "result"}}
+        steps.append(use("review", await proposal.add(REVIEW_OUTPUT_STEP), reviewed))
     if optional_step:
         steps.append(use("annotate_more", step, start="on_request"))
     pipeline = await proposal.add(workflow(steps))
@@ -171,9 +194,10 @@ async def finish(
 
 
 async def annotate_and_finish(
-    world: World, socket: FakeConnectorSocket, start: dict[str, object]
+    world: World, socket: FakeConnectorSocket, start: dict[str, object], *, place: str = "Sonstwo"
 ) -> None:
-    """Submit one mark through the agent's tool, then finish the turn."""
+    """Submit one mark of `place` in the entry's head through the agent's tool, then finish
+    the turn."""
     thread_id = ThreadId.parse(str(start["thread_id"]))
     session = at(start, "agent_session", "key")
     turn_id = str(start["turn_id"])
@@ -183,7 +207,7 @@ async def annotate_and_finish(
         thread_id, AgentSessionKey.parse(str(session))
     )
     await world.threads.tool_support.submit_annotations(
-        active, [AnnotationDraft("head", "Sonstwo", 1, "place", "")], document=None
+        active, [AnnotationDraft("head", place, 1, "place", "")], document=None
     )
     await finish(socket, turn_id)
 

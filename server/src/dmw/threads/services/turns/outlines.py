@@ -12,6 +12,7 @@ from dmw.content.public.process import (
     AgentStepDefinition,
     BuiltinToolRef,
     HumanStepDefinition,
+    ReviewOutputResponse,
     ToolStepDefinition,
     WorkspaceFileResponse,
 )
@@ -98,4 +99,10 @@ def _outline_step(step: FlatStep) -> OutlineStep:
         and isinstance(definition.tool_reference, BuiltinToolRef),
         asks_for_workspace_file=isinstance(definition, HumanStepDefinition)
         and isinstance(definition.response, WorkspaceFileResponse),
+        reviews=(
+            step.input_bindings.get(definition.response.input)
+            if isinstance(definition, HumanStepDefinition)
+            and isinstance(definition.response, ReviewOutputResponse)
+            else None
+        ),
     )

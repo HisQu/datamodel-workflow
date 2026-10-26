@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.reviews import ImpactDecision
+    from dmw.content.public.services import ImpactReport
 
 pytestmark = pytest.mark.asyncio
 
@@ -44,7 +45,7 @@ class _FakeSource:
         self.asked_about = documents
         return self.dependents
 
-    async def apply(self, decisions: Sequence[ImpactDecision]) -> None:
+    async def apply(self, decisions: Sequence[ImpactDecision], report: ImpactReport) -> None:
         pass
 
 

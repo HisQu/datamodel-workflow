@@ -13,12 +13,14 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field, JsonValue, StringConstraints
 
+from dmw.data import ResultKeyText
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
 from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
     ToolTurnRequestedPayload,
 )
 from dmw.threads.domain.turn_entries import (
+    InstanceDataSet,
     RecordedProblem,
     StepOutputPayload,
     StructuredOutput,
@@ -106,6 +108,13 @@ class ThreadStartedPayload(ThreadsModel):
     settings: ThreadSettings
 
 
+class CorrectionBase(ThreadsModel):
+    """The exact published result and frozen output a correction reviews."""
+
+    result_ref: ResultKeyText
+    output: InstanceDataSet
+
+
 class ForkOriginPayload(ThreadsModel):
     """Always the first own entry of a fork; it continues numbering after `parent`."""
 
@@ -121,6 +130,10 @@ class ForkOriginPayload(ThreadsModel):
     """With another Workflow version: the step key to go on with."""
     offer_entry: EntryNumber | None
     """The `fork_offered` entry this fork accepts, if any."""
+    correction_base: CorrectionBase | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """Explicit review base; absent in ordinary forks and older logs."""
 
 
 # ---------------------------------------------------------------- conversation
@@ -172,6 +185,11 @@ class HumanStepRequestedPayload(ThreadsModel):
     inputs: tuple[HumanStepInput, ...]
     response: dict[str, JsonValue]
     """The step's response definition: text, choice or review_output."""
+
+    def reviewed_input(self) -> HumanStepInput | None:
+        """The input a `review_output` response names for confirming or editing."""
+        slot = self.response.get("input")
+        return next((item for item in self.inputs if item.slot == slot), None)
 
 
 class HumanInputPayload(ThreadsModel):

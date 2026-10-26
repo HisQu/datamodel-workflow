@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, Protocol, final
 
+from dmw.data import ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
@@ -33,7 +34,7 @@ from dmw.threads.services.thread_log.log import EntryDraft
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.data import ExtractionFacts, ExtractionRecord, RecordedExtraction
+    from dmw.data import ExtractionFacts, ExtractionRecord, RecordedExtraction, ResultReference
     from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.events import ThreadEntryAppended
@@ -50,7 +51,7 @@ class KnowledgeDataIntake(Protocol):
 
     async def record(self, facts: ExtractionFacts) -> RecordedExtraction: ...
 
-    async def view(self, source: ThreadEntryRef) -> ExtractionRecord: ...
+    async def view(self, source: ResultReference) -> ExtractionRecord: ...
 
 
 @final
@@ -113,12 +114,15 @@ class KnowledgeHandoff:
         reviewed = reviewed_output_of(output, path)
         if reviewed is None:
             return None
+        key = ResultKey.parse(reviewed)
+        # A root names an output entry, never a carried revision of it.
+        entry = str(ThreadEntryRef(key.thread_id, key.entry_number))
         try:
-            record = await self._intake.view(ThreadEntryRef.parse(reviewed))
+            record = await self._intake.view(key)
         except DmwError:
-            return reviewed
+            return entry
         instance = record.facts.instance_data
-        return instance.entity_root or str(record.facts.source) if instance else reviewed
+        return instance.entity_root or str(record.facts.source) if instance else entry
 
     async def require_facts_at(self, thread_id: ThreadId, number: int) -> ExtractionFacts:
         facts = await self.facts_at(thread_id, number)

@@ -199,30 +199,6 @@ def test_literal_correction_is_the_historians_human_review_with_explicit_quads(
     )
 
 
-def test_second_historians_deletion_is_a_separate_attributed_proposal(world: CaptureWorld) -> None:
-    first = world.edit("Adela Fictional")
-    world.post(first)
-    deletion = world.edit("unused", person=world.historians[1]).model_copy(
-        update={
-            "updates": (
-                f"DELETE DATA {{ GRAPH <{world.marker}> {{ "
-                f'<{world.entity}> <{NAME}> "Ortwin Fabelmann" . }} }}',
-            )
-        }
-    )
-    response = world.post(deletion)
-    assert response["proposal_id"] != world.admission(first).proposal.proposal_id
-    proposed = _answer(world, deletion)
-    assert at(proposed, "facts", "generation", "reviewer") == world.historians[1].user_id
-    assert at(proposed, "facts", "generation", "reviewed_output") == world.base["source"]
-    assert len(each(proposed, "instance_statements")) == 1
-    envelope = world.admission(deletion).proposal
-    assert envelope.human_binding.user_id == world.historians[1].user_id
-    assert not envelope.additions
-    assert len(envelope.deletions) == 1
-    assert len(_extractions(world.api)) == 3
-
-
 def test_a_b_a_are_three_ordered_proposals_by_the_same_historian(world: CaptureWorld) -> None:
     edits = [world.edit(name) for name in ("A", "B", "A")]
     responses = [world.post(edit) for edit in edits]

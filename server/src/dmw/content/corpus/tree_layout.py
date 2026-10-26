@@ -26,6 +26,10 @@ def document_path(item_id: ItemId) -> RepositoryPath:
     return sharded_item_path(DOCUMENTS_DIRECTORY, item_id, DOCUMENT_FILE_SUFFIX)
 
 
+def is_document_path(path: RepositoryPath) -> bool:
+    return path.text.startswith(f"{DOCUMENTS_DIRECTORY.text}/")
+
+
 def item_id_of_document_path(path: RepositoryPath) -> ItemId:
     """The item ID a document path names; `STORED_CONTENT_INVALID` for any other file."""
     return item_id_of_sharded_path(DOCUMENTS_DIRECTORY, path, DOCUMENT_FILE_SUFFIX)

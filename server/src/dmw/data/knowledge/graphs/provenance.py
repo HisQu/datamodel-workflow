@@ -175,9 +175,7 @@ class _ProvenanceWriter:
         step = self.entity(iris.item_version(VersionRef.parse(generation.step)))
         self.add(activity, PROV["used"], step)
         if generation.reviewed_output is not None:
-            reviewed = self.entity(
-                iris.extraction(ThreadEntryRef.parse(generation.reviewed_output))
-            )
+            reviewed = self.entity(iris.extraction(ResultKey.parse(generation.reviewed_output)))
             self.add(activity, PROV["used"], reviewed)
             self.add(iris.extraction(source), PROV["wasRevisionOf"], reviewed)
         reviewer = self.person(iris.user(UserId.parse(generation.reviewer)))

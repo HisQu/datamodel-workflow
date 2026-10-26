@@ -322,3 +322,43 @@ linked account with `propose_change` in the publication's project). Commits:
   through the union, a release carries no shapes, labels are read at start, and there is
   no read of a lineage's proposals. The opt-in `test_real_researchspace.py` now signs in
   through DMW.
+
+## As built: correction of a carried revision (2026-10-25)
+
+Built provisionally, awaiting acceptance: this extends the review-provenance contract
+(demo-correction owner decision, 2026-10-25). A companion correction forks with an
+explicit `correction_base`: the published result key (including `/r<n>`) and its frozen
+instance-data output. `@fork_point` then shows that revision's document, model and
+evidence, rather than the original Thread output. The inherited Thread history and
+bindings remain historical; the frozen review input defines what is corrected.
+
+Agent-produced results fork at the original turn's completed boundary, including when
+the published member is carried forward. The human review records the published result
+key as `reviewed_output`; entity-root resolution and provenance follow that exact key.
+Acceptance therefore checks the carried head of the existing lineage (CP-6), rather than
+its older original result. Delivery and retries keep their existing keys.
+
+The new fork field is optional and omitted when absent. Old logs and ordinary forks keep
+their existing interpretation; no stored records are migrated. Server regressions cover
+published corrections on A and carried B, including moved evidence, lineage acceptance,
+idempotent retries, ordinary fork inputs, and old review records. ResearchSpace itself
+is not exercised by these regressions.
+
+## As built: semantic refusal on correction delivery (2026-10-25)
+
+The correction adapter submits through C's checked human-output admission (ADR-0025).
+Model-term and SHACL violations, changed model/source versions, and quotes or offsets
+that do not match the frozen source are refused as `output_invalid`, with checker
+findings. The review remains unanswered. The proposal remains durable and reports
+`delivery_failed`, `delivered: false`, and delivery failure `output_invalid`; no
+extraction is created for that answer. It is not retried by the delivery sweep.
+When B's checks stop for a transient reason (`time_limit_exceeded`, `engine_failed`),
+the proposal stays `recorded` and the sweep delivers it later. Any other reason a check
+could not run is an `output_invalid` delivery failure, so no proposal is retried forever.
+
+Valid corrections, including corrections of a published carried revision, are
+delivered and can be accepted in the existing lineage. The review base and the answer
+carry every document version of the base result, so a result anchored in several
+selected documents (W-15) is corrected on all of them. The checked output is kept
+with the human entry. As for agent submissions, retaining B's full check report is
+after-demo work (threads.md, "Checks on human structured answers").

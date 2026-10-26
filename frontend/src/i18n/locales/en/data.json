@@ -45,6 +45,13 @@
     "newVersion": "New version",
     "noAccepted": "No accepted results yet. Accept results first.",
     "noVersions": "No version yet.",
+    "oneRevision": "Selecting a revision replaces the selected revision of that lineage.",
+    "problems": {
+      "multipleRevisions": "{{members}}: revisions of one lineage ({{lineage}}); keep one. Its accepted head is {{head}}.",
+      "multipleRevisionsNoHead": "{{members}}: revisions of one lineage ({{lineage}}); keep one. It has no accepted head.",
+      "notAccepted": "{{extraction}}: {{state}}, not accepted.",
+      "notFound": "{{extraction}}: not a result of this project."
+    },
     "replaces": "Replaces earlier result: {{sources}}",
     "save": "Save for the next version",
     "version": "Version {{number}}",

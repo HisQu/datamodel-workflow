@@ -159,3 +159,92 @@ def test_simultaneous_old_cache_migrations_are_serialized(
     with ThreadPoolExecutor(max_workers=2) as executor:
         calls = [executor.submit(select) for _ in range(2)]
         assert [call.result() for call in calls] == [0, 0]
+
+
+def test_searches_read_an_indexed_version_while_another_request_holds_the_write_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Spec C7: a long first index or entry priming must not fail concurrent searches.
+    version = CollectionVersionRef(CollectionId.generate(), GitObjectId("d" * 40))
+    indexed = IndexedDocument(
+        GitObjectId("e" * 40),
+        lambda: CorpusDocument(
+            ItemId.parse("00000000-0000-7000-8000-000000000001"),
+            "fiction-1",
+            {"title": "Fictional register"},
+            "Invented text",
+            Segment("entry", None, 0, 13, ()),
+        ),
+    )
+    search = SqliteCorpusSearch(tmp_path)
+    search.index_entries(version, lambda: [indexed])
+    assert search.search(version, lambda: [indexed], terms=["invented"], segment_type=None, limit=1)
+    monkeypatch.setattr("dmw.content.search.sqlite_corpus_search._BUSY_TIMEOUT_MILLISECONDS", 100)
+    writer = sqlite3.connect(tmp_path / f"{version.collection_id}.sqlite", isolation_level=None)
+    try:
+        writer.execute("BEGIN IMMEDIATE")
+        listing = search.search_entries(version, list, query="register", offset=0, limit=1)
+        matches = search.search(version, list, terms=["invented"], segment_type=None, limit=1)
+    finally:
+        writer.execute("ROLLBACK")
+        writer.close()
+    assert [entry.key for entry in listing.documents] == ["fiction-1"]
+    assert [match.document_key for match in matches] == ["fiction-1"]
+
+
+@pytest.mark.parametrize(
+    "pruned_before",
+    ["document_key = ? LIMIT 1", "ORDER BY s.item_id"],
+    ids=["after-marker-check", "between-count-and-page"],
+)
+def test_a_read_keeps_its_version_while_priming_a_newer_one_prunes_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pruned_before: str
+) -> None:
+    # Spec C7: corpus versions are immutable, so a read never sees its version empty.
+    collection = CollectionId.generate()
+    old = CollectionVersionRef(collection, GitObjectId("1" * 40))
+    new = CollectionVersionRef(collection, GitObjectId("2" * 40))
+
+    def indexed(number: int) -> IndexedDocument:
+        return IndexedDocument(
+            GitObjectId(f"{number:040x}"),
+            lambda: CorpusDocument(
+                ItemId.parse(f"00000000-0000-7000-8000-{number:012x}"),
+                f"fiction-{number}",
+                {"title": "Fictional register"},
+                "Invented text",
+                Segment("entry", None, 0, 13, ()),
+            ),
+        )
+
+    SqliteCorpusSearch(tmp_path).index_entries(old, lambda: [indexed(1)])
+    pruned = False
+
+    class PruneDuringRead(sqlite3.Connection):
+        @override
+        def execute(
+            self, sql: str, parameters: SupportsLenAndGetItem[object] | Mapping[str, object] = (), /
+        ) -> sqlite3.Cursor:
+            nonlocal pruned
+            if pruned_before in sql and not pruned:
+                pruned = True
+                # A second connection primes the newer version and drops the old one's rows.
+                SqliteCorpusSearch(tmp_path).index_entries(
+                    new, lambda: [indexed(1), indexed(2)], superseded=old.commit
+                )
+            return super().execute(sql, parameters)
+
+    monkeypatch.setattr(sqlite3, "connect", partial(sqlite3.connect, factory=PruneDuringRead))
+
+    def no_scan() -> list[IndexedDocument]:
+        pytest.fail("The old version was indexed when the read began.")
+
+    search = SqliteCorpusSearch(tmp_path)
+    listing = search.search_entries(old, no_scan, query="register", offset=0, limit=30)
+    assert pruned
+    assert [entry.key for entry in listing.documents] == ["fiction-1"]
+    assert listing.total_document_count == 1
+    # Read again after the prune, the old version is rebuilt rather than read as empty.
+    rebuilt = search.search_entries(old, lambda: [indexed(1)], query="", offset=0, limit=30)
+    assert [entry.key for entry in rebuilt.documents] == ["fiction-1"]
+    assert rebuilt.total_document_count == 1

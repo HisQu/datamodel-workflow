@@ -104,8 +104,9 @@ class DependentSource(Protocol):
         """Every dependent anchored to one of these old document versions."""
         ...
 
-    async def apply(self, decisions: Sequence[ImpactDecision]) -> None:
-        """Propose the module's revisions or apply its other recorded decisions."""
+    async def apply(self, decisions: Sequence[ImpactDecision], report: ImpactReport) -> None:
+        """Propose the module's revisions or apply its other recorded decisions. `report`
+        is the merged head's report the decisions were selected from."""
         ...
 
 

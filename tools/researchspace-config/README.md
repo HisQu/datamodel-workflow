@@ -9,8 +9,10 @@ the QLever store and the ResearchSpace gateway that `compose.researchspace.yml` 
 The reviewed Python package generates pages, resource configurations and Finder entries
 for every class in explicitly named model graphs in a release (`.nq` or TriG). Model
 term pages stay read-only and link to their containing model graph with "Propose a model
-change in DMW". The TOML configuration contains only `label_predicates`; the generator
-also discovers model properties declared below `rdfs:label`. There is no editable type list.
+change in DMW". The TOML configuration contains `label_predicates` and, optionally,
+`ui_languages` (BCP 47 tags, most preferred first; default `["en"]`, ResearchSpace's own
+default). The generator also discovers model properties declared below `rdfs:label`.
+There is no editable type list.
 
 Forms come only from reviewed `sh:NodeShape` targets in repeatable `--shapes-graph`
 inputs. Direct predicate paths with `sh:datatype` become text fields; `sh:class` or
@@ -34,6 +36,50 @@ Every form requires `--publication`, the dataset version IRI, and persists exact
 publication marker (CP-1/CP-2), not a direct write destination. Classes without reviewed
 shapes have no form and show "Correct in DMW" linking to the subject's `/id` IRI.
 Optional `--dmw-origin` replaces that link's HTTP(S) origin while keeping its path.
+
+Q-137 (a), M3-9-G1/C15: `--publication` also selects the immutable release to read.
+Its named metadata graph must list its members with `dcterms:hasPart`. Every generated
+page, form read and resource suggestion, label path and Finder query reads only those
+named graphs: each joins `GRAPH <publication> { <publication> dcterms:hasPart ?g }` with
+`GRAPH ?g { … }`, so the store's copy of the release metadata selects the graphs and the
+query size does not grow with the release. Generation checks the same list.
+Ontology model graphs must be listed too; missing membership fails
+generation rather than falling back to QLever's union default graph. Ontology module
+graphs remain available for labels. Form saves still use the same publication marker.
+`rs-gateway` turns every form save into a DMW capture and never forwards it to the store,
+and the store refuses app writes to DMW's `/id/` graphs. So a reopened form shows the
+release's values; an accepted proposal appears once DMW publishes a new release and its
+configuration is generated and installed.
+To read an older release, generate and install its configuration with that release's
+`--publication`; DMW and the target retain the full history. One installed configuration
+selects one release; generation does not delete or rewrite any published data graph.
+
+Shapes are generator configuration and may be supplied separately while K-10 releases
+carry no shapes (M3-9-G2). Name each with its item-version IRI, or a clearly labelled
+fixture IRI such as `urn:dmw:m39:FIXTURE:shapes`. Both `manifest.json` and `coverage.json`
+record the unlisted IRIs in `separately_supplied_shapes_graphs`; listed shapes need no
+exception and leave that list empty. Supplying shapes never adds their graph to value,
+label or Finder reads. Shape field labels and help still configure the generated form.
+
+Generated pages (`pages.py`) show the resource's label as the title, its IRI as a
+secondary line, and buttons for "Open in DMW" and the form or "Correct in DMW". Each
+predicate shows once, under one label; each value shows once. Linked resources show
+their label and link to their ResearchSpace page, with the IRI in brackets. Labels and
+language-tagged values follow `ui_languages` (a tag also matches its subtags), then
+untagged, then any other language; unlabelled IRIs show their local name, as
+ResearchSpace does. The generated `ui.prop` sets `preferredLanguages` from the same list,
+so ResearchSpace's own labels agree; it is read at startup. Pages follow that list, not
+the per-browser language switch, which appears only when the list has several entries.
+
+Individual pages show a short PROV-O line: who (the agent's release label, otherwise
+"a DMW user" for a `prov:Person`, linked to its IRI), a "Thread result" link and the
+recorded generation time as a readable date. The assertion
+and provenance graph must both be members of the selected release. The exporter already
+lists both for each result (`server/src/dmw/data/knowledge/graphs/packages.py`).
+`manifest.json` records `release_graphs` and `missing_provenance_graphs`; check the latter
+when an input contains a result's `prov:has_provenance` link but omits that graph from the
+release. The generator never changes the exporter or reads unlisted provenance to display
+it. An input without provenance records cannot supply who, which result or when.
 
 `coverage.json` records the installed package version, publication and, per class,
 the shape/graph, editable paths (kind, datatype/class/choices, min/max, label), read-only
@@ -89,8 +135,8 @@ Generated resource pages and correction forms have a **Search resources** link t
 `label_predicates` and model predicates declared below `rdfs:label`, including mention
 surface forms, through QLever's text index. Results link to the resource and show its
 matching model label. Enter a word or word prefix; ResearchSpace adds the prefix match.
-This does not change which published graphs ordinary pages can read (M3-9-G1/C15
-remains open).
+Both the search's label join and its result table use only the selected release's members
+(Q-137 (a), M3-9-G1/C15 resolved).
 
 Generate before `just rs-up` when starting a fresh stack. After generating a changed
 `preferredLabels` list while the stack is running, run **`just rs-restart`**, then wait
@@ -98,6 +144,13 @@ for ResearchSpace to finish starting. It restarts only the `researchspace` servi
 QLever, Hydra and the save gateway keep running. Install the generated configuration
 graphs with `dmw_researchspace.install` as above. Templates are read from the mounted
 folder; label preferences are read at ResearchSpace startup (M3-9-G3).
+
+Known gap (Q-137 (a)): `preferredLabels` feeds ResearchSpace's own label service, which
+reads all graphs in the store, not only the selected release. It labels what the
+generated templates do not: breadcrumbs, the browser title, the selected value shown in
+a form's link field, and any `semantic-link` without its own text. Generated page bodies,
+form reads, suggestions and the Finder pick their labels themselves inside the release.
+A release-scoped label service would need a change in DMW's ResearchSpace fork.
 
 `dmw_researchspace/search/manifest.json` inventories every `bds:search` in the pinned
 v4.1.0 WAR: **30 occurrences in 22 files** (26 in HTML, four in LDP configurations).
@@ -129,6 +182,13 @@ concurrent editors require another measurement. Named graphs are the exchange co
 ## Verification
 
 `just check-tools` includes lint, format, strict types and fictional generator tests.
+The offline release-scope tests execute generated SPARQL against a union-enabled RDF
+dataset containing two releases: superseded dates and labels disappear from current
+reads, older configurations still read them, ontology labels remain visible, Finder and
+form suggestions stay scoped, and form persistence keeps its publication target.
+They also check listed and unlisted provenance, and separately supplied shapes without
+leaking those graphs' data into value reads. They do not start the stack or exercise
+QLever's text index; the rehearsal verifies rendering and the live text search after merge.
 The opt-in acceptance runs on the stack `just rs-up` started; it never starts or stops
 Docker:
 

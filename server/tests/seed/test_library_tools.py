@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.value_kinds import ValueKind, value_problems
+from dmw.content.public.process import ArtifactContent
 from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
@@ -167,3 +168,33 @@ def test_merge_rankings_fuses_two_rankings_by_reciprocal_rank(tmp_path: Path) ->
     assert value_problems(ValueKind.ITEM_REFS, ranking) == ()
     assert isinstance(ranking, list)
     assert [entry["ref"] for entry in ranking if isinstance(entry, dict)] == ["y", "x", "z"]
+
+
+@pytest.mark.parametrize("name", ["Fictional labels", "Fictional labels " + "x" * 160])
+def test_rendered_guideline_has_a_description_that_passes_ps1(tmp_path: Path, name: str) -> None:
+    """Spec: library PS-1 requires a nonempty description of at most 200 characters;
+    the owner's repair brief requires it to identify the rendered label list/model.
+    """
+    request = {
+        "inputs": {
+            "label_list": {
+                "ref": "0192f0e2-0000-7000-8000-000000000001@" + "1" * 40,
+                "content": {"name": name, "description": "Fictional labels.", "labels": []},
+            },
+            "terms": [],
+            "properties": {
+                "ref": "0192f0e2-0000-7000-8000-000000000002@" + "2" * 40,
+                "content": {"content": {"roles": {"trigger": []}}},
+            },
+        },
+        "parameters": {"title": "Annotation guideline", "language": "en"},
+    }
+
+    guideline = _run("render-annotation-guideline.mjs", request, tmp_path)["guideline"]
+
+    assert isinstance(guideline, dict)
+    artifact = ArtifactContent.model_validate(guideline["content"])
+    assert artifact.description is not None
+    assert 1 <= len(artifact.description) <= 200
+    assert "Fictional labels" in artifact.description
+    assert "ontology" in artifact.description

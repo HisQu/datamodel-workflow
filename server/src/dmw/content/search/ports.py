@@ -42,8 +42,13 @@ class CorpusSearch(Protocol):
         self,
         corpus_version: CollectionVersionRef,
         documents: Callable[[], Sequence[IndexedDocument]],
+        *,
+        superseded: GitObjectId | None = None,
     ) -> None:
-        """Prepare entry summaries when an import is committed, before selection."""
+        """Prepare entry summaries when an import is committed, before selection.
+
+        `superseded`: the version the import replaced; its entries are dropped, so chunked
+        imports keep one version's entries. Selecting it later indexes it again."""
         ...
 
     def search_entries(

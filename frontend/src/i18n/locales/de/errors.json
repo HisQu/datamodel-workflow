@@ -82,7 +82,7 @@
       "title": "Die Anfrage wurde nicht angenommen"
     },
     "dataset_member_invalid": {
-      "message": "Nur angenommene Extraktionsergebnisse dieses Projekts können Teil einer Datensatzversion sein.",
+      "message": "Wählen Sie je Versionslinie eine Revision aus den akzeptierten Ergebnissen dieses Projekts.",
       "title": "Kein zulässiger Bestandteil"
     },
     "dataset_version_conflict": {
@@ -95,7 +95,7 @@
     },
     "dependency_unavailable": {
       "message": "Das ist meist vorübergehend. Warten Sie einen Moment und versuchen Sie es erneut.",
-      "title": "Der Server erreicht seine Datenbank nicht"
+      "title": "Ein Dienst, den DMW braucht, ist gerade nicht verfügbar"
     },
     "email_link_conflict": {
       "message": "Etwas anderes hat dieses Konto geändert, während der Link benutzt wurde. Der Link gilt noch: Versuchen Sie es erneut.",

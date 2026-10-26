@@ -45,6 +45,13 @@
     "newVersion": "Neue Version",
     "noAccepted": "Noch keine angenommenen Ergebnisse. Nimm zuerst Ergebnisse an.",
     "noVersions": "Noch keine Version.",
+    "oneRevision": "Die Auswahl einer Revision ersetzt die bisher gewählte Revision derselben Versionslinie.",
+    "problems": {
+      "multipleRevisions": "{{members}}: Revisionen derselben Versionslinie ({{lineage}}); behalte eine. Ihre angenommene Fassung ist {{head}}.",
+      "multipleRevisionsNoHead": "{{members}}: Revisionen derselben Versionslinie ({{lineage}}); behalte eine. Sie hat keine angenommene Fassung.",
+      "notAccepted": "{{extraction}}: {{state}}, nicht angenommen.",
+      "notFound": "{{extraction}}: kein Ergebnis dieses Projekts."
+    },
     "replaces": "Ersetzt das frühere Ergebnis: {{sources}}",
     "save": "Für die nächste Version speichern",
     "version": "Version {{number}}",

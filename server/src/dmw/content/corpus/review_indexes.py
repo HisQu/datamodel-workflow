@@ -8,7 +8,11 @@ from threading import Lock
 from typing import TYPE_CHECKING
 
 from dmw.content.corpus.segment_changes import ChangeCounts
-from dmw.content.corpus.tree_layout import DOCUMENTS_DIRECTORY, item_id_of_document_path
+from dmw.content.corpus.tree_layout import (
+    DOCUMENTS_DIRECTORY,
+    is_document_path,
+    item_id_of_document_path,
+)
 
 if TYPE_CHECKING:
     from dmw.content.versioning.ports import FileChange, VersionStore
@@ -26,11 +30,7 @@ def comparison_index(
 ) -> CorpusComparisonIndex:
     changes = tuple(
         sorted(
-            (
-                change
-                for change in store.changed_files(base, head)
-                if change.path.text.startswith(f"{DOCUMENTS_DIRECTORY.text}/")
-            ),
+            (change for change in store.changed_files(base, head) if is_document_path(change.path)),
             key=lambda change: item_id_of_document_path(change.path).value,
         )
     )

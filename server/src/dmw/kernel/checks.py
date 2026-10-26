@@ -54,6 +54,16 @@ class CannotRunReason(StrEnum):
     INVALID_EXPECTED_RESULT = "invalid_expected_result"
     ENGINE_FAILED = "engine_failed"
 
+    @property
+    def is_transient(self) -> bool:
+        """Running the same check again may succeed: the engine stopped it, not the input."""
+        return self in _TRANSIENT_CANNOT_RUN_REASONS
+
+
+_TRANSIENT_CANNOT_RUN_REASONS: Final = frozenset(
+    {CannotRunReason.TIME_LIMIT_EXCEEDED, CannotRunReason.ENGINE_FAILED}
+)
+
 
 class FindingSeverity(StrEnum):
     VIOLATION = "violation"

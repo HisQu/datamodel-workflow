@@ -110,6 +110,7 @@ export function renderGuideline(labelListItem, termCards, propertiesItem, parame
     content: {
       kind: "artifact",
       name: `${parameters.title}: ${labelList.name}`,
+      description: `Annotation guideline from ontology term cards for ${labelList.name}.`.slice(0, 200),
       media_type: "text/markdown",
       schema: "markdown",
       derived_from: [...derivedFrom(labelListItem, labelList, cards), propertiesItem.ref],

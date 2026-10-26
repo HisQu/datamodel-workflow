@@ -7,6 +7,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import MemberProblems from "./MemberProblems";
 import { loadAcceptedChoices } from "./acceptedResults";
 
 /**
@@ -31,17 +32,26 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
     return <p className="app-text-muted text-sm">{t("data.dataset.noAccepted")}</p>;
   }
   const members = results.filter((result) => overrides.get(result.source) ?? result.defaultIncluded).map((result) => result.source);
-  const toggle = (source: string, included: boolean) => {
-    setOverrides(new Map(overrides).set(source, included));
+  const toggle = (source: string, lineage: string, included: boolean) => {
+    setOverrides((previous) => {
+      const next = new Map(previous);
+      if (included) {
+        for (const result of results) {
+          if (result.lineage === lineage) next.set(result.source, false);
+        }
+      }
+      return next.set(source, included);
+    });
   };
 
   return (
     <div className="space-y-2">
+      <p className="app-text-muted text-sm">{t("data.dataset.oneRevision")}</p>
       <ul className="space-y-1 text-sm">
         {results.map((result) => (
           <li key={result.source}>
             <label className="flex items-start gap-2">
-              <input type="checkbox" checked={overrides.get(result.source) ?? result.defaultIncluded} onChange={(event) => { toggle(result.source, event.target.checked); }} />
+              <input type="checkbox" checked={overrides.get(result.source) ?? result.defaultIncluded} onChange={(event) => { toggle(result.source, result.lineage, event.target.checked); }} />
               <span>
                 {t("data.index.statements", { count: result.statements })}
                 <span className="app-text-muted block break-all font-mono text-xs">{result.source}</span>
@@ -52,7 +62,12 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
           </li>
         ))}
       </ul>
-      {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+      {submission.state.status === "failed" ? (
+        <>
+          <ErrorNotice error={submission.state.error} compact={true} />
+          <MemberProblems error={submission.state.error} />
+        </>
+      ) : null}
       <AppButton
         size="sm"
         variant="primary"

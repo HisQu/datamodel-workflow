@@ -261,6 +261,17 @@ export const serverToBrowserSchema: object = {
       "title": "CompactionReport",
       "type": "object"
     },
+    "CorrectionBase": {
+      "additionalProperties": false,
+      "description": "The exact published result and frozen output a correction reviews.",
+      "properties": {
+        "output": {"$ref": "#/$defs/InstanceDataSet"},
+        "result_ref": {"title": "Result Ref", "type": "string"}
+      },
+      "required": ["result_ref", "output"],
+      "title": "CorrectionBase",
+      "type": "object"
+    },
     "DmwLayerRecord": {
       "properties": {
         "instructions_sha256": {
@@ -404,6 +415,14 @@ export const serverToBrowserSchema: object = {
           ],
           "description": "With another Workflow version: the step key to go on with.",
           "title": "Continue With Step"
+        },
+        "correction_base": {
+          "anyOf": [
+            {"$ref": "#/$defs/CorrectionBase"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "Explicit review base; absent in ordinary forks and older logs."
         },
         "kind": {"const": "fork_origin", "title": "Kind", "type": "string"},
         "offer_entry": {

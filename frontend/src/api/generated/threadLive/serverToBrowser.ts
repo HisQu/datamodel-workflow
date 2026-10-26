@@ -169,6 +169,28 @@ export type By = string;
  * With another Workflow version: the step key to go on with.
  */
 export type ContinueWithStep = string | null;
+export type Document = string;
+/**
+ * Anchored documents; empty means the navigation document alone (W-15).
+ */
+export type Documents = string[];
+export type Model = string;
+export type OutputKind = "instance_data";
+/**
+ * @minItems 1
+ */
+export type Evidence = [InstanceEvidence, ...InstanceEvidence[]];
+export type End = number;
+export type Quote = string;
+export type Segment = string;
+export type Start = number;
+export type Note = string;
+/**
+ * @minItems 1
+ */
+export type Triples = [string, ...string[]];
+export type Statements = InstanceStatement[];
+export type ResultRef = string;
 export type Kind6 = "fork_origin";
 /**
  * The `fork_offered` entry this fork accepts, if any.
@@ -217,7 +239,7 @@ export type ReportReceivedAt = string;
 export type AtLeast = number | null;
 export type Capability = string;
 export type Equals = boolean | number | string | null;
-export type Evidence = string | null;
+export type Evidence1 = string | null;
 /**
  * The key whose value decided: the capability itself, or an alternative the
  * vocabulary names (`skills` met by `tools`).
@@ -256,8 +278,8 @@ export type AnnotationDestination = "content_change_set" | "knowledge_data";
 /**
  * For annotations: the subject document they anchor to.
  */
-export type Document = string | null;
-export type OutputKind = "text" | "annotations" | "instance_data" | "change_set";
+export type Document1 = string | null;
+export type OutputKind1 = "text" | "annotations" | "instance_data" | "change_set";
 /**
  * For annotations: the label list version the step's placeholder resolved to.
  */
@@ -349,41 +371,20 @@ export type Tool = string;
 export type TurnId2 = string;
 export type Kind13 = "step_output";
 export type StructuredOutput = AnnotationSet | InstanceDataSet | ChangeSetResult | ToolValueOutput;
-export type End = number;
+export type End1 = number;
 export type Label = string;
-export type Note = string;
-export type Quote = string;
-export type Segment = string;
-export type Start = number;
+export type Note1 = string;
+export type Quote1 = string;
+export type Segment1 = string;
+export type Start1 = number;
 export type Annotations = Annotation[];
-export type Document1 = string;
-/**
- * Anchored documents; empty means the navigation document alone (W-15).
- */
-export type Documents = string[];
-export type LabelList1 = string;
-export type OutputKind1 = "annotations";
 export type Document2 = string;
 /**
  * Anchored documents; empty means the navigation document alone (W-15).
  */
 export type Documents1 = string[];
-export type Model = string;
-export type OutputKind2 = "instance_data";
-/**
- * @minItems 1
- */
-export type Evidence1 = [InstanceEvidence, ...InstanceEvidence[]];
-export type End1 = number;
-export type Quote1 = string;
-export type Segment1 = string;
-export type Start1 = number;
-export type Note1 = string;
-/**
- * @minItems 1
- */
-export type Triples = [string, ...string[]];
-export type Statements = InstanceStatement[];
+export type LabelList1 = string;
+export type OutputKind2 = "annotations";
 export type ChangeSetId = string;
 /**
  * Whose change set: the project's content, or the Thread's corpus (a tool step's
@@ -917,6 +918,10 @@ export interface ForkOriginPayload {
   bindings: ThreadBindings;
   by: By;
   continue_with_step: ContinueWithStep;
+  /**
+   * Explicit review base; absent in ordinary forks and older logs.
+   */
+  correction_base?: CorrectionBase | null;
   kind: Kind6;
   offer_entry: OfferEntry;
   parent: Parent;
@@ -924,6 +929,43 @@ export interface ForkOriginPayload {
   settings: ThreadSettings;
   title: Title1;
   workflow: Workflow1;
+}
+/**
+ * The exact published result and frozen output a correction reviews.
+ */
+export interface CorrectionBase {
+  output: InstanceDataSet;
+  result_ref: ResultRef;
+}
+/**
+ * Instance data of one document version against one version of the project's model
+ * (K-9). The shapes of that version passed before it was recorded.
+ */
+export interface InstanceDataSet {
+  document: Document;
+  documents?: Documents;
+  model: Model;
+  output_kind: OutputKind;
+  statements: Statements;
+}
+/**
+ * One statement of instance data: the triples the agent wrote (canonical N-Triples
+ * lines, individuals as `urn:dmw:entity:<local name>`), the spans that say them, and a
+ * note. A statement without evidence cannot be recorded (K-9).
+ */
+export interface InstanceStatement {
+  evidence: Evidence;
+  note: Note;
+  triples: Triples;
+}
+/**
+ * The exact span that says a statement: half-open code-point offsets, as for annotations.
+ */
+export interface InstanceEvidence {
+  end: End;
+  quote: Quote;
+  segment: Segment;
+  start: Start;
 }
 export interface MessagePayload {
   addresses_agent: AddressesAgent;
@@ -981,7 +1023,7 @@ export interface RequirementBasis {
   at_least: AtLeast;
   capability: Capability;
   equals: Equals;
-  evidence: Evidence;
+  evidence: Evidence1;
   matched_key: MatchedKey;
   observed_at: ObservedAt;
   outcome: RequirementOutcome;
@@ -1000,8 +1042,8 @@ export interface ExpectedOutput {
    * requested before the field existed, which went to knowledge data.
    */
   destination?: AnnotationDestination | null;
-  document: Document;
-  kind: OutputKind;
+  document: Document1;
+  kind: OutputKind1;
   label_list: LabelList;
   required: Required;
 }
@@ -1127,48 +1169,18 @@ export interface StepOutputPayload {
  */
 export interface AnnotationSet {
   annotations: Annotations;
-  document: Document1;
-  documents?: Documents;
+  document: Document2;
+  documents?: Documents1;
   label_list: LabelList1;
-  output_kind: OutputKind1;
+  output_kind: OutputKind2;
 }
 /**
  * One anchored annotation: half-open code-point offsets into the document text.
  */
 export interface Annotation {
-  end: End;
-  label: Label;
-  note: Note;
-  quote: Quote;
-  segment: Segment;
-  start: Start;
-}
-/**
- * Instance data of one document version against one version of the project's model
- * (K-9). The shapes of that version passed before it was recorded.
- */
-export interface InstanceDataSet {
-  document: Document2;
-  documents?: Documents1;
-  model: Model;
-  output_kind: OutputKind2;
-  statements: Statements;
-}
-/**
- * One statement of instance data: the triples the agent wrote (canonical N-Triples
- * lines, individuals as `urn:dmw:entity:<local name>`), the spans that say them, and a
- * note. A statement without evidence cannot be recorded (K-9).
- */
-export interface InstanceStatement {
-  evidence: Evidence1;
-  note: Note1;
-  triples: Triples;
-}
-/**
- * The exact span that says a statement: half-open code-point offsets, as for annotations.
- */
-export interface InstanceEvidence {
   end: End1;
+  label: Label;
+  note: Note1;
   quote: Quote1;
   segment: Segment1;
   start: Start1;

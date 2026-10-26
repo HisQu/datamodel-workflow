@@ -388,7 +388,9 @@ agent steps, to show what is reviewed) and `response`, one of:
   optional comment.
 - `{"kind": "review_output", "input": "<slot>", "comment": "optional"}` (or `"required"`): the
   participant confirms or edits the structured input; the edited result is validated
-  like an agent's submission and becomes part `result`.
+  like an agent's submission and becomes part `result`. Where that input is an agent step's
+  content annotations, the Thread proposes this result, not the agent's
+  ([threads.md, As built](threads.md#as-built-content-annotations-after-review-2026-10-26)).
 
 Human steps cost nothing, so `automatic` makes them due at once. Who may answer: any
 participant who may write in the Thread (Q-42); the answer records its author.
@@ -696,8 +698,10 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   (Q-43). `chunked` (`items_per_change_set`): the children propose none of their own
   (`ProposalGrouping`). Instead the batch proposes the same `dmw-annotation-set/1`
   artifacts (`annotation_set_edit`, shared with the per-Thread path) as one change set per
-  chunk of done items, with every output entry as its origin, plus one for the rest when
-  the batch finishes. Only content annotations are grouped; knowledge-data outputs and
+  chunk of done items, plus one for the rest when the batch finishes. Its origin is every
+  entry the sets were saved from: the output entry, or the answer of a `review_output`
+  step that reviews it ([threads.md, As built: content annotations after
+  review](threads.md#as-built-content-annotations-after-review-2026-10-26)). Only content annotations are grouped; knowledge-data outputs and
   tool proposals keep their own paths.
 - **Scope.** The document and segment forms of V-1's `source_scope@1` are built in module
   B (`content/corpus/source_scopes.py`, `content.source_scopes.resolve`): `corpus`,

@@ -137,7 +137,8 @@ function itemLink(reference: string | null): ProvenanceLink | null {
 }
 
 function parseEntry(text: string): ProvenanceLink | null {
-  const [threadId, entry] = text.split("#");
-  const number = Number(entry);
+  // A carried revision (`<thread>#<n>/r<k>`) lives in its output entry.
+  const [threadId, reference = ""] = text.split("#");
+  const number = Number(reference.split("/r")[0]);
   return threadId === undefined || !Number.isInteger(number) || number < 1 ? null : { kind: "threadEntry", threadId, entry: number };
 }

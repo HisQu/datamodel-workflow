@@ -5349,6 +5349,15 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /**
+         * CorrectionBase
+         * @description The exact published result and frozen output a correction reviews.
+         */
+        CorrectionBase: {
+            output: components["schemas"]["InstanceDataSet"];
+            /** Result Ref */
+            result_ref: string;
+        };
         /** CreateItemBody */
         CreateItemBody: {
             content: components["schemas"]["ItemContent"];
@@ -6448,6 +6457,8 @@ export interface components {
              * @description With another Workflow version: the step key to go on with.
              */
             continue_with_step: string | null;
+            /** @description Explicit review base; absent in ordinary forks and older logs. */
+            correction_base?: components["schemas"]["CorrectionBase"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -6864,7 +6875,7 @@ export interface components {
             kind: "human_review";
             /**
              * Reviewed Output
-             * @description The output entry the step showed, in the Thread that owns it.
+             * @description The exact result the step showed; older records name its original output entry.
              */
             reviewed_output: string | null;
             /** Reviewer */

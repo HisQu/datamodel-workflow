@@ -101,6 +101,7 @@ Owner: DMW server.
     - **`server_keys/`** Server hosts: model turns on administrator-held API keys (ADR-0023, provider-routes.md).
     - **`services/`** Threads' service layer: the use cases that start, run and answer Threads.
       - **`mcp_calls/`** What the MCP endpoint asks of module C: gating and recording one tool call, and the submissions it carries (mcp-endpoint.md).
+      - **`output_checks/`** Shared admission checks for agent and human structured outputs (T-8, W-6, K-9).
       - **`thread_actions/`** What people do with a Thread: start and fork it, write in it, host and hand it off, import a recording, follow a source update (threads.md T-3, T-7 to T-10).
       - **`thread_log/`** A Thread's log: appending and reading entries, per-key locks, and who may write when (threads.md T-1, T-3, T-8).
       - **`thread_reads/`** Reading Threads: one Thread, its path, a project's list and search, and the routes that can run its turns (threads.md, Q-61, Q-63).
