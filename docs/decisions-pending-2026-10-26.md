@@ -344,3 +344,66 @@ again, which means new paid calls. Steps set to start on request wait.
 Thread shows it in its progress right after the fork. v1's refactor had a continuation preview.
 **Recommend:** add the preview to the dialog, computed by the same planner that makes the fork, so the
 two can't differ. After the D6 fixes.
+
+## D38 · Approval inside the Thread, and a tool's code in the PC's own editor (extends D7)
+
+**You said (26 Oct, evening):** make the tool and agent approval "more subtle like in t3 code or any other coding
+environment"; open a tool's code "in a proper code view" in a local editor such as VS Code, through the connector.
+**Today:** a tool version's first run is refused, and the PC owner approves it on a separate page the connector
+serves on this PC. Agent permission requests are answered by the PC's permission profile, without asking.
+**Why the separate page exists:** only the PC owner may let code run on their PC. The connector never takes an
+approval from the DMW server, so a hacked server or a stolen login can't make a PC run code (security review H-1).
+**Proposal:**
+1. **In the Thread, like T3:** the step shows one quiet line, "Tool X v3 by Ada wants to run on your PC", with
+   **Allow**, **Deny** and **Open code**. The step waits instead of failing, and runs on Allow.
+2. **Open code:** the connector writes the tool's exact, checked files into a read-only folder on this PC and
+   opens them in the PC's editor (VS Code if installed, else the configured one); against the last approved
+   version it opens the diff. The app's own Monaco view stays for people without an editor.
+3. **Where the click goes:** either
+   (a) from the browser straight to the connector on this PC, never through the server. A browser is linked
+   once with a code shown in the connector's window. It looks exactly like T3; the remaining risk is that a
+   hacked DMW server could serve a page that clicks Allow for you on a linked browser; or
+   (b) the line in the Thread only announces it; Allow is a small desktop notification from the connector
+   (Windows notification with Allow / Open code). Just as quiet, and no web page can click it.
+4. With D7 (b), tools you wrote or approved, and those of projects you curate, don't ask at all; they show
+   as "ran Tool X v3 (yours)".
+**Recommend:** 1, 2 and 4, with (a): it is what you asked for, and its risk needs a hacked DMW server plus your
+browser open on that PC. Choose (b) if you want the strict lock kept.
+**Decided (Johannes, 26 Oct, evening):** (a), plus a setting for how much is asked, in the style of Claude Code's
+permission modes: ask for everything, ask only for risky actions, or approve everything. Mirror Claude Code's
+modes, its "allow once / always allow / deny" answers and its allow and deny rules per tool.
+
+## Decided on 26 Oct, evening (his words: `sources/johannes-intent-2026-10-26.md`, "Answers to D23–D37")
+
+- **D23:** accepted with Q6–Q9. Q8 is to be read as: migrate properly to the step model, and keep no deprecated
+  routes or content beside it. Its exact meaning is being confirmed with him.
+- **D24:** the defaults are accepted as defaults. Who may accept which kind of change is configurable in the
+  permission system: per person, per group, or by general rules.
+- **D25:** accepted. Hard decisions go to him.
+- **D26:** accepted. A change to the T-Box always comes with the SHACL shapes it needs. The end result gets a UI,
+  UX and backbone review; matters of taste go to him.
+- **D27:** accepted, as his intent. Mirror v1's workflows. Semantic labelling and modelling are two different
+  kinds of annotation. Modelling produces a self-contained ontology snippet tied back to the source. Tools that
+  aren't good enough for the demonstration are removed or rebuilt from v1.
+- **D28:** the orchestrator models his intent: compare terms before proposing. The output is reviewed in the real
+  app, and the UI is cleared of LLM-isms so that it builds trust.
+- **D29:** accepted. Also: the skills that review tools must compare against the spec.
+- **D30, D31, D37:** accepted.
+- **D32:** one source of truth for text positions, in DMW's Python tooling as a fundamentals module. Both the
+  annotation pipelines and the frontend use it.
+- **D33:** closed. With D38, approval happens in the Thread. Formats and input/output standards are well
+  defined, and the skills for them are short.
+- **D34:** the graph scrolls; "Show whole Workflow" is an extra button.
+- **D35:** the newest version is used. Older versions appear in the left sidebar as a small expandable note, as
+  in v1's entry list, where they can be chosen. Being confirmed with him.
+- **D36:** run buttons unlock only when a step's inputs are supplied, or its review is automated. A usage flow
+  is being proposed to him.
+- **Fork note:** kept steps whose data has changed since show a small note.
+
+## Decided on 26 Oct, late evening: the one-owner audit (`.local/ux-review/one-owner-audit/report.md`)
+
+- **Server limits in the web app:** a `limits` block in the project or session data the app already loads. No
+  copies in forms.
+- **The corpus converters' shared code:** the server's public corpus interface, which `tools/rg` already imports.
+- **Checks:** jscpd is a pinned development tool for a duplicate-code ratchet. Add proven, industry-leading
+  code-standard tools where they fit, rather than writing our own checks.
