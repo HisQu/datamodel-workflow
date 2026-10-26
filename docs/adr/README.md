@@ -31,7 +31,8 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0023](0023-server-side-api-key-routes.md) | The server may call providers through administrator-held API keys, for users an administrator approved, within budgets | proposed | 2026-10-21 |
 | [0024](0024-identity-for-companion-apps.md) | Companion apps such as ResearchSpace sign users in through an OpenID Connect provider backed by DMW accounts | accepted | 2026-10-21 |
 | [0025](0025-write-back-from-companion-apps.md) | Edits in companion apps enter DMW as attributable proposals against a published revision, reviewed in DMW | accepted | 2026-10-21 |
-| [0026](0026-reviews-and-server-actions-as-process-steps.md) | Every action that changes the data model is a process step (revision 2) | Proposed | 2026-10-26 |
+| [0026](0026-reviews-and-server-actions-as-process-steps.md) | Every action that changes the data model is a process step (revision 2) | Accepted | 2026-10-26 |
 | [0027](0027-savepoints.md) | Savepoints preserve an administrator's DMW instance | Accepted | 2026-10-26 |
-| [0028](0028-who-may-merge-their-own-change.md) | Who may merge their own change is a project setting, per kind of change and role | Proposed | 2026-10-26 |
-| [0029](0029-the-process-data-model-is-its-own-project.md) | The process data model is its own project, which domain projects pin and extend | Proposed | 2026-10-26 |
+| [0028](0028-who-may-merge-their-own-change.md) | Who may merge their own change is a project setting, per kind of change and role | Accepted | 2026-10-26 |
+| [0029](0029-the-process-data-model-is-its-own-project.md) | The process data model is its own project, which domain projects pin and extend | Accepted | 2026-10-26 |
+| [0030](0030-dmw-supervises-its-services.md) | DMW supervises its own services | Proposed | 2026-10-26 |

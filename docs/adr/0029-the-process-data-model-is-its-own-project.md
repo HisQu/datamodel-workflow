@@ -1,6 +1,7 @@
 # ADR-0029: The process data model is its own project, which domain projects pin and extend
 
-- Status: Proposed (a proposal with options; nothing is built)
+- Status: Accepted, Johannes, 2026-10-26 (D25). Nothing is built yet; hard decisions go to him
+  ([his words](../sources/johannes-intent-2026-10-26.md#answers-to-d23d37-evening)).
 - Date: 2026-10-26
 - Decider: Johannes
 - Requirements: FR-WF-1, FR-WF-2, FR-WF-7, FR-MODEL-2, FR-MODEL-4, FR-VERSION-1,
