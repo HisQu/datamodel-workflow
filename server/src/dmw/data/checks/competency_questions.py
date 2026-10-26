@@ -14,8 +14,8 @@ from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
 
-from dmw.data.checks.federation import federation_problem
 from dmw.data.checks.outcomes import CheckCannotRun, finished_result, plural
+from dmw.data.sparql_guard import federation_problem
 from dmw.kernel.checks import (
     AtLeastOneSolution,
     BooleanAnswer,
