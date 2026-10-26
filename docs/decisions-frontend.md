@@ -30,6 +30,15 @@ It has no next step: after creating a project you stay on the page. v1 had no pr
 project's Quellen after creating it, and whether "invite someone to DMW" (an installation
 job) moves off this page.
 
+**Extension, open (26 Oct, evening).** He still finds a button next to the dropdown
+confusing and suggests reaching each project's settings from inside the dropdown, with an
+arrow or a submenu. He expects permissions on the projects page.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+Proposal: the dropdown becomes a menu. The current project at the top with "Einstellungen";
+the other projects below, each with a gear icon on hover for its settings; at the bottom
+"Alle Projekte…" and "Neues Projekt…". No flyout submenus, which are fiddly with a mouse and
+fail on touch. Slack and Linear put "Settings" in the workspace menu the same way.
+
 **Passed on.** No, waiting for his sign-off.
 
 ## F2 · Releasing and exporting move to the Ontology page
@@ -59,7 +68,18 @@ exporting belong on the Ontology page, as a button such as "Export" or "Release"
 - The releases are listed in the Ontology sidebar beside the model versions. The first
   release creates the dataset, so nobody creates an empty one first.
 
-**His expectation on "where" (26 Oct).** Release to a connected ResearchSpace, if there is
+**Decision on "where" (26 Oct, evening).** Release goes to ResearchSpace only. QLever and
+NRESE disappear from the screen; which store ResearchSpace runs on is a system design choice
+for the design documents, and QLever may later be swapped for NRESE. DMW handles the
+ResearchSpace side without any manual step.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+Not decided yet: whether a file download stays beside it (proposal: yes, it isn't a store).
+Export targets per project: today the targets are in the installation's config file
+because each holds an address and a write token; letting project members enter addresses
+would let the server send data anywhere. With one ResearchSpace per installation (F5) a
+project needs only an on/off switch, which is easy.
+
+**His earlier expectation on "where" (26 Oct).** Release to a connected ResearchSpace, if there is
 one, rather than choosing among stores.
 [His words](sources/johannes-intent-2026-10-26-frontend.md#releasing-to-a-connected-researchspace-f2-f5)
 Today ResearchSpace has no export target of its own: it reads the QLever store it runs on
@@ -68,26 +88,6 @@ Today ResearchSpace has no export target of its own: it reads the QLever store i
 "ResearchSpace QLever". After an export, ResearchSpace's configuration is still regenerated
 and the service restarted outside DMW (`docs/demo/mvp3/README.md:63-75`: "Exporting alone
 does not switch the installed configuration").
-
-**Passed on.** No.
-
-## F5 · A ResearchSpace for the project, started from its settings
-
-**At stake.** He wants to start a ResearchSpace from the project's settings, running on the
-server. Today it is started by hand with `just rs-up` (`justfile:185-198`) from
-`compose.researchspace.yml`: ResearchSpace (a Java service, 2 GB limit), QLever (2 GB),
-Postgres, Hydra and a gateway. DMW's server doesn't start containers. Letting it do so is
-an architecture decision (an ADR), not only a screen.
-
-**Options.**
-- A: one ResearchSpace per installation, started once by the administrator. Each project
-  switches "publish to ResearchSpace" on in its settings and gets its own graphs and pages.
-  This is how GitHub Pages works: a switch per repository on shared hosting.
-- B: one ResearchSpace per project, started from the project's settings. Projects are fully
-  separate, but each costs about 4 GB of memory.
-- C: connect only to a ResearchSpace run elsewhere (enter its address).
-
-**Decision.** Open.
 
 **Passed on.** No.
 
@@ -100,7 +100,9 @@ things. The glossary already calls the unit a document (`docs/glossary.md:12`).
 **Options.** Dokumente / Documents; Korpus / Corpus; Daten / Data (clashes with the Daten
 section); keep Quellen.
 
-**Decision.** Open. He leans to Documents ("Documents actually makes the most sense").
+**Decision (26 Oct, evening).** Dokumente / Documents.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+Earlier he leaned to it: "Documents actually makes the most sense".
 [His words](sources/johannes-intent-2026-10-26-frontend.md#releases-on-the-ontology-page-the-sections-name-and-the-setup-card-f2-to-f4)
 
 **Passed on.** No.
@@ -158,7 +160,36 @@ whole source" (`docs/adr/0022-hosted-workspaces-and-a-source-control-port.md:104
 The mount form is part of M3-11, built provisionally and awaiting acceptance
 (`build-plan.md:420-423`).
 
-**Decision.** Open.
+**Decision (26 Oct, evening).** Do it properly now, and the screens follow:
+- the workspace is created with the project and runs silently;
+- tools get the files they need per run, pinned and recorded, as ADR-0022 says; the mount
+  form goes;
+- the card becomes one **Importieren** with **Lokal** or **Cloud**, the hidden parts created
+  together.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+
+**Passed on.** No.
+
+## F5 · A ResearchSpace for the project, started from its settings
+
+**At stake.** He wants to start a ResearchSpace from the project's settings, running on the
+server. Today it is started by hand with `just rs-up` (`justfile:185-198`) from
+`compose.researchspace.yml`: ResearchSpace (a Java service, 2 GB limit), QLever (2 GB),
+Postgres, Hydra and a gateway. DMW's server doesn't start containers. Letting it do so is
+an architecture decision (an ADR), not only a screen.
+
+**Options.**
+- A: one ResearchSpace per installation, started once by the administrator. Each project
+  switches "publish to ResearchSpace" on in its settings and gets its own graphs and pages.
+  This is how GitHub Pages works: a switch per repository on shared hosting.
+- B: one ResearchSpace per project, started from the project's settings. Projects are fully
+  separate, but each costs about 4 GB of memory.
+- C: connect only to a ResearchSpace run elsewhere (enter its address).
+
+**Decision (26 Oct, evening).** A: one ResearchSpace per installation ("not more than
+one!"). Projects switch publishing to it on in their settings.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+Who starts and keeps it running is F9.
 
 **Passed on.** No.
 
@@ -181,8 +212,17 @@ not built) snapshot a whole instance, not a project.
 - B: per installation, as the spec says. One administrator-owned backup repository.
 - C: both. The installation's backup stays; a project may add its own.
 
-**Decision.** Open. This is a source-control decision, not only a screen; it goes to the
-orchestrator once he decides.
+**Decision (26 Oct, evening).** C: both. The installation's occasional backup stays, as he
+said on 21 Oct (one `DMW-data` repository under HisQu, mirrored only once in a while,
+[his words](sources/johannes-intent-2026-10-21.md)); a project may add its own private backup to its owner's Git account or
+organisation, as a project setting.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+
+**As implemented (checked 26 Oct).** Neither is built. The server has no backup code (no
+match for "backup" in `server/src`); `docs/components/content.md:941-942` says "the GitHub
+backup mirror (configured off, no repository created)". DMW's Git host also holds no
+credentials for outside repositories: the mirror reads public `https://` URLs only
+(`content.md:936-937`). The per-project part changes SC-21.
 
 **Passed on.** No.
 
@@ -200,6 +240,66 @@ GitHub, Linear and VS Code's Help menu. It opens a short menu: "Hilfe zu dieser 
 (the article for the current section), Anleitung, Glossar. Forms link their own article at
 the field that needs it, for example "Wie muss der Ordner aussehen?" next to a local import.
 
-**Decision.** Open.
+**Decision (26 Oct, evening).** The proposal, accepted. The help pages are a DMW wiki or
+reference that isn't built yet; it must also explain writing corrections back (F8).
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+
+**Passed on.** No.
+
+## F8 · Writing corrections back to a cloud source
+
+**At stake.** Corrections made in DMW become new document revisions
+(`docs/glossary.md:14`); nothing writes them back to the original repository. He expects
+people will need that.
+
+**Decision (26 Oct, evening).** Wanted. A switch in the permission system, off by default;
+the action is described in PROV-O and the process vocabulary like any other step; it works
+only when the owner who connected the repository gave DMW read and write access; the help
+explains it.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+
+**How hard (assessment, 26 Oct).** The backbone carries the permission switch, the review
+and the provenance: every change to data is a process step with review (D1, D2). Three
+parts are new:
+- **Write access to outside repositories.** DMW holds no Git credentials today
+  (`docs/components/content.md:936-937`); F6's project backup needs the same thing.
+- **A converter in the other direction.** Converters turn the repository's files into
+  documents (`tools/rg` for RG). Writing back needs one that turns a corrected document
+  into the repository's file format, per source format, as a reviewed tool.
+- **Upstream changes in between.** If the original changed meanwhile, the write-back
+  becomes a branch or pull request there, not a direct push.
+
+**Passed on.** No.
+
+## F9 · DMW runs and supervises its own services
+
+**At stake.** ResearchSpace runs as five containers started by hand (`just rs-up`,
+`justfile:185-198`, `compose.researchspace.yml`). After an export its configuration is
+regenerated and it is restarted by hand (`docs/demo/mvp3/README.md:63-75`). DMW's server
+starts no containers.
+
+**Decision (26 Oct, evening).** After DMW is started, no console work until DMW as a whole
+is shut down. DMW keeps ResearchSpace running, restarts its parts when needed, and updates
+itself without interruption where only the frontend or a replaceable backend part changes.
+He asks for the design stage: an ADR for him to accept.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+On containers he said on 21 Oct: use them if needed, lightweight, industry standard and
+swappable, with a research task first if unsure ([his words](sources/johannes-intent-2026-10-21.md)).
+
+**Passed on.** No.
+
+## F10 · Permissions on screen
+
+**At stake.** Roles per project are on the projects page (members, "Projektadministration",
+"Mitwirkende Person", history). The permission switches are not on any screen: they are in
+the server's config file, for example whether members may create projects and whether
+creators curate (`server/src/dmw/kernel/config/accounts.py:125-132`). D3 already says
+merging one's own change is a project setting. The help wiki is not built either.
+
+**Decision (26 Oct, evening).** Permissions belong with the project's settings, reached
+from the project menu (F1). F8's write-back switch lives there, off by default.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)
+Not decided yet: which switches stay installation-wide (for example who may create
+projects) and where an administrator sets those.
 
 **Passed on.** No.
