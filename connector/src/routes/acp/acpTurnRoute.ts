@@ -94,13 +94,13 @@ export class AcpTurnRoute implements TurnRoute {
         return false;
       }
       // The agent's answer says which model it selected, perhaps under its own ID.
-      if (modelOption.currentValue !== route.model_id) session.configOptions = await connection.setConfigOption(acpSessionId, modelOption.id, route.model_id);
+      if (modelOption.currentValue !== route.model_id) await connection.setConfigOption(acpSessionId, modelOption.id, route.model_id);
     }
     const restrictiveMode = this.dependencies.configuration.agents[session.agentId]?.restrictive_mode;
     if (restrictiveMode !== undefined) {
       const modeOption = session.configOptions.find((option) => option.category === "mode" && option.type === "select");
       if (modeOption?.type === "select" && selectOptionsOf(modeOption).some((choice) => choice.value === restrictiveMode)) {
-        session.configOptions = await connection.setConfigOption(acpSessionId, modeOption.id, restrictiveMode);
+        await connection.setConfigOption(acpSessionId, modeOption.id, restrictiveMode);
       } else if (session.modes?.availableModes.some((mode) => mode.id === restrictiveMode) === true) {
         await connection.setMode(acpSessionId, restrictiveMode);
       } else {
@@ -150,7 +150,6 @@ export class AcpTurnRoute implements TurnRoute {
           state: mappingState,
           emitProgress: (event) => { events.progress(event); },
           providerOutputArrived: () => { events.providerOutputArrived(); },
-          configOptionsChanged: (options) => { session.configOptions = options; },
         });
       },
       onPermissionRequest: (request) =>

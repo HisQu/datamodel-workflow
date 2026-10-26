@@ -1,4 +1,4 @@
-import type { SessionConfigOption, SessionUpdate, ToolCall, ToolCallUpdate, UsageUpdate } from "@agentclientprotocol/sdk";
+import type { SessionUpdate, ToolCall, ToolCallUpdate, UsageUpdate } from "@agentclientprotocol/sdk";
 
 import { currentModelIdOf } from "./acpSessionOpener.js";
 import { contextWindowOf, nextTurnWindow, type TurnWindow } from "./contextWindows.js";
@@ -29,8 +29,6 @@ export interface UpdateMappingContext {
   readonly state: UpdateMappingState;
   readonly emitProgress: (event: ProgressEvent) => void;
   readonly providerOutputArrived: () => void;
-  /** The session's config options as the agent restated them (`config_option_update`). */
-  readonly configOptionsChanged: (options: readonly SessionConfigOption[]) => void;
 }
 
 /**
@@ -81,7 +79,6 @@ export function applySessionUpdate(update: SessionUpdate, context: UpdateMapping
       return;
     }
     case "config_option_update": {
-      context.configOptionsChanged(update.configOptions);
       const modelId = currentModelIdOf(update.configOptions);
       if (modelId !== state.currentModelId) {
         // Another model from here on: sizes stated so far were the other model's.

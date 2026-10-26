@@ -144,6 +144,14 @@ agent({ name: "fake-acp-agent" })
     if (scenario === "prompt_usage_limit") {
       throw RequestError.internalError({ details: "You've hit your usage limit (key sk-fictional0123456789abcd, C:\\Users\\someone\\config.toml)." });
     }
+    // After its answer, while no turn runs, the session moves to model B (R3-3).
+    if (scenario === "idle_switch" && (session.prompts ?? 0) === 0) {
+      setTimeout(() => {
+        void update(context.client, context.params.sessionId, { sessionUpdate: "config_option_update", configOptions: [{ ...modelOption, currentValue: "fake-model-b" }] }).then(() => {
+          remember("sentIdleModel", "fake-model-b");
+        });
+      }, 200);
+    }
     return completeTurn(context.client, context.params.sessionId, session);
   })
   .onNotification(methods.agent.session.cancel, (context) => {

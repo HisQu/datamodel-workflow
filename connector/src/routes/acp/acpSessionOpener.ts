@@ -76,6 +76,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
     ];
     const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name)) } } : {};
     const created = await connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta });
+    const opened = connection;
     return {
       key: turn.agent_session.key,
       agentId,
@@ -86,7 +87,9 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
       acpSessionId: created.sessionId,
       workingFolder,
       workspace: new WorkspaceBoundary(workingFolder.path),
-      configOptions: created.configOptions ?? [],
+      get configOptions() {
+        return opened.configOptionsOf(created.sessionId);
+      },
       modes: created.modes ?? null,
       cumulativeCost: undefined,
       busy: false,

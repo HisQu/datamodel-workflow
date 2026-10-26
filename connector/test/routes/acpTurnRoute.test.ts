@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { AgentObservations } from "../../src/capabilities/agentObservations.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import type { ProgressEvent, TurnStart } from "../../src/protocol/messages.js";
+import { currentModelIdOf } from "../../src/routes/acp/acpSessionOpener.js";
 import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
 import { TurnResultBuilder } from "../../src/routes/turnResultBuilder.js";
@@ -21,6 +22,7 @@ interface FakeAgentRecord {
   cancelled?: boolean;
   grandchildPid?: number;
   environmentNames?: string[];
+  sentIdleModel?: string;
 }
 
 function setUp(scenario: string, routeOverrides: Partial<TurnStart> = {}, agentToml = "") {
@@ -207,6 +209,21 @@ describe("the ACP route against a scripted fake agent", () => {
     const continued = await test.runNext({ agent_session: { mode: "continue", key: session.key } });
     expect(continued.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b" } });
     expect(test.observations.contextWindows).toEqual(["fake fake-model-b 64000", "fake fake-model-b 200000"]);
+    await test.registry.close(session.key);
+  });
+
+  it("keeps a session's config update between turns for the turn that continues it (R3-3)", async () => {
+    const session = { mode: "fresh" as const, key: "0192f0d0-5555-7000-8000-0000000c0de2" };
+    const test = setUp("idle_switch", { agent_session: session });
+    await test.run();
+    expect(test.result.build().agent.model_id).toBe("fake-model-a");
+    // The agent states B while no turn runs: the session keeps it before the next turn starts.
+    await eventually(() => test.readRecord().sentIdleModel === "fake-model-b");
+    await eventually(() => currentModelIdOf(required(test.registry.get(session.key)).configOptions) === "fake-model-b");
+
+    const continued = await test.runNext({ agent_session: { mode: "continue", key: session.key } });
+    expect(continued.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b" } });
+    expect(test.observations.contextWindows).toEqual(["fake fake-model-a 200000", "fake fake-model-b 200000"]);
     await test.registry.close(session.key);
   });
 
