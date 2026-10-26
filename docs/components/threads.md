@@ -958,6 +958,11 @@ adds history and outputs but no progress; the path's own fork records its own. N
 ancestor's outline is read. A fork can therefore move to another Workflow version again,
 and again.
 
+Closed: which kept results need equal inputs (the Sol review's RF-02) is decided by
+Johannes: a fork keeps what the person keeps, with the versions it was made with, and a
+kept step whose data has changed gets a quiet note. The fork dialog's preview (D37) is
+built.
+
 **The fork dialog reads the fork point (RF-04, after the Sol review).**
 `GET /threads/{t}/fork-point?at_entry=` returns the bindings and Workflow at that entry,
 from the same `ThreadStarts.fork_point` the fork uses. The dialog takes its defaults,
@@ -988,6 +993,28 @@ Workflow branches its reviews (checked on 2026-10-26). A review bound later in t
 Workflow postpones the proposal until it is answered or skipped: work between the two
 reviews runs before anything is proposed.
 
+**A fork keeps what the person keeps (RF-02, decided by Johannes on 26 Oct, evening).** A
+fork is a split at a point: what is kept stays, with the versions it was made with, and
+from the split point on steps run again. DMW never makes a kept step run again, so the
+retention rule above stays as it is. When a kept step read data whose version differs from
+what the fork now binds, the fork records a quiet note instead
+(`fork_origin.kept_input_changes`, `threads/domain/fork_notes.py`): one for the content
+version, and one for each item a selector read (a project artifact, a label list, an
+ontology module) that has another version at the fork's content version, such as "Made with
+labels 1a2b3c4d; 5e6f7a8b is current". The fork finds them once: from the kept step's last
+completed agent or tool turn (`versions_used`), each item resolved at the fork's content
+version through module B (`process_items.find_item`). A read it cannot compare, such as a
+document segment or an item the model does not hold, gets no note. Human steps read
+nothing to note. The notes apply also when the fork keeps the progress as it is.
+
+**The fork dialog previews the fork (D37).** `POST /threads/{t}/fork-preview` takes the
+fork's own request (`ForkRequestBody`, which the fork's body extends) and returns the steps
+of the fork's Workflow with the progress each starts with, whether it keeps its result, the
+step that runs from the fork point, and the notes. It writes nothing. The fork and the
+preview share one planner (`threads/services/thread_actions/fork_planning.py`):
+`ForkPlan.origin` is the `fork_origin` entry the fork appends, and the preview folds that
+same entry onto the path, so the two cannot differ. The dialog builds one request for both.
+
 Code: `threads/domain/fork_continuation.py` (the rule), `threads/domain/path_progress.py`
 (step progress per key, split out of the fold), `threads/domain/path_fold.py`,
 `threads/services/thread_actions/thread_starts.py` (the fork service and the fork point),
@@ -999,28 +1026,16 @@ Code: `threads/domain/fork_continuation.py` (the rule), `threads/domain/path_pro
 
 **Open, for Johannes in action:**
 
-1. **Which kept results need equal inputs (the Sol review's RF-02, on hold).** A newer
-   content version alone keeps unchanged steps, although a step may read model data that
-   changed with it, such as a bound artifact, a label list or ontology terms through a
-   floating selector (the case of `tests/threads/preparation/test_bound_term_properties.py`).
-   The review asks that a settled step be kept only when its effective inputs are proven
-   equal. Johannes questions the premise: Workflows are schemas and Threads their
-   instances; a Thread can be split at any point to put new work in; a rerun at a point is
-   such a split, with the same Workflow; kept results need not run again if the person is
-   fine with them. The orchestrator is confirming the rule with him. Until then the
-   retention rule, its test of a newer content version and `continue_with_step` stay as
-   they are.
-2. A rerun that reaches `automatic` agent steps runs them again: new paid calls, which
+1. A rerun that reaches `automatic` agent steps runs them again: new paid calls, which
    follow from "a rerun reopens the steps after it".
-3. The fork dialog does not preview which steps the fork will keep. The fork shows it at
-   once in its progress.
-4. **Segments keep their position, not their identity (the Sol review's design limit 1;
+2. **Segments keep their position, not their identity (the Sol review's design limit 1;
    the orchestrator is asking Johannes).** A fork onto another corpus version keeps a
    segment subject's path, such as `subentry.2`. Segment paths count position, so after a
    new petition is inserted the same path may name another petition, and the fork runs on
    it without saying so. A missing path is refused; a moved one is not detected. The
    review's minimum for "the same segment in the newer version" is a visible old and new
-   subject and a required reselection when continuity is unclear. Unchanged until Johannes
-   decides.
-5. **Review branches (the Sol review's design limit 2).** Refused for now (above); a rule
+   subject and a required reselection when continuity is unclear. Johannes answered D35 on
+   26 Oct, evening (use the newest, with a note that older versions exist); building that
+   is outside this package, so the behaviour here is unchanged.
+3. **Review branches (the Sol review's design limit 2).** Refused for now (above); a rule
    for which branch proposes, or how branches converge, is Johannes's.
