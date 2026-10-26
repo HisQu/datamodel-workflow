@@ -319,3 +319,10 @@ On "jscpd as a pinned development tool for the duplicate-code check":
 > But 147 lines soudns ok ish, as long as it doesnt scale much higher right?
 
 > make the limit 200 lines
+
+## The gate: run only what a change touches (evening)
+
+> does it make sense to run all that or should that be more selective of what the change represents?
+
+> i would love for the code to be modular so that we can just run the modules that are touched rather than
+> rerunning everything and making the overall process much faster that way
