@@ -178,6 +178,17 @@ class CheckFinding:
 
 
 @dataclass(frozen=True, slots=True)
+class RuleSet:
+    """What a reasoning check ran, as the engine names it: a pass means none of these rules
+    found anything, which is no more than the rules can show."""
+
+    name: str
+    """Such as `OWL 2 RL subset`."""
+    rules: tuple[str, ...]
+    """Each rule's name, such as `cax-dw`."""
+
+
+@dataclass(frozen=True, slots=True)
 class CheckResult:
     check_id: str
     kind: CheckKind
@@ -189,6 +200,8 @@ class CheckResult:
     finding_count: int
     solution_count: int | None
     """For competency questions that ran: how many solutions (or triples) the query gave."""
+    rule_set: RuleSet | None = None
+    """For a consistency or unsatisfiable-classes check that ran: the rules it ran."""
 
 
 @dataclass(frozen=True, slots=True)

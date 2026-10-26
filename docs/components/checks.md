@@ -50,7 +50,9 @@ requested check, in request order, then the consistency checks. Its overall stat
 `fail` if any check failed, else `cannot_run` if any could not run, else `pass`.
 
 **Result** (`CheckResult`): `check_id`, `kind` (`shapes`, `competency_question`,
-`consistency`, `unsatisfiable_classes`), `status`, a one-line `summary`, and:
+`consistency`, `unsatisfiable_classes`), `status`, a one-line `summary`, for a reasoning
+check that ran the `rule_set` it ran (the engine's name for it and every rule, so a pass
+claims no more than those rules show; D4, 2026-10-26), and:
 
 | Status | Means | Carries |
 |---|---|---|
@@ -108,9 +110,12 @@ libraries only (Q-4, C-2).
    in two disjoint classes), `cls-nothing2` (a member of `owl:Nothing`), `cls-com` (in a
    class and its complement), `prp-irp` (irreflexive property used reflexively),
    `prp-asyp` (asymmetric property both ways), `prp-pdw` (disjoint properties on one
-   pair), `eq-diff1` (same and different).
+   pair), `eq-diff1` (same and different). The result's rule set is `OWL 2 RL subset` with
+   these eight rules: OWL 2 RL has more rules with a false head (`prp-npa1`, `prp-npa2`,
+   `prp-adp`, `cls-maxc1`, `cls-maxqc1`, `cls-maxqc2`, `eq-diff2`, `eq-diff3`, `eq-irp`,
+   `dt-not-type`), so a pass is no proof of consistency (AUD-12).
 6. **Unsatisfiable classes** (on the inferred graph): a named class that is a subclass of
-   `owl:Nothing`, or of two disjoint classes. Full DL classification is out of reach of
+   `owl:Nothing`, or of two disjoint classes (rule set `OWL 2 RL closure patterns`). Full DL classification is out of reach of
    RL; NRESE (or Konclude) fills it behind the same contract (Q-4).
 
 Inferred graphs, Oxigraph stores and parsed shapes are built at most once per run and

@@ -30,6 +30,17 @@ describe("a check run's process section", () => {
   });
 });
 
+describe("a reasoning check's rule set", () => {
+  it("is read when the engine named its rules, and null in runs stored before", () => {
+    const consistency = { check_id: "consistency", kind: "consistency", status: "pass", summary: "No contradiction.", findings: [] };
+    const named = readCheckRun({
+      check_run_id: "run", status: "pass", results: [{ ...consistency, rule_set: { name: "OWL 2 RL subset", rules: ["cax-dw", "eq-diff1"] } }],
+    });
+    expect(named.results[0]?.ruleSet).toEqual({ name: "OWL 2 RL subset", rules: ["cax-dw", "eq-diff1"] });
+    expect(readCheckRun({ check_run_id: "run", status: "pass", results: [consistency] }).results[0]?.ruleSet).toBeNull();
+  });
+});
+
 describe("a withdrawn item", () => {
   it("is read with its reason", () => {
     const prompt = { kind: "prompt", lifecycle: { state: "withdrawn", reason: "Fictional: unsafe." } };

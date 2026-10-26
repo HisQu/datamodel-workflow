@@ -25,6 +25,8 @@
     "notRun": "Diese Version wurde nicht geprüft.",
     "process": "Prozessprüfungen",
     "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Eine Verletzung musst du beim Zusammenführen bestätigen.",
+    "ruleSet_one": "Gelaufen: {{name}}, {{count}} Regel ({{rules}}). Bestanden heißt nur, dass diese Regel nichts gefunden hat.",
+    "ruleSet_other": "Gelaufen: {{name}}, {{count}} Regeln ({{rules}}). Bestanden heißt nur, dass diese Regeln nichts gefunden haben.",
     "status": {"cannot_run": "Nicht ausführbar", "fail": "Fehlgeschlagen", "pass": "Bestanden"},
     "title": "Prüfungen dieser Version"
   },

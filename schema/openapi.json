@@ -2248,6 +2248,13 @@
             "type": "array"
           },
           "kind": {"$ref": "#/components/schemas/CheckKind"},
+          "rule_set": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RuleSetBody"},
+              {"type": "null"}
+            ],
+            "description": "For a consistency or unsatisfiable-classes check that ran: exactly the rules it ran, so a pass says no more than these rules can show."
+          },
           "solution_count": {
             "anyOf": [
               {"type": "integer"},
@@ -10629,6 +10636,25 @@
         },
         "required": ["report_received_at", "overrides_used", "options", "workspace_file_steps"],
         "title": "RouteOptionsBody",
+        "type": "object"
+      },
+      "RuleSetBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The engine's name for the rules, such as `OWL 2 RL subset`.",
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "description": "Every rule the check ran, such as `cax-dw`.",
+            "items": {"type": "string"},
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": ["name", "rules"],
+        "title": "RuleSetBody",
         "type": "object"
       },
       "SavedStepBody": {

@@ -11,8 +11,9 @@ const STATUS_CLASS: Readonly<Record<CheckStatus, string>> = {
 const SHOWN_FINDINGS = 5;
 
 /**
- * The results of one check run (FR-MODEL-2 to 5): each check's status, kind, summary and
- * first findings. The one rendering of a check run, in the review and in the Thread.
+ * The results of one check run (FR-MODEL-2 to 5): each check's status, kind, summary, the
+ * exact rule set of a reasoning check, and first findings. The one rendering of a check run,
+ * in the review, in the Thread and in a dataset version's release checks.
  */
 export default function CheckResultList({ results }: { results: readonly CheckResult[] }) {
   const { t } = useTranslation();
@@ -24,6 +25,11 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
           <span className="min-w-0 flex-1">
             <span className="app-text-muted text-xs">{t(`reviews.checks.kinds.${result.kind}`, { defaultValue: result.kind })}</span>{" "}
             {result.summary}
+            {result.ruleSet !== null ? (
+              <span className="app-text-muted block text-xs">
+                {t("reviews.checks.ruleSet", { name: result.ruleSet.name, count: result.ruleSet.rules.length, rules: result.ruleSet.rules.join(", ") })}
+              </span>
+            ) : null}
             {result.findingMessages.length > 0 ? (
               <ul className="app-text-muted list-disc pl-5 text-xs">
                 {result.findingMessages.slice(0, SHOWN_FINDINGS).map((message, index) => (

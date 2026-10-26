@@ -267,6 +267,29 @@ async def test_disjointness_violation_is_reported_with_the_axioms_involved() -> 
     assert unsatisfiable.status is CheckStatus.PASSED
 
 
+async def test_a_reasoning_check_names_exactly_the_rules_it_ran() -> None:
+    """checks.md step 5: the eight OWL 2 RL rules with a false head that DMW runs; the
+    report says so, so a pass is never read as full consistency (D4, AUD-12)."""
+    report = await _run(model=(CORE,), consistency=True)
+    consistency, unsatisfiable = report.results
+
+    assert consistency.rule_set is not None
+    assert consistency.rule_set.name == "OWL 2 RL subset"
+    assert set(consistency.rule_set.rules) == {
+        "cax-dw",
+        "cax-adc",
+        "cls-nothing2",
+        "cls-com",
+        "prp-irp",
+        "prp-asyp",
+        "prp-pdw",
+        "eq-diff1",
+    }
+    assert "8 rules" in consistency.summary
+    assert unsatisfiable.rule_set is not None
+    assert unsatisfiable.rule_set.rules
+
+
 async def test_class_under_two_disjoint_classes_is_unsatisfiable() -> None:
     unsatisfiable_class = RdfGraphSource("unsatisfiable", UNSATISFIABLE_CLASS_TURTLE.encode())
 

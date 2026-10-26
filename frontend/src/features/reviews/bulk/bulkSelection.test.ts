@@ -28,7 +28,7 @@ describe("bulk decisions", () => {
     // Monk has a conflict finding (fixture), Abbey a possible duplicate, Grange's module fails a check.
     const units = [term("Abbey"), term("Monk"), term("Priory"), term("Grange", "shapes"), { ...term("Cell"), kind: "affected" as const }];
     const review = fictionalReview({
-      checks: { checkRunId: "run", status: "fail", results: [{ checkId: "shapes@b", kind: "shacl", status: "fail", summary: "", findingMessages: [] }], processResults: null },
+      checks: { checkRunId: "run", status: "fail", results: [{ checkId: "shapes@b", kind: "shacl", status: "fail", summary: "", findingMessages: [], ruleSet: null }], processResults: null },
       summary: { coverage: [], uncovered: [], callerCovered: [{ kind: "ontology_module", itemId: "core" }, { kind: "shapes", itemId: "shapes" }], callerCanMerge: false },
     });
     const rows = outlineRows({ review, units, marks: [], candidates: [candidate("Abbey", 0.3)], viewer: "ada", viewerCanEdit: true });

@@ -171,6 +171,11 @@ class CheckFindingBody(_Body):
     involved_triples: list[InvolvedTripleBody]
 
 
+class RuleSetBody(_Body):
+    name: str = Field(description="The engine's name for the rules, such as `OWL 2 RL subset`.")
+    rules: list[str] = Field(description="Every rule the check ran, such as `cax-dw`.")
+
+
 class CheckResultBody(_Body):
     check_id: str = Field(description="The checked item's version reference, or a fixed ID.")
     kind: CheckKind
@@ -180,6 +185,11 @@ class CheckResultBody(_Body):
     finding_count: int
     solution_count: int | None
     findings: list[CheckFindingBody]
+    rule_set: RuleSetBody | None = Field(
+        default=None,
+        description="For a consistency or unsatisfiable-classes check that ran: exactly the "
+        "rules it ran, so a pass says no more than these rules can show.",
+    )
 
     @classmethod
     def of(cls, result: CheckResult) -> Self:
@@ -204,6 +214,11 @@ class CheckResultBody(_Body):
                 )
                 for finding in result.findings
             ],
+            rule_set=(
+                RuleSetBody(name=result.rule_set.name, rules=list(result.rule_set.rules))
+                if result.rule_set is not None
+                else None
+            ),
         )
 
 

@@ -10,7 +10,7 @@ same contract (Q-4).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
@@ -25,6 +25,7 @@ from dmw.kernel.checks import (
     FindingSeverity,
     InferenceMode,
     InvolvedTriple,
+    RuleSet,
 )
 
 if TYPE_CHECKING:
@@ -170,37 +171,57 @@ UNSATISFIABLE_CLASS_RULES: Final = (
 )
 
 
+CONSISTENCY_RULE_SET: Final = RuleSet(
+    name="OWL 2 RL subset", rules=tuple(rule.name for rule in CONSISTENCY_RULES)
+)
+"""OWL 2 RL has more rules with a false head (`prp-npa1`, `cls-maxc1` and others); these
+are the ones DMW runs, so a pass is no proof of consistency (AUD-12)."""
+UNSATISFIABLE_CLASS_RULE_SET: Final = RuleSet(
+    name="OWL 2 RL closure patterns",
+    rules=tuple(rule.name for rule in UNSATISFIABLE_CLASS_RULES),
+)
+
+
 def run_consistency_check(graphs: CheckGraphs, limits: CheckLimits) -> CheckResult:
     findings = _findings_of(CONSISTENCY_RULES, graphs)
+    ran = _ran(CONSISTENCY_RULE_SET)
     summary = (
-        f"{plural(len(findings), 'contradiction')} found by OWL 2 RL."
+        f"{plural(len(findings), 'contradiction')} found by {ran}."
         if findings
-        else "No contradiction found by OWL 2 RL."
+        else f"No contradiction found by {ran}."
     )
-    return finished_result(
+    result = finished_result(
         CONSISTENCY_CHECK_ID,
         CheckKind.CONSISTENCY,
         summary=summary,
         findings=findings,
         maximum_listed=limits.maximum_findings_per_check,
     )
+    return replace(result, rule_set=CONSISTENCY_RULE_SET)
 
 
 def run_unsatisfiable_classes_check(graphs: CheckGraphs, limits: CheckLimits) -> CheckResult:
     findings = _findings_of(UNSATISFIABLE_CLASS_RULES, graphs)
     classes = {finding.focus for finding in findings}
+    ran = _ran(UNSATISFIABLE_CLASS_RULE_SET)
     summary = (
-        f"{plural(len(classes), 'unsatisfiable class', 'unsatisfiable classes')} found by OWL 2 RL."
+        f"{plural(len(classes), 'unsatisfiable class', 'unsatisfiable classes')} found by {ran}."
         if findings
-        else "No unsatisfiable class found by OWL 2 RL."
+        else f"No unsatisfiable class found by {ran}."
     )
-    return finished_result(
+    result = finished_result(
         UNSATISFIABLE_CLASSES_CHECK_ID,
         CheckKind.UNSATISFIABLE_CLASSES,
         summary=summary,
         findings=findings,
         maximum_listed=limits.maximum_findings_per_check,
     )
+    return replace(result, rule_set=UNSATISFIABLE_CLASS_RULE_SET)
+
+
+def _ran(rule_set: RuleSet) -> str:
+    """`the OWL 2 RL subset (8 rules)`: what a summary says ran."""
+    return f"the {rule_set.name} ({plural(len(rule_set.rules), 'rule')})"
 
 
 def _findings_of(rules: tuple[_FalseRule, ...], graphs: CheckGraphs) -> list[CheckFinding]:

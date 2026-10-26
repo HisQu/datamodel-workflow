@@ -179,7 +179,12 @@ def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
     }
     assert view["checks"]["status"] == "pass"
     assert len(view["checks"]["results"]) == 4
-    assert client.get(change_set, headers=reader).json()["head"] == view["head"]
+    read = client.get(change_set, headers=reader).json()
+    assert read["head"] == view["head"]
+    # The stored run keeps the exact rules a reasoning check ran (D4).
+    (consistency,) = (r for r in read["checks"]["results"] if r["kind"] == "consistency")
+    assert consistency["rule_set"]["name"] == "OWL 2 RL subset"
+    assert "cax-dw" in consistency["rule_set"]["rules"]
 
     # A project administrator is not a curator: reviewing needs curators of every kind touched.
     merge = {"reviewed_head": view["head"], "reason": "Fits the fictional model."}

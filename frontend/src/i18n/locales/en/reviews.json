@@ -25,6 +25,8 @@
     "notRun": "This version has not been checked.",
     "process": "Process checks",
     "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. A violation needs your acknowledgement when you merge.",
+    "ruleSet_one": "Ran the {{name}}: {{count}} rule ({{rules}}). A pass means only that this rule found nothing.",
+    "ruleSet_other": "Ran the {{name}}: {{count}} rules ({{rules}}). A pass means only that these rules found nothing.",
     "status": {"cannot_run": "Could not run", "fail": "Fail", "pass": "Pass"},
     "title": "Checks of this version"
   },

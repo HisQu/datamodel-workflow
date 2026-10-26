@@ -4516,6 +4516,8 @@ export interface components {
             /** Findings */
             findings: components["schemas"]["CheckFindingBody"][];
             kind: components["schemas"]["CheckKind"];
+            /** @description For a consistency or unsatisfiable-classes check that ran: exactly the rules it ran, so a pass says no more than these rules can show. */
+            rule_set?: components["schemas"]["RuleSetBody"] | null;
             /** Solution Count */
             solution_count: number | null;
             status: components["schemas"]["CheckStatus"];
@@ -9767,6 +9769,19 @@ export interface components {
             report_received_at: string | null;
             /** Workspace File Steps */
             workspace_file_steps: string[];
+        };
+        /** RuleSetBody */
+        RuleSetBody: {
+            /**
+             * Name
+             * @description The engine's name for the rules, such as `OWL 2 RL subset`.
+             */
+            name: string;
+            /**
+             * Rules
+             * @description Every rule the check ran, such as `cax-dw`.
+             */
+            rules: string[];
         };
         /** SavedStepBody */
         SavedStepBody: {
