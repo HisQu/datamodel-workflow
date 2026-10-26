@@ -3,6 +3,7 @@ workspace that comes with the project."""
 
 from __future__ import annotations
 
+import asyncio
 import io
 import tarfile
 from dataclasses import replace
@@ -17,8 +18,10 @@ from dmw.content.public.git_host import (
     RefOrigin,
     SourceConnectionService,
     SourceImports,
+    SourceUpload,
     UpdatePolicy,
     UpdateRequestState,
+    UploadedFile,
     read_upload_archive,
 )
 from dmw.content.versioning.ports import RepositoryPath
@@ -36,12 +39,20 @@ WORKFLOW = "01a15e50-0000-7000-8000-000000000009@" + "a" * 40
 ACTOR = UserId.generate()
 
 
-def _tar(files: dict[str, bytes], *, link: str | None = None) -> bytes:
+def _tar(
+    files: dict[str, bytes], *, link: str | None = None, sparse_size: int | None = None
+) -> bytes:
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w", format=tarfile.PAX_FORMAT) as archive:
         for name, content in files.items():
             member = tarfile.TarInfo(name)
             member.size = len(content)
+            if sparse_size is not None:
+                # A sparse member declares more bytes than the archive carries.
+                member.pax_headers = {
+                    "GNU.sparse.map": f"0,{len(content)}",
+                    "GNU.sparse.size": str(sparse_size),
+                }
             archive.addfile(member, io.BytesIO(content))
         if link is not None:
             member = tarfile.TarInfo(link)
@@ -65,6 +76,21 @@ class _Imports:
             branch="main",
             interval_seconds=None,
             workflow=WORKFLOW,
+        )
+
+    async def upload(
+        self, corpus: CollectionId, files: tuple[UploadedFile, ...], *, allow: bool = True
+    ) -> SourceUpload:
+        async def authorize() -> None:
+            if not allow:
+                raise DmwError(ErrorCode.PERMISSION_DENIED, "Fictional curators only.")
+
+        return await self.imports.upload(
+            corpus_id=corpus,
+            files=files,
+            workflow=WORKFLOW,
+            actor=ACTOR,
+            authorize_creation=authorize,
         )
 
     def repositories(self) -> list[str]:
@@ -126,21 +152,20 @@ async def test_an_upload_becomes_the_next_commit_of_the_corpus_upload_source(
     setup = _Imports(tmp_path)
     corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
     assert await setup.imports.upload_source(corpus) is None
-    source = await setup.imports.create_upload_source(
-        corpus_id=corpus, workflow=WORKFLOW, actor=ACTOR
-    )
     first_files = read_upload_archive(
         _tar({"Briefe/Größe 1.txt": b"eins\n", "./Briefe/zwei.md": b"# zwei\n"})
     )
 
-    first = await setup.imports.upload(source, first_files, ACTOR)
-    unchanged = await setup.imports.upload(source, first_files, ACTOR)
-    second = await setup.imports.upload(
-        source, read_upload_archive(_tar({"Briefe/zwei.md": b"# zwei, neu\n"})), ACTOR
+    created = await setup.upload(corpus, first_files)
+    unchanged = await setup.upload(corpus, first_files)
+    changed = await setup.upload(
+        corpus, read_upload_archive(_tar({"Briefe/zwei.md": b"# zwei, neu\n"}))
     )
 
+    assert (created.created_source, unchanged.created_source) == (True, False)
+    assert unchanged.commit is None
+    first, second, source = created.commit, changed.commit, created.imported
     assert first is not None
-    assert unchanged is None
     assert second is not None
     store = setup.harness.provider.open(source.source.collection_id)
     entries = sorted(entry.path for entry in store.iter_tree_entries(second))
@@ -196,8 +221,10 @@ async def test_a_cloud_source_of_the_corpus_is_not_its_upload_source(tmp_path: P
         (_tar({"a.txt": b"A", "./a.txt": b"B"}), "duplicate_path"),
         (_tar({"../a.txt": b"A"}), "source_path"),
         (_tar({"a\\b.txt": b"A"}), "source_path"),
+        (_tar({"big.txt": b"x" * 10}, sparse_size=2 * 1024 * 1024), "member_kind"),
+        (_tar({"a.txt": b"A" * 2000})[:1200], "archive"),
     ],
-    ids=["not_tar", "empty", "link", "duplicate", "parent", "backslash"],
+    ids=["not_tar", "empty", "link", "duplicate", "parent", "backslash", "sparse", "truncated"],
 )
 async def test_an_upload_archive_holds_plain_files_only(body: bytes, rule: str) -> None:
     with pytest.raises(DmwError) as raised:
@@ -205,6 +232,79 @@ async def test_an_upload_archive_holds_plain_files_only(body: bytes, rule: str) 
 
     assert raised.value.code is ErrorCode.INVALID_VALUE
     assert raised.value.details["rule"] == rule
+
+
+async def test_two_first_uploads_at_once_create_one_upload_source(tmp_path: Path) -> None:
+    # Spec: content.md D-18: the corpus's upload source is one source.
+    setup = _Imports(tmp_path)
+    corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
+    files = read_upload_archive(_tar({"a.txt": b"A\n"}))
+
+    uploads = await asyncio.gather(setup.upload(corpus, files), setup.upload(corpus, files))
+
+    assert sorted(upload.created_source for upload in uploads) == [False, True]
+    assert len(await setup.harness.host.list_repositories(PROJECT, CollectionKind.SOURCE)) == 1
+
+
+async def test_a_first_upload_without_permission_to_create_creates_nothing(
+    tmp_path: Path,
+) -> None:
+    setup = _Imports(tmp_path)
+    corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
+
+    with pytest.raises(DmwError) as raised:
+        await setup.upload(corpus, read_upload_archive(_tar({"a.txt": b"A\n"})), allow=False)
+
+    assert raised.value.code is ErrorCode.PERMISSION_DENIED
+    assert await setup.harness.host.list_repositories(PROJECT, CollectionKind.SOURCE) == []
+
+
+async def test_a_source_whose_creation_stopped_before_its_record_is_not_swept(
+    tmp_path: Path,
+) -> None:
+    # A crash between writing the connection and the record leaves a directory only.
+    setup = _Imports(tmp_path)
+    corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
+    orphan = CollectionId.generate()
+    setup.harness.provider.create(orphan)
+    await setup.connections.connect_new_source(
+        source_id=orphan,
+        project_id=PROJECT,
+        corpus_id=corpus,
+        branch="main",
+        policy=UpdatePolicy.AUTOMATIC,
+        workflow=WORKFLOW,
+        host=ACTOR,
+    )
+
+    assert await setup.connections.process_all() == 0
+    assert await setup.connections.all_pending() == []
+
+
+async def test_update_now_fetches_a_followed_upstream_and_skips_what_is_imported(
+    tmp_path: Path,
+) -> None:
+    # Spec: content.md D-18: "Jetzt aktualisieren" stays the one action needed often.
+    setup = _Imports(tmp_path)
+    corpus = await setup.harness.adopt(PROJECT, CollectionKind.CORPUS)
+    upstream = setup.harness.upstream()
+    first = upstream.commit("main", {"a.txt": b"A\n"})
+    imported = await setup.imports.from_cloud(
+        project_id=PROJECT,
+        request=replace(setup.cloud(upstream.remote, corpus), policy=UpdatePolicy.ON_DEMAND),
+        actor=ACTOR,
+    )
+    source, connection = imported.source.collection_id, imported.connection.connection_id
+    await setup.harness.host.fetch_mirror(source)
+    await setup.connections.imported(source, connection, first)
+
+    unchanged = await setup.connections.request_update(source, connection)
+    second = upstream.commit("main", {"a.txt": b"B\n"})
+    asked = await setup.connections.request_update(source, connection)
+
+    assert (unchanged.upstream, unchanged.connection.requests) == (first, ())
+    assert asked.upstream == second
+    assert [request.new_commit for request in asked.connection.requests] == [second]
 
 
 async def test_the_workspace_is_created_once_and_found_after(tmp_path: Path) -> None:

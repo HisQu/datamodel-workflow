@@ -172,7 +172,19 @@ class SourceConnectionService:
         files = await asyncio.to_thread(
             lambda: sorted(self._host.root_directory.glob(f"*.git/{CONNECTIONS_FILE_NAME}"))
         )
-        return [CollectionId.parse(file.parent.name.removesuffix(".git")) for file in files]
+        candidates = [CollectionId.parse(file.parent.name.removesuffix(".git")) for file in files]
+        return [source for source in candidates if await self._published(source)]
+
+    async def _published(self, source_id: CollectionId) -> bool:
+        """A repository counts once its record exists: one whose creation stopped before the
+        record (the host's `create`) holds a connections file nobody may sweep."""
+        try:
+            await self._host.describe(source_id)
+        except DmwError as error:
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+            return False
+        return True
 
     async def views(self, source_id: CollectionId) -> list[ConnectionView]:
         await self._host.describe(source_id)
@@ -183,14 +195,20 @@ class SourceConnectionService:
         ]
 
     async def request_update(self, source_id: CollectionId, connection_id: str) -> ConnectionView:
-        """Ask for the import of the branch's current head (the `on_demand` path, or a retry
-        after a failure). Nothing new is created if that commit has a request already."""
+        """Ask for the import of the branch's current head (the `on_demand` path, "update
+        now", or a retry after a failure). A source that follows an upstream fetches it first
+        (built provisionally: whoever may propose changes may make DMW fetch). Nothing new is
+        created if that commit is imported or has a request already."""
+        if await self._host.mirror_of(source_id) is not None:
+            await self._host.fetch_mirror(source_id)
         async with self._host.write_lock(source_id):
             data = await self._load(source_id)
             connection = _find(data, connection_id)
             head = await self._head(source_id, connection.branch)
             if head is None:
                 raise _invalid(_Reason.NO_COMMIT)
+            if head == connection.full_baseline:
+                return self._view(connection, head)
             updated = _with_request(connection, head, connection.full_baseline)
             await self._store(source_id, _replace(data, updated))
         return self._view(updated, head)

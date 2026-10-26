@@ -16,14 +16,17 @@ import CorpusTargetFields from "./CorpusTargetFields";
 import ImportResultSummary from "./ImportResultSummary";
 import { useCorpusTarget, useUpdateWorkflow } from "./importSetup";
 import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
-import UpdateWorkflowField from "./UpdateWorkflowField";
 import { uploadArchive } from "./uploadArchive";
 
 const IMPORT_MODES: readonly ImportMode[] = ["upsert", "replace_all"];
 
 type Outcome = { readonly kind: "jsonLines"; readonly result: CorpusImportOutcome } | SourceImportOutcome;
 
-/** Lokal (web-app.md WA-5): a file or a folder from this PC, in the formats the import already takes. */
+/**
+ * Lokal (web-app.md WA-5): a file or a folder from this PC, in the formats the import already
+ * takes. Uploads are converted by the update Workflow the corpus's upload source was created
+ * with; the first upload creates it with the project's first one that reads a source version.
+ */
 export default function LocalImportForm({ projectId, onImported }: { projectId: string; onImported: () => void }) {
   const { t } = useTranslation();
   const corpus = useCorpusTarget(projectId, "fromInput");
@@ -87,12 +90,7 @@ export default function LocalImportForm({ projectId, onImported }: { projectId: 
               </select>
             )}
           </Field>
-        ) : picked === null ? null : (
-          <details className="space-y-3">
-            <summary className="app-label cursor-pointer list-item">{t("sources.import.advanced")}</summary>
-            <UpdateWorkflowField choice={update} />
-          </details>
-        )}
+        ) : null}
         {blockedByWorkflow && update.missing ? <p className="app-error-text text-sm">{t("sources.import.noWorkflow")}</p> : null}
       </fieldset>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

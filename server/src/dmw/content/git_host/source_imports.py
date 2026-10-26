@@ -22,11 +22,13 @@ from urllib.parse import urlsplit
 
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.git_host.connection_records import UpdatePolicy
+from dmw.content.git_host.host import MAXIMUM_NAME_LENGTH
 from dmw.content.git_host.model import MirrorIn
 from dmw.content.versioning.ports import CommitDescription
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content.domain.collections import CollectionRecord
     from dmw.content.git_host.connection_records import SourceConnection
@@ -36,7 +38,6 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
-_MAXIMUM_NAME_LENGTH: Final = 200
 _FALLBACK_SOURCE_NAME: Final = "Source"
 
 
@@ -56,6 +57,14 @@ class CloudImport:
 class ImportedSource:
     source: CollectionRecord
     connection: SourceConnection
+
+
+@dataclass(frozen=True, slots=True)
+class SourceUpload:
+    imported: ImportedSource
+    created_source: bool
+    commit: GitObjectId | None
+    """`None` if the source held these files already."""
 
 
 @final
@@ -98,29 +107,44 @@ class SourceImports:
                 return ImportedSource(source, connection)
         return None
 
-    async def create_upload_source(
-        self, *, corpus_id: CollectionId, workflow: str, actor: UserId
-    ) -> ImportedSource:
-        """The corpus's upload source and its `automatic` connection, created together: an
-        upload is imported because someone uploaded it."""
-        corpus = await self._host.describe(corpus_id)
-        return await self._create(
-            project_id=corpus.project_id,
-            name=corpus.name,
-            mirror=None,
-            corpus_id=corpus_id,
-            policy=UpdatePolicy.AUTOMATIC,
-            branch=self._host.main_branch_name,
-            workflow=workflow,
-            actor=actor,
-        )
-
     async def upload(
-        self, source: ImportedSource, files: Sequence[UploadedFile], actor: UserId
-    ) -> GitObjectId | None:
-        """The uploaded folder as the source's next commit; `None` if nothing changed."""
+        self,
+        *,
+        corpus_id: CollectionId,
+        files: Sequence[UploadedFile],
+        workflow: str | None,
+        actor: UserId,
+        authorize_creation: Callable[[], Awaitable[None]],
+    ) -> SourceUpload:
+        """The uploaded folder as the next commit of the corpus's upload source. The first
+        upload creates that source and its `automatic` connection with `workflow`, once
+        `authorize_creation` allows it: an upload is imported because someone uploaded it.
+        Two first uploads at once create one source."""
+        async with self._host.write_lock(corpus_id):
+            source = await self.upload_source(corpus_id)
+            created = source is None
+            if source is None:
+                await authorize_creation()
+                if workflow is None:
+                    raise DmwError(
+                        ErrorCode.INVALID_VALUE,
+                        "The first upload names the Workflow that imports it.",
+                        details={"field": "workflow", "rule": "required"},
+                    )
+                corpus = await self._host.describe(corpus_id)
+                source = await self._create(
+                    project_id=corpus.project_id,
+                    name=corpus.name,
+                    mirror=None,
+                    corpus_id=corpus_id,
+                    policy=UpdatePolicy.AUTOMATIC,
+                    branch=self._host.main_branch_name,
+                    workflow=workflow,
+                    actor=actor,
+                )
         description = CommitDescription(message=f"Upload {len(files)} files", author=actor)
-        return await self._host.commit_files(source.source.collection_id, files, description)
+        commit = await self._host.commit_files(source.source.collection_id, files, description)
+        return SourceUpload(source, created, commit)
 
     async def _create(  # noqa: PLR0913 - the facts of one imported source, by keyword
         self,
@@ -164,4 +188,4 @@ def source_name_of(remote: str) -> str:
     """A source's name from its upstream's address: the repository's name, such as
     `rg-data` for `https://example.org/hisqu/rg-data.git`."""
     last = urlsplit(remote).path.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git").strip()
-    return last[:_MAXIMUM_NAME_LENGTH] or _FALLBACK_SOURCE_NAME
+    return last[:MAXIMUM_NAME_LENGTH] or _FALLBACK_SOURCE_NAME

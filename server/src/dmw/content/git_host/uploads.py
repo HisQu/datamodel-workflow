@@ -40,17 +40,21 @@ MAXIMUM_UPLOADED_FILES: Final = 20_000
 
 def read_upload_archive(body: bytes) -> tuple[UploadedFile, ...]:
     """The regular files of an uncompressed tar, by path. Folders are implied by the paths;
-    links, devices, duplicate paths and an empty archive are refused (`invalid_value`)."""
+    links, devices, sparse files (whose size is not bounded by the body's), duplicate paths
+    and an empty archive are refused (`invalid_value`)."""
     try:
-        archive = tarfile.open(fileobj=io.BytesIO(body), mode="r:")  # noqa: SIM115 - closed below
+        return _read_archive(body)
     except tarfile.TarError as error:
         raise _refused(_Refusal.ARCHIVE) from error
+
+
+def _read_archive(body: bytes) -> tuple[UploadedFile, ...]:
     files: dict[str, UploadedFile] = {}
-    with archive:
+    with tarfile.open(fileobj=io.BytesIO(body), mode="r:") as archive:
         for member in archive:
             if member.isdir():
                 continue
-            if not member.isreg():
+            if not member.isreg() or member.issparse():
                 raise _refused(_Refusal.MEMBER_KIND)
             name = member.name.removeprefix("./")
             if name in files:

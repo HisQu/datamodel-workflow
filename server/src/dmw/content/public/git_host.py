@@ -21,7 +21,12 @@ from dmw.content.git_host.source_connections import (
     UpdateRequest,
     UpdateRequestState,
 )
-from dmw.content.git_host.source_imports import CloudImport, ImportedSource, SourceImports
+from dmw.content.git_host.source_imports import (
+    CloudImport,
+    ImportedSource,
+    SourceImports,
+    SourceUpload,
+)
 from dmw.content.git_host.source_versions import SourceVersionReads, SourceVersionTree
 from dmw.content.git_host.uploads import UploadedFile, read_upload_archive
 from dmw.content.git_host.workspaces import (
@@ -58,6 +63,7 @@ __all__ = [
     "SourceImports",
     "SourceMount",
     "SourceMoved",
+    "SourceUpload",
     "SourceVersionReads",
     "SourceVersionTree",
     "UpdatePolicy",

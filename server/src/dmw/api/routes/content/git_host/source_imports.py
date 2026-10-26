@@ -28,7 +28,6 @@ from dmw.content.public.git_host import (
     UpdatePolicy,
     read_upload_archive,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 
 source_imports_router = APIRouter(tags=["source imports"])
@@ -118,26 +117,18 @@ async def upload_documents(
     corpus = CollectionId.parse(corpus_id)
     record = await caller.content.corpora.corpus(corpus)
     await caller.require(Action.PROPOSE_CHANGE, record.project_id)
-    imports = caller.content.source_imports
     body = await bounded_import_body(request, caller.content.corpora.maximum_import_bytes)
     files = await asyncio.to_thread(read_upload_archive, body)
-    source = await imports.upload_source(corpus)
-    created = source is None
-    if source is None:
-        await caller.require(Action.MANAGE_CURATORS, record.project_id)
-        if workflow is None:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "The first upload names the Workflow that imports it.",
-                details={"field": "workflow", "rule": "required"},
-            )
-        source = await imports.create_upload_source(
-            corpus_id=corpus, workflow=workflow, actor=caller.principal.user_id
-        )
-    commit = await imports.upload(source, files, caller.principal.user_id)
+    upload = await caller.content.source_imports.upload(
+        corpus_id=corpus,
+        files=files,
+        workflow=workflow,
+        actor=caller.principal.user_id,
+        authorize_creation=lambda: caller.require(Action.MANAGE_CURATORS, record.project_id),
+    )
     return SourceUploadBody(
-        **ImportedSourceBody.of(source).model_dump(),
-        created_source=created,
-        commit=None if commit is None else str(commit),
+        **ImportedSourceBody.of(upload.imported).model_dump(),
+        created_source=upload.created_source,
+        commit=None if upload.commit is None else str(upload.commit),
         file_count=len(files),
     )

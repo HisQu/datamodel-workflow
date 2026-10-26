@@ -142,7 +142,8 @@ The server side is [content.md D-18](content.md#d-18--one-way-in-for-documents-t
   and then never again) and the update Workflow (the first that reads a source version). One action creates the source, its mirror and the
   connection together, then fetches once.
 - **What stays on the page:** the connected sources with their state and **Jetzt
-  aktualisieren** (unchanged). No workspace, no mounts.
+  aktualisieren**, now also on an up-to-date row: it fetches a followed repository first
+  (content.md D-18). No workspace, no mounts.
 - **After an import** the dialog says what happened: the new corpus version for a JSON Lines
   file; for an upload or a first fetch, the commit that arrived and that its update Thread
   appears in the list of connected sources, which links to it.

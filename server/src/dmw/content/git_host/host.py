@@ -63,7 +63,7 @@ INTAKE_NAMESPACE: Final = "q"
 INTAKE_PREFIX: Final = f"refs/namespaces/{INTAKE_NAMESPACE}/"
 _HEADS: Final = "refs/heads/"
 _HOSTED_KINDS: Final = frozenset({CollectionKind.SOURCE, CollectionKind.WORKSPACE})
-_MAXIMUM_NAME_LENGTH: Final = 200
+MAXIMUM_NAME_LENGTH: Final = 200
 _MAXIMUM_TRANSFER_RECORDS: Final = 2000
 
 _logger: Final = logging.getLogger(__name__)
@@ -146,10 +146,10 @@ class GitRepositoryHost:
                 "The host creates sources and workspaces.",
                 details={"field": "kind", "rule": "hosted_kind"},
             )
-        if not 1 <= len(name.strip()) <= _MAXIMUM_NAME_LENGTH:
+        if not 1 <= len(name.strip()) <= MAXIMUM_NAME_LENGTH:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
-                f"A repository name has 1 to {_MAXIMUM_NAME_LENGTH} characters.",
+                f"A repository name has 1 to {MAXIMUM_NAME_LENGTH} characters.",
                 details={"field": "name", "rule": "length"},
             )
         await self._records.ensure_ready()

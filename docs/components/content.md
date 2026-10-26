@@ -577,8 +577,13 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   first, the record last: the record is the commit point. A failure before it removes the
   repository, so nothing is left; a crash leaves only an unused directory, as for any
   repository (D-1). The web app then asks for the first fetch; a failed fetch leaves the
-  source connected and visible in the list, with "Jetzt aktualisieren". It needs
-  `manage_curators`, as the three separate calls did; the caller hosts the update Threads.
+  source connected and visible in the list. It needs `manage_curators`, as the three
+  separate calls did; the caller hosts the update Threads. Discovery of connections counts a
+  repository only once its record exists.
+- **"Jetzt aktualisieren"** (`POST /api/sources/{id}/connections/{id}/update`) fetches a
+  source that follows an upstream first, then asks for the import of the branch's head;
+  nothing is asked for a head that is already imported. Built provisionally: whoever may
+  propose changes may make DMW fetch a public upstream.
 - **Local: a JSON Lines file** goes to the import of D-7, unchanged.
 - **Local: documents** (one file or a folder of TXT, Markdown, HTML, DOCX or PDF files):
   `POST /api/corpora/{id}/source-imports` with an uncompressed POSIX tar of the files
@@ -586,15 +591,17 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   duplicate paths are refused). The corpus's **upload source** is the hosted source without
   a mirror that is connected to this corpus; the first upload creates it with its
   connection (`automatic`), all or none as above, and needs `manage_curators`; later
-  uploads need `propose_change`. Each upload is one commit on `main` whose tree is exactly
+  uploads need `propose_change`. Two first uploads at once create one source (module B
+  holds the corpus's lock while it finds or creates it). Each upload is one commit on `main` whose tree is exactly
   the uploaded files, moved with origin `api`; its `ref_updated` event starts the update
   Thread like any other movement. An upload equal to the current tree makes no commit.
   Paths follow the source-path rule (`/`-separated, no `.` or `..`, no `\`, `:` or control
   characters), so names with spaces or umlauts are kept as they are.
 - **Which Workflow updates.** The Workflow listing says whether a Workflow reads the bound
-  source version (`reads_source_version`). An import takes the first one unless the person
-  chooses another under "Erweitert". A project without one imports JSON Lines files only,
-  and the form says so.
+  source version (`reads_source_version`, sub-workflows included). Cloud takes the first one
+  unless the person chooses another under "Erweitert"; a local upload source is created with
+  the first one and keeps it. A project without one imports JSON Lines files only, and the
+  form says so.
 - **Later, not now** (F6, F8): credentials for outside Git hosts and writing corrections
   back. The mirror stays public `https://` only; credentials would extend the mirror's
   settings, not this operation's shape.
