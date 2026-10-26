@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
+import pytest
 from fastapi.testclient import TestClient
 
 from dmw.accounts import CompanionAppId, Principal
@@ -67,6 +68,8 @@ TOKEN_DIGEST: Final = hashlib.sha256(TOKEN.encode()).hexdigest()
 ISSUER: Final = "https://auth.example.invalid"
 TARGET: Final = "companion-test"
 NAME: Final = f"{FICTIONAL_NAMESPACE}name"
+# Tests on the seeded library share one worker under pytest-xdist, so it is seeded once.
+ON_SEEDED_LIBRARY: Final = pytest.mark.xdist_group("seeded_library")
 
 
 @dataclass(frozen=True)

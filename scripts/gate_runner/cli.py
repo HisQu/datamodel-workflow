@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from typing import TYPE_CHECKING
@@ -31,6 +32,19 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
+def default_workers() -> int:
+    """Half the CPUs this process may use: the rest serve MongoDB and whoever else is here."""
+    return max(1, (os.process_cpu_count() or 2) // 2)
+
+
+def positive_integer(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        message = f"{value} is not a positive number"
+        raise argparse.ArgumentTypeError(message)
+    return value
+
+
 def git_show(repository: Path, name: str) -> str:
     return run([tool("git"), "show", f"HEAD:{name}"], repository, quiet=True)
 
@@ -56,6 +70,12 @@ def main(argv: list[str] | None = None) -> int:
         "--tests", nargs="+", metavar="PATH", help="server test paths; no other check"
     )
     parser.add_argument("--clean", action="store_true", help="delete the snapshot afterwards")
+    parser.add_argument(
+        "--workers",
+        type=positive_integer,
+        default=default_workers(),
+        help="pytest-xdist workers for the server tests (default: half the CPUs, %(default)s)",
+    )
     arguments = parser.parse_args(argv)
     try:
         with claimed_snapshot(ROOT / LOCAL_FOLDER) as snapshot:
@@ -85,6 +105,9 @@ def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> in
         f"--junitxml={OUTCOME_REPORT}",
         "-p",
         "no:cacheprovider",
+        # Tests marked with one xdist_group share a worker: a stack they restart, a seed.
+        f"--numprocesses={arguments.workers}",
+        "--dist=loadgroup",
         "--override-ini=console_output_style=count",
     ]
     pytest += arguments.tests or []

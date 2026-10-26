@@ -40,7 +40,8 @@ from tests.data.knowledge.test_release_context_and_guard import FakeModuleB
 if TYPE_CHECKING:
     from dmw.data.knowledge.exporters.ports import DatasetExporter, ExportPackage
 
-pytestmark = pytest.mark.asyncio
+# One worker under pytest-xdist: these tests restart the engines they share.
+pytestmark = [pytest.mark.asyncio, pytest.mark.xdist_group("exchange_stack")]
 COMPOSE = Path(__file__).parents[4] / "compose.exchange.yml"
 # Capture before the autouse environment-isolation fixture clears DMW_*.
 EXCHANGE_ENV = {

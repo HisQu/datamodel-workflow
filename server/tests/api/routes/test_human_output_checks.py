@@ -18,7 +18,7 @@ from dmw.kernel.checks import CannotRunReason, CheckKind, CheckReport, CheckResu
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
-from tests.api.companion_captures_setup import NAME
+from tests.api.companion_captures_setup import NAME, ON_SEEDED_LIBRARY
 from tests.api.routes.data.test_instance_data_routes import _ok
 from tests.api.test_extraction_workflow import _extractions
 from tests.api.threads_setup import ENTRY
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import CollectionVersionRef
     from tests.api.companion_captures_setup import CaptureWorld
 
-pytestmark = pytest.mark.mongo_integration
+pytestmark = [pytest.mark.mongo_integration, ON_SEEDED_LIBRARY]
 pytest_plugins = ("tests.api.routes.test_companion_captures",)
 
 

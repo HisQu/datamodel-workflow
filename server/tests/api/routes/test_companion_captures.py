@@ -25,6 +25,7 @@ from tests.accounts.test_companion_identity import FakeEngine
 from tests.api.companion_captures_setup import (
     ISSUER,
     NAME,
+    ON_SEEDED_LIBRARY,
     TARGET,
     TOKEN,
     CaptureWorld,
@@ -44,7 +45,7 @@ if TYPE_CHECKING:
     from dmw.data import CompanionCapture
     from tests.api.companion_captures_setup import SeededLibrary
 
-pytestmark = pytest.mark.mongo_integration
+pytestmark = [pytest.mark.mongo_integration, ON_SEEDED_LIBRARY]
 PATH = "/api/companion-apps/researchspace/captures"
 
 
