@@ -36,6 +36,9 @@ class OutlineStep:
     asks_for_workspace_file: bool = False
     """A human step whose answer names a file in the host's workspace (Q-81), which a later
     tool step reads there."""
+    reviews: tuple[str, str] | None = None
+    """A `review_output` human step: the (earlier step key, output part) its reviewed input
+    is bound to (W-11)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +57,10 @@ class WorkflowOutline:
         if key not in keys or keys.index(key) + 1 >= len(keys):
             return None
         return self.steps[keys.index(key) + 1]
+
+    def reviewer_of(self, key: str, part: str) -> OutlineStep | None:
+        """The first `review_output` step that reviews this step's output part."""
+        return next((step for step in self.steps if step.reviews == (key, part)), None)
 
 
 @dataclass(frozen=True, slots=True)
