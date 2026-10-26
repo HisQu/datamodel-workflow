@@ -814,8 +814,9 @@ Step names play no part.
   change set's branch exists (`propose_change_set` with `client_key`). So when the log
   publishes an entry's event again after an interrupted append, or a chunk is proposed
   again, the same change set is returned and finished. The origin stays evidence, not
-  the uniqueness rule. A chunk still searches by origin for proposals made before keys
-  existed.
+  the uniqueness rule. A chunk still searches by origin, but only for finished
+  proposals made before keys existed. A keyed one that a stop cut off after B reserved
+  it is finished through its key on the next round.
 - A failure to read the path or propose is a `problem` entry naming the entry (NFR-5).
 - Batches use the same rule (`all_due`). With `chunked` change sets, the children propose
   nothing of their own, and a chunk's origin is each item's answer or, where the review

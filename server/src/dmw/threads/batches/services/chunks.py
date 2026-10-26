@@ -175,11 +175,16 @@ class ChunkProposals:
         recent = await self._context.content.project_change_sets.list_change_sets(
             batch.project_id, state=None, limit=ORIGIN_SEARCH_LIMIT
         )
+        # Only a finished proposal made without a client key counts. A keyed one, even one a
+        # stop cut off after B reserved it, is finished by `propose_change_set` with its key.
         return next(
             (
                 record.change_set_id
                 for record in recent
-                if record.origin is not None and record.origin.thread_entries == origin
+                if record.client_key is None
+                and record.proposal_ready
+                and record.origin is not None
+                and record.origin.thread_entries == origin
             ),
             None,
         )
