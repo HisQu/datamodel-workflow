@@ -811,7 +811,8 @@ per-version answer to `tool-consent.json`, now with how it was given (`via`: `te
   (`#unlock=<token>`, valid 10 minutes, used once) and prints it, opens it in the default
   browser itself when a tool first waits (`open_browser = "on_request"`, at most every 10
   minutes), and on **Sign in from this PC** on the locked page or `dmw-connector tools
-  page` from another terminal. The token is in the fragment, so it reaches neither the
+  page` from another terminal. With `open_browser = "never"` no browser opens in any of
+  these cases; the link is only printed (2026-10-26). The token is in the fragment, so it reaches neither the
   server's logs nor a `Referer`. The page trades it for a session secret, kept in the
   page's own `localStorage` (its origin includes the port, so no other local site reads
   it) and sent as a bearer header. Sessions end with `run` or after 12 hours.

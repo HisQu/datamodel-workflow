@@ -42,7 +42,8 @@ export async function startApprovalPage(
       logger: logger.child({ component: "approval_page" }),
       onSignInLinkRequested: (link) => {
         say(`Sign-in link for the tool approval page (one use, 10 minutes): ${link}`);
-        open(link);
+        // `never` means the link is only printed: no browser opens, asked or not.
+        if (settings.page.open_browser === "on_request") open(link);
       },
     });
   } catch (error) {

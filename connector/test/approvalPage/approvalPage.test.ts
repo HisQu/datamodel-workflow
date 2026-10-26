@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { ApprovalPageServer } from "../../src/approvalPage/approvalPageServer.js";
 import { PageAccess, requestProblem, sessionLifetimeMilliseconds, unlockTokenLifetimeMilliseconds } from "../../src/approvalPage/pageAccess.js";
+import { startApprovalPage } from "../../src/approvalPage/runningApprovalPage.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { ToolConsentStore } from "../../src/tools/consent/consentStore.js";
 import { consentRequestOf } from "../../src/tools/consent/toolConsent.js";
@@ -156,5 +157,23 @@ describe("the approval page server", () => {
     expect(links).toHaveLength(1);
     expect(links[0]).toMatch(new RegExp(`^${target.origin}/#unlock=[A-Za-z0-9_-]{43}$`));
     expect((await request(target, "POST", "/api/sign-in-link", json, {})).status).toBe(429);
+  });
+});
+
+describe("opening the owner's browser (open_browser)", () => {
+  it.each([["never", 0], ["on_request", 1]] as const)("with %s, a requested sign-in link opens the browser %i times; it is always printed", async (openBrowser, opened) => {
+    const folder = temporaryDirectory("approval-page-open");
+    const lines: string[] = [];
+    const openedLinks: string[] = [];
+    const settings = consentSettings({ page: { enabled: true, port: 0, open_browser: openBrowser } });
+    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, (line) => lines.push(line), (link) => openedLinks.push(link));
+    try {
+      const response = await fetch(new URL("/api/sign-in-link", running.url ?? ""), { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      expect(response.status).toBe(202);
+      expect(openedLinks).toHaveLength(opened);
+      expect(lines.some((line) => /#unlock=/.test(line))).toBe(true);
+    } finally {
+      await running.stop();
+    }
   });
 });
