@@ -7918,8 +7918,9 @@ export interface components {
         MemberCheckStatus: "pass" | "fail" | "cannot_run" | "no_instance_data";
         /**
          * MemberProblem
-         * @description What the checker refused: a term the model lacks, a shapes violation, a check that
-         *     could not run. `statement` counts from 0; `None` is about the whole member.
+         * @description Why a member did not pass: a term the model lacks, or a shapes violation its
+         *     published triples are involved in. `statement` counts from 0; `None` is about the whole
+         *     member, or about a node it names.
          */
         MemberProblem: {
             /**
@@ -9413,13 +9414,12 @@ export interface components {
          * ReleaseChecks
          * @description The check report of a release: what ran, on which model version, and what it found.
          *     Compact, since a release may have thousands of members: per member only its status and
-         *     reasons; the checks that ran are named once; the checkers' texts within one byte budget
-         *     (`release_report_budget`).
+         *     reasons; the checkers' texts within one byte budget (`release_report_budget`).
          */
         ReleaseChecks: {
             /**
-             * @description The consistency and unsatisfiable-classes checks on the model version plus every
-             *     member's instance data, merged, with the members' stable IRIs.
+             * @description The consistency and unsatisfiable-classes checks on the same merged graph, from the
+             *     same run.
              */
             consistency: components["schemas"]["CheckReport"];
             /**
@@ -9435,18 +9435,21 @@ export interface components {
              */
             members: components["schemas"]["MemberCheck"][];
             /**
-             * Shapes Checks
-             * @description The shapes items that ran on each member's instance data (the version's and its
-             *     pinned libraries'), by version reference; empty if none ran.
+             * @description The version's shapes (and its pinned libraries') on the merged release as it is
+             *     published, with the members' stable IRIs. Each violation also names the members it
+             *     involves (`MemberCheck.problems`).
              */
-            shapes_checks: string[];
+            shapes: components["schemas"]["CheckReport"];
             /**
              * Shortened
              * @description Whether the budget shortened a text or left out a finding, an involved triple or a
-             *     reason. Statuses, counts, summaries and rule sets are always complete.
+             *     reason. Statuses, counts and rule sets are always complete.
              */
             shortened: boolean;
-            /** @description Of the members and the merged checks, as computed when the release was checked. */
+            /**
+             * @description Of the members, the shapes and the consistency checks, as computed when the release
+             *     was checked.
+             */
             status: components["schemas"]["CheckStatus"];
         };
         /**

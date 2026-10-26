@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.project import BlankNode, RdfLiteral, RdfTriple
-from dmw.data import InstanceDataCheck, MemberProblem, ModelModule, SourceDocument, SourceSegment
+from dmw.data import MemberProblem, ModelModule, SourceDocument, SourceSegment
 from dmw.kernel import rdf
 
 if TYPE_CHECKING:
@@ -37,24 +37,21 @@ class ContentReleaseSources:
     async def latest_content_version(self, project_id: ProjectId) -> CollectionVersionRef:
         return await self._content.project_content.latest_version(project_id)
 
-    async def check_instance_data(
-        self, content_version: CollectionVersionRef, statements: Sequence[str], published: bytes
-    ) -> InstanceDataCheck:
-        checked = await self._content.instance_data.check(
-            content_version, prefixes="", statements=statements, published=published
+    async def check_terms(
+        self, content_version: CollectionVersionRef, statements: Sequence[str]
+    ) -> tuple[MemberProblem, ...]:
+        checked = await self._content.instance_data.check_terms(
+            content_version, prefixes="", statements=statements
         )
-        return InstanceDataCheck(
-            problems=tuple(
-                MemberProblem(statement=problem.index, reason=problem.reason)
-                for problem in checked.problems
-            ),
-            shapes=checked.report,
+        return tuple(
+            MemberProblem(statement=problem.index, reason=problem.reason)
+            for problem in checked.problems
         )
 
-    async def check_consistency(
+    async def check_published(
         self, content_version: CollectionVersionRef, graph: bytes
     ) -> CheckReport:
-        return await self._content.instance_data.check_consistency(content_version, graph)
+        return await self._content.instance_data.check_published(content_version, graph)
 
     async def model_modules(
         self,

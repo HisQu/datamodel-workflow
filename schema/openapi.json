@@ -7640,7 +7640,7 @@
       },
       "MemberProblem": {
         "additionalProperties": false,
-        "description": "What the checker refused: a term the model lacks, a shapes violation, a check that\ncould not run. `statement` counts from 0; `None` is about the whole member.",
+        "description": "Why a member did not pass: a term the model lacks, or a shapes violation its\npublished triples are involved in. `statement` counts from 0; `None` is about the whole\nmember, or about a node it names.",
         "properties": {
           "reason": {
             "description": "As the checker gave it; a report shortens it to its budget (`release_report_budget`).",
@@ -10037,11 +10037,11 @@
       },
       "ReleaseChecks": {
         "additionalProperties": false,
-        "description": "The check report of a release: what ran, on which model version, and what it found.\nCompact, since a release may have thousands of members: per member only its status and\nreasons; the checks that ran are named once; the checkers' texts within one byte budget\n(`release_report_budget`).",
+        "description": "The check report of a release: what ran, on which model version, and what it found.\nCompact, since a release may have thousands of members: per member only its status and\nreasons; the checkers' texts within one byte budget (`release_report_budget`).",
         "properties": {
           "consistency": {
             "$ref": "#/components/schemas/CheckReport",
-            "description": "The consistency and unsatisfiable-classes checks on the model version plus every\nmember's instance data, merged, with the members' stable IRIs."
+            "description": "The consistency and unsatisfiable-classes checks on the same merged graph, from the\nsame run."
           },
           "content_version": {
             "description": "The one model version every member was checked against: a snapshot, the project's\nnewest when the checks started; a merge while they run does not change it. Its ontology\nmodules are the release's model graphs.",
@@ -10054,30 +10054,21 @@
             "title": "Members",
             "type": "array"
           },
-          "shapes_checks": {
-            "description": "The shapes items that ran on each member's instance data (the version's and its\npinned libraries'), by version reference; empty if none ran.",
-            "items": {"type": "string"},
-            "title": "Shapes Checks",
-            "type": "array"
+          "shapes": {
+            "$ref": "#/components/schemas/CheckReport",
+            "description": "The version's shapes (and its pinned libraries') on the merged release as it is\npublished, with the members' stable IRIs. Each violation also names the members it\ninvolves (`MemberCheck.problems`)."
           },
           "shortened": {
-            "description": "Whether the budget shortened a text or left out a finding, an involved triple or a\nreason. Statuses, counts, summaries and rule sets are always complete.",
+            "description": "Whether the budget shortened a text or left out a finding, an involved triple or a\nreason. Statuses, counts and rule sets are always complete.",
             "title": "Shortened",
             "type": "boolean"
           },
           "status": {
             "$ref": "#/components/schemas/CheckStatus",
-            "description": "Of the members and the merged checks, as computed when the release was checked."
+            "description": "Of the members, the shapes and the consistency checks, as computed when the release\nwas checked."
           }
         },
-        "required": [
-          "content_version",
-          "status",
-          "shapes_checks",
-          "members",
-          "consistency",
-          "shortened"
-        ],
+        "required": ["content_version", "status", "members", "shapes", "consistency", "shortened"],
         "title": "ReleaseChecks",
         "type": "object"
       },

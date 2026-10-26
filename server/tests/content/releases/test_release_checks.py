@@ -261,7 +261,9 @@ async def test_a_passing_release_stores_its_report_and_checks_older_members_agai
     (member,) = checks.members
     assert (member.status, member.written_against) == (MemberCheckStatus.PASSED, str(older))
     assert member.problems == ()
-    assert len(checks.shapes_checks) == 1, "the newer version's one shapes item ran"
+    assert [result.kind for result in checks.shapes.results] == [CheckKind.SHAPES], (
+        "the newer version's one shapes item ran, once, on the merged release"
+    )
     assert version.release.context.model_versions == (str(newer),)
     stored = await knowledge.datasets.version(world.datasets[-1], 1)
     assert stored == version, "the report is stored with the version"
@@ -290,3 +292,75 @@ async def test_member_shapes_judge_the_published_iris_not_the_working_state_name
     assert checked.status is MemberCheckStatus.FAILED
     assert any("must keep its working-state name" in p.reason for p in checked.problems)
     assert any("/entities/ada" in p.reason for p in checked.problems), "the published IRI"
+
+
+def _someone_knows(person: str) -> ShapesContent:
+    """`sh:targetNode` on one published individual: someone in the release must know it."""
+    return ShapesContent(
+        kind="shapes",
+        name="Ada is known",
+        turtle=PREFIXES
+        + f"""
+ex:KnownShape a sh:NodeShape ; sh:targetNode <{person}> ;
+    sh:property [ sh:path [ sh:inversePath ex:knows ] ; sh:minCount 1 ;
+        sh:message "Someone must know this person." ] .
+""",
+        inference=InferenceMode.NONE,
+    )
+
+
+async def test_a_targeted_individuals_required_data_may_come_from_another_member(
+    content_module: ContentModule, knowledge: KnowledgeData
+) -> None:
+    """The release is checked as a whole: Ada's member says nothing of who knows her; Bert's
+    member does. Shapes per member refused this valid release (Sol review, round 2)."""
+    world = _World(content_module, knowledge)
+    model = await world.merged(MODEL)
+    document = await world.document()
+    ada = await world.accepted(
+        model, document, 7, *_person("ada", f'<urn:dmw:entity:ada> <{EX}name> "Ada" .')
+    )
+    source = ada.source
+    ada_iri = knowledge.iris.extracted_entity(source.thread_id, source.entry_number, "ada").value
+    bert = await world.accepted(
+        model,
+        document,
+        17,
+        *_person(
+            "bert",
+            f'<urn:dmw:entity:bert> <{EX}name> "Bert" .',
+            f"<urn:dmw:entity:bert> <{EX}knows> <{ada_iri}> .",
+        ),
+    )
+    await world.merged(_someone_knows(ada_iri))
+
+    version = await world.release(ada, bert)
+
+    assert version.checks is not None
+    assert version.checks.status is CheckStatus.PASSED
+    assert version.checks.shapes.results[0].status is CheckStatus.PASSED
+
+
+async def test_a_truly_missing_property_is_refused_and_names_the_member(
+    content_module: ContentModule, knowledge: KnowledgeData
+) -> None:
+    world = _World(content_module, knowledge)
+    model = await world.merged(MODEL)
+    document = await world.document()
+    ada = await world.accepted(
+        model, document, 7, *_person("ada", f'<urn:dmw:entity:ada> <{EX}name> "Ada" .')
+    )
+    source = ada.source
+    ada_iri = knowledge.iris.extracted_entity(source.thread_id, source.entry_number, "ada").value
+    await world.merged(_someone_knows(ada_iri))
+
+    with pytest.raises(DmwError) as refused:
+        await world.release(ada)
+
+    checks = _refused_checks(refused.value)
+    (member,) = checks.members
+    assert (member.extraction, member.status) == (str(ada.key), MemberCheckStatus.FAILED)
+    (problem,) = member.problems
+    assert "Someone must know this person." in problem.reason
+    assert ada_iri in problem.reason
+    assert checks.shapes.results[0].finding_count == 1

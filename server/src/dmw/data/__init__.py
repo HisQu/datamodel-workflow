@@ -54,7 +54,6 @@ from dmw.data.knowledge.domain.facts import (
     RecordedStatement,
 )
 from dmw.data.knowledge.domain.release_checks import (
-    InstanceDataCheck,
     MemberCheck,
     MemberCheckStatus,
     MemberProblem,
@@ -124,7 +123,6 @@ __all__ = [
     "GraphDigests",
     "GraphReceipt",
     "HumanGeneration",
-    "InstanceDataCheck",
     "InstanceDataFacts",
     "ItemVersionIri",
     "KnowledgeData",

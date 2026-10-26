@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from dmw.data.knowledge.domain.facts import ExtractionFacts
-    from dmw.data.knowledge.domain.release_checks import InstanceDataCheck
+    from dmw.data.knowledge.domain.release_checks import MemberProblem
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.kernel.checks import CheckReport
     from dmw.kernel.ids import ProjectId
@@ -38,19 +38,18 @@ class ReleaseSources(Protocol):
         against."""
         ...
 
-    async def check_instance_data(
-        self, content_version: CollectionVersionRef, statements: Sequence[str], published: bytes
-    ) -> InstanceDataCheck:
-        """The checks a submission of instance data passes (K-9), at `content_version`: the
-        model's terms on these statements' `urn:dmw:entity:` triples, then the shapes on
-        `published`, the same triples with their stable IRIs as N-Triples."""
+    async def check_terms(
+        self, content_version: CollectionVersionRef, statements: Sequence[str]
+    ) -> tuple[MemberProblem, ...]:
+        """The terms gate a submission of instance data passes (K-9), at `content_version`,
+        on these statements' `urn:dmw:entity:` triples."""
         ...
 
-    async def check_consistency(
+    async def check_published(
         self, content_version: CollectionVersionRef, graph: bytes
     ) -> CheckReport:
-        """The consistency and unsatisfiable-classes checks on the model version plus this
-        N-Triples graph."""
+        """The version's shapes and consistency checks, in one run, on the model plus this
+        N-Triples graph: a release's members merged with their stable IRIs."""
         ...
 
     async def model_modules(

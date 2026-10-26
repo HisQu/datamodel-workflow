@@ -1,6 +1,7 @@
-"""The checks of a release (D4, accepted by Johannes 2026-10-26): every member against one
-model version, and the merged release for consistency. Module B's checkers run them; these
-are the values module D stores with the version and shows.
+"""The checks of a release (D4, accepted by Johannes 2026-10-26): every member's terms
+against one model version, then the shapes and the consistency checks on the merged release
+as it is published. Module B's checkers run them; these are the values module D stores with
+the version and shows.
 
 A release that does not pass is refused, so a stored report always passes. A version made
 before the checks has none, and cannot be exported (knowledge-data.md, As built D4).
@@ -8,7 +9,6 @@ before the checks has none, and cannot be exported (knowledge-data.md, As built 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from enum import StrEnum
 from typing import Annotated, Self
 
@@ -42,33 +42,13 @@ class MemberCheckStatus(StrEnum):
 
 
 class MemberProblem(KnowledgeModel):
-    """What the checker refused: a term the model lacks, a shapes violation, a check that
-    could not run. `statement` counts from 0; `None` is about the whole member."""
+    """Why a member did not pass: a term the model lacks, or a shapes violation its
+    published triples are involved in. `statement` counts from 0; `None` is about the whole
+    member, or about a node it names."""
 
     statement: Annotated[int, Field(ge=0)] | None
     reason: Annotated[str, StringConstraints(min_length=1)]
     """As the checker gave it; a report shortens it to its budget (`release_report_budget`)."""
-
-
-@dataclass(frozen=True, slots=True)
-class InstanceDataCheck:
-    """Module B's answer for one member: its problems, and the shapes report if the terms
-    passed and the shapes ran."""
-
-    problems: tuple[MemberProblem, ...]
-    shapes: CheckReport | None
-
-    @property
-    def status(self) -> MemberCheckStatus:
-        if self.shapes is None:  # the terms were refused, so the shapes did not run
-            return MemberCheckStatus.FAILED
-        match self.shapes.status:
-            case CheckStatus.FAILED:
-                return MemberCheckStatus.FAILED
-            case CheckStatus.CANNOT_RUN:
-                return MemberCheckStatus.CANNOT_RUN
-            case CheckStatus.PASSED:
-                return MemberCheckStatus.FAILED if self.problems else MemberCheckStatus.PASSED
 
 
 class MemberCheck(KnowledgeModel):
@@ -85,44 +65,49 @@ class MemberCheck(KnowledgeModel):
 class ReleaseChecks(KnowledgeModel):
     """The check report of a release: what ran, on which model version, and what it found.
     Compact, since a release may have thousands of members: per member only its status and
-    reasons; the checks that ran are named once; the checkers' texts within one byte budget
-    (`release_report_budget`)."""
+    reasons; the checkers' texts within one byte budget (`release_report_budget`)."""
 
     content_version: CollectionVersionRefText
     """The one model version every member was checked against: a snapshot, the project's
     newest when the checks started; a merge while they run does not change it. Its ontology
     modules are the release's model graphs."""
     status: CheckStatus
-    """Of the members and the merged checks, as computed when the release was checked."""
-    shapes_checks: tuple[str, ...]
-    """The shapes items that ran on each member's instance data (the version's and its
-    pinned libraries'), by version reference; empty if none ran."""
+    """Of the members, the shapes and the consistency checks, as computed when the release
+    was checked."""
     members: tuple[MemberCheck, ...]
     """In member order."""
+    shapes: CheckReport
+    """The version's shapes (and its pinned libraries') on the merged release as it is
+    published, with the members' stable IRIs. Each violation also names the members it
+    involves (`MemberCheck.problems`)."""
     consistency: CheckReport
-    """The consistency and unsatisfiable-classes checks on the model version plus every
-    member's instance data, merged, with the members' stable IRIs."""
+    """The consistency and unsatisfiable-classes checks on the same merged graph, from the
+    same run."""
     shortened: bool
     """Whether the budget shortened a text or left out a finding, an involved triple or a
-    reason. Statuses, counts, summaries and rule sets are always complete."""
+    reason. Statuses, counts and rule sets are always complete."""
 
     @classmethod
     def of(
         cls,
         content_version: str,
-        shapes_checks: tuple[str, ...],
         members: tuple[MemberCheck, ...],
+        shapes: CheckReport,
         consistency: CheckReport,
     ) -> Self:
         """The report of these results, its texts within the budget."""
-        listed, listed_consistency, shortened = bounded(members, consistency)
+        listed = bounded(members, (shapes, consistency))
         return cls(
             content_version=content_version,
             status=overall_status(
-                (*(member.status.check_status for member in members), consistency.status)
+                (
+                    *(member.status.check_status for member in members),
+                    shapes.status,
+                    consistency.status,
+                )
             ),
-            shapes_checks=shapes_checks,
-            members=listed,
-            consistency=listed_consistency,
-            shortened=shortened,
+            members=listed.members,
+            shapes=listed.reports[0],
+            consistency=listed.reports[1],
+            shortened=listed.shortened,
         )
