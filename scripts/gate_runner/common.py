@@ -17,6 +17,9 @@ ROOT: Final = Path(__file__).resolve().parents[2]
 LOCAL_FOLDER: Final = Path(".local")
 # Snapshot slots under LOCAL_FOLDER: `gate` for a lone gate, `gate-2` and on for gates beside it.
 SNAPSHOT_SLOT: Final = re.compile(r"gate(?:-\d+)?")
+# Inside a fleet job: snapshot slots in the host's DMW cache (scripts/fleet/README.md), so a
+# host's installed packages outlive the job's own directory.
+FLEET_SNAPSHOTS: Final = Path("~/fleet/cache/dmw-gate/gate-snapshots")
 TRACKED_FILES: Final = ".gate-tracked-files"
 OWNER_LABEL: Final = "dmw.owner=gate"
 RUN_LABEL: Final = "dmw.gate-run"
@@ -62,7 +65,14 @@ def run(
         env = dict(os.environ if env is None else env)
         env.pop("UV_NO_SYNC", None)
     process = subprocess.Popen(  # noqa: S603 - argv built here, no shell
-        argv, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0
+        argv,
+        cwd=cwd,
+        env=env,
+        # A fleet step on Windows has no valid stdin handle; the gate reads nothing from it.
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        bufsize=0,
     )
     assert process.stdout is not None
     # Echo what arrives, not whole lines: a line of test dots can take minutes to fill.
@@ -86,10 +96,16 @@ def snapshot_slot(number: int) -> str:
 
 
 def in_snapshot(path: Path) -> bool:
-    local = (ROOT / LOCAL_FOLDER).resolve()
     resolved = path.resolve()
-    parts = resolved.relative_to(local).parts if resolved.is_relative_to(local) else ()
-    return bool(parts) and SNAPSHOT_SLOT.fullmatch(parts[0]) is not None
+    for root in (ROOT / LOCAL_FOLDER, FLEET_SNAPSHOTS.expanduser()):
+        parts = (
+            resolved.relative_to(root.resolve()).parts
+            if resolved.is_relative_to(root.resolve())
+            else ()
+        )
+        if parts and SNAPSHOT_SLOT.fullmatch(parts[0]) is not None:
+            return True
+    return False
 
 
 def tool(name: str) -> str:

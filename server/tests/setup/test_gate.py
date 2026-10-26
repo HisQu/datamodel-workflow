@@ -248,6 +248,9 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
 
     def steps(*, only_mongo: bool, tests: list[str] | None) -> list[str]:
         arguments = argparse.Namespace(only_mongo=only_mongo, tests=tests)
+        exclusions = dict(gate.OPT_IN_EXCLUSIONS)
+        if only_mongo:
+            exclusions[gate.EXCHANGE_TEST] = "host constraint: no NRESE image"
         result: list[str] = gate.plan(
             arguments,
             "abc1234",
@@ -256,6 +259,7 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
             "mongo@sha256:x",
             "dmw-nrese:t",
             pytest_command,
+            exclusions,
         )
         return result
 
@@ -273,6 +277,7 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     assert "disposable MongoDB" in limited
     for name, reason in gate.OPT_IN_EXCLUSIONS.items():
         assert f"exclude {name}: {reason}" in full
+    assert f"exclude {gate.EXCHANGE_TEST}: host constraint: no NRESE image" in limited
 
 
 # Spec: finding 1 requires cleanup after readiness failure and preserves both failures.
@@ -378,3 +383,15 @@ def test_every_snapshot_slot_counts_as_a_snapshot(
     for outside in ("", "gate-kept", "gate.lock", "gate-x", "wt/gate"):
         assert not gate.in_snapshot(local / outside), outside
     assert not gate.in_snapshot(tmp_path)
+
+
+@pytest.mark.parametrize("gate", ["common"], indirect=True)
+def test_a_fleet_jobs_snapshot_slots_in_the_host_cache_count_as_snapshots(
+    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(gate, "ROOT", tmp_path / "checkout")
+    monkeypatch.setattr(gate, "FLEET_SNAPSHOTS", tmp_path / "cache" / "gate-snapshots")
+
+    assert gate.in_snapshot(tmp_path / "cache" / "gate-snapshots" / "gate-2" / "server")
+    assert not gate.in_snapshot(tmp_path / "cache" / "gate-snapshots")
+    assert not gate.in_snapshot(tmp_path / "cache" / "uv-cache")
