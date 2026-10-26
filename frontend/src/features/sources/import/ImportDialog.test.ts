@@ -135,7 +135,7 @@ describe("Cloud", () => {
     await click("Connect and import");
 
     expect(hostingApi.importFromCloud).toHaveBeenCalledWith("project", {
-      remote: "https://example.invalid/team/letters.git", corpusId: "corpus", policy: "automatic", branch: "main", intervalSeconds: null, workflow: "ingest@pinned",
+      remote: "https://example.invalid/team/letters.git", corpusId: "corpus", policy: "automatic", branch: "main", intervalSeconds: 86_400, workflow: "ingest@pinned",
     });
     expect(hostingApi.fetchSourceMirror).toHaveBeenCalledWith("source");
     expect(document.body.textContent).toContain("“letters” now updates “Fictional plays”.");

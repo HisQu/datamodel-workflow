@@ -137,8 +137,9 @@ The server side is [content.md D-18](content.md#d-18--one-way-in-for-documents-t
   and is converted in a Thread by the update Workflow. A help link at the field, "Wie muss
   der Ordner aussehen?", opens the guide's article on the folder layout.
 - **Cloud.** One form: the repository's URL, the target corpus, and **automatisch** or
-  **auf Anfrage**. Under **Erweitert**: the branch, the fetch interval and the update
-  Workflow, each with a default. One action creates the source, its mirror and the
+  **auf Anfrage**. Under **Erweitert**: the branch (`main`), how often DMW looks for new
+  commits (daily; an automatic connection that is only fetched when asked would fetch once
+  and then never again) and the update Workflow (the first that reads a source version). One action creates the source, its mirror and the
   connection together, then fetches once.
 - **What stays on the page:** the connected sources with their state and **Jetzt
   aktualisieren** (unchanged). No workspace, no mounts.

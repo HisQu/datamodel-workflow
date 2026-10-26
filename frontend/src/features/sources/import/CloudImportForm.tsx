@@ -36,7 +36,8 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
   const [segmentationInvalid, setSegmentationInvalid] = useState(false);
   const [policy, setPolicy] = useState<UpdatePolicy>("automatic");
   const [branch, setBranch] = useState("main");
-  const [fetchInterval, setFetchInterval] = useState<IntervalChoice>("");
+  // Daily by default: with "only when asked", an automatic connection would fetch once and then never again.
+  const [fetchInterval, setFetchInterval] = useState<IntervalChoice>("daily");
   const [workflowChoice, setWorkflowChoice] = useState("");
   const [outcome, setOutcome] = useState<SourceImportOutcome | null>(null);
   const { state, submit } = useSubmission();
