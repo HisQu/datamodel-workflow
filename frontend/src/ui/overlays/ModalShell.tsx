@@ -1,7 +1,7 @@
 import React, { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import DialogHeader from "./DialogHeader";
-import { trapTab, useModalFocus } from "./modalFocus";
+import { handleModalKeys, useModalFocus } from "./modalFocus";
 
 type ModalSize = "md" | "lg" | "xl" | "2xl" | "4xl" | "5xl" | "6xl";
 
@@ -32,7 +32,8 @@ const SIZE_CLASS: Record<ModalSize, string> = {
 /**
  * Every dialog's frame: rendered over the page in a portal, named by its title and
  * described by its subtitle, with focus moved in, kept in and given back on close (F-12),
- * the page behind it inert, and Escape to close unless `closeDisabled`.
+ * the page behind it inert, and Escape to close unless `closeDisabled`. Nested dialogs
+ * stack: only the topmost one handles Tab and Escape.
  */
 export default function ModalShell({
   title,
@@ -60,13 +61,7 @@ export default function ModalShell({
         aria-labelledby={titleId}
         aria-describedby={subtitle === undefined ? undefined : subtitleId}
         tabIndex={-1}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !closeDisabled) {
-            event.stopPropagation();
-            onClose();
-          }
-          trapTab(event);
-        }}
+        onKeyDown={(event) => { handleModalKeys(event, closeDisabled, onClose); }}
         className={`app-modal-container relative flex max-h-[92vh] w-full ${SIZE_CLASS[size]} flex-col overflow-hidden outline-none`}
       >
         <DialogHeader
