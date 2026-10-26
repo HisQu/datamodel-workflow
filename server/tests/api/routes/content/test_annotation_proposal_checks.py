@@ -19,7 +19,7 @@ from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from dmw.kernel.instance_iris import InstanceIris
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from tests.api.routes.content.test_content_annotation_routes import api_world
-from tests.api.routes.data.test_knowledge_data_routes import _annotated
+from tests.api.routes.data.knowledge_world import annotated as _annotated
 from tests.content.conftest import settings_for
 
 if TYPE_CHECKING:
