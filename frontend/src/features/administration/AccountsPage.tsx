@@ -18,7 +18,7 @@ import InvitationForm from "../../projects/settings/members/InvitationForm";
 
 /**
  * `/administration/accounts`: inviting someone to DMW, an installation job
- * (web-app.md WA-5), and registrations waiting for a decision (Q-36). An
+ * (web-app.md WA-8), and registrations waiting for a decision (Q-36). An
  * unconfirmed email must be verified before approval, unless the server sends no mail: then
  * nobody can verify and the administrator approves it as it is.
  */
