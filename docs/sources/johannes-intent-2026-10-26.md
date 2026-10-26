@@ -498,3 +498,11 @@ On consolidating and agency:
 > And we wantto consolidate more findings before doing another task somewhere else, the hierarchical orchestration
 > exists for a reason, and that is not to micromanage and give a bit of agency to each one, so they can also freely
 > question the design and actually give good feedback on thigns that otherwise get missed
+
+## Lords memory scopes and J1
+
+Quoting the orchestrator's answer ("Gap: long-term and short-term memory. Lords has only imported a copy of our memory
+files so far. It doesn't yet manage memory with scopes the way it manages rules."):
+
+> We shoud mirror this back and give feedback on the lrods design to get that into the next v ersion
+> -> and we can go with (a)
