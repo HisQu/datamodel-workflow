@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FolderOpenIcon, TrashIcon } from "@heroicons/react/24/outline";
 import AppButton from "../buttons/AppButton";
 import IconButton from "../buttons/IconButton";
+import StatusMessage from "../feedback/StatusMessage";
 import { classNames } from "../styles/classNames";
 import type { FieldControlProps } from "./Field";
 import { pickedFromDrop, pickedFromInput, type PickedFiles } from "./pickedFiles";
@@ -30,14 +31,16 @@ export default function FileDropzone({ control, picked, onPick, hint, disabled =
 
   if (picked !== null) {
     return (
-      <div className="app-status app-status-success flex items-center justify-between gap-3 p-3">
-        <span className="app-status-title min-w-0 break-all text-sm" role="status">
-          {t("fileDropzone.chosen", { name: picked.name ?? t("fileDropzone.severalFiles"), count: picked.files.length })}
-        </span>
-        <IconButton label={t("fileDropzone.remove")} disabled={disabled} onClick={() => { onPick(null); }} className="app-action-link-danger p-1">
-          <TrashIcon className="h-4 w-4" aria-hidden="true" />
-        </IconButton>
-      </div>
+      <StatusMessage tone="success">
+        <div className="flex items-center justify-between gap-3">
+          <span className="min-w-0 break-all font-medium" role="status">
+            {t("fileDropzone.chosen", { name: picked.name ?? t("fileDropzone.severalFiles"), count: picked.files.length })}
+          </span>
+          <IconButton label={t("fileDropzone.remove")} disabled={disabled} onClick={() => { onPick(null); }} className="app-action-link-danger p-1">
+            <TrashIcon className="h-4 w-4" aria-hidden="true" />
+          </IconButton>
+        </div>
+      </StatusMessage>
     );
   }
   const drop = (event: DragEvent<HTMLButtonElement>) => {
