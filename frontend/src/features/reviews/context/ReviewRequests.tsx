@@ -236,7 +236,7 @@ function AskForm({
         )}
       </Field>
       {unit.kind === "conversation" ? null : (
-        <FieldGroup legend={t("reviews.collaboration.requests.scope")} className="flex flex-wrap gap-3">
+        <FieldGroup legend={t("reviews.collaboration.requests.scope")} legendHidden className="flex flex-wrap gap-3">
           <OptionLabel>
             <input
               type="radio"

@@ -66,7 +66,7 @@ export default function CompareFields({
                     {field.termValues.length === 0 ? (
                       <span className="app-text-muted text-xs">{t("reviews.curation.compare.nothingToAdd")}</span>
                     ) : (
-                      <FieldGroup legend={key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)} className="flex flex-wrap gap-x-2 text-xs">
+                      <FieldGroup legend={key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)} legendHidden className="flex flex-wrap gap-x-2 text-xs">
                         {FIELD_ACTIONS.map((action) => (
                           <OptionLabel key={action}>
                             <input

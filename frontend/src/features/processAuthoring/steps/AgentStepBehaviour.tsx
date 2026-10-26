@@ -183,7 +183,7 @@ function OutputFields({ step, names, onChange }: { step: AgentStepDefinition; na
         </div>
       ) : null}
       {output.kind === "change_set" ? (
-        <FieldGroup legend={t("authoring.step.agent.allowedKinds")} className="flex flex-wrap gap-x-4 gap-y-1 border-l-2 pl-3 text-xs">
+        <FieldGroup legend={t("authoring.step.agent.allowedKinds")} legendHidden className="flex flex-wrap gap-x-4 gap-y-1 border-l-2 pl-3 text-xs">
           {ITEM_KINDS.map((kind) => (
             <OptionLabel key={kind}>
               <input

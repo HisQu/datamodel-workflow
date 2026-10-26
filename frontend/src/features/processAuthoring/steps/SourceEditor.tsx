@@ -88,7 +88,7 @@ export default function SourceEditor({ label, slotName, source, slot, options, a
         </div>
       ) : null}
       {source?.source === "input" && slot !== null ? (
-        <FieldGroup legend={t("authoring.source.slotOf", { name: label })} className={NESTED_OPTIONS_CLASS}>
+        <FieldGroup legend={t("authoring.source.slotOf", { name: label })} legendHidden className={NESTED_OPTIONS_CLASS}>
           <span className="app-text-muted">{t("authoring.source.slot", { slot: source.input })}</span>
           {accepts === null ? (
             valueKinds.map((kind) => (
