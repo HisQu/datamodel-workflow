@@ -140,7 +140,6 @@ def mongo_ready(docker: str, container: str) -> bool:
 def start_mongo(docker: str, gate_run: GateRun, image: str, snapshot: Path) -> str:
     """Start the run's MongoDB on a port Docker picks; its loopback address."""
     labels = [f"{key}={value}" for key, value in gate_run.labels.items()]
-    # The image's declared volumes, mounted as labelled anonymous volumes so cleanup finds them.
     inspect = ["image", "inspect", image, "--format", "{{json .Config.Volumes}}"]
     try:
         declared = docker_lines(docker, *inspect)
@@ -148,14 +147,9 @@ def start_mongo(docker: str, gate_run: GateRun, image: str, snapshot: Path) -> s
         run([docker, "pull", image], snapshot)
         declared = docker_lines(docker, *inspect)
     volumes: dict[str, object] = json.loads(declared[0]) or {}
-    mounts = [
-        argument
-        for path in volumes
-        for argument in (
-            "--mount",
-            ",".join([f"type=volume,dst={path}", *(f"volume-label={label}" for label in labels)]),
-        )
-    ]
+    # The image's declared volumes live in the container's memory: a disposable database needs
+    # no disk, and on a Docker Desktop disk each index build waits for fsync (70 times slower).
+    mounts = [argument for path in volumes for argument in ("--tmpfs", path)]
     run(
         [
             docker,

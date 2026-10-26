@@ -148,7 +148,7 @@ def plan(  # noqa: PLR0913
         steps.append(f"just {CHECK_RECIPE}")
     steps.append(
         f"disposable MongoDB {mongo_image} as {gate_run.mongo_container} on a port Docker "
-        f"picks ({MEMORY_LIMIT}, {CPU_LIMIT} cpus)"
+        f"picks, its data in memory ({MEMORY_LIMIT}, {CPU_LIMIT} cpus)"
     )
     if not arguments.only_mongo:
         steps.append(
