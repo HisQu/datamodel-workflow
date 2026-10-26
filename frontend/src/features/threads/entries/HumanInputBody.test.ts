@@ -7,7 +7,7 @@ import type { AnnotationSet, HumanInputPayload } from "../../../api/threads/live
 import { HumanInputBody } from "./HumanStepEntries";
 
 // Fictional text and annotations.
-const head = "Ada Curator of Valdoria";
+const head = "Ada Curator of Elmshire";
 const sourceDocument = { fullText: head, segments: [{ segmentPath: "head", segmentType: "head", text: head, start: 0, end: head.length }] };
 
 vi.mock("../../sources/document/useSourceDocument", () => ({
@@ -28,7 +28,7 @@ const reviewed: AnnotationSet = {
   label_list: "labels@v1",
   annotations: [
     { segment: "doc@v1#head", start: 0, end: 11, quote: "Ada Curator", label: "person", note: "petitioner" },
-    { segment: "doc@v1#head", start: 15, end: 23, quote: "Valdoria", label: "place", note: "" },
+    { segment: "doc@v1#head", start: 15, end: 23, quote: "Elmshire", label: "place", note: "" },
   ],
 };
 
@@ -71,7 +71,7 @@ describe("an answer to an annotation review", () => {
     await render(answer(reviewed));
     const { note, open, spans } = shown();
     expect(note).toContain("threads.humanStep.confirmedResult");
-    expect({ open, spans }).toEqual({ open: false, spans: ["Ada Curator", "Valdoria"] });
+    expect({ open, spans }).toEqual({ open: false, spans: ["Ada Curator", "Elmshire"] });
   });
 
   it("shows a set with a removed span as edited, open, without that span", async () => {

@@ -10,7 +10,7 @@ const set: AnnotationSet = {
   label_list: "labels@v1",
   annotations: [
     { segment: "doc@v1#head", start: 0, end: 3, quote: "Ada", label: "person", note: "petitioner" },
-    { segment: "doc@v1#head", start: 7, end: 15, quote: "Valdoria", label: "place", note: "" },
+    { segment: "doc@v1#head", start: 7, end: 15, quote: "Elmshire", label: "place", note: "" },
   ],
 };
 
