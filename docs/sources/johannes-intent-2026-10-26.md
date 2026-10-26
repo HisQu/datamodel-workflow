@@ -185,3 +185,99 @@ Windows notification (b)?"):
 
 > a and have the configurable setting to approve only dangeorous or autoapprove all, basically same ruels as tfor
 > the claude code approvals we should mirror their style there
+
+## Answers to D23–D37 (evening)
+
+> D23:
+> Q6, Q7, Q8, Q9 accepted, Q8 with the grain of salt, that i would ask for what you mean by old routes, just make sure
+> its properly migrated to the actual model, no deprecated content stuff hoarding, ask me if sth uncler
+>
+> Why is slice 2 so expensive? didn't we already have all of that? enlighten me
+> same for slice 3, what is expensive about it?
+>
+> My collegue asked me, why i didn't just reuse an existing process management tool and plugged LLMs on top of it, do
+> i have an answer for that?
+>
+> D24: all of these configurable, i accept the defaults as defaults but i asked for this to be configurable in the
+> permission system
+> -> so accept the defaults
+> -> still making sure its configurable in the permission system which type can be accepted by who, either
+> individually, by a group or general rules
+>
+> D25: i agree, and i would assume it shoudn'T take that long as it already kinda is set up for that to be gin with,
+> elevate difficult decisiosn to me
+>
+> D26: Yes we can't change the T-Box without checkign at least if we need to add/change respective SHACL changes and it
+> needs to work intuitive, i would like youto review the end result both from UI and UX perspective as well as
+> backbone, and when something very much difficult comes up you can ask me for taste
+>
+> D27: taht is a big problem, that shoud not be the case. We need to make sure wwe actually mirror the v1s workflows
+> properly, annotatiosn there were used two fold once for the annotation to imply what actually is contained and then
+> once more for adding new classes and tying the data extraction that produces a full self contained Ontology snippet
+> to represent source material built on the existing datamodel, with new suggestiosn based on the users intent, there
+> annotations were retrospective the tying to the soruce material through the Ontology. So that needs to be done right
+> and is a different type of annotation but can' go without the actual modelling ,else we failed the whole workflow.
+>
+> Extract knowledge also doesnt make sense to be annotation. We shoudl make semantic labelign more clean and also
+> reject/remove tooling that is inadequate for the demonstration purposes or rebuild it from what we have from v1. We
+> can also use opus throug hthe DMWs interface to test taht itself, if you feel inclined to try when all the other
+> setup worked.
+>
+> So i agree with your recommendation and that is my intent!
+>
+> D28: as agreed i am not sure what my decision here is! i think you can figure out the correct way to model my intent
+> and review the output in the real app ui and ux and unclutter it also from the LLM-isms that often still make the
+> UI/UX not clean and instead hardly useable or confusing, we want the user to have better focus and worry less about
+> those details to check if the llm had the correct context. The tooling needs to help him here not stand in the way!
+> (kidna like helping to elevate the trust ladder)
+>
+> D29: **Recommend:** bind the expanded text from "Prepare the entry", as v1 did.
+> Yes indeed! i mean isn'T taht part o the tooling and processing, if that wasnÄT there, thn your reviews of the
+> tooling was inadequate, maybe the reviewing of the created tooling through DMW was just not good, maybe we need to
+> make sure the supplied skills handle the reviewing aspect better for better compareability to spec
+>
+> D30: Yes agreed! We need to unify components where it can be done! Less maintainance overall
+>
+> D31: yes
+>
+> D32: we need one source of truth which in this case, i have to admit, hsould be used both by the tooling for the
+> annotation pipelines review thing for reprompting if somethign was off, and the frontend code, somethign that is
+> owned at the correct location in the python tooling code for the overall system. It can be a fundamentals tool. If
+> such thigns exist, we need to make sure there is organization for these layers and sorted things are actually
+> findable when necessary.
+>
+> D33: We liked the review layout we have it hopefully in the threads view now? not sure what you mean by the decision
+> you asked for. The formats and input/output standards need to be well defined for the DMW itself and its datamodel
+> so we can make sure the DMW can also display the models output adequatly. And the skills for using that are short
+> and very concise.
+>
+> D34:
+> The graph opens at a readable zoom, never below 80%. In a Thread's narrow column a long Workflow is then cut off on
+> the right, and "Fit" doesn't show it whole either.
+>
+> **Recommend:** keep that, and add a "Show whole Workflow" button.
+>
+> Sure but we need to have it also jsut being scrollable, the show whole workflow would zoom out. Which ocul be stupid
+> for very long workflows ^^
+>
+> D35:
+> **Recommend:** if the text differs, the fork dialog shows the old and the new text side by side, and you confirm or
+> pick another segment. If it's the same, nothing is asked.'
+>
+> I would assume we use only the newest we can add a small note that there are older versions and then you can expand
+> that maybe to select, same as we had multiple versions of the annotations or ontology before in v1
+> Same problem, same solution with the added choice where it belongs, we migth just choose at the left bar where there
+> is then the note (the left sidebar where we have the overview of the data kinda) just look it up, elevate if its not
+> easy to understand what i mean and clarify with me
+>
+> D36: i was wonderung why there was run buttons on every step, even if you can'T run a later stage without review,
+> you would only unlock run buttons for later steps if you actually supplied all necessary input or had the review
+> automated somehow
+> -> is that posible? How would a usage workflow look like?
+> and you can have the hoverover that it will run all the agent steps, i think its obvious to the user honestly
+>
+> D37: yes
+>
+> On "Should kept steps whose data has changed since show that note … or should DMW stay silent?":
+>
+> Yes show a small note!
