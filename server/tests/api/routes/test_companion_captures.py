@@ -9,9 +9,7 @@ import re
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
 
-from dmw.api.application import create_app
 from dmw.content.public.project import ListedTripleDiff, PatchRdfItem, ProjectItemKind
 from dmw.content.public.services import ProjectChangeSetService
 from dmw.content.public.versioning import ChangeSetOrigin
@@ -23,29 +21,19 @@ from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf import Iri, Literal, Quad, canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.kernel.refs import ThreadEntryRef
-from tests.accounts.support import FAST_HASHING_CONFIGURATION
 from tests.accounts.test_companion_identity import FakeEngine
 from tests.api.companion_captures_setup import (
     ISSUER,
     NAME,
     TARGET,
     TOKEN,
-    TOKEN_DIGEST,
     CaptureWorld,
-    build_capture_world,
     propose_unaligned_term,
 )
-from tests.api.routes.data.test_instance_data_routes import IRI_BASE, MODEL, _ok
+from tests.api.routes.data.test_instance_data_routes import IRI_BASE, _ok
 from tests.api.test_extraction_workflow import _extractions
-from tests.api.threads_setup import SERVER_ORIGIN, build_api_world
-from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
-    mongo_test_settings,
-)
-from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
-from tests.support import at, each, unused_local_port
+from tests.support import at, each
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -54,52 +42,20 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.data import CompanionCapture
+    from tests.api.companion_captures_setup import SeededLibrary
 
 pytestmark = pytest.mark.mongo_integration
 PATH = "/api/companion-apps/researchspace/captures"
 
 
 @pytest.fixture
-def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[CaptureWorld]:
+def world(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seeded_library: SeededLibrary
+) -> Iterator[CaptureWorld]:
     engine = FakeEngine()
     monkeypatch.setattr("dmw.accounts.services.module.HydraEngine", lambda _url: engine)
-    with GraphStoreStandIn(unused_local_port(), token=None) as stand_in:
-        settings = mongo_test_settings(
-            tmp_path,
-            database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
-            extra_configuration=f'''
-            [threads.connector_hub]
-            public_origin = "{SERVER_ORIGIN}"
-            [data.identifiers]
-            iri_base = "{IRI_BASE}"
-            [[data.exports.targets]]
-            id = "{TARGET}"
-            title = "Fictional Graph Store"
-            kind = "graph_store"
-            endpoint = "{stand_in.endpoint}"
-            bearer_token = ""
-            [[data.companion_apps]]
-            app_id = "researchspace"
-            export_target = "{TARGET}"
-            correction_workflow = ""
-            correction_step = "correct"
-            [accounts.companion_identity]
-            engine_admin_url = "http://engine.invalid"
-            issuer = "{ISSUER}"
-            [[accounts.companion_identity.apps]]
-            app_id = "researchspace"
-            client_id = "fictional-researchspace"
-            scopes = ["openid", "profile"]
-            roles = ["dmw-editor"]
-            service_token_sha256 = "{TOKEN_DIGEST}"
-            {FAST_HASHING_CONFIGURATION}
-            ''',
-        )
-        try:
-            with TestClient(create_app(settings)) as client:
-                yield build_capture_world(build_api_world(client, model=MODEL))
-        finally:
-            drop_test_database(settings)
+    with seeded_library.capture_world(tmp_path) as world:
+        yield world
 
 
 def _answer(world: CaptureWorld, edit: CompanionCapture) -> dict[str, JsonValue]:

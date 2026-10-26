@@ -129,13 +129,24 @@ def _prepare(socket: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
 
 
 def _library_thread(world: ApiWorld) -> None:
+    _bind_library(world, _seed_library(world))
+
+
+def _seed_library(world: ApiWorld) -> str:
+    """Seed the fictional library, the costly part of the world; the library's project ID."""
+    api = DmwApiClient(TestClientTransport(world.client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    return seed_processes(
+        api, read_process_seed(LIBRARY), project_name="Fictional library", user=user
+    ).project_id
+
+
+def _bind_library(world: ApiWorld, library_project_id: str) -> None:
+    """Bind the project to the seeded library and start the library extraction thread."""
     client = world.client
     api = DmwApiClient(TestClientTransport(client))
-    user = api.log_in(CURATOR_EMAIL, PASSWORD)
-    library = seed_processes(
-        api, read_process_seed(LIBRARY), project_name="Fictional library", user=user
-    )
-    library_version = api.project_content(library.project_id).latest_version
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    library_version = api.project_content(library_project_id).latest_version
     roles: dict[str, JsonValue] = {}
     edits: list[JsonValue] = [
         {"operation": "create", "content": item.model_dump(mode="json")} for item in MODEL
@@ -195,7 +206,7 @@ def _library_thread(world: ApiWorld) -> None:
                 "schema": "dmw-bindings/1",
                 "content": {
                     "module": "project",
-                    "libraries": {str(library.project_id): str(library_version)},
+                    "libraries": {library_project_id: str(library_version)},
                     "roles": roles,
                     "workflows": [WORKFLOW],
                 },
@@ -224,7 +235,7 @@ def _library_thread(world: ApiWorld) -> None:
             headers=world.headers,
             json={
                 "title": "Extract the fictional entry",
-                "workflow": api.item_reference(library.project_id, WORKFLOW),
+                "workflow": api.item_reference(library_project_id, WORKFLOW),
                 "bindings": {
                     **bindings,
                     "content_version": f"{content['collection_id']}@{view['head']}",

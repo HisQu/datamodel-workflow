@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import hashlib
+from contextlib import contextmanager
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
+from fastapi.testclient import TestClient
+
 from dmw.accounts import CompanionAppId, Principal
+from dmw.api.application import create_app
 from dmw.api.companion_proposals import CompanionProposals
 from dmw.api.resources import ApplicationResources
 from dmw.content.public.process import ArtifactContent
@@ -24,25 +29,37 @@ from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, ThreadId, UserId
 from dmw.kernel.rdf import canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.seeding import DmwApiClient
+from tests.accounts.support import FAST_HASHING_CONFIGURATION
 from tests.api.routes.data.knowledge_world import member as _member
-from tests.api.routes.data.test_instance_data_routes import _ok, _statement
+from tests.api.routes.data.test_instance_data_routes import IRI_BASE, _ok, _statement
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
-from tests.api.test_extraction_workflow import _connector, _extractions, _library_thread, _prepare
-from tests.api.threads_setup import message, receive_until
+from tests.api.test_extraction_workflow import _bind_library, _connector, _extractions, _prepare
+from tests.api.threads_setup import SERVER_ORIGIN, message, receive_until
+from tests.content.mongo_support import (
+    KNOWLEDGE_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
 from tests.data.knowledge.companion_admissions.support import capture, replace_value
+from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
-from tests.support import at
+from tests.support import at, unused_local_port
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
     from pydantic import JsonValue
 
     from dmw.accounts import CompanionActorLink
     from dmw.content.public.project import ChangeSetView
     from dmw.data import Admission, CompanionCapture, CompanionProposal
+    from dmw.kernel.config import DmwSettings
     from dmw.kernel.refs import VersionRef
     from tests.api.threads_setup import ApiWorld
+    from tests.stored_state import StoredState
 
 APP: Final = CompanionAppId("researchspace")
 TOKEN: Final = "fictional-service-token"  # noqa: S105 - fictional
@@ -56,6 +73,66 @@ NAME: Final = f"{FICTIONAL_NAMESPACE}name"
 class Historian:
     user_id: str
     link: CompanionActorLink
+
+
+@dataclass(frozen=True, slots=True)
+class SeededLibrary:
+    """The world up to its seeded library, stored once: the costly part of every world."""
+
+    state: StoredState
+    api: ApiWorld
+    library_project_id: str
+
+    @contextmanager
+    def capture_world(self, directory: Path) -> Iterator[CaptureWorld]:
+        """A capture world of its own: a copy of the stored state in a fresh database and
+        `directory`, a server on it, and a Graph Store stand-in as its export target."""
+        with GraphStoreStandIn(unused_local_port(), token=None) as stand_in:
+            settings = capture_settings(directory, stand_in.endpoint)
+            try:
+                self.state.copy_into(settings, directory)
+                with TestClient(create_app(settings)) as client:
+                    api = replace(
+                        self.api, client=client, thread_body=deepcopy(self.api.thread_body)
+                    )
+                    yield build_capture_world(api, self.library_project_id)
+            finally:
+                drop_test_database(settings)
+
+
+def capture_settings(directory: Path, graph_store_endpoint: str) -> DmwSettings:
+    """The capture world's server: the Graph Store target, ResearchSpace and its identity."""
+    return mongo_test_settings(
+        directory,
+        database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
+        extra_configuration=f'''
+            [threads.connector_hub]
+            public_origin = "{SERVER_ORIGIN}"
+            [data.identifiers]
+            iri_base = "{IRI_BASE}"
+            [[data.exports.targets]]
+            id = "{TARGET}"
+            title = "Fictional Graph Store"
+            kind = "graph_store"
+            endpoint = "{graph_store_endpoint}"
+            bearer_token = ""
+            [[data.companion_apps]]
+            app_id = "researchspace"
+            export_target = "{TARGET}"
+            correction_workflow = ""
+            correction_step = "correct"
+            [accounts.companion_identity]
+            engine_admin_url = "http://engine.invalid"
+            issuer = "{ISSUER}"
+            [[accounts.companion_identity.apps]]
+            app_id = "researchspace"
+            client_id = "fictional-researchspace"
+            scopes = ["openid", "profile"]
+            roles = ["dmw-editor"]
+            service_token_sha256 = "{TOKEN_DIGEST}"
+            {FAST_HASHING_CONFIGURATION}
+            ''',
+    )
 
 
 @dataclass
@@ -194,8 +271,9 @@ class CaptureWorld:
         return proposals
 
 
-def build_capture_world(api: ApiWorld) -> CaptureWorld:
-    _library_thread(api)
+def build_capture_world(api: ApiWorld, library_project_id: str) -> CaptureWorld:
+    """The capture world on an API world whose server holds the seeded library."""
+    _bind_library(api, library_project_id)
     seed_api = DmwApiClient(TestClientTransport(api.client))
     seed_api.log_in(CURATOR_EMAIL, PASSWORD)
     library = seed_api.project_named("Fictional library")

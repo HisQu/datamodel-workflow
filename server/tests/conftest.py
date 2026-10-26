@@ -9,11 +9,11 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.kernel.config import ENVIRONMENT_VARIABLE_PREFIX
 from dmw.kernel.structured_logging import JsonLogFormatter
 from tests.support import (
     MONGO_INTEGRATION_MARKER,
     JsonLogCapture,
+    clear_dmw_environment,
     settings_with_local_configuration,
     unused_local_port,
 )
@@ -43,9 +43,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 @pytest.fixture(autouse=True)
 def isolated_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep the developer's DMW_ environment variables out of every test."""
-    for name in list(os.environ):
-        if name.upper().startswith(ENVIRONMENT_VARIABLE_PREFIX):
-            monkeypatch.delenv(name)
+    clear_dmw_environment(monkeypatch)
 
 
 @pytest.fixture
