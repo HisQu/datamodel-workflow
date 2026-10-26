@@ -760,9 +760,11 @@ and half-open code-point offsets in its frozen document and segment. Annotation
 edits use the existing annotation checker and the same exact-span check.
 
 A refusal is `output_invalid`, with indexed `problems`; no answer is appended and
-the human step remains waiting. A B check that cannot run (time limit, engine failure)
-is no verdict on the answer: it is `dependency_unavailable`, nothing is appended, and
-the same answer can be sent again. An answer holds 1 to
+the human step remains waiting. A B check stopped for a transient reason
+(`time_limit_exceeded`, `engine_failed`; `CannotRunReason.is_transient`) is no verdict on
+the answer: it is `dependency_unavailable`, nothing is appended, and the same answer can
+be sent again. Any other reason a check could not run repeats on every run, so it is one
+of the `output_invalid` problems, with B's reason. An answer holds 1 to
 `maximum_annotations_per_submission` statements, or at most that many annotations, as
 an agent's submission does. A human step records no turn's `versions_used`, so the
 segment-level selection anchors of an agent turn are not applied; the allowed sources

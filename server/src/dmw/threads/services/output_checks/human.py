@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet
@@ -65,10 +64,12 @@ async def check_human_output(
             statements=["\n".join(statement.triples) for statement in result.statements],
         )
         if checked.report is not None and any(
-            check.status is CheckStatus.CANNOT_RUN for check in checked.report.results
+            check.cannot_run_reason is not None and check.cannot_run_reason.is_transient
+            for check in checked.report.results
         ):
-            # An engine that could not run says nothing about the answer: the person, or
-            # the companion delivery sweep, tries again.
+            # A transient engine stop says nothing about the answer: the person, or the
+            # companion delivery sweep, tries again. Any other reason that a check could
+            # not run is one of B's problems below and refuses the answer.
             raise DmwError(
                 ErrorCode.DEPENDENCY_UNAVAILABLE,
                 "The model checks could not run; nothing was recorded. Try again.",

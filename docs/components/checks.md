@@ -63,6 +63,9 @@ A check never passes partly: anything that stops it early is `cannot_run`.
 `CannotRunReason`: `input_too_large`, `inference_too_large`, `time_limit_exceeded`,
 `result_too_large`, `invalid_input` (a model or data graph does not parse),
 `invalid_shapes`, `invalid_query`, `invalid_expected_result`, `engine_failed`.
+`time_limit_exceeded` and `engine_failed` are transient (`CannotRunReason.is_transient`):
+the same check may pass when run again. The others depend on the input or the model
+version and give the same result every time.
 
 **Finding** (`CheckFinding`): a message, a severity (`violation`, `warning`, `info`), the
 focus term, the rule or constraint that found it, and the triples involved, each in

@@ -352,8 +352,9 @@ that do not match the frozen source are refused as `output_invalid`, with checke
 findings. The review remains unanswered. The proposal remains durable and reports
 `delivery_failed`, `delivered: false`, and delivery failure `output_invalid`; no
 extraction is created for that answer. It is not retried by the delivery sweep.
-When B's checks cannot run, the proposal stays `recorded` and the sweep delivers it
-later.
+When B's checks stop for a transient reason (`time_limit_exceeded`, `engine_failed`),
+the proposal stays `recorded` and the sweep delivers it later. Any other reason a check
+could not run is an `output_invalid` delivery failure, so no proposal is retried forever.
 
 Valid corrections, including corrections of a published carried revision, are
 delivered and can be accepted in the existing lineage. The review base and the answer

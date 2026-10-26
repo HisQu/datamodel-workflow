@@ -25,6 +25,8 @@ from tests.api.threads_setup import ENTRY
 from tests.support import at, each
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from pydantic import JsonValue
 
     from dmw.data import ExtractionRecord, ResultReference
@@ -157,40 +159,53 @@ def test_invalid_edits_leave_review_waiting_and_unchanged_confirmation_is_accept
     assert accepted["state"] == "accepted"
 
 
-async def _cannot_run(
-    _self: InstanceDataService,
-    _content_version: CollectionVersionRef,
-    _lines: tuple[tuple[str, ...], ...],
-) -> CheckReport:
-    return CheckReport(
-        engine="fictional",
-        asserted_triple_count=0,
-        inferred_triple_count=None,
-        results=(
-            CheckResult(
-                check_id="shapes",
-                kind=CheckKind.SHAPES,
-                status=CheckStatus.CANNOT_RUN,
-                summary="The fictional engine used its time.",
-                cannot_run_reason=CannotRunReason.TIME_LIMIT_EXCEEDED,
-                findings=(),
-                finding_count=0,
-                solution_count=None,
+def _checks_stopped(
+    reason: CannotRunReason,
+) -> Callable[
+    [InstanceDataService, CollectionVersionRef, tuple[tuple[str, ...], ...]],
+    Awaitable[CheckReport],
+]:
+    """B's shapes run, replaced by one whose check could not run for `reason`."""
+
+    async def run_shapes(
+        _self: InstanceDataService,
+        _content_version: CollectionVersionRef,
+        _lines: tuple[tuple[str, ...], ...],
+    ) -> CheckReport:
+        return CheckReport(
+            engine="fictional",
+            asserted_triple_count=0,
+            inferred_triple_count=None,
+            results=(
+                CheckResult(
+                    check_id="shapes",
+                    kind=CheckKind.SHAPES,
+                    status=CheckStatus.CANNOT_RUN,
+                    summary=f"The fictional engine stopped: {reason}.",
+                    cannot_run_reason=reason,
+                    findings=(),
+                    finding_count=0,
+                    solution_count=None,
+                ),
             ),
-        ),
-    )
+        )
+
+    return run_shapes
 
 
-def test_checks_that_cannot_run_ask_to_try_again_instead_of_refusing(
-    world: CaptureWorld, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    "reason", [CannotRunReason.TIME_LIMIT_EXCEEDED, CannotRunReason.ENGINE_FAILED]
+)
+def test_checks_stopped_by_the_engine_ask_to_try_again_instead_of_refusing(
+    world: CaptureWorld, monkeypatch: pytest.MonkeyPatch, reason: CannotRunReason
 ) -> None:
-    """Spec: human-checks: a check engine that cannot run gives no verdict on the answer, so
-    the web answer is `dependency_unavailable` and the companion delivery stays pending."""
+    """Spec: human-checks: a transient engine stop gives no verdict on the answer, so the
+    web answer is `dependency_unavailable` and the companion delivery stays pending."""
     thread, request, result = _review(world)
     answer = {"answers_entry": request, "result": result, "client_request_id": "engine-down"}
     edit = world.edit("Adela Fictional")
     with monkeypatch.context() as patch:
-        patch.setattr(InstanceDataService, "_run_shapes", _cannot_run)
+        patch.setattr(InstanceDataService, "_run_shapes", _checks_stopped(reason))
         response = world.api.client.post(
             f"/api/threads/{thread}/human-inputs", headers=world.api.headers, json=answer
         )
@@ -207,6 +222,32 @@ def test_checks_that_cannot_run_ask_to_try_again_instead_of_refusing(
     assert world.api.client.portal is not None
     assert world.api.client.portal.call(proposals.deliver_pending) == 1
     assert world.admission(edit).state is AdmissionState.DELIVERED
+
+
+def test_checks_that_cannot_run_on_this_input_refuse_the_answer_for_good(
+    world: CaptureWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: human-checks: a reason that repeats on every run (here the frozen model's
+    shapes) refuses the answer with B's reason, so a companion proposal never retries."""
+    thread, request, result = _review(world)
+    edit = world.edit("Adela Fictional")
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            InstanceDataService, "_run_shapes", _checks_stopped(CannotRunReason.INVALID_SHAPES)
+        )
+        response = world.api.client.post(
+            f"/api/threads/{thread}/human-inputs",
+            headers=world.api.headers,
+            json={"answers_entry": request, "result": result, "client_request_id": "shapes"},
+        )
+        assert response.status_code == 422, response.text
+        body = response.json()
+        assert body["code"] == "output_invalid"
+        assert "could not run" in str(body["details"]["problems"])
+        assert world.post(edit)["state"] == "delivery_failed"
+    admission = world.admission(edit)
+    assert admission.delivery_failure == "output_invalid"
+    assert admission.answer_ref is None
 
 
 def test_second_historians_invalid_deletion_is_an_attributed_delivery_failure(
