@@ -2958,6 +2958,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/fork-point": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bindings and Workflow at an entry, which a fork there inherits */
+        get: operations["read_fork_point_api_threads__thread_id__fork_point_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/forks": {
         parameters: {
             query?: never;
@@ -6426,6 +6443,18 @@ export interface components {
             settings: components["schemas"]["ThreadSettings"];
             /** Title */
             title: string;
+            /** Workflow */
+            workflow: string | null;
+        };
+        /**
+         * ForkPointBody
+         * @description The Thread as it was at an entry: what a fork there inherits unless it names
+         *     other versions (T-10, RF-04).
+         */
+        ForkPointBody: {
+            /** At Entry */
+            at_entry: number;
+            bindings: components["schemas"]["ThreadBindings"];
             /** Workflow */
             workflow: string | null;
         };
@@ -28837,6 +28866,79 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_fork_point_api_threads__thread_id__fork_point_get: {
+        parameters: {
+            query: {
+                at_entry: number;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForkPointBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

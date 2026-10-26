@@ -1,0 +1,20 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { readForkPoint } from "./threadsApi";
+
+afterEach(() => { vi.unstubAllGlobals(); });
+
+it("reads the bindings and Workflow at the chosen entry, not the Thread's latest", async () => {
+  // Spec: RF-04, a fork dialog opened at an earlier entry defaults to what a fork there inherits.
+  const bindings = {
+    content_version: "0192f0e2-cccc-7000-8000-000000000001@c0ffee1",
+    corpus_version: "0192f0e2-dddd-7000-8000-000000000001@d0c0001",
+    subject: "0192f0e2-eeee-7000-8000-000000000001@e0e0001",
+  };
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(Response.json({ at_entry: 4, bindings, workflow: "0192f0e2-aaaa-7000-8000-000000000001@0001" }));
+  vi.stubGlobal("fetch", fetch);
+
+  const point = await readForkPoint("0192f0e2-ffff-7000-8000-000000000001", 4);
+
+  expect(fetch.mock.calls[0]?.[0]).toBe("/api/threads/0192f0e2-ffff-7000-8000-000000000001/fork-point?at_entry=4");
+  expect(point).toMatchObject({ atEntry: 4, bindings: { corpus_version: bindings.corpus_version, subject: bindings.subject }, workflow: "0192f0e2-aaaa-7000-8000-000000000001@0001" });
+});

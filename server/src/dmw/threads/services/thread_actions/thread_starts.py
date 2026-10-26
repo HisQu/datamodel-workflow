@@ -8,6 +8,7 @@ saved, and nothing runs at a fork. Both are idempotent by the client's key.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.services import RunScope
@@ -30,6 +31,7 @@ from dmw.threads.services.turns.outlines import current_workflow
 if TYPE_CHECKING:
     from dmw.kernel.ids import ItemId, UserId
     from dmw.threads.domain.entries import CorrectionBase
+    from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
@@ -38,6 +40,15 @@ DEFAULT_PERMISSION_PROFILE: Final = "dmw_tools_only"
 """The connector's built-in profile: DMW's tools only (Q-46 proposal (1))."""
 STARTED_KEY: Final = "thread-started"
 FORK_ORIGIN_KEY: Final = "fork-origin"
+
+
+@dataclass(frozen=True, slots=True)
+class ForkPoint:
+    source: LoadedThread
+    view: PathView
+    """The path folded up to the fork point."""
+    outline: WorkflowOutline | None
+    """The Workflow the path followed there."""
 
 
 @final
@@ -137,16 +148,8 @@ class ThreadStarts:
         and selection follow their documents into it (D6). The continuation, which steps
         the fork keeps and which one is due, is decided here once (`plan_continuation`)."""
         context = self._context
-        source = await context.runner.load(thread_id)
-        if not 1 <= at_entry <= source.view.last_number:
-            raise _invalid_fork_point(at_entry, "The fork point is not an entry of this Thread.")
-        prefix = source.path[:at_entry]
-        point_outline = await context.outlines.outline(current_workflow(prefix))
-        point = fold_path(prefix, point_outline, first_own_number=source.thread.first_own_number)
-        if point.open_turn is not None:
-            raise _invalid_fork_point(
-                at_entry, "The fork point lies inside an open turn; fork at a message or an output."
-            )
+        at = await self.fork_point(thread_id, at_entry)
+        source, point, point_outline = at.source, at.view, at.outline
         owner = await self._owner_of(source.thread, at_entry)
         chosen_bindings = bindings or point.bindings
         if corpus_version is not None:
@@ -204,6 +207,23 @@ class ThreadStarts:
         )
         await context.runner.advance(record.thread_id)
         return await context.runner.load(record.thread_id)
+
+    async def fork_point(self, thread_id: ThreadId, at_entry: int) -> ForkPoint:
+        """The Thread as it was at entry `at_entry`, where a fork of it starts: the
+        bindings, Workflow and progress a fork inherits (T-10). `invalid_fork_point` for an
+        entry outside the path or inside an open turn."""
+        context = self._context
+        source = await context.runner.load(thread_id)
+        if not 1 <= at_entry <= source.view.last_number:
+            raise _invalid_fork_point(at_entry, "The fork point is not an entry of this Thread.")
+        prefix = source.path[:at_entry]
+        outline = await context.outlines.outline(current_workflow(prefix))
+        view = fold_path(prefix, outline, first_own_number=source.thread.first_own_number)
+        if view.open_turn is not None:
+            raise _invalid_fork_point(
+                at_entry, "The fork point lies inside an open turn; fork at a message or an output."
+            )
+        return ForkPoint(source=source, view=view, outline=outline)
 
     async def check_references(
         self,

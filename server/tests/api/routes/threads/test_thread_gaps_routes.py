@@ -192,3 +192,25 @@ def test_a_readable_project_can_be_followed_on_the_browser_socket(api_world: Api
         error = receive_until(live, "error")
         assert at(error, "project_id") == "not-an-id"
         assert at(error, "thread_id") is None
+
+
+def test_the_fork_point_read_names_the_bindings_a_fork_there_inherits(
+    api_world: ApiWorld,
+) -> None:
+    """RF-04: the fork dialog reads the bindings and Workflow at the chosen entry."""
+    point = _ok(
+        api_world,
+        "GET",
+        f"/api/threads/{api_world.thread_id}/fork-point?at_entry=1",
+        api_world.headers,
+    )
+    assert point == {
+        "at_entry": 1,
+        "bindings": api_world.thread_body["bindings"],
+        "workflow": api_world.thread_body["workflow"],
+    }
+    outside = api_world.client.get(
+        f"/api/threads/{api_world.thread_id}/fork-point?at_entry=999", headers=api_world.headers
+    )
+    assert outside.status_code == 409
+    assert outside.json()["code"] == "invalid_fork_point"

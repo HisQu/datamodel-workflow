@@ -13,6 +13,7 @@ from dmw.accounts import Action
 from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
     ForkBody,
+    ForkPointBody,
     HumanInputBody,
     PostMessageBody,
     RequestTurnBody,
@@ -97,6 +98,21 @@ async def read_entries(
         thread_id=str(thread.thread_id),
         entries=entries,
         last_entry_number=overview.loaded.view.last_number,
+    )
+
+
+@threads_router.get(
+    "/threads/{thread_id}/fork-point",
+    summary="The bindings and Workflow at an entry, which a fork there inherits",
+    responses=THREAD_RESPONSES,
+)
+async def read_fork_point(
+    thread_id: str, caller: Caller, at_entry: Annotated[int, Query(ge=1)]
+) -> ForkPointBody:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    point = await caller.threads.starts.fork_point(thread.thread_id, at_entry)
+    return ForkPointBody(
+        at_entry=at_entry, bindings=point.view.bindings, workflow=point.view.workflow
     )
 
 

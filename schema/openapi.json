@@ -5225,6 +5225,24 @@
         "title": "ForkOriginPayload",
         "type": "object"
       },
+      "ForkPointBody": {
+        "additionalProperties": false,
+        "description": "The Thread as it was at an entry: what a fork there inherits unless it names\nother versions (T-10, RF-04).",
+        "properties": {
+          "at_entry": {"title": "At Entry", "type": "integer"},
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
+          "workflow": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow"
+          }
+        },
+        "required": ["at_entry", "bindings", "workflow"],
+        "title": "ForkPointBody",
+        "type": "object"
+      },
       "FrozenUnit": {
         "additionalProperties": false,
         "properties": {
@@ -31958,6 +31976,81 @@
           }
         },
         "summary": "Fork at an entry offered to you, in one action",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/fork-point": {
+      "get": {
+        "operationId": "read_fork_point_api_threads__thread_id__fork_point_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "at_entry",
+            "required": true,
+            "schema": {"minimum": 1, "title": "At Entry", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ForkPointBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The bindings and Workflow at an entry, which a fork there inherits",
         "tags": ["threads"]
       }
     },

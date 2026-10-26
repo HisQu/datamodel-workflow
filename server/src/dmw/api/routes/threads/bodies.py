@@ -120,6 +120,15 @@ class ForkBody(_Body):
     client_request_id: ClientKey
 
 
+class ForkPointBody(_Body):
+    """The Thread as it was at an entry: what a fork there inherits unless it names
+    other versions (T-10, RF-04)."""
+
+    at_entry: int
+    bindings: ThreadBindings
+    workflow: str | None
+
+
 class HostOfferRequestBody(_Body):
     to_user: str
 

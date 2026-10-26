@@ -1,6 +1,7 @@
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readThreadEntry, type Mention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
+import { readInteger, readNullableString, readObject } from "../http/jsonDecoding";
+import { readThreadBindings, readThreadEntry, type Mention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
 import {
   decodeEntriesPage,
   decodeSearchHits,
@@ -110,6 +111,25 @@ export interface ForkRequest {
   readonly onto?: { readonly bindings: ThreadBindings; readonly workflow: string | null };
   /** Another version of the Thread's corpus; the server moves the subject and selection to their documents' versions there (D6). */
   readonly corpusVersion?: string;
+}
+
+/** The Thread as it was at an entry: what a fork there inherits unless it names other versions (T-10, RF-04). */
+export interface ForkPoint {
+  readonly atEntry: number;
+  readonly bindings: ThreadBindings;
+  readonly workflow: string | null;
+}
+
+export function readForkPoint(threadId: string, atEntry: number, signal?: AbortSignal): Promise<ForkPoint> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(threadPath(threadId, "/fork-point"), { at_entry: atEntry }),
+    signal,
+    decodeResponse: (body) => {
+      const point = readObject(body, "fork point");
+      return { atEntry: readInteger(point, "at_entry"), bindings: readThreadBindings(point["bindings"]), workflow: readNullableString(point, "workflow") };
+    },
+  });
 }
 
 /** A new Thread the user hosts, saved until they attach a connector (T-10). */
