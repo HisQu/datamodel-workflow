@@ -59,7 +59,7 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
       </OptionLabel>
       <Field id={limitId} label={t("administration.installation.memberProjectLimit")} hint={t("administration.installation.memberProjectLimitHint")} layout="inline">
         {(control) => (
-          <input {...control} type="number" min={1} className={`${FORM_COMPACT_CONTROL_CLASS} w-28`} disabled={readOnly}
+          <input {...control} type="number" min={1} className={`${FORM_COMPACT_CONTROL_CLASS} max-w-28`} disabled={readOnly}
             value={settings.memberProjectLimit ?? ""}
             onChange={(event) => {
               const limit = Number.parseInt(event.target.value, 10);
