@@ -16,11 +16,42 @@ This branch (`v2`) is a clean-room redesign. The MVP is being built; the design 
 | `tools/` | Corpus converters: [RG](tools/rg/README.md) and [annual reports](tools/annual-reports/README.md) |
 | `scripts/`, `justfile` | The setup steps below, as `just` recipes |
 
+## Try it out
+
+The shortest path from a fresh Windows PC to MVP 1, MVP 2 and the RG project, on Path A
+with MongoDB in Docker. Each line links to its step below. Times were measured on
+26 October 2026 on a Windows 11 PC with a fast connection; a first download takes longer.
+
+| Step | What you do | Time |
+|---|---|---|
+| Tools | `winget install` Git, uv, Node.js LTS, just and Docker Desktop ([A1](#a1-install-the-tools-just-check-prerequisites), [B1](#b1-install-the-tools-just-check-prerequisites-docker)); start Docker Desktop; open a **new** PowerShell | 10–20 min, once |
+| Code | `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`, `cd dmw-v2`, `just check-prerequisites` ([A2](#a2-get-the-code)) | 1 min |
+| Install | `just install` ([A3](#a3-install-the-dependencies-just-install)) | 1 min with warm caches, 3–5 min the first time |
+| Configure | `just configure-local`, then `just db-start` ([A4](#a4-write-the-local-configuration-just-configure-local), [A5](#a5-start-mongodb-just-db-start)) | 10 s; the first `db-start` downloads MongoDB (about 1 min) |
+| Run | `just server` in a second PowerShell, `just web` in a third, both in `dmw-v2` ([A6](#a6-start-the-server-just-server), [A7](#a7-start-the-web-app-just-web)) | 15 s |
+| Administrator | `just setup-token`, `just open`, **Sign in → Set up the first administrator** ([1](#1-create-the-first-administrator-just-setup-token-just-open)) | 1 min |
+| MVP 1 | `just seed-mvp1 <your email>` ([2](#2-load-the-mvp-1-example-just-seed-mvp1)) | 5 s |
+| MVP 2 | `just mvp2-prepare`, `just seed-mvp2 <your email>` ([3](#3-load-the-mvp-2-example-just-mvp2-prepare-just-seed-mvp2)) | 15 s, plus about 60 MB of PDFs |
+| Agents | `just connector-login claude-code` (or `codex`), `just connector-status`, `just connector-pair`, then `just connector-run` in a fourth PowerShell ([4](#4-pair-and-run-the-connector-just-connector-status-just-connector-pair-just-connector-run)) | 3–5 min, mostly the logins |
+| See MVP 1 work | project **demo**: a Thread on **Build the annotation guideline**, approve its tool once, **Retry step**; then a Thread without a Workflow and a message to `@agent` ([5](#5-run-a-first-thread)) | 3 min; the agent turn about 1 min and under one cent on Haiku |
+| See MVP 2 work | project **reports**: a Thread on **Ingest a report** for `annual-reports/bayer-2025-de.pdf`, approve the converter once, merge the import under **Reviews** ([walkthrough, part 1](docs/demo/mvp2/README.md#1-ingest-the-reports-5-before-1-live-10-min)) | 3 min; the conversion itself about 45 s |
+| RG (optional) | clone RG_data (needs SSH access to `HisQu/RG_data`), regenerate its JSON, `just seed-rg <your email>` ([RG](#load-the-rg-project-just-seed-rg-just-seed-rg-full)) | 2 min for RG_data (850 MB), 5–10 min for the seed |
+
+Each seed asks for the password of the administrator. Every tool version asks once on
+your PC before it first runs there; that is on purpose (step 5).
+
+**MVP 3** (ResearchSpace and source connections) cannot yet be set up from a fresh clone:
+its walkthrough runs on a prepared instance on Johannes's main PC
+([docs/demo/mvp3/](docs/demo/mvp3/README.md)). `just rs-up` starts the ResearchSpace stack
+on its own, but signing in through DMW, the export target and the generated pages still
+need the manual configuration in
+[tools/researchspace-config/README.md](tools/researchspace-config/README.md).
+
 ## Set up
 
-For a fresh Windows PC and the RG demo, follow the numbered
-[Khaleesi setup](docs/demo/2026-10-21/khaleesi-setup.md), including dedicated agent
-logins and owner-only tool approvals.
+The steps below explain each line of [Try it out](#try-it-out). The
+[Khaleesi setup](docs/demo/2026-10-21/khaleesi-setup.md) records the RG rehearsal on a
+second Windows PC on 21 October, with its own ports and container names.
 
 There are two ways to run DMW on your PC. Both need the same few tools; Path B adds Docker.
 
@@ -56,8 +87,10 @@ winget install --id Casey.Just --exact
 winget install --id MongoDB.Server --exact --version 8.0.23
 ```
 
-MongoDB installs as the Windows service "MongoDB" and starts with Windows. Close the
-terminal and open a new one, so it finds the new programs.
+MongoDB installs as the Windows service "MongoDB" and starts with Windows. If you have
+Docker Desktop (step [B1](#b1-install-the-tools-just-check-prerequisites-docker)), skip
+MongoDB: step A5 starts it in a container. Close the terminal and open a new one, so it
+finds the new programs.
 
 **macOS** (with [Homebrew](https://brew.sh)):
 
@@ -84,13 +117,8 @@ For MongoDB on Linux, follow the official guide for your distribution
 `sudo systemctl start mongod`. Or skip it: with Docker installed, step A5 starts MongoDB
 in a container.
 
-Check that everything is there:
-
-```sh
-just check-prerequisites
-```
-
-Each tool shows its version and `ok`. On a fresh PC the first run of a recipe also lets uv
+Step A2 checks that everything is there, once the code is on your PC: it shows each
+tool's version and `ok`. On a fresh PC the first run of a recipe also lets uv
 download Python 3.13; that is expected. You can check a single tool by hand with
 `git --version`, `uv --version`, `node --version` (24 or newer), `just --version`.
 
@@ -116,7 +144,11 @@ git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2
 cd dmw-v2
 ```
 
-Run every later command in this folder.
+Run every later command in this folder. Check the tools of step A1:
+
+```sh
+just check-prerequisites
+```
 
 #### A3. Install the dependencies [`just install`]
 
@@ -126,7 +158,9 @@ just install
 
 This installs the server's Python packages (`uv sync`) and the npm packages of the web
 app and the connector. The connector brings the Claude Code and Codex adapters, which take
-several hundred MB. Gemini CLI is optional and installed separately.
+several hundred MB. Gemini CLI is optional and installed separately. It takes about a
+minute with warm download caches and a few minutes the first time. npm may warn that
+`esbuild` has install scripts not covered by `allowScripts`; that warning is harmless.
 
 #### A4. Write the local configuration [`just configure-local`]
 
@@ -151,7 +185,9 @@ just db-start
 
 If MongoDB already runs (the installed service), this only says so. Otherwise, if Docker
 is installed, it starts MongoDB in the container `dmw-mongo`, with its data in the volume
-`dmw-mongo-data`. `just db-stop` stops that container.
+`dmw-mongo-data`; with another `mongo_port` they are `dmw-mongo-<port>` and
+`dmw-mongo-<port>-data`, so two installations on one PC keep apart. `just db-stop` stops
+that container.
 
 #### A6. Start the server [`just server`]
 
@@ -239,6 +275,8 @@ Like step A4, but the app's address is <http://127.0.0.1:8080>, and the setup to
 `.local/dmw/compose.env`, which `compose.yaml` hands to the server container. It also
 generates the MongoDB passwords (`.local/dmw/mongo.env`): the database needs a login and
 publishes no port. They are never printed; keep the files when you run this step again.
+If port 8080 is taken, choose another once here, for example
+`just docker_port=8091 configure-local docker`; `just up` then publishes that one.
 
 #### B5. Start the containers [`just up`]
 
@@ -246,9 +284,10 @@ publishes no port. They are never printed; keep the files when you run this step
 just up
 ```
 
-The first run builds the images, which takes a few minutes. It returns when all three
-containers are healthy. The app is at <http://127.0.0.1:8080>. `just down` stops them and
-keeps the data. `docker compose logs -f server` shows the server's log.
+The first run builds the images, which takes a few minutes (under a minute when Docker
+has the layers already). It returns when all three containers are healthy. The app is at
+<http://127.0.0.1:8080> (or your `docker_port`). `just down` stops them and keeps the
+data. `docker compose logs -f server` shows the server's log.
 
 ## First steps
 
@@ -262,7 +301,7 @@ just setup-token
 just open
 ```
 
-The first prints the setup token, the second opens the app. On the sign-in page choose
+The first prints the setup token, the second opens the app. Choose **Sign in**, then
 **Set up the first administrator**. Paste the token, enter your email and name, and a
 password of at least 12 characters twice. Use an invented address such as
 `ada.curator@example.invalid` if the installation is only for trying out: no mail is
@@ -320,10 +359,13 @@ list, guideline, abbreviations and ontology history, and eight recorded example 
 
 1. Clone RG_data into `../components/RG_data`, check out `fix/json-from-unified-xml`
    and regenerate its JSON as described in the [RG setup](docs/demo/rg/README.md#set-up).
-   Set `RG_DATA_DIRECTORY` only if using another folder.
+   The clone needs SSH access to `HisQu/RG_data` and takes about a minute (850 MB); the
+   regeneration about 20 seconds. Set `RG_DATA_DIRECTORY` only if using another folder.
 2. `just seed-rg ada.curator@example.invalid` creates the library and **RG**, with 360
-   sampled entries including subjects needed by eight saved runs. Allow **9–10 minutes** on
-   Khaleesi. `just seed-rg-full` loads all 72,696 entries and takes much longer.
+   sampled entries including subjects needed by eight saved runs. Allow **5–10 minutes**
+   (4.5 on a fast PC, 9–10 on Khaleesi); keep the server running throughout. If the seed
+   stops halfway, a second run can stop at a replay that "fails checks": start again from
+   [Reset to empty](#stop-reset-remove). `just seed-rg-full` loads all 72,696 entries and takes much longer.
    Add `--server <origin>` to set up another server.
 3. Before recording new results, bind RG's project ID to its mapping file as shown in
    [distribution.md](docs/distribution.md#load-rg-separately); restart the server.
@@ -331,10 +373,23 @@ list, guideline, abbreviations and ontology history, and eight recorded example 
 
 ### 4. Pair and run the connector [`just connector-status`, `just connector-pair`, `just connector-run`]
 
-The connector runs agent turns on your PC, with your own login or your own API keys.
-The generated configuration uses **dedicated profiles** for Claude Code and Codex;
-your ordinary CLI login is separate. Follow the [dedicated login commands](docs/demo/2026-10-21/khaleesi-setup.md#6-log-in-to-the-dedicated-agent-profiles)
-once (Claude's paste-code login and Codex's device code), then check:
+The connector runs agent turns on your PC, with your own login or your own API keys. It
+is part of this clone: `just install` installed it, and every `connector-*` recipe builds
+it first. The generated configuration uses **dedicated profiles** for Claude Code and
+Codex, folders of their own under `.local/dmw/connector-data/agent-profiles/`; your
+ordinary CLI login is separate. Sign in once to each agent you want to use, with your
+own subscription:
+
+```sh
+just connector-login claude-code
+just connector-login codex
+```
+
+Each starts the agent's own login in its dedicated profile (Claude: a browser sign-in;
+Codex: a device code, which you allow once in ChatGPT's security settings). In a remote
+terminal, use the paste-code commands of the
+[Khaleesi setup, step 6](docs/demo/2026-10-21/khaleesi-setup.md#6-log-in-to-the-dedicated-agent-profiles).
+To use your existing Claude Code login instead, see [Providers](#providers). Then check:
 
 ```sh
 just connector-status
@@ -350,15 +405,25 @@ just connector-pair
 ```
 
 It prints a code and opens a page in the app. Sign in if asked, check that the page
-shows the same key fingerprint, and choose **Approve pairing**. Then, in a third
-terminal (Path A) or the second (Path B):
+shows the same key fingerprint, and choose **Approve pairing**. On a PC you reach
+remotely, `node connector/dist/cli/main.js pair <app address> --label dmw-local --no-browser
+--config .local/dmw/connector.toml` only prints the page; open it in your own browser.
+Then, in a fourth terminal (Path A) or a second one (Path B):
 
 ```sh
 just connector-run
 ```
 
 Leave it running. The app's top bar shows "Server connected", and **Go live…** in a Thread
-lists your connector as online.
+lists your connector as online. It also prints the address of its **tool approval page**,
+which step 5 uses.
+
+**The connector on another PC.** Each member runs their own connector, from their own
+clone: the tools of step A1 without MongoDB, step A2, `just install` and
+`just configure-local`. Then pair and run against the app's address, for example
+`just origin=https://dmw.example.org connector-pair` and
+`just origin=https://dmw.example.org connector-run`, and add that origin under
+`[[servers]]` in `.local/dmw/connector.toml` as `pair` prints.
 
 #### Providers
 
@@ -438,18 +503,34 @@ OpenAI-compatible provider; no key was used to build them. To check one with you
 
 ### 5. Run a first Thread
 
-In the app, choose the project **demo**. Then **Threads → New Thread**, pick **Build the
-annotation guideline**, give it a title, **Start**, then **Go live…**, choose your
-connector and **Claude Agent (claude-code)**, **Put live**. A reviewed tool runs on your
-PC within a second, with no model, and proposes the guideline as a change set. The full
-demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/README.md).
+In the app, choose the project **demo** in the top bar. Then **Threads → New Thread**, pick
+**Build the annotation guideline**, give it a title, **Start**, then **Go live…**, choose
+your connector and **Claude Agent (claude-code)**, **Put live**. The step runs a reviewed
+tool on your PC, with no model.
+
+The first time, the step stops with **Approve render_annotation_guideline on the host's
+PC**: every tool version asks its PC's owner once before it runs there, and nobody can
+approve it from the web app. The connector opens its approval page in your browser (or
+choose **Approve on this PC** in the Thread); check the author, runtime, dependencies and
+what it reads, choose **Approve**, then **Retry step** in the Thread. Within seconds it
+proposes the guideline as a change set, under **Reviews**. Without a browser, approve in a
+terminal with `just connector-approve-tool` and type `y`. Each tool of MVP 2 and RG asks the
+same way the first time.
+
+**A real agent turn.** **New Thread**, **No Workflow**, a title, **Start**, **Go live…**
+with **Claude Agent (claude-code)** and a model (Haiku is the cheapest), **Put live**.
+Write `@agent Reply with one word: ready` and **Send**. The answer arrives in about a
+minute and shows its cost (under one cent on Haiku). Without `@agent`, the agent stays
+quiet unless **Agent answers** is set to **every message**.
+
+The full demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/README.md).
 
 ## Where the data lives
 
 | What | Path A | Path B |
 |---|---|---|
 | Configuration and setup token | `.local/dmw/` | `.local/dmw/` |
-| Database | the MongoDB service, or the volume `dmw-mongo-data` | the volume `dmw-v2_mongo-data` |
+| Database | the MongoDB service, or the volume `dmw-mongo-data` (`dmw-mongo-<port>-data` on another port) | the volume `dmw-v2_mongo-data` |
 | Content (Git repositories), search indexes, knowledge store | `.local/dmw/data/` | the volume `dmw-v2_server-data` |
 | Connector journal and logs | `.local/dmw/connector-data/` | `.local/dmw/connector-data/` |
 | MVP 2: the reports' PDFs and the converter's wheel | `.local/dmw/workspace/`, `.local/dmw/wheels/` | the same |
@@ -467,7 +548,7 @@ demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/README.md).
   again, create the first administrator, load the examples and pair again.
 - **Remove everything:** `just connector-forget` (deletes the connector key), then
   `docker rm -f dmw-mongo` and `docker volume rm dmw-mongo-data` (Path A with a
-  container) or `docker compose down --volumes --rmi local` (Path B), then delete the
+  container; `dmw-mongo-<port>` and `dmw-mongo-<port>-data` on another port) or `docker compose down --volumes --rmi local` (Path B), then delete the
   folder.
 
 ## Troubleshooting
@@ -476,7 +557,8 @@ demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/README.md).
 |---|---|
 | `just check-prerequisites` says a tool is missing right after installing it | The terminal still has the old `PATH`. Open a new terminal. |
 | `npm` or `npx` in your own PowerShell says "running scripts is disabled" | Windows blocks `npm.ps1`. Recipes are not affected. For your own terminal: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
-| A port is taken (`Port 5173 is already in use`, `address already in use`) | Choose other ports in step A4: `just web_port=5191 server_port=8091 mongo_port=27091 configure-local`, then restart the server and web app. Path B uses 8080; stop whatever uses it. |
+| A port is taken (`Port 5173 is already in use`, `address already in use`) | Choose other ports in step A4: `just web_port=5191 server_port=8091 mongo_port=27091 configure-local`, then restart the server and web app. Path B: `just docker_port=8091 configure-local docker`, then `just up`. |
+| `npm` warns `allow-scripts ... esbuild` during `just install` | Harmless: the web app builds and runs without it. |
 | Signing in works, but the next page is signed out again | The browser dropped the session cookie, which is `Secure` by default, on plain HTTP. `just configure-local` sets `secure = false` for local use; if you wrote your own configuration, set it ([server/README.md](server/README.md#local-development-over-plain-http)). |
 | Signing into one stack signs another out on the same host | Run `just configure-local` again and restart: it assigns an origin-specific cookie name. Custom/hosted setups need a unique `accounts.session_cookie.name` per installation; cookies ignore ports ([accounts](docs/components/accounts.md#configuration)). |
 | "Server connected" stays grey, Thread pages do not update | The browser's address is not in `threads.live_updates.allowed_origins`. Open the app at exactly the address `just configure-local` printed (`127.0.0.1`, not `localhost`), or run `just configure-local` again after changing ports. |
@@ -484,11 +566,16 @@ demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/README.md).
 | The server stops with `Unknown environment variables: DMW_…` | A `DMW_` variable in your terminal names no setting. Remove it (`Remove-Item Env:DMW_…` or `unset DMW_…`). |
 | "Set up the first administrator" says setup is closed | Path B without step B4, or the administrator exists already. Run `just configure-local docker` and `just up` again; or sign in. |
 | `just connector-pair` fails with an origin error | Pair with the app's address (5173 or 8080), never the server's port 8000. Run `just configure-local` (or `just configure-local docker`) so the recipes use the right one. |
-| `just connector-status` shows Claude Code not ready | Claude Code is not installed or not logged in. Run `claude` once and log in. |
+| `just connector-status` shows Claude Code not ready, or a turn says the agent is not logged in | The dedicated profile has no login yet. Run `just connector-login claude-code` (or `codex`), then restart `just connector-run`. |
+| A step stops with "Approve … on the host's PC" | The tool version has not run on this PC before. Approve it on the connector's approval page (**Approve on this PC**) or with `just connector-approve-tool`, then **Retry step** ([step 5](#5-run-a-first-thread)). |
+| The approval page says the sign-in link was used or has expired | Each link works once. Choose **Sign in from this PC** on the page, or **Approve on this PC** in the Thread, for a new one. |
 | **Put live** is disabled with "text unknown" | The chosen agent is not in the server's model list. Use Claude Code. |
 | The connector says it is not paired, after a reset | The server forgot it. Run `just connector-pair` again. |
 | `just mvp2-prepare` says the connector settings have no profile `annual-reports` | They were written before MVP 2. Run `just configure-local` again (it keeps the setup token), then `just mvp2-prepare`, and restart `just connector-run`. |
+| `just mvp2-prepare` fails with `No module named 'pdfplumber'` | `UV_NO_SYNC=1` is set in this terminal, so uv did not install the converter's packages. Run it in a terminal without it (`Remove-Item Env:UV_NO_SYNC`). |
 | `just mvp2-prepare` cannot download a report | The company's server refused it, or the file changed. [tools/annual-reports/README.md](tools/annual-reports/README.md) names each source; put the PDF into `.local/dmw/workspace/annual-reports/<report id>.pdf` by hand and run it again: the SHA-256 check decides. |
+| **Ingest a report** shows no **Go live…** | The first step waits for your answer: type the path, such as `annual-reports/bayer-2025-de.pdf`, **Answer**; then **Go live…** appears. |
+| `just seed-rg` stops with a replay that "fails checks" | An earlier run stopped halfway, for example because the server stopped. Stop the server and connector, `just reset-local-data`, start again and seed again. |
 | "Convert the report" fails with `workspace_access_denied` | The Thread runs with a profile that does not open the workspace. Under **Go live…** choose `annual-reports`. |
 | "Convert the report" fails installing `dmw-annual-reports` | The wheel is missing. Run `just mvp2-prepare`, then restart `just connector-run`. |
 

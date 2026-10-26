@@ -35,14 +35,16 @@ Five reports go in beforehand, Bayer 2025 live. Each is one Thread on **Ingest a
 
 1. **Threads → New Thread**, pick **Ingest a report**, title it ("Ingest Bayer 2025"),
    **Start**, open the Thread.
-2. **Go live…** ([01](01-go-live-profile-fallback.png)). DMW picks the permission profile
+2. *Choose the report* waits first: type `annual-reports/bayer-2025-de.pdf`, **Answer**.
+   The PDF stays on your PC.
+3. **Go live…** ([01](01-go-live-profile-fallback.png)). DMW picks the permission profile
    **annual-reports** by itself and says why: the first step reads a file from your
    workspace. That profile opens the workspace to reviewed tools, and to nothing else.
    Leave the agent as it is (no agent runs here). **Put live**.
-3. *Choose the report*: type `annual-reports/bayer-2025-de.pdf`, **Answer**. The PDF stays
-   on your PC.
 4. *Convert the report* runs on the connector, in Python, with the converter pinned by
-   version: about a minute for 430 pages. The first run installs its environment
+   version: about a minute for 430 pages. On a PC where this converter version has not
+   run yet, the step first stops and asks you to approve it on the connector's approval
+   page; approve, then **Retry step** ([README, step 5](../../../README.md#5-run-a-first-thread)). The first run installs its environment
    (a few seconds more). The tool run shows the runtime, its environment digest, and the
    PDF's SHA-256.
 5. *Check the findings*. Read them aloud: the chapters left out because they are about

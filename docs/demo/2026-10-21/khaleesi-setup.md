@@ -1,5 +1,10 @@
 # Khaleesi: fresh Windows setup for RG
 
+This is the record of the RG rehearsal on 21 October. For a new setup, follow
+[Try it out](../../../README.md#try-it-out) in the README; it covers MVP 1, MVP 2 and RG
+with measured times. This page stays useful for its remote-terminal logins (step 6) and
+for running a second installation beside an existing one (step 3).
+
 PowerShell first. Run commands from your new `v2` folder unless stated otherwise.
 Use fictional accounts and the public RG corpus. Allow 20–30 minutes after installing
 prerequisites: dependency downloads, **9–10 minutes for the RG seed**, and your logins.
@@ -272,6 +277,8 @@ For a disposable rehearsal only, `docker rm -f -v dmw-khaleesi-mongo` deletes it
   `uv run --no-project --python 3.13 scripts/local_setup.py configure-local --web-port 5199 --server-port 8099 --mongo-port 27141`.
 - **Stale RG export:** run step 2's exporter in your own RG_data clone, then seed again.
   A plain LF clone alone does not fix this branch's error-list manifest digest.
+- **`just mvp2-prepare` fails with `No module named 'pdfplumber'`:** run it in a window
+  without `UV_NO_SYNC`; that variable stops uv from installing the converter's packages.
 - **Port occupied / wrong app:** choose unused ports before configuration; use the web
   origin for seed and connector, not the backend port. Keep all terminals in one clone.
 - **npm `allow-scripts` warning about esbuild:** installation and Vite worked without
