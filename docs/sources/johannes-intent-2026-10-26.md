@@ -105,3 +105,45 @@ answers, the UX reviews and the design sketch are in `.local/ux-review/` and `.l
 > D15: Datenmodell, KI Modell is ok but maybe better just LLM because its a term people know and there might be other
 > AI models ...
 > D16: i also need further elaboration to udnerstand implications and design decisions
+
+## Answers to D7, D11, D12, D16–D22 (afternoon)
+
+> D7: agree we should do that process correctly and have the LLM that is responsible for the tool also create the
+> small summary, so its consistent
+> -> if no LLM was involved in tool creation and its ported code from elsewhere we would expect the ported format to
+> include a summary, we need some standards for that
+> D11: yes ofc the original ones, and if we rebuild them properly, or have any updates with PRs why did we not just
+> use the tool creation pipeline of the DMW itself. Maybe we can do that?
+> -> i review the PRs in that repo when you elevate them to me and let me know
+> But honestly, do we want to keep the repo dependency or should we just integrate that directly in the DMW, here it
+> seems like a bit too much scatterbrain, not sure about you what do you think? And i would assume its a fast process
+> as the code already worked and just needs to be understood to be exchanged out. If our process is modular and
+> robust, then this is an easy change, it will show us if its not, then we need to question the architecture itself,
+> then it will take 2-3 days, but we shouldn't then prioritize the swap alone but making our codebase cleaner, more
+> functional and more modular and configurable by design, so it is a better system architecture in the end so these
+> changes are not so hard, in the end the process is data itself.
+>
+> D12: Can you check with the OWL-RS Agent what their solution there is, and see which requirements we have, maybe
+> the set up of Lords Command is already better than what we have and we can sort our data in, make it easier to
+> access and easier to reliably point at latest decisions about a topic
+> -> if that's not feasible make a design that is actually still robust and fits our design process, don'T spend too
+> much time on tooling, we should use something that is simple enough to understand from the get go and scales well
+> enough so it doesn't feel overwhelming, it just needs to beat the status quo and fix its problems
+> D16: i would prioritizes this going forward, i would not think it takes that many weeks, as that was already
+> definitely in the design spec from the start, and i demanded that things are built reusing working elements, not
+> replicating redundant code, and having robust overall plan and system architecture in mind. So that refactoring was
+> the ground basis for v2 to begin with, i would argue we just need to enforce it better and do passes over the
+> codebase with opus to see how we can improve that. Let me know if there are major obstacles in the way for unifying
+> components in the codebase that make sense and defining them better
+> D17: We already had a branch for getting llm oinformation in the old GTA i thought we reused that? Is that not
+> working? How can we properly fetch the llms capabilities, thats to be figured out! And yes that cached and all should
+> have been done already. So get that going!
+> D18: Yes one thread, is a continuously view of whats going one just as in T3 code as accepted and repeated multiple
+> times :)
+> D19: yes
+> D20: We need the ability to show all, so as in v1, the frontend design of v1 had many good elements we should check
+> where it is better than ours and reuse those of v1, thats kidna a general rule, where its unclear we shoudl ask me
+> for taste
+> D21: Yes please make those consistant recommendations approved
+> D22: Build the proposal i ll revisit it in action and comment then
+> D23 to D25 i ll review after my lunch break
