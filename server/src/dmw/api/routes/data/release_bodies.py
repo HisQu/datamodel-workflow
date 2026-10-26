@@ -64,7 +64,9 @@ class ReleaseListBody(DataBody):
 
 class ResearchSpaceProjectBody(DataBody):
     available: bool = Field(description="The installation has a ResearchSpace.")
-    publishes: bool = Field(description="The project publishes its releases to it.")
+    publishes: bool = Field(
+        description="The project's rule `publish_to_researchspace` (module A's) is on."
+    )
     live: Publication | None = Field(
         description="The publication ResearchSpace shows for the project, while it publishes."
     )
@@ -72,10 +74,6 @@ class ResearchSpaceProjectBody(DataBody):
     @classmethod
     def of(cls, view: PublishingView) -> Self:
         return cls(available=view.available, publishes=view.publishes, live=view.live)
-
-
-class ResearchSpaceSettingBody(DataBody):
-    publishes: bool
 
 
 class ResearchSpaceStatusBody(DataBody):

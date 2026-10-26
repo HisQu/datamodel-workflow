@@ -99,10 +99,12 @@
       "names": {
         "merge_rules": "Who may merge their own change",
         "new_member_role": "New members join as",
-        "personal_skills_in_shared_threads": "Personal skills in shared Threads"
+        "personal_skills_in_shared_threads": "Personal skills in shared Threads",
+        "publish_to_researchspace": "Publish releases to ResearchSpace"
       },
       "newMemberRoleHint": "Preselected when someone is added or invited.",
       "personalSkillsHint": "A Thread's host may use their personal skills in a Thread shared with others. Takes effect once personal skills are available.",
+      "publishToResearchSpaceHint": "Releases can then be published to the installation's ResearchSpace, where the project gets its own graphs and pages. Switching it off takes the project's pages out; its published graphs stay. Applies once an administrator has connected ResearchSpace.",
       "title": "Rules"
     },
     "selfMerge": {

@@ -9,7 +9,7 @@ import PageNav from "../../ui/navigation/PageNav";
 /**
  * Administration (web-app.md WA-8): what the installation sets, for administrators, as
  * GitHub's and GitLab's admin areas: accounts and inviting to DMW, server keys, and the
- * installation's settings with the defaults for new projects.
+ * installation's settings with the defaults for new projects, and its ResearchSpace (F5).
  */
 export default function AdministrationLayout() {
   const { t } = useTranslation();
@@ -29,6 +29,7 @@ export default function AdministrationLayout() {
           { path: appPaths.administrationAccounts(), label: t("administration.pages.accounts") },
           { path: appPaths.administrationServerKeys(), label: t("administration.pages.serverKeys") },
           { path: appPaths.administrationInstallation(), label: t("administration.pages.installation") },
+          { path: appPaths.administrationResearchSpace(), label: t("administration.pages.researchSpace") },
         ]}
       />
       <Outlet />

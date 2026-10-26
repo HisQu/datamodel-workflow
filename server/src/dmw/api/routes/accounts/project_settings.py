@@ -62,6 +62,7 @@ class ProjectRulesBody(RequestBody):
         description="One rule per kind of change (ADR-0028)."
     )
     personal_skills_in_shared_threads: bool
+    publish_to_researchspace: bool
 
     @model_validator(mode="after")
     def _every_kind_has_a_rule(self) -> Self:
@@ -81,6 +82,7 @@ class ProjectRulesBody(RequestBody):
                 for kind, rule in settings.merge_rules.items()
             },
             personal_skills_in_shared_threads=settings.personal_skills_in_shared_threads,
+            publish_to_researchspace=settings.publish_to_researchspace,
         )
 
     def domain(self) -> ProjectSettings:
@@ -93,6 +95,7 @@ class ProjectRulesBody(RequestBody):
                 for kind, rule in self.merge_rules.items()
             },
             personal_skills_in_shared_threads=self.personal_skills_in_shared_threads,
+            publish_to_researchspace=self.publish_to_researchspace,
         )
 
 

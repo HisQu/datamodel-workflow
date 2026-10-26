@@ -14,7 +14,7 @@ export type SelfMerge = ApiSchema<"SelfMerge">;
 /** In the order a choice lists them, from loosest to strictest. */
 export const SELF_MERGE_VALUES = enumMembers<SelfMerge>({ allowed: true, only_without_other_curator: true, only_when_alone: true, never: true });
 export type ProjectRuleName = ApiSchema<"ProjectRuleName">;
-export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true });
+export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true, publish_to_researchspace: true });
 export type InstallationSettingName = ApiSchema<"InstallationSettingName">;
 const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true });
 const PROJECT_ROLES = enumMembers<ProjectRole>({ reader: true, contributor: true, project_administrator: true });
@@ -32,6 +32,8 @@ export interface ProjectRules {
   /** One rule per kind of change, in the server's order. */
   readonly mergeRules: Readonly<Record<ChangeKind, MergeRule>>;
   readonly personalSkillsInSharedThreads: boolean;
+  /** F5: releases may go to the installation's ResearchSpace (knowledge-data.md K-13). */
+  readonly publishToResearchSpace: boolean;
 }
 
 export interface InstallationSettings {
@@ -144,6 +146,7 @@ function decodeRules(rules: JsonObject): ProjectRules {
       }),
     ),
     personalSkillsInSharedThreads: readBoolean(rules, "personal_skills_in_shared_threads"),
+    publishToResearchSpace: readBoolean(rules, "publish_to_researchspace"),
   };
 }
 
@@ -154,6 +157,7 @@ function encodeRules(rules: ProjectRules): ApiSchema<"ProjectRulesBody"> {
       Object.entries(rules.mergeRules).map(([kind, rule]) => [kind, { contributor: rule.contributor, project_administrator: rule.projectAdministrator }]),
     ),
     personal_skills_in_shared_threads: rules.personalSkillsInSharedThreads,
+    publish_to_researchspace: rules.publishToResearchSpace,
   };
 }
 

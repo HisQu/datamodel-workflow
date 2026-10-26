@@ -111,10 +111,24 @@ class FakeRuntime:
 
 
 @dataclass
+class FakeRules:
+    """Module A's rule `publish_to_researchspace`, as the port reads it."""
+
+    publishing: set[str] = field(default_factory=set)
+
+    async def publishes(self, project_id: str) -> bool:
+        return project_id in self.publishing
+
+    async def publishing_projects(self) -> frozenset[str]:
+        return frozenset(self.publishing)
+
+
+@dataclass
 class Fixture:
     knowledge: KnowledgeData
     configurator: FakeConfigurator
     runtime: FakeRuntime
+    rules: FakeRules
 
 
 @pytest_asyncio.fixture
@@ -157,7 +171,9 @@ async def published(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterato
         ):
             await data.knowledge.recover()
             data.knowledge.release_sources.attach(FakeModuleB())
-            yield Fixture(data.knowledge, configurator, runtime)
+            rules = FakeRules()
+            data.knowledge.researchspace.attach_rules(rules)
+            yield Fixture(data.knowledge, configurator, runtime, rules)
     finally:
         drop_test_database(settings)
 
@@ -226,7 +242,9 @@ async def test_a_publication_exports_configures_and_applies_and_records_each_ste
         await researchspace.publish(version, CURATOR)
     assert off.value.code is ErrorCode.RESEARCHSPACE_NOT_ENABLED
 
-    view = await researchspace.set_publishing(PROJECT, publishes=True, actor=CURATOR)
+    published.rules.publishing.add(fictional.PROJECT)
+    await researchspace.rule_changed(PROJECT)
+    view = await researchspace.view(PROJECT)
     assert view.available
     assert view.publishes
     assert view.live is None
@@ -267,7 +285,7 @@ async def test_a_failed_step_is_recorded_and_publishing_again_repeats_it(
         PROJECT, metadata=METADATA, request=_request([member], 0)
     )
     researchspace = knowledge.researchspace
-    await researchspace.set_publishing(PROJECT, publishes=True, actor=CURATOR)
+    published.rules.publishing.add(fictional.PROJECT)
     runtime.refuse = True
     failed = await researchspace.publish(version, CURATOR)
     assert failed.state is PublicationState.FAILED
@@ -296,15 +314,14 @@ async def test_switching_off_composes_the_app_without_the_project(published: Fix
         PROJECT, metadata=METADATA, request=_request([member], 0)
     )
     researchspace = knowledge.researchspace
-    await researchspace.set_publishing(PROJECT, publishes=True, actor=CURATOR)
-    await researchspace.set_publishing(
-        ProjectId.parse(OTHER_PROJECT), publishes=True, actor=CURATOR
-    )
+    published.rules.publishing.update({fictional.PROJECT, OTHER_PROJECT})
     configurator.live.add(OTHER_PROJECT)  # the other project published before
     await researchspace.publish(version, CURATOR)
     assert configurator.composed[-1] == tuple(sorted((fictional.PROJECT, OTHER_PROJECT)))
 
-    view = await researchspace.set_publishing(PROJECT, publishes=False, actor=CURATOR)
+    published.rules.publishing.discard(fictional.PROJECT)
+    await researchspace.rule_changed(PROJECT)
+    view = await researchspace.view(PROJECT)
     assert not view.publishes
     assert view.live is None
     assert configurator.composed[-1] == (OTHER_PROJECT,)

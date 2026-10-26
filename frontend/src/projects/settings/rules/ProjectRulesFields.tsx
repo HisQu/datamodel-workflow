@@ -20,8 +20,8 @@ interface ProjectRulesFieldsProps {
 
 /**
  * A project's rules (accounts.md ST-1): the role new members join with, who may merge their
- * own change per kind of change and role (ADR-0028), and personal skills in shared Threads
- * (J-2). The project's settings and the installation's defaults for new projects use it.
+ * own change per kind of change and role (ADR-0028), personal skills in shared Threads
+ * (J-2), and publishing releases to the installation's ResearchSpace (F5, module D applies it). The project's settings and the installation's defaults for new projects use it.
  */
 export default function ProjectRulesFields({ rules, onChange }: ProjectRulesFieldsProps) {
   const { t } = useTranslation();
@@ -91,6 +91,15 @@ export default function ProjectRulesFields({ rules, onChange }: ProjectRulesFiel
           {ruleName(t, "personal_skills_in_shared_threads")}
         </OptionLabel>
         <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.personalSkillsHint")}</p>
+      </div>
+
+      <div className="space-y-1">
+        <OptionLabel>
+          <input type="checkbox" checked={rules.publishToResearchSpace} disabled={onChange === undefined}
+            onChange={(event) => { onChange?.({ ...rules, publishToResearchSpace: event.target.checked }); }} />
+          {ruleName(t, "publish_to_researchspace")}
+        </OptionLabel>
+        <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.publishToResearchSpaceHint")}</p>
       </div>
     </div>
   );

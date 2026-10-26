@@ -1,6 +1,7 @@
 """Publishing releases to the installation's one ResearchSpace (K-13, F5).
 
-A project switches publishing on; publishing a release then runs one recorded publication:
+A project's rule (module A's, read through `PublishingRules`) switches publishing on;
+publishing a release then runs one recorded publication:
 export the version to ResearchSpace's store, regenerate the project's pages, compose the
 installation's app from every live project, and make ResearchSpace use it. Publications
 run one at a time, so two never compose at once.
@@ -16,7 +17,6 @@ from dmw.data.knowledge.domain.exports import ExportProblem, ExportState
 from dmw.data.knowledge.domain.values import DatasetId, PublicationId
 from dmw.data.knowledge.researchspace.domain import (
     PUBLICATION_STATE_MACHINE,
-    ProjectPublishing,
     Publication,
     PublicationEvent,
     PublicationState,
@@ -29,12 +29,10 @@ from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.domain.datasets import DatasetVersion
-    from dmw.data.knowledge.researchspace.persistence import (
-        MongoProjectPublishing,
-        MongoPublications,
-    )
+    from dmw.data.knowledge.researchspace.persistence import MongoPublications
     from dmw.data.knowledge.researchspace.ports import (
         ProjectFolder,
+        PublishingRules,
         ResearchSpaceConfigurator,
         ResearchSpaceRuntime,
         RuntimeStatus,
@@ -48,7 +46,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class PublishingView:
-    """A project's ResearchSpace setting as the settings page and the dialog show it."""
+    """Whether a project can publish to ResearchSpace, and what it shows there."""
 
     available: bool
     """The installation has a ResearchSpace."""
@@ -62,13 +60,12 @@ class ResearchSpaceParts:
     settings: ResearchSpaceSettings
     configurator: ResearchSpaceConfigurator
     runtime: ResearchSpaceRuntime
-    projects: MongoProjectPublishing
     publications: MongoPublications
 
 
 @final
 class ResearchSpacePublishing:
-    __slots__ = ("_context", "_datasets", "_exports", "_lock", "_parts")
+    __slots__ = ("_context", "_datasets", "_exports", "_lock", "_parts", "_rules")
 
     def __init__(
         self,
@@ -82,44 +79,44 @@ class ResearchSpacePublishing:
         self._exports = exports
         self._parts = parts
         self._lock = asyncio.Lock()
+        self._rules: PublishingRules | None = None
+
+    def attach_rules(self, rules: PublishingRules) -> None:
+        """Module A's rules, once module A exists: module D is built first."""
+        self._rules = rules
+
+    @property
+    def rules(self) -> PublishingRules:
+        if self._rules is None:
+            raise DmwError(
+                ErrorCode.INTERNAL_ERROR, "ResearchSpace publishing has no project rules."
+            )
+        return self._rules
 
     @property
     def available(self) -> bool:
         return self._parts.settings.configured
 
     async def ensure_ready(self) -> None:
-        await self._parts.projects.ensure_ready()
         await self._parts.publications.ensure_ready()
 
     async def view(self, project_id: ProjectId) -> PublishingView:
-        setting = await self._parts.projects.find(project_id)
-        publishes = setting is not None and setting.publishes
+        publishes = await self.rules.publishes(str(project_id))
         live = await self._parts.publications.latest_published(project_id) if publishes else None
         return PublishingView(available=self.available, publishes=publishes, live=live)
 
     async def status(self) -> RuntimeStatus | None:
         return await self._parts.runtime.status() if self.available else None
 
-    async def set_publishing(
-        self, project_id: ProjectId, *, publishes: bool, actor: UserId
-    ) -> PublishingView:
-        """Switch the project on or off. If ResearchSpace already holds pages of the
-        project, or held them before, the app is composed and applied again, so they
-        appear or go at once; the project's graphs stay in the store."""
-        self._require_available()
+    async def rule_changed(self, project_id: ProjectId) -> None:
+        """Module A recorded the project's `publish_to_researchspace`. If ResearchSpace holds
+        the project's pages, or held them before, the app is composed and applied again, so
+        they appear or go at once; the project's graphs stay in the store."""
+        if not self.available or self._parts.configurator.folder_of(str(project_id)) is None:
+            return
         async with self._lock:
-            await self._parts.projects.save(
-                ProjectPublishing(
-                    project_id=str(project_id),
-                    publishes=publishes,
-                    changed_by=str(actor),
-                    changed_at=self._context.now(),
-                )
-            )
-            if self._parts.configurator.folder_of(str(project_id)) is not None:
-                configuration = await self._parts.configurator.compose(await self._live_folders())
-                await self._parts.runtime.apply_configuration(configuration)
-        return await self.view(project_id)
+            configuration = await self._parts.configurator.compose(await self._live_folders())
+            await self._parts.runtime.apply_configuration(configuration)
 
     async def publish(self, version: DatasetVersion, actor: UserId) -> Publication:
         """Put the version into ResearchSpace. The record says how far it came; a failed
@@ -127,8 +124,7 @@ class ResearchSpacePublishing:
         self._require_available()
         release = version.release
         project_id = ProjectId.parse(release.project_id)
-        setting = await self._parts.projects.find(project_id)
-        if setting is None or not setting.publishes:
+        if not await self.rules.publishes(str(project_id)):
             raise DmwError(
                 ErrorCode.RESEARCHSPACE_NOT_ENABLED,
                 "This project does not publish to ResearchSpace; a project administrator "
@@ -210,8 +206,8 @@ class ResearchSpacePublishing:
 
     async def _live_folders(self) -> list[ProjectFolder]:
         folders: list[ProjectFolder] = []
-        for setting in await self._parts.projects.publishing():
-            folder = self._parts.configurator.folder_of(setting.project_id)
+        for project_key in sorted(await self.rules.publishing_projects()):
+            folder = self._parts.configurator.folder_of(project_key)
             if folder is not None:
                 folders.append(folder)
         return folders

@@ -133,6 +133,8 @@ creator_curates = true
 [accounts.project_defaults]
 new_member_role = "contributor"
 personal_skills_in_shared_threads = true
+# F5: releases may go to the installation's ResearchSpace ([data.researchspace]).
+publish_to_researchspace = false
 
 [accounts.project_defaults.merge_rules]
 editorial = { contributor = "allowed", project_administrator = "allowed" }

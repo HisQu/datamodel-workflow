@@ -1,4 +1,4 @@
-"""A project's ResearchSpace setting and the record of one publication (K-13)."""
+"""The record of one ResearchSpace publication (K-13)."""
 
 from __future__ import annotations
 
@@ -18,15 +18,6 @@ from dmw.data.knowledge.domain.values import (
 )
 from dmw.kernel.reference_texts import ProjectIdText, UserIdText
 from dmw.kernel.state_machine import StateMachine, Transition
-
-
-class ProjectPublishing(KnowledgeModel):
-    """Whether a project publishes its releases to the installation's ResearchSpace."""
-
-    project_id: ProjectIdText
-    publishes: bool
-    changed_by: UserIdText
-    changed_at: datetime
 
 
 @unique

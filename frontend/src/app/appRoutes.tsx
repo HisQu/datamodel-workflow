@@ -11,6 +11,7 @@ import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
 import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
 import DataIndexPage from "../features/knowledgeData/DataIndexPage";
 import ReleasePage from "../features/knowledgeData/releases/ReleasePage";
+import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/ResearchSpaceAdministrationPage";
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import AccountsPage from "../features/administration/AccountsPage";
@@ -114,6 +115,7 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.administrationAccounts, element: <AccountsPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationInstallation, element: <InstallationSettingsPage />, handle: helpHandle("administration") },
+                  { path: ROUTE_PATTERNS.administrationResearchSpace, element: <ResearchSpaceAdministrationPage />, handle: helpHandle("administration") },
                 ],
               },
               { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: helpHandle("connectors") },

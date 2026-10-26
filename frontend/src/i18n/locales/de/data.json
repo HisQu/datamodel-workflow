@@ -198,6 +198,13 @@
     "unlisted": "Gründe nicht aufgeführt: Der Bericht führt sie nur für die ersten nicht bestandenen Bestandteile auf."
   },
   "researchSpace": {
+    "administration": {
+      "connected": "Verbunden",
+      "connection": "Verbindung",
+      "hint": "Das eine ResearchSpace dieser Installation. Seine Verbindung steht in der Konfiguration des Servers ([data.researchspace]); jedes Projekt schaltet das Veröffentlichen in seinen Regeln ein.",
+      "running": "Zustand",
+      "title": "ResearchSpace"
+    },
     "label": "ResearchSpace",
     "notPublished": "Nicht veröffentlicht",
     "publish": "In ResearchSpace veröffentlichen",
@@ -207,16 +214,6 @@
       "running": "ResearchSpace läuft",
       "stopped": "ResearchSpace ist gestoppt",
       "unreachable": "ResearchSpace antwortet nicht"
-    },
-    "setting": {
-      "administratorsOnly": "Nur die Projektadministration ändert das.",
-      "applying": "ResearchSpace wird aktualisiert…",
-      "hint": "Diese Installation hat ein ResearchSpace. Ist dies eingeschaltet, lässt sich eine Veröffentlichung dorthin bringen, und das Projekt bekommt dort eigene Graphen und Seiten. Ausschalten nimmt die Seiten des Projekts aus ResearchSpace heraus; seine veröffentlichten Graphen bleiben.",
-      "label": "Veröffentlichungen in ResearchSpace zeigen",
-      "live": "Dort sichtbar: Veröffentlichung {{number}}",
-      "notInstalled": "Diese Installation hat kein ResearchSpace.",
-      "nothingLive": "Noch keine Veröffentlichung dieses Projekts ist in ResearchSpace.",
-      "title": "ResearchSpace"
     },
     "states": {
       "applying": "Wird neu geladen",

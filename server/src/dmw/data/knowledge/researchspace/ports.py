@@ -1,5 +1,6 @@
 """The two ports of publishing to ResearchSpace (K-13).
 
+`PublishingRules` reads which projects publish, a rule module A owns.
 `ResearchSpaceConfigurator` turns a project's live release into its pages and composes the
 installation's app; its first adapter runs the reviewed tool `tools/researchspace-config`.
 `ResearchSpaceRuntime` is the one narrow seam to the running ResearchSpace: make it use a
@@ -78,6 +79,17 @@ class ResearchSpaceConfigurator(Protocol):
         """Write the app of these projects. Two projects that would install different
         pages for one resource are `researchspace_projects_conflict`, and nothing is
         written."""
+        ...
+
+
+class PublishingRules(Protocol):
+    """Module A's project rule `publish_to_researchspace` (accounts.md ST-1), which module A
+    alone records; module D applies it."""
+
+    async def publishes(self, project_id: str) -> bool: ...
+
+    async def publishing_projects(self) -> frozenset[str]:
+        """Every project whose rule is on now."""
         ...
 
 

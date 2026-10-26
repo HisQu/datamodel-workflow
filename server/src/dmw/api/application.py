@@ -27,6 +27,7 @@ from dmw.api.problem_responses import (
 )
 from dmw.api.release_sources import ContentReleaseSources
 from dmw.api.request_context import RequestContextMiddleware
+from dmw.api.researchspace_rules import connect_publishing_rules
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.companion_apps import companion_apps_router
@@ -162,6 +163,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
             )
             # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
             data.knowledge.release_sources.attach(ContentReleaseSources(content))
+            # Whether a project publishes to ResearchSpace is module A's rule (K-13).
+            connect_publishing_rules(accounts, data.knowledge, events)
             content.impact.add_source(KnowledgeImpact(data.knowledge, content))
             session_tokens = AccountsSessionTokens(
                 accounts,

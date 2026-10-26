@@ -22,8 +22,8 @@ interface RulesSectionsProps {
 /**
  * The project's rules (accounts.md ST-1) and what the installation sets for every project
  * (ST-1), as GitHub and GitLab show them: each rule with who changed it last, when and
- * why; changing them needs a reason. Further project switches owned by other modules,
- * such as publishing to ResearchSpace (knowledge-data.md K-13), sit in this section.
+ * why; changing them needs a reason. Publishing to ResearchSpace (knowledge-data.md K-13)
+ * is one of these rules; module D applies it.
  */
 export default function RulesSections({ projectId, settings, permitted, onChanged }: RulesSectionsProps) {
   const { t, i18n } = useTranslation();

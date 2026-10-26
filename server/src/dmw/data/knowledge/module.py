@@ -18,9 +18,7 @@ from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
 from dmw.data.knowledge.graphs.mapping import load_provenance_mapping
 from dmw.data.knowledge.researchspace.compose_runtime import ComposeResearchSpaceRuntime
 from dmw.data.knowledge.researchspace.persistence import (
-    PROJECTS_COLLECTION_NAME,
     PUBLICATIONS_COLLECTION_NAME,
-    MongoProjectPublishing,
     MongoPublications,
 )
 from dmw.data.knowledge.researchspace.service import ResearchSpaceParts, ResearchSpacePublishing
@@ -144,9 +142,6 @@ def build_knowledge_data(
             settings=researchspace,
             configurator=configurator,
             runtime=runtime,
-            projects=MongoProjectPublishing(
-                connection.document_collection(PROJECTS_COLLECTION_NAME)
-            ),
             publications=MongoPublications(
                 connection.document_collection(PUBLICATIONS_COLLECTION_NAME)
             ),

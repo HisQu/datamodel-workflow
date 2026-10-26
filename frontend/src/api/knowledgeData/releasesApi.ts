@@ -60,16 +60,6 @@ export function getResearchSpaceProject(projectId: string, signal?: AbortSignal)
   });
 }
 
-/** Project administrators only. */
-export function setResearchSpacePublishing(projectId: string, publishes: boolean): Promise<ResearchSpaceProject> {
-  return requestJson({
-    method: "PUT",
-    path: `${project(projectId)}/knowledge-data/researchspace`,
-    body: jsonBody({ publishes }),
-    decodeResponse: readResearchSpaceProject,
-  });
-}
-
 /** Export, regenerate the project's pages and make ResearchSpace use them; the record says how far it came. */
 export function publishToResearchSpace(datasetId: string, number: number): Promise<Publication> {
   return requestJson({ method: "POST", path: `${version(datasetId, number)}/researchspace`, decodeResponse: readPublication });

@@ -9899,7 +9899,12 @@
         "type": "string"
       },
       "ProjectRuleName": {
-        "enum": ["new_member_role", "merge_rules", "personal_skills_in_shared_threads"],
+        "enum": [
+          "new_member_role",
+          "merge_rules",
+          "personal_skills_in_shared_threads",
+          "publish_to_researchspace"
+        ],
         "title": "ProjectRuleName",
         "type": "string"
       },
@@ -9918,9 +9923,15 @@
           "personal_skills_in_shared_threads": {
             "title": "Personal Skills In Shared Threads",
             "type": "boolean"
-          }
+          },
+          "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"}
         },
-        "required": ["new_member_role", "merge_rules", "personal_skills_in_shared_threads"],
+        "required": [
+          "new_member_role",
+          "merge_rules",
+          "personal_skills_in_shared_threads",
+          "publish_to_researchspace"
+        ],
         "title": "ProjectRulesBody",
         "type": "object"
       },
@@ -11055,22 +11066,13 @@
             "description": "The publication ResearchSpace shows for the project, while it publishes."
           },
           "publishes": {
-            "description": "The project publishes its releases to it.",
+            "description": "The project's rule `publish_to_researchspace` (module A's) is on.",
             "title": "Publishes",
             "type": "boolean"
           }
         },
         "required": ["available", "publishes", "live"],
         "title": "ResearchSpaceProjectBody",
-        "type": "object"
-      },
-      "ResearchSpaceSettingBody": {
-        "additionalProperties": false,
-        "properties": {
-          "publishes": {"title": "Publishes", "type": "boolean"}
-        },
-        "required": ["publishes"],
-        "title": "ResearchSpaceSettingBody",
         "type": "object"
       },
       "ResearchSpaceStatusBody": {
@@ -24832,7 +24834,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`researchspace_not_configured`, `researchspace_not_enabled`, `researchspace_projects_conflict` (with `details.resources` and `details.projects`), `dataset_version_unchecked` or `export_target_changed`. A publication that failed on the way is returned as a record in state `failed`, not as an error."
+            "description": "`researchspace_not_configured`, `researchspace_not_enabled` (the project rule `publish_to_researchspace` is off), `researchspace_projects_conflict` (with `details.resources` and `details.projects`), `dataset_version_unchecked` or `export_target_changed`. A publication that failed on the way is returned as a record in state `failed`, not as an error."
           },
           "413": {
             "content": {
@@ -29243,109 +29245,6 @@
           }
         },
         "summary": "Whether the project publishes to ResearchSpace, and its live release there",
-        "tags": ["knowledge data"]
-      },
-      "put": {
-        "operationId": "write_researchspace_setting_api_projects__project_id__knowledge_data_researchspace_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/ResearchSpaceSettingBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ResearchSpaceProjectBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`researchspace_not_configured`, `researchspace_not_enabled`, `researchspace_projects_conflict` (with `details.resources` and `details.projects`), `dataset_version_unchecked` or `export_target_changed`. A publication that failed on the way is returned as a record in state `failed`, not as an error."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Switch publishing to ResearchSpace on or off (project administrators; built provisionally, awaiting acceptance)",
         "tags": ["knowledge data"]
       }
     },

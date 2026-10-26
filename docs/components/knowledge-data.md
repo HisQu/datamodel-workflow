@@ -516,12 +516,17 @@ configuration and restarted it by hand (`docs/demo/mvp3/README.md`, `scripts/dem
   export target of the store it reads (`export_target`; empty: the installation has no
   ResearchSpace), the generator's settings and the runtime adapter. Which store that is
   (QLever today, NRESE perhaps later) is system design, not a user choice.
-- **Project setting.** Each project switches "In ResearchSpace veröffentlichen" on or off
-  (`GET`/`PUT /projects/{p}/knowledge-data/researchspace`, off by default). It is module D's
-  setting, stored by module D (`data_researchspace_projects`), and shown on the project
-  settings page through `ResearchSpaceProjectSetting` (web). Changing it needs
-  `manage_members`, the project administrators' action: *built provisionally, awaiting
-  acceptance*, until the permission screen (F10) names a settings action.
+- **Project rule.** Each project switches publishing on or off with its rule
+  `publish_to_researchspace` (off by default). Owner decision (26 Oct): module A records it
+  like every project rule, with a reason and gated by `manage_project_settings` (accounts.md
+  ST-1), and the project settings show it in their Rules section. Module D reads it through
+  the port `PublishingRules` and re-applies ResearchSpace's configuration when module A's
+  event `ProjectRulesChanged` names it; module D stores no copy. `GET
+  /projects/{p}/knowledge-data/researchspace` says whether the installation has a
+  ResearchSpace, whether the rule is on and which release is live.
+- **Administration.** Administration → ResearchSpace shows the connection and how it runs.
+  Installation administrators own the connection (F10); today it is the server's
+  configuration, so the page shows it rather than editing it.
 - **Own graphs and pages.** A project's releases are its own named graphs (K-10). Its
   pages, forms and search are generated into its own folder, scoped to its live release,
   with its own search page and form IRIs (`dmw/projects/{key}/…`). The installed
@@ -627,7 +632,7 @@ and its parts, and the types in their signatures. Errors are `DmwError`; not fou
 | `datasets.package` | version, format → bytes | `stored_data_invalid` | yes |
 | `exports.push` | version, target, actor → export record | not found, `dataset_version_unchecked`, `export_target_changed`, `export_target_failed` | no (but repeatable) |
 | `releases.release` · `list_of` | project, metadata, members, model version, expected latest, actor → version (K-12) · project → releases with their ResearchSpace state | as `freeze` | no · yes |
-| `researchspace.setting` · `set_publishing` | project · project, on/off, actor → setting (K-13) | `researchspace_not_configured` | yes |
+| `researchspace.view` · `rule_changed` | project → availability, rule, live release · project: re-apply when module A changed the rule (K-13) | none | yes |
 | `researchspace.publish` | version, actor → publication record (K-13) | `researchspace_not_configured`, `researchspace_not_enabled`, `dataset_version_unchecked`, `export_target_changed`, `researchspace_projects_conflict`, `researchspace_unavailable` | no (but repeatable) |
 | `queries.select` | project, SPARQL → solutions | `invalid_value`, `content_limit_exceeded` | yes |
 | `identifiers` | pure IRI forms and their parser | `invalid_identifier` | yes |
@@ -640,7 +645,6 @@ HTTP (`dmw.api.routes.data`), behind module A's session:
 | `POST /knowledge-data/extractions/{t}/{n}/decisions` | `review_change` on the label list item (its curator, FR-ACCESS-3; Q-75) |
 | `POST …/versions/{n}/exports` · `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `propose_change` (Q-76) |
 | `GET /projects/{p}/releases` (each release with its newest publication and whether it is live) · `GET /projects/{p}/knowledge-data/researchspace` · `GET /knowledge-data/researchspace` | `read_project` (the last: any signed-in user) |
-| `PUT /projects/{p}/knowledge-data/researchspace` | `manage_members` (K-13, built provisionally) |
 | `POST /threads/{t}/entries/{n}/knowledge-data` | `propose_change` in the Thread's project |
 
 New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422),
@@ -670,6 +674,7 @@ generator refused the release, its words in `details.tool`), `researchspace_unav
 | `DocumentCollection` | kernel | the four collections above |
 | `KnowledgeGraphStore` | here | Oxigraph on disk, one thread |
 | `DatasetExporter` | here | one adapter per target kind |
+| `PublishingRules` | module A (K-13) | `publishes`, `publishing_projects`; adapter in `api/researchspace_rules.py` |
 | `ResearchSpaceConfigurator` | here (K-13) | `generate`, `compose`; adapter: the tool's commands |
 | `ResearchSpaceRuntime` | here (K-13); F9's supervisor later | `apply_configuration`, `status`; adapter: Compose |
 | `Clock` | kernel | |

@@ -18,7 +18,6 @@ from dmw.api.routes.data.release_bodies import (
     ReleaseListBody,
     ReleaseRequestBody,
     ResearchSpaceProjectBody,
-    ResearchSpaceSettingBody,
     ResearchSpaceStatusBody,
 )
 from dmw.data import Publication, ReleaseView, ResultKey, VersionRequest
@@ -30,7 +29,8 @@ releases_router = APIRouter(tags=["knowledge data"])
 RESEARCHSPACE_RESPONSES: dict[int | str, dict[str, object]] = {
     **DATA_WRITE_RESPONSES,
     409: problem_response_documentation(
-        "`researchspace_not_configured`, `researchspace_not_enabled`, "
+        "`researchspace_not_configured`, `researchspace_not_enabled` (the project rule "
+        "`publish_to_researchspace` is off), "
         "`researchspace_projects_conflict` (with `details.resources` and `details.projects`), "
         "`dataset_version_unchecked` or `export_target_changed`. A publication that failed on "
         "the way is returned as a record in state `failed`, not as an error."
@@ -98,23 +98,6 @@ async def read_researchspace_setting(project_id: str, caller: Caller) -> Researc
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     return ResearchSpaceProjectBody.of(await caller.knowledge.researchspace.view(project))
-
-
-@releases_router.put(
-    "/projects/{project_id}/knowledge-data/researchspace",
-    summary="Switch publishing to ResearchSpace on or off (project administrators; built "
-    "provisionally, awaiting acceptance)",
-    responses=RESEARCHSPACE_RESPONSES,
-)
-async def write_researchspace_setting(
-    project_id: str, body: ResearchSpaceSettingBody, caller: Caller
-) -> ResearchSpaceProjectBody:
-    project = ProjectId.parse(project_id)
-    await caller.require(Action.MANAGE_MEMBERS, project)
-    view = await caller.knowledge.researchspace.set_publishing(
-        project, publishes=body.publishes, actor=caller.principal.user_id
-    )
-    return ResearchSpaceProjectBody.of(view)
 
 
 @releases_router.post(

@@ -2395,8 +2395,7 @@ export interface paths {
         };
         /** Whether the project publishes to ResearchSpace, and its live release there */
         get: operations["read_researchspace_setting_api_projects__project_id__knowledge_data_researchspace_get"];
-        /** Switch publishing to ResearchSpace on or off (project administrators; built provisionally, awaiting acceptance) */
-        put: operations["write_researchspace_setting_api_projects__project_id__knowledge_data_researchspace_put"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -9408,7 +9407,7 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
@@ -9424,6 +9423,8 @@ export interface components {
             new_member_role: components["schemas"]["ProjectRole"];
             /** Personal Skills In Shared Threads */
             personal_skills_in_shared_threads: boolean;
+            /** Publish To Researchspace */
+            publish_to_researchspace: boolean;
         };
         /** ProjectSettingsBody */
         ProjectSettingsBody: {
@@ -10205,13 +10206,8 @@ export interface components {
             live: components["schemas"]["Publication"] | null;
             /**
              * Publishes
-             * @description The project publishes its releases to it.
+             * @description The project's rule `publish_to_researchspace` (module A's) is on.
              */
-            publishes: boolean;
-        };
-        /** ResearchSpaceSettingBody */
-        ResearchSpaceSettingBody: {
-            /** Publishes */
             publishes: boolean;
         };
         /** ResearchSpaceStatusBody */
@@ -21608,7 +21604,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `researchspace_not_configured`, `researchspace_not_enabled`, `researchspace_projects_conflict` (with `details.resources` and `details.projects`), `dataset_version_unchecked` or `export_target_changed`. A publication that failed on the way is returned as a record in state `failed`, not as an error. */
+            /** @description `researchspace_not_configured`, `researchspace_not_enabled` (the project rule `publish_to_researchspace` is off), `researchspace_projects_conflict` (with `details.resources` and `details.projects`), `dataset_version_unchecked` or `export_target_changed`. A publication that failed on the way is returned as a record in state `failed`, not as an error. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -25830,112 +25826,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    write_researchspace_setting_api_projects__project_id__knowledge_data_researchspace_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResearchSpaceSettingBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResearchSpaceProjectBody"];
-                };
-            };
-            /** @description `invalid_identifier` or `invalid_version_reference`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `researchspace_not_configured`, `researchspace_not_enabled`, `researchspace_projects_conflict` (with `details.resources` and `details.projects`), `dataset_version_unchecked` or `export_target_changed`. A publication that failed on the way is returned as a record in state `failed`, not as an error. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `content_limit_exceeded`. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

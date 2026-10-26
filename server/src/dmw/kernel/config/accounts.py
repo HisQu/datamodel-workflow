@@ -176,6 +176,8 @@ class ProjectDefaultSettings(SettingsSection):
     new_member_role: Literal["reader", "contributor", "project_administrator"]
     personal_skills_in_shared_threads: bool
     """J-2: a Thread's host may use their personal skills in a shared Thread."""
+    publish_to_researchspace: bool
+    """F5: releases may go to the installation's ResearchSpace (knowledge-data.md K-13)."""
     merge_rules: dict[ChangeKind, MergeRuleSettings]
 
     @model_validator(mode="after")

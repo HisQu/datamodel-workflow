@@ -198,6 +198,13 @@
     "unlisted": "Reasons not listed: the report lists them for the first failing members only."
   },
   "researchSpace": {
+    "administration": {
+      "connected": "Connected",
+      "connection": "Connection",
+      "hint": "This installation's one ResearchSpace. Its connection is set in the server's configuration ([data.researchspace]); each project switches publishing on in its rules.",
+      "running": "State",
+      "title": "ResearchSpace"
+    },
     "label": "ResearchSpace",
     "notPublished": "Not published",
     "publish": "Publish to ResearchSpace",
@@ -207,16 +214,6 @@
       "running": "ResearchSpace is running",
       "stopped": "ResearchSpace is stopped",
       "unreachable": "ResearchSpace does not answer"
-    },
-    "setting": {
-      "administratorsOnly": "Only project administrators change this.",
-      "applying": "Updating ResearchSpace…",
-      "hint": "This installation has one ResearchSpace. When this is on, a release can be published to it, and the project gets its own graphs and pages there. Switching it off takes the project's pages out of ResearchSpace; its published graphs stay.",
-      "label": "Publish releases to ResearchSpace",
-      "live": "Live there: release {{number}}",
-      "notInstalled": "This installation has no ResearchSpace.",
-      "nothingLive": "No release of this project is in ResearchSpace yet.",
-      "title": "ResearchSpace"
     },
     "states": {
       "applying": "Reloading",

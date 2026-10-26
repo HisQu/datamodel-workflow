@@ -1,6 +1,6 @@
-"""Projects' ResearchSpace settings and publications over the document-collection port
-(`data_researchspace_projects`, `data_researchspace_publications`). A publication moves only
-along its state machine, by a write that names the state it moves from."""
+"""ResearchSpace publications over the document-collection port
+(`data_researchspace_publications`). A publication moves only along its state machine, by a
+write that names the state it moves from."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from dmw.data.knowledge.persistence.stored_values import stored_value
 from dmw.data.knowledge.researchspace.domain import (
     OPEN_PUBLICATION_STATES,
     PUBLICATION_STATE_MACHINE,
-    ProjectPublishing,
     Publication,
     PublicationState,
 )
@@ -29,14 +28,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
-PROJECTS_COLLECTION_NAME: Final = "data_researchspace_projects"
 PUBLICATIONS_COLLECTION_NAME: Final = "data_researchspace_publications"
-
-
-class _ProjectDocument(StoredDocument):
-    id: uuid.UUID = Field(alias="_id")
-    publishes: bool
-    setting: dict[str, JsonValue]
 
 
 class _PublicationDocument(StoredDocument):
@@ -47,43 +39,6 @@ class _PublicationDocument(StoredDocument):
     state: PublicationState
     requested_at: datetime
     publication: dict[str, JsonValue]
-
-
-@final
-class MongoProjectPublishing:
-    __slots__ = ("_collection",)
-
-    INDEXES: Final = (
-        IndexDefinition(name="publishes", keys=(("publishes", SortDirection.ASCENDING),)),
-    )
-
-    def __init__(self, collection: DocumentCollection) -> None:
-        self._collection = collection
-
-    async def ensure_ready(self) -> None:
-        await self._collection.ensure_indexes(self.INDEXES)
-
-    async def find(self, project_id: ProjectId) -> ProjectPublishing | None:
-        document = await self._collection.find_one({"_id": project_id.value})
-        return _setting(document) if document is not None else None
-
-    async def publishing(self) -> list[ProjectPublishing]:
-        documents = await self._collection.find_many(
-            {"publishes": True}, sort=[("_id", SortDirection.ASCENDING)], limit=None
-        )
-        return [_setting(document) for document in documents]
-
-    async def save(self, setting: ProjectPublishing) -> None:
-        document = _ProjectDocument(
-            id=uuid.UUID(setting.project_id),
-            publishes=setting.publishes,
-            setting=setting.model_dump(mode="json"),
-        ).to_document()
-        if await self._collection.insert_one(document) is InsertOutcome.DUPLICATE_KEY:
-            await self._collection.update_one(
-                {"_id": document["_id"]},
-                {"$set": {"publishes": document["publishes"], "setting": document["setting"]}},
-            )
 
 
 @final
@@ -167,10 +122,6 @@ class MongoPublications:
             payload=changed.model_dump(mode="json"),
         )
         return _publication(updated)
-
-
-def _setting(document: Document) -> ProjectPublishing:
-    return stored_value(ProjectPublishing, _ProjectDocument.from_document(document).setting)
 
 
 def _publication_document(record: Publication) -> _PublicationDocument:
