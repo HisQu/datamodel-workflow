@@ -115,9 +115,7 @@ async def list_items(
 )
 async def open_item(reference: str, caller: Caller, request: Request) -> ItemVersionBody:
     version_reference = VersionRef.parse(reference)
-    service = caller.content.project_content
-    record = await service.collection_of_item(version_reference.item_id)
-    await caller.require_readable_item_content(record)
+    await caller.require_readable_item(version_reference)
     return await _item_version_body(version_reference, caller, request)
 
 
@@ -135,8 +133,7 @@ async def open_item(reference: str, caller: Caller, request: Request) -> ItemVer
 async def read_item_file(reference: str, caller: Caller) -> Response:
     version_reference = VersionRef.parse(reference)
     service = caller.content.project_content
-    record = await service.collection_of_item(version_reference.item_id)
-    await caller.require_readable_item_content(record)
+    await caller.require_readable_item(version_reference)
     content = await service.item_file(version_reference)
     return Response(content=content, media_type=ITEM_FILE_MEDIA_TYPE)
 

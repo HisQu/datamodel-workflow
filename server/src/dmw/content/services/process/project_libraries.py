@@ -34,6 +34,7 @@ from dmw.content.process.bindings import (
 from dmw.content.project.bindings_edits import bindings_changes
 from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind, item_paths
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.process_repository import is_reviewed
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -336,6 +337,28 @@ class ProjectLibraryService:
         """The library versions the project's `main` depends on."""
         own = await self._own_content(project_id)
         return () if own is None else await self.library_versions(own)
+
+    async def pins_item(
+        self, project_id: ProjectId, reference: VersionRef, kind: ProjectItemKind
+    ) -> bool:
+        """Whether the item version is in a library version the project's `main` pins,
+        directly or through a library: in its tree or the first-parent history before it,
+        merged there by the library's curators (P-5). What is pinned into a project is
+        visible to its members (JD-2); a library's drafts and later versions are not."""
+        await self._context.records.ensure_ready()
+        collection_id = await self._context.records.item_locations.collection_of(reference.item_id)
+        pinned = next(
+            (
+                library.version
+                for library in await self.latest_library_versions(project_id)
+                if library.version.collection_id == collection_id
+            ),
+            None,
+        )
+        if pinned is None:
+            return False
+        store = self._context.open_store(pinned.collection_id)
+        return await in_worker_thread(lambda: is_reviewed(store, pinned.commit, kind, reference))
 
     async def may_read(self, project_id: ProjectId, collection_id: CollectionId) -> bool:
         """Whether the project's references may name items of this collection: one of its

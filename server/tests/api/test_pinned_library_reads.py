@@ -1,6 +1,6 @@
 """What is pinned into a project is visible to its members (JD-2): a reader of a project
-opens an item of a library its `main` pins, without being a member of the library.
-Fictional projects and people only."""
+opens an item of the library version its `main` pins, without being a member of the
+library; the library's drafts stay closed to them. Fictional projects and people only."""
 
 from __future__ import annotations
 
@@ -108,6 +108,22 @@ def _read_through_the_pin(client: TestClient) -> None:
     pin = _bindings("project", {library_id: library["latest_version"]})
     _merged(client, administrator, project_id, administrator_id, [pin])
 
+    draft = client.post(
+        f"/api/projects/{library_id}/content/change-sets",
+        json={
+            "title": "Fictional draft",
+            "edits": [{"operation": "create", "content": {**prompt, "name": "Fictional draft"}}],
+        },
+        headers=administrator,
+    )
+    assert draft.status_code == 201, draft.text
+    [unpublished] = [
+        at(item, "new") for item in each(draft.json(), "items") if at(item, "kind") == "prompt"
+    ]
+
     read = client.get(item_path, headers=reader)
     assert read.status_code == 200, read.text
     assert client.get(f"{item_path}/file", headers=reader).status_code == 200
+    draft_path = f"/api/content/items/{unpublished}"
+    _assert_problem(client.get(draft_path, headers=reader), 403, "permission_denied")
+    _assert_problem(client.get(f"{draft_path}/file", headers=reader), 403, "permission_denied")

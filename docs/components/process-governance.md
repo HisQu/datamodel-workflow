@@ -708,9 +708,10 @@ content version beside the process graph cache.
    visible to its members, including libraries reached through a pinned library. Only the
    libraries the edits pin directly are admitted, not their own pins. Members reach the
    pinned versions through the project: Workflow listing, Thread starts and runs, the
-   process graph, imports, and an item's own page (`/content/items/{ref}` and its file
-   admit a reader of any project whose `main` pins the item's library, by the M-3 guard
-   `may_read`).
+   process graph, imports, and an item's own page: `/content/items/{ref}` and its file admit
+   a reader of any project whose `main` pins a library version holding that item version,
+   in its tree or the first-parent history before it (`pins_item`, P-5's `is_reviewed` at
+   the pinned commit). The library's drafts and later versions stay closed to them.
 3. **A library may list the projects that pin it.** The library's project rule
    `pinning_projects` (accounts.md ST-1) is off by default: every project may pin it. On, only
    the listed projects may; a pin from any other project is `permission_denied` with
