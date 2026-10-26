@@ -313,7 +313,7 @@ either (`gta/completion/local/codex/probe.py`).
 | Source | Route | Evidence | When |
 |---|---|---|---|
 | `reported` | ACP agents with a model catalogue | the agent's own installed catalogue: Codex's `codex debug models`, field `context_window` per `slug` | at connector start, on **Look again on this PC** in **Go live…** (`capabilities.refresh`), when a turn shows a new agent version, and with `capabilities probe <agent>` |
-| `observed` | every ACP agent | ACP `usage_update.size` ("total context window size in tokens"): the largest seen in completed turns, for the model they ran, read as "at least N" | after each completed turn; kept in `capability-facts.json`, so it outlives a restart |
+| `observed`, provenance `estimate` | every ACP agent | ACP `usage_update.size` ("total context window size in tokens"): the last a completed turn reported, for the model the session had confirmed then. A hint, shown and never matched | after each completed turn; kept in `capability-facts.json`, so it outlives a restart |
 | `reported`, `observed` | API-key routes | GTA's listing and overflow facts | unchanged |
 
 - The catalogue command runs read only, with the agent's own environment (`CODEX_HOME`)
@@ -324,19 +324,32 @@ either (`gta/completion/local/codex/probe.py`).
   Hidden models and fields other than `context_window` are not read. The evidence names
   the format and the program's name only (`codex_models catalogue of codex`), never an
   argument, which could hold a secret, nor a folder.
-- Every fact is checked against the protocol's `CapabilityFact` definition before it is
-  reported (ID and evidence lengths, key pattern); one that fails is left out, so one bad
-  catalogue row cannot invalidate the whole report. A catalogue fills at most half of the
-  report's fact limit, both read from the protocol schema.
-- Claude Code has no catalogue that states windows. claude-agent-acp sends its window in
-  `usage_update` after each answer (from the provider's `modelUsage.contextWindow`), but
-  also its estimate, before the answer and sometimes after it, and ACP marks neither. So
-  an observation keeps the largest a turn stated, never replaces a larger stored one, and
-  the fact reads "at least N". An observation marked authoritative would replace it either
-  way; no adapter marks one yet (a proposal to the adapter's owner is pending).
-- An observation is stored only for the model the turn ran, by its ID: the route's model,
-  or the default model the session named. A turn on a default model without an ID gives
-  none, since a fact on the whole route would hold for every model.
+- **One budget per report** (`capabilities/reportFacts.ts`). Every fact is checked against
+  the protocol's `CapabilityFact` definition first (ID and evidence lengths, key pattern),
+  so an invalid one neither takes room nor invalidates the report. Host overrides, stored
+  probes and observations and what agents and API routes report come first; the agents'
+  catalogues share what is left of the schema's limit, after leaving out repeated claims,
+  in equal parts, a smaller one passing its unused part on. Each agent's report carries
+  `model_catalogue` (`state`, `facts_reported`, `facts_invalid`, `facts_over_budget`):
+  counts only, never a row. **Profile → Connectors** shows them when something was left out.
+- **Estimates are hints** (R2-1, D17). A fact has a `provenance`: `stated` (the default) or
+  `estimate`. ACP marks no `usage_update.size` as the provider's, and claude-agent-acp
+  also sends estimates (a seed until the answer states the window, and sometimes after),
+  so the connector reports the last size of a completed turn as an `estimate`. The server
+  never decides with an estimate: the requirement stays unknown and its basis keeps the
+  estimate as `hint`, which the warning shows ("this agent reported about N; DMW can't
+  confirm it"). Catalogue facts and an observation an adapter marks as the provider's
+  (`authoritative`, provenance `stated`) decide as before; an estimate never replaces a
+  stated one. No adapter marks one yet; a proposal to the adapter's owner is pending.
+- An observation is filed under the model the session has confirmed at that moment: the
+  model the agent's `setConfigOption` answer names (its own ID, perhaps an alias; DMW
+  guesses none), then each `config_option_update`. A changed model starts the turn's
+  window over, so two models' sizes never mix; the turn's result names the model it ended
+  on, and a continued session starts from the options last stated. Without a confirmed
+  model nothing is recorded: never a route-wide fact.
+- The fact store's format is `dmw-connector-capability-facts/2`. Loading the earlier `/1`
+  drops its route-wide observed `context_tokens` of agents (which held for every model)
+  and keeps the models' own as estimates; probes are untouched.
 - The probe session of a refresh (`session/new`, `session/close`) is bounded by the
   agent's start time limit and the adapter ended after it; the catalogue is reported as
   soon as it is read, whatever the probe session does.
@@ -357,8 +370,9 @@ enabled. Capability overrides stay for judgements and for facts nobody reports.
 
 **Replies need the window their input fills** (built provisionally, awaiting acceptance).
 A step states its own minimum; a `reply` had none, so with no context fact it got no
-warning. Preparation now adds `context_tokens at_least` the prepared input's estimated
-tokens (`threads.preparation.estimated_characters_per_token`), a lower bound when a
-session continues. Unknown warns on the turn as above; a known window that is smaller
+warning. Preparation now adds `context_tokens at_least` an estimated minimum for the
+prepared input (`threads.preparation.estimated_characters_per_token`). It counts only the
+newly prepared text: not what a continued session holds, nor tool schemas, tool results
+or room for the answer. Unknown warns on the turn as above; a known window that is smaller
 blocks, as for steps. Route options cannot know a reply's input before it is prepared, so
 **Go live…** shows no context gap for replies.
