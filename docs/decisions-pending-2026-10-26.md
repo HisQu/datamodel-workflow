@@ -372,3 +372,30 @@ browser open on that PC. Choose (b) if you want the strict lock kept.
 **Decided (Johannes, 26 Oct, evening):** (a), plus a setting for how much is asked, in the style of Claude Code's
 permission modes: ask for everything, ask only for risky actions, or approve everything. Mirror Claude Code's
 modes, its "allow once / always allow / deny" answers and its allow and deny rules per tool.
+
+## Decided on 26 Oct, evening (his words: `sources/johannes-intent-2026-10-26.md`, "Answers to D23–D37")
+
+- **D23:** accepted with Q6–Q9. Q8 is to be read as: migrate properly to the step model, and keep no deprecated
+  routes or content beside it. Its exact meaning is being confirmed with him.
+- **D24:** the defaults are accepted as defaults. Who may accept which kind of change is configurable in the
+  permission system: per person, per group, or by general rules.
+- **D25:** accepted. Hard decisions go to him.
+- **D26:** accepted. A change to the T-Box always comes with the SHACL shapes it needs. The end result gets a UI,
+  UX and backbone review; matters of taste go to him.
+- **D27:** accepted, as his intent. Mirror v1's workflows. Semantic labelling and modelling are two different
+  kinds of annotation. Modelling produces a self-contained ontology snippet tied back to the source. Tools that
+  aren't good enough for the demonstration are removed or rebuilt from v1.
+- **D28:** the orchestrator models his intent: compare terms before proposing. The output is reviewed in the real
+  app, and the UI is cleared of LLM-isms so that it builds trust.
+- **D29:** accepted. Also: the skills that review tools must compare against the spec.
+- **D30, D31, D37:** accepted.
+- **D32:** one source of truth for text positions, in DMW's Python tooling as a fundamentals module. Both the
+  annotation pipelines and the frontend use it.
+- **D33:** closed. With D38, approval happens in the Thread. Formats and input/output standards are well
+  defined, and the skills for them are short.
+- **D34:** the graph scrolls; "Show whole Workflow" is an extra button.
+- **D35:** the newest version is used. Older versions appear in the left sidebar as a small expandable note, as
+  in v1's entry list, where they can be chosen. Being confirmed with him.
+- **D36:** run buttons unlock only when a step's inputs are supplied, or its review is automated. A usage flow
+  is being proposed to him.
+- **Fork note:** kept steps whose data has changed since show a small note.
