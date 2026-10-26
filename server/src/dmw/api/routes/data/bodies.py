@@ -24,9 +24,11 @@ from dmw.data import (
     ExtractionRecord,
     HumanGeneration,
     KnowledgeIris,
+    ReleaseChecks,
     SolutionTable,
     named_triples,
 )
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.rdf import term_text
 from dmw.kernel.refs import SegmentRef, VersionRef
 
@@ -266,10 +268,18 @@ class DatasetVersionSummaryBody(_Body):
     members: int
     package_digest: str
     package_quads: int
+    checks_status: CheckStatus | None = Field(
+        description="The release checks' status (D4); null for a version made before them, "
+        "which cannot be exported."
+    )
+    checked_against: str | None = Field(
+        description="The model version every member was checked against, or null."
+    )
 
     @classmethod
     def of(cls, version: DatasetVersion, iris: KnowledgeIris) -> Self:
         release = version.release
+        checks = version.checks
         return cls(
             number=release.number,
             iri=iris.dataset_version(DatasetId.parse(release.dataset_id), release.number).value,
@@ -278,6 +288,8 @@ class DatasetVersionSummaryBody(_Body):
             members=len(release.members),
             package_digest=version.package_digest,
             package_quads=version.package_quads,
+            checks_status=checks.status if checks is not None else None,
+            checked_against=checks.content_version if checks is not None else None,
         )
 
 
@@ -323,6 +335,11 @@ class DatasetVersionBody(_Body):
     release: DatasetRelease
     package_digest: str
     package_quads: int
+    checks: ReleaseChecks | None = Field(
+        description="The release's check report (D4): every member against one model version, "
+        "and the merged release for consistency, with exactly the rules that ran. Null for a "
+        "version made before the release checks, which cannot be exported."
+    )
 
     @classmethod
     def of(cls, version: DatasetVersion, iris: KnowledgeIris) -> Self:
@@ -332,6 +349,7 @@ class DatasetVersionBody(_Body):
             release=release,
             package_digest=version.package_digest,
             package_quads=version.package_quads,
+            checks=version.checks,
         )
 
 

@@ -268,6 +268,18 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
         json={"members": [source], "expected_latest_version": 0},
     )
     assert stale.json()["code"] == "dataset_version_conflict"
+    # D4: the release was checked as a whole and its report is served with it.
+    read = _ok(client.get(f"{versions}/1", headers=reader))
+    assert read["checks"] == version["checks"]
+    assert at(version, "checks", "status") == "pass"
+    assert at(version, "checks", "members", 0, "status") == "no_instance_data"
+    consistency = at(version, "checks", "consistency", "results", 0)
+    assert (at(consistency, "kind"), at(consistency, "rule_set", "name")) == (
+        "consistency",
+        "OWL 2 RL subset",
+    )
+    listed = _ok(client.get(f"/api/datasets/{dataset['dataset_id']}", headers=reader))
+    assert at(listed, "versions", 0, "checks_status") == "pass"
     package = client.get(f"{versions}/1/package", headers=reader)
     again = client.get(f"{versions}/1/package", headers=world.headers)
     assert package.status_code == 200, package.text

@@ -53,6 +53,13 @@ from dmw.data.knowledge.domain.facts import (
     RecordedRoute,
     RecordedStatement,
 )
+from dmw.data.knowledge.domain.release_checks import (
+    InstanceDataCheck,
+    MemberCheck,
+    MemberCheckStatus,
+    MemberProblem,
+    ReleaseChecks,
+)
 from dmw.data.knowledge.domain.result_keys import ResultKey, ResultKeyText, ResultReference
 from dmw.data.knowledge.domain.source_updates import CarriedAnchor, evidence_spans
 from dmw.data.knowledge.domain.values import CurationDecisionId, DatasetId, ExportId
@@ -117,11 +124,15 @@ __all__ = [
     "GraphDigests",
     "GraphReceipt",
     "HumanGeneration",
+    "InstanceDataCheck",
     "InstanceDataFacts",
     "ItemVersionIri",
     "KnowledgeData",
     "KnowledgeIris",
     "LabelFacts",
+    "MemberCheck",
+    "MemberCheckStatus",
+    "MemberProblem",
     "ModelModule",
     "NativeComponentUnavailableError",
     "NativeThreadsState",
@@ -134,6 +145,7 @@ __all__ = [
     "RecordedExtraction",
     "RecordedRoute",
     "RecordedStatement",
+    "ReleaseChecks",
     "ResolvedIri",
     "ResultKey",
     "ResultKeyText",
