@@ -120,19 +120,27 @@ def route_capabilities(
                 CapabilityClaim(rule.value, source, None, _override_evidence(rule), rule.reference)
             )
     for fact_source, source in FACT_SOURCES:
-        for key, fact in _facts_of_source(
-            report.facts, fact_source, route_kind, route_id, route.model_id
-        ).items():
-            claims.setdefault(key, []).append(
-                CapabilityClaim(
-                    fact.value,
-                    source,
-                    parse_timestamp(fact.observed_at),
-                    fact.evidence,
-                    None,
-                    estimate=fact.provenance is FactProvenance.ESTIMATE,
+        # Statements and estimates are selected apart (R3-2): an estimate never hides a
+        # statement of the same source, however specific or recent it is.
+        for provenance in (FactProvenance.STATED, FactProvenance.ESTIMATE):
+            for key, fact in _facts_of_source(
+                report.facts,
+                fact_source,
+                route_kind,
+                route_id,
+                route.model_id,
+                provenance=provenance,
+            ).items():
+                claims.setdefault(key, []).append(
+                    CapabilityClaim(
+                        fact.value,
+                        source,
+                        parse_timestamp(fact.observed_at),
+                        fact.evidence,
+                        None,
+                        estimate=provenance is FactProvenance.ESTIMATE,
+                    )
                 )
-            )
     return RouteCapabilities(
         available=True,
         unavailable_reason=None,
@@ -151,7 +159,7 @@ def _resolved(key: str, ordered: list[CapabilityClaim], *, conflicted: bool) -> 
     decided = next((claim for claim in ordered if not claim.estimate), None)
     if decided is None:
         return ResolvedCapability(key=key, decided=None, other_claims=(), hint=ordered[0])
-    others = tuple(claim for claim in ordered if claim is not decided)
+    others = tuple(claim for claim in ordered if claim is not decided and not claim.estimate)
     return ResolvedCapability(key=key, decided=decided, other_claims=others)
 
 
@@ -215,21 +223,24 @@ def _route_key(route: TurnRoute) -> tuple[str, str]:
             return RouteKind.API_KEY.value, route.route_id
 
 
-def _facts_of_source(
+def _facts_of_source(  # noqa: PLR0913 - one selection, its filters by name
     facts: Sequence[CapabilityFact],
     source: FactSource,
     route_kind: str,
     route_id: str,
     model_id: str | None,
+    *,
+    provenance: FactProvenance,
 ) -> dict[str, CapabilityFact]:
-    """Per key, the latest fact of one source: about the model if there is one, else about
-    the route. An agent's default model has route facts only."""
+    """Per key, the latest fact of one source and provenance: about the model if there is
+    one, else about the route. An agent's default model has route facts only."""
     model_facts: dict[str, CapabilityFact] = {}
     route_facts: dict[str, CapabilityFact] = {}
     for fact in facts:
         subject = fact.subject
         if (
             fact.source is not source
+            or fact.provenance is not provenance
             or subject.route_kind.value != route_kind
             or subject.route_id != route_id
         ):
