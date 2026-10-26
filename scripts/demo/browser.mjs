@@ -1,6 +1,6 @@
 import {chromium} from 'file:///C:/Users/Johannes/Documents/DMW/.local/demo/node_modules/playwright/index.mjs';
 import fs from 'node:fs/promises';
-const S='C:/Users/Johannes/Documents/DMW/.local/demo';
+const S=process.env.DMW_DEMO_ROOT || 'C:/Users/Johannes/Documents/DMW/.local/demo/ready';
 const browser=await chromium.launch({headless:true,executablePath:process.env.LOCALAPPDATA+'/ms-playwright/chromium-1243/chrome-win64/chrome.exe'});
 const curator=await browser.newContext({viewport:{width:1200,height:820},locale:'en-US'});
 const historian=await browser.newContext({viewport:{width:1200,height:820},locale:'en-US'});

@@ -1,10 +1,15 @@
-param([ValidateSet('up', 'down', 'status')][string]$Action = 'status')
+param([ValidateSet('up', 'down', 'status', 'reset', 'snapshot')][string]$Action = 'status',
+    [string]$DemoRoot = 'C:/Users/Johannes/Documents/DMW/.local/demo/ready',
+    [switch]$Preparation)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot/../..").Path
-$demo = 'C:/Users/Johannes/Documents/DMW/.local/demo'
+$demo = [IO.Path]::GetFullPath($DemoRoot)
+$env:DMW_DEMO_ROOT = $demo
+$control = 'C:/Users/Johannes/Documents/DMW/.local/demo'
 $stateFile = "$demo/processes.json"
+$resetStarted = $false
 $compose = @('compose', '-p', 'hisqu_datamodel', '-f', "$repo/compose.researchspace.yml", '-f', "$demo/override.yml")
-try { $lifecycleLock = [IO.File]::Open("$demo/lifecycle.lock", 'OpenOrCreate', 'Write', 'None') }
+try { $lifecycleLock = [IO.File]::Open("$control/lifecycle.lock", 'OpenOrCreate', 'Write', 'None') }
 catch { throw 'Another demo lifecycle command is running. No action was taken.' }
 
 function Invoke-Docker([string[]]$Arguments) {
@@ -42,6 +47,22 @@ function Get-OwnedProcess($record) {
     return $null
 }
 
+function Assert-NoUntrackedDemoProcess($records) {
+    $known = @($records | Where-Object { Get-OwnedProcess $_ } | ForEach-Object { [int]$_.id })
+    # uv's Windows launcher remains alive while its recorded interpreter runs.
+    $serverParents = @($records | Where-Object { $_.name -eq 'server' -and (Get-OwnedProcess $_) } |
+        ForEach-Object { (Get-CimInstance Win32_Process -Filter "ProcessId=$($_.id)").ParentProcessId })
+    $scripts = ($repo -replace '\\','/') + '/scripts/demo/'
+    foreach ($child in Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='node.exe'") {
+        $command = $child.CommandLine -replace '\\','/'
+        if ($command -and $command.IndexOf($scripts, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and
+            $command -match '(server\.py|web\.mjs|pc\.mjs)' -and $known -notcontains [int]$child.ProcessId -and
+            $serverParents -notcontains [int]$child.ProcessId) {
+            throw "Untracked demo process $($child.ProcessId) exists; no snapshot/reset is safe. Inspect its ownership and stop it normally first."
+        }
+    }
+}
+
 function Stop-OwnedProcesses($records) {
     $failures = @()
     foreach ($record in @($records | Sort-Object { if ($_.name -like 'pc*') { 0 } elseif ($_.name -eq 'server') { 2 } else { 1 } })) {
@@ -68,8 +89,11 @@ function Stop-DemoContainers {
         try {
             Assert-DemoContainer $name
             # A full-corpus demo can need more than Docker's ten seconds to close its checkpoint.
-            $stopArguments = if ($name -eq 'dmw-demo-mongo') { @('stop', '--timeout', '60', $name) } else { @('stop', $name) }
+            # Python PID 1 ignores an unhandled SIGTERM; gateway handles SIGINT normally.
+            $stopArguments = if ($name -eq 'dmw-rs-gateway') { @('stop', '--signal', 'SIGINT', '--timeout', '60', $name) } else { @('stop', '--timeout', '60', $name) }
             Invoke-Docker $stopArguments
+            $stopped = docker inspect $name | ConvertFrom-Json
+            if ($stopped.State.ExitCode -notin @(0, 143)) { throw "$name stopped abnormally ($($stopped.State.ExitCode)); data was retained for inspection." }
         } catch { $failures += $_.Exception.Message }
     }
     if ($failures.Count) { throw ($failures -join '; ') }
@@ -85,19 +109,52 @@ try {
         Invoke-Docker @('ps', '-a', '--filter', 'name=dmw-demo-mongo', '--format', '{{.Names}} {{.Status}}')
         exit
     }
-    if ($Action -eq 'down') {
+    if ($Action -in @('down', 'reset', 'snapshot')) {
+        Assert-NoUntrackedDemoProcess $records
+        if ($Action -ne 'down' -and $demo -ne [IO.Path]::GetFullPath("$control/ready")) {
+            throw 'Snapshot/reset is restricted to the prepared ready instance.'
+        }
+        if ($Action -ne 'down') {
+            & "$repo/server/.venv/Scripts/python.exe" "$repo/scripts/demo/snapshot.py" paths
+            if ($LASTEXITCODE -ne 0) { throw 'Unsafe snapshot/reset path; no action was taken.' }
+        }
+        if ($Action -eq 'reset') {
+            & "$repo/server/.venv/Scripts/python.exe" "$repo/scripts/demo/snapshot.py" verify
+            if ($LASTEXITCODE -ne 0) { throw 'Snapshot verification failed; no data was changed.' }
+        }
+        if ($Action -eq 'reset') { $resetStarted = $true }
         $failure = $null
         try { Stop-OwnedProcesses $records } catch { $failure = $_ }
         try { Stop-DemoContainers } catch { if (-not $failure) { $failure = $_ } }
         if ($failure) { throw $failure }
+        if ($Action -eq 'reset' -and -not (Test-Path $demo)) {
+            New-Item -ItemType Directory -Path $demo | Out-Null
+        }
         Set-Content $stateFile '[]'
-        Write-Output 'Stopped. MongoDB volume, connector folders, repositories and ResearchSpace volumes retained.'
-        exit
+        if ($Action -eq 'down') {
+            Write-Output 'Stopped. MongoDB volume, connector folders, repositories and ResearchSpace volumes retained.'
+            exit
+        }
+        foreach ($port in @(8086, 5173)) {
+            if (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue) {
+                throw "Port $port still has a listener; no snapshot/reset was attempted."
+            }
+        }
+        $snapshotAction = if ($Action -eq 'reset') { 'restore' } else { 'capture' }
+        & "$repo/server/.venv/Scripts/python.exe" "$repo/scripts/demo/snapshot.py" $snapshotAction
+        if ($LASTEXITCODE -ne 0) { throw "Snapshot $snapshotAction failed; demo remains stopped. Inspect the error before restarting." }
+        if ($Action -eq 'snapshot') { exit }
+        # Re-read restored env_file settings; start alone retains the old environment.
+        Invoke-Docker ($compose + @('up', '--detach', '--force-recreate'))
+        Remove-Item -LiteralPath "$control/reset-incomplete"
+        $records = @()
     }
+    if (Test-Path "$control/reset-incomplete") { throw 'A prior reset was interrupted. Resolve its error, then rerun demo-reset; demo-up is blocked.' }
     if (-not (Test-Path "$demo/dmw.local.toml")) { throw 'Prepared demo configuration is missing.' }
     if (@($records | Where-Object { Get-OwnedProcess $_ }).Count) {
         throw 'Demo processes already run; use status. No duplicate process was started.'
     }
+    Assert-NoUntrackedDemoProcess $records
     foreach ($port in @(8086, 5173)) {
         if (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue) {
             throw "Port $port is occupied; no process was started."
@@ -117,6 +174,7 @@ try {
         Invoke-Docker @('start', 'dmw-demo-mongo')
         # rs-up prepared the stack. Starting selected services preserves its client identity.
         Invoke-Docker ($compose + @('start', 'qlever', 'hydra-db', 'hydra', 'researchspace', 'rs-gateway'))
+        if ($Preparation) { $specs = @($specs | Where-Object { $_.name -notlike 'pc*' }) }
         foreach ($spec in $specs) {
             $workingDirectory = if ($spec.name -eq 'web') { "$repo/frontend" } else { $repo }
             $process = Start-Process $spec.exe -ArgumentList $spec.args -WorkingDirectory $workingDirectory -WindowStyle Hidden -PassThru -RedirectStandardOutput "$demo/$($spec.name).out.log" -RedirectStandardError "$demo/$($spec.name).err.log"
@@ -151,10 +209,28 @@ try {
             }
             if (-not $ready) { throw "$($spec.name) did not become ready; inspect its err.log." }
         }
-        Write-Output 'Demo started: http://localhost:5173 and http://localhost:10217 (ResearchSpace may need a minute).'
+        $stackReady = $false
+        for ($attempt = 0; $attempt -lt 90; $attempt++) {
+            & curl.exe --fail --silent --max-time 2 --output NUL 'http://localhost:10217/resource/?uri=urn%3Admw%3Ademo-bootstrap-not-a-dmw-release'
+            $rsReady = $LASTEXITCODE -eq 0
+            & curl.exe --fail --silent --max-time 2 --output NUL 'http://127.0.0.1:10218/health/ready'
+            $identityReady = $LASTEXITCODE -eq 0
+            & curl.exe --fail --silent --max-time 2 --output NUL --get --data-urlencode 'query=ASK { ?s ?p ?o }' 'http://127.0.0.1:10216'
+            if ($rsReady -and $identityReady -and $LASTEXITCODE -eq 0) { $stackReady = $true; break }
+            Start-Sleep -Seconds 1
+        }
+        if (-not $stackReady) { throw 'ResearchSpace, Hydra or QLever did not become ready.' }
+        Write-Output 'Demo ready: http://localhost:5173 and http://localhost:10217; both connectors and ResearchSpace stack answer.'
     } catch {
         $startupFailure = $_
         try { Stop-OwnedProcesses $newRecords } finally { Stop-DemoContainers }
         throw $startupFailure
     }
+} catch {
+    $operationFailure = $_
+    if ($resetStarted) {
+        try { Stop-OwnedProcesses @(Read-OwnedProcesses) } catch { Write-Warning $_.Exception.Message }
+        try { Stop-DemoContainers } catch { Write-Warning $_.Exception.Message }
+    }
+    throw $operationFailure
 } finally { Pop-Location; $lifecycleLock.Dispose() }

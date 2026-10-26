@@ -1,7 +1,7 @@
-import sys,json,subprocess
+import os,sys,json,subprocess
 from pathlib import Path
 import httpx2,pyoxigraph
-S=Path(r'C:\Users\Johannes\Documents\DMW\.local\demo')
+S=Path(os.environ.get('DMW_DEMO_ROOT', r'C:\Users\Johannes\Documents\DMW\.local\demo\ready'))
 R=Path(r'C:\Users\Johannes\Documents\DMW\.local\wt\demo-rehearsal')
 dataset,number=sys.argv[1:3]
 c=httpx2.Client(base_url='http://127.0.0.1:8086',timeout=240)

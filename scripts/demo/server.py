@@ -1,6 +1,6 @@
 import os, sys, time, threading, asyncio
 from pathlib import Path
-S=Path(r'C:\Users\Johannes\Documents\DMW\.local\demo')
+S=Path(os.environ.get('DMW_DEMO_ROOT', r'C:\Users\Johannes\Documents\DMW\.local\demo\ready'))
 (S/'server.pid').write_text(str(os.getpid()))
 R=Path(r'C:\Users\Johannes\Documents\DMW\.local\wt\demo-rehearsal')
 sys.path.insert(0,str(R/'server'))
