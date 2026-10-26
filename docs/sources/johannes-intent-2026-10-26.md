@@ -179,3 +179,9 @@ On "the old request is marked superseded by a newer output … the review is ask
 > And the code a tool consists of, can we attach like a local editor like vs code or something to open it in a
 > proper code view if people actually want to check the code, like have theconnector also be used for that makes
 > sense right?
+
+On D38 ("should the Allow click go from your browser straight to the connector on this PC (a), or through a small
+Windows notification (b)?"):
+
+> a and have the configurable setting to approve only dangeorous or autoapprove all, basically same ruels as tfor
+> the claude code approvals we should mirror their style there

@@ -369,3 +369,6 @@ approval from the DMW server, so a hacked server or a stolen login can't make a 
    as "ran Tool X v3 (yours)".
 **Recommend:** 1, 2 and 4, with (a): it is what you asked for, and its risk needs a hacked DMW server plus your
 browser open on that PC. Choose (b) if you want the strict lock kept.
+**Decided (Johannes, 26 Oct, evening):** (a), plus a setting for how much is asked, in the style of Claude Code's
+permission modes: ask for everything, ask only for risky actions, or approve everything. Mirror Claude Code's
+modes, its "allow once / always allow / deny" answers and its allow and deny rules per tool.
