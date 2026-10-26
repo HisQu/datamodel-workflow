@@ -68,8 +68,13 @@ export class ApprovalPageServer {
       // A failed request (an aborted upload, an unreadable answers file) must never stop `run`.
       page.handle(request, response).catch((error: unknown) => {
         options.logger.log("error", "approval_page_request_failed", { problem: error instanceof Error ? error.message : "unknown" });
-        if (!response.headersSent) page.refuse(request, response, 500, "The page could not do that; see the connector log.");
-        else response.destroy();
+        try {
+          if (!response.headersSent) page.refuse(request, response, 500, "The page could not do that; see the connector log.");
+          else response.destroy();
+        } catch {
+          // Answering failed as well: drop the connection rather than stop `run`.
+          response.destroy();
+        }
       });
     });
     return page;
@@ -92,7 +97,11 @@ export class ApprovalPageServer {
 
   async handle(request: http.IncomingMessage, response: http.ServerResponse): Promise<void> {
     const method = request.method ?? "GET";
-    const path = new URL(request.url ?? "/", this.origin).pathname;
+    const path = pathOf(request);
+    if (path === null) {
+      this.send(response, 400, { problem: "The request's address is not valid." });
+      return;
+    }
     const isWrite = method === "POST";
     const problem = requestProblem(method, path, request.headers, { page: this.origin, webApp: this.options.webAppOrigin });
     if (problem !== null) {
@@ -174,15 +183,22 @@ export class ApprovalPageServer {
   }
 }
 
+/** The request target's path; `null` for a target no URL parser accepts, such as `//[`. */
+function pathOf(request: http.IncomingMessage): string | null {
+  const target = request.url ?? "/";
+  return URL.canParse(target, "http://page") ? new URL(target, "http://page").pathname : null;
+}
+
 /**
  * Whether the browser is opening an address to show it: `Sec-Fetch-Dest: document`, or for
- * a browser that sends no fetch metadata, a GET outside the API that accepts HTML.
+ * a browser that sends no fetch metadata, a GET outside the API that accepts HTML. An
+ * invalid target is no page: its refusal is JSON.
  */
 function isDocumentNavigation(request: http.IncomingMessage): boolean {
   const destination = request.headers["sec-fetch-dest"];
   if (destination !== undefined) return destination === "document";
-  const path = new URL(request.url ?? "/", "http://page").pathname;
-  return request.method === "GET" && !path.startsWith("/api/") && (request.headers.accept?.includes("text/html") ?? false);
+  const path = pathOf(request);
+  return request.method === "GET" && path !== null && !path.startsWith("/api/") && (request.headers.accept?.includes("text/html") ?? false);
 }
 
 async function readJsonBody(request: http.IncomingMessage): Promise<unknown> {

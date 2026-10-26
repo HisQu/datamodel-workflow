@@ -1,4 +1,5 @@
 import http from "node:http";
+import net from "node:net";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -121,6 +122,36 @@ describe("the approval page server", () => {
     expect([missing.status, missing.headers["content-type"]]).toEqual([404, "text/html; charset=utf-8"]);
     const fetched = await request(target, "GET", "/api/view", { "sec-fetch-site": "cross-site", "sec-fetch-dest": "empty" });
     expect([fetched.status, JSON.parse(fetched.body)]).toEqual([403, { problem: expect.stringMatching(/another site/) as unknown }]);
+  });
+
+  /** A request written byte for byte, so its target can be one no URL parser accepts. */
+  function rawRequest(target: ApprovalPageServer, requestLine: string, headers: readonly string[] = []) {
+    const { port, host } = new URL(target.origin);
+    return new Promise<string>((resolve, reject) => {
+      const socket = net.connect(Number(port), "127.0.0.1", () => {
+        socket.end([requestLine, `Host: ${host}`, "Connection: close", ...headers, "", ""].join("\r\n"));
+      });
+      const chunks: Buffer[] = [];
+      socket.on("data", (chunk: Buffer) => chunks.push(chunk));
+      socket.on("end", () => { resolve(Buffer.concat(chunks).toString("utf8")); });
+      socket.on("error", reject);
+    });
+  }
+
+  it("answers a malformed request target with a JSON error and keeps serving", async () => {
+    const { page: target } = await started();
+    for (const [requestLine, headers] of [
+      ["GET //[ HTTP/1.1", []],
+      ["GET //[ HTTP/1.1", ["Sec-Fetch-Dest: document", "Accept: text/html"]],
+      ["GET //[ HTTP/1.1", ["Accept: text/html"]],
+      ["POST //[ HTTP/1.1", ["Content-Type: application/json", "Content-Length: 2"]],
+    ] as const) {
+      const answer = await rawRequest(target, requestLine, headers);
+      expect(answer).toMatch(/^HTTP\/1\.1 400 /);
+      expect(answer).toContain("application/json");
+      expect(answer).toContain("not valid");
+    }
+    expect((await request(target, "GET", "/", {})).status).toBe(200);
   });
 
   it("shows waiting tools and takes answers only with a session from a one-time link", async () => {
