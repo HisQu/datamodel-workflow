@@ -27,12 +27,27 @@ describe("cardGeometry's words", () => {
     const assess = node("assess");
     // "6 Agent step" with an "On request" chip and the chevron.
     const geometry = cardGeometry(assess, { density: "standard", open: false, words: words(assess, 12, [10]) });
-    const { characterWidth, chip, chevron } = CARD.words;
+    const { characterWidth, chipCharacterWidth, chip, chevron } = CARD.words;
     expect(geometry.width).toBeGreaterThan(CARD.mainWidth);
-    expect(geometry.width).toBeGreaterThanOrEqual(2 * CARD.paddingX + 12 * characterWidth + 10 * characterWidth + chip + chevron - 1);
+    expect(geometry.width).toBeGreaterThanOrEqual(2 * CARD.paddingX + 12 * characterWidth + 10 * chipCharacterWidth + chip + chevron - 1);
     for (const row of geometry.right) {
       expect(geometry.anchors.get(row.port.id)?.x).toBe(geometry.width);
     }
+  });
+
+  it("puts the chips on a second line when the header outgrows the widest card, and moves the ports down with it", () => {
+    const assess = node("assess");
+    const oneLine = cardGeometry(assess, { density: "standard", open: false, words: words(assess, 14, [15]) });
+    // "10 Agentenschritt" with "Auf Anforderung", "geändert" and "12 Probleme": too long for one line.
+    const twoLines = cardGeometry(assess, { density: "standard", open: false, words: words(assess, 17, [15, 8, 11]) });
+    expect(oneLine.headerLines).toBe(1);
+    expect(twoLines.headerLines).toBe(2);
+    expect(twoLines.width).toBeLessThanOrEqual(CARD.mainWidth + CARD.words.maxWiden);
+    expect(twoLines.height - oneLine.height).toBe(CARD.header);
+    for (const row of twoLines.right) {
+      expect(twoLines.anchors.get(row.port.id)?.y).toBe((oneLine.anchors.get(row.port.id)?.y ?? NaN) + CARD.header);
+    }
+    expect(twoLines.thenY).toBe(oneLine.thenY);
   });
 
   it("gives each name of a shared port row its half, and stops widening at the cap", () => {

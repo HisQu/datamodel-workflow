@@ -24,19 +24,42 @@ const FrameActions = lazy(() => import("./CardDetails").then((module) => ({ defa
  * changed, and how many problems it has.
  */
 
-function CardHeader({ data }: { data: ProcessFlowNode["data"] }) {
+/** Number, kind, chips and chevron; when they don't fit the card (`headerLines`), the chips go on a second line. */
+function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 | 2 }) {
   const { t } = useTranslation();
   const { node, state, text, open, interaction } = data;
   const { marks } = interaction;
-  return (
-    <span className="flex h-5 items-center gap-1.5">
+  const kind = (
+    <>
       {text.number === null ? null : <StepNumber number={text.number} />}
       <span className="app-flow-card-kind app-text-muted min-w-0 flex-1 truncate text-xs" title={text.kind}>{text.kind}</span>
+    </>
+  );
+  const chips = (
+    <>
       {text.optional === null ? null : <OptionalChip text={text.optional} />}
       {state === null ? null : <StepStateChip state={state} link={interaction.stateLink} title={text.title} />}
       {marks?.changed === true ? <span className="app-chip shrink-0 px-1 py-0 text-[10px]">{t("workflows.edit.changedChip")}</span> : null}
       {marks !== null && marks.problemCount > 0 ? <span className="app-error-text shrink-0 text-[11px] font-semibold">{t("workflows.edit.problemChip", { count: marks.problemCount })}</span> : null}
-      {interaction.canOpen ? <CardChevron node={node} title={text.title} open={open} /> : null}
+    </>
+  );
+  const chevron = interaction.canOpen ? <CardChevron node={node} title={text.title} open={open} /> : null;
+  if (lines === 2) {
+    return (
+      <>
+        <span className="flex h-5 items-center gap-1.5">
+          {kind}
+          {chevron}
+        </span>
+        <span className="flex h-5 items-center gap-1.5">{chips}</span>
+      </>
+    );
+  }
+  return (
+    <span className="flex h-5 items-center gap-1.5">
+      {kind}
+      {chips}
+      {chevron}
     </span>
   );
 }
@@ -86,7 +109,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
         )}
       >
         <div className="app-flow-card-body">
-          <CardHeader data={data} />
+          <CardHeader data={data} lines={geometry.headerLines} />
           <CardName node={node} title={text.title} open={open} action={data.interaction.name} />
           {factLines === 0 || text.fact === null ? null : (
             <p className="app-flow-card-fact" style={{ height: factLines * CARD.factLine, WebkitLineClamp: factLines }} title={text.fact}>

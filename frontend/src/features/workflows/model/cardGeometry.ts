@@ -64,11 +64,14 @@ export const CARD = {
   actions: 40,
   /**
    * The words a card must not cut: its kind and chips in the header, its port names in the
-   * rows. A card is widened for them, estimated generously at 12 px, by at most `maxWiden`;
-   * longer words are cut, with the full text in their tooltip.
+   * rows. A card is widened for them, estimated generously at 12 px, by at most `maxWiden`.
+   * A header that is still too long puts its chips on a second line; longer port names are
+   * cut, with the full text in their tooltip.
    */
   words: {
     characterWidth: 6.4,
+    /** Chips are set at 11 px. */
+    chipCharacterWidth: 5.8,
     /** A chip's border and padding, and the gap before it. */
     chip: 20,
     /** The chevron, and the gap before it. */
@@ -105,6 +108,8 @@ export interface BottomDot {
 export interface CardGeometry {
   readonly width: number;
   readonly height: number;
+  /** One: number, kind, chips and chevron in a line. Two: the chips on a line of their own. */
+  readonly headerLines: 1 | 2;
   /** How many lines the key fact takes; 0 when the card shows none. */
   readonly factLines: number;
   /** The line over the port rows; `null` without side ports. */
@@ -117,7 +122,7 @@ export interface CardGeometry {
   readonly details: { readonly top: number; readonly height: number } | null;
   /** Where each port's edge ends or starts, by port ID, relative to the card's top left. */
   readonly anchors: ReadonlyMap<string, Point>;
-  /** The height at which `then` arrows meet the card's sides: the header's middle. */
+  /** The height at which `then` arrows meet the card's sides: the header's (first line's) middle. */
   readonly thenY: number;
 }
 
@@ -153,19 +158,19 @@ export const THEN_Y = BODY_TOP + CARD.header / 2;
 /** The geometry of a card: any node drawn as a card, open or closed (not an open frame). */
 export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometry {
   const lines = factLines(node, options.density);
-  const body = BODY_TOP + CARD.header + CARD.titleGap + CARD.titleLine * CARD.titleLines + (lines === 0 ? 0 : CARD.factGap + CARD.factLine * lines);
   const left = node.ports.filter((port) => port.side === "left");
   const right = node.ports.filter((port) => port.side === "right");
   const top = node.ports.filter((port) => port.side === "top");
   const bottom = node.ports.filter((port) => port.side === "bottom");
+  const baseWidth = options.open ? CARD.openWidth : node.band === "main" ? CARD.mainWidth : CARD.inputWidth;
+  const needs = options.words === undefined ? { width: baseWidth, headerLines: 1 as const } : wordsNeed(options.words, left, right, baseWidth + CARD.words.maxWiden);
+  const tabWidths = top.map((port) => tabWidth(port.name));
+  const width = Math.max(baseWidth, needs.width, tabWidths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (top.length + 1));
+  const body = BODY_TOP + CARD.header * needs.headerLines + CARD.titleGap + CARD.titleLine * CARD.titleLines + (lines === 0 ? 0 : CARD.factGap + CARD.factLine * lines);
   const rows = Math.max(left.length, right.length);
   const portsTop = rows === 0 ? null : body + CARD.portsGap;
   const rowY = (index: number) => (portsTop ?? 0) + CARD.portsInset + CARD.portRow * index + CARD.portRow / 2;
   const contentBottom = portsTop === null ? body : portsTop + CARD.portsInset + CARD.portRow * rows + CARD.portsBottom;
-  const tabWidths = top.map((port) => tabWidth(port.name));
-  const baseWidth = options.open ? CARD.openWidth : node.band === "main" ? CARD.mainWidth : CARD.inputWidth;
-  const forWords = options.words === undefined ? baseWidth : Math.min(baseWidth + CARD.words.maxWiden, wordsWidth(options.words, left, right));
-  const width = Math.max(baseWidth, forWords, tabWidths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (top.length + 1));
   const detailsHeight = options.open ? CARD.details[detailsKind(node)] : 0;
   const details = options.open ? { top: contentBottom + CARD.portsBottom, height: detailsHeight } : null;
   const height = details === null ? contentBottom + CARD.paddingBottom + CARD.border : details.top + details.height + CARD.actions + CARD.border;
@@ -187,22 +192,27 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   for (const dot of dots) {
     anchors.set(dot.port.id, { x: dot.x, y: height });
   }
-  return { width, height, factLines: lines, portsTop, left: leftRows, right: rightRows, tabs, bottom: dots, details, anchors, thenY: THEN_Y };
+  return { width, height, headerLines: needs.headerLines, factLines: lines, portsTop, left: leftRows, right: rightRows, tabs, bottom: dots, details, anchors, thenY: THEN_Y };
 }
 
 /**
- * The width a card's words need: the header's kind and chips, and each row's port names,
- * a shared row giving each name half the card.
+ * The width a card's words need, up to `widest`, and its header's lines: the header's kind
+ * and chips in one line if that fits, else the chips on a second line; and each row's port
+ * names, a shared row giving each name half the card.
  */
-function wordsWidth(words: CardWords, left: readonly GraphPort[], right: readonly GraphPort[]): number {
-  const { characterWidth, chip, chevron, rowGap } = CARD.words;
-  const header = 2 * CARD.paddingX + words.header * characterWidth + words.chips.reduce((sum, chars) => sum + chars * characterWidth + chip, 0) + (words.chevron ? chevron : 0);
+function wordsNeed(words: CardWords, left: readonly GraphPort[], right: readonly GraphPort[], widest: number): { width: number; headerLines: 1 | 2 } {
+  const { characterWidth, chipCharacterWidth, chip, chevron, rowGap } = CARD.words;
+  const kindLine = 2 * CARD.paddingX + words.header * characterWidth + (words.chevron ? chevron : 0);
+  const chips = words.chips.reduce((sum, chars) => sum + chars * chipCharacterWidth + chip, 0);
+  const oneLine = kindLine + chips;
+  const headerLines = oneLine <= widest ? 1 : 2;
+  const header = headerLines === 1 ? oneLine : Math.max(kindLine, 2 * CARD.paddingX + chips);
   const name = (port: GraphPort | undefined) => (port === undefined ? 0 : (words.ports.get(port.id) ?? 0) * characterWidth);
   const rows = Array.from({ length: Math.max(left.length, right.length) }, (_, index) => {
     const [input, output] = [left[index], right[index]];
     return input !== undefined && output !== undefined ? 2 * (Math.max(name(input), name(output)) + CARD.paddingX + rowGap / 2) : Math.max(name(input), name(output)) + 2 * CARD.paddingX;
   });
-  return Math.ceil(Math.max(header, ...rows));
+  return { width: Math.min(widest, Math.ceil(Math.max(header, ...rows))), headerLines };
 }
 
 /** Where an open frame's ports sit: its outputs spread along its bottom edge. */
