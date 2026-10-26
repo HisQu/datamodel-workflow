@@ -582,13 +582,47 @@ commented out. Capability discovery is in [capabilities.md, As built](capabiliti
 
 | Provider or agent | Route | Discovery | Verified |
 |---|---|---|---|
-| Claude Code | ACP, `@agentclientprotocol/claude-agent-acp` | `initialize`; session options (`thought_level`) | live: one turn with a fictional MCP tool, called and answered |
-| Codex | ACP, `@agentclientprotocol/codex-acp` | `initialize`; session options; `capabilities probe codex` lists its models | live: one turn in `read-only` mode, its MCP tool approval answered |
+| Claude Code | ACP, `@agentclientprotocol/claude-agent-acp` | `initialize`; session options (`thought_level`); context window from `usage_update` after each completed turn | live: one turn with a fictional MCP tool, called and answered |
+| Codex | ACP, `@agentclientprotocol/codex-acp` | `initialize`; session options; its model catalogue (`codex debug models`: context windows); `usage_update`; `capabilities probe codex` lists its models and catalogue | live: one turn in `read-only` mode, its MCP tool approval answered; the catalogue read against the installed Codex (2026-10-26) |
 | Gemini CLI | ACP, `gemini --experimental-acp` | `initialize`; session options | not installed on the build PC; `status` says `not installed` with the next step |
 | OpenAI | API key through GTA, Responses API | GTA's listing (IDs only), GTA's probe | GTA's own offline tests |
 | Anthropic | API key through GTA, Messages API | GTA's listing (limits, thinking), GTA's probe | GTA's own offline tests |
 | Gemini | API key through GTA, `generateContent` | GTA's listing (limits, thinking), GTA's probe | GTA's own offline tests |
 | KISSKI (GWDG) | API key through GTA, chat completions | GTA's listing (IDs only), GTA's probe | the real pinned GTA against a local fake: a streamed turn with a tool call and cached tokens, an exhausted daily quota, an output limit, a refused key |
+
+**Context windows of agents** (D17, 2026-10-26; [capabilities.md](capabilities.md#context-windows-and-unknown-facts-d17-2026-10-26)).
+ACP names no context window, so the connector reads two places, each a fact with its source:
+
+- `src/capabilities/catalogues/`: the agent's own installed model catalogue, `reported`.
+  For codex-acp it runs `codex debug models` with the program and `CODEX_HOME` its sessions
+  use (`CODEX_PATH`, else the `@openai/codex` it depends on) and reads `context_window` per
+  model `slug`. `[agents.<name>] model_catalogue = { command, format }` names another.
+  Evidence names the format and the program's name, never an argument. The report's facts
+  share one budget (`capabilities/reportFacts.ts`): invalid ones are left out first, the
+  catalogues share what the other facts leave, one claim per identity (stated over
+  estimate, then the newer), and `AgentReport.model_catalogue` counts what was left out;
+  a route whose host overrides exceed the limit is reported failed with
+  `configuration_invalid`, naming the entries; optional facts left out are counted in
+  `omitted_facts` and never block. The fact store keeps each route's newest 1,000
+  observations.
+  Every fact carries `provenance`. `capability-facts.json` is format `/2`; loading `/1`
+  drops its route-wide observed windows, and a file of an unknown format is kept unread
+  and unwritten. `AcpAgentConnection` keeps each session's config options for its life.
+  `childProcess/boundedOutput.ts` runs it read only: input closed, the agent's start time
+  limit, 8 MiB of output, the process tree ended on overrun. It runs when the agents are
+  discovered (start), on `capabilities.refresh`, and again when a turn's `initialize` shows
+  a newer agent version.
+- `routes/acp/contextWindows.ts` and `capabilities/facts/observedWindows.ts`: the last
+  `usage_update.size` of a completed turn, `observed` with provenance `estimate` (a hint
+  the server never decides with), filed under the model the session confirmed then (the
+  `setConfigOption` answer, then `config_option_update`); none without a confirmed model.
+  An estimate never replaces a size an adapter marked as the provider's.
+  `FactStore.observed` keeps it in `capability-facts.json`; a repeated value does not
+  rewrite the file or send a report.
+
+`capabilities.refresh` now has a sender: **Look again on this PC** in **Go live…** calls
+`POST /api/connectors/{id}/capabilities/refresh` (the owner only; `connector_offline` when
+not connected), and the web app reads the route options again until the new report arrives.
 
 **The GTA sidecar** (`src/gta/`, ADR-0020). `[gta] requirement` pins GTA by Git commit with
 the extras the four providers need; it is the one place the commit is named

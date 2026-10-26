@@ -22,8 +22,8 @@ from dmw.content.corpus.corpus_repository import (
     read_document_version,
     read_indexed_document,
 )
-from dmw.content.corpus.import_input import check_import_records, parse_json_lines
-from dmw.content.corpus.import_planning import plan_corpus_import
+from dmw.content.corpus.import_input import ImportMode, check_import_records, parse_json_lines
+from dmw.content.corpus.import_planning import CorpusImportRequest, plan_corpus_import
 from dmw.content.domain.collections import CollectionKind, CollectionRecord, CorpusImportResult
 from dmw.content.domain.documents import (
     CorpusSearchHit,
@@ -39,10 +39,10 @@ from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Iterator
+    from collections.abc import AsyncIterator, Iterator, Sequence
 
     from dmw.content.corpus.import_input import CorpusImportRecord
-    from dmw.content.corpus.import_planning import CorpusImportPlan, CorpusImportRequest
+    from dmw.content.corpus.import_planning import CorpusImportPlan
     from dmw.content.domain.documents import DocumentListing, DocumentVersion
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
@@ -241,6 +241,26 @@ class CorpusService:
     def maximum_import_bytes(self) -> int:
         """Callers stop reading an import body beyond this; it is rejected anyway."""
         return self._context.import_limits.maximum_import_bytes
+
+    async def imported_records_match(
+        self,
+        corpus_id: CollectionId,
+        *,
+        records: Sequence[CorpusImportRecord],
+        expected: GitObjectId,
+    ) -> bool:
+        """Check a bounded batch against this exact corpus version without a write."""
+        check_import_records(records, self._context.import_limits)
+        planned = await in_worker_thread(
+            lambda: self._plan_import(
+                corpus_id,
+                CorpusImportRequest(
+                    records=tuple(records), mode=ImportMode.UPSERT, segmentation=None
+                ),
+                expected,
+            )
+        )
+        return not planned.plan.has_changes
 
     async def corpus_of_item(self, item_id: ItemId) -> CollectionRecord:
         """The corpus a document item lives in, for checking who may read it."""

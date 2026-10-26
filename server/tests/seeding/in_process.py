@@ -4,11 +4,15 @@ fresh test MongoDB with one fictional curator, and the transport to it."""
 from __future__ import annotations
 
 from contextlib import contextmanager
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from fastapi.testclient import TestClient
 
+from dmw.accounts import AccountRole, Principal
 from dmw.api.application import create_app
+from dmw.api.resources import ApplicationResources
+from dmw.kernel.ids import UserId
 from dmw.seeding import HttpRequest, HttpResponse
 from tests.content.mongo_support import (
     SEEDING_TEST_DATABASE_PREFIX,
@@ -50,10 +54,23 @@ class TestClientTransport:
 
 
 @contextmanager
-def running_application(directory: Path) -> Iterator[TestClient]:
+def running_application(
+    directory: Path,
+    *,
+    verify_administrator: bool = True,
+    maximum_documents_per_import: int | None = None,
+) -> Iterator[TestClient]:
     """A server of its own: a fresh database and repositories in `directory`. Item IDs are
     unique on a server, so a seed exported from one server loads again into another."""
     settings = mongo_test_settings(directory, database_prefix=SEEDING_TEST_DATABASE_PREFIX)
+    if maximum_documents_per_import is not None:
+        settings = settings.model_copy(
+            update={
+                "content": settings.content.model_copy(
+                    update={"maximum_documents_per_import": maximum_documents_per_import}
+                )
+            }
+        )
     try:
         with TestClient(create_app(settings)) as test_client:
             created = test_client.post(
@@ -66,6 +83,22 @@ def running_application(directory: Path) -> Iterator[TestClient]:
                 },
             )
             assert created.status_code == 201, created.text
+            # These fictional export fixtures have explicit email ownership proof.
+            resources = test_client.app_state["application_resources"]
+            assert isinstance(resources, ApplicationResources)
+            assert test_client.portal is not None
+            principal = Principal(
+                user_id=UserId.parse(created.json()["id"]), account_role=AccountRole.ADMINISTRATOR
+            )
+            users = test_client.portal.call(resources.accounts.users.list_users, principal)
+            if verify_administrator:
+                test_client.portal.call(
+                    partial(
+                        resources.accounts.registration.prove_email,
+                        users[0].id,
+                        generation=users[0].credential_generation,
+                    )
+                )
             yield test_client
     finally:
         drop_test_database(settings)

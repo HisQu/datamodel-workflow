@@ -1,7 +1,7 @@
 import { createJsonSchemaValidator, type SchemaViolation } from "../jsonSchema/jsonSchemaValidator.js";
 import { connectorToServerSchema } from "./generated/connectorToServerSchema.js";
 import { serverToConnectorSchema } from "./generated/serverToConnectorSchema.js";
-import type { ConnectorToServerMessage, ServerToConnectorMessage } from "./messages.js";
+import type { CapabilityFact, ConnectorToServerMessage, ServerToConnectorMessage } from "./messages.js";
 
 /** What became of one inbound text frame. */
 export type InboundFrame =
@@ -21,6 +21,20 @@ const outboundValidator = createJsonSchemaValidator<ConnectorToServerMessage>(co
 });
 
 const knownInboundTypes: ReadonlySet<string> = new Set(messageTypesOf(serverToConnectorSchema));
+
+interface ReportDefinitions {
+  readonly $defs: { readonly CapabilityReport: { readonly properties: { readonly facts: { readonly maxItems: number } } } } & Record<string, unknown>;
+}
+const outboundDefinitions = (connectorToServerSchema as ReportDefinitions).$defs;
+const capabilityFactValidator = createJsonSchemaValidator<CapabilityFact>({ $ref: "#/$defs/CapabilityFact", $defs: outboundDefinitions }, { applyDefaults: false });
+
+/** How many facts one capability report may carry, as the protocol schema says. */
+export const reportFactLimit: number = outboundDefinitions.CapabilityReport.properties.facts.maxItems;
+
+/** Whether one fact meets the protocol's constraints (lengths of IDs and evidence, key pattern). */
+export function isValidCapabilityFact(fact: CapabilityFact): boolean {
+  return capabilityFactValidator.check(fact).valid;
+}
 
 export function parseInboundFrame(text: string): InboundFrame {
   let parsed: unknown;

@@ -160,6 +160,17 @@ class ConnectorHub:
             return False
         return await connection.send(outbound.workspace_source_moved(self._now(), payload))
 
+    async def push_capabilities_refresh(
+        self, connector_id: ConnectorId, agent_id: str | None
+    ) -> bool:
+        """Ask a connected connector to read its agents' models and catalogues and the API
+        listings again (capabilities.md, D17); it sends a new report when done. False when
+        it is not connected."""
+        connection = self.connection(connector_id)
+        if connection is None:
+            return False
+        return await connection.send(outbound.capabilities_refresh(self._now(), agent_id))
+
     def connections(self) -> list[ConnectorConnection]:
         return [connection for connection in self._connections.values() if not connection.closed]
 

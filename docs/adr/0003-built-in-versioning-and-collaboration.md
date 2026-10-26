@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-10-19
 - Deciders: Johannes
-- Requirements: none written yet. Source: [Q-8](../open-questions.md#q-8--source-of-truth-for-the-datamodel),
+- Requirements: none written yet. Source: [Q-8](../open-questions.md#q-8--source-of-truth-for-the-data-model),
   [Q-21](../open-questions.md#q-21--what-one-review-covers),
   [Q-22](../open-questions.md#q-22--reviewing-linked-version-changes-together), and
   [Johannes's statements](../sources/johannes-intent-2026-10-19.md).

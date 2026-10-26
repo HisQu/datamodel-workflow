@@ -76,6 +76,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
     ];
     const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name)) } } : {};
     const created = await connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta });
+    const opened = connection;
     return {
       key: turn.agent_session.key,
       agentId,
@@ -86,7 +87,9 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
       acpSessionId: created.sessionId,
       workingFolder,
       workspace: new WorkspaceBoundary(workingFolder.path),
-      configOptions: created.configOptions ?? [],
+      get configOptions() {
+        return opened.configOptionsOf(created.sessionId);
+      },
       modes: created.modes ?? null,
       cumulativeCost: undefined,
       busy: false,
@@ -130,6 +133,15 @@ function skillMcpServers(names: readonly string[], configuration: ConnectorConfi
 /** The agent's model choice, if it offers one as a session config option (CN-4). */
 export function modelConfigOption(options: readonly SessionConfigOption[]): (SessionConfigOption & { type: "select" }) | undefined {
   return options.find((option): option is SessionConfigOption & { type: "select" } => option.category === "model" && option.type === "select");
+}
+
+/**
+ * The model the session has selected now, as the agent states it in its config options:
+ * its own ID, never one DMW guesses (an alias stays the agent's). `null` without one.
+ */
+export function currentModelIdOf(options: readonly SessionConfigOption[]): string | null {
+  const value = modelConfigOption(options)?.currentValue;
+  return typeof value === "string" && value !== "" ? value : null;
 }
 
 export function selectOptionsOf(option: SessionConfigOption & { type: "select" }): SessionConfigSelectOption[] {

@@ -83,6 +83,17 @@ def _authentication_required() -> DmwError:
     )
 
 
+def _startable(user: User | None, authentication: Authentication) -> User:
+    """`user`, if a session may start for `authentication` now: the account is active and
+    still at the credential generation the provider checked."""
+    if user is None or user.state is not AccountState.ACTIVE:
+        raise _authentication_required()
+    if user.credential_generation != authentication.credential_generation:
+        # The checked credential was replaced since: refused as a wrong password is.
+        raise _invalid_credentials()
+    return user
+
+
 def _not_active(state: AccountState) -> DmwError:
     if state in PENDING_ACCOUNT_STATES:
         message = (
@@ -118,13 +129,18 @@ class PasswordIdentityProvider:
             # Said only to someone who knows the password.
             raise _not_active(found.user.state)
         if self._hasher.needs_rehash(found.password_hash):
-            # The hashing parameters changed. A concurrent change of the hash wins.
+            # The hashing parameters changed. A concurrent change of the hash wins, and the
+            # generation it started refuses this login's session.
             await self._users.replace_password_hash(
                 found.user.id,
                 expected=found.password_hash,
                 replacement=await self._hasher.hash(credentials.password),
             )
-        return Authentication(user_id=found.user.id, method=AuthenticationMethod.PASSWORD)
+        return Authentication(
+            user_id=found.user.id,
+            method=AuthenticationMethod.PASSWORD,
+            credential_generation=found.user.credential_generation,
+        )
 
     async def _spend_one_verification(self, password: Password) -> None:
         """Verify against a decoy hash, so an unknown email takes as long as a known one."""
@@ -182,10 +198,9 @@ class SessionService:
     async def start(
         self, authentication: Authentication, transport: SessionTransport
     ) -> StartedSession:
-        """Start a session for an authenticated user, whichever provider proved them."""
-        user = await self._users.find_by_id(authentication.user_id)
-        if user is None or user.state is not AccountState.ACTIVE:
-            raise _authentication_required()
+        """Start a session for an authenticated user, whichever provider proved them, while
+        the account is active at the credential generation the provider checked."""
+        user = _startable(await self._users.find_by_id(authentication.user_id), authentication)
         now = self._clock.now()
         token = SecretToken.issue(TokenPurpose.SESSION)
         session = Session(
@@ -199,6 +214,15 @@ class SessionService:
             finished_at=None,
         )
         await self._sessions.insert(session, token.digest())
+        # A reset or a disable writes the account before it ends the account's sessions. Read
+        # the account again after the insert: either that revocation finds this session, or
+        # this read finds the change and the session ends here.
+        try:
+            _startable(await self._users.find_by_id(user.id), authentication)
+        except DmwError:
+            revoked = SESSION_STATE_MACHINE.apply(SessionState.ACTIVE, SessionEvent.REVOKE)
+            await self._sessions.finish(session.id, target=revoked, now=self._clock.now())
+            raise
         return StartedSession(session=session, user=user, token=token)
 
     async def authenticate(

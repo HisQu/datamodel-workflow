@@ -140,6 +140,20 @@ class InMemoryChangeSetRecords:
         ]
         return sorted(matching, key=lambda record: record.opened_at, reverse=True)[:limit]
 
+    async def find_merged_at(
+        self, collection_id: CollectionId, merge_commit: GitObjectId
+    ) -> ChangeSetRecord | None:
+        return next(
+            (
+                record
+                for record in self.records.values()
+                if record.collection_id == collection_id
+                and record.merge is not None
+                and record.merge.merge_commit == merge_commit
+            ),
+            None,
+        )
+
     async def replace(self, record: ChangeSetRecord) -> None:
         stored = self.records.get(record.change_set_id)
         if stored is None or stored.revision != record.revision - 1:

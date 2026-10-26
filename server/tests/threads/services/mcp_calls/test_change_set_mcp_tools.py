@@ -203,7 +203,10 @@ async def test_an_agent_reads_its_change_set_and_resubmits_it_after_review(
         actor=world.host,
     )
     await world.content.change_sets.send_back_change_set(
-        ChangeSetId.parse(change_set_id), actor=world.host, reason="See the note on priories."
+        ChangeSetId.parse(change_set_id),
+        reviewed_head=stored.diff.head,
+        actor=world.host,
+        reason="See the note on priories.",
     )
     sent_back = (await read.run(context, ReadChangeSetInput(change_set_id=change_set_id))).output
     assert isinstance(sent_back, ChangeSetDigest)

@@ -5,9 +5,9 @@ A request continues the attached connector's active session for this Thread when
 permission profile and skill servers are the same and its MCP token outlives the turn;
 otherwise it is `fresh`. Isolated steps always get a new session. Before a turn is
 requested, the attached connector's latest report must show that the route is ready and
-the profile exists and allows the skill servers, and the resolved capabilities must meet
-every requirement (`capability_mismatch` names what is missing and what is unknown). The
-turn records what it was matched on.
+the profile exists and allows the skill servers, and no requirement may be known to fall
+short (`capability_mismatch` names what is lacking). An unknown requirement only warns
+(D17). The turn records what it was matched on, unknown requirements too.
 """
 
 from __future__ import annotations
@@ -18,8 +18,6 @@ from typing import TYPE_CHECKING
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, ThreadId
-from dmw.threads.capabilities.matching import unmet
-from dmw.threads.domain.capability_basis import RequirementOutcome
 from dmw.threads.protocol.turns import AgentSessionMode, AgentSessionRequest
 
 if TYPE_CHECKING:
@@ -114,16 +112,12 @@ async def ensure_capable(
             [f"skill_server:{name}" for name in not_allowed],
             "The permission profile does not allow every skill server the turn needs.",
         )
-    missing = unmet(check.evaluations)
-    if missing:
+    # An unknown requirement does not block (D17); the basis records it as unknown.
+    lacking = [evaluation for evaluation in check.evaluations if evaluation.blocks]
+    if lacking:
         raise _mismatch(
-            [evaluation.capability for evaluation in missing],
-            "The chosen model lacks a capability the step requires, or it is unknown.",
-            unknown=[
-                evaluation.capability
-                for evaluation in missing
-                if evaluation.outcome is RequirementOutcome.UNKNOWN
-            ],
+            [evaluation.capability for evaluation in lacking],
+            "The chosen LLM lacks a capability the step requires.",
         )
     return check.basis(stored.received_at)
 
@@ -144,8 +138,6 @@ async def stored_report(storage: ThreadsStorage, view: PathView) -> StoredReport
     return StoredReport(report=stored.capability_report(), received_at=stored.received_at)
 
 
-def _mismatch(missing: list[str], message: str, *, unknown: list[str] | None = None) -> DmwError:
+def _mismatch(missing: list[str], message: str) -> DmwError:
     details: dict[str, JsonValue] = {"missing": list(missing)}
-    if unknown is not None:
-        details["unknown"] = list(unknown)
     return DmwError(ErrorCode.CAPABILITY_MISMATCH, message, details=details)

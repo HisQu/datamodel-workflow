@@ -143,6 +143,9 @@ class ErrorCode(Enum):
     EMAIL_LINK_INVALID = ErrorCodeSpecification(
         "email_link_invalid", HTTPStatus.BAD_REQUEST, "Email link invalid"
     )
+    EMAIL_LINK_CONFLICT = ErrorCodeSpecification(
+        "email_link_conflict", HTTPStatus.CONFLICT, "Email link conflict"
+    )
     PROJECT_CREATION_NOT_ALLOWED = ErrorCodeSpecification(
         "project_creation_not_allowed", HTTPStatus.FORBIDDEN, "Project creation not allowed"
     )
@@ -252,7 +255,7 @@ class ErrorCode(Enum):
         "agent_unavailable", HTTPStatus.SERVICE_UNAVAILABLE, "Agent unavailable"
     )
     MODEL_UNAVAILABLE = ErrorCodeSpecification(
-        "model_unavailable", HTTPStatus.UNPROCESSABLE_CONTENT, "Model unavailable"
+        "model_unavailable", HTTPStatus.UNPROCESSABLE_CONTENT, "LLM unavailable"
     )
     PERMISSION_PROFILE_UNKNOWN = ErrorCodeSpecification(
         "permission_profile_unknown", HTTPStatus.UNPROCESSABLE_CONTENT, "Unknown permission profile"

@@ -31,7 +31,7 @@
 
   <dl class="glossary">
     <dt id="project">Project</dt>
-    <dd>A corpus, its datamodel and the Workflows a team applies to them. You choose the
+    <dd>A corpus, its data model and the Workflows a team applies to them. You choose the
     project at the top left of every page.</dd>
 
     <dt id="corpus">Corpus</dt>
@@ -57,8 +57,8 @@
     forked. Several people can write in one Thread.</dd>
 
     <dt id="agent">Agent</dt>
-    <dd>An AI model, such as Claude Code or Codex, that works in a Thread. It reads
-    documents and the model through DMW's tools and proposes results. It never changes
+    <dd>An AI agent, such as Claude Code or Codex, that works in a Thread. It reads
+    documents and the data model through DMW's tools and proposes results. It never changes
     the project by itself: people review what it proposes.</dd>
 
     <dt id="connector">Connector</dt>
@@ -89,7 +89,7 @@
 
     <dt id="change-set">Change set</dt>
     <dd>A proposal to change one or more items together: new annotations, a new label, a
-    change to the model. Nothing in it counts until a curator merges it. Items that belong
+    change to the data model. Nothing in it counts until a curator merges it. Items that belong
     together are merged together, or not at all.</dd>
 
     <dt id="curator">Curator</dt>
@@ -101,7 +101,7 @@
     request changes and send it back, or scrap it. Every decision records who, when and why.</dd>
 
     <dt id="checks">Checks</dt>
-    <dd>What DMW tests automatically on every change set: whether the model contradicts
+    <dd>What DMW tests automatically on every change set: whether the data model contradicts
     itself (consistency), whether a class can have no members (unsatisfiable classes),
     whether data fits the shapes, and whether the competency questions still get answers.</dd>
 
@@ -110,10 +110,10 @@
     DMW sorts findings into conflict (review needed), check (look at it) and info.</dd>
 
     <dt id="duplicate">Possible duplicate</dt>
-    <dd>A new term that looks like one the model already has. The reviewer keeps it as a
+    <dd>A new term that looks like one the data model already has. The reviewer keeps it as a
     term of its own, merges it into the existing term, or drops it.</dd>
 
-    <dt id="ontology">Datamodel, ontology, term</dt>
+    <dt id="ontology">Data model, ontology, term</dt>
     <dd>The project's model of its world: the kinds of things (classes, such as Benefice)
     and their relations (properties, such as "holds office"). Each is a term with its own
     web address (IRI). The model is kept in modules.</dd>
@@ -129,10 +129,10 @@
 
     <dt id="fork">Fork</dt>
     <dd>A copy of a Thread up to a chosen entry, which you continue on its own: with other
-    steps, or with newer versions of the model and the Workflow. The original stays as it is.</dd>
+    steps, or with a newer content version and Workflow version. The original stays as it is.</dd>
 
     <dt id="capability">Capability override</dt>
-    <dd>A fact your team states about a model that the provider does not report, such as
+    <dd>A fact your team states about an LLM that the provider does not report, such as
     how much text it can read at once. It is reviewed like any change.</dd>
 
     <dt id="tool">Tool, tool consent</dt>
@@ -146,7 +146,7 @@
 
     <dt id="provenance">Provenance</dt>
     <dd>The record of where a result came from: which document version, which step, which
-    Workflow version, which model and who reviewed it. DMW records it when things happen;
+    Workflow version, which LLM and who reviewed it. DMW records it when things happen;
     it is never written by the agent.</dd>
   </dl>
 

@@ -1,4 +1,5 @@
 import { refreshAgentModels } from "../../capabilities/agentProbe.js";
+import { readModelCatalogue } from "../../capabilities/catalogues/modelCatalogue.js";
 import { CapabilityReporter } from "../../capabilities/capabilityReporter.js";
 import { sessionConfigFacts } from "../../capabilities/facts/acpFacts.js";
 import type { FoundFact } from "../../capabilities/facts/capabilityFacts.js";
@@ -53,6 +54,8 @@ async function listFacts(context: CommandContext, gta: GtaSidecar): Promise<numb
     gta,
   });
   await reporter.discover();
+  const unsupported = new FactStore(context.paths.dataDirectory).unsupportedFormat();
+  if (unsupported !== null) printLine(`capability-facts.json is in ${unsupported}, which this connector does not read: it is kept, and probes are not stored.`);
   const facts = reporter.facts();
   if (facts.length === 0) printLine("No facts: no route answered, or none is configured.");
   const byRoute = new Map<string, CapabilityFact[]>();
@@ -72,11 +75,19 @@ async function listFacts(context: CommandContext, gta: GtaSidecar): Promise<numb
 async function probeAgentRoute(context: CommandContext, agentId: string): Promise<number> {
   const agent = context.configuration.agents[agentId];
   if (agent === undefined) return 1;
+  const timeoutMilliseconds = context.configuration.limits.agent_initialize_timeout_seconds * 1000;
+  const catalogue = await readModelCatalogue(agentId, agent, { dataDirectory: context.paths.dataDirectory, timeoutMilliseconds });
+  if (catalogue.kind === "read") {
+    printLine(`The agent's model catalogue (${String(catalogue.facts.length)} fact(s)):`);
+    printFound(catalogue.facts);
+  } else if (catalogue.kind === "failed") {
+    printLine("The agent's model catalogue could not be read.");
+  }
   printLine(`Opening one session of ${agentId} without a prompt to see its models…`);
   const refreshed = await refreshAgentModels(agentId, agent, {
     dataDirectory: context.paths.dataDirectory,
     connectorVersion,
-    initializeTimeoutMilliseconds: context.configuration.limits.agent_initialize_timeout_seconds * 1000,
+    initializeTimeoutMilliseconds: timeoutMilliseconds,
   });
   if (refreshed.kind === "not_logged_in") {
     printLine(`${agentId} asks for a login.${agent.login_hint === undefined ? "" : ` ${agent.login_hint}`}`);
@@ -91,7 +102,7 @@ async function probeAgentRoute(context: CommandContext, agentId: string): Promis
   const facts = sessionConfigFacts(refreshed.configOptions);
   new FactStore(context.paths.dataDirectory).probed("agent", agentId, facts);
   printFound(facts);
-  printLine("The running connector reports the models after its next session of this agent.");
+  printLine("The running connector reports the models after its next session of this agent, and the catalogue after its next refresh.");
   return 0;
 }
 
@@ -117,5 +128,5 @@ async function probeApiRoute(gta: GtaSidecar, routeId: string, modelId: string |
 }
 
 function printFound(facts: readonly FoundFact[]): void {
-  for (const fact of facts) printLine(`  ${fact.key} = ${String(fact.value)}  (${fact.evidence})`);
+  for (const fact of facts) printLine(`  ${fact.modelId ?? "(every model)"}  ${fact.key} = ${String(fact.value)}  (${fact.evidence})`);
 }

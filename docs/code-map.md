@@ -41,7 +41,7 @@ Owner: DMW server.
     - **`conflicts/`** The conflict check: which connected items a model change affects, and how much (reviews.md R-5, FR-VERSION-5, requirements §6.10).
     - **`corpus/`** Corpus repositories: import input and planning, segmentation, file formats and tree layout, source scopes and segment comparisons (D-3, D-4, D-6, D-7).
     - **`discussions/`** Comments and issues on any item (reviews.md R-7, FR-VERSION-6).
-    - **`domain/`** Module B's typed domain values: collections, corpus documents and segments, segmentation, project items and change sets. Not the Datamodel (a project's ontology modules and catalogues).
+    - **`domain/`** Module B's typed domain values: collections, corpus documents and segments, segmentation, project items and change sets. Not the data model (a project's ontology modules and catalogues).
     - **`git_host/`** DMW's Git host: smart HTTP, push policy, pull mirrors and the `RepositoryHost` port.
     - **`impact/`** Impact classifications, recorded decisions and module-owned revisions.
     - **`ontology/`** Reads over the model graph: ontology terms, their cards and details.
@@ -67,7 +67,7 @@ Owner: DMW server.
       - **`shacl/`** The SHACL engines behind the shapes check (checks.md, SHACL engines).
     - **`knowledge/`** Knowledge data's companion capture contracts.
       - **`companion_admissions/`** Companion captures and durable proposal admission (CP-2 to CP-5).
-      - **`domain/`** Knowledge data's typed domain values: extraction results and their curation, recorded facts, lineages, datasets and exports. Not the Datamodel.
+      - **`domain/`** Knowledge data's typed domain values: extraction results and their curation, recorded facts, lineages, datasets and exports. Not the data model.
       - **`exporters/`** Forward export of dataset versions (K-7): the `DatasetExporter` port, with adapters for a directory of files and a SPARQL Graph Store endpoint.
       - **`graphs/`** The RDF graphs of knowledge data as pure functions of recorded facts: assertion, provenance, release and package graphs, and the IRIs DMW issues (K-3 to K-5, K-9, K-10).
       - **`persistence/`** Knowledge data's app records in MongoDB: extraction results, datasets, dataset versions and exports, over the kernel's `DocumentCollection` port.

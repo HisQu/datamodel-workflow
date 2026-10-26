@@ -37,6 +37,9 @@ class Authentication:
 
     user_id: UserId
     method: AuthenticationMethod
+    credential_generation: int
+    """The account's credential generation when the provider proved the user. A session
+    starts only while the account is still at it, so a reset meanwhile refuses the login."""
 
 
 class SessionState(StrEnum):

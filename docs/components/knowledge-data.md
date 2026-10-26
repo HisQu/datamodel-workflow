@@ -4,7 +4,7 @@ Status: draft for M6, built · Owner: module D (`dmw.data.knowledge`) · Contain
 Language: Python 3.13
 
 The data side of module D (architecture §4.2). The check side is [checks.md](checks.md).
-Johannes: provenance in the datamodel and a FAIR process are what must never fail
+Johannes: provenance in the data model and a FAIR process are what must never fail
 ([what must never happen](../sources/johannes-intent-2026-10-19.md#what-must-never-happen-same-day-verbatim));
 provenance comes from recorded facts only ([from v1, point 4](../sources/johannes-intent-2026-10-19.md#from-v1-keep-drop-change-same-day-verbatim)).
 

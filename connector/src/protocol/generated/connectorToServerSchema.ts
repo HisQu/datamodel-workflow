@@ -116,6 +116,14 @@ export const connectorToServerSchema: object = {
             {"type": "null"}
           ]
         },
+        "model_catalogue": {
+          "anyOf": [
+            {"$ref": "#/$defs/ModelCatalogueReport"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "`null`: the agent has no catalogue, or the connector predates it."
+        },
         "models": {
           "items": {"$ref": "#/$defs/OfferedModel"},
           "title": "Models",
@@ -132,6 +140,13 @@ export const connectorToServerSchema: object = {
           ],
           "description": "When the model list was seen, in the most recent session; `null` before any.",
           "title": "Models Observed At"
+        },
+        "omitted_facts": {
+          "default": 0,
+          "description": "This route's optional facts (observations, reports) left out at the report's shared\nlimit: a diagnostic that never blocks (R4-2). `0` from connectors that predate it.",
+          "minimum": 0,
+          "title": "Omitted Facts",
+          "type": "integer"
         },
         "problem": {
           "anyOf": [
@@ -298,6 +313,13 @@ export const connectorToServerSchema: object = {
           "title": "Models Observed At"
         },
         "models_source": {"$ref": "#/$defs/ModelListSource"},
+        "omitted_facts": {
+          "default": 0,
+          "description": "This route's optional facts left out at the report's shared limit (R4-2).",
+          "minimum": 0,
+          "title": "Omitted Facts",
+          "type": "integer"
+        },
         "problem": {
           "anyOf": [
             {"$ref": "#/$defs/Problem"},
@@ -487,6 +509,11 @@ export const connectorToServerSchema: object = {
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Observed At",
           "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/FactProvenance",
+          "default": "stated",
+          "description": "Connectors that predate it send none: `stated`, except an agent route's observed\ncontext window (`legacy_provenance`)."
         },
         "source": {"$ref": "#/$defs/FactSource"},
         "subject": {"$ref": "#/$defs/FactSubject"},
@@ -696,6 +723,12 @@ export const connectorToServerSchema: object = {
       "title": "ErrorMessage",
       "type": "object"
     },
+    "FactProvenance": {
+      "description": "Whether a fact's value is what its source states, or only an estimate it passed on.",
+      "enum": ["stated", "estimate"],
+      "title": "FactProvenance",
+      "type": "string"
+    },
     "FactSource": {
       "description": "Where a fact the connector reports comes from (capabilities.md CAP-1). The server\nadds the project's and the installation's overrides.",
       "enum": ["reported", "probed", "observed", "override_host"],
@@ -869,6 +902,44 @@ export const connectorToServerSchema: object = {
       "required": ["kind", "message_index", "text"],
       "title": "MessageDeltaEvent",
       "type": "object"
+    },
+    "ModelCatalogueReport": {
+      "description": "What came of an agent's model catalogue, in counts only: never a row, an argument or\na path (capabilities.md, R2-4).",
+      "properties": {
+        "facts_invalid": {
+          "description": "Rows the protocol would refuse, such as a model ID over 200 characters: left out.",
+          "minimum": 0,
+          "title": "Facts Invalid",
+          "type": "integer"
+        },
+        "facts_over_budget": {
+          "description": "Valid rows left out because the report's fact limit was reached.",
+          "minimum": 0,
+          "title": "Facts Over Budget",
+          "type": "integer"
+        },
+        "facts_reported": {"minimum": 0, "title": "Facts Reported", "type": "integer"},
+        "read_at": {
+          "anyOf": [
+            {
+              "examples": ["2026-10-19T12:00:00.000Z"],
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "title": "Read At"
+        },
+        "state": {"$ref": "#/$defs/ModelCatalogueState"}
+      },
+      "required": ["state", "read_at", "facts_reported", "facts_invalid", "facts_over_budget"],
+      "title": "ModelCatalogueReport",
+      "type": "object"
+    },
+    "ModelCatalogueState": {
+      "enum": ["read", "failed"],
+      "title": "ModelCatalogueState",
+      "type": "string"
     },
     "ModelListSource": {
       "enum": ["configured", "provider_list"],
@@ -1073,6 +1144,7 @@ export const connectorToServerSchema: object = {
             "account_pending",
             "self_registration_closed",
             "email_link_invalid",
+            "email_link_conflict",
             "project_creation_not_allowed",
             "project_limit_reached",
             "content_version_conflict",

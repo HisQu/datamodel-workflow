@@ -16,7 +16,7 @@
       },
       {
         "desc": "Create a formal ontology of the structure and relations in your documents.",
-        "title": "Model knowledge"
+        "title": "Build a data model"
       },
       {
         "desc": "Share Threads with colleagues, review changes before they are merged, and keep every version.",
@@ -42,7 +42,7 @@
     "annotatedTitle": "Annotated entities",
     "doc": "A document",
     "modelDesc": "Relations and structure",
-    "modelTitle": "Knowledge model"
+    "modelTitle": "Data model"
   },
   "workflow": {
     "steps": [

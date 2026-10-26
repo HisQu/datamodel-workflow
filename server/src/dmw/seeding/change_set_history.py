@@ -160,7 +160,27 @@ def _restricted(
         revisions = ()
     if not items and not revisions:
         return None
-    return change_set.model_copy(update={"items": items, "revisions": revisions})
+    history = change_set.review_history
+    if history is not None:
+        history = history.model_copy(
+            update={
+                "decisions": tuple(
+                    decision.model_copy(
+                        update={
+                            "covered_items": tuple(
+                                item
+                                for item in decision.covered_items
+                                if keeps(item.kind, item.item_id)
+                            )
+                        }
+                    )
+                    for decision in history.decisions
+                )
+            }
+        )
+    return change_set.model_copy(
+        update={"items": items, "revisions": revisions, "review_history": history}
+    )
 
 
 def _merge_order(api: DmwApiClient, project_id: str, model_version: str) -> dict[str, int]:
@@ -176,6 +196,6 @@ def _merge_order(api: DmwApiClient, project_id: str, model_version: str) -> dict
     if model_version in commits:
         commits = commits[commits.index(model_version) :]
     if len(commits) >= _VERSIONS_PAGE:
-        message = f"The project has more than {_VERSIONS_PAGE} model versions to order."
+        message = f"The project has more than {_VERSIONS_PAGE} content versions to order."
         raise SeedingFailedError(message)
     return {commit: position for position, commit in enumerate(reversed(commits))}

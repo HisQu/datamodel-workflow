@@ -34,7 +34,16 @@ class RequirementOutcome(StrEnum):
     MET = "met"
     NOT_MET = "not_met"
     UNKNOWN = "unknown"
-    """No fact and no override says it; unknown counts as missing (Q-45 as built)."""
+    """No fact and no override says it; the turn runs with a warning (D17)."""
+
+
+class RequirementHint(ThreadsModel):
+    """An estimate the agent reported for an unknown requirement: shown, never matched (D17)."""
+
+    value: StrictBool | StrictInt | str
+    source: CapabilitySource
+    observed_at: datetime | None
+    evidence: EvidenceText
 
 
 class RequirementBasis(ThreadsModel):
@@ -51,6 +60,8 @@ class RequirementBasis(ThreadsModel):
     evidence: EvidenceText | None
     override: VersionRefText | None
     """The `capability_overrides` item version that decided, if a project override did."""
+    hint: RequirementHint | None = None
+    """For an unknown requirement, the estimate an agent reported, if any."""
 
 
 class TurnCapabilityBasis(ThreadsModel):

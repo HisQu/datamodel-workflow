@@ -15,14 +15,14 @@ from dmw.accounts import (
     Registration,
     SecretToken,
 )
-from tests.accounts.support import CLIENT_ADDRESS, PASSWORD, open_test_accounts
+from tests.accounts.support import CLIENT_ADDRESS, PASSWORD, email, open_test_accounts
 from tests.content.mongo_support import SIGNUP_TEST_DATABASE_PREFIX
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule, EmailAddress, RenderedEmail
+    from dmw.accounts import AccountsModule, EmailAddress, Principal, RenderedEmail, User
     from tests.accounts.support import ControlledClock
 
 """From the documentation range: no real client."""
@@ -73,3 +73,23 @@ async def register(accounts: AccountsModule, address: EmailAddress, name: str = 
         ),
         CLIENT_ADDRESS,
     )
+
+
+async def placeholder_in(accounts: AccountsModule, admin: Principal, state: str) -> User:
+    """A seed placeholder, moved the way an installation can move it before its owner signs up:
+    approved unverified on a no-mail install, or verified by its owner's verification link."""
+    actor = await accounts.seed_accounts.resolve(
+        admin,
+        email=email("placeholder.actor"),
+        display_name=DisplayName("Historical actor"),
+        source_email_verified=True,
+    )
+    assert actor is not None
+    if state == "approved_unverified":
+        actor = await accounts.users.approve(admin, actor.id)
+    elif state == "verified":
+        await accounts.registration.request_verification(actor.email, CLIENT_ADDRESS)
+        actor = await accounts.registration.confirm_verification(
+            token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
+        )
+    return actor

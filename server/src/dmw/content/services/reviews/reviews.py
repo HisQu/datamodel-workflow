@@ -12,11 +12,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.candidates.model import CandidateState
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.project.item_kinds import ItemLocation
 from dmw.content.reviews.model import (
-    MergeAcknowledgement,
     ReviewDecision,
     ReviewDecisionId,
     ReviewDecisionKind,
@@ -27,11 +25,15 @@ from dmw.content.reviews.model import (
 from dmw.content.reviews.rules import (
     ReviewRestrictions,
     counted_coverage,
-    inconsistency_check_ids,
     open_findings,
     requires_second_reviewer,
     review_summary,
     uncovered_items,
+)
+from dmw.content.services.reviews.merge_acknowledgements import (
+    checked_acknowledgement,
+    open_candidate_count,
+    require_consistent,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -39,7 +41,11 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content.domain.change_sets import ChangeSetRecord
-    from dmw.content.reviews.model import AcknowledgementRequest, OpenFindings, ReleaseNote
+    from dmw.content.reviews.model import (
+        AcknowledgementRequest,
+        MergeAcknowledgement,
+        ReleaseNote,
+    )
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
@@ -103,7 +109,7 @@ class ReviewService:
             open_findings=open_findings(
                 view.check_run,
                 conflict_check,
-                open_candidate_count=await self.open_candidate_count(change_set_id),
+                open_candidate_count=await open_candidate_count(self._context, change_set_id),
             ),
         )
 
@@ -137,9 +143,13 @@ class ReviewService:
                 details={"state_machine": "change_set", "state": record.state.value},
             )
         if kind is ReviewDecisionKind.REQUEST_CHANGES:
-            await self._change_sets.send_back_change_set(change_set_id, actor=actor, reason=comment)
+            await self._change_sets.send_back_change_set(
+                change_set_id, reviewed_head=reviewed_head, actor=actor, reason=comment
+            )
         elif kind is ReviewDecisionKind.SCRAP:
-            await self._change_sets.scrap_change_set(change_set_id, actor=actor, reason=comment)
+            await self._change_sets.scrap_change_set(
+                change_set_id, reviewed_head=reviewed_head, actor=actor, reason=comment
+            )
         await self._record(
             change_set_id,
             kind=kind,
@@ -220,8 +230,10 @@ class ReviewService:
         )
         if uncovered:
             raise _approvals_missing(uncovered, restrictions=restrictions)
-        await self._require_consistent(change_set_id, reviewed_head)
-        acknowledged = await self._acknowledged(change_set_id, reviewed_head, acknowledgement)
+        await require_consistent(self._context, change_set_id, reviewed_head)
+        acknowledged = await checked_acknowledgement(
+            self._context, change_set_id, reviewed_head, acknowledgement
+        )
         await self._record(
             change_set_id,
             kind=ReviewDecisionKind.MERGE,
@@ -361,76 +373,6 @@ class ReviewService:
                 details={"field": field, "setting": "content.maximum_comment_characters"},
             )
 
-    async def _require_consistent(self, change_set_id: ChangeSetId, head: GitObjectId) -> None:
-        check_run = await self._context.records.check_runs.latest_for(change_set_id, head)
-        inconsistent = inconsistency_check_ids(check_run)
-        if inconsistent:
-            raise DmwError(
-                ErrorCode.MERGE_BLOCKED_BY_INCONSISTENCY,
-                "The model at this head is logically inconsistent; an acknowledgement cannot "
-                "merge it. Fix the change set first.",
-                details={"failing_check_ids": list(inconsistent)},
-            )
-
-    async def _acknowledged(
-        self,
-        change_set_id: ChangeSetId,
-        head: GitObjectId,
-        acknowledgement: AcknowledgementRequest | None,
-    ) -> MergeAcknowledgement | None:
-        """The acknowledgement to record, after checking it names the latest runs."""
-        records = self._context.records
-        check_run = await records.check_runs.latest_for(change_set_id, head)
-        conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
-        findings = open_findings(
-            check_run,
-            conflict_check,
-            open_candidate_count=await self.open_candidate_count(change_set_id),
-        )
-        if acknowledgement is None:
-            if findings.any:
-                raise _acknowledgement_required(findings)
-            return None
-        latest_check_run = check_run.check_run_id if check_run is not None else None
-        latest_conflict_check = (
-            conflict_check.conflict_check_id if conflict_check is not None else None
-        )
-        if (
-            acknowledgement.check_run_id != latest_check_run
-            or acknowledgement.conflict_check_id != latest_conflict_check
-        ):
-            raise DmwError(
-                ErrorCode.REVIEW_DECISION_STALE,
-                "The acknowledgement names other check runs than the latest on this head.",
-                details={
-                    "check_run_id": str(latest_check_run) if latest_check_run else None,
-                    "conflict_check_id": (
-                        str(latest_conflict_check) if latest_conflict_check else None
-                    ),
-                },
-            )
-        if not acknowledgement.note.strip():
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "An acknowledgement needs a note.",
-                details={"field": "acknowledgement.note"},
-            )
-        return MergeAcknowledgement(
-            check_run_id=latest_check_run,
-            conflict_check_id=latest_conflict_check,
-            note=acknowledgement.note,
-            open_findings=findings,
-        )
-
-    async def open_candidate_count(self, change_set_id: ChangeSetId) -> int:
-        """Open candidate proposals at or above the review threshold (CU-6): open findings."""
-        threshold = self._context.candidates.review_threshold
-        return sum(
-            1
-            for candidate in await self._context.records.term_candidates.list_for(change_set_id)
-            if candidate.state is CandidateState.OPEN and candidate.scores.total >= threshold
-        )
-
     async def _record(  # noqa: PLR0913 - one decision record, by keyword
         self,
         change_set_id: ChangeSetId,
@@ -478,21 +420,5 @@ def _approvals_missing(
                 {"kind": item.kind.value, "item_id": str(item.item_id)} for item in uncovered
             ],
             "second_reviewer_items": [str(item.item_id) for item in second_reviewer],
-        },
-    )
-
-
-def _acknowledgement_required(findings: OpenFindings) -> DmwError:
-    return DmwError(
-        ErrorCode.REVIEW_ACKNOWLEDGEMENT_REQUIRED,
-        "Checks fail, did not run or found conflicts, or possible duplicates are open on this "
-        "head; acknowledge them to merge.",
-        details={
-            "check_run_missing": findings.check_run_missing,
-            "failing_check_ids": list(findings.failing_check_ids),
-            "not_runnable_check_ids": list(findings.not_runnable_check_ids),
-            "conflict_check_missing": findings.conflict_check_missing,
-            "conflict_finding_count": findings.conflict_finding_count,
-            "open_candidate_count": findings.open_candidate_count,
         },
     )

@@ -33,7 +33,12 @@ _REQUEST_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 }
 _CONFIRMATION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     400: problem_response_documentation(
-        "`email_link_invalid`: unknown, used, replaced by a newer link, or expired."
+        "`email_link_invalid`: unknown, used, replaced by a newer link, expired, or "
+        "issued before the account's credential changed."
+    ),
+    409: problem_response_documentation(
+        "`email_link_conflict`: the account changed while the link was used; the link is "
+        "unused, so try it again."
     ),
     422: problem_response_documentation("`request_validation_failed` or `invalid_value`."),
 }

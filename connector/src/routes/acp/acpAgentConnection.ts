@@ -14,6 +14,7 @@ import {
   type PromptResponse,
   type RequestPermissionRequest,
   type RequestPermissionResponse,
+  type SessionConfigOption,
   type SessionNotification,
 } from "@agentclientprotocol/sdk";
 
@@ -41,6 +42,12 @@ export class AcpAgentConnection {
     readonly initializeResponse: InitializeResponse,
     /** Routes the agent's session updates and permission requests to the running turn. */
     private readonly handlersBySession: Map<string, SessionHandlers>,
+    /**
+     * Each session's config options as the agent last stated them in full: its `session/new`
+     * and `setConfigOption` answers and every `config_option_update`, whether a turn is
+     * attached or not (R3-3). The session's own, for its whole life.
+     */
+    private readonly configBySession: Map<string, readonly SessionConfigOption[]>,
   ) {
     void waitForExit(child).then(() => {
       this.exitedFlag = true;
@@ -56,13 +63,17 @@ export class AcpAgentConnection {
       child.once("error", (error) => { reject(error); });
     });
     const handlersBySession = new Map<string, SessionHandlers>();
+    const configBySession = new Map<string, readonly SessionConfigOption[]>();
     const stream = ndJsonStream(
       Writable.toWeb(child.stdin) as WritableStream<Uint8Array>,
       Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>,
     );
     const connection = acpClient({ name: clientInformation.name })
       .onNotification(methods.client.session.update, (context) => {
-        handlersBySession.get(context.params.sessionId)?.onUpdate(context.params);
+        const { sessionId, update } = context.params;
+        // Kept before any turn sees it: between turns no handler is attached.
+        if (update.sessionUpdate === "config_option_update") configBySession.set(sessionId, update.configOptions);
+        handlersBySession.get(sessionId)?.onUpdate(context.params);
       })
       .onRequest(methods.client.session.requestPermission, (context) => {
         const handlers = handlersBySession.get(context.params.sessionId);
@@ -83,7 +94,7 @@ export class AcpAgentConnection {
         initializeTimeoutMilliseconds,
         () => new Error("The agent did not answer initialize in time."),
       );
-      return new AcpAgentConnection(child, connection, initializeResponse, handlersBySession);
+      return new AcpAgentConnection(child, connection, initializeResponse, handlersBySession, configBySession);
     } catch (error) {
       connection.close(error);
       await killProcessTree(child);
@@ -104,8 +115,15 @@ export class AcpAgentConnection {
       this.initializeResponse.agentCapabilities.sessionCapabilities.close !== null;
   }
 
-  newSession(request: NewSessionRequest): Promise<NewSessionResponse> {
-    return this.connection.agent.request(methods.agent.session.new, request);
+  async newSession(request: NewSessionRequest): Promise<NewSessionResponse> {
+    const response = await this.connection.agent.request(methods.agent.session.new, request);
+    this.configBySession.set(response.sessionId, response.configOptions ?? []);
+    return response;
+  }
+
+  /** The session's config options as the agent last stated them; none before it did. */
+  configOptionsOf(sessionId: string): readonly SessionConfigOption[] {
+    return this.configBySession.get(sessionId) ?? [];
   }
 
   attachSessionHandlers(sessionId: string, handlers: SessionHandlers): void {
@@ -116,8 +134,11 @@ export class AcpAgentConnection {
     this.handlersBySession.delete(sessionId);
   }
 
-  async setConfigOption(sessionId: string, configId: string, value: string): Promise<void> {
-    await this.connection.agent.request(methods.agent.session.setConfigOption, { sessionId, configId, value });
+  /** Sets one option; the agent answers with every option and its current value. */
+  async setConfigOption(sessionId: string, configId: string, value: string): Promise<SessionConfigOption[]> {
+    const response = await this.connection.agent.request(methods.agent.session.setConfigOption, { sessionId, configId, value });
+    this.configBySession.set(sessionId, response.configOptions);
+    return response.configOptions;
   }
 
   async setMode(sessionId: string, modeId: string): Promise<void> {

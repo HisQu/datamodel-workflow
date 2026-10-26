@@ -51,7 +51,7 @@ and where the boundary between languages runs.*
 ## 5. Runtime view
 
 *Sequence diagrams for the use cases that matter most: e.g. run a recipe on one
-document, pause for human review and resume, batch over a corpus, publish a datamodel
+document, pause for human review and resume, batch over a corpus, publish a data model
 release, extract and export.*
 
 ## 6. Deployment view

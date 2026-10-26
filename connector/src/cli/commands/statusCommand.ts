@@ -77,7 +77,7 @@ export async function statusCommand(flags: CommonFlags): Promise<number> {
   }
   const approvalWarning = autoApprovalWarning(configuration.tool_consent.auto_approve);
   if (approvalWarning !== null) printLine(`\nWarning: ${approvalWarning}`);
-  printLine("\nWhat each model can do: dmw-connector capabilities list");
+  printLine("\nWhat each LLM can do: dmw-connector capabilities list");
   return 0;
 }
 

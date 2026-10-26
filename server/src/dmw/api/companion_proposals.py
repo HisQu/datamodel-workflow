@@ -220,7 +220,7 @@ class CompanionProposals:
             ),
             (*proposal.additions, *proposal.deletions)[0].subject.value,
         )
-        title = f"Model change from ResearchSpace: {label}"
+        title = f"Data model change from ResearchSpace: {label}"
         evidence = (
             f"Page: {proposal.view or '(not supplied)'}\n"
             f"Base publication: {proposal.dataset_id}, version {proposal.publication_version}\n"

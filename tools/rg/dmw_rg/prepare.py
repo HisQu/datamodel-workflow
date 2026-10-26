@@ -68,13 +68,33 @@ def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Prepare the RG documents a seed loads.")
     parser.add_argument("--rg-data", type=Path, required=True, help="a clone of HisQu/RG_data")
     parser.add_argument("--work-directory", type=Path, required=True)
+    parser.add_argument(
+        "--converter-item",
+        type=Path,
+        default=None,
+        help="exact seed tool file, to write checked source provenance beside the documents",
+    )
+    parser.add_argument("--repository", default="https://github.com/HisQu/RG_data.git")
     add_sample_arguments(parser)
     parsed = parser.parse_args(arguments)
     output = parsed.work_directory / ("all.jsonl" if parsed.all else "sample.jsonl")
     try:
         conversion = open_conversion(converted(parsed.rg_data, parsed.work_directory))
         output.unlink(missing_ok=True)
+        output.with_suffix(output.suffix + ".source.json").unlink(missing_ok=True)
         write_sample(conversion, sample_request(conversion, parsed), output)
+        if parsed.converter_item is not None:
+            # Plain conversion and sampling stay usable without the server installed.
+            from dmw_rg.seed_source import write_seed_source  # noqa: PLC0415
+
+            write_seed_source(
+                rg_data=parsed.rg_data,
+                output=output,
+                conversion=conversion,
+                converter_item=parsed.converter_item,
+                repository=parsed.repository,
+                all_records=parsed.all,
+            )
     except (
         SourceError,
         SampleError,

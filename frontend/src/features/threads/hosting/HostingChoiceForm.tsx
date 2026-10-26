@@ -14,6 +14,7 @@ import { FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/st
 import PairCommand from "../../connectors/PairCommand";
 import FallbackRoutesField from "./FallbackRoutesField";
 import HostPaysSwitch from "./HostPaysSwitch";
+import RefreshFactsButton from "./RefreshFactsButton";
 import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
 import { routeFitSuffix } from "./routeFitText";
@@ -101,7 +102,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
   const { t } = useTranslation();
   const choices = routeChoicesOf(connector);
   const loadOptions = useCallback((signal: AbortSignal) => listRouteOptions(threadId, connector.connectorId, signal), [threadId, connector.connectorId]);
-  const { state: optionsState } = useLoad(loadOptions);
+  const { state: optionsState, refresh: reloadOptions } = useLoad(loadOptions);
   const options = optionsState.status === "loaded" ? optionsState.value.options : null;
   const workspaceFileSteps = optionsState.status === "loaded" ? optionsState.value.workspaceFileSteps : [];
   const currentKey = current.route === null ? null : current.route.kind === "agent" ? `agent:${current.route.agent_id}` : `api:${current.route.route_id}`;
@@ -174,6 +175,9 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
       <RouteCapabilityDetails option={optionOf(options, route)} />
+      {optionsState.status === "loaded" ? (
+        <RefreshFactsButton connectorId={connector.connectorId} route={route} reportReceivedAt={optionsState.value.reportReceivedAt} onReload={reloadOptions} />
+      ) : null}
       {hostPaysAllowed ? <HostPaysSwitch checked={hostPays} onChange={setHostPays} /> : null}
       <FallbackRoutesField choices={choices} own={route} value={fallbackRoutes} onChange={setFallbackRoutes} />
       <div className="flex justify-end gap-2">

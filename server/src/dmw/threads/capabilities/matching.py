@@ -2,8 +2,10 @@
 
 Every requirement is evaluated against the resolved capabilities and keeps the value,
 source and evidence it was decided by, so the route picker can show it and the turn can
-record it. Unknown counts as missing (Q-45 as built); an override or a probe makes it
-known.
+record it. Only a known value that falls short blocks a turn. An unknown one is a warning
+(D17, Johannes 2026-10-26): the turn runs, records the requirement as unknown, and what
+the agent or provider reports then makes it known. An estimate an agent passed on never
+meets or blocks a requirement: it stays unknown, with the estimate as its hint.
 """
 
 from __future__ import annotations
@@ -12,14 +14,22 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import AtLeastRequirement, EqualsRequirement
-from dmw.threads.domain.capability_basis import RequirementBasis, RequirementOutcome
+from dmw.threads.domain.capability_basis import (
+    RequirementBasis,
+    RequirementHint,
+    RequirementOutcome,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content.public.process import CapabilityRequirement
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
-    from dmw.threads.capabilities.resolution import ResolvedCapability, RouteCapabilities
+    from dmw.threads.capabilities.resolution import (
+        CapabilityClaim,
+        ResolvedCapability,
+        RouteCapabilities,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +39,8 @@ class RequirementEvaluation:
     deciding: ResolvedCapability | None
     """The resolved capability that decided: the required key, or an alternative the
     vocabulary allows; `None` when nothing is known."""
+    hint: CapabilityClaim | None = None
+    """For an unknown requirement, the estimate an agent reported (D17): never matched."""
 
     @property
     def capability(self) -> str:
@@ -37,6 +49,11 @@ class RequirementEvaluation:
     @property
     def met(self) -> bool:
         return self.outcome is RequirementOutcome.MET
+
+    @property
+    def blocks(self) -> bool:
+        """A known value falls short; unknown warns instead (D17)."""
+        return self.outcome is RequirementOutcome.NOT_MET
 
     def basis(self) -> RequirementBasis:
         decided = self.deciding.decided if self.deciding is not None else None
@@ -55,6 +72,14 @@ class RequirementEvaluation:
             observed_at=decided.observed_at if decided is not None else None,
             evidence=decided.evidence if decided is not None else None,
             override=decided.override if decided is not None else None,
+            hint=RequirementHint(
+                value=self.hint.value,
+                source=self.hint.source,
+                observed_at=self.hint.observed_at,
+                evidence=self.hint.evidence,
+            )
+            if self.hint is not None
+            else None,
         )
 
 
@@ -64,10 +89,6 @@ def evaluate_requirements(
     vocabulary: CapabilityVocabulary,
 ) -> tuple[RequirementEvaluation, ...]:
     return tuple(_evaluate(requirement, capabilities, vocabulary) for requirement in requirements)
-
-
-def unmet(evaluations: Sequence[RequirementEvaluation]) -> list[RequirementEvaluation]:
-    return [evaluation for evaluation in evaluations if not evaluation.met]
 
 
 def _evaluate(
@@ -92,7 +113,8 @@ def _evaluate(
                     requirement, RequirementOutcome.MET, alternative_resolved
                 )
     known = resolved if resolved is not None and resolved.value is not None else None
-    return RequirementEvaluation(requirement, outcome, known)
+    hint = resolved.hint if resolved is not None and known is None else None
+    return RequirementEvaluation(requirement, outcome, known, hint)
 
 
 def _outcome(

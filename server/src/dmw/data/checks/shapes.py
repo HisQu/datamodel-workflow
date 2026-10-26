@@ -49,7 +49,7 @@ def run_shapes_check(
     summary = (
         f"{plural(violations, 'violation')} of the shapes."
         if violations
-        else "The model conforms to the shapes."
+        else "The checked graphs conform to the shapes."
     )
     if others:
         summary += f" {plural(others, 'non-blocking finding')} (warning or info)."

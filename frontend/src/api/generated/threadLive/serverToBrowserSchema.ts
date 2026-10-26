@@ -1210,6 +1210,14 @@ export const serverToBrowserSchema: object = {
           ],
           "title": "Evidence"
         },
+        "hint": {
+          "anyOf": [
+            {"$ref": "#/$defs/RequirementHint"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For an unknown requirement, the estimate an agent reported, if any."
+        },
         "matched_key": {
           "anyOf": [
             {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
@@ -1263,6 +1271,32 @@ export const serverToBrowserSchema: object = {
         "override"
       ],
       "title": "RequirementBasis",
+      "type": "object"
+    },
+    "RequirementHint": {
+      "additionalProperties": false,
+      "description": "An estimate the agent reported for an unknown requirement: shown, never matched (D17).",
+      "properties": {
+        "evidence": {"maxLength": 400, "minLength": 1, "title": "Evidence", "type": "string"},
+        "observed_at": {
+          "anyOf": [
+            {"format": "date-time", "type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Observed At"
+        },
+        "source": {"$ref": "#/$defs/CapabilitySource"},
+        "value": {
+          "anyOf": [
+            {"type": "boolean"},
+            {"type": "integer"},
+            {"type": "string"}
+          ],
+          "title": "Value"
+        }
+      },
+      "required": ["value", "source", "observed_at", "evidence"],
+      "title": "RequirementHint",
       "type": "object"
     },
     "RequirementOutcome": {

@@ -22,9 +22,10 @@ from dmw.threads import (
     CapabilitySource,
     RequirementOutcome,
 )
-from dmw.threads.capabilities.matching import evaluate_requirements
+from dmw.threads.capabilities.matching import RequirementEvaluation, evaluate_requirements
 from dmw.threads.capabilities.overrides import load_installation_rules, project_rules
 from dmw.threads.capabilities.resolution import route_capabilities
+from dmw.threads.protocol.capabilities import FactProvenance
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 
 if TYPE_CHECKING:
@@ -189,7 +190,7 @@ def test_the_more_specific_override_decides_and_equal_ones_that_disagree_leave_i
     assert conflicted.value is None
 
 
-def test_requirements_are_met_lacking_or_unknown_and_unknown_counts_as_missing() -> None:
+def test_requirements_are_met_lacking_or_unknown_and_only_lacking_blocks() -> None:
     report = _report(
         _fact("text", value=True, source="reported"),
         _fact("tools", value=True, source="observed"),
@@ -221,6 +222,106 @@ def test_requirements_are_met_lacking_or_unknown_and_unknown_counts_as_missing()
     )
     unknown = evaluations[2].basis()
     assert (unknown.value, unknown.source, unknown.matched_key) == (None, None, None)
+    # D17: an unknown requirement warns; only a known shortfall blocks.
+    assert [evaluation.capability for evaluation in evaluations if evaluation.blocks] == [
+        "reasoning",
+        "context_tokens",
+    ]
+
+
+def test_an_estimate_never_meets_or_blocks_and_is_shown_as_the_hint() -> None:
+    """R2-1, D17: a size an agent passed on without saying it is the provider's."""
+    fact = _fact("context_tokens", 128_000, "observed")
+    assert isinstance(fact, dict)
+    estimate: JsonValue = {**fact, "provenance": "estimate"}
+    routed = ApiKeyRoute(kind="api_key", route_id="kisski", model_id=MODEL)
+    for at_least in (150_000, 100_000):
+        (evaluation,) = evaluate_requirements(
+            [AtLeastRequirement(capability="context_tokens", at_least=at_least)],
+            route_capabilities(routed, _report(estimate), ()),
+            VOCABULARY,
+        )
+        assert evaluation.outcome is RequirementOutcome.UNKNOWN, at_least
+        assert not evaluation.blocks
+        basis = evaluation.basis()
+        assert basis.value is None
+        assert basis.hint is not None
+        assert (basis.hint.value, basis.hint.source) == (128_000, CapabilitySource.OBSERVED)
+
+    stated = route_capabilities(
+        routed, _report(estimate, _fact("context_tokens", 64_000, "reported")), ()
+    )
+    (decided,) = evaluate_requirements(
+        [AtLeastRequirement(capability="context_tokens", at_least=100_000)], stated, VOCABULARY
+    )
+    assert (decided.outcome, decided.blocks) == (RequirementOutcome.NOT_MET, True)
+    assert decided.basis().hint is None
+
+
+def _needs(
+    report: CapabilityReport, at_least: int, route: AgentRoute | ApiKeyRoute | None = None
+) -> RequirementEvaluation:
+    routed = route or ApiKeyRoute(kind="api_key", route_id="kisski", model_id=MODEL)
+    (evaluation,) = evaluate_requirements(
+        [AtLeastRequirement(capability="context_tokens", at_least=at_least)],
+        route_capabilities(routed, report, ()),
+        VOCABULARY,
+    )
+    return evaluation
+
+
+def test_an_older_connectors_unmarked_observed_window_is_an_estimate() -> None:
+    """R3-1: the wire shape of the connector before provenance (52dab1b6), incoming or
+    stored. Only an observed context window becomes an estimate; other facts stay stated."""
+    legacy: JsonValue = {
+        "subject": {"route_kind": "agent", "route_id": AGENT_ID, "model_id": "fake-model-a"},
+        "key": "context_tokens",
+        "value": 128_000,
+        "source": "observed",
+        "observed_at": "2026-10-26T09:00:00.000Z",
+        "evidence": "acp usage_update: size, the largest seen in completed turns",
+    }
+    unmarked_flag: JsonValue = {**_as_dict(legacy), "key": "tools", "value": True}
+    unmarked_report: JsonValue = {**_as_dict(legacy), "source": "reported", "value": 64_000}
+    report = CapabilityReport.model_validate(
+        {**capability_report(), "facts": [legacy, unmarked_flag]}
+    )
+    stored = CapabilityReport.model_validate(report.model_dump(mode="json"))
+    route = AgentRoute(kind="agent", agent_id=AGENT_ID, model_id="fake-model-a")
+    for loaded in (report, stored):
+        assert [fact.provenance for fact in loaded.facts] == [
+            FactProvenance.ESTIMATE,
+            FactProvenance.STATED,
+        ]
+        for at_least in (150_000, 100_000):
+            evaluation = _needs(loaded, at_least, route)
+            assert (evaluation.outcome, evaluation.blocks) == (RequirementOutcome.UNKNOWN, False)
+            hint = evaluation.basis().hint
+            assert hint is not None
+            assert hint.value == 128_000
+    reported = CapabilityReport.model_validate({**capability_report(), "facts": [unmarked_report]})
+    assert reported.facts[0].provenance is FactProvenance.STATED
+
+
+def test_an_older_connectors_unmarked_api_route_window_stays_stated() -> None:
+    """R4-1: an older connector sent GTA's provider-stated overflow window as an unmarked
+    API-key `observed` `context_tokens`; it still decides, incoming and stored."""
+    gta_window = {
+        **_as_dict(_fact("context_tokens", 64_000, "observed")),
+        "evidence": "gta: context_window_tokens",
+    }
+    report = _report(gta_window)
+    stored = CapabilityReport.model_validate(report.model_dump(mode="json"))
+    for loaded in (report, stored):
+        assert loaded.facts[0].provenance is FactProvenance.STATED
+        evaluation = _needs(loaded, 150_000)
+        assert (evaluation.outcome, evaluation.blocks) == (RequirementOutcome.NOT_MET, True)
+        assert evaluation.basis().value == 64_000
+
+
+def _as_dict(value: JsonValue) -> dict[str, JsonValue]:
+    assert isinstance(value, dict)
+    return value
 
 
 def test_a_route_without_its_key_or_model_is_unavailable() -> None:

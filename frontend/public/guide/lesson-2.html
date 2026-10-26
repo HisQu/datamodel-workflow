@@ -26,7 +26,7 @@
 <main id="main">
   <h1>Lesson 2: Modelling and review</h1>
   <p class="lede">Every change to the project, from one new label to a new part of the
-  model, arrives as a proposal. You will make one yourself, then review proposals as a
+  data model, arrives as a proposal. You will make one yourself, then review proposals as a
   curator: read the checks, settle a possible duplicate, and merge.</p>
 
   <section class="step" id="s2-1">
@@ -71,7 +71,7 @@
     <div class="step-margin"><span class="step-number">2.3</span><span class="uc">UC-2, UC-5</span></div>
     <div class="step-body">
       <h3>Proposals from the agent</h3>
-      <p>Most change sets come from Threads. When an agent proposes model changes,
+      <p>Most change sets come from Threads. When an agent proposes data model changes,
       competency questions or a new Workflow, the Thread shows "Proposed a change set"
       with <span class="ui">Open the review</span>. On any item page,
       <span class="ui">Ask the agent</span> starts a Thread about that item. Lesson 3 shows
@@ -129,13 +129,13 @@
       <p>DMW checks every change set at once (the <dfn><a href="glossary.html#checks">checks</a></dfn>):
       whether the data fits the <dfn><a href="glossary.html#shape">shapes</a></dfn>,
       whether each <dfn><a href="glossary.html#cq">competency question</a></dfn> still gets
-      the answers it expects, whether the model contradicts itself, and whether a class can
+      the answers it expects, whether the data model contradicts itself, and whether a class can
       have no members. <span class="ui">Conflicts</span> lists what other items rely on
       that this change touches: <em>conflict</em> (review needed), <em>check</em> (look at
       it) or <em>info</em> (no action).</p>
       <figure class="cutout">
         <img src="img/l2-checks.png" alt="Checks of this version: Shapes pass, four questions pass, two questions fail with 'Expected at least one result, got none', consistency and unsatisfiable classes pass." width="430" height="342">
-        <figcaption>Two new questions find no answer yet: the model has a gap.</figcaption>
+        <figcaption>Two new questions find no answer yet: the data model has a gap.</figcaption>
       </figure>
       <p>A failing check does not block you. It tells you what to discuss before merging.
       Here two new questions find nothing because no data says yet which benefices a
@@ -147,7 +147,7 @@
     <div class="step-margin"><span class="step-number">2.7</span><span class="uc">UC-5</span></div>
     <div class="step-body">
       <h3>Settle a possible duplicate: keep, merge into, drop</h3>
-      <p>When a change set adds a term that looks like one the model already has, DMW marks
+      <p>When a change set adds a term that looks like one the data model already has, DMW marks
       it as a <dfn><a href="glossary.html#duplicate">possible duplicate</a></dfn>. Here a new
       class is labelled "Benefice", exactly like the existing class. Select it in the
       outline. DMW shows how alike they are, suggests a choice, and compares the two terms
@@ -178,7 +178,7 @@
       <span class="ui">Needs change</span>, or add a <span class="ui">Comment</span>.
       <span class="ui">Next unresolved</span> jumps to the next unit nobody has settled.
       Comments appear in the context column, and also on the item itself, so the reasoning
-      stays with the model. Tick <span class="ui">Open as an issue</span> to track a
+      stays with the data model. Tick <span class="ui">Open as an issue</span> to track a
       comment as an issue.</p>
       <figure class="cutout">
         <img src="img/l2-unit-marks.png" alt="The buttons OK, Needs change, Comment and Next unresolved." width="424" height="52">
@@ -227,7 +227,7 @@
     <div class="step-body">
       <h3>See the result</h3>
       <p><span class="ui">Ontology</span> lists the versions of the project on the left,
-      one per merged change set, newest first. Choose one to browse the model as it was
+      one per merged change set, newest first. Choose one to browse the data model as it was
       then: its classes, relations and values, as a structured view or as Turtle text.</p>
       <figure class="cutout">
         <img src="img/l2-ontology-versions.png" alt="The Versions list on the Ontology page, each with the title of the merged change set and its age." width="240" height="900">

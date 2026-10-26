@@ -100,9 +100,9 @@ async def test_the_shapes_gate_a_person_without_a_name(content_module: ContentMo
     [
         ("_:b a ex:Person .", "Blank nodes are not allowed"),
         ("ex:Person a ex:Monastery .", "not an individual of this extraction"),
-        ('entity:x ex:invented "y" .', "no property of the bound model"),
-        ("entity:x a ex:Invented .", "no class of the bound model"),
-        ("entity:x a owl:Class .", "no class of the bound model"),
+        ('entity:x ex:invented "y" .', "no property of the bound data model"),
+        ("entity:x a ex:Invented .", "no class of the bound data model"),
+        ("entity:x a owl:Class .", "no class of the bound data model"),
         ("entity:x ex:livesIn rdfs:Class .", "W3C vocabulary"),
         ("entity:x a ex:Person", "The Turtle is invalid"),
     ],

@@ -2,8 +2,9 @@ import os from "node:os";
 
 import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
+import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
-import type { AgentReport, CapabilityFact, CapabilityReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
+import type { AgentReport, ApiRouteReport, CapabilityFact, CapabilityReport, ModelCatalogueReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import { offeredModelsOf } from "../routes/acp/acpSessionOpener.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
@@ -11,10 +12,15 @@ import type { AgentObservations } from "./agentObservations.js";
 import { probeAgent, refreshAgentModels, type AgentProbeOptions, type AgentProbeResult, type ModelRefreshResult } from "./agentProbe.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
 import { ApiRouteReports, type ApiCapabilitySource } from "./apiRouteReports.js";
+import { readModelCatalogue, type ModelCatalogueRead } from "./catalogues/modelCatalogue.js";
 import { sessionConfigFacts } from "./facts/acpFacts.js";
+import type { ContextWindowObservation } from "../routes/acp/contextWindows.js";
+import { observedWindowFact } from "./facts/observedWindows.js";
+import { isValidCapabilityFact, reportFactLimit } from "../protocol/validation.js";
+import { assembleReportFacts, type AssembledFacts, type CatalogueBudget, type OverflowingOverride, type RoutedOverride } from "./reportFacts.js";
 import { factsOf, mergeFacts } from "./facts/capabilityFacts.js";
 import type { FactStore } from "./facts/factStore.js";
-import { hostOverrideFacts } from "./facts/hostOverrides.js";
+import { hostOverrideExpansions } from "./facts/hostOverrides.js";
 import { reportedProblem, type ReportedProblem } from "./reportedProblem.js";
 
 interface AgentState {
@@ -24,6 +30,8 @@ interface AgentState {
   models: readonly OfferedModel[];
   modelsObservedAt: string | null;
   sessionFacts: readonly CapabilityFact[];
+  /** The agent's own model catalogue as last read, at discovery and on refresh. */
+  catalogue: ModelCatalogueRead;
 }
 
 export interface CapabilityReporterDependencies {
@@ -47,6 +55,8 @@ export class CapabilityReporter implements AgentObservations {
   private readonly agents = new Map<string, AgentState>();
   private readonly apiRoutes: ApiRouteReports;
   private readonly changeListeners: (() => void)[] = [];
+  /** Per agent, the newer version a turn showed that discovery ran again for, at most once. */
+  private readonly rediscoveredFor = new Map<string, string | null>();
 
   constructor(private readonly dependencies: CapabilityReporterDependencies) {
     this.apiRoutes = new ApiRouteReports({ configuration: dependencies.configuration, apiKeys: dependencies.apiKeys, gta: dependencies.gta });
@@ -75,21 +85,41 @@ export class CapabilityReporter implements AgentObservations {
     await Promise.all(
       Object.entries(configuration.agents).map(async ([agentId, agent]) => {
         if (agent === undefined) return;
-        const previous = this.agents.get(agentId);
-        this.agents.set(agentId, {
-          probe: await probeAgent(agentId, agent, this.dependencies.probeOptions).catch(
-            (): AgentProbeResult => ({ kind: "failed", detail: "the probe failed unexpectedly", adapter: null }),
-          ),
-          observedStatus: null,
-          models: previous?.models ?? [],
-          modelsObservedAt: previous?.modelsObservedAt ?? null,
-          sessionFacts: previous?.sessionFacts ?? [],
-        });
+        await this.discoverAgent(agentId, agent);
       }),
     );
   }
 
-  /** `capabilities.refresh`: one probe session per agent to observe its models, and the API listings again (forced). */
+  /** `initialize` and the agent's model catalogue, both read only (CN-4). */
+  private async discoverAgent(agentId: string, agent: AgentConfiguration): Promise<void> {
+    const [probe, catalogue] = await Promise.all([
+      probeAgent(agentId, agent, this.dependencies.probeOptions).catch(
+        (): AgentProbeResult => ({ kind: "failed", detail: "the probe failed unexpectedly", adapter: null }),
+      ),
+      this.readCatalogue(agentId, agent),
+    ]);
+    const previous = this.agents.get(agentId);
+    this.agents.set(agentId, {
+      probe,
+      observedStatus: null,
+      models: previous?.models ?? [],
+      modelsObservedAt: previous?.modelsObservedAt ?? null,
+      sessionFacts: previous?.sessionFacts ?? [],
+      catalogue,
+    });
+  }
+
+  private readCatalogue(agentId: string, agent: AgentConfiguration): Promise<ModelCatalogueRead> {
+    const { probeOptions } = this.dependencies;
+    return readModelCatalogue(agentId, agent, { dataDirectory: probeOptions.dataDirectory, timeoutMilliseconds: probeOptions.initializeTimeoutMilliseconds }).catch(
+      (): ModelCatalogueRead => ({ kind: "failed" }),
+    );
+  }
+
+  /**
+   * `capabilities.refresh`: per agent its model catalogue and one probe session to observe
+   * its models, and the API listings again (forced).
+   */
   async refreshModels(agentId: string | null): Promise<void> {
     const agentIds = agentId === null ? Object.keys(this.dependencies.configuration.agents) : [agentId];
     for (const id of agentIds) await this.refreshAgent(id);
@@ -105,16 +135,30 @@ export class CapabilityReporter implements AgentObservations {
    */
   async observeUnknownModels(): Promise<void> {
     const unknown = [...this.agents].filter(([, state]) => state.probe?.kind === "initialized" && state.models.length === 0);
-    for (const [id] of unknown) await this.refreshAgent(id);
+    // Discovery read the catalogues just before.
+    for (const [id] of unknown) await this.refreshAgent(id, false);
   }
 
-  private async refreshAgent(id: string): Promise<void> {
+  /** One probe session, and with `readingCatalogue` the agent's model catalogue beside it. */
+  private async refreshAgent(id: string, readingCatalogue = true): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
-    // A probe never ends the connector (F-1): whatever it throws becomes the agent's status.
-    const refreshed = await refreshAgentModels(id, agent, this.dependencies.probeOptions).catch(
-      (): ModelRefreshResult => ({ kind: "failed", detail: "the probe session failed unexpectedly" }),
-    );
+    // The catalogue is reported as soon as it is read, whatever the probe session does.
+    const catalogueRead = readingCatalogue
+      ? this.readCatalogue(id, agent).then((catalogue) => {
+          const known = this.agents.get(id);
+          if (known === undefined) return;
+          known.catalogue = catalogue;
+          this.notifyChange();
+        })
+      : Promise.resolve();
+    const [, refreshed] = await Promise.all([
+      catalogueRead,
+      // A probe never ends the connector (F-1): whatever it throws becomes the agent's status.
+      refreshAgentModels(id, agent, this.dependencies.probeOptions).catch(
+        (): ModelRefreshResult => ({ kind: "failed", detail: "the probe session failed unexpectedly" }),
+      ),
+    ]);
     if (refreshed.kind === "observed") {
       // A session opened, so an earlier login request or failure no longer holds.
       const state = this.agents.get(id);
@@ -167,6 +211,28 @@ export class CapabilityReporter implements AgentObservations {
     this.notifyChange();
   }
 
+  observeAgentVersion(agentId: string, version: string | null): void {
+    const state = this.agents.get(agentId);
+    const agent = this.dependencies.configuration.agents[agentId];
+    if (state?.probe?.kind !== "initialized" || agent === undefined) return;
+    if ((state.probe.agentInfo?.version ?? null) === version || this.rediscoveredFor.get(agentId) === version) return;
+    // Updated since its probe: what it and its catalogue report may have changed.
+    this.rediscoveredFor.set(agentId, version);
+    void this.discoverAgent(agentId, agent).then(() => { this.notifyChange(); });
+  }
+
+  observeContextWindow(agentId: string, modelId: string, observation: ContextWindowObservation): void {
+    const stored = this.dependencies.factStore
+      .facts()
+      .find((fact) => fact.source === "observed" && fact.key === "context_tokens" && fact.subject.route_id === agentId && fact.subject.route_kind === "agent" && fact.subject.model_id === modelId);
+    const found = observedWindowFact(
+      modelId,
+      observation,
+      stored !== undefined && typeof stored.value === "number" ? { tokens: stored.value, provenance: stored.provenance ?? "stated" } : null,
+    );
+    if (found !== null && this.dependencies.factStore.observed("agent", agentId, [found])) this.notifyChange();
+  }
+
   /** Calls the change listeners when another process (a probe) recorded facts. */
   watchFactStore(intervalMilliseconds: number): () => void {
     return this.dependencies.factStore.watch(() => { this.notifyChange(); }, intervalMilliseconds);
@@ -175,13 +241,16 @@ export class CapabilityReporter implements AgentObservations {
   /** The report, with problems naming the message that will carry it. */
   buildReport(reportMessageId: string): CapabilityReport {
     const { configuration } = this.dependencies;
+    const assembled = this.assembledFacts();
     return {
       connector_version: this.dependencies.connectorVersion,
       platform: { os: process.platform, arch: os.arch() },
       agents: Object.entries(configuration.agents).flatMap(([agentId, agent]) =>
-        agent === undefined ? [] : [this.agentReport(agentId, agent.profile, reportMessageId)],
+        agent === undefined
+          ? []
+          : [withBudget(this.agentReport(agentId, agent.profile, reportMessageId, assembled.catalogues.get(agentId)), assembled, `agent:${agentId}`, reportMessageId, { agent_id: agentId })],
       ),
-      api_routes: this.apiRoutes.reports(reportMessageId),
+      api_routes: this.apiRoutes.reports(reportMessageId).map((route) => withBudget(route, assembled, `api_key:${route.route_id}`, reportMessageId, { route_id: route.route_id })),
       permission_profiles: Object.entries(configuration.permission_profiles).flatMap(([name, profile]): ProfileReport[] =>
         profile === undefined
           ? []
@@ -198,7 +267,7 @@ export class CapabilityReporter implements AgentObservations {
       ),
       skill_servers: Object.keys(configuration.skill_servers),
       maximum_concurrent_turns: configuration.limits.maximum_concurrent_turns,
-      facts: this.facts(),
+      facts: assembled.facts,
       gta: this.dependencies.gta.identity,
       approval_page: this.dependencies.approvalPageUrl == null ? null : { url: this.dependencies.approvalPageUrl },
     };
@@ -206,34 +275,61 @@ export class CapabilityReporter implements AgentObservations {
 
   /** Every fact of the configured routes: reported, probed, observed and the host's overrides. */
   facts(): CapabilityFact[] {
-    const { configuration } = this.dependencies;
-    const agentFacts = Object.entries(configuration.agents).flatMap(([agentId, agent]) => {
-      const state = this.agents.get(agentId);
-      if (agent === undefined || state === undefined) return [];
-      const probe = state.probe?.kind === "initialized" ? state.probe : null;
-      const modelIds = state.models.map((model) => model.model_id);
-      return [
-        ...(probe === null ? [] : factsOf("agent", agentId, probe.facts, "reported", probe.probedAt)),
-        ...state.sessionFacts,
-        ...factsOf("agent", agentId, hostOverrideFacts(agent.capability_overrides, modelIds), "override_host"),
-      ];
-    });
-    const apiFacts = Object.entries(configuration.api_routes).flatMap(([routeId, route]) =>
-      route === undefined
-        ? []
-        : [
-            ...this.apiRoutes.reportedFacts(routeId),
-            ...factsOf("api_key", routeId, hostOverrideFacts(route.capability_overrides, this.apiRoutes.modelIds(routeId)), "override_host"),
-          ],
-    );
-    const configured = (fact: CapabilityFact): boolean =>
-      fact.subject.route_kind === "agent"
-        ? configuration.agents[fact.subject.route_id] !== undefined
-        : configuration.api_routes[fact.subject.route_id] !== undefined;
-    return [...agentFacts, ...apiFacts, ...this.dependencies.factStore.facts().filter(configured)];
+    return this.assembledFacts().facts;
   }
 
-  private agentReport(agentId: string, profileKind: AgentReport["profile_kind"], reportMessageId: string): AgentReport {
+  /** The report's facts within one budget (`assembleReportFacts`), with what each catalogue lost. */
+  private assembledFacts(): AssembledFacts {
+    return assembleReportFacts(this.overrideFacts(), this.optionalFacts(), this.catalogueFacts(), reportFactLimit, isValidCapabilityFact);
+  }
+
+  /** The host's overrides, each entry with its facts: mandatory, so they keep room first (R4-2). */
+  private *overrideFacts(): Generator<RoutedOverride> {
+    const { configuration } = this.dependencies;
+    for (const [agentId, agent] of Object.entries(configuration.agents)) {
+      const state = this.agents.get(agentId);
+      if (agent === undefined || state === undefined) continue;
+      for (const expansion of hostOverrideExpansions(agent.capability_overrides, state.models.map((model) => model.model_id))) {
+        yield { ...expansion, route: `agent:${agentId}`, facts: factsOf("agent", agentId, expansion.facts, "override_host") };
+      }
+    }
+    for (const [routeId, route] of Object.entries(configuration.api_routes)) {
+      if (route === undefined) continue;
+      for (const expansion of hostOverrideExpansions(route.capability_overrides, this.apiRoutes.modelIds(routeId))) {
+        yield { ...expansion, route: `api_key:${routeId}`, facts: factsOf("api_key", routeId, expansion.facts, "override_host") };
+      }
+    }
+  }
+
+  /** Every other fact but the catalogues': stored observations and probes, then what agents and API routes report. */
+  private *optionalFacts(): Generator<CapabilityFact> {
+    const { configuration } = this.dependencies;
+    for (const fact of this.dependencies.factStore.facts()) {
+      const configured = fact.subject.route_kind === "agent" ? configuration.agents[fact.subject.route_id] : configuration.api_routes[fact.subject.route_id];
+      if (configured !== undefined) yield fact;
+    }
+    for (const [agentId, agent] of Object.entries(configuration.agents)) {
+      const state = this.agents.get(agentId);
+      if (agent === undefined || state === undefined) continue;
+      if (state.probe?.kind === "initialized") yield* factsOf("agent", agentId, state.probe.facts, "reported", state.probe.probedAt);
+      yield* state.sessionFacts;
+    }
+    for (const [routeId, route] of Object.entries(configuration.api_routes)) {
+      if (route !== undefined) yield* this.apiRoutes.reportedFacts(routeId);
+    }
+  }
+
+  private catalogueFacts(): Map<string, CapabilityFact[]> {
+    const catalogues = new Map<string, CapabilityFact[]>();
+    for (const [agentId, state] of this.agents) {
+      if (this.dependencies.configuration.agents[agentId] !== undefined && state.catalogue.kind === "read") {
+        catalogues.set(agentId, factsOf("agent", agentId, state.catalogue.facts, "reported", state.catalogue.readAt));
+      }
+    }
+    return catalogues;
+  }
+
+  private agentReport(agentId: string, profileKind: AgentReport["profile_kind"], reportMessageId: string, budget: CatalogueBudget | undefined): AgentReport {
     const state = this.agents.get(agentId);
     const probe = state?.probe ?? null;
     const initialized = probe?.kind === "initialized" ? probe : null;
@@ -262,10 +358,55 @@ export class CapabilityReporter implements AgentObservations {
       models_observed_at: state?.modelsObservedAt ?? null,
       profile_kind: profileKind,
       runtime: "acp",
+      model_catalogue: catalogueReport(state?.catalogue, budget),
     };
   }
 
   private notifyChange(): void {
     for (const listener of this.changeListeners) listener();
   }
+}
+
+/** What came of the agent's catalogue, in counts only (R2-4); `null` without one. */
+function catalogueReport(catalogue: ModelCatalogueRead | undefined, budget: CatalogueBudget | undefined): ModelCatalogueReport | null {
+  if (catalogue === undefined || catalogue.kind === "none") return null;
+  if (catalogue.kind === "failed") return { state: "failed", read_at: null, facts_reported: 0, facts_invalid: 0, facts_over_budget: 0 };
+  return {
+    state: "read",
+    read_at: catalogue.readAt,
+    facts_reported: budget?.reported ?? 0,
+    facts_invalid: (budget?.invalid ?? 0) + catalogue.rejected,
+    facts_over_budget: budget?.overBudget ?? 0,
+  };
+}
+
+/**
+ * What the report's shared limit did to a route. Its optional facts left out are counted
+ * in `omitted_facts`, a diagnostic that never blocks (R4-2). If its own host overrides did
+ * not all fit, a known negative would turn unknown, so the route is reported failed, as a
+ * configuration problem that names each override entry, its key and model pattern and what
+ * it expanded to (R3-4, R4-3).
+ */
+function withBudget<T extends AgentReport | ApiRouteReport>(route: T, assembled: AssembledFacts, key: string, reportMessageId: string, details: Record<string, string>): T {
+  const counted = { ...route, omitted_facts: assembled.omitted.get(key) ?? 0 };
+  const overflowing = assembled.overflowingOverrides.get(key);
+  if (overflowing === undefined || overflowing.length === 0) return counted;
+  const problem = reportedProblem({ code: "configuration_invalid", detail: overflowDetail(overflowing) }, reportMessageId, details);
+  return { ...counted, status: "failed", problem };
+}
+
+/** Names at most a few entries: owner-written keys and patterns, shortened, never a provider's rows. */
+function overflowDetail(overflowing: readonly OverflowingOverride[]): string {
+  const shown = overflowing.slice(0, 5).map(
+    (override) => `entry ${String(override.entry)} (key ${shortened(override.key)}, model "${shortened(override.model)}"): ${String(override.expanded)} facts, ${String(override.omitted)} left out`,
+  );
+  const more = overflowing.length > shown.length ? `; and ${String(overflowing.length - shown.length)} more entries` : "";
+  return `Its capability_overrides do not fit the report's limit of ${String(reportFactLimit)} facts, shared by every route of this PC: ${shown.join("; ")}${more}. Narrow these model patterns.`;
+}
+
+/** The owner's text without control characters, at most 60 of them. */
+function shortened(text: string): string {
+  let printable = "";
+  for (const character of text) if (character >= " ") printable += character;
+  return printable.length > 60 ? `${printable.slice(0, 59)}…` : printable;
 }

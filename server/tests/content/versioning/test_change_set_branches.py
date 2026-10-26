@@ -162,7 +162,10 @@ def test_scrapped_change_set_can_be_reopened_with_its_commits(tmp_path: Path) ->
     branch = change_set_branch_reference(change_set_id)
     head = _commit(store, branch, WriteFile(MODULE, b"v2\n"))
 
-    assert close_change_set_branch_as_scrapped(store, change_set_id=change_set_id) == head
+    assert (
+        close_change_set_branch_as_scrapped(store, change_set_id=change_set_id, expected_head=head)
+        == head
+    )
     assert store.read_reference(branch) is None
     assert reopen_change_set_branch(store, change_set_id=change_set_id) == head
     assert store.read_reference(branch) == head

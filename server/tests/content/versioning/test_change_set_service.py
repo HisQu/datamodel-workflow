@@ -63,7 +63,9 @@ async def test_send_back_resubmit_and_merge_are_recorded_with_actor_and_reason(
     change_sets = content_module.change_sets
     change_set_id = record.change_set_id
 
-    await change_sets.send_back_change_set(change_set_id, actor=CURATOR, reason="Name it better")
+    await change_sets.send_back_change_set(
+        change_set_id, reviewed_head=head, actor=CURATOR, reason="Name it better"
+    )
     reworked_head = await change_sets.commit_to_change_set(
         change_set_id,
         expected_head=head,

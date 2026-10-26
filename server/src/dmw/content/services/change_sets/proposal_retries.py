@@ -1,7 +1,10 @@
-"""Reserve a proposal's retry key before creating its Git branch.
+"""Reserve a proposal's retry key before creating its Git branch, and keep the head of
+each keyed write.
 
 The unique record owns the ID and base even after a process stops. Git's compare-and-swap
-then lets only one initial commit win. Callers retry with the same proposal payload.
+then lets only one initial commit win. Callers retry with the same proposal payload. The
+record keeps the last keyed write with the head it left, so a caller resuming its own
+commits knows whether anyone else committed since.
 """
 
 from __future__ import annotations
@@ -10,14 +13,17 @@ import asyncio
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState
+from dmw.content.domain.change_sets import ChangeSetRecord, ChangeSetState, KeyedCommit
 from dmw.content.services.context import in_worker_thread
+from dmw.content.versioning.branch_operations import first_commit_after
 from dmw.content.versioning.ports import ReferenceUpdate
 from dmw.content.versioning.repository_layout import change_set_branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from dmw.content.domain.change_sets import ChangeSetOrigin
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import CollectionId, UserId
@@ -98,13 +104,59 @@ async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecor
             return
 
 
-async def complete_proposal(context: ContentContext, record: ChangeSetRecord) -> None:
+async def complete_proposal(
+    context: ContentContext,
+    record: ChangeSetRecord,
+    *,
+    own_head: GitObjectId | None,
+    head: GitObjectId,
+) -> None:
+    """Mark the proposal ready. Its key's first keyed write is `own_head`, the commit the
+    caller made; if an earlier or a concurrent call made it, the first commit after the
+    base on `head`'s line, never a head someone committed since."""
+    if own_head is None:
+        own_head = await in_worker_thread(
+            lambda: first_commit_after(
+                context.open_store(record.collection_id), base=record.base_commit, head=head
+            )
+        )
+    keyed = None if record.client_key is None else KeyedCommit(record.client_key, own_head)
+    await _rewrite(
+        context,
+        record,
+        lambda current: (
+            None
+            if current.proposal_ready
+            else replace(current, proposal_ready=True, last_keyed_commit=keyed)
+        ),
+    )
+
+
+async def record_keyed_commit(
+    context: ContentContext, record: ChangeSetRecord, client_key: str | None, head: GitObjectId
+) -> None:
+    """Keep the write of `client_key` as the change set's last keyed one, with the `head`
+    it left. A write without a key leaves the record as it is."""
+    if client_key is None:
+        return
+    commit = KeyedCommit(client_key, head)
+    await _rewrite(context, record, lambda current: replace(current, last_keyed_commit=commit))
+
+
+async def _rewrite(
+    context: ContentContext,
+    record: ChangeSetRecord,
+    change: Callable[[ChangeSetRecord], ChangeSetRecord | None],
+) -> None:
+    """Store `change` of the record (`None`: nothing to store). If another write came
+    first, apply it to the record as it is now."""
     for attempt in range(3):
-        if record.proposal_ready:
+        changed = change(record)
+        if changed is None:
             return
         try:
             await context.records.change_sets.replace(
-                replace(record, proposal_ready=True, revision=record.revision + 1)
+                replace(changed, revision=record.revision + 1)
             )
         except DmwError as error:
             if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT or attempt == 2:

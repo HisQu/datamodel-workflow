@@ -65,6 +65,8 @@ const permissionOptions = [
 
 async function completeTurn(client, sessionId, session) {
   await update(client, sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "thinking" } });
+  // An estimate first, as an adapter may send before the provider's answer states the window.
+  await update(client, sessionId, { sessionUpdate: "usage_update", used: 300, size: 150000 });
   await update(client, sessionId, { sessionUpdate: "agent_message_chunk", messageId: "m1", content: { type: "text", text: "Reading " } });
   await update(client, sessionId, { sessionUpdate: "agent_message_chunk", messageId: "m1", content: { type: "text", text: "the notes." } });
   const inside = path.join(session.cwd, "notes.txt");
@@ -96,6 +98,14 @@ async function completeTurn(client, sessionId, session) {
   await update(client, sessionId, { sessionUpdate: "plan", entries: [{ content: "Annotate", priority: "high", status: "in_progress" }] });
   await update(client, sessionId, { sessionUpdate: "agent_message_chunk", messageId: "m2", content: { type: "text", text: "Done." } });
   await update(client, sessionId, { sessionUpdate: "usage_update", used: 1200, size: 200000, cost: { amount: 0.25, currency: "USD" } });
+  // An adapter's estimate again after the answer, smaller than the window it stated.
+  if (scenario === "estimate_after_answer") await update(client, sessionId, { sessionUpdate: "usage_update", used: 1200, size: 120000 });
+  // The session moves to another model during its first turn (an adapter reconciling a switch).
+  session.prompts = (session.prompts ?? 0) + 1;
+  if (scenario === "switch_mid_turn" && session.prompts === 1) {
+    await update(client, sessionId, { sessionUpdate: "config_option_update", configOptions: [{ ...modelOption, currentValue: "fake-model-b" }] });
+    await update(client, sessionId, { sessionUpdate: "usage_update", used: 900, size: 64000 });
+  }
   return { stopReason: "end_turn", usage: { totalTokens: 1500, inputTokens: 1200, outputTokens: 300, cachedReadTokens: 100, thoughtTokens: 40 } };
 }
 
@@ -127,14 +137,19 @@ agent({ name: "fake-acp-agent" })
   })
   .onRequest(methods.agent.session.new, (context) => {
     if (scenario === "auth_required") throw RequestError.authRequired();
+    if (scenario === "session_new_hangs") return new Promise(() => {});
     remember("newSession", context.params);
     const sessionId = `fake-session-${sessions.size + 1}`;
     sessions.set(sessionId, { cwd: context.params.cwd, onCancel: null });
-    return { sessionId, configOptions: [modelOption] };
+    // An agent that names no model: the turn runs on its default model, ID unknown.
+    return { sessionId, configOptions: scenario === "no_model_option" ? [] : [modelOption] };
   })
   .onRequest(methods.agent.session.setConfigOption, (context) => {
     remember("setConfigOption", context.params);
-    return { configOptions: [{ ...modelOption, currentValue: context.params.value }] };
+    if (context.params.configId !== modelOption.id) return { configOptions: [modelOption] };
+    // An agent may select the model under an ID of its own, as some resolve aliases.
+    const selected = scenario === "model_alias" ? `${context.params.value}-2026-10` : context.params.value;
+    return { configOptions: [{ ...modelOption, currentValue: selected }] };
   })
   .onRequest(methods.agent.session.prompt, (context) => {
     const session = sessions.get(context.params.sessionId);
@@ -146,6 +161,14 @@ agent({ name: "fake-acp-agent" })
     // A provider refusal as an adapter passes it on, with a fictional key and a local path in it.
     if (scenario === "prompt_usage_limit") {
       throw RequestError.internalError({ details: "You've hit your usage limit (key sk-fictional0123456789abcd, C:\\Users\\someone\\config.toml)." });
+    }
+    // After its answer, while no turn runs, the session moves to model B (R3-3).
+    if (scenario === "idle_switch" && (session.prompts ?? 0) === 0) {
+      setTimeout(() => {
+        void update(context.client, context.params.sessionId, { sessionUpdate: "config_option_update", configOptions: [{ ...modelOption, currentValue: "fake-model-b" }] }).then(() => {
+          remember("sentIdleModel", "fake-model-b");
+        });
+      }, 200);
     }
     return completeTurn(context.client, context.params.sessionId, session);
   })

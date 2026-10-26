@@ -1,7 +1,7 @@
 import type { ListedConnector } from "../../../api/connectorsApi";
 import type { OfferedModel, ReportedProfile } from "../../../api/connectorStatus";
 import type { AgentRoute, ApiKeyRoute, ThreadSettings } from "../../../api/threads/liveMessages";
-import type { CapabilityGap, RouteOption } from "../../../api/threads/routeOptions";
+import type { CapabilityGap, CapabilityValue, RouteOption } from "../../../api/threads/routeOptions";
 
 /**
  * What a host can run a Thread on, from a connector's latest capability report
@@ -127,15 +127,20 @@ export function sameRoute(left: AgentRoute | ApiKeyRoute | null, right: AgentRou
 export interface TurnGap extends CapabilityGap {
   /** `null` stands for reply turns. */
   readonly stepKey: string | null;
+  /** For an unknown capability, the estimate an agent reported, if any (D17). */
+  readonly hint?: CapabilityValue | null;
 }
 
 /**
  * How a route fits the Thread's turns: `unchecked` before the server's answer or for a
- * route it does not know; `lacks` names each turn's gaps, unknown ones too (Q-45).
+ * route it does not know; `uncertain` when some requirement is only unknown, which warns
+ * and does not block (D17); `lacks` when the route is unavailable or a turn lacks a
+ * capability, naming each turn's gaps, unknown ones too.
  */
 export type RouteFit =
   | { readonly kind: "unchecked" }
   | { readonly kind: "fits" }
+  | { readonly kind: "uncertain"; readonly gaps: readonly TurnGap[] }
   | { readonly kind: "lacks"; readonly gaps: readonly TurnGap[] };
 
 /** The server's option for a route, or `undefined` before its answer or for a route it does not know. */
@@ -152,13 +157,15 @@ export function routeFitOf(options: readonly RouteOption[] | null, route: AgentR
   if (option === undefined) {
     return { kind: "unchecked" };
   }
-  if (option.runsEveryTurn) {
-    return { kind: "fits" };
-  }
   const gaps = option.fits.flatMap((fit) =>
-    fit.gaps.filter((gap) => !(withoutReplyTools && fit.stepKey === null && gap.capability === "tools")).map((gap) => ({ ...gap, stepKey: fit.stepKey })),
+    fit.gaps
+      .filter((gap) => !(withoutReplyTools && fit.stepKey === null && gap.capability === "tools"))
+      .map((gap) => ({ ...gap, stepKey: fit.stepKey, hint: fit.requirements.find((requirement) => requirement.capability === gap.capability)?.hint ?? null })),
   );
-  return gaps.length === 0 && option.available ? { kind: "fits" } : { kind: "lacks", gaps };
+  if (!option.available || gaps.some((gap) => gap.known === "no")) {
+    return { kind: "lacks", gaps };
+  }
+  return gaps.length === 0 ? { kind: "fits" } : { kind: "uncertain", gaps };
 }
 
 /** Whether reply turns lack `tools` on the route (known to lack or unknown): the case the default memory tools drop in. */

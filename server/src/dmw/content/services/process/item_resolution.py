@@ -73,7 +73,7 @@ class ItemResolution:
         if resolved is None:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
-                f"The model version has no {kind.value.replace('_', ' ')} for this selector.",
+                f"The content version has no {kind.value.replace('_', ' ')} for this selector.",
                 details={"resource_kind": "item", "item_kind": kind.value},
             )
         return resolved
@@ -137,7 +137,7 @@ class ItemResolution:
         if reference is None:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
-                "The model version has no item with this ID.",
+                "The content version has no item with this ID.",
                 details={"resource_kind": "item", "item_id": str(item_id)},
             )
         return reference

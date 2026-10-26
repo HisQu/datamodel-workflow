@@ -380,6 +380,15 @@
       "resubmit": "What did you change? (optional)",
       "scrap": "Why scrap it?"
     },
+    "external": {
+      "author": "Original author: {{name}}",
+      "explanation": "Historical evidence; these decisions do not count as local approvals.",
+      "head": "Original reviewed head: {{head}}",
+      "invited": "invited account; email not verified",
+      "matched": "verified account match",
+      "title": "Imported review history",
+      "unmatched": "unmatched external reviewer"
+    },
     "kinds": {
       "approve": "Approved",
       "merge": "Merged",

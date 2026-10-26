@@ -49,7 +49,7 @@ organisation?), external systems it depends on, data it receives and sends.*
 
 *The end-to-end journeys, each as a numbered scenario: trigger, actor, main flow,
 outcome. These drive the functional requirements below. Start with the two
-operating modes: building the datamodel, and extracting into it.*
+operating modes: building the data model, and extracting into it.*
 
 | ID | Use case | Primary actor | Outcome |
 |---|---|---|---|
@@ -65,7 +65,7 @@ from outside the component.*
 | FR-CORPUS-1 | | | | | draft |
 
 *Suggested areas (rename freely): CORPUS (documents, revisions, import), MODEL
-(datamodel, snapshots, CQs, shapes), WORKFLOW (recipes, steps, runs, batches),
+(data model, snapshots, CQs, shapes), WORKFLOW (recipes, steps, runs, batches),
 REVIEW (human steps, acceptance), PROV (provenance), PUB (publication, release, export),
 ACCESS (users, projects, roles), CONN (model providers, usage), UI.*
 

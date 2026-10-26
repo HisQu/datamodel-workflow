@@ -740,6 +740,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectors/{connector_id}/capabilities/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask your connected connector to read its models and their facts again
+         * @description The connector reads each agent's model catalogue, opens one probe session without a prompt and reads the API listings again (capabilities.md, D17); its next capability report carries what it found.
+         */
+        post: operations["refresh_connector_capabilities_api_connectors__connector_id__capabilities_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}": {
         parameters: {
             query?: never;
@@ -1025,6 +1045,27 @@ export interface paths {
         get: operations["read_review_api_content_change_sets__change_set_id__review_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/change-sets/{change_set_id}/review-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Review History */
+        get: operations["export_review_history_api_content_change_sets__change_set_id__review_history_get"];
+        put?: never;
+        /**
+         * Restore Review History
+         * @description Built provisionally, awaiting acceptance (ADR-0027). Creates no local approval.
+         */
+        post: operations["restore_review_history_api_content_change_sets__change_set_id__review_history_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1429,6 +1470,26 @@ export interface paths {
         get: operations["search_corpus_api_corpora__corpus_id__search_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/corpora/{corpus_id}/seed-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Seed Source
+         * @description Built provisionally, awaiting acceptance (ADR-0027); no derivation is presumed.
+         */
+        post: operations["record_seed_source_api_corpora__corpus_id__seed_source_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3356,6 +3417,8 @@ export interface components {
          * @enum {string}
          */
         Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "review_change" | "read_repository" | "push_repository" | "manage_server_keys";
+        /** @enum {string} */
+        ActorMapping: "matched" | "invited" | "unmatched";
         /**
          * AdapterInfo
          * @description The ACP adapter package that runs the agent.
@@ -3502,6 +3565,8 @@ export interface components {
             agent_id: string;
             agent_info: components["schemas"]["AgentInfo"] | null;
             mcp_transports: components["schemas"]["McpTransports"] | null;
+            /** @description `null`: the agent has no catalogue, or the connector predates it. */
+            model_catalogue?: components["schemas"]["ModelCatalogueReport"] | null;
             /** Models */
             models: components["schemas"]["OfferedModel"][];
             /**
@@ -3509,6 +3574,13 @@ export interface components {
              * @description When the model list was seen, in the most recent session; `null` before any.
              */
             models_observed_at: string | null;
+            /**
+             * Omitted Facts
+             * @description This route's optional facts (observations, reports) left out at the report's shared
+             *     limit: a diagnostic that never blocks (R4-2). `0` from connectors that predate it.
+             * @default 0
+             */
+            omitted_facts: number;
             problem: components["schemas"]["Problem"] | null;
             profile_kind: components["schemas"]["AgentProfileKind"];
             prompt_capabilities: components["schemas"]["PromptCapabilities"] | null;
@@ -3723,6 +3795,12 @@ export interface components {
             /** Models Observed At */
             models_observed_at: string | null;
             models_source: components["schemas"]["ModelListSource"];
+            /**
+             * Omitted Facts
+             * @description This route's optional facts left out at the report's shared limit (R4-2).
+             * @default 0
+             */
+            omitted_facts: number;
             problem: components["schemas"]["Problem"] | null;
             /** @description `null` until a call, discovery or probe has shown the route's state. */
             provider_status?: components["schemas"]["ProviderRouteStatus"] | null;
@@ -4130,6 +4208,14 @@ export interface components {
          * @enum {string}
          */
         CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed";
+        /** CapabilitiesRefreshRequestBody */
+        CapabilitiesRefreshRequestBody: {
+            /**
+             * Agent Id
+             * @description One agent of the connector's configuration; `null` for every agent.
+             */
+            agent_id?: string | null;
+        };
         /** CapabilityClaimBody */
         CapabilityClaimBody: {
             /** Evidence */
@@ -4167,6 +4253,12 @@ export interface components {
              * @example 2026-10-19T12:00:00.000Z
              */
             observed_at: string;
+            /**
+             * @description Connectors that predate it send none: `stated`, except an agent route's observed
+             *     context window (`legacy_provenance`).
+             * @default stated
+             */
+            provenance: components["schemas"]["FactProvenance"];
             source: components["schemas"]["FactSource"];
             subject: components["schemas"]["FactSubject"];
             value: components["schemas"]["FactValue"];
@@ -4374,6 +4466,8 @@ export interface components {
             description: string;
             /** History */
             history: components["schemas"]["HistoryEntryBody"][];
+            /** @description The last write given a retry key, if any. */
+            last_keyed_commit?: components["schemas"]["KeyedCommitBody"] | null;
             merge: components["schemas"]["MergeFactsBody"] | null;
             /**
              * Opened At
@@ -4397,6 +4491,11 @@ export interface components {
         };
         /** ChangeSetCommitBody */
         ChangeSetCommitBody: {
+            /**
+             * Client Key
+             * @description Key of this write. The change set keeps its last keyed write with the head it left, so a caller resuming its own commits sees whether anyone else committed.
+             */
+            client_key?: string | null;
             /** Edits */
             edits: components["schemas"]["ItemEditBody"][];
             /**
@@ -4878,6 +4977,11 @@ export interface components {
              * @description The source commit of the last merged import.
              */
             imported: string | null;
+            /**
+             * Imported Selection
+             * @description Selected keys of a partial seed; null means a full import.
+             */
+            imported_selection?: string[] | null;
             policy: components["schemas"]["UpdatePolicy"];
             /** Requests */
             requests: components["schemas"]["UpdateRequestBody"][];
@@ -4934,6 +5038,11 @@ export interface components {
             imported: string | null;
             /** Imported At */
             imported_at: string | null;
+            /**
+             * Imported Selection
+             * @description Selected keys of a partial seed; null means a full import.
+             */
+            imported_selection?: string[] | null;
             policy: components["schemas"]["UpdatePolicy"];
             /** Requests */
             requests: components["schemas"]["UpdateRequestBody"][];
@@ -6189,6 +6298,12 @@ export interface components {
             statements: number;
         };
         /**
+         * FactProvenance
+         * @description Whether a fact's value is what its source states, or only an estimate it passed on.
+         * @enum {string}
+         */
+        FactProvenance: "stated" | "estimate";
+        /**
          * FactSource
          * @description Where a fact the connector reports comes from (capabilities.md CAP-1). The server
          *     adds the project's and the installation's overrides.
@@ -6660,6 +6775,78 @@ export interface components {
             role: components["schemas"]["ProjectRole"];
             user: components["schemas"]["PersonBody"];
         };
+        /** HistoricalActor */
+        HistoricalActor: {
+            /** Account Id */
+            account_id?: string | null;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /**
+             * Email Verified
+             * @default false
+             */
+            email_verified: boolean;
+            mapping?: components["schemas"]["ActorMapping"] | null;
+        };
+        /** HistoricalDecision */
+        HistoricalDecision: {
+            /** Acknowledgement */
+            acknowledgement?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Comment */
+            comment: string;
+            /** Covered Items */
+            covered_items: components["schemas"]["HistoricalItem"][];
+            /** Decision Id */
+            decision_id: string;
+            kind: components["schemas"]["ReviewDecisionKind"];
+            /**
+             * Release Note
+             * @default
+             */
+            release_note: string;
+            /** Reviewed Head */
+            reviewed_head: string;
+            reviewer: components["schemas"]["HistoricalActor"];
+            /**
+             * Reviewer Grants
+             * @default []
+             */
+            reviewer_grants: string[];
+            version_bump?: components["schemas"]["VersionBump"] | null;
+        };
+        /** HistoricalItem */
+        HistoricalItem: {
+            /** Item Id */
+            item_id: string;
+            kind: components["schemas"]["ProjectItemKind"];
+        };
+        /** HistoricalReviewBody */
+        HistoricalReviewBody: {
+            /** External */
+            external: boolean;
+            history: components["schemas"]["ReviewHistory"];
+        };
+        /** HistoricalTransition */
+        HistoricalTransition: {
+            actor: components["schemas"]["HistoricalActor"];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            event: components["schemas"]["ChangeSetEvent"];
+            /** Reason */
+            reason: string;
+        };
         /** HistoryEntryBody */
         HistoryEntryBody: {
             /** Actor */
@@ -6965,6 +7152,42 @@ export interface components {
          * @enum {string}
          */
         ImportMode: "replace_all" | "upsert";
+        /** ImportedActorBody */
+        ImportedActorBody: {
+            /**
+             * Account Id
+             * @description Administrators only: the account here it maps to.
+             */
+            account_id?: string | null;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Email
+             * @description Administrators only.
+             */
+            email?: string | null;
+            /** @description Administrators only. */
+            mapping?: components["schemas"]["ActorMapping"] | null;
+        };
+        /** ImportedDecisionBody */
+        ImportedDecisionBody: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Comment */
+            comment: string;
+            /** Decision Id */
+            decision_id: string;
+            kind: components["schemas"]["ReviewDecisionKind"];
+            /**
+             * Reviewed Head
+             * @description The original head, from the seed's source.
+             */
+            reviewed_head: string;
+            reviewer: components["schemas"]["ImportedActorBody"];
+        };
         /**
          * ImportedExample
          * @description What marks an imported Thread, so nobody takes it for a live run: when and with
@@ -6988,6 +7211,15 @@ export interface components {
              * @description Of the recorded Thread (RFC 8785 form): the same recording imports once per user.
              */
             recording_sha256: string;
+        };
+        /**
+         * ImportedReviewBody
+         * @description A seed's historical review evidence; it never counts as a local approval.
+         */
+        ImportedReviewBody: {
+            author: components["schemas"]["ImportedActorBody"];
+            /** Decisions */
+            decisions: components["schemas"]["ImportedDecisionBody"][];
         };
         /** ImportedSourceFileBody */
         ImportedSourceFileBody: {
@@ -7637,6 +7869,16 @@ export interface components {
          * @enum {string}
          */
         KeyState: "active" | "revoked";
+        /** KeyedCommitBody */
+        KeyedCommitBody: {
+            /** Client Key */
+            client_key: string;
+            /**
+             * Head
+             * @description The head the keyed write left; later commits move away.
+             */
+            head: string;
+        };
         /** KnowledgeInboxBody */
         KnowledgeInboxBody: {
             /** My Proposals */
@@ -8050,6 +8292,33 @@ export interface components {
          * @enum {string}
          */
         MirrorStatus: "unchanged" | "fetched";
+        /**
+         * ModelCatalogueReport
+         * @description What came of an agent's model catalogue, in counts only: never a row, an argument or
+         *     a path (capabilities.md, R2-4).
+         */
+        ModelCatalogueReport: {
+            /**
+             * Facts Invalid
+             * @description Rows the protocol would refuse, such as a model ID over 200 characters: left out.
+             */
+            facts_invalid: number;
+            /**
+             * Facts Over Budget
+             * @description Valid rows left out because the report's fact limit was reached.
+             */
+            facts_over_budget: number;
+            /** Facts Reported */
+            facts_reported: number;
+            /** Read At */
+            read_at: string | null;
+            state: components["schemas"]["ModelCatalogueState"];
+        };
+        /**
+         * ModelCatalogueState
+         * @enum {string}
+         */
+        ModelCatalogueState: "read" | "failed";
         /**
          * ModelListSource
          * @enum {string}
@@ -8630,7 +8899,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "project_creation_not_allowed" | "project_limit_reached" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid";
             /** Detail */
             detail: string;
             /** Details */
@@ -9455,6 +9724,8 @@ export interface components {
             equals: boolean | number | string | null;
             /** Evidence */
             evidence: string | null;
+            /** @description For an unknown requirement, the estimate an agent reported, if any. */
+            hint?: components["schemas"]["RequirementHint"] | null;
             /**
              * Matched Key
              * @description The key whose value decided: the capability itself, or an alternative the
@@ -9472,6 +9743,19 @@ export interface components {
             source: components["schemas"]["CapabilitySource"] | null;
             /** Value */
             value: boolean | number | string | null;
+        };
+        /**
+         * RequirementHint
+         * @description An estimate the agent reported for an unknown requirement: shown, never matched (D17).
+         */
+        RequirementHint: {
+            /** Evidence */
+            evidence: string;
+            /** Observed At */
+            observed_at: string | null;
+            source: components["schemas"]["CapabilitySource"];
+            /** Value */
+            value: boolean | number | string;
         };
         /**
          * RequirementOutcome
@@ -9553,6 +9837,7 @@ export interface components {
             description: string | null;
             /** Disagreeing */
             disagreeing: components["schemas"]["CapabilityClaimBody"][];
+            hint?: components["schemas"]["CapabilityClaimBody"] | null;
             /** Key */
             key: string;
         };
@@ -9572,6 +9857,24 @@ export interface components {
          * @enum {string}
          */
         ReviewDecisionKind: "approve" | "request_changes" | "scrap" | "merge";
+        /** ReviewHistory */
+        ReviewHistory: {
+            author: components["schemas"]["HistoricalActor"];
+            /** Decisions */
+            decisions: components["schemas"]["HistoricalDecision"][];
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Reviewed Head */
+            reviewed_head: string;
+            /** Source Change Set Id */
+            source_change_set_id: string;
+            state: components["schemas"]["ChangeSetState"];
+            /** Transitions */
+            transitions: components["schemas"]["HistoricalTransition"][];
+        };
         /** ReviewListEntryBody */
         ReviewListEntryBody: {
             /** Caller Approved Head */
@@ -9708,6 +10011,7 @@ export interface components {
              * @description Newest first.
              */
             decisions: components["schemas"]["DecisionBody"][];
+            historical_review?: components["schemas"]["ImportedReviewBody"] | null;
             open_findings: components["schemas"]["OpenFindingsBody"];
             review: components["schemas"]["ChangeSetViewBody"];
             summary: components["schemas"]["ReviewSummaryBody"];
@@ -9871,6 +10175,41 @@ export interface components {
             thread_id: string;
             /** Thread Title */
             thread_title: string;
+        };
+        /** SeedSource */
+        SeedSource: {
+            /** Commit */
+            commit: string;
+            /** Converter */
+            converter: string;
+            /** Converter Version */
+            converter_version: string;
+            /** Payload Sha256 */
+            payload_sha256: string;
+            /** Repository */
+            repository: string;
+            /** Segmentation Sha256 */
+            segmentation_sha256: string;
+            /** Selection */
+            selection: "all" | string[];
+            /**
+             * Verification
+             * @default []
+             */
+            verification: components["schemas"]["SourceFact"][];
+        };
+        /** SeedSourceBody */
+        SeedSourceBody: {
+            /** Documents Json Lines */
+            documents_json_lines: string;
+            /** Expected Version */
+            expected_version: string;
+            source: components["schemas"]["SeedSource"];
+        };
+        /** SeedSourceResultBody */
+        SeedSourceResultBody: {
+            /** Version */
+            version: string;
         };
         /** SegmentBody */
         SegmentBody: {
@@ -10281,6 +10620,27 @@ export interface components {
             /** Thread Entry */
             thread_entry: string | null;
         };
+        /** SourceFact */
+        SourceFact: {
+            /**
+             * By
+             * @default preparer
+             * @enum {string}
+             */
+            by: "preparer" | "server";
+            /**
+             * Fact
+             * @enum {string}
+             */
+            fact: "repository" | "commit" | "converter" | "selection" | "segmentation" | "derivation";
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "unverified";
+        };
         SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"];
         /**
          * SourceScopeSelector
@@ -10332,8 +10692,9 @@ export interface components {
             new: string;
             /** Old */
             old: string | null;
+            seed?: components["schemas"]["SeedSource"] | null;
             /** Source Id */
-            source_id: string;
+            source_id: string | null;
         };
         /**
          * SourceVersionSelector
@@ -12104,6 +12465,8 @@ export interface components {
             email: string;
             /** Id */
             id: string;
+            /** Invited */
+            invited: boolean;
             state: components["schemas"]["AccountState"];
         };
         /** UserMention */
@@ -12617,8 +12980,18 @@ export interface operations {
                     "application/json": components["schemas"]["EmailVerifiedBody"];
                 };
             };
-            /** @description `email_link_invalid`: unknown, used, replaced by a newer link, or expired. */
+            /** @description `email_link_invalid`: unknown, used, replaced by a newer link, expired, or issued before the account's credential changed. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `email_link_conflict`: the account changed while the link was used; the link is unused, so try it again. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13084,8 +13457,18 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `email_link_invalid`: unknown, used, replaced by a newer link, or expired. */
+            /** @description `email_link_invalid`: unknown, used, replaced by a newer link, expired, or issued before the account's credential changed. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `email_link_conflict`: the account changed while the link was used; the link is unused, so try it again. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15461,6 +15844,91 @@ export interface operations {
             };
         };
     };
+    refresh_connector_capabilities_api_connectors__connector_id__capabilities_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapabilitiesRefreshRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no connector of yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_offline`: it is not connected now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_change_set_api_content_change_sets__change_set_id__get: {
         parameters: {
             query?: never;
@@ -17298,6 +17766,92 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    export_review_history_api_content_change_sets__change_set_id__review_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricalReviewBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    restore_review_history_api_content_change_sets__change_set_id__review_history_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewHistory"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricalReviewBody"];
                 };
             };
             /** @description Validation Error */
@@ -19547,6 +20101,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    record_seed_source_api_corpora__corpus_id__seed_source_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corpus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeedSourceBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedSourceResultBody"];
                 };
             };
             /** @description Validation Error */

@@ -10,6 +10,7 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
+import { readHistoricalReview, type HistoricalReview } from "./historicalReview";
 
 /**
  * The review of a change set as the server sends it (`server/src/dmw/api/routes/content/
@@ -180,6 +181,7 @@ export interface ReviewSummary {
 }
 
 export interface Review {
+  readonly historicalReview?: HistoricalReview | null;
   readonly changeSet: ChangeSetSummary;
   readonly head: string;
   readonly items: readonly ItemChange[];
@@ -367,6 +369,7 @@ export function readReview(value: unknown): Review {
   const view = readObject(body["review"], "change set view");
   const summary = readObject(body["summary"], "review summary");
   return {
+    historicalReview: readHistoricalReview(body["historical_review"]),
     changeSet: readChangeSetSummary(view["change_set"]),
     head: readString(view, "head"),
     items: readArray(view["items"], "item changes", readItemChange),

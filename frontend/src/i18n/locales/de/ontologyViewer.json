@@ -23,7 +23,7 @@
     "objectProperties": "Beziehungen",
     "relations": "Relationsübersicht"
   },
-  "exactReference": "Genaue Referenz dieser Modellversion",
+  "exactReference": "Genaue Referenz dieser Version kopieren",
   "expandEntity": "{{name}} aufklappen",
   "incomingRelations": "Eingehende Relationen",
   "labels": "Bezeichnungen",
@@ -153,5 +153,5 @@
     "via": "über"
   },
   "version": "Ontologie-Version",
-  "versions": "Modellversionen"
+  "versions": "Versionen"
 }

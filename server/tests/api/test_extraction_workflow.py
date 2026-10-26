@@ -285,7 +285,7 @@ def test_library_extraction_records_a_review_with_stable_individuals(api_world: 
                 "statements": [_statement("ex:Person a owl:Class .", "head", "cleric")],
             },
         )
-        assert "never model terms" in _problems(refused)
+        assert "never data model terms" in _problems(refused)
         submitted = _tool(
             world,
             token,

@@ -127,7 +127,7 @@ def _report_with_unlisted_agent() -> CapabilityReport:
 
 
 @pytest.mark.asyncio
-async def test_route_options_name_what_each_turn_lacks_and_keep_unknown_unknown(
+async def test_route_options_name_what_each_turn_lacks_and_warn_on_unknown(
     world: World,
 ) -> None:
     loaded = await _start(world)
@@ -160,7 +160,7 @@ async def test_route_options_name_what_each_turn_lacks_and_keep_unknown_unknown(
     unknown = by_route[(UNLISTED_AGENT, None)]
     assert unknown.capabilities.available
     assert unknown.capabilities.resolved("tools") is None, "it reported no facts"
-    assert not unknown.runs_every_turn
+    assert unknown.runs_every_turn, "unknown capabilities warn, they do not block (D17)"
     annotate = next(fit for fit in unknown.fits if fit.step_key == "annotate")
     assert {(gap.capability, gap.outcome) for gap in annotate.gaps} == {
         ("text", RequirementOutcome.UNKNOWN),

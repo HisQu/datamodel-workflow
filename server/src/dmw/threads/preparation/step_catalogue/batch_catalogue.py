@@ -92,6 +92,6 @@ BATCH_TOOLS: Final = {
     ),
 }
 BATCH_DESCRIPTIONS: Final = {
-    PLAN_BATCHES: "Plan extraction units from frozen source vitae without calling a model.",
+    PLAN_BATCHES: "Plan extraction units from frozen source vitae without calling an LLM.",
     ASSEMBLE_VITA: "Assemble a vita manifest from final checked Thread outputs.",
 }

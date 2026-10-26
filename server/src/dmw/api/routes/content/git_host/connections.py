@@ -63,6 +63,9 @@ class ConnectionBody(_Body):
     host: str = Field(description="Whose Threads run the updates.")
     upstream: str | None = Field(description="The source branch's head now.")
     imported: str | None = Field(description="The source commit of the last merged import.")
+    imported_selection: list[str] | None = Field(
+        default=None, description="Selected keys of a partial seed; null means a full import."
+    )
     state: ConnectionState
     requests: list[UpdateRequestBody]
 
@@ -79,6 +82,9 @@ class ConnectionBody(_Body):
             host=str(connection.host),
             upstream=None if view.upstream is None else str(view.upstream),
             imported=None if connection.last_imported is None else str(connection.last_imported),
+            imported_selection=None
+            if connection.imported_selection is None
+            else list(connection.imported_selection),
             state=view.state,
             requests=[
                 UpdateRequestBody(
