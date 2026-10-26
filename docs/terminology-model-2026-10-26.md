@@ -26,8 +26,8 @@ meaning has to be guessed is gone from the areas listed below. The provider of a
 "LLM provider" / "LLM-Anbieter" in the two error texts that said "model provider".
 
 "Content version" / "Inhaltsversion" was already the UI's word for the same thing (the
-provenance panel, the capability overrides and step forms). It is applied provisionally,
-awaiting Johannes (Q-model-1).
+provenance panel, the capability overrides and step forms). Johannes accepted it (D21,
+Q-model-1).
 
 To swap a term later, search for "data model", "Datenmodell", "content version",
 "Inhaltsversion", "LLM", "LLM provider", "LLM-Anbieter", and "AI model" for the tool texts. No i18n key, code identifier, API field, stored value or seed item was renamed.
@@ -279,24 +279,22 @@ Kept as they are: "Annotate the entry for modelling", "… before modelling", "f
 examples tagged modelling", "modelling mode", "Model the entry/chapter …" (verbs), and the
 embedding tools' "Embedding package and model" / "sentence-transformers model".
 
-## 9. Questions for Johannes
+## 9. Questions and Johannes's decisions
 
-- **Q-model-1, "model version": applied provisionally: content version, awaiting
-  Johannes.** A model version is a version of all project content: the ontology, shapes,
-  labels and questions, and also the Workflows, steps and prompts. "Data model version"
+- **Q-model-1, "model version": decided (D21): content version.** A model version is a
+  version of all project content: the ontology, shapes, labels and questions, and also the Workflows, steps and prompts. "Data model version"
   undersold that ("This data model version has no Workflows"), and the UI already said
   "Content version" / "Inhaltsversion" for the same thing. Every "model version" in the
   areas above now says "content version"; "data model" stays where only the ontology,
   shapes, labels and questions are meant.
-- **Q-model-2, landing tagline.** "Model knowledge from your sources, together and step by
-  step" (`landing.header.subtitle`) uses "model" as a verb and is kept. The feature title
+- **Q-model-2, landing tagline: decided (D21): keep the tagline.** "Model knowledge from
+  your sources, together and step by step" (`landing.header.subtitle`) uses "model" as a verb and is kept. The feature title
   with the same words ("Model knowledge") was ambiguous on its own (a model's knowledge?)
-  and is now "Build a data model". Change the tagline too, for example "Build a data model
-  from your sources, together and step by step"?
-- **Q-model-3, spelling.** `docs/glossary.md` writes "Datamodel"; the UI and the guide now
-  say "data model". The glossary pass decides; `docs/glossary.md` is unchanged.
-- **Q-model-4, "AI provider": decided by D15.** The two error texts say "LLM provider" /
-  "LLM-Anbieter".
+  and is now "Build a data model". The tagline stays as it is.
+- **Q-model-3, spelling: decided (D21): "data model" everywhere.** `docs/glossary.md` said
+  "Datamodel"; it now says "data model" like the UI and the guide. German stays "Datenmodell".
+- **Q-model-4, "AI provider": decided (D15, D21): "LLM provider" / "LLM-Anbieter".** The
+  two provider error texts say so.
 - **Q-model-5, tool texts.** A tool's model use is "none" or an embedding model; a tool that
   writes text with an LLM is refused (it is an agent step). So the tool texts keep "AI model"
   ("AI model use", "no AI model"), the "other AI models" of D15. Alternative: "embedding
