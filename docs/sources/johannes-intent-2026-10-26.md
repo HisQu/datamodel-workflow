@@ -541,3 +541,24 @@ On JD-3 (D32, one text-position rule):
 On read access to `HisQu/GTA` for the fleet's Linux hosts:
 
 > What can i do here? Can you make that happen?
+
+## RG base ontology, Daniel's regest viewer, the upstream hook, and the processor scripts (27 Oct, after midnight)
+
+> we need to update the base ontology on the RG setup to the newest core branch thigns, and we have also a regest
+> viewer there that Daniel build, that we migth not copy over that we can pin, not sure how we incorporate it yet
+> though.
+> Maybe i ll ask Daniel if we can collaborate on the integration
+> ->it probably lives with the ontology view and output view panels kinda. We can try understand the ideas behind it
+>
+> (its kinda for the ABox review part and might actually also use some similar stuff we already have that coudl be
+> superseeded or other way around profit from our findigns and viewport and set up... let me know what you think
+> about it)
+>
+>
+> Otherwise we migth need to have the ontology hook upstream also Ontology-Developments core branch, i am unsure what
+> the best way here is, whats industry standard, what shoudl we do, make a recommendation, if you need help start a
+> sol subagent with a quick check for standards on that
+>
+> The ontology processor scripts will probably better live in the DMW and we should also gie a PR that removes them
+> from the other repo and note that that goes up once they are fully incorporated and udnerstaood and refactored and
+> made clear to what they do and why and if thats useful for us

@@ -469,7 +469,9 @@ access". The report is `.local/ux-review/consolidation-2026-10-26/report.md`.
 - **Reuse, refined (AGENTS.md `reuse-components`):** large, maintained projects with their own use elsewhere stay
   their own repos and are pinned. Small code only DMW needs moves under DMW, into its proper module, and its copies
   go. "we don't want tech debt".
-- **JD-1 (D11), proposed under that rule; waiting for his nod.**
+- **JD-1 (D11), decided (27 Oct):** the processor scripts move into DMW. A pull request that removes them from
+  `HisQu/Ontology-Development` goes up only once they are fully incorporated, understood, refactored, and their
+  purpose and use for DMW are clear. The facts behind it:
   - `HisQu/Ontology-Development` holds the RG ontology and its docs site, which have their own use, so it stays a
     repo.
   - Its `rg_ontology_processor` is about 1,700 lines of scripts; the guideline branch, unmerged since 25 Sep, has
