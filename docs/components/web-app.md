@@ -118,3 +118,97 @@ to show 20 to 40 rows of "Tool search_corpus: ok, 63 ms".
   quick override for that Thread only, not kept.
 - **Not covered:** built-in tool steps already show as one block each (P-1); their own
   line is a follow-up. The live progress card keeps its short list of running calls.
+
+## WA-5 · The project menu and the project's settings page
+
+Status: decided by Johannes on 26 Oct (F1, F10), built against this section. Johannes:
+"yes i take the recommendation on that the one like linear or vercel"; "Yes settings are
+useful to have at its own page - so yes industry standard handeling where possible for
+components that should be standard"
+([his words](../sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10),
+[F1](../decisions-frontend.md#f1--where-manage-projects-lives)).
+
+```
+┌ DMW  [RG_test ▾] ···· sections ···· [?] [Profile] ┐
+         ├ RG_test                     (current)
+         │   Einstellungen
+         ├ Valdoria letters        ⚙  (on hover or focus)
+         ├ Test corpus             ⚙
+         ├ Alle Projekte…
+         └ Neues Projekt…
+```
+
+- **One menu, no icon beside it.** The project switch in the top bar is a menu button
+  showing the chosen project's name. The grid icon beside it is gone. The menu holds, in
+  this order: the current project's name with **Settings** under it; the other projects,
+  each with a gear that opens that project's settings (shown on hover or focus); then
+  **All projects…** and **New project…** (the latter only where the session permits
+  `create_project`). There are no flyout submenus. Without a chosen project the button reads
+  "Choose a project…" and the first group is left out.
+- **Accessible as a menu button** (WAI-ARIA APG "Menu Button"). Enter, Space and the arrow
+  keys open it; Up and Down, Home and End move; Escape closes it and returns focus to the
+  button; Tab or a click outside closes it. Each gear is its own menu item named "Settings
+  of <project>", so keyboard and screen-reader users reach it in order. The menu is the
+  shared `MenuButton` (`frontend/src/ui/overlays/`), which the Thread page's action menu
+  also uses.
+- **Opening another project's settings does not switch the project.** The settings page
+  names its project in its heading.
+- **All projects** (`/projects`) lists the projects one can see, with a link to each one's
+  settings, and **New project…**. It no longer shows members, invitations or history.
+- **New project…** opens a dialog (name only). Once created, the project becomes the
+  chosen one and the app opens its **Documents** (proposal: his words lean that way, F1's
+  "not decided yet").
+- **Project settings** (`/projects/<project id>/settings`) hold what belongs to one project:
+  - *Members and roles*: one table, a row per member with their role and what they curate.
+    Who may manage members changes a role in place and removes a member (with a
+    confirmation); below, adding someone who has an account and inviting someone new into
+    the project.
+  - *Curators*: per member, the kinds they curate, readable ("every item of 14 kinds",
+    or the kinds by name), with adding and removing a kind-wide assignment for those who
+    may manage curators.
+  - *Rules*: the project's switches ([accounts.md PS-1](accounts.md#ps-1--project-settings-with-history-and-a-reason)).
+    Each shows its value, whether it differs from the installation default, and who last
+    changed it, when and why. Changing one asks for a reason. A switch that is decided but
+    not available yet is listed, greyed out, with a one-line reason.
+  - *Defaults*: what the installation sets for every project, read-only: the default of each
+    rule, whether members may create projects and how many, and whether a project's creator
+    curates every kind.
+  - *Permission history*, for those who may manage members (see PS-3 for how it reads).
+  Readers and contributors see members, roles, curators, rules and defaults read-only.
+- **Inviting someone to DMW** is an installation job. It moves to the administrators'
+  **Accounts** page in the profile area, where registrations are approved. The project
+  settings keep inviting someone into the project.
+
+## WA-6 · Help: the "?" menu and help at a field
+
+Status: decided by Johannes on 26 Oct (F7), built against this section
+([F7](../decisions-frontend.md#f7--help-inside-the-app),
+[his words](../sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)).
+
+- A **?** button at the right end of the top bar opens a short menu (the same `MenuButton`):
+  **Help on this page**, **Guide**, **Glossary**. Each opens the guide in its own window,
+  as the guide link did, so it can be read beside the page.
+- **Help on this page** opens the article for the current section. The web app keeps one
+  typed table from page to article (`frontend/src/features/help/helpArticles.ts`). An
+  article is either written (a page and anchor in `frontend/public/guide/`) or missing.
+  A missing one opens `guide/missing.html`, which names the missing article and points to
+  the guide and the glossary. Nothing links to a page that does not exist.
+- **Help at a field.** A form can link its own article next to the field that needs it,
+  with the shared `FieldHelpLink` (`frontend/src/ui/forms/`), a small "?" link with a
+  question as its text ("What must the file look like?"). It opens the article the same way.
+- The wiki itself (one general set of articles on how DMW works) is a separate package; the
+  table names each article it still needs.
+
+## WA-7 · The Documents section
+
+Status: decided by Johannes on 26 Oct (F3)
+([F3](../decisions-frontend.md#f3--the-name-of-the-quellen-section),
+[his words](../sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)).
+
+- The section with the corpus's documents is called **Documents** / **Dokumente** in the
+  navigation, headings and texts. Its routes are `/documents`, `/documents/import` and
+  `/documents/<document reference>`. The old `/sources…` addresses redirect there, keeping
+  the rest of the path, the query and the fragment, so saved links keep working.
+- "Source" keeps its other meanings where they are meant: a hosted Git repository on the
+  setup card (F4 rebuilds that card), a source segment, a source version. Internal code
+  names (`features/sources/`, `sources.*` text keys) stay; they are not shown.

@@ -279,6 +279,7 @@ Section `[accounts]` in `kernel/configuration_defaults.toml`; all values from th
 | `member_permissions.create_projects` | `true` | members may create projects (J-1); administrators always may |
 | `member_permissions.project_limit` | `"unlimited"` | `"unlimited"` or ≥ 1: how many projects one member may create; administrators have no limit |
 | `member_permissions.creator_curates` | `true` | a project's creator, administrator or member, also curates every item kind in it |
+| `project_defaults.executable_items_require_second_reviewer` | `when_shared` | `always`, `when_shared`, `never`: what a project's four-eyes rule for executable items is until a project administrator changes it ([PS-2](#ps-2--the-first-rule-four-eyes-on-executable-items)) |
 
 Connector pairing and authentication read `[threads.connector_hub]` (`public_origin`,
 `device_authorization_lifetime_seconds`, `device_authorization_poll_interval_seconds`,
@@ -381,7 +382,7 @@ existing permission check, not beside it:
   implicit curators (Q-29). For tools, module B adds four eyes once the project has a
   second member: the author's own curation no longer approves their tool
   ([reviews.md R-2](reviews.md#r-2--merge-needs-every-touched-items-curator),
-  `[content.reviews]`). The API reads the member count for it (`list_members`). Module
+  the project rule of [PS-2](#ps-2--the-first-rule-four-eyes-on-executable-items)). Module
   B owns the kinds (`CURATABLE_ITEM_KINDS`: every
   project item kind and `corpus`); the server hands them to A when it builds it, so A
   still imports only the kernel.
@@ -440,6 +441,71 @@ Memberships and assignments older than the history are reconstructed once, marke
 `reconstructed`. A review decision stores `reviewer_grants`, the IDs of the reviewer's
 covering assignments, so it says what they held then. Routes:
 `/api/projects/{id}/permission-history` and `/api/projects/{id}/permissions?at=`.
+
+## Project settings (F10, 2026-10-26)
+
+Johannes, 26 Oct: permissions belong with the project's settings, reached from the project
+menu; he expects a state-of-the-art permission screen and finds no way to set defaults
+([F10](../decisions-frontend.md#f10--permissions-on-screen),
+[his words](../sources/johannes-intent-2026-10-26-frontend.md#sign-off-wiki-backup-out-of-scope-permissions-settings-page-hand-over-f1-to-f10)).
+D3 already made merging one's own change a project setting; ADR-0028 (proposed) places such
+settings in A with history and a reason per change. Built provisionally, awaiting
+acceptance: it decides who may merge.
+
+### PS-1 · Project settings with history and a reason
+
+- A project's **rules** are typed settings owned by A. Each starts at its installation
+  default (`[accounts.project_defaults]`) and holds until a project administrator or an
+  account administrator changes it (new project action `manage_project_settings`).
+- Every change is an immutable `project_setting_changed` event in the permission history
+  (Q-67), with actor, time, the setting, its new value and a **required reason** (1 to 500
+  characters). The current value is the pure fold of these events over the defaults
+  (`project_settings_at`), so the history answers what held at any time. There is no
+  separate "current settings" record that could disagree with it.
+- A change to the value already in force is refused (`invalid_value`), so every event in
+  the history changes something.
+- Routes: `GET /api/projects/{id}/settings` (anyone who may read the project) returns each
+  rule with its value, its installation default and the last change (who, when, why), plus
+  the installation-wide switches read-only (PS-4). `PUT /api/projects/{id}/settings/{name}`
+  with `value` and `reason` changes one rule.
+- **Room for D24.** ADR-0028's table "kind of change × role → may the author's own coverage
+  count" becomes further rules in the same store, with the same event and reason. PS-2 is
+  then its `executable` row.
+
+### PS-2 · The first rule: four eyes on executable items
+
+`executable_items_require_second_reviewer` (`always`, `when_shared`, `never`) moves from
+the installation's `[content.reviews]` to the project. The installation keeps only the
+default for projects (`[accounts.project_defaults]`, default `when_shared`). A answers the
+fact `executable_items_need_second_reviewer(project)`: the rule at the current time and
+whether the project has more than one member. The API hands that one fact to module B's
+review service, which no longer reads a setting of its own
+([reviews.md R-2](reviews.md#r-2--merge-needs-every-touched-items-curator)). Existing
+projects need no migration: without events they hold the installation default, as before.
+
+### PS-3 · The permission history, readable
+
+- Item kinds show their translated names (Ontology module, Few-shot example, Knowledge
+  data …), never their internal keys; a single-item scope says "one item of the kind …",
+  never the item's ID. Setting changes show the rule's name, the new value and the reason.
+- **One line for one act.** The history keeps one event per curator assignment, because
+  `permissions_at` and later revocations need each one. The web app shows consecutive
+  kind-wide `curation_granted` events for the same person by the same actor within a minute
+  as one line, "became curator of every item of 14 kinds", with the kinds listed beneath.
+  Creating a project therefore reads as two lines (joined as project administrator; became
+  curator of every kind), for old records as well as new ones.
+
+### PS-4 · Which switches stay installation-wide (open)
+
+Decided: permissions sit with the project's settings. Not decided: which switches stay
+installation-wide and where an administrator sets them. As built, these stay in
+`[accounts.member_permissions]`, because no project exists when they apply:
+`create_projects`, `project_limit` (both decide whether a project can be made at all) and
+`creator_curates` (applies at the moment of creation; afterwards the creator's assignments
+are ordinary, removable ones). The settings page shows them read-only under *Defaults*.
+**Proposal:** an administrators' **Administration** area (today the admin tabs of the
+profile: Accounts, Server keys) gains an **Installation settings** page that changes these
+three with the same event-and-reason history, and the project defaults of PS-1 with them.
 
 ## Carry-over
 

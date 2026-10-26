@@ -69,7 +69,7 @@ them from a browser, or leave SAP out: the walkthrough needs only Bayer 2025 liv
 (`creator_curates`, on by default), so you approve and merge your own change sets. People
 you invite as contributors can propose and comment; approving and merging stays with
 curators. Once a project has a second member, a change to a **tool** needs a curator other
-than its author (`[content.reviews]`), and only a corpus curator re-imports a corpus
+than its author (a project rule in the project's settings), and only a corpus curator re-imports a corpus
 directly.
 
 ## 2. Check before the demo
@@ -135,7 +135,8 @@ For DMW on a shared server, not a demo PC. Details: [frontend/README.md](../../.
    the volumes `mongo-data` and `server-data`.
 7. **Before inviting anyone,** decide `self_registration`, `create_projects`,
    `project_limit` and `creator_curates`. Keep
-   `executable_items_require_second_reviewer = "when_shared"` or make it `"always"`.
+   `[accounts.project_defaults] executable_items_require_second_reviewer = "when_shared"`
+   or make it `"always"`; each project can change it in its settings.
 8. **Isolate** the stack from other apps: its own compose network, no shared volumes.
 
 ## If something goes wrong
