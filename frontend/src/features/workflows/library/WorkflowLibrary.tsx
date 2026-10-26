@@ -21,7 +21,7 @@ export default function WorkflowLibrary({ projectId, compact = false }: { projec
   const [filter, setFilter] = useState("");
   const load = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state, reload } = useLoad(load);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("workflows.library.loading")} loadingClassName={compact ? "px-4 py-3" : ""} onRetry={reload} compact />;
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("workflows.library.loading")} loadingClassName={compact ? "px-4 py-3" : ""} onRetry={reload} compact={compact} />;
   const words = filter.trim().toLowerCase();
   const shown = state.value.workflows.filter((workflow) => words === "" || `${workflow.name} ${workflow.description}`.toLowerCase().includes(words));
   return (

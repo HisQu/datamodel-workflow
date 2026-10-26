@@ -107,7 +107,7 @@ function ItemList({ projectId, tab, compact }: { projectId: string; tab: Exclude
   const filterId = useId();
   const [filter, setFilter] = useState("");
   const { state, reload } = useLibraryItems(projectId);
-  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.library.loading")} onRetry={reload} compact />;
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.library.loading")} onRetry={reload} compact={compact} />;
   const words = filter.trim().toLowerCase();
   const ofKind = state.value.filter((item) => item.kind === LIBRARY_TAB_KINDS[tab]);
   const shown = ofKind.filter((item) => words === "" || item.name.toLowerCase().includes(words)).sort((left, right) => left.name.localeCompare(right.name));
