@@ -960,8 +960,8 @@ and again.
 
 Closed: which kept results need equal inputs (the Sol review's RF-02) is decided by
 Johannes: a fork keeps what the person keeps, with the versions it was made with, and a
-kept step whose data has changed gets a quiet note. The fork dialog's preview (D37) is
-built.
+kept step that read an item with a newer version gets a quiet note. The fork dialog's
+preview (D37) is built.
 
 **The fork dialog reads the fork point (RF-04, after the Sol review).**
 `GET /threads/{t}/fork-point?at_entry=` returns the bindings and Workflow at that entry,
@@ -996,16 +996,19 @@ reviews runs before anything is proposed.
 **A fork keeps what the person keeps (RF-02, decided by Johannes on 26 Oct, evening).** A
 fork is a split at a point: what is kept stays, with the versions it was made with, and
 from the split point on steps run again. DMW never makes a kept step run again, so the
-retention rule above stays as it is. When a kept step read data whose version differs from
-what the fork now binds, the fork records a quiet note instead
-(`fork_origin.kept_input_changes`, `threads/domain/fork_notes.py`): one for the content
-version, and one for each item a selector read (a project artifact, a label list, an
-ontology module) that has another version at the fork's content version, such as "Made with
-labels 1a2b3c4d; 5e6f7a8b is current". The fork finds them once: from the kept step's last
-completed agent or tool turn (`versions_used`), each item resolved at the fork's content
-version through module B (`process_items.find_item`). A read it cannot compare, such as a
-document segment or an item the model does not hold, gets no note. Human steps read
-nothing to note. The notes apply also when the fork keeps the progress as it is.
+retention rule above stays as it is. When an item a kept step read (a project artifact, a
+label list, an ontology module) has another version at the fork's content version, the fork
+records a quiet note instead (`fork_origin.kept_input_changes`,
+`threads/domain/fork_notes.py`). A newer content version alone is no note: only what the
+step read counts, so a fork onto a newer model notes only the steps whose reads changed. The
+fork finds them once: from the kept step's last completed agent or tool turn
+(`versions_used`), each item resolved at the fork's content version through module B
+(`process_items.find_item`). A read it cannot compare, such as a document segment or an item
+the model does not hold, and a step whose reads are not recorded, get no note. Human steps
+read nothing to note. The notes apply also when the fork keeps the progress as it is. The
+web app names the item, never its version IDs: "Made with an older version of *RG core
+labels*" (`ItemReferenceName` without its version; items have no version labels), with the
+exact versions in the tooltip only.
 
 **The fork dialog previews the fork (D37).** `POST /threads/{t}/fork-preview` takes the
 fork's own request (`ForkRequestBody`, which the fork's body extends) and returns the steps
