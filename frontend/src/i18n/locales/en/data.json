@@ -108,7 +108,7 @@
     "createDataset": "Create dataset",
     "datasets": "Datasets",
     "extractions": "Extraction results",
-    "findDocument": "Run an extraction Workflow on a document in Sources.",
+    "findDocument": "Run an extraction Workflow on a document in Documents.",
     "intro": "Results that Threads extracted from documents.",
     "newDataset": "New dataset",
     "noDatasets": "No dataset yet.",

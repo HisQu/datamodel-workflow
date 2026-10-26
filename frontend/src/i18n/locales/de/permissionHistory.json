@@ -1,15 +1,19 @@
 {
+  "becameKindCurator_one": "ist Kuratorin oder Kurator jedes Elements von {{count}} Art",
+  "becameKindCurator_other": "ist Kuratorin oder Kurator jedes Elements von {{count}} Arten",
   "by": "durch {{name}}",
   "changes": {
     "curation_granted": "ist Kuratorin oder Kurator {{scope}}",
     "curation_revoked": "ist nicht mehr Kuratorin oder Kurator {{scope}}",
     "membership_granted": "ist beigetreten als {{role}}",
     "membership_revoked": "hat das Projekt verlassen",
-    "project_role_changed": "ist jetzt {{role}}"
+    "project_role_changed": "ist jetzt {{role}}",
+    "project_setting_changed": "hat eine Regel geändert"
   },
   "empty": "Noch hat sich keine Berechtigung geändert.",
   "everyItemOf": "jedes Elements der Art {{kind}}",
-  "oneItemOf": "des Elements {{item}} ({{kind}})",
+  "oneItemOf": "eines einzelnen Elements der Art {{kind}}",
+  "reason": "Begründung: {{reason}}",
   "reconstructed": "aus Einträgen, die älter sind als der Verlauf",
   "removedAccount": "Ein entferntes Konto",
   "roles": {
@@ -17,5 +21,6 @@
     "project_administrator": "Projektadministration",
     "reader": "Lesende Person"
   },
+  "ruleChanged": "Die Regel „{{rule}}“ ist jetzt: {{value}}",
   "title": "Verlauf der Berechtigungen"
 }

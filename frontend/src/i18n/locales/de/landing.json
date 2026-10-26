@@ -48,7 +48,7 @@
     "steps": [
       {
         "desc": "Holen Sie ein Korpus herein und teilen Sie es in die Abschnitte, mit denen Sie arbeiten. Jedes Dokument behält seine Versionen.",
-        "title": "Quellen importieren"
+        "title": "Dokumente importieren"
       },
       {
         "desc": "Markieren Sie Personen, Orte, Daten und Ereignisse, von Hand oder mit einem Agenten, nach gemeinsamen Richtlinien.",

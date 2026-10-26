@@ -17,7 +17,7 @@
   "notifySignUps": "Email me when someone signs up (when enabled for this installation)",
   "pages": {
     "account": "Account",
-    "accounts": "Registrations",
+    "accounts": "Accounts",
     "connectors": "Connectors",
     "label": "Profile pages",
     "memories": "My memories",

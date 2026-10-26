@@ -108,7 +108,7 @@
     "createDataset": "Datensatz anlegen",
     "datasets": "Datensätze",
     "extractions": "Extraktionsergebnisse",
-    "findDocument": "Run an extraction Workflow on a document in Sources.",
+    "findDocument": "Starten Sie einen Extraktions-Workflow an einem Dokument unter Dokumente.",
     "intro": "Wissensdaten entstehen aus Ergebnissen in Threads. Jedes Ergebnis nennt seine genauen Textstellen und trägt Provenienz aus dem, was DMW aufgezeichnet hat. Eine Kuratorin oder ein Kurator der Labelliste nimmt es an; angenommene Ergebnisse werden in lizenzierten, unveränderlichen Datensatzversionen veröffentlicht und nach QLever oder NRESE exportiert.",
     "newDataset": "Neuer Datensatz",
     "noDatasets": "Noch kein Datensatz.",

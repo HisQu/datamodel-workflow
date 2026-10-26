@@ -1,15 +1,19 @@
 {
+  "becameKindCurator_one": "became curator of every item of {{count}} kind",
+  "becameKindCurator_other": "became curator of every item of {{count}} kinds",
   "by": "by {{name}}",
   "changes": {
     "curation_granted": "became curator of {{scope}}",
     "curation_revoked": "stopped being curator of {{scope}}",
     "membership_granted": "joined as {{role}}",
     "membership_revoked": "left the project",
-    "project_role_changed": "became {{role}}"
+    "project_role_changed": "became {{role}}",
+    "project_setting_changed": "changed a rule"
   },
   "empty": "No permission has changed yet.",
-  "everyItemOf": "every {{kind}}",
-  "oneItemOf": "the {{kind}} {{item}}",
+  "everyItemOf": "every item of the kind {{kind}}",
+  "oneItemOf": "one item of the kind {{kind}}",
+  "reason": "Reason: {{reason}}",
   "reconstructed": "from records older than the history",
   "removedAccount": "A removed account",
   "roles": {
@@ -17,5 +21,6 @@
     "project_administrator": "project administrator",
     "reader": "reader"
   },
+  "ruleChanged": "The rule “{{rule}}” was set to: {{value}}",
   "title": "Permission history"
 }

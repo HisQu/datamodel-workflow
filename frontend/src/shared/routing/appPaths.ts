@@ -43,9 +43,14 @@ export const ROUTE_PATTERNS = {
   profileMemories: "/profile/memories",
   connectorPairing: "/connectors/pair",
   projects: "/projects",
-  sources: "/sources",
-  sourcesImport: "/sources/import",
-  sourceDocument: "/sources/:documentAddress",
+  projectSettings: "/projects/:projectId/settings",
+  /** The Documents section (web-app.md WA-7); the code keeps its older name "sources". */
+  sources: "/documents",
+  sourcesImport: "/documents/import",
+  sourceDocument: "/documents/:documentAddress",
+  /** Addresses from before the section was renamed, `/sources` itself included; they
+   * redirect to Documents. */
+  legacySources: "/sources/*",
   ontology: "/ontology",
   ontologyVersion: "/ontology/:ontologyVersion",
   ontologyTerm: "/ontology/:ontologyVersion/terms/:termIri",
@@ -115,6 +120,8 @@ export const appPaths = {
       ? ROUTE_PATTERNS.connectorPairing
       : `${ROUTE_PATTERNS.connectorPairing}?${new URLSearchParams({ [PAIRING_USER_CODE_PARAMETER]: userCode }).toString()}`,
   projects: () => ROUTE_PATTERNS.projects,
+  /** One project's settings: members, curators, rules and history (web-app.md WA-5). */
+  projectSettings: (projectId: string) => `${ROUTE_PATTERNS.projects}/${encodePathSegment(projectId)}/settings`,
   sources: () => ROUTE_PATTERNS.sources,
   sourcesImport: () => ROUTE_PATTERNS.sourcesImport,
   /** A document, and optionally one of its segments as the fragment. */
@@ -201,4 +208,12 @@ export function segmentPathOfFragment(hash: string): string | null {
 /** Percent-encode one path segment, but keep `@` readable: it is valid in a path segment. */
 function encodePathSegment(text: string): string {
   return encodeURIComponent(text).replaceAll("%40", VERSION_SEPARATOR);
+}
+
+const LEGACY_SOURCES_PREFIX = "/sources";
+
+/** Where an address from before the Documents rename now lives, with its query and fragment. */
+export function documentsPathOfLegacy(pathname: string, search: string, hash: string): string {
+  const rest = pathname.startsWith(LEGACY_SOURCES_PREFIX) ? pathname.slice(LEGACY_SOURCES_PREFIX.length) : "";
+  return `${ROUTE_PATTERNS.sources}${rest}${search}${hash}`;
 }

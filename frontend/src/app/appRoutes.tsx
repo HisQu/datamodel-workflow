@@ -26,6 +26,7 @@ import NewCapabilityOverridesPage from "../features/processAuthoring/capabilitie
 import ItemEditPage from "../features/processAuthoring/ItemEditPage";
 import NewStepPage from "../features/processAuthoring/steps/NewStepPage";
 import ProfilePage from "../features/profile/ProfilePage";
+import { helpHandle } from "../features/help/helpArticles";
 import ServerKeysPage from "../features/serverKeys/ServerKeysPage";
 import ReviewsIndexPage from "../features/reviews/list/ReviewsIndexPage";
 import ReviewPage from "../features/reviews/page/ReviewPage";
@@ -39,8 +40,10 @@ import ThreadPage from "../features/threads/page/ThreadPage";
 import WorkflowPage from "../features/workflows/page/WorkflowPage";
 import WorkflowsIndexPage from "../features/workflows/library/WorkflowsIndexPage";
 import AppShell from "../shell/AppShell";
-import ProjectsPage from "../projects/ProjectsPage";
+import AllProjectsPage from "../projects/list/AllProjectsPage";
+import ProjectSettingsPage from "../projects/settings/ProjectSettingsPage";
 import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
+import LegacyDocumentsRedirect from "./LegacyDocumentsRedirect";
 import NotFoundPage from "./NotFoundPage";
 import RequireSession from "./RequireSession";
 import RouteErrorPage from "./RouteErrorPage";
@@ -65,45 +68,47 @@ export const APP_ROUTES: RouteObject[] = [
           {
             element: <AppShell />,
             children: [
-              { path: ROUTE_PATTERNS.projects, element: <ProjectsPage /> },
-              { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage /> },
-              { path: ROUTE_PATTERNS.sourcesImport, element: <CorpusImportPage /> },
-              { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage /> },
-              { path: ROUTE_PATTERNS.ontology, element: <OntologyPage /> },
-              { path: ROUTE_PATTERNS.ontologyVersion, element: <OntologyPage /> },
-              { path: ROUTE_PATTERNS.ontologyTerm, element: <OntologyPage /> },
-              { path: ROUTE_PATTERNS.memories, element: <MemoriesPage /> },
-              { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage /> },
-              { path: ROUTE_PATTERNS.thread, element: <ThreadPage /> },
-              { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage /> },
-              { path: ROUTE_PATTERNS.batch, element: <BatchPage /> },
-              { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage /> },
-              { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage /> },
-              { path: ROUTE_PATTERNS.newStep, element: <NewStepPage /> },
-              { path: ROUTE_PATTERNS.newArtifact, element: <NewArtifactPage /> },
-              { path: ROUTE_PATTERNS.newSkill, element: <NewSkillPage /> },
-              { path: ROUTE_PATTERNS.newLabelList, element: <NewLabelListPage /> },
-              { path: ROUTE_PATTERNS.newCapabilityOverrides, element: <NewCapabilityOverridesPage /> },
-              { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage /> },
-              { path: ROUTE_PATTERNS.reviews, element: <ReviewsIndexPage /> },
-              { path: ROUTE_PATTERNS.review, element: <ReviewPage /> },
-              { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage /> },
-              { path: ROUTE_PATTERNS.item, element: <ItemPage /> },
-              { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage /> },
-              { path: ROUTE_PATTERNS.data, element: <DataIndexPage /> },
-              { path: ROUTE_PATTERNS.dataset, element: <DatasetPage /> },
-              { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage /> },
+              { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
+              { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: helpHandle("projectSettings") },
+              { path: ROUTE_PATTERNS.legacySources, element: <LegacyDocumentsRedirect /> },
+              { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage />, handle: helpHandle("documents") },
+              { path: ROUTE_PATTERNS.sourcesImport, element: <CorpusImportPage />, handle: helpHandle("documents") },
+              { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage />, handle: helpHandle("documents") },
+              { path: ROUTE_PATTERNS.ontology, element: <OntologyPage />, handle: helpHandle("ontology") },
+              { path: ROUTE_PATTERNS.ontologyVersion, element: <OntologyPage />, handle: helpHandle("ontology") },
+              { path: ROUTE_PATTERNS.ontologyTerm, element: <OntologyPage />, handle: helpHandle("ontology") },
+              { path: ROUTE_PATTERNS.memories, element: <MemoriesPage />, handle: helpHandle("memories") },
+              { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage />, handle: helpHandle("threads") },
+              { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
+              { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage />, handle: helpHandle("threads") },
+              { path: ROUTE_PATTERNS.batch, element: <BatchPage />, handle: helpHandle("batches") },
+              { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: helpHandle("batches") },
+              { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage />, handle: helpHandle("workflows") },
+              { path: ROUTE_PATTERNS.newStep, element: <NewStepPage />, handle: helpHandle("workflows") },
+              { path: ROUTE_PATTERNS.newArtifact, element: <NewArtifactPage />, handle: helpHandle("workflows") },
+              { path: ROUTE_PATTERNS.newSkill, element: <NewSkillPage />, handle: helpHandle("workflows") },
+              { path: ROUTE_PATTERNS.newLabelList, element: <NewLabelListPage />, handle: helpHandle("workflows") },
+              { path: ROUTE_PATTERNS.newCapabilityOverrides, element: <NewCapabilityOverridesPage />, handle: helpHandle("workflows") },
+              { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage />, handle: helpHandle("workflows") },
+              { path: ROUTE_PATTERNS.reviews, element: <ReviewsIndexPage />, handle: helpHandle("reviews") },
+              { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: helpHandle("reviews") },
+              { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: helpHandle("reviews") },
+              { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: helpHandle("workflows") },
+              { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage />, handle: helpHandle("workflows") },
+              { path: ROUTE_PATTERNS.data, element: <DataIndexPage />, handle: helpHandle("data") },
+              { path: ROUTE_PATTERNS.dataset, element: <DatasetPage />, handle: helpHandle("data") },
+              { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
               {
                 element: <ProfileLayout />,
                 children: [
-                  { path: ROUTE_PATTERNS.profile, element: <ProfilePage /> },
-                  { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage /> },
-                  { path: ROUTE_PATTERNS.profileMemories, element: <MyMemoriesPage /> },
-                  { path: ROUTE_PATTERNS.profileAccounts, element: <AccountApprovalsPage /> },
-                  { path: ROUTE_PATTERNS.profileServerKeys, element: <ServerKeysPage /> },
+                  { path: ROUTE_PATTERNS.profile, element: <ProfilePage />, handle: helpHandle("profile") },
+                  { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage />, handle: helpHandle("connectors") },
+                  { path: ROUTE_PATTERNS.profileMemories, element: <MyMemoriesPage />, handle: helpHandle("memories") },
+                  { path: ROUTE_PATTERNS.profileAccounts, element: <AccountApprovalsPage />, handle: helpHandle("administration") },
+                  { path: ROUTE_PATTERNS.profileServerKeys, element: <ServerKeysPage />, handle: helpHandle("administration") },
                 ],
               },
-              { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage /> },
+              { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: helpHandle("connectors") },
               { path: "*", element: <NotFoundPage /> },
             ],
           },

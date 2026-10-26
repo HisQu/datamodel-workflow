@@ -1,11 +1,12 @@
-import { ArrowsRightLeftIcon, Bars3Icon, Squares2X2Icon, ViewColumnsIcon } from "@heroicons/react/24/outline";
+import { ArrowsRightLeftIcon, Bars3Icon, ViewColumnsIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 import { appPaths } from "../shared/routing/appPaths";
 import ConnectionIndicator from "../serverStatus/ConnectionIndicator";
 import ReviewInboxBadge from "../features/reviews/inbox/ReviewInboxBadge";
 import HostOfferBadge from "../features/threads/hosting/HostOfferBadge";
-import ProjectPicker from "../projects/ProjectPicker";
+import HelpMenu from "../features/help/HelpMenu";
+import ProjectMenu from "../projects/menu/ProjectMenu";
 import TopbarControl from "../ui/buttons/TopbarControl";
 import LanguageThemeControls from "../ui/controls/LanguageThemeControls";
 import { classNames } from "../ui/styles/classNames";
@@ -48,10 +49,7 @@ export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: T
       {main ? (
         <>
           <h1 className="ml-3 text-xl font-semibold">{t("app.title")}</h1>
-          <ProjectPicker className="ml-3" />
-          <TopbarControl as="link" to={appPaths.projects()} className="ml-1 px-2" aria-label={t("projects.manage")} title={t("projects.manage")}>
-            <Squares2X2Icon className="h-4 w-4" aria-hidden="true" />
-          </TopbarControl>
+          <ProjectMenu className="ml-3" />
         </>
       ) : null}
 
@@ -109,9 +107,10 @@ export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: T
             layout="inline"
             variant="topbar"
           />
-          <TopbarControl as="link" to={appPaths.profile()} className="mr-2">
+          <TopbarControl as="link" to={appPaths.profile()} className="mr-1">
             {t("app.profile")}
           </TopbarControl>
+          <HelpMenu className="mr-2" />
         </>
       ) : null}
     </header>

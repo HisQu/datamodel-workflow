@@ -1,9 +1,14 @@
 {
   "chosen": "Current",
-  "create": {"name": "Name", "submit": "Create project", "title": "New project"},
-  "emptyForAdministrator": "There are no projects yet. Create the first one below.",
+  "create": {
+    "name": "Name",
+    "next": "Once it is created, it becomes your project and its Documents open.",
+    "submit": "Create project",
+    "title": "New project"
+  },
+  "emptyForAdministrator": "There are no projects yet. Create the first one with “New project…”.",
   "emptyForMember": "You are not a member of any project yet. Ask a project administrator to add you.",
-  "emptyForProjectCreator": "You are not a member of any project yet. Create one below, or ask a project administrator to add you.",
+  "emptyForProjectCreator": "You are not a member of any project yet. Create one with “New project…”, or ask a project administrator to add you.",
   "invitation": {
     "copyLink": "Copy the invitation link",
     "email": "Email",
@@ -15,16 +20,92 @@
     "title": "Invite someone new to this project",
     "titleWithoutProject": "Invite someone to DMW"
   },
-  "manage": "Manage projects",
   "members": {
     "add": {
       "email": "Email of their DMW account",
       "submit": "Add member",
       "title": "Add someone who has an account"
     },
-    "role": "Role in the project",
-    "title": "Members of {{project}}"
+    "role": "Role in the project"
+  },
+  "menu": {
+    "allProjects": "All projects…",
+    "choose": "Choose a project",
+    "label": "Project",
+    "newProject": "New project…",
+    "settings": "Settings",
+    "settingsOf": "Settings of {{project}}",
+    "switch": "Switch to"
   },
   "picker": {"choose": "Choose a project…", "label": "Project"},
+  "settings": {
+    "allProjects": "← All projects",
+    "curation": {
+      "dialogTitle": "What {{name}} curates",
+      "edit": "Curation…",
+      "everyKind": "Every kind of item",
+      "hint": "A curator approves changes to every item of the kinds chosen here.",
+      "kinds": "Kinds of item",
+      "nothing": "Nothing",
+      "save": "Save",
+      "singleItemsStay_one": "They also curate {{count}} single item. That stays as it is.",
+      "singleItemsStay_other": "They also curate {{count}} single items. Those stay as they are.",
+      "singleItems_one": "{{count}} single item",
+      "singleItems_other": "{{count}} single items"
+    },
+    "defaults": {
+      "creatorCurates": "A project's creator curates every kind of item",
+      "hint": "What the installation sets for every project. An administrator changes these in the installation's configuration.",
+      "memberProjectLimit": "Projects one member may create",
+      "membersCreateProjects": "Members may create projects",
+      "no": "No",
+      "noLimit": "No limit",
+      "title": "Defaults",
+      "yes": "Yes"
+    },
+    "members": {
+      "actions": "Actions",
+      "curates": "Curates",
+      "hint": "Who works in {{project}}, their role, and which kinds of item they curate. A curator approves changes to the items they curate.",
+      "person": "Person",
+      "remove": "Remove",
+      "removeExplained": "They lose their role and what they curate in this project. Their earlier approvals keep counting, and the permission history keeps what they held.",
+      "removeTitle": "Remove {{name}} from the project?",
+      "role": "Role",
+      "roleOf": "Role of {{name}}",
+      "title": "Members and roles"
+    },
+    "otherKind": "another kind of item",
+    "planned": {
+      "notYet": "Not available yet",
+      "writeBack": {
+        "reason": "Needs DMW to connect to outside Git hosts, which it cannot do yet. Off until then.",
+        "title": "Write corrections back to the original repository"
+      }
+    },
+    "rules": {
+      "change": "Change…",
+      "changeTitle": "Change “{{rule}}”",
+      "differsFromDefault": "Differs from the default",
+      "executable_items_require_second_reviewer": {
+        "description": "Tools and skills with code run on members' PCs. This rule says whether their author's own approval is enough to merge a change to one.",
+        "title": "A second curator for tools",
+        "values": {
+          "always": "Always: another curator must approve",
+          "never": "Never: the author's own approval is enough",
+          "when_shared": "Once the project has a second member"
+        }
+      },
+      "hint": "How this project reviews changes. Every change to a rule needs a reason, and the permission history keeps it.",
+      "installationDefault": "the installation's default",
+      "lastChange": "Changed by {{name}}, {{at}}: “{{reason}}”",
+      "neverChanged": "As the installation sets it; not changed in this project.",
+      "reason": "Reason",
+      "reasonHint": "Why the project needs this. Everyone who reads the permission history sees it.",
+      "save": "Save rule",
+      "title": "Rules"
+    },
+    "title": "Settings of {{project}}"
+  },
   "title": "Projects"
 }

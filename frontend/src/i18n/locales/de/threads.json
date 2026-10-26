@@ -389,7 +389,7 @@
     "newest": "Neueste",
     "noContentBody": "Dieses Projekt ist neu: Es hat noch keine Inhaltsversion und keine Workflows. Starten Sie jetzt ein freies Gespräch; dabei entsteht die erste, leere Inhaltsversion des Projekts. Workflows bekommen Sie, indem Sie einen Thread, der funktioniert, mit „Als Workflow speichern“ sichern oder in der Workflow-Bibliothek einen vorschlagen. Eine Administratorin oder ein Administrator kann auch die DMW-Beispielbibliothek laden (just seed-library) und sie in den Bindungen dieses Projekts festlegen.",
     "noContentTitle": "Noch keine Workflows",
-    "noCorpus": "In Quellen ist kein Korpus gewählt.",
+    "noCorpus": "Unter Dokumente ist kein Korpus gewählt.",
     "noWorkflows": "Diese Inhaltsversion hat keine Workflows.",
     "onDocument": "Zu {{document}}",
     "onEntries_one": "Zu {{count}} Eintrag",

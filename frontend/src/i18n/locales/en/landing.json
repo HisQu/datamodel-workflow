@@ -48,7 +48,7 @@
     "steps": [
       {
         "desc": "Bring in a corpus and split it into the segments you work with. Every document keeps its versions.",
-        "title": "Import your sources"
+        "title": "Import your documents"
       },
       {
         "desc": "Mark people, places, dates and events, by hand or with an agent, following shared guidelines.",

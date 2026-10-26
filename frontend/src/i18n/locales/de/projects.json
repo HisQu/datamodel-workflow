@@ -1,9 +1,14 @@
 {
   "chosen": "gewählt",
-  "create": {"name": "Name", "submit": "Projekt anlegen", "title": "Neues Projekt"},
-  "emptyForAdministrator": "Es gibt noch keine Projekte. Legen Sie unten das erste an.",
+  "create": {
+    "name": "Name",
+    "next": "Danach ist es Ihr gewähltes Projekt, und seine Dokumente öffnen sich.",
+    "submit": "Projekt anlegen",
+    "title": "Neues Projekt"
+  },
+  "emptyForAdministrator": "Es gibt noch keine Projekte. Legen Sie das erste mit „Neues Projekt…“ an.",
   "emptyForMember": "Sie sind noch in keinem Projekt Mitglied. Bitten Sie die Projektadministration, Sie aufzunehmen.",
-  "emptyForProjectCreator": "Sie sind noch in keinem Projekt Mitglied. Legen Sie unten eines an, oder bitten Sie die Projektadministration, Sie aufzunehmen.",
+  "emptyForProjectCreator": "Sie sind noch in keinem Projekt Mitglied. Legen Sie eines mit „Neues Projekt…“ an, oder bitten Sie die Projektadministration, Sie aufzunehmen.",
   "invitation": {
     "copyLink": "Einladungslink kopieren",
     "email": "E-Mail-Adresse",
@@ -15,16 +20,92 @@
     "title": "Neue Person in dieses Projekt einladen",
     "titleWithoutProject": "Jemanden zu DMW einladen"
   },
-  "manage": "Projekte verwalten",
   "members": {
     "add": {
       "email": "E-Mail-Adresse ihres DMW-Kontos",
       "submit": "Mitglied hinzufügen",
       "title": "Jemanden mit Konto hinzufügen"
     },
-    "role": "Rolle im Projekt",
-    "title": "Mitglieder von {{project}}"
+    "role": "Rolle im Projekt"
+  },
+  "menu": {
+    "allProjects": "Alle Projekte…",
+    "choose": "Projekt wählen",
+    "label": "Projekt",
+    "newProject": "Neues Projekt…",
+    "settings": "Einstellungen",
+    "settingsOf": "Einstellungen von {{project}}",
+    "switch": "Wechseln zu"
   },
   "picker": {"choose": "Projekt wählen…", "label": "Projekt"},
+  "settings": {
+    "allProjects": "← Alle Projekte",
+    "curation": {
+      "dialogTitle": "Was {{name}} kuratiert",
+      "edit": "Kuratierung…",
+      "everyKind": "Jede Art von Element",
+      "hint": "Wer kuratiert, nimmt Änderungen an jedem Element der hier gewählten Arten an.",
+      "kinds": "Arten von Elementen",
+      "nothing": "Nichts",
+      "save": "Speichern",
+      "singleItemsStay_one": "Die Person kuratiert außerdem {{count}} einzelnes Element. Das bleibt, wie es ist.",
+      "singleItemsStay_other": "Die Person kuratiert außerdem {{count}} einzelne Elemente. Diese bleiben, wie sie sind.",
+      "singleItems_one": "{{count}} einzelnes Element",
+      "singleItems_other": "{{count}} einzelne Elemente"
+    },
+    "defaults": {
+      "creatorCurates": "Wer ein Projekt anlegt, kuratiert jede Art von Element",
+      "hint": "Was die Installation für jedes Projekt vorgibt. Eine Administratorin oder ein Administrator ändert das in der Konfiguration der Installation.",
+      "memberProjectLimit": "Projekte, die ein Mitglied anlegen darf",
+      "membersCreateProjects": "Mitglieder dürfen Projekte anlegen",
+      "no": "Nein",
+      "noLimit": "Unbegrenzt",
+      "title": "Vorgaben",
+      "yes": "Ja"
+    },
+    "members": {
+      "actions": "Aktionen",
+      "curates": "Kuratiert",
+      "hint": "Wer in {{project}} arbeitet, mit welcher Rolle, und welche Arten von Elementen die Person kuratiert. Kuratorinnen und Kuratoren nehmen Änderungen an diesen Elementen an.",
+      "person": "Person",
+      "remove": "Entfernen",
+      "removeExplained": "Die Person verliert ihre Rolle und alles, was sie in diesem Projekt kuratiert. Ihre früheren Freigaben zählen weiter, und der Verlauf der Berechtigungen hält fest, was sie innehatte.",
+      "removeTitle": "{{name}} aus dem Projekt entfernen?",
+      "role": "Rolle",
+      "roleOf": "Rolle von {{name}}",
+      "title": "Mitglieder und Rollen"
+    },
+    "otherKind": "eine andere Art von Element",
+    "planned": {
+      "notYet": "Noch nicht verfügbar",
+      "writeBack": {
+        "reason": "Dafür muss sich DMW mit externen Git-Hosts verbinden, was es noch nicht kann. Bis dahin aus.",
+        "title": "Korrekturen in das ursprüngliche Repository zurückschreiben"
+      }
+    },
+    "rules": {
+      "change": "Ändern…",
+      "changeTitle": "„{{rule}}“ ändern",
+      "differsFromDefault": "Weicht von der Vorgabe ab",
+      "executable_items_require_second_reviewer": {
+        "description": "Werkzeuge und Skills mit Code laufen auf den PCs der Mitglieder. Diese Regel sagt, ob die eigene Freigabe ihrer Autorin oder ihres Autors reicht, um eine Änderung daran zusammenzuführen.",
+        "title": "Eine zweite Kuratorin oder ein zweiter Kurator für Werkzeuge",
+        "values": {
+          "always": "Immer: Jemand anderes muss freigeben",
+          "never": "Nie: Die eigene Freigabe reicht",
+          "when_shared": "Sobald das Projekt ein zweites Mitglied hat"
+        }
+      },
+      "hint": "Wie dieses Projekt Änderungen prüft. Jede Änderung einer Regel braucht eine Begründung, und der Verlauf der Berechtigungen hält sie fest.",
+      "installationDefault": "Vorgabe der Installation",
+      "lastChange": "Geändert von {{name}}, {{at}}: „{{reason}}“",
+      "neverChanged": "Wie die Installation es vorgibt; in diesem Projekt nicht geändert.",
+      "reason": "Begründung",
+      "reasonHint": "Warum das Projekt das braucht. Alle, die den Verlauf der Berechtigungen lesen, sehen sie.",
+      "save": "Regel speichern",
+      "title": "Regeln"
+    },
+    "title": "Einstellungen von {{project}}"
+  },
   "title": "Projekte"
 }
