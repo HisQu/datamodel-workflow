@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Final
 from pydantic import Field
 
 from dmw.content.process.definition_values import DefinitionModel, RoleName
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.reference_texts import CollectionVersionRefText, ItemIdText, ProjectIdText
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -81,6 +82,42 @@ class BindingsAt:
 
     reference: VersionRef
     bindings: ProjectBindings
+
+
+@dataclass(frozen=True, slots=True)
+class UnavailableLibrary:
+    """A library version the project pins that a reference search could not read: its
+    repository is missing or fails, or the search reached its limit. A resolution
+    diagnostic, never "the item is absent" (PG-5)."""
+
+    library: ProjectId
+    version: CollectionVersionRef
+    reason: str
+
+    @property
+    def message(self) -> str:
+        return (
+            f"The library {self.library} at {self.version}, which this project pins, cannot "
+            f"be searched: {self.reason}."
+        )
+
+
+class LibraryUnavailableError(DmwError):
+    """`DEPENDENCY_UNAVAILABLE`: a pinned library could not be searched; `unavailable`
+    says which and why. Definition checks report it at the reference instead."""
+
+    def __init__(self, unavailable: UnavailableLibrary, *, cause: BaseException | None) -> None:
+        super().__init__(
+            ErrorCode.DEPENDENCY_UNAVAILABLE,
+            unavailable.message,
+            details={
+                "resource_kind": "library",
+                "library": str(unavailable.library),
+                "library_version": str(unavailable.version),
+            },
+            cause=cause,
+        )
+        self.unavailable = unavailable
 
 
 def module_of(bindings: ProjectBindings | None) -> ModuleKind:

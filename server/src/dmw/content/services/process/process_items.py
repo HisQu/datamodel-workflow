@@ -22,7 +22,6 @@ from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.bindings import module_of
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_files import parse_definition
-from dmw.content.process.definition_rules import resolve_pinned
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
@@ -32,7 +31,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import list_item_files
+from dmw.content.project.project_repository import item_version_from, list_item_files
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.item_resolution import ItemResolution
@@ -211,7 +210,8 @@ class ProcessItemService(ItemResolution):
         """The Workflow version's steps as one sequence, its pins resolved as at a run at
         content version `version`: a Thread's bound version, or the head an author
         inspects (PG-5). `DEFINITION_INVALID` if its tree does not resolve or is deeper
-        than `content.maximum_workflow_depth`."""
+        than `content.maximum_workflow_depth`; `DEPENDENCY_UNAVAILABLE` if a pinned library
+        cannot be searched."""
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         codec = self._context.item_files
 
@@ -219,8 +219,11 @@ class ProcessItemService(ItemResolution):
             read_blob = searched_modules(self._context, version).read_blob
 
             def read(pinned: VersionRef) -> ProcessContent | None:
-                resolved = resolve_pinned(read_blob, codec, pinned)
-                return resolved.definition if resolved is not None else None
+                # A library that cannot be searched fails the run with its own cause.
+                item_version = item_version_from(read_blob, pinned, codec)
+                return (
+                    item_version.content if isinstance(item_version, ProcessItemVersion) else None
+                )
 
             return flatten_workflow(
                 reference, read, maximum_depth=codec.definition_limits.maximum_workflow_depth

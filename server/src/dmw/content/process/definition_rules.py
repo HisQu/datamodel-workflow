@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.bindings import project_bindings_of
+from dmw.content.process.bindings import UnavailableLibrary, project_bindings_of
 from dmw.content.process.capability_overrides import (
     CapabilityOverridesContent,
     override_problems,
@@ -39,6 +39,7 @@ from dmw.content.process.definition_context import (
     pinned,
     requirement_path_problems,
     resolve_pinned,
+    unresolved_message,
 )
 from dmw.content.process.definition_files import lifecycle_field
 from dmw.content.process.definition_values import FloatingItemSelector, PinnedItemSelector
@@ -286,8 +287,8 @@ def _selector_problems(
     for item_path, item_selector, kind in named:
         if isinstance(item_selector, PinnedItemSelector):
             resolved = context.resolve(item_selector.reference)
-            if resolved is None:
-                problems.append(DefinitionProblem(item_path, UNRESOLVED_REFERENCE))
+            if resolved is None or isinstance(resolved, UnavailableLibrary):
+                problems.append(DefinitionProblem(item_path, unresolved_message(resolved)))
             elif kind is not None and resolved.kind is not kind:
                 problems.append(
                     DefinitionProblem(
