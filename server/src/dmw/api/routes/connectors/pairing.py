@@ -27,6 +27,7 @@ from dmw.api.routes.accounts.dependencies import (
     client_address,
 )
 from dmw.api.routes.connectors.bodies import (
+    CapabilitiesRefreshRequestBody,
     ConnectorBody,
     ConnectorListItemBody,
     ConnectorServerAddressBody,
@@ -37,6 +38,7 @@ from dmw.api.routes.connectors.bodies import (
     DevicePollBody,
     DevicePollRequestBody,
 )
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId
 
 VERIFICATION_PATH: Final = "/connectors/pair"
@@ -182,6 +184,34 @@ async def list_connectors(
             )
         )
     return items
+
+
+@connectors_router.post(
+    "/{connector_id}/capabilities/refresh",
+    status_code=HTTPStatus.ACCEPTED,
+    summary="Ask your connected connector to read its models and their facts again",
+    description=(
+        "The connector reads each agent's model catalogue, opens one probe session without "
+        "a prompt and reads the API listings again (capabilities.md, D17); its next capability "
+        "report carries what it found."
+    ),
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: problem_response_documentation("`resource_not_found`: no connector of yours."),
+        409: problem_response_documentation("`connector_offline`: it is not connected now."),
+    },
+)
+async def refresh_connector_capabilities(
+    connector_id: str,
+    body: CapabilitiesRefreshRequestBody,
+    request: Request,
+    accounts: Accounts,
+    principal: CurrentPrincipal,
+) -> None:
+    connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
+    hub = application_resources(request).threads.connector_hub
+    if not await hub.push_capabilities_refresh(connector.id, body.agent_id):
+        raise DmwError(ErrorCode.CONNECTOR_OFFLINE, "The connector is not connected now.")
 
 
 @connectors_router.delete(

@@ -1620,6 +1620,21 @@
         "title": "CannotRunReason",
         "type": "string"
       },
+      "CapabilitiesRefreshRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "anyOf": [
+              {"maxLength": 64, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "One agent of the connector's configuration; `null` for every agent.",
+            "title": "Agent Id"
+          }
+        },
+        "title": "CapabilitiesRefreshRequestBody",
+        "type": "object"
+      },
       "CapabilityClaimBody": {
         "additionalProperties": false,
         "properties": {
@@ -18222,6 +18237,93 @@
           }
         },
         "summary": "Revoke a connector (yours, or any as an administrator)",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/{connector_id}/capabilities/refresh": {
+      "post": {
+        "description": "The connector reads each agent's model catalogue, opens one probe session without a prompt and reads the API listings again (capabilities.md, D17); its next capability report carries what it found.",
+        "operationId": "refresh_connector_capabilities_api_connectors__connector_id__capabilities_refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/CapabilitiesRefreshRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no connector of yours."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`connector_offline`: it is not connected now."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask your connected connector to read its models and their facts again",
         "tags": ["connectors"]
       }
     },

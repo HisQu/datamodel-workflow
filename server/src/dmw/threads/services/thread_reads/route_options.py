@@ -5,7 +5,8 @@ The same check as preparation (T-4): each route the connector's latest report of
 resolved from its facts and the overrides of the Thread's bound content, then matched with
 what each turn the Thread's default route would run requires: `reply` turns, and every
 agent step of its Workflow without a route of its own. Every capability keeps its source,
-so the web app can show where each fact came from; unknown counts as a gap (Q-45 as built).
+so the web app can show where each fact came from. A gap is a requirement not met: one
+known to fall short blocks the route, an unknown one is shown as a warning (D17).
 """
 
 from __future__ import annotations
@@ -42,6 +43,10 @@ class TurnFit:
     def gaps(self) -> tuple[RequirementEvaluation, ...]:
         return tuple(evaluation for evaluation in self.evaluations if not evaluation.met)
 
+    @property
+    def blocked(self) -> bool:
+        return any(evaluation.blocks for evaluation in self.evaluations)
+
 
 @dataclass(frozen=True, slots=True)
 class RouteOption:
@@ -51,7 +56,8 @@ class RouteOption:
 
     @property
     def runs_every_turn(self) -> bool:
-        return self.capabilities.available and all(not fit.gaps for fit in self.fits)
+        """Available, and no turn lacks a capability it requires; unknown ones may remain."""
+        return self.capabilities.available and not any(fit.blocked for fit in self.fits)
 
 
 @dataclass(frozen=True, slots=True)

@@ -85,7 +85,8 @@ class TurnFitBody(_Body):
     requirements: list[RequirementBasis]
     """Every requirement of the turn, with the value, source and evidence that decided it."""
     gaps: list[CapabilityGapBody]
-    """The requirements not met: lacking (`no`) or not known (`unknown`)."""
+    """The requirements not met: lacking (`no`), which blocks, or not known (`unknown`),
+    which warns."""
 
 
 class RouteOptionBody(_Body):
@@ -100,6 +101,8 @@ class RouteOptionBody(_Body):
     capabilities: list[ResolvedCapabilityBody]
     fits: list[TurnFitBody]
     runs_every_turn: bool
+    """Available, and no turn lacks a capability it requires. Gaps that are only unknown
+    may remain: they are warnings, not blocks (D17)."""
     host_pays_allowed: bool
     """A server route whose key lets a Thread's host pay for other participants' turns
     (ADR-0023); always false for a connector's own routes."""

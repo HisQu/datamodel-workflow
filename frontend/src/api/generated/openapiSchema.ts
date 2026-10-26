@@ -740,6 +740,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectors/{connector_id}/capabilities/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask your connected connector to read its models and their facts again
+         * @description The connector reads each agent's model catalogue, opens one probe session without a prompt and reads the API listings again (capabilities.md, D17); its next capability report carries what it found.
+         */
+        post: operations["refresh_connector_capabilities_api_connectors__connector_id__capabilities_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}": {
         parameters: {
             query?: never;
@@ -4125,6 +4145,14 @@ export interface components {
          * @enum {string}
          */
         CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed";
+        /** CapabilitiesRefreshRequestBody */
+        CapabilitiesRefreshRequestBody: {
+            /**
+             * Agent Id
+             * @description One agent of the connector's configuration; `null` for every agent.
+             */
+            agent_id?: string | null;
+        };
         /** CapabilityClaimBody */
         CapabilityClaimBody: {
             /** Evidence */
@@ -15418,6 +15446,91 @@ export interface operations {
                 };
             };
             /** @description `illegal_state_transition`: revoked already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    refresh_connector_capabilities_api_connectors__connector_id__capabilities_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapabilitiesRefreshRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no connector of yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_offline`: it is not connected now. */
             409: {
                 headers: {
                     [name: string]: unknown;

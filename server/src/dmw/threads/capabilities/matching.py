@@ -2,8 +2,9 @@
 
 Every requirement is evaluated against the resolved capabilities and keeps the value,
 source and evidence it was decided by, so the route picker can show it and the turn can
-record it. Unknown counts as missing (Q-45 as built); an override or a probe makes it
-known.
+record it. Only a known value that falls short blocks a turn. An unknown one is a warning
+(D17, Johannes 2026-10-26): the turn runs, records the requirement as unknown, and what
+the agent or provider reports then makes it known.
 """
 
 from __future__ import annotations
@@ -38,6 +39,11 @@ class RequirementEvaluation:
     def met(self) -> bool:
         return self.outcome is RequirementOutcome.MET
 
+    @property
+    def blocks(self) -> bool:
+        """A known value falls short; unknown warns instead (D17)."""
+        return self.outcome is RequirementOutcome.NOT_MET
+
     def basis(self) -> RequirementBasis:
         decided = self.deciding.decided if self.deciding is not None else None
         return RequirementBasis(
@@ -64,10 +70,6 @@ def evaluate_requirements(
     vocabulary: CapabilityVocabulary,
 ) -> tuple[RequirementEvaluation, ...]:
     return tuple(_evaluate(requirement, capabilities, vocabulary) for requirement in requirements)
-
-
-def unmet(evaluations: Sequence[RequirementEvaluation]) -> list[RequirementEvaluation]:
-    return [evaluation for evaluation in evaluations if not evaluation.met]
 
 
 def _evaluate(

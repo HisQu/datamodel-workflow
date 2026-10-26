@@ -34,7 +34,7 @@ class RequirementOutcome(StrEnum):
     MET = "met"
     NOT_MET = "not_met"
     UNKNOWN = "unknown"
-    """No fact and no override says it; unknown counts as missing (Q-45 as built)."""
+    """No fact and no override says it; the turn runs with a warning (D17)."""
 
 
 class RequirementBasis(ThreadsModel):

@@ -116,6 +116,9 @@ def test_connector_is_paired_by_approving_its_code_and_can_be_revoked(
         f"/api/connectors/device-authorizations/{codes['user_code']}/approve", headers=administrator
     )
     listed = client.get("/api/connectors", headers=administrator)
+    refresh_path = f"/api/connectors/{approved.json()['connector_id']}/capabilities/refresh"
+    offline = client.post(refresh_path, json={"agent_id": None}, headers=administrator)
+    foreign = client.post(refresh_path, json={}, headers=_outsider(client, administrator))
     revoked = client.delete(
         f"/api/connectors/{approved.json()['connector_id']}", headers=administrator
     )
@@ -127,6 +130,8 @@ def test_connector_is_paired_by_approving_its_code_and_can_be_revoked(
     assert approved.status_code == 201, approved.text
     assert [entry["connector_id"] for entry in listed.json()] == [approved.json()["connector_id"]]
     assert revoked.json()["state"] == "revoked"
+    assert (offline.status_code, offline.json()["code"]) == (409, "connector_offline")
+    assert (foreign.status_code, foreign.json()["code"]) == (404, "resource_not_found")
 
 
 def test_corpus_search_needs_read_permission_in_the_corpus_project(client: TestClient) -> None:

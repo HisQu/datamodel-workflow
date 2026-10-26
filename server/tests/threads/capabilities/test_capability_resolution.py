@@ -189,7 +189,7 @@ def test_the_more_specific_override_decides_and_equal_ones_that_disagree_leave_i
     assert conflicted.value is None
 
 
-def test_requirements_are_met_lacking_or_unknown_and_unknown_counts_as_missing() -> None:
+def test_requirements_are_met_lacking_or_unknown_and_only_lacking_blocks() -> None:
     report = _report(
         _fact("text", value=True, source="reported"),
         _fact("tools", value=True, source="observed"),
@@ -221,6 +221,11 @@ def test_requirements_are_met_lacking_or_unknown_and_unknown_counts_as_missing()
     )
     unknown = evaluations[2].basis()
     assert (unknown.value, unknown.source, unknown.matched_key) == (None, None, None)
+    # D17: an unknown requirement warns; only a known shortfall blocks.
+    assert [evaluation.capability for evaluation in evaluations if evaluation.blocks] == [
+        "reasoning",
+        "context_tokens",
+    ]
 
 
 def test_a_route_without_its_key_or_model_is_unavailable() -> None:

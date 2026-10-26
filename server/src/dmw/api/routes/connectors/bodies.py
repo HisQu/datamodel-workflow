@@ -151,6 +151,14 @@ class ConnectorListItemBody(ConnectorBody):
     status: ConnectorStatusBody
 
 
+class CapabilitiesRefreshRequestBody(_Body):
+    agent_id: str | None = Field(
+        default=None,
+        max_length=64,
+        description="One agent of the connector's configuration; `null` for every agent.",
+    )
+
+
 class ConnectorServerAddressBody(_Body):
     """The address connectors pair with and connect to (Q-65)."""
 
