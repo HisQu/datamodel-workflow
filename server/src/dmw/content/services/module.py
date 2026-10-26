@@ -228,9 +228,6 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         possible_duplicate_similarity=settings.possible_duplicate_similarity,
         maximum_comment_characters=settings.maximum_comment_characters,
         maximum_listed_discussion_entries=settings.maximum_listed_discussion_entries,
-        executable_items_require_second_reviewer=(
-            settings.reviews.executable_items_require_second_reviewer
-        ),
         candidates=settings.candidates,
         instance_iris=InstanceIris(iri_base),
         project_curators=project_curators,

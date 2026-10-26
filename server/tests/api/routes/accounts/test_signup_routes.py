@@ -259,7 +259,11 @@ def _past_approval_counts(client: TestClient) -> None:
     assert merged.json()["review"]["change_set"]["state"] == "merged"
 
     history = client.get(f"/api/projects/{project_id}/permission-history", headers=administrator)
-    changes = [(event["change"], event["user"]["user_id"]) for event in history.json()]
+    changes = [
+        (event["change"], event["user"]["user_id"])
+        for event in history.json()
+        if event["user"] is not None  # rule records concern no one person
+    ]
     assert ("curation_granted", reader_id) in changes
     assert changes[-1] == ("curation_revoked", reader_id)
     then = client.get(

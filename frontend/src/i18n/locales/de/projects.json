@@ -1,9 +1,14 @@
 {
   "chosen": "gewählt",
-  "create": {"name": "Name", "submit": "Projekt anlegen", "title": "Neues Projekt"},
-  "emptyForAdministrator": "Es gibt noch keine Projekte. Legen Sie unten das erste an.",
+  "create": {
+    "name": "Name",
+    "next": "Danach ist es Ihr gewähltes Projekt, und seine Dokumente öffnen sich.",
+    "submit": "Projekt anlegen",
+    "title": "Neues Projekt"
+  },
+  "emptyForAdministrator": "Es gibt noch keine Projekte. Legen Sie das erste mit „Neues Projekt…“ an.",
   "emptyForMember": "Sie sind noch in keinem Projekt Mitglied. Bitten Sie die Projektadministration, Sie aufzunehmen.",
-  "emptyForProjectCreator": "Sie sind noch in keinem Projekt Mitglied. Legen Sie unten eines an, oder bitten Sie die Projektadministration, Sie aufzunehmen.",
+  "emptyForProjectCreator": "Sie sind noch in keinem Projekt Mitglied. Legen Sie eines mit „Neues Projekt…“ an, oder bitten Sie die Projektadministration, Sie aufzunehmen.",
   "invitation": {
     "copyLink": "Einladungslink kopieren",
     "email": "E-Mail-Adresse",
@@ -15,16 +20,98 @@
     "title": "Neue Person in dieses Projekt einladen",
     "titleWithoutProject": "Jemanden zu DMW einladen"
   },
-  "manage": "Projekte verwalten",
   "members": {
     "add": {
       "email": "E-Mail-Adresse ihres DMW-Kontos",
       "submit": "Mitglied hinzufügen",
       "title": "Jemanden mit Konto hinzufügen"
     },
-    "role": "Rolle im Projekt",
-    "title": "Mitglieder von {{project}}"
+    "role": "Rolle im Projekt"
+  },
+  "menu": {
+    "allProjects": "Alle Projekte…",
+    "choose": "Projekt wählen",
+    "label": "Projekt",
+    "newProject": "Neues Projekt…",
+    "settings": "Einstellungen",
+    "settingsOf": "Einstellungen von {{project}}",
+    "switch": "Wechseln zu"
   },
   "picker": {"choose": "Projekt wählen…", "label": "Projekt"},
+  "settings": {
+    "allProjects": "← Alle Projekte",
+    "changeKinds": {
+      "corpus": "Korpus-Aktualisierungen",
+      "data_model": "Datenmodell",
+      "editorial": "Redaktionell: Namen, Beschreibungen, Labels",
+      "executable": "Werkzeuge und Skills mit Code",
+      "governance": "Steuerung: Bibliotheks-Pins, Stilllegen",
+      "knowledge_data": "Wissensdaten annehmen",
+      "process": "Prozess: Prompts, Schritte, Workflows"
+    },
+    "curation": {
+      "dialogTitle": "Was {{name}} kuratiert",
+      "edit": "Kuratierung…",
+      "everyKind": "Jede Art von Element",
+      "hint": "Wer kuratiert, nimmt Änderungen an jedem Element der hier gewählten Arten an.",
+      "kinds": "Arten von Elementen",
+      "nothing": "Nichts",
+      "save": "Speichern",
+      "singleItemsStay_one": "Die Person kuratiert außerdem {{count}} einzelnes Element. Das bleibt, wie es ist.",
+      "singleItemsStay_other": "Die Person kuratiert außerdem {{count}} einzelne Elemente. Diese bleiben, wie sie sind.",
+      "singleItems_one": "{{count}} einzelnes Element",
+      "singleItems_other": "{{count}} einzelne Elemente"
+    },
+    "defaults": {
+      "hint": "Was die Installation für jedes Projekt vorgibt. Administratorinnen und Administratoren ändern das unter Administration.",
+      "no": "Nein",
+      "noLimit": "Unbegrenzt",
+      "title": "Vorgaben",
+      "yes": "Ja"
+    },
+    "members": {
+      "actions": "Aktionen",
+      "curates": "Kuratiert",
+      "hint": "Wer in {{project}} arbeitet, mit welcher Rolle, und welche Arten von Elementen die Person kuratiert. Kuratorinnen und Kuratoren nehmen Änderungen an diesen Elementen an.",
+      "person": "Person",
+      "remove": "Entfernen",
+      "removeExplained": "Die Person verliert ihre Rolle und alles, was sie in diesem Projekt kuratiert. Ihre früheren Freigaben zählen weiter, und der Verlauf der Berechtigungen hält fest, was sie innehatte.",
+      "removeTitle": "{{name}} aus dem Projekt entfernen?",
+      "role": "Rolle",
+      "roleOf": "Rolle von {{name}}",
+      "title": "Mitglieder und Rollen"
+    },
+    "otherKind": "eine andere Art von Element",
+    "planned": {
+      "notYet": "Noch nicht verfügbar",
+      "writeBack": {
+        "reason": "Dafür muss sich DMW mit externen Git-Hosts verbinden, was es noch nicht kann. Bis dahin aus.",
+        "title": "Korrekturen in das ursprüngliche Repository zurückschreiben"
+      }
+    },
+    "rules": {
+      "cellLabel": "{{kind}}, {{role}}",
+      "fromDefaults": "{{rule}}: Vorgabe der Installation beim Anlegen des Projekts ({{at}})",
+      "hint": "Wie dieses Projekt Änderungen prüft. Jede Änderung einer Regel braucht eine Begründung, und der Verlauf der Berechtigungen hält sie fest.",
+      "kindOfChange": "Art der Änderung",
+      "lastChange": "{{rule}}: geändert von {{name}}, {{at}}: „{{reason}}“",
+      "mergeRulesHint": "Ob die eigene Freigabe der Autorin oder des Autors zum Zusammenführen reicht, nach Art der Änderung und Rolle. Heute gilt nur die Zeile für Werkzeuge; die anderen gelten, sobald Reviews die Arten von Änderungen unterscheiden.",
+      "names": {
+        "merge_rules": "Wer die eigene Änderung zusammenführen darf",
+        "new_member_role": "Neue Mitglieder kommen hinzu als",
+        "personal_skills_in_shared_threads": "Persönliche Skills in geteilten Threads"
+      },
+      "newMemberRoleHint": "Vorausgewählt, wenn jemand hinzugefügt oder eingeladen wird.",
+      "personalSkillsHint": "Wer einen Thread hostet, darf persönliche Skills auch in einem mit anderen geteilten Thread nutzen. Wirkt, sobald es persönliche Skills gibt.",
+      "title": "Regeln"
+    },
+    "selfMerge": {
+      "allowed": "Allein",
+      "never": "Nie allein",
+      "only_when_alone": "Allein, solange einziges Mitglied",
+      "only_without_other_curator": "Allein, wenn sonst niemand es kuratiert"
+    },
+    "title": "Einstellungen von {{project}}"
+  },
   "title": "Projekte"
 }

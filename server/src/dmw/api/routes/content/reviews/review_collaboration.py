@@ -64,7 +64,7 @@ async def read_inbox(
         caller=caller.principal.user_id,
         coverage_of=caller.coverage_of,
         limit=limit,
-        project_is_shared=await caller.project_is_shared(project),
+        second_reviewer_required=await caller.second_reviewer_required(project),
     )
     return InboxBody.of(inbox, project).model_copy(
         update={"knowledge_data": await knowledge_inbox(data_caller, project)}

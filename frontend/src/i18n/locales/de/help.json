@@ -1,0 +1,26 @@
+{
+  "articles": {
+    "administration": {"title": "Eine Installation verwalten: Konten und Einladungen"},
+    "batches": {"title": "Einen Workflow auf viele Dokumente anwenden"},
+    "connectors": {"title": "Den eigenen PC verbinden"},
+    "data": {"title": "Extrahierte Daten annehmen"},
+    "documents": {"title": "Dokumente hereinholen"},
+    "executableItems": {"question": "Welche Elemente zählen als Werkzeuge?", "title": "Werkzeug"},
+    "localImport": {
+      "question": "Wie muss die Datei aussehen?",
+      "title": "Dokumente vom eigenen Rechner importieren: wie die Datei oder der Ordner aussehen muss"
+    },
+    "memories": {"title": "Erinnerungen: was Agenten zwischen Threads behalten"},
+    "ontology": {"title": "Das Datenmodell ansehen"},
+    "profile": {"title": "Ihr Konto und Profil"},
+    "projectSettings": {"title": "Projekteinstellungen: Mitglieder, Kuratierung und Regeln"},
+    "projects": {"title": "Das eigene Projekt wählen"},
+    "reviews": {"title": "Ihr Review-Eingang"},
+    "threads": {"title": "Einen Thread beginnen"},
+    "workflows": {"title": "Einen Workflow lesen"}
+  },
+  "glossary": "Glossar",
+  "guide": "Anleitung",
+  "open": "Hilfe",
+  "thisPage": "Hilfe zu dieser Seite"
+}

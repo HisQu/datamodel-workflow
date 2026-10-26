@@ -165,7 +165,7 @@ def test_member_creating_a_project_where_it_is_off_is_403_problem(tmp_path: Path
         )
 
     body = _assert_problem(response, status=403, code="project_creation_not_allowed")
-    assert body["details"] == {"setting": "accounts.member_permissions.create_projects"}
+    assert body["details"] == {"setting": "members_create_projects"}
 
 
 def test_accepting_an_invitation_twice_is_409_problem(client: TestClient) -> None:

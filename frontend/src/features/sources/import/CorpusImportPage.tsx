@@ -20,6 +20,7 @@ import {
 } from "./corpusImport";
 import ImportResultSummary from "./ImportResultSummary";
 import Field from "../../../ui/forms/Field";
+import HelpArticleLink from "../../help/HelpArticleLink";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 
 const NEW_CORPUS = "";
@@ -27,7 +28,7 @@ const IMPORT_MODES: readonly ImportMode[] = ["upsert", "replace_all"];
 const TEMPLATE_NAMES = Object.keys(SEGMENTATION_TEMPLATES) as SegmentationTemplateName[];
 
 /**
- * `/sources/import`: import a JSON Lines file of documents (`{"key", "text", "metadata"}` per
+ * `/documents/import`: import a JSON Lines file of documents (`{"key", "text", "metadata"}` per
  * line) into a new or an existing corpus of the chosen project, with its segmentation
  * (`docs/components/content.md` D-6, D-7). Needs `propose_change` in the project.
  */
@@ -163,7 +164,7 @@ function CorpusImportForm({ projectId }: { projectId: string }) {
 
       <fieldset disabled={state.status === "submitting"} className={FORM_CARD_TIGHT_CLASS}>
         <div>
-          <Field id="import-file" label={t("sources.import.file")}>
+          <Field id="import-file" label={t("sources.import.file")} actions={<HelpArticleLink article="localImport" />}>
             {(control) => (
               <input
                 {...control}

@@ -1,19 +1,21 @@
 import { useId, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { AccountRole } from "../../api/accountsApi";
-import { invitationLink, invite, type IssuedInvitation } from "../../api/invitationsApi";
-import { PROJECT_ROLE_CHOICES, type ProjectRole } from "../../api/projectsApi";
-import ErrorNotice from "../../errors/ErrorNotice";
-import { formatDateTime } from "../../shared/formatting/dateTimes";
-import { useSubmission } from "../../shared/state/useSubmission";
-import AppButton from "../../ui/buttons/AppButton";
-import CopyReference from "../../ui/content/CopyReference";
-import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
-import Field from "../../ui/forms/Field";
+import type { AccountRole } from "../../../api/accountsApi";
+import { invitationLink, invite, type IssuedInvitation } from "../../../api/invitationsApi";
+import { PROJECT_ROLE_CHOICES, type ProjectRole } from "../../../api/projectsApi";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import { formatDateTime } from "../../../shared/formatting/dateTimes";
+import { useSubmission } from "../../../shared/state/useSubmission";
+import AppButton from "../../../ui/buttons/AppButton";
+import CopyReference from "../../../ui/content/CopyReference";
+import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import Field from "../../../ui/forms/Field";
 
 interface InvitationFormProps {
   /** Invite into this project, with a project role; `null` invites to DMW only (administrators). */
   readonly projectId: string | null;
+  /** The project's role for new members (ST-1), preselected. */
+  readonly initialProjectRole?: ProjectRole;
 }
 
 /**
@@ -21,11 +23,17 @@ interface InvitationFormProps {
  * without one, an administrator picks the account role. DMW sends no mail yet: the form
  * shows the acceptance link once, for the inviter to send on.
  */
-export default function InvitationForm({ projectId }: InvitationFormProps) {
+export default function InvitationForm({ projectId, initialProjectRole = "contributor" }: InvitationFormProps) {
   const { t, i18n } = useTranslation();
   const fieldId = useId();
   const [email, setEmail] = useState("");
-  const [projectRole, setProjectRole] = useState<ProjectRole>("contributor");
+  const [projectRole, setProjectRole] = useState<ProjectRole>(initialProjectRole);
+  // A changed project default preselects anew; an issued link, shown only once, stays.
+  const [shownDefault, setShownDefault] = useState(initialProjectRole);
+  if (shownDefault !== initialProjectRole) {
+    setShownDefault(initialProjectRole);
+    setProjectRole(initialProjectRole);
+  }
   const [accountRole, setAccountRole] = useState<AccountRole>("member");
   const [issued, setIssued] = useState<IssuedInvitation | null>(null);
   const { state, submit } = useSubmission();
