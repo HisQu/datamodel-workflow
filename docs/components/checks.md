@@ -46,7 +46,9 @@ class CheckEngine(Protocol):
 
 **Report** (`CheckReport`): the engine's name and versions, the number of asserted triples,
 the number after inference (if inference ran), and exactly one `CheckResult` per
-requested check, in request order, then the consistency checks. Its overall status is
+requested check, in request order, then the consistency checks; unless the run asks for
+more checks than `maximum_checks_per_run`: then none runs and the report has one result of
+kind `run`, `cannot_run` (`too_many_checks`). Its overall status is
 `fail` if any check failed, else `cannot_run` if any could not run, else `pass`.
 
 **Result** (`CheckResult`): `check_id`, `kind` (`shapes`, `competency_question`,
@@ -132,6 +134,7 @@ Section `[data.checks]` in `configuration_defaults.toml`:
 | `maximum_run_seconds` | 60 | wall-clock budget of one run |
 | `maximum_query_solutions` | 10000 | solutions (or triples) one query may return |
 | `maximum_findings_per_check` | 100 | findings listed per check |
+| `maximum_checks_per_run` | 1000 | checks one run may hold; a run asking for more runs none and answers with one `run` result, `cannot_run` (`too_many_checks`), naming the requested and omitted counts (D4; Sol review round 3: 64,000 passing shapes made a 16.9 MB report) |
 | `maximum_concurrent_runs` | 1 | runs at the same time; others wait their turn |
 | `shacl_engine` | `pyshacl_oxigraph` | which library runs shapes: `pyshacl_oxigraph`, `pyshacl_rdflib` or `rudof` ([SHACL engines](check-engines.md)) |
 

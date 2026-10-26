@@ -4124,7 +4124,7 @@ export interface components {
          * CannotRunReason
          * @enum {string}
          */
-        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed";
+        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed" | "too_many_checks" | "report_too_large";
         /** CapabilityClaimBody */
         CapabilityClaimBody: {
             /** Evidence */
@@ -4520,7 +4520,7 @@ export interface components {
          * CheckKind
          * @enum {string}
          */
-        CheckKind: "shapes" | "competency_question" | "consistency" | "unsatisfiable_classes";
+        CheckKind: "shapes" | "competency_question" | "consistency" | "unsatisfiable_classes" | "run";
         /** CheckReport */
         CheckReport: {
             /** Asserted Triple Count */

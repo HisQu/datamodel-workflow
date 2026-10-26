@@ -129,7 +129,9 @@ class Datasets:
             content_version = await sources.latest_content_version(
                 ProjectId.parse(dataset.project_id)
             )
-            checks = await check_release(sources, content_version, records, context.iris)
+            checks = await check_release(
+                sources, content_version, records, context.iris, context.policy.report_limits
+            )
             if checks.status is not CheckStatus.PASSED:
                 raise _checks_failed(checks)
             context_quads, release_context = await build_context(

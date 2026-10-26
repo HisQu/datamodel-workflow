@@ -10,6 +10,7 @@ from dmw.data.knowledge.companion_admissions.repository import (
     AdmissionRepository,
 )
 from dmw.data.knowledge.companion_admissions.service import ConnectedApps
+from dmw.data.knowledge.domain.release_report_budget import ReportLimits
 from dmw.data.knowledge.exporters.directory import DirectoryExporter
 from dmw.data.knowledge.exporters.graph_store import GraphStoreExporter
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
@@ -86,6 +87,12 @@ def build_knowledge_data(
             maximum_package_quads=knowledge.maximum_package_quads,
             maximum_query_characters=knowledge.maximum_query_characters,
             maximum_query_solutions=knowledge.maximum_query_solutions,
+            report_limits=ReportLimits(
+                maximum_text_bytes=knowledge.maximum_check_report_text_bytes,
+                maximum_report_bytes=knowledge.maximum_check_report_bytes,
+                maximum_checks_per_run=settings.checks.maximum_checks_per_run,
+                stored_size=connection.stored_size,
+            ),
         ),
         now=lambda: _to_milliseconds(now()),
         release_sources=LateReleaseSources(),

@@ -20,6 +20,7 @@
     "kinds": {
       "competency_question": "Frage",
       "consistency": "Konsistenz",
+      "run": "Lauf",
       "shapes": "Shapes",
       "unsatisfiable_classes": "Unerfüllbare Klassen"
     },

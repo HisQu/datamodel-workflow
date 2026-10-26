@@ -49,6 +49,7 @@ LIMITS: Final = CheckLimits(
     maximum_run_seconds=60,
     maximum_query_solutions=100,
     maximum_findings_per_check=10,
+    maximum_checks_per_run=1_000,
 )
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("every_shacl_engine")]
 
@@ -238,6 +239,7 @@ async def test_competency_question_that_cannot_run_says_why(
         maximum_run_seconds=60,
         maximum_query_solutions=5,
         maximum_findings_per_check=10,
+        maximum_checks_per_run=1_000,
     )
 
     result = _only(await _run(questions=(_question(query, expected),), limits=limits))
@@ -327,6 +329,7 @@ async def test_too_large_input_makes_every_check_cannot_run() -> None:
         maximum_run_seconds=60,
         maximum_query_solutions=100,
         maximum_findings_per_check=10,
+        maximum_checks_per_run=1_000,
     )
 
     report = await _run(
@@ -349,6 +352,7 @@ async def test_too_large_closure_stops_only_the_checks_that_need_inference() -> 
         maximum_run_seconds=60,
         maximum_query_solutions=100,
         maximum_findings_per_check=10,
+        maximum_checks_per_run=1_000,
     )
 
     report = await _run(

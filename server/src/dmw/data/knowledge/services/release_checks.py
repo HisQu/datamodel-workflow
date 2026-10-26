@@ -17,6 +17,11 @@
    found, a member no listed violation involves is `not_determined`, never a pass, and
    never assumed to fail.
 
+The report is bounded (`release_report_budget`): if the member entries and the most
+checks one run may hold cannot fit its stored size, the release is refused before any check
+runs; a run asking for more checks than allowed runs none (`too_many_checks`). Either way the
+report says so in one `cannot_run` result, never a pass.
+
 The checkers are module B's (`ReleaseSources`); the engine is module D's (checks.md).
 """
 
@@ -44,6 +49,7 @@ if TYPE_CHECKING:
 
     from dmw.data.knowledge.domain.curation import ExtractionRecord
     from dmw.data.knowledge.domain.facts import ExtractionFacts
+    from dmw.data.knowledge.domain.release_report_budget import ReportLimits
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.data.knowledge.services.release_sources import ReleaseSources
     from dmw.kernel.checks import CheckFinding, CheckReport
@@ -68,9 +74,14 @@ async def check_release(
     content_version: CollectionVersionRef,
     records: Sequence[ExtractionRecord],
     iris: KnowledgeIris,
+    limits: ReportLimits,
 ) -> ReleaseChecks:
     """The release's check report. Every check runs, so a refusal names every member a
     listed problem involves."""
+    largest = tuple(_largest_entry(record.facts) for record in records)
+    refused = ReleaseChecks.before_run(str(content_version), largest, limits)
+    if refused is not None:
+        return refused
     published: dict[str, _Published] = {}
     for record in records:
         facts = record.facts
@@ -82,10 +93,22 @@ async def check_release(
             published[str(facts.key)] = _published(facts, iris, problems)
     graph = canonical_n_triples(quad for member in published.values() for quad in member.quads)
     report = await sources.check_published(content_version, graph)
-    shapes = _of_kinds(report, {CheckKind.SHAPES})
+    shapes = _of_kinds(report, {CheckKind.SHAPES, CheckKind.RUN})
     consistency = _of_kinds(report, {CheckKind.CONSISTENCY, CheckKind.UNSATISFIABLE_CLASSES})
     members = tuple(_member(record.facts, published, shapes) for record in records)
-    return ReleaseChecks.of(str(content_version), members, shapes, consistency)
+    return ReleaseChecks.of(str(content_version), members, shapes, consistency, limits)
+
+
+def _largest_entry(facts: ExtractionFacts) -> MemberCheck:
+    """The member's entry at its largest, for the size check before the run."""
+    return MemberCheck(
+        extraction=str(facts.key),
+        written_against=written_against(facts),
+        status=MemberCheckStatus.NO_INSTANCE_DATA,
+        terms=TermsOutcome.FAILED,
+        shapes=ShapesOutcome.NOT_DETERMINED,
+        problems=(),
+    )
 
 
 def _published(

@@ -20,6 +20,7 @@
     "kinds": {
       "competency_question": "Question",
       "consistency": "Consistency",
+      "run": "Run",
       "shapes": "Shapes",
       "unsatisfiable_classes": "Unsatisfiable classes"
     },

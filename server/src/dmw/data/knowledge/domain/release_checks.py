@@ -9,16 +9,41 @@ before the checks has none, and cannot be exported (knowledge-data.md, As built 
 
 from __future__ import annotations
 
+from dataclasses import replace
 from enum import StrEnum
-from typing import Annotated, Self
+from typing import Annotated, Final
 
 from pydantic import Field, StringConstraints
 
-from dmw.data.knowledge.domain.release_report_budget import bounded
+from dmw.data.knowledge.domain.release_report_budget import (
+    Listed,
+    ReportLimits,
+    bounded,
+    without_texts,
+)
 from dmw.data.knowledge.domain.result_keys import ResultKeyText
 from dmw.data.knowledge.domain.values import KnowledgeModel
-from dmw.kernel.checks import CheckReport, CheckStatus, overall_status
+from dmw.kernel.checks import (
+    CannotRunReason,
+    CheckKind,
+    CheckReport,
+    CheckResult,
+    CheckStatus,
+    RuleSet,
+    overall_status,
+)
 from dmw.kernel.reference_texts import CollectionVersionRefText
+
+REPORT_CHECK_ID: Final = "release_report"
+"""The ID of the one result of a release whose report cannot fit."""
+REPORT_ENGINE: Final = "dmw-release-report/1"
+"""The `engine` of that compact report: DMW's report bounds, not a check engine."""
+_FITTING_ROUNDS: Final = 4
+"""Text counts JSON while the store counts BSON; each round takes back the difference."""
+_LONGEST_CHECK_ID: Final = 120
+"""Longer than a version reference (`<item>@<blob>`, 77 characters), the longest check ID."""
+_LONGEST_ENGINE: Final = 300
+_LARGEST_COUNT: Final = 2**62
 
 
 class MemberCheckStatus(StrEnum):
@@ -131,25 +156,135 @@ class ReleaseChecks(KnowledgeModel):
         members: tuple[MemberCheck, ...],
         shapes: CheckReport,
         consistency: CheckReport,
-    ) -> Self:
-        """The report of these results, its texts within the budget."""
-        listed = bounded(members, (shapes, consistency))
+        limits: ReportLimits,
+    ) -> ReleaseChecks:
+        """The report of these results within `limits` (`release_report_budget`): the
+        skeleton counted first, then the texts fitted into what is left, then the whole
+        measured as stored. A skeleton that cannot fit gives `too_large` instead."""
         member_statuses = (member.status.check_status for member in members)
+        status = overall_status(
+            (
+                *(status for status in member_statuses if status is not None),
+                shapes.status,
+                consistency.status,
+            )
+        )
+
+        def assembled(listed: Listed) -> ReleaseChecks:
+            return cls(
+                content_version=content_version,
+                status=status,
+                members=listed.members,
+                shapes=listed.reports[0],
+                consistency=listed.reports[1],
+                attribution_complete=attribution_complete(shapes),
+                shortened=listed.shortened,
+            )
+
+        checks = len(shapes.results) + len(consistency.results)
+        skeleton = _stored_size(assembled(without_texts(members, (shapes, consistency))), limits)
+        if skeleton > limits.maximum_report_bytes:
+            return cls.too_large(
+                content_version, members=len(members), checks=checks, needed=skeleton, limits=limits
+            )
+        text_bytes = min(limits.maximum_text_bytes, limits.maximum_report_bytes - skeleton)
+        for _ in range(_FITTING_ROUNDS):
+            report = assembled(bounded(members, (shapes, consistency), text_bytes))
+            over = _stored_size(report, limits) - limits.maximum_report_bytes
+            if over <= 0:
+                return report
+            text_bytes -= over
+        return cls.too_large(
+            content_version, members=len(members), checks=checks, needed=skeleton, limits=limits
+        )
+
+    @classmethod
+    def before_run(
+        cls, content_version: str, members: tuple[MemberCheck, ...], limits: ReportLimits
+    ) -> ReleaseChecks | None:
+        """`None` if a report of these member entries (at their largest) and of the most
+        checks one run may hold can fit; else the refusal, before any check runs."""
+        placeholder = CheckResult(
+            check_id="x" * _LONGEST_CHECK_ID,
+            kind=CheckKind.UNSATISFIABLE_CLASSES,
+            status=CheckStatus.CANNOT_RUN,
+            summary="",
+            cannot_run_reason=CannotRunReason.INVALID_EXPECTED_RESULT,
+            findings=(),
+            finding_count=_LARGEST_COUNT,
+            solution_count=_LARGEST_COUNT,
+            rule_set=RuleSet(name="x" * _LONGEST_CHECK_ID, rules=("x" * 16,) * 16),
+        )
+        largest = CheckReport(
+            engine="x" * _LONGEST_ENGINE,
+            asserted_triple_count=_LARGEST_COUNT,
+            inferred_triple_count=_LARGEST_COUNT,
+            results=(placeholder,) * limits.maximum_checks_per_run,
+        )
+        empty = replace(largest, results=())
+        skeleton = cls(
+            content_version=content_version,
+            status=CheckStatus.CANNOT_RUN,
+            members=members,
+            shapes=largest,
+            consistency=empty,
+            attribution_complete=False,
+            shortened=False,
+        )
+        needed = _stored_size(skeleton, limits)
+        if needed <= limits.maximum_report_bytes:
+            return None
+        return cls.too_large(
+            content_version, members=len(members), checks=None, needed=needed, limits=limits
+        )
+
+    @classmethod
+    def too_large(
+        cls,
+        content_version: str,
+        *,
+        members: int,
+        checks: int | None,
+        needed: int,
+        limits: ReportLimits,
+    ) -> ReleaseChecks:
+        """The compact refusal of a release whose report cannot fit even without texts: one
+        `cannot_run` result with what was asked for and what is left out. Never a pass."""
+        asked = f"{members:,} members" + (f" and {checks:,} checks" if checks is not None else "")
+        ran = (
+            "No check ran"
+            if checks is None
+            else f"The checks ran, but no result is kept: {checks:,} checks omitted"
+        )
+        summary = (
+            f"A report of {asked} needs {needed:,} bytes before any text, more than the "
+            f"{limits.maximum_report_bytes:,} it may take (data.knowledge."
+            f"maximum_check_report_bytes). {ran}; {members:,} member entries omitted."
+        )
+        refusal = CheckResult(
+            check_id=REPORT_CHECK_ID,
+            kind=CheckKind.RUN,
+            status=CheckStatus.CANNOT_RUN,
+            summary=summary,
+            cannot_run_reason=CannotRunReason.REPORT_TOO_LARGE,
+            findings=(),
+            finding_count=0,
+            solution_count=None,
+        )
+        empty = CheckReport(REPORT_ENGINE, 0, None, ())
         return cls(
             content_version=content_version,
-            status=overall_status(
-                (
-                    *(status for status in member_statuses if status is not None),
-                    shapes.status,
-                    consistency.status,
-                )
-            ),
-            members=listed.members,
-            shapes=listed.reports[0],
-            consistency=listed.reports[1],
-            attribution_complete=attribution_complete(shapes),
-            shortened=listed.shortened,
+            status=CheckStatus.CANNOT_RUN,
+            members=(),
+            shapes=replace(empty, results=(refusal,)),
+            consistency=empty,
+            attribution_complete=True,
+            shortened=True,
         )
+
+
+def _stored_size(report: ReleaseChecks, limits: ReportLimits) -> int:
+    return limits.stored_size(report.model_dump(mode="json"))
 
 
 def attribution_complete(shapes: CheckReport) -> bool:

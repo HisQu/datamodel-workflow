@@ -10,6 +10,7 @@ from dmw.data import ReleaseChecks
 from dmw.kernel.checks import CheckReport
 from dmw.kernel.refs import CollectionVersionRef
 from tests.data.knowledge import fictional_facts as fictional
+from tests.data.knowledge.report_limits import shipped_limits
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -43,5 +44,7 @@ class PassingReleaseChecks:
 def with_passing_checks(version: DatasetVersion) -> DatasetVersion:
     """The version as if it had passed its release checks, for tests of the export itself.
     The checks are not part of the package, so its bytes and digest stay the same."""
-    checks = ReleaseChecks.of(fictional.CONTENT_VERSION, (), PASSING_REPORT, PASSING_REPORT)
+    checks = ReleaseChecks.of(
+        fictional.CONTENT_VERSION, (), PASSING_REPORT, PASSING_REPORT, shipped_limits()
+    )
     return version.model_copy(update={"checks": checks})

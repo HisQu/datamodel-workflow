@@ -726,24 +726,37 @@ merged consistency report with its rule sets. `GET …/versions/{n}` serves it; 
 version list carries `checks_status` and `checked_against`.
 
 **Report size.** A version may have up to 10,000 members and is one MongoDB document, and a
-refusal sends the report whole, while the checkers quote data of any length. So the report
-keeps statuses, counts and rule sets complete, and lists the checkers' texts within one budget
-(`release_report_budget.py`), counted in the bytes of the JSON the report is stored and sent
-as (a control character such as U+0001 takes six):
+refusal sends the report whole, while the checkers quote data of any length and a model may
+hold many checks. Three settings bound it, each with one owner in module D's configuration
+(Johannes's decision on the Sol review's proposal, round 3):
 
-- every check's summary is kept; like any text over 2,000 characters it is cut and ends in
-  "[shortened from N characters]";
-- an involved triple over 2,000 characters is left out, and its finding says "[N involved
-  triples left out …]";
-- the summaries count first; the shapes findings, the consistency findings and then the
-  members' reasons, in member order, fill what is left of 256 KiB; once the next one does
-  not fit, nothing more is listed, and `shortened` says so. Only the summaries, one per check
-  and each cut, can take the listing past 256 KiB.
+| Setting | Default | Bounds |
+|---|---|---|
+| `data.checks.maximum_checks_per_run` | 1000 | the checks one engine run may hold (checks.md) |
+| `data.knowledge.maximum_check_report_text_bytes` | 256 KiB | every listed text together: summaries, findings, reasons, as the JSON they become (U+0001 takes six bytes) |
+| `data.knowledge.maximum_check_report_bytes` | 4 MiB | the whole report as MongoDB stores it (`DatabaseConnection.stored_size`, the BSON size) |
 
-The rest of the report is one short entry per member (its reference, the version it was made
-against and its status), about 200 bytes each. (The Sol review found one finding with a
-100,000-character literal made a 302 KB refusal, and that counting characters let 262,000
-counted bytes of U+0001 become a 1.65 MB report.)
+In this order (`release_report_budget.py`, `ReleaseChecks.of`):
+
+1. **Before any check runs**, the member entries at their largest and the most checks a run
+   may hold must fit 4 MiB; otherwise the release is refused at once.
+2. **The run** holds at most 1,000 checks; one asking for more runs none.
+3. **The skeleton** (statuses, counts, IDs, rule sets and the member entries) counts first.
+   If it cannot fit, the release is refused.
+4. **The texts** fill what is left, at most 256 KiB. The summaries come first and are kept
+   for every check; if together they would take more than half, each is cut to an equal
+   share. A text over 2,000 characters ends in "[shortened from N characters]". An involved
+   triple over that is left out, and its finding says "[N involved triples left out …]".
+   Then the shapes findings, the consistency findings and the members' reasons fill the
+   rest, until the next does not fit; `shortened` says so.
+5. **The whole** is measured as stored; text space is taken back until it fits.
+
+Every refusal is one compact `cannot_run` result of kind `run`, which names what was requested
+and what was omitted (`too_many_checks` from the engine, `report_too_large` from the report),
+and the release's status is `cannot_run`: never a pass, never a silently shorter run. Ten
+thousand members with the most checks fit: 2.6 MB as stored (measured). (Before: summaries and
+result entries had no collective bound; 64,000 passing shapes made a 16.9 MB report, and 2,000
+summaries of U+0001 24 MB.)
 
 **Export.** `exports.push` refuses a version without a passing report as
 `dataset_version_unchecked` (409), with nothing written and no export record. The package
