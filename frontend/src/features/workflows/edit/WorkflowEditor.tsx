@@ -99,6 +99,13 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
     [draft, ports, dispatch, t],
   );
 
+  const move = useCallback(
+    (key: string, before: string | null) => {
+      dispatch({ type: "move", key, before });
+    },
+    [dispatch],
+  );
+
   const add = useCallback(
     (item: PaletteItem, role: WorkflowRole) => {
       dispatch({ type: "add", use: { kind: item.kind, reference: item.reference }, role, name: item.name });
@@ -185,13 +192,12 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
           draft={draft}
           reference={base.reference}
           catalogue={catalogue}
-          ports={ports}
           selectedKey={selectedKey}
           problemsByKey={problemCounts}
           changedKeys={changedKeys}
           onSelect={setSelectedKey}
           onBind={bind}
-          onMove={(key, before) => { dispatch({ type: "move", key, before }); }}
+          onMove={move}
           onDropItem={add}
         />
       </Suspense>

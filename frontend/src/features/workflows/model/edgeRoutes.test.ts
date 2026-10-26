@@ -3,6 +3,7 @@ import { cardGeometry, CARD, frameAnchors, THEN_Y, type GraphDensity, type Point
 import { absoluteOrigins, edgeRoutes } from "./edgeRoutes";
 import { layoutWorkflowGraph } from "./graphLayout";
 import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow, GUIDELINE_ITEM } from "./processFixtures";
+import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { isExpandable, workflowGraph, type GraphNode } from "./workflowGraph";
 
 const annotateAndModel = fixtureWorkflow(ANNOTATE_AND_MODEL);
@@ -67,5 +68,44 @@ describe("edgeRoutes", () => {
     const { graph, anchorsOf } = drawn(new Set());
     const annotate = graph.nodes.find((node) => node.id === "annotate");
     expect(annotate === undefined ? undefined : anchorsOf(annotate).anchors.get("in:guideline")?.y).toBe(-CARD.tab.rise);
+  });
+});
+
+describe("skip lanes", () => {
+  /** The fixture pipeline (one skip edge) and a Workflow that runs it as an open sub-workflow. */
+  function nested() {
+    const outer: WorkflowDefinition = {
+      reference: "0192f0e2-aaaa-7000-8000-0000000000ff@c0ffeef",
+      name: "Outer",
+      description: "",
+      exports: {},
+      steps: [{ kind: "workflow", key: "inner", role: "main", workflow: ANNOTATE_AND_MODEL }],
+    };
+    const base = fixtureCatalogue();
+    const catalogue = fixtureCatalogue({ workflows: new Map([...base.workflows, [outer.reference, outer]]) });
+    const graph = workflowGraph(outer, catalogue, new Set(["inner"]));
+    const geometry = new Map(graph.nodes.filter((node) => !(isExpandable(node) && node.expanded)).map((node) => [node.id, cardGeometry(node, { density: "standard", open: false })]));
+    const boxes = layoutWorkflowGraph(graph, (node) => geometry.get(node.id) ?? { width: 0, height: 0 });
+    const routes = edgeRoutes(graph, boxes, (node) => geometry.get(node.id) ?? { anchors: new Map(), thenY: THEN_Y });
+    return { graph, boxes, routes };
+  }
+
+  it("keeps the lanes of edges that skip steps inside the open frame of their level", () => {
+    const { graph, boxes, routes } = nested();
+    const frame = boxes.get("inner");
+    const skips = graph.edges.filter((edge) => edge.route === "skip");
+    expect(skips.length).toBeGreaterThan(0);
+    for (const edge of skips) {
+      const extent = routes.get(edge.id)?.extent;
+      expect(extent).toBeDefined();
+      expect((extent?.y ?? 0) + (extent?.height ?? 0)).toBeLessThanOrEqual((frame?.y ?? 0) + (frame?.height ?? 0));
+    }
+  });
+
+  it("reaches below every card at the top level, so the canvas fits the routes as well as the cards", () => {
+    const { graph, boxes, routes } = drawn(new Set());
+    const cardsBottom = Math.max(...graph.nodes.map((node) => (boxes.get(node.id)?.y ?? 0) + (boxes.get(node.id)?.height ?? 0)));
+    const routesBottom = Math.max(...[...routes.values()].map((route) => route.extent.y + route.extent.height));
+    expect(routesBottom).toBeGreaterThan(cardsBottom);
   });
 });

@@ -1,3 +1,4 @@
+import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
 import type { ApiSchema } from "../../../api/apiSchema";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 
@@ -127,4 +128,26 @@ function withStepUse(definition: WorkflowContent, key: string, change: (step: St
 
 function without<T>(record: Readonly<Record<string, T>>, name: string): Record<string, T> {
   return Object.fromEntries(Object.entries(record).filter(([member]) => member !== name));
+}
+
+/** A Workflow draft as the view model reads it. */
+export function definitionOfDraft(draft: WorkflowContent, reference: string): WorkflowDefinition {
+  return {
+    reference,
+    name: draft.name,
+    description: draft.description,
+    exports: Object.fromEntries(Object.entries(draft.exports).map(([name, binding]) => [name, { fromStep: binding.from_step, part: binding.part }])),
+    steps: draft.steps.map((step) =>
+      isStepUse(step)
+        ? {
+            kind: "step" as const,
+            key: step.key,
+            role: step.role,
+            step: step.step,
+            start: step.start,
+            inputBindings: Object.fromEntries(Object.entries(step.input_bindings).map(([slot, binding]) => [slot, { fromStep: binding.from_step, part: binding.part }])),
+          }
+        : { kind: "workflow" as const, key: step.key, role: step.role, workflow: step.workflow },
+    ),
+  };
 }

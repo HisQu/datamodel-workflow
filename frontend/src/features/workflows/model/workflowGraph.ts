@@ -52,7 +52,19 @@ export interface GraphPort {
   readonly required: boolean;
   /** An edge ends or starts here. An output without one is drawn hollow. */
   readonly connected: boolean;
+  /**
+   * A binding may end or start here: a step's input slot or output part. A selector's
+   * placeholder and a source's output are not bound by the Workflow.
+   */
+  readonly bindable: boolean;
 }
+
+/** `allOutputs`: every part a step gives, also an unused `answer`, as the editor binds them. */
+export interface GraphOptions {
+  readonly allOutputs: boolean;
+}
+
+const READ_VIEW: GraphOptions = { allOutputs: false };
 
 interface GraphNodeBase {
   readonly id: string;
@@ -217,7 +229,7 @@ type OutputOf = (stepKey: string, part: string) => OutputEnd | null;
  * The graph of `workflow`, with the nodes in `expanded` (node IDs) opened in place.
  * Unknown IDs in `expanded` are ignored, so a stored expansion survives new versions.
  */
-export function workflowGraph(workflow: WorkflowDefinition, catalogue: ProcessCatalogue, expanded: ReadonlySet<string>): WorkflowGraph {
+export function workflowGraph(workflow: WorkflowDefinition, catalogue: ProcessCatalogue, expanded: ReadonlySet<string>, options: GraphOptions = READ_VIEW): WorkflowGraph {
   const edges = new Map<string, GraphEdge>();
   const builder: GraphBuilder = {
     catalogue,
@@ -234,7 +246,7 @@ export function workflowGraph(workflow: WorkflowDefinition, catalogue: ProcessCa
   };
   addLevel(builder, workflow, { prefix: "", parentId: null, depth: 0, progressPrefix: "", numberPrefix: "", ancestry: new Set([workflow.reference]) });
   const allEdges = [...edges.values()];
-  const ports = nodePorts(builder.nodes, allEdges, catalogue);
+  const ports = nodePorts(builder.nodes, allEdges, catalogue, options.allOutputs);
   return { nodes: builder.nodes.map((node) => ({ ...node, ports: ports.get(node.id) ?? [] })), edges: allEdges };
 }
 

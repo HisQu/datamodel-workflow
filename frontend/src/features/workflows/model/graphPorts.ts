@@ -44,7 +44,7 @@ interface Declared {
  * from, an output is marked used or not, and parts an edge names but the definition does
  * not list (a tool that could not be read) are added, so that every edge has both ends.
  */
-export function nodePorts(nodes: readonly GraphNode[], edges: readonly GraphEdge[], catalogue: ProcessCatalogue): ReadonlyMap<string, readonly GraphPort[]> {
+export function nodePorts(nodes: readonly GraphNode[], edges: readonly GraphEdge[], catalogue: ProcessCatalogue, allOutputs: boolean): ReadonlyMap<string, readonly GraphPort[]> {
   const into = new Map<string, GraphEdge[]>();
   const outOf = new Map<string, GraphEdge[]>();
   for (const edge of edges) {
@@ -57,12 +57,13 @@ export function nodePorts(nodes: readonly GraphNode[], edges: readonly GraphEdge
   }
   const ports = new Map<string, readonly GraphPort[]>();
   for (const node of nodes) {
-    ports.set(node.id, portsOf(node, into.get(node.id) ?? [], outOf.get(node.id) ?? [], catalogue));
+    ports.set(node.id, portsOf(node, into.get(node.id) ?? [], outOf.get(node.id) ?? [], catalogue, allOutputs));
   }
   return ports;
 }
 
-function portsOf(node: GraphNode, incoming: readonly GraphEdge[], outgoing: readonly GraphEdge[], catalogue: ProcessCatalogue): GraphPort[] {
+function portsOf(node: GraphNode, incoming: readonly GraphEdge[], outgoing: readonly GraphEdge[], catalogue: ProcessCatalogue, allOutputs: boolean): GraphPort[] {
+  const isStep = node.kind === "step" || node.kind === "sub_workflow";
   const ports: GraphPort[] = [];
   const add = (port: GraphPort) => {
     if (!ports.some((existing) => existing.id === port.id)) {
@@ -73,25 +74,25 @@ function portsOf(node: GraphNode, incoming: readonly GraphEdge[], outgoing: read
     const id = portHandle.input(input.name);
     const edge = incoming.find((candidate) => candidate.targetPort === id);
     if (!input.read || edge !== undefined) {
-      add({ id, direction: "input", name: input.name, side: inputSide(edge), kinds: input.kinds, required: input.required, connected: edge !== undefined });
+      add({ id, direction: "input", name: input.name, side: inputSide(edge), kinds: input.kinds, required: input.required, connected: edge !== undefined, bindable: !input.read });
     }
   }
   for (const edge of incoming) {
     if (edge.targetPort !== null) {
-      add({ id: edge.targetPort, direction: "input", name: portOfHandle(edge.targetPort, "in") ?? edge.targetPort, side: inputSide(edge), kinds: [], required: false, connected: true });
+      add({ id: edge.targetPort, direction: "input", name: portOfHandle(edge.targetPort, "in") ?? edge.targetPort, side: inputSide(edge), kinds: [], required: false, connected: true, bindable: edge.sourcePort !== portHandle.output(SOURCE_OUTPUT) });
     }
   }
   const outputSide: PortSide = node.band === "main" ? "right" : "bottom";
   for (const output of declaredOutputs(node, catalogue)) {
     const id = portHandle.output(output.name);
     const connected = outgoing.some((edge) => edge.sourcePort === id);
-    if (connected || !SHOWN_WHEN_USED.has(output.name)) {
-      add({ id, direction: "output", name: output.name, side: outputSide, kinds: output.kinds, required: false, connected });
+    if (connected || allOutputs || !SHOWN_WHEN_USED.has(output.name)) {
+      add({ id, direction: "output", name: output.name, side: outputSide, kinds: output.kinds, required: false, connected, bindable: isStep });
     }
   }
   for (const edge of outgoing) {
     if (edge.sourcePort !== null) {
-      add({ id: edge.sourcePort, direction: "output", name: portOfHandle(edge.sourcePort, "out") ?? edge.sourcePort, side: outputSide, kinds: [], required: false, connected: true });
+      add({ id: edge.sourcePort, direction: "output", name: portOfHandle(edge.sourcePort, "out") ?? edge.sourcePort, side: outputSide, kinds: [], required: false, connected: true, bindable: isStep });
     }
   }
   return ports;

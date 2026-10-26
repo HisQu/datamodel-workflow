@@ -6,14 +6,14 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import type { LoadedProcess } from "../data/processCatalogue";
 import type { GraphDensity } from "../model/cardGeometry";
-import type { CanvasSizing } from "../graph/WorkflowGraphView";
+import type { CanvasSizing } from "../graph/WorkflowCanvas";
 import type { WorkflowGraph } from "../model/workflowGraph";
 import { contextEntries, numberedStepReferences } from "./contextEntries";
 import ContextPanel from "./ContextPanel";
 import { cardLine } from "./contextText";
 import { loadContextSources } from "./loadContextSources";
 
-const WorkflowGraphView = lazy(() => import("../graph/WorkflowGraphView"));
+const WorkflowCanvas = lazy(() => import("../graph/WorkflowCanvas"));
 
 interface ContextGraphViewProps {
   projectId: string;
@@ -46,7 +46,7 @@ export default function ContextGraphView({ projectId, process, graph, states, ca
     <div className="flex items-start gap-2">
       <div className="min-w-0 flex-1">
         <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
-          <WorkflowGraphView graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} opened={opened} cardLines={lines} />
+          <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} opened={opened} cardLines={lines} />
         </Suspense>
       </div>
       {state.status === "loading" ? <LoadingIndicator label={t("workflows.context.loading")} className="app-context-panel py-10" /> : null}

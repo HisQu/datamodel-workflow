@@ -1,7 +1,10 @@
 import type { NodeProps } from "@xyflow/react";
 import { lazy, Suspense } from "react";
+import { useTranslation } from "react-i18next";
 import { classNames } from "../../../ui/styles/classNames";
 import { CARD, THEN_Y } from "../model/cardGeometry";
+import type { GraphNode } from "../model/workflowGraph";
+import type { EditMarks } from "./canvasEditing";
 import type { ProcessFlowNode } from "./flowElements";
 import { useGraphActions } from "./graphActions";
 import { ArtifactLinksOf, CardChevron, NodeTitle, OptionalChip, StepNumber, StepStateChip } from "./NodeControls";
@@ -12,15 +15,19 @@ const CardDetails = lazy(() => import("./CardDetails"));
 const FrameActions = lazy(() => import("./CardDetails").then((module) => ({ default: module.FrameActions })));
 
 /**
- * The two node types of the Workflow graph (P-14): a card, and an open frame. A card shows
- * its number, kind, name and one key fact, with its named ports around it; its chevron
- * opens its settings in place, or opens an input that holds steps into a frame whose own
- * steps React Flow draws inside it. Inputs have a dashed border; optional steps (started
- * on request) a dotted one and a chip. Collapsed, a card is one link to what it names.
+ * The two node types of the Workflow graph (P-14), in the read view and the editor alike
+ * (component audit G10): a card, and an open frame. A card shows its number, kind, name
+ * and one key fact, with its named ports around it; its chevron opens its settings in
+ * place, or opens an input that holds steps into a frame whose own steps React Flow draws
+ * inside it. Inputs have a dashed border; optional steps (started on request) a dotted one
+ * and a chip. Collapsed, a card is one link to what it names. In the editor its name
+ * selects the step for the inspector, and it carries the editor's marks: selected,
+ * changed, and how many problems it has.
  */
 
 function CardHeader({ data }: { data: ProcessFlowNode["data"] }) {
-  const { node, state, text, open } = data;
+  const { t } = useTranslation();
+  const { node, state, text, open, edit } = data;
   const { stepLinkInThread } = useGraphActions();
   const threadLink = node.kind === "step" && node.progressKey !== null && stepLinkInThread !== null ? stepLinkInThread(node.progressKey) : null;
   return (
@@ -29,8 +36,38 @@ function CardHeader({ data }: { data: ProcessFlowNode["data"] }) {
       <span className="app-text-muted min-w-0 flex-1 truncate text-xs" title={text.kind}>{text.kind}</span>
       {text.optional === null ? null : <OptionalChip text={text.optional} />}
       {state === null ? null : <StepStateChip state={state} link={threadLink} title={text.title} />}
-      <CardChevron node={node} title={text.title} open={open} />
+      {edit?.changed === true ? <span className="app-chip shrink-0 px-1 py-0 text-[10px]">{t("workflows.edit.changedChip")}</span> : null}
+      {edit !== null && edit.problemCount > 0 ? <span className="app-error-text shrink-0 text-[11px] font-semibold">{t("workflows.edit.problemChip", { count: edit.problemCount })}</span> : null}
+      {/* In the editor the inspector holds a step's settings, and inputs stay closed. */}
+      {data.editing ? null : <CardChevron node={node} title={text.title} open={open} />}
     </span>
+  );
+}
+
+/**
+ * The card's name. In the read view it opens what the card names. In the editor a step of
+ * the Workflow selects itself for the inspector, and any other name is plain text, so that
+ * nothing leaves the editor with the draft unsaved.
+ */
+function CardName({ node, title, open, editing, edit }: { node: GraphNode; title: string; open: boolean; editing: boolean; edit: EditMarks | null }) {
+  const { t } = useTranslation();
+  if (!editing) {
+    return <NodeTitle node={node} title={title} stretched={!open} className="app-flow-card-title line-clamp-2" />;
+  }
+  if (edit === null) {
+    return <span className="app-title app-flow-card-title line-clamp-2 block font-semibold" title={title}>{title}</span>;
+  }
+  return (
+    <button
+      type="button"
+      className="app-title app-flow-card-title nodrag line-clamp-2 block w-full text-left font-semibold underline-offset-2 hover:underline"
+      title={title}
+      aria-pressed={edit.selected}
+      aria-label={t("workflows.edit.selectNamed", { name: title })}
+      onClick={edit.select}
+    >
+      {title}
+    </button>
   );
 }
 
@@ -50,11 +87,13 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
           text.optional === null ? "" : "app-flow-optional",
           data.state === "in_progress" ? "app-flow-running" : "",
           open ? "app-flow-open" : "",
+          data.edit?.selected === true ? "app-flow-selected" : "",
+          data.edit !== null && data.edit.problemCount > 0 ? "app-flow-problem" : "",
         )}
       >
         <div className="app-flow-card-body">
           <CardHeader data={data} />
-          <NodeTitle node={node} title={text.title} stretched={!open} className="app-flow-card-title line-clamp-2" />
+          <CardName node={node} title={text.title} open={open} editing={data.editing} edit={data.edit} />
           {factLines === 0 || text.fact === null ? null : (
             <p className="app-flow-card-fact" style={{ height: factLines * CARD.factLine, WebkitLineClamp: factLines }} title={text.fact}>
               {text.fact}
@@ -73,7 +112,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
           </Suspense>
         )}
       </div>
-      <NodePorts node={node} geometry={geometry} />
+      <NodePorts node={node} geometry={geometry} connectable={data.connectable} />
     </>
   );
 }

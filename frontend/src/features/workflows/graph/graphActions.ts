@@ -19,12 +19,14 @@ export interface GraphActions {
   readonly askAgent: ((subject: AgentSubject) => void) | null;
 }
 
-export const GraphActionsContext = createContext<GraphActions | null>(null);
+const doNothing = () => undefined;
+
+/**
+ * Without a provider, as in the editor, nothing opens in place: the editor's inspector
+ * holds a step's settings, and its graph shows the Workflow's own level only.
+ */
+export const GraphActionsContext = createContext<GraphActions>({ toggle: doNothing, toggleCard: doNothing, stepLinkInThread: null, askAgent: null });
 
 export function useGraphActions(): GraphActions {
-  const actions = useContext(GraphActionsContext);
-  if (actions === null) {
-    throw new Error("useGraphActions needs a GraphActionsContext provider");
-  }
-  return actions;
+  return useContext(GraphActionsContext);
 }

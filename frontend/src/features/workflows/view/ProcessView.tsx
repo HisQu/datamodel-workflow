@@ -9,7 +9,7 @@ import { useUserPreferences } from "../../profile/preferences/userPreferences";
 import type { LoadedProcess } from "../data/processCatalogue";
 import DensityControl from "../graph/DensityControl";
 import GraphLegend from "../graph/GraphLegend";
-import type { CanvasSizing } from "../graph/WorkflowGraphView";
+import type { CanvasSizing } from "../graph/WorkflowCanvas";
 import { GraphActionsContext, type GraphActions } from "../graph/graphActions";
 import { graphProgress } from "../model/graphProgress";
 import { expandableNodeIds, workflowGraph } from "../model/workflowGraph";
@@ -24,7 +24,7 @@ interface ProcessViewProps {
   progress: Readonly<Record<string, StepProgressState>> | null;
   /** In a Thread: the address of a step's latest entry, or `null` while it has none. */
   stepLinkInThread: ((progressKey: string) => string | null) | null;
-  /** How tall the graph's canvas is (`WorkflowGraphView`). */
+  /** How tall the graph's canvas is (`WorkflowCanvas`). */
   canvas: CanvasSizing;
   /**
    * The project the view works in: the context map reads its content, and Ask the agent
@@ -37,7 +37,7 @@ const NO_PROGRESS = new Map<string, StepProgressState>();
 const NOTHING = new Set<string>();
 
 // React Flow loads with the first graph shown, not with the app.
-const WorkflowGraphView = lazy(() => import("../graph/WorkflowGraphView"));
+const WorkflowCanvas = lazy(() => import("../graph/WorkflowCanvas"));
 const ContextGraphView = lazy(() => import("../context/ContextGraphView"));
 
 /**
@@ -124,7 +124,7 @@ export default function ProcessView({ process, display, onDisplayChange, progres
             {showContext && contextProjectId !== null ? (
               <ContextGraphView projectId={contextProjectId} process={process} graph={graph} states={states} canvas={canvas} density={density} opened={opened} />
             ) : (
-              <WorkflowGraphView graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} opened={opened} />
+              <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} opened={opened} />
             )}
           </Suspense>
         ) : (

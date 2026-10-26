@@ -14,21 +14,22 @@ import { portLabel, portTooltip } from "./nodeText";
  * React Flow handle, so its edge belongs to it; an output no later step uses is hollow.
  * `data-port` marks the visible port for the browser check that edges end on their ports.
  */
-export function NodePorts({ node, geometry }: { node: GraphNode; geometry: CardGeometry }) {
+/** `connectable`: in the editor, a binding is dragged from an output part to an input slot. */
+export function NodePorts({ node, geometry, connectable = false }: { node: GraphNode; geometry: CardGeometry; connectable?: boolean }) {
   return (
     <>
       <ThenHandles width={geometry.width} y={geometry.thenY} />
       {geometry.left.map((row, index) => (
-        <SideRow key={row.port.id} node={node} port={row.port} y={row.y} side="left" cardWidth={geometry.width} shared={geometry.right[index] !== undefined} />
+        <SideRow key={row.port.id} node={node} port={row.port} y={row.y} side="left" cardWidth={geometry.width} shared={geometry.right[index] !== undefined} connectable={connectable} />
       ))}
       {geometry.right.map((row, index) => (
-        <SideRow key={row.port.id} node={node} port={row.port} y={row.y} side="right" cardWidth={geometry.width} shared={geometry.left[index] !== undefined} />
+        <SideRow key={row.port.id} node={node} port={row.port} y={row.y} side="right" cardWidth={geometry.width} shared={geometry.left[index] !== undefined} connectable={connectable} />
       ))}
       {geometry.tabs.map((tab) => (
-        <TopTab key={tab.port.id} node={node} port={tab.port} x={tab.x} width={tab.width} />
+        <TopTab key={tab.port.id} node={node} port={tab.port} x={tab.x} width={tab.width} connectable={connectable} />
       ))}
       {geometry.bottom.map((dot) => (
-        <BottomDot key={dot.port.id} node={node} port={dot.port} at={{ x: dot.x, y: geometry.height }} />
+        <BottomDot key={dot.port.id} node={node} port={dot.port} at={{ x: dot.x, y: geometry.height }} connectable={connectable} />
       ))}
     </>
   );
@@ -57,7 +58,7 @@ export function ThenHandles({ width, y }: { width: number; y: number }) {
 }
 
 /** `shared`: the other side has a port in this row too, so each takes half of it. */
-function SideRow({ node, port, y, side, cardWidth, shared }: { node: GraphNode; port: GraphPort; y: number; side: "left" | "right"; cardWidth: number; shared: boolean }) {
+function SideRow({ node, port, y, side, cardWidth, shared, connectable }: { node: GraphNode; port: GraphPort; y: number; side: "left" | "right"; cardWidth: number; shared: boolean; connectable: boolean }) {
   const { t } = useTranslation();
   const hollow = !port.connected;
   const style: CSSProperties = {
@@ -76,8 +77,8 @@ function SideRow({ node, port, y, side, cardWidth, shared }: { node: GraphNode; 
         type={port.direction === "input" ? "target" : "source"}
         id={port.id}
         position={side === "left" ? Position.Left : Position.Right}
-        isConnectable={false}
-        className={classNames("app-flow-port-dot", hollow ? "app-flow-port-hollow" : "")}
+        isConnectable={connectable && port.bindable}
+        className={classNames("app-flow-port-dot", hollow ? "app-flow-port-hollow" : "", connectable && port.bindable ? "app-flow-port-bindable" : "")}
         style={at({ x: side === "left" ? 0 : cardWidth, y })}
         data-port={port.id}
       />
@@ -85,17 +86,24 @@ function SideRow({ node, port, y, side, cardWidth, shared }: { node: GraphNode; 
   );
 }
 
-function TopTab({ node, port, x, width }: { node: GraphNode; port: GraphPort; x: number; width: number }) {
+function TopTab({ node, port, x, width, connectable }: { node: GraphNode; port: GraphPort; x: number; width: number; connectable: boolean }) {
   const { t } = useTranslation();
   return (
     <span className="app-flow-tab" style={{ left: x - width / 2, top: -CARD.tab.rise, width, height: CARD.tab.height }} title={portTooltip(node, port, t)} data-port={port.id}>
       <span className="truncate">{portLabel(node, port, t)}</span>
-      <Handle type="target" id={port.id} position={Position.Top} isConnectable={false} className="app-flow-handle" style={at({ x: width / 2, y: 0 })} />
+      <Handle
+        type="target"
+        id={port.id}
+        position={Position.Top}
+        isConnectable={connectable && port.bindable}
+        className={classNames("app-flow-handle", connectable && port.bindable ? "app-flow-port-bindable" : "")}
+        style={at({ x: width / 2, y: 0 })}
+      />
     </span>
   );
 }
 
-function BottomDot({ node, port, at: point }: { node: GraphNode; port: GraphPort; at: Point }) {
+function BottomDot({ node, port, at: point, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; connectable?: boolean }) {
   const { t } = useTranslation();
   // A source's one output needs no name; a sub-workflow's exports do.
   const named = node.kind === "step" || node.kind === "sub_workflow";
@@ -105,8 +113,8 @@ function BottomDot({ node, port, at: point }: { node: GraphNode; port: GraphPort
         type="source"
         id={port.id}
         position={Position.Bottom}
-        isConnectable={false}
-        className={classNames("app-flow-port-dot app-flow-port-read", port.connected ? "" : "app-flow-port-hollow")}
+        isConnectable={connectable && port.bindable}
+        className={classNames("app-flow-port-dot app-flow-port-read", port.connected ? "" : "app-flow-port-hollow", connectable && port.bindable ? "app-flow-port-bindable" : "")}
         style={at(point)}
         title={portTooltip(node, port, t)}
         data-port={port.id}

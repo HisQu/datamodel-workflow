@@ -826,8 +826,9 @@ also saved in the cloud database for the user". This replaces the edges and card
   on an input's bottom edge. Solid: an earlier step's result into the input it fills.
   Dashed: read from the project or prepared beforehand. Thin: "then", two pipeline steps
   that follow each other with nothing passed; dotted when the next runs on request. An
-  edge that skips steps runs under the row, in a lane of its own. An agent's `answer` is
-  drawn only where a later step uses it. The legend says the same.
+  edge that skips steps runs under the row, in a lane of its own; each level, and each
+  open frame, holds its lanes, and the canvas fits the edges as well as the cards. An
+  agent's `answer` is drawn only where a later step uses it. The legend says the same.
 - **Inputs.** Ontology terms a step reads (`ontology_terms`) and an item other than an
   artifact that an `item` selector names (by role too) are input nodes, like a label list.
   A source read by several steps of a level is one node with an edge per reading input;
@@ -855,17 +856,25 @@ also saved in the cloud database for the user". This replaces the edges and card
   cards at 60 % of their height, the pattern in Johannes's screenshot. Hidden-tab loads
   were not the cause here: emulated, they attached before and after. `edgeRoutes.test.ts`
   checks the model; `just check-graph-ports <workflow> [project]` checks a running app in
-  a browser, loaded directly, while hidden, in a 1.25-scaled host and with a card open,
-  and fails if an edge end lies more than 2 px from its port.
+  a browser, loaded directly, while hidden, in a 1.25-scaled host and with a card open
+  (in the editor: a step selected), and fails if an edge end lies more than 2 px from its
+  port, or if an edge runs out of the canvas along an axis where every card is in view.
 - **Fit.** At 1920 × 1080 the demo's six steps open at about 107 %, and at 1536 × 864 at
   80 %, all in view. The DMW library's eight steps fit at 80 % with the Workflows sidebar
   closed; with it open, the last step is off the canvas and the graph pans.
-- **Edit mode** shares the ports' names and handles (`portHandle`, `stepPorts`) but still
-  draws its own card (`edit/EditCard.tsx`) and canvas (`EditGraph.tsx`). The read view's
-  card and canvas are built so the editor can move onto them (component audit G10): card
-  geometry and edge routes are pure and take any card size, and the editor needs its
-  gestures (bind by dragging a port, move, drop) and its selection and problem marks on
-  the shared card.
+- **One canvas, one card** (component audit G10; Johannes's D16). The read view and the
+  editor draw the same `WorkflowCanvas`, `ProcessCard` and ports (`NodePorts`), from the
+  same model and edge routes; the editor's own card, canvas and edge mapping are gone. The
+  editor passes an explicit adapter (`CanvasEditing`): a part dragged onto an input slot
+  binds it, a main step dragged along the row moves, a palette item dropped above the
+  pipeline is an input step and below it a pipeline step; its cards show the selected
+  step, "changed" and their problems, and their name selects the step for the inspector,
+  which stands in for the card's settings. Only bindable ports take a connection: a step's
+  input slots and output parts, not a selector's placeholder or a source's output. The
+  editor shows every part, an unused `answer` too, and now gets the read view's fit, zoom
+  controls and screen-reader labels; a card being dragged takes its edges' ends along.
+  Two placeholders reading one source are two edges into two named tabs, in both views.
+  `just check-graph-ports` takes the editor as `"<workflow>?mode=edit"`.
 
 ## As built: resources and context on the Workflow page (2026-10-21)
 

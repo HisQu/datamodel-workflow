@@ -1,6 +1,6 @@
-import { Background, ReactFlow, ReactFlowProvider, useReactFlow, useStore, type AriaLabelConfig } from "@xyflow/react";
+import { Background, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, useStore, type AriaLabelConfig, type Connection } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
@@ -8,14 +8,17 @@ import { classNames } from "../../../ui/styles/classNames";
 import { cardGeometry, frameAnchors, THEN_Y, type CardGeometry, type GraphDensity } from "../model/cardGeometry";
 import { absoluteOrigins, edgeRoutes } from "../model/edgeRoutes";
 import { layoutWorkflowGraph, type NodeBox } from "../model/graphLayout";
+import { portOfHandle } from "../model/graphPorts";
 import { isExpandable, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
+import { readPaletteDrag } from "../edit/paletteDrag";
+import type { CanvasEditing, EditMarks } from "./canvasEditing";
 import type { DetailContext } from "./detailLines";
-import { flowElements } from "./flowElements";
+import { flowElements, ownStepKey, type ProcessFlowNode } from "./flowElements";
 import { fitsAt, fittedCanvasHeight, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, pageCanvasHeight } from "./graphViewport";
 import GraphZoomControls from "./GraphZoomControls";
 import { nodeText } from "./nodeText";
 import { PortEdge } from "./PortEdge";
-import { ProcessCard, ProcessFrame } from "./ProcessNodes";
+import { ProcessCard, ProcessFrame } from "./ProcessCard";
 
 const NODE_TYPES = { processCard: ProcessCard, processFrame: ProcessFrame };
 const EDGE_TYPES = { port: PortEdge };
@@ -23,7 +26,7 @@ const EDGE_TYPES = { port: PortEdge };
 /** `page`: the canvas fills the window below it; `content`: it is as tall as the graph, within bounds. */
 export type CanvasSizing = "page" | "content";
 
-interface WorkflowGraphViewProps {
+interface WorkflowCanvasProps {
   graph: WorkflowGraph;
   catalogue: ProcessCatalogue;
   states: ReadonlyMap<string, StepProgressState>;
@@ -35,16 +38,21 @@ interface WorkflowGraphViewProps {
   opened: ReadonlySet<string>;
   /** In the context view: a line for a step card in place of its key fact, by node ID. */
   cardLines?: ReadonlyMap<string, string>;
+  /** The editor's gestures and marks; without it the canvas is the read view. */
+  editing?: CanvasEditing;
 }
 
 /**
- * The Workflow as a graph (P-14): read-only, with zoom controls beside the canvas. It opens
+ * The Workflow as a graph (P-14), for reading and for editing (component audit G10): the
+ * same layout, cards, ports and edges, with zoom controls beside the canvas. It opens
  * fitted, at a readable zoom at least (`graphViewport`), and fits again when an input opens
  * or closes; opening a card keeps the zoom and moves the graph only enough to keep the
- * card in view. The nodes' own buttons and links are the keyboard path; the list view says
- * the same in text.
+ * card in view. With `editing`, a part dragged onto an input binds it, a main step dragged
+ * along the row moves, and a palette item dropped on the canvas is added (AU-6). The
+ * nodes' own buttons and links are the keyboard path; the list view and the editor's
+ * inspector say and do the same in text.
  */
-export default function WorkflowGraphView(props: WorkflowGraphViewProps) {
+export default function WorkflowCanvas(props: WorkflowCanvasProps) {
   return (
     <ReactFlowProvider>
       <GraphCanvas {...props} />
@@ -52,11 +60,11 @@ export default function WorkflowGraphView(props: WorkflowGraphViewProps) {
   );
 }
 
-function GraphCanvas({ graph, catalogue, states, className, sizing, density: chosenDensity, opened, cardLines }: WorkflowGraphViewProps) {
+function GraphCanvas({ graph, catalogue, states, className, sizing, density: chosenDensity, opened, cardLines, editing }: WorkflowCanvasProps) {
   // The context map's line on each card is its information: compact cards keep one line for it.
   const density = cardLines !== undefined && chosenDensity === "compact" ? "standard" : chosenDensity;
   const { t } = useTranslation();
-  const { setViewport, getViewport } = useReactFlow();
+  const { setViewport, getViewport, screenToFlowPosition } = useReactFlow();
   const canvasWidth = useStore((store) => store.width);
   const canvasHeight = useStore((store) => store.height);
   const geometries = useMemo(() => {
@@ -93,11 +101,23 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
           frameAnchors: geometry === null && box !== undefined ? frameAnchors(node, box.width, box.height) : null,
           open: opened.has(node.id),
           details: detailContexts.get(node.id) ?? null,
+          edit: editMarks(node, editing),
         };
-      }),
-    [graph, boxes, routes, geometries, states, t, cardLines, opened, detailContexts],
+      }, editing !== undefined),
+    [graph, boxes, routes, geometries, states, t, cardLines, opened, detailContexts, editing],
   );
-  const bounds = useMemo(() => graphBounds(topLevelBoxes(graph, boxes)), [graph, boxes]);
+  // In the editor React Flow moves a dragged card in its own state. A new layout replaces
+  // it before the next paint, never during a drag; the read view draws the layout as it is.
+  const [draggedNodes, setDraggedNodes, onNodesChange] = useNodesState<ProcessFlowNode>(nodes);
+  const [dragging, setDragging] = useState(false);
+  useLayoutEffect(() => {
+    if (!dragging) {
+      setDraggedNodes(nodes);
+    }
+  }, [nodes, dragging, setDraggedNodes]);
+  const flowNodes = editing === undefined ? nodes : draggedNodes;
+  // The graph is its cards and its edges: lanes under a row reach below every card.
+  const bounds = useMemo(() => graphBounds([...topLevelBoxes(graph, boxes), ...[...routes.values()].map((route) => route.extent)]), [graph, boxes, routes]);
   const opening = useRef(false);
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const pageHeight = usePageHeight(sizing === "page" ? canvas : null);
@@ -125,7 +145,8 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
   const ready = bounds !== null && canvasWidth > 0 && canvasHeight > 0;
   // A content-sized canvas grows with the graph, so its height follows an opened card:
   // only the page-sized canvas's height is the window's.
-  const fitKey = `${graph.nodes.map((node) => node.id).join("\n")}|${density}|${String(canvasWidth)}x${sizing === "page" ? String(canvasHeight) : ""}`;
+  // Which nodes are shown, not their order: a step moved in the editor keeps the view.
+  const fitKey = `${graph.nodes.map((node) => node.id).sort().join("\n")}|${density}|${String(canvasWidth)}x${sizing === "page" ? String(canvasHeight) : ""}`;
   const openLatest = useRef(open);
   useLayoutEffect(() => {
     openLatest.current = open;
@@ -168,20 +189,36 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
     }
   }, [opened, graph, boxes, bounds, canvasWidth, canvasHeight, getViewport, setViewport]);
 
+  const gestures =
+    editing === undefined
+      ? null
+      : editGestures(editing, flowNodes, graph, boxes, screenToFlowPosition, setDragging);
   const style: CSSProperties =
     sizing === "page" ? { height: pageHeight } : { height: fittedCanvasHeight(bounds, canvasWidth), maxHeight: GRAPH_VIEWPORT.maxHeight };
   return (
-    <div ref={setCanvas} className={classNames("flex", className)} style={style} role="region" aria-label={t("workflows.graph.label")}>
+    <div
+      ref={setCanvas}
+      className={classNames("flex", editing === undefined ? "" : "app-flow-editing", className)}
+      style={style}
+      role="region"
+      aria-label={t(editing === undefined ? "workflows.graph.label" : "workflows.edit.graphLabel")}
+      onDragOver={gestures?.dragOver}
+      onDrop={gestures?.drop}
+    >
       <div className="min-w-0 flex-1">
         <ReactFlow
-          nodes={nodes}
+          nodes={flowNodes}
           edges={edges}
           nodeTypes={NODE_TYPES}
           edgeTypes={EDGE_TYPES}
+          onNodesChange={onNodesChange}
+          onNodeDragStart={gestures?.dragStart}
+          onNodeDragStop={gestures?.dragStop}
+          onConnect={gestures?.connect}
           minZoom={0.2}
           maxZoom={2}
-          nodesDraggable={false}
-          nodesConnectable={false}
+          nodesDraggable={editing !== undefined}
+          nodesConnectable={editing !== undefined}
           nodesFocusable={false}
           edgesFocusable={false}
           elementsSelectable={false}
@@ -199,6 +236,67 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
       />
     </div>
   );
+}
+
+/** The editor's marks on one of the Workflow's own steps; `null` in the read view and for any other node. */
+function editMarks(node: GraphNode, editing: CanvasEditing | undefined): EditMarks | null {
+  const key = ownStepKey(node);
+  if (editing === undefined || key === null) {
+    return null;
+  }
+  return {
+    selected: key === editing.selectedKey,
+    problemCount: editing.problemsByKey.get(key) ?? 0,
+    changed: editing.changedKeys.has(key),
+    select: () => {
+      editing.onSelect(key);
+    },
+  };
+}
+
+/** The editor's gestures, each one draft action (AU-6): bind, move along the row, drop from the palette. */
+function editGestures(
+  editing: CanvasEditing,
+  nodes: readonly ProcessFlowNode[],
+  graph: WorkflowGraph,
+  boxes: ReadonlyMap<string, NodeBox>,
+  screenToFlowPosition: (point: { x: number; y: number }) => { x: number; y: number },
+  setDragging: (active: boolean) => void,
+) {
+  const mainTop = Math.min(...graph.nodes.filter((node) => node.parentId === null && node.band === "main").map((node) => boxes.get(node.id)?.y ?? Number.POSITIVE_INFINITY));
+  return {
+    connect: (connection: Connection) => {
+      const part = portOfHandle(connection.sourceHandle, "out");
+      const slot = portOfHandle(connection.targetHandle, "in");
+      if (part !== null && slot !== null) {
+        editing.onBind(connection.target, slot, { from_step: connection.source, part });
+      }
+    },
+    dragStart: () => {
+      setDragging(true);
+    },
+    dragStop: (_event: unknown, moved: ProcessFlowNode) => {
+      // The main step it now stands before: the first whose centre lies right of its centre.
+      const centre = (node: ProcessFlowNode) => node.position.x + (node.width ?? 0) / 2;
+      const row = nodes.filter((node) => node.data.node.parentId === null && node.data.node.band === "main" && node.id !== moved.id).sort((left, right) => centre(left) - centre(right));
+      const next = row.find((node) => centre(node) > centre(moved));
+      setDragging(false);
+      editing.onMove(moved.id, next === undefined ? null : next.id);
+    },
+    dragOver: (event: DragEvent<HTMLDivElement>) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    },
+    drop: (event: DragEvent<HTMLDivElement>) => {
+      const item = readPaletteDrag(event.dataTransfer);
+      if (item === null) {
+        return;
+      }
+      event.preventDefault();
+      const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+      editing.onDropItem(item, Number.isFinite(mainTop) && position.y < mainTop ? "input" : "main");
+    },
+  };
 }
 
 /** What each open card's settings say about its level: its siblings' numbers and its predecessor. */

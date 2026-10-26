@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
-import type { ProcessCatalogue, StepSummary, WorkflowDefinition } from "../../../api/content/processDefinitions";
+import { builtInToolName, type ProcessCatalogue, type StepSummary, type ToolSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { readProcessItem } from "../../../api/content/processItemsApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { reportUiError, toUiError } from "../../../errors/uiError";
@@ -17,6 +17,8 @@ interface Read {
   readonly step: StepSummary | null;
   readonly workflow: WorkflowDefinition | null;
   readonly ports: StepPorts | null;
+  /** For a tool step: the tool it runs, from its interface. */
+  readonly tool: ToolSummary | null;
 }
 
 /**
@@ -49,7 +51,7 @@ export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogu
         (caught: unknown) => {
           if (!isAbortError(caught)) {
             reportUiError(toUiError(caught));
-            setReads((current) => new Map(current).set(reference, { step: null, workflow: null, ports: null }));
+            setReads((current) => new Map(current).set(reference, { step: null, workflow: null, ports: null, tool: null }));
           }
         },
       );
@@ -62,6 +64,7 @@ export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogu
   return useMemo(() => {
     const workflows = new Map(base.workflows);
     const steps = new Map(base.steps);
+    const tools = new Map(base.tools);
     const ports = new Map<string, StepPorts>();
     for (const [reference, read] of reads) {
       if (read.step !== null) {
@@ -73,9 +76,12 @@ export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogu
       if (read.ports !== null) {
         ports.set(reference, read.ports);
       }
+      if (read.tool !== null && !tools.has(read.tool.reference)) {
+        tools.set(read.tool.reference, read.tool);
+      }
     }
     const pending = [...requested].filter((reference) => !reads.has(reference)).length;
-    return { catalogue: { ...base, workflows, steps }, ports, pending };
+    return { catalogue: { ...base, workflows, steps, tools }, ports, pending };
   }, [base, reads, requested]);
 }
 
@@ -87,12 +93,14 @@ async function readVersion(reference: string, stepCatalogue: StepCatalogue | nul
     const definition = content.definition;
     const tool = definition.kind === "tool" ? await readToolInterface(definition.tool, stepCatalogue, signal).catch(() => null) : null;
     const outputs = tool === null ? null : Object.fromEntries(Object.entries(tool.outputs).map(([name, output]) => [name, output.kind]));
-    return { step: summary.kind === "step" ? summary.step : null, workflow: null, ports: stepPorts(definition, outputs) };
+    const summaryOfTool: ToolSummary | null =
+      definition.kind === "tool" && outputs !== null ? { reference: definition.tool, name: builtInToolName(definition.tool) ?? tool?.name ?? definition.tool, outputs, modelUse: null } : null;
+    return { step: summary.kind === "step" ? summary.step : null, workflow: null, ports: stepPorts(definition, outputs), tool: summaryOfTool };
   }
   if (content?.kind === "workflow" && summary.kind === "workflow") {
-    return { step: null, workflow: summary.workflow, ports: depth >= MAXIMUM_DEPTH ? null : await workflowPortsOf(content.definition, stepCatalogue, signal, depth + 1) };
+    return { step: null, workflow: summary.workflow, ports: depth >= MAXIMUM_DEPTH ? null : await workflowPortsOf(content.definition, stepCatalogue, signal, depth + 1), tool: null };
   }
-  return { step: null, workflow: null, ports: null };
+  return { step: null, workflow: null, ports: null, tool: null };
 }
 
 async function workflowPortsOf(workflow: WorkflowContent, stepCatalogue: StepCatalogue | null, signal: AbortSignal, depth: number): Promise<StepPorts> {

@@ -105,10 +105,6 @@
   color: var(--app-accent);
 }
 
-.app-flow-collapsed {
-  background: var(--app-surface-muted);
-}
-
 .app-flow-frame {
   border: var(--app-border-width) solid var(--app-border);
   border-radius: var(--app-radius-lg);
@@ -385,16 +381,28 @@
   padding-top: 6px;
 }
 
-/* Edit mode (authoring-ui.md AU-6): ports are handles people connect; bound ones are filled. */
-.app-flow-port {
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--app-accent);
-  background: var(--app-surface);
+/*
+ * Edit mode (authoring-ui.md AU-6) draws the same cards: a part is dragged from an output
+ * to an input slot to bind it, so the editor's bindable ports take the pointer.
+ */
+.app-flow-editing .react-flow__handle.app-flow-port-bindable {
+  cursor: crosshair;
+  pointer-events: auto;
 }
 
-.app-flow-port-bound {
-  background: var(--app-accent);
+.app-flow-editing .react-flow__handle.app-flow-port-bindable:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 35%, transparent);
+}
+
+/* A tab's handle is the tab's top edge; in the editor it is a target as wide as the tab. */
+.app-flow-editing .react-flow__handle.app-flow-handle.app-flow-port-bindable {
+  width: 100%;
+  height: 10px;
+  opacity: 0;
+}
+
+.app-flow-editing .react-flow__node.draggable {
+  cursor: grab;
 }
 
 .app-flow-selected {
@@ -428,62 +436,4 @@
 /* The list view: an open node's own steps, indented under it. */
 .app-flow-outline-nested {
   border-left: 2px solid var(--app-border);
-}
-
-/*
- * The context map beside the graph (workflows.md, As built: resources and context). An
- * access chip's colour says how much a read can put into a context: whole reads warn,
- * on-demand reads and files that never enter one are calm.
- */
-/* Beside the canvas, as tall as the window allows, scrolling on its own. */
-.app-context-panel {
-  width: 26rem;
-  flex-shrink: 0;
-  position: sticky;
-  top: 0.5rem;
-  max-height: calc(100vh - 6rem);
-}
-
-.app-context-access {
-  border-radius: 9999px;
-  border: var(--app-border-width) solid var(--app-border);
-  background: var(--app-surface-muted);
-  color: var(--app-text-muted);
-  padding: 0 0.4rem;
-  font-size: 11px;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.app-context-access-whole {
-  background: var(--app-warning-soft);
-  border-color: color-mix(in srgb, var(--app-warning) 45%, var(--app-warning-soft));
-  color: var(--app-warning-text, var(--app-warning));
-}
-
-.app-context-access-selection,
-.app-context-access-session {
-  background: var(--app-info-soft);
-  border-color: color-mix(in srgb, var(--app-info) 45%, var(--app-info-soft));
-  color: var(--app-info);
-}
-
-.app-context-access-search,
-.app-context-access-file {
-  background: var(--app-success-soft);
-  border-color: color-mix(in srgb, var(--app-success) 45%, var(--app-success-soft));
-  color: var(--app-success);
-}
-
-.app-context-tool,
-.app-context-placeholder {
-  border-radius: 0.25rem;
-  border: var(--app-border-width) solid var(--app-border);
-  padding: 0 0.3rem;
-  font-size: 11px;
-}
-
-.app-context-step {
-  border-top: var(--app-border-width) solid var(--app-border);
-  padding-top: 0.5rem;
 }

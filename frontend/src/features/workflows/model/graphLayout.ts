@@ -1,4 +1,5 @@
 import dagre from "@dagrejs/dagre";
+import { skipEdgesByLevel, skipLanesDepth } from "./edgeRoutes";
 import { graphLevels, type GraphLevels } from "./graphLevels";
 import { isExpandable, type GraphNode, type WorkflowGraph } from "./workflowGraph";
 
@@ -52,7 +53,8 @@ export type CardSize = (node: GraphNode) => Size;
 /** `cardSize` sizes the cards: the view's from their ports and density, the editor's fixed. */
 export function layoutWorkflowGraph(graph: WorkflowGraph, cardSize: CardSize): ReadonlyMap<string, NodeBox> {
   const boxes = new Map<string, NodeBox>();
-  layoutLevel(null, { levels: graphLevels(graph), boxes, cardSize });
+  const skips = skipEdgesByLevel(graph);
+  layoutLevel(null, { levels: graphLevels(graph), boxes, cardSize, skipsAt: (level) => skips.get(level)?.length ?? 0 });
   return boxes;
 }
 
@@ -60,6 +62,8 @@ interface LayoutContext {
   readonly levels: GraphLevels;
   readonly boxes: Map<string, NodeBox>;
   readonly cardSize: CardSize;
+  /** How many edges skip steps at a level: each takes a lane under its row (`edgeRoutes`). */
+  readonly skipsAt: (parentId: string | null) => number;
 }
 
 /** Lays out one level's nodes from (0, 0) and returns the size they take. */
@@ -103,7 +107,10 @@ function layoutLevel(parentId: string | null, context: LayoutContext): Size {
   for (const node of main) {
     mustGet(placed, node.id).y = rowTop;
   }
-  return normalise(nodes, placed, context);
+  const size = normalise(nodes, placed, context);
+  // The lanes of edges that skip steps run under the row: the level holds them too.
+  const rowBottom = Math.max(0, ...main.map((node) => rowTop + mustGet(placed, node.id).height));
+  return { width: size.width, height: Math.max(size.height, rowBottom + skipLanesDepth(context.skipsAt(parentId))) };
 }
 
 function nodeSize(node: GraphNode, context: LayoutContext): Size {

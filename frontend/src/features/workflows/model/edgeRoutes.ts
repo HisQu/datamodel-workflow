@@ -18,6 +18,8 @@ export interface EdgeRoute {
   readonly target: Point;
   /** An SVG path from `source` to `target`. */
   readonly path: string;
+  /** A box the path stays inside, in graph coordinates: the canvas fits it too. */
+  readonly extent: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 }
 
 /** A node's anchors relative to its box: its ports' and its `then` height. */
@@ -35,7 +37,27 @@ export const EDGE_ROUTING = {
   /** The vertical runs of a skip edge stand this far beside the cards, plus its lane's share. */
   skipOffset: 12,
   skipOffsetPerLane: 5,
+  /** Under the lowest lane, so its line and arrow are not at the level's edge. */
+  laneMargin: 12,
 } as const;
+
+/** The edges that skip steps, by the level they run under (their target's parent). */
+export function skipEdgesByLevel(graph: WorkflowGraph): ReadonlyMap<string | null, readonly GraphEdge[]> {
+  const parentOf = new Map(graph.nodes.map((node) => [node.id, node.parentId]));
+  const byLevel = new Map<string | null, GraphEdge[]>();
+  for (const edge of graph.edges) {
+    if (edge.route === "skip") {
+      const level = parentOf.get(edge.target) ?? null;
+      byLevel.set(level, [...(byLevel.get(level) ?? []), edge]);
+    }
+  }
+  return byLevel;
+}
+
+/** The depth the lanes of `count` skip edges take under their row; 0 without any. */
+export function skipLanesDepth(count: number): number {
+  return count === 0 ? 0 : EDGE_ROUTING.laneGap + (count - 1) * EDGE_ROUTING.laneSpacing + EDGE_ROUTING.laneMargin;
+}
 
 export function edgeRoutes(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>, anchorsOf: (node: GraphNode) => NodeAnchors): ReadonlyMap<string, EdgeRoute> {
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
@@ -63,32 +85,54 @@ export function edgeRoutes(graph: WorkflowGraph, boxes: ReadonlyMap<string, Node
     const from = { x: sourceOrigin.x + start.x, y: sourceOrigin.y + start.y };
     const to = { x: targetOrigin.x + end.x, y: targetOrigin.y + end.y };
     const leavesRight = start.x >= sourceBox.width;
-    routes.set(edge.id, { source: from, target: to, path: pathOf(edge, from, to, leavesRight, lanes.get(edge.id) ?? null) });
+    const points = pointsOf(edge, from, to, leavesRight, lanes.get(edge.id) ?? null);
+    routes.set(edge.id, { source: from, target: to, path: points.curve ? curvePath(points.points) : roundedPath(points.points), extent: extentOf(points.points) });
   }
   return routes;
 }
 
-function pathOf(edge: GraphEdge, from: Point, to: Point, leavesRight: boolean, lane: SkipLane | null): string {
+/**
+ * The points of an edge's route: the corners of a polyline, or for an input's curve its
+ * start, two control points and its end. The path stays inside their box.
+ */
+function pointsOf(edge: GraphEdge, from: Point, to: Point, leavesRight: boolean, lane: SkipLane | null): { readonly points: readonly Point[]; readonly curve: boolean } {
   if (edge.route === "feed") {
-    return feedPath(from, to, leavesRight);
+    // Down from an input's bottom (or out of a step's right side inside an open input) into a tab.
+    const drop = Math.max(24, (to.y - from.y) / 2);
+    const first = leavesRight ? { x: from.x + drop, y: from.y } : { x: from.x, y: from.y + drop };
+    return { points: [from, first, { x: to.x, y: to.y - drop }, to], curve: true };
   }
   if (edge.route === "skip" && lane !== null) {
     const out = from.x + EDGE_ROUTING.skipOffset + lane.index * EDGE_ROUTING.skipOffsetPerLane;
     const back = to.x - EDGE_ROUTING.skipOffset - lane.index * EDGE_ROUTING.skipOffsetPerLane;
-    return roundedPath([from, { x: out, y: from.y }, { x: out, y: lane.y }, { x: back, y: lane.y }, { x: back, y: to.y }, to]);
+    return { points: [from, { x: out, y: from.y }, { x: out, y: lane.y }, { x: back, y: lane.y }, { x: back, y: to.y }, to], curve: false };
   }
-  if (Math.abs(from.y - to.y) < 0.5) {
-    return roundedPath([from, to]);
-  }
-  const middle = from.x + (to.x - from.x) / 2;
-  return roundedPath([from, { x: middle, y: from.y }, { x: middle, y: to.y }, to]);
+  return { points: oneTurn(from, to), curve: false };
 }
 
-/** Down from an input's bottom (or out of a step's right side inside an open input) into a tab. */
-function feedPath(from: Point, to: Point, leavesRight: boolean): string {
-  const drop = Math.max(24, (to.y - from.y) / 2);
-  const first = leavesRight ? { x: from.x + drop, y: from.y } : { x: from.x, y: from.y + drop };
-  return `M ${n(from.x)} ${n(from.y)} C ${n(first.x)} ${n(first.y)} ${n(to.x)} ${n(to.y - drop)} ${n(to.x)} ${n(to.y)}`;
+/** A plain route between two points, for an edge whose card is being dragged: one turn in the middle. */
+export function pathBetween(from: Point, to: Point): string {
+  return roundedPath(oneTurn(from, to));
+}
+
+function oneTurn(from: Point, to: Point): Point[] {
+  if (Math.abs(from.y - to.y) < 0.5) {
+    return [from, to];
+  }
+  const middle = from.x + (to.x - from.x) / 2;
+  return [from, { x: middle, y: from.y }, { x: middle, y: to.y }, to];
+}
+
+/** A cubic curve through a start, two control points and an end. */
+function curvePath([from, first, second, to]: readonly Point[]): string {
+  const at = (point: Point | undefined) => (point === undefined ? "0 0" : `${n(point.x)} ${n(point.y)}`);
+  return `M ${at(from)} C ${at(first)} ${at(second)} ${at(to)}`;
+}
+
+function extentOf(points: readonly Point[]): EdgeRoute["extent"] {
+  const x = Math.min(...points.map((point) => point.x));
+  const y = Math.min(...points.map((point) => point.y));
+  return { x, y, width: Math.max(...points.map((point) => point.x)) - x, height: Math.max(...points.map((point) => point.y)) - y };
 }
 
 /** A polyline of horizontal and vertical runs, its corners rounded. */
@@ -120,7 +164,6 @@ interface SkipLane {
 
 /** Each skip edge's lane under its level's row: shorter spans nearer the row. */
 function skipLanes(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>, origin: ReadonlyMap<string, Point>): ReadonlyMap<string, SkipLane> {
-  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   const rowBottom = new Map<string | null, number>();
   for (const node of graph.nodes) {
     const box = boxes.get(node.id);
@@ -129,13 +172,7 @@ function skipLanes(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>, or
       rowBottom.set(node.parentId, Math.max(rowBottom.get(node.parentId) ?? Number.NEGATIVE_INFINITY, at.y + box.height));
     }
   }
-  const byLevel = new Map<string | null, GraphEdge[]>();
-  for (const edge of graph.edges) {
-    const level = nodes.get(edge.target)?.parentId ?? null;
-    if (edge.route === "skip") {
-      byLevel.set(level, [...(byLevel.get(level) ?? []), edge]);
-    }
-  }
+  const byLevel = skipEdgesByLevel(graph);
   const lanes = new Map<string, SkipLane>();
   for (const [level, edges] of byLevel) {
     const span = (edge: GraphEdge) => Math.abs((origin.get(edge.target)?.x ?? 0) - (origin.get(edge.source)?.x ?? 0));

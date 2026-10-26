@@ -93,7 +93,8 @@ export interface ToolSummary {
   readonly name: string;
   /** Output name → its value kind. */
   readonly outputs: Readonly<Record<string, ValueKind>>;
-  readonly modelUse: ModelUse;
+  /** `null` where only the tool's interface was read, as for a version added in the editor. */
+  readonly modelUse: ModelUse | null;
 }
 
 /**

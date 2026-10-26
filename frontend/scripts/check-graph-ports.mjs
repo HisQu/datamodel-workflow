@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 // Browser check of the Workflow graph (processes.md P-14, design D14): every edge starts and
-// ends on its cards' ports. It loads one Workflow page of a running instance four ways:
-// directly; while its tab is hidden (animation frames and resize observations held, as a
-// background tab or a hidden preview panel does, then released); inside a host that scales
-// the page by 1.25 (a CSS zoom, as at Windows 125 %); and with the first step card open.
-// Each time it measures, in screen pixels, how far each edge's ends lie from the port they
-// name, and fails if any lies more than 2 px off or if no edge is drawn.
+// ends on its cards' ports, and no edge is cut off by the canvas. It loads one Workflow page
+// of a running instance four ways: directly; while its tab is hidden (animation frames and
+// resize observations held, as a background tab or a hidden preview panel does, then
+// released); inside a host that scales the page by 1.25 (a CSS zoom, as at Windows 125 %);
+// and with the first step card open (in the editor: with the first step selected). Each
+// time it measures, in screen pixels, how far each edge's ends lie from the port they name,
+// and fails if any lies more than 2 px off or if no edge is drawn. Where every card is in
+// view along an axis, every edge must be too: an edge routed under the row must not run
+// out of the canvas.
 //
 //   just check-graph-ports /workflows/<item id>@<version> [project id]
+//   just check-graph-ports "/workflows/<item id>@<version>?mode=edit" [project id]     (the editor)
 //
 // Needs a running app (DMW_CHECK_ORIGIN, default http://127.0.0.1:5173) and an account with
 // fictional data: DMW_CHECK_EMAIL and DMW_CHECK_PASSWORD, read from the environment and never
@@ -20,6 +24,7 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 
 const [workflowPath, projectId = null] = process.argv.slice(2);
+const editor = workflowPath?.includes("mode=edit") === true;
 if (workflowPath === undefined || !workflowPath.startsWith("/workflows/")) {
   console.error("usage: check-graph-ports.mjs /workflows/<item id>@<version> [project id]");
   process.exit(2);
@@ -70,13 +75,20 @@ function measure() {
     const marked = card === undefined ? [] : [...card.querySelectorAll("[data-port], [data-handleid]")];
     return marked.find((element) => element.dataset.port === portId) ?? marked.find((element) => element.dataset.handleid === portId) ?? null;
   };
+  const canvas = document.querySelector(".react-flow")?.getBoundingClientRect();
+  const cards = [...document.querySelectorAll(".react-flow__node")].map((card) => card.getBoundingClientRect());
+  const within = (rect, low, high) => canvas !== undefined && rect[low] >= canvas[low] - 0.5 && rect[high] <= canvas[high] + 0.5;
+  // An axis along which every card is in view: every edge must be in view along it too.
+  const axes = [["left", "right"], ["top", "bottom"]].filter(([low, high]) => cards.every((rect) => within(rect, low, high)));
   return [...document.querySelectorAll("path[data-source-node]")].map((edge) => {
     const source = portOf(edge.dataset.sourceNode, edge.dataset.sourcePort);
     const target = portOf(edge.dataset.targetNode, edge.dataset.targetPort);
+    const rect = edge.getBoundingClientRect();
     return {
       edge: `${edge.dataset.sourceNode} ${edge.dataset.sourcePort} → ${edge.dataset.targetNode} ${edge.dataset.targetPort}`,
       start: source === null ? null : gap(toScreen(edge, 0), source.getBoundingClientRect()),
       end: target === null ? null : gap(toScreen(edge, edge.getTotalLength()), target.getBoundingClientRect()),
+      cutOff: axes.some(([low, high]) => !within(rect, low, high)),
     };
   });
 }
@@ -107,7 +119,7 @@ try {
     { name: "direct load", init: [], release: false, open: false },
     { name: "loaded while hidden", init: [HOLD_RENDERING], release: true, open: false },
     { name: "in a host scaled by 1.25", init: [ZOOMED_HOST], release: false, open: false },
-    { name: "with the first step card open", init: [], release: false, open: true },
+    { name: editor ? "in the editor, with the first step selected" : "with the first step card open", init: [], release: false, open: true },
   ];
   for (const run of runs) {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
@@ -125,16 +137,17 @@ try {
     }
     await page.waitForSelector("path[data-source-node]", { timeout: 30000 });
     if (run.open) {
-      await page.locator(".react-flow__node button[data-opens='settings'][aria-expanded='false']").first().click();
+      const opener = editor ? ".react-flow__node button[aria-pressed='false']" : ".react-flow__node button[data-opens='settings'][aria-expanded='false']";
+      await page.locator(opener).first().click();
     }
     await page.waitForTimeout(1500);
     const edges = await page.evaluate(measure);
-    const off = edges.filter((edge) => edge.start === null || edge.end === null || edge.start > TOLERANCE || edge.end > TOLERANCE);
+    const off = edges.filter((edge) => edge.start === null || edge.end === null || edge.start > TOLERANCE || edge.end > TOLERANCE || edge.cutOff);
     const worst = Math.max(0, ...edges.map((edge) => Math.max(edge.start ?? Infinity, edge.end ?? Infinity)));
     const ok = edges.length > 0 && off.length === 0;
     failed ||= !ok;
-    console.log(`${ok ? "ok  " : "FAIL"} ${run.name}: ${String(edges.length)} edges, worst ${worst.toFixed(1)} px`);
-    for (const edge of off) console.log(`       ${edge.edge}: start ${String(edge.start?.toFixed(1))}, end ${String(edge.end?.toFixed(1))}`);
+    console.log(`${ok ? "ok  " : "FAIL"} ${run.name}: ${String(edges.length)} edges, worst ${worst.toFixed(1)} px, ${String(edges.filter((edge) => edge.cutOff).length)} cut off`);
+    for (const edge of off) console.log(`       ${edge.edge}: start ${String(edge.start?.toFixed(1))}, end ${String(edge.end?.toFixed(1))}${edge.cutOff ? ", cut off by the canvas" : ""}`);
     await context.close();
   }
 } finally {
