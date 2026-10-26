@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.api.routes.threads.bodies import ForkPreviewBody, ThreadBody
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ForkRequest
 from dmw.threads.domain.entries import ForkOriginPayload, KeptInputChange
@@ -49,7 +50,13 @@ def _origin(fork: LoadedThread) -> ForkOriginPayload:
 
 
 def _assert_previewed(preview: ForkPreview, fork: LoadedThread) -> None:
-    """The preview folds the very entry the fork appended."""
+    """The preview folds the very entry the fork appended, and names each step by the
+    version the fork's Workflow runs under its key (R3-02)."""
+    outline = preview.plan.outline
+    assert outline is not None
+    assert [(step.step_key, step.step) for step in ForkPreviewBody.of(preview).steps] == [
+        (step.key, str(step.step)) for step in outline.steps
+    ]
     states = {key: progress.state for key, progress in fork.view.step_progress.items()}
     assert {key: progress.state for key, progress in preview.view.step_progress.items()} == states
     assert preview.plan.origin(title="x", by=preview.plan.point.source.thread.created_by) == (
@@ -140,6 +147,10 @@ async def test_a_kept_step_notes_the_label_list_the_fork_binds_anew(world: World
         KeptInputChange(step_key="annotate", input="labels", read=labels_read, now=new_labels),
     ), "the review is a human step: it read nothing to note"
     assert fork.view.step_progress["annotate"].state.value == "done", "nothing reruns by itself"
+    shown = ThreadBody.of(await world.threads.reads.overview(fork.thread.thread_id))
+    assert shown.kept_input_changes == list(_origin(fork).kept_input_changes), (
+        "the Thread shows the note on its kept step (R3-03)"
+    )
     _assert_previewed(preview, fork)
 
 

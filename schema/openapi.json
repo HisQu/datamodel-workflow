@@ -5297,9 +5297,10 @@
         "properties": {
           "kept": {"title": "Kept", "type": "boolean"},
           "state": {"$ref": "#/components/schemas/StepProgressState"},
+          "step": {"title": "Step", "type": "string"},
           "step_key": {"title": "Step Key", "type": "string"}
         },
-        "required": ["step_key", "state", "kept"],
+        "required": ["step_key", "step", "state", "kept"],
         "title": "ForkPreviewStepBody",
         "type": "object"
       },
@@ -12745,6 +12746,11 @@
               {"$ref": "#/components/schemas/ImportedExample"},
               {"type": "null"}
             ]
+          },
+          "kept_input_changes": {
+            "items": {"$ref": "#/components/schemas/KeptInputChange"},
+            "title": "Kept Input Changes",
+            "type": "array"
           },
           "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
           "open_human_step_entry": {

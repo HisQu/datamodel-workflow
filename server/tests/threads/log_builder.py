@@ -35,6 +35,7 @@ from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepInput,
     HumanStepRequestedPayload,
+    KeptInputChange,
     MessagePayload,
     ProblemConcern,
     ProblemPayload,
@@ -177,6 +178,7 @@ class LogBuilder:
         bindings: ThreadBindings = BINDINGS,
         retained: tuple[RetainedStep, ...] | None = None,
         continue_with: str | None = None,
+        kept_input_changes: tuple[KeptInputChange, ...] = (),
     ) -> LogBuilder:
         self._add(
             ForkOriginPayload(
@@ -190,6 +192,7 @@ class LogBuilder:
                 settings=settings(),
                 continue_with_step=continue_with,
                 retained_steps=retained,
+                kept_input_changes=kept_input_changes,
                 offer_entry=None,
             ),
             user_author(by),

@@ -10,6 +10,8 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { classNames } from "../../../ui/styles/classNames";
 import type { LoadedProcess } from "../../workflows/data/processCatalogue";
 import { stepNumbers } from "../../workflows/model/workflowGraph";
+import { keptNotesOf } from "../hosting/forkVersions";
+import KeptInputNoteLine from "../hosting/KeptInputNoteLine";
 import { STEP_PROGRESS_CHIP } from "../status/stepProgressChip";
 import { useThreadContext } from "./threadPageContext";
 import type { StepRunner } from "./useStepRunner";
@@ -69,6 +71,9 @@ export default function WorkflowSteps({ progress, entries, process, runner }: Wo
             {numbers.has(stepKey) ? <span className="app-text-muted font-mono">{numbers.get(stepKey)}</span> : null}
             <span title={stepKey}>{stepName(stepKey)}</span>
             <span className={classNames("app-chip px-1.5 py-0 text-[10px]", STEP_PROGRESS_CHIP[stepState])}>{t(`threads.workflow.states.${stepState}`)}</span>
+            {keptNotesOf(overview.keptInputNotes, stepKey, stepState).map((note) => (
+              <KeptInputNoteLine key={`${note.input}:${note.read}`} note={note} className="app-text-muted text-[10px]" />
+            ))}
             {mayWrite && stepState !== "in_progress" ? (
               <AppButton variant="ghost" size="xs" disabled={busy} onClick={() => { runner.run(stepKey); }}>
                 {stepState === "done" || stepState === "failed" ? t("threads.workflow.rerun") : t("threads.workflow.run")}

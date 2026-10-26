@@ -8,7 +8,9 @@ import {
   decodeThreadOverview,
   decodeThreadSummaries,
   decodeTurnSummary,
+  readKeptInputNotes,
   type EntriesPage,
+  type KeptInputNote,
   type ThreadOverview,
   type ThreadSearchHit,
   type ThreadSummary,
@@ -125,17 +127,10 @@ function forkChoiceBody(choice: ForkChoice) {
   } satisfies ApiSchema<"ForkRequestBody">;
 }
 
-/** A kept step read an item that has a newer version now: a quiet note, never a reason to rerun it. */
-export interface KeptInputNote {
-  readonly stepKey: string;
-  /** The placeholder or tool input that read it. */
-  readonly input: string;
-  readonly read: string;
-  readonly now: string;
-}
-
 export interface ForkPreviewStep {
   readonly stepKey: string;
+  /** The step version the fork's Workflow runs under this key, which names it. */
+  readonly step: string;
   readonly state: ApiSchema<"StepProgressState">;
   /** It keeps its result from the fork point. */
   readonly kept: boolean;
@@ -144,6 +139,8 @@ export interface ForkPreviewStep {
 /** What a fork would keep and run, from the fork's own plan (D37). */
 export interface ForkPreview {
   readonly atEntry: number;
+  /** The fork's Workflow, whose definitions name its steps. */
+  readonly workflow: string | null;
   readonly continueWithStep: string | null;
   readonly steps: readonly ForkPreviewStep[];
   readonly notes: readonly KeptInputNote[];
@@ -159,15 +156,13 @@ export function previewFork(threadId: string, choice: ForkChoice, signal?: Abort
       const preview = readObject(body, "fork preview");
       return {
         atEntry: readInteger(preview, "at_entry"),
+        workflow: readNullableString(preview, "workflow"),
         continueWithStep: readNullableString(preview, "continue_with_step"),
         steps: readArray(preview["steps"], "fork preview steps", (item) => {
           const step = readObject(item, "fork preview step");
-          return { stepKey: readString(step, "step_key"), state: readString(step, "state") as ApiSchema<"StepProgressState">, kept: readBoolean(step, "kept") };
+          return { stepKey: readString(step, "step_key"), step: readString(step, "step"), state: readString(step, "state") as ApiSchema<"StepProgressState">, kept: readBoolean(step, "kept") };
         }),
-        notes: readArray(preview["kept_input_changes"], "kept input changes", (item) => {
-          const note = readObject(item, "kept input change");
-          return { stepKey: readString(note, "step_key"), input: readString(note, "input"), read: readString(note, "read"), now: readString(note, "now") };
-        }),
+        notes: readKeptInputNotes(preview["kept_input_changes"]),
       };
     },
   });

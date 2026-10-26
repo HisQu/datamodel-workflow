@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
+    from dmw.threads.domain.entries import KeptInputChange
     from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import StructuredOutput
@@ -143,4 +144,7 @@ class PathView:
     """(step key, part) → its latest output."""
     blocked_candidates: frozenset[str]
     superseded_requests: frozenset[int] = frozenset()
+    kept_input_changes: tuple[KeptInputChange, ...] = ()
+    """Notes on kept steps the path's latest fork recorded, for the steps that have not run
+    again since (threads.md, As built: fork continuation and reruns)."""
     """Human step requests withdrawn because an earlier step ran again (RF-03)."""

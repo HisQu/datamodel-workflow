@@ -131,7 +131,7 @@ function ForkForm({ threadId, threadTitle, projectId, current, atEntry, onClose 
           <span className={FORM_HELP_TEXT_CLASS}>{t("threads.fork.corpusVersionDetail")}</span>
         </label>
       ) : null}
-      <ForkPreviewList threadId={threadId} choice={choice} />
+      <ForkPreviewList threadId={threadId} projectId={projectId} choice={choice} />
       {latest.status === "failed" ? <ErrorNotice error={latest.error} compact={true} /> : null}
       {corpusVersions.status === "failed" ? <ErrorNotice error={corpusVersions.error} compact={true} /> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

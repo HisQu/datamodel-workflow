@@ -6505,6 +6505,8 @@ export interface components {
             /** Kept */
             kept: boolean;
             state: components["schemas"]["StepProgressState"];
+            /** Step */
+            step: string;
             /** Step Key */
             step_key: string;
         };
@@ -11081,6 +11083,8 @@ export interface components {
             /** Host */
             host: string;
             imported_example?: components["schemas"]["ImportedExample"] | null;
+            /** Kept Input Changes */
+            kept_input_changes?: components["schemas"]["KeptInputChange"][];
             /** Last Entry Number */
             last_entry_number: number;
             /** Open Human Step Entry */

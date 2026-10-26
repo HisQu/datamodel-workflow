@@ -112,6 +112,7 @@
       "loading": "Es wird ermittelt, was die Abzweigung behält …",
       "olderVersion": "Erstellt mit einer älteren Version von",
       "title": "Was die Abzweigung behält",
+      "unnamedStep": "Ein Schritt",
       "waiting": "wartet wie zuvor auf seine Antwort"
     },
     "submit": "Abzweigen",

@@ -1,5 +1,7 @@
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
+import type { KeptInputNote } from "../../../api/threads/threadDecoders";
 import type { ForkPreview, ForkPreviewStep } from "../../../api/threads/threadsApi";
+import type { StepNames } from "../data/stepNames";
 import type { ThreadBindings } from "../../../api/threads/liveMessages";
 import { parseCollectionVersionRef, VERSION_SEPARATOR } from "../../../shared/references/contentReferences";
 
@@ -58,6 +60,19 @@ export function stepOutcome(preview: ForkPreview, step: ForkPreviewStep): StepOu
   if (step.state === "in_progress") return "waiting";
   if (step.state === "failed") return "failed";
   return "later";
+}
+
+/**
+ * A previewed step's name as the fork's Workflow names it: its step version's name, else
+ * its key's name there; never the key itself (R3-02). `null` when neither is known.
+ */
+export function previewStepName(names: StepNames, step: ForkPreviewStep): string | null {
+  return names.byReference.get(step.step) ?? names.byKey.get(step.stepKey) ?? null;
+}
+
+/** The notes the Thread's fork recorded on a step, while it still holds the kept result. */
+export function keptNotesOf(notes: readonly KeptInputNote[], stepKey: string, state: string): readonly KeptInputNote[] {
+  return state === "done" ? notes.filter((note) => note.stepKey === stepKey) : [];
 }
 
 function itemIdOf(reference: string): string {

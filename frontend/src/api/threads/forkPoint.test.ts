@@ -27,7 +27,7 @@ it("previews a fork with the same request the fork sends, and reads what it keep
       workflow: null,
       bindings: { content_version: "0192f0e2-cccc-7000-8000-000000000001@c0ffee1", corpus_version: null, subject: null },
       continue_with_step: "confirm",
-      steps: [{ step_key: "describe", state: "done", kept: true }, { step_key: "confirm", state: "due", kept: false }],
+      steps: [{ step_key: "describe", step: "describe-step@v1", state: "done", kept: true }, { step_key: "confirm", step: "confirm-step@v2", state: "due", kept: false }],
       kept_input_changes: [{ step_key: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222" }],
     }),
   );

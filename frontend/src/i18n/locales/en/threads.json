@@ -104,6 +104,7 @@
       "loading": "Working out what the fork keeps…",
       "olderVersion": "Made with an older version of",
       "title": "What the fork keeps",
+      "unnamedStep": "A step",
       "waiting": "waits for its answer, as it did"
     },
     "submit": "Fork",

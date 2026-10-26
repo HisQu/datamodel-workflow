@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
 import type { ForkPreview } from "../../../api/threads/threadsApi";
-import { boundCorpusId, changesVersions, forkOntoNewest, otherCorpusVersion, stepOutcome, type ForkVersions } from "./forkVersions";
+import { boundCorpusId, changesVersions, forkOntoNewest, keptNotesOf, otherCorpusVersion, previewStepName, stepOutcome, type ForkVersions } from "./forkVersions";
 
 const MODELLING = "0192f0e2-aaaa-7000-8000-000000000001";
 const OTHER = "0192f0e2-aaaa-7000-8000-000000000002";
@@ -66,16 +66,33 @@ describe("forking onto another corpus version (D6)", () => {
 describe("the fork preview (D37)", () => {
   const preview: ForkPreview = {
     atEntry: 9,
+    workflow: `${MODELLING}@0002`,
     continueWithStep: "confirm",
     steps: [
-      { stepKey: "describe", state: "done", kept: true },
-      { stepKey: "confirm", state: "due", kept: false },
-      { stepKey: "publish", state: "not_due", kept: false },
+      { stepKey: "describe", step: "describe-step@v1", state: "done", kept: true },
+      { stepKey: "confirm", step: "confirm-step@v2", state: "due", kept: false },
+      { stepKey: "quality_check", step: "check-step@v1", state: "not_due", kept: false },
     ],
     notes: [{ stepKey: "describe", input: "labels", read: "0192f0e2-aaaa-7000-8000-000000000001@1111111111", now: "0192f0e2-aaaa-7000-8000-000000000001@2222222222" }],
   };
 
   it("names which steps keep their results and which run from the fork point", () => {
     expect(preview.steps.map((step) => stepOutcome(preview, step))).toEqual(["kept", "continues", "later"]);
+  });
+
+  it("names each step as the fork's Workflow version does, never by its key (R3-02)", () => {
+    // The fork's Workflow renamed `confirm` and added `quality_check`; the Thread's own names are older.
+    const target = {
+      byReference: new Map([["confirm-step@v2", "Confirm the description twice"], ["check-step@v1", "Check the result"]]),
+      byKey: new Map([["describe", "Describe the entry"]]),
+    };
+    expect(preview.steps.map((step) => previewStepName(target, step))).toEqual(["Describe the entry", "Confirm the description twice", "Check the result"]);
+    expect(previewStepName({ byReference: new Map(), byKey: new Map() }, { stepKey: "quality_check", step: "check-step@v1", state: "not_due", kept: false })).toBeNull();
+  });
+
+  it("shows a kept step's note in the Thread only while it holds the kept result (R3-03)", () => {
+    expect(keptNotesOf(preview.notes, "describe", "done")).toEqual(preview.notes);
+    expect(keptNotesOf(preview.notes, "describe", "in_progress")).toEqual([]);
+    expect(keptNotesOf(preview.notes, "confirm", "done")).toEqual([]);
   });
 });

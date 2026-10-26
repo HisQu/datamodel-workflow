@@ -62,7 +62,7 @@ from dmw.threads.protocol.turns import (
 )
 
 if TYPE_CHECKING:
-    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.entries import KeptInputChange, ThreadEntry
     from dmw.threads.domain.path_types import WorkflowOutline
 
 
@@ -81,6 +81,9 @@ class _Fold:
     covers_of_open_turn: tuple[UncoveredMessage, ...] = ()
     blocked: set[str] = field(default_factory=set)
     superseded: set[int] = field(default_factory=set)
+    kept_notes: dict[str, tuple[KeptInputChange, ...]] = field(default_factory=dict)
+    """Step key → the notes the path's latest fork recorded for it, until the step runs
+    again (`fork_notes`)."""
     """Human step requests a rerun withdrew (`supersedes`)."""
     results_by_entry: dict[int, PartOutput] = field(default_factory=dict)
     """Each structured result by its output entry and, for an agent turn, by the turn's
@@ -183,6 +186,9 @@ class _Fold:
         else:
             self.outputs.pop((FORK_POINT_STEP, OutputPartName.RESULT), None)
         self.uncovered.clear()
+        self.kept_notes = {}
+        for change in payload.kept_input_changes:
+            self.kept_notes[change.step_key] = (*self.kept_notes.get(change.step_key, ()), change)
         self.blocked.clear()
         header.thread_id = entry.thread_id
         header.title = payload.title
@@ -231,6 +237,8 @@ class _Fold:
         if payload.supersedes is not None:
             self._superseded(payload.supersedes)
         turn_id, step_key = payload.turn_id, payload.step_key
+        if step_key is not None:
+            self.kept_notes.pop(step_key, None)  # its kept result is being replaced
         turn_kind, covers = (
             (payload.turn_kind, payload.covers)
             if isinstance(payload, TurnRequestedPayload)
@@ -345,6 +353,7 @@ class _Fold:
             request_entry=entry.number, step_key=payload.step_key
         )
         self.progress.requested(payload.step_key, StepProgressEvent.HUMAN_STEP_REQUESTED)
+        self.kept_notes.pop(payload.step_key, None)
 
     def _human_input(self, entry: ThreadEntry, payload: HumanInputPayload, *, own: bool) -> None:
         if payload.answers_entry in self.superseded:
@@ -453,4 +462,7 @@ class _Fold:
             outputs=MappingProxyType(dict(self.outputs)),
             blocked_candidates=frozenset(self.blocked),
             superseded_requests=frozenset(self.superseded),
+            kept_input_changes=tuple(
+                change for changes in self.kept_notes.values() for change in changes
+            ),
         )

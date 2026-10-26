@@ -144,6 +144,8 @@ class ForkBody(ForkRequestBody):
 
 class ForkPreviewStepBody(_Body):
     step_key: str
+    step: str
+    """The step version the fork's Workflow runs under this key, which names it."""
     state: StepProgressState
     """The progress the step starts with in the fork."""
     kept: bool
@@ -183,6 +185,7 @@ class ForkPreviewBody(_Body):
             steps=[
                 ForkPreviewStepBody(
                     step_key=step.key,
+                    step=str(step.step),
                     state=view.step_progress[step.key].state,
                     kept=view.step_progress[step.key].state
                     in {StepProgressState.DONE, StepProgressState.SKIPPED},
@@ -258,6 +261,9 @@ class ThreadBody(_Body):
     imported_example: ImportedExample | None = None
     """Set when the Thread is a saved example run imported from a recording: when and with
     which agent and connector it ran. Its turns did not run on this server."""
+    kept_input_changes: list[KeptInputChange] = Field(default_factory=list)
+    """Steps the Thread kept at its fork that read an item which has a newer version now,
+    until they run again: a quiet note on the kept result."""
 
     @classmethod
     def of(cls, overview: ThreadOverview) -> Self:
@@ -297,6 +303,7 @@ class ThreadBody(_Body):
             ),
             agent_mention=overview.agent_mention,
             imported_example=overview.imported_example,
+            kept_input_changes=list(view.kept_input_changes),
         )
 
 

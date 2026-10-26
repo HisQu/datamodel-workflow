@@ -8,12 +8,13 @@ from __future__ import annotations
 
 from typing import Final
 
-from dmw.kernel.ids import CollectionId, ItemId, TurnId
+from dmw.kernel.ids import CollectionId, ItemId, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.domain.entries import KeptInputChange
 from dmw.threads.domain.fork_notes import RecordedReads, kept_input_changes, recorded_reads
+from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import PlaceholderUse, TurnRequestedPayload
-from tests.threads.log_builder import LogBuilder
+from tests.threads.log_builder import OUTLINE, LogBuilder
 
 LABELS_V1: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId("1" * 40))
 LABELS_V2: Final = VersionRef(item_id=LABELS_V1.item_id, version=GitObjectId("2" * 40))
@@ -90,3 +91,23 @@ def test_no_note_when_the_step_recorded_no_reads() -> None:
 
     assert reads == RecordedReads(step_key="annotate", reads=())
     assert kept_input_changes(reads, {}) == ()
+
+
+def test_a_threads_kept_step_shows_its_note_until_it_runs_again() -> None:
+    """R3-03: the Thread shows the notes its fork recorded on the kept steps, from the
+    fork's entry, not resolved again; a step that runs again loses its note."""
+    parent = LogBuilder().started(workflow=True)
+    _annotated(parent, (str(LABELS_V1),))
+    note = KeptInputChange(
+        step_key="annotate", input="labels", read=str(LABELS_V1), now=str(LABELS_V2)
+    )
+    fork = LogBuilder(thread_id=ThreadId.generate(), first=parent.first + len(parent.entries))
+    fork.forked(f"{parent.thread_id}#{fork.first - 1}", kept_input_changes=(note,))
+
+    view = fold_path([*parent.entries, *fork.entries], OUTLINE, first_own_number=fork.first)
+    assert view.kept_input_changes == (note,)
+
+    turn = TurnId.generate()
+    fork.requested(turn, step_key="annotate")
+    rerun = fold_path([*parent.entries, *fork.entries], OUTLINE, first_own_number=fork.first)
+    assert rerun.kept_input_changes == (), "its kept result is being replaced"
