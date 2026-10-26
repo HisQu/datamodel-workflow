@@ -43,3 +43,10 @@ release rather than importing anything:
 > -> and creating a workspace, is that really something for this view? Is that something the Sources panel should own? What is a workspace
 
 "This card" is the card "Quellen und Arbeitsbereich einrichten" on the Quellen page.
+
+## Releasing to a connected ResearchSpace (F2, F5)
+
+On the proposed release dialog's third step, "**Where:** download, QLever or NRESE":
+
+> And which of these would be connected to the researchspace, i would have expected we just release to a connected research space instance if there is one
+> - and to be able to spin one up for our needs from the project setting, as it woudl run on the server right?

@@ -59,6 +59,36 @@ exporting belong on the Ontology page, as a button such as "Export" or "Release"
 - The releases are listed in the Ontology sidebar beside the model versions. The first
   release creates the dataset, so nobody creates an empty one first.
 
+**His expectation on "where" (26 Oct).** Release to a connected ResearchSpace, if there is
+one, rather than choosing among stores.
+[His words](sources/johannes-intent-2026-10-26-frontend.md#releasing-to-a-connected-researchspace-f2-f5)
+Today ResearchSpace has no export target of its own: it reads the QLever store it runs on
+(`docs/components/knowledge-data.md:272`). Targets are installation configuration
+(`[[data.exports.targets]]`, `knowledge-data.md:253-254`); the demo's is labelled
+"ResearchSpace QLever". After an export, ResearchSpace's configuration is still regenerated
+and the service restarted outside DMW (`docs/demo/mvp3/README.md:63-75`: "Exporting alone
+does not switch the installed configuration").
+
+**Passed on.** No.
+
+## F5 · A ResearchSpace for the project, started from its settings
+
+**At stake.** He wants to start a ResearchSpace from the project's settings, running on the
+server. Today it is started by hand with `just rs-up` (`justfile:185-198`) from
+`compose.researchspace.yml`: ResearchSpace (a Java service, 2 GB limit), QLever (2 GB),
+Postgres, Hydra and a gateway. DMW's server doesn't start containers. Letting it do so is
+an architecture decision (an ADR), not only a screen.
+
+**Options.**
+- A: one ResearchSpace per installation, started once by the administrator. Each project
+  switches "publish to ResearchSpace" on in its settings and gets its own graphs and pages.
+  This is how GitHub Pages works: a switch per repository on shared hosting.
+- B: one ResearchSpace per project, started from the project's settings. Projects are fully
+  separate, but each costs about 4 GB of memory.
+- C: connect only to a ResearchSpace run elsewhere (enter its address).
+
+**Decision.** Open.
+
 **Passed on.** No.
 
 ## F3 · The name of the Quellen section
