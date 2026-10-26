@@ -1,0 +1,54 @@
+import { useEffect, useReducer, useState, type FocusEvent, type MouseEvent } from "react";
+
+export interface ShownTooltip<T> {
+  readonly content: T;
+  /** The hovered or focused element; the tooltip is placed under it on every render. */
+  readonly anchor: Element;
+}
+
+/**
+ * When an `AnchoredTooltip` shows, and what it says: while its element is hovered or
+ * focused. Hover wins over focus, and leaving one keeps the other. It follows its element
+ * when a pane scrolls or the window resizes, and Escape dismisses it (WCAG 1.4.13).
+ */
+export function useAnchoredTooltip<T>() {
+  const [hovered, setHovered] = useState<ShownTooltip<T> | null>(null);
+  const [focused, setFocused] = useState<ShownTooltip<T> | null>(null);
+  const [, follow] = useReducer((tick: number) => tick + 1, 0);
+  const candidate = hovered ?? focused;
+  const shown = candidate?.anchor.isConnected ? candidate : null;
+  const open = shown !== null;
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setHovered(null);
+        setFocused(null);
+      }
+    };
+    // Capture, so scrolling any pane moves it along, not only the window.
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  return {
+    shown,
+    hoverProps: (content: T) => ({
+      onMouseEnter: (event: MouseEvent) => { setHovered({ content, anchor: event.currentTarget }); },
+      onMouseLeave: () => { setHovered(null); },
+    }),
+    focusProps: (content: T) => ({
+      onFocus: (event: FocusEvent) => { setFocused({ content, anchor: event.currentTarget }); },
+      onBlur: () => { setFocused(null); },
+    }),
+  };
+}

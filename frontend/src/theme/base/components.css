@@ -233,17 +233,20 @@
   width: 20rem;
 }
 
-/* A reference to copy: long and unbroken, so it wraps anywhere and sizes to its text.
-   Placed by CopyReference in a portal, so no sidebar or scrolling pane clips it. */
-.app-copy-reference-tooltip {
+/* Placed by AnchoredTooltip in a portal, so no sidebar or scrolling pane clips it. */
+.app-anchored-tooltip {
   position: fixed;
   z-index: 70;
   width: max-content;
   max-width: min(26rem, 80vw);
   padding: var(--app-space-2) var(--app-space-3);
   font-size: var(--app-font-size-xs);
-  overflow-wrap: anywhere;
   pointer-events: none;
+}
+
+/* A reference to copy: long and unbroken, so it wraps anywhere. */
+.app-copy-reference-tooltip {
+  overflow-wrap: anywhere;
 }
 
 .app-nav-item {
