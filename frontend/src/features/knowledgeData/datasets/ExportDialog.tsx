@@ -8,10 +8,10 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * Export one dataset version (K-7): download its package as N-Quads or TriG (the same
@@ -57,8 +57,7 @@ export default function ExportDialog({
         </section>
         <section className="space-y-2">
           <h4 className="app-subsection-title text-sm">{t("data.export.push")}</h4>
-          {targets.state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-          {targets.state.status === "failed" ? <ErrorNotice error={targets.state.error} onRetry={targets.reload} compact={true} /> : null}
+          <LoadStatus state={targets.state} loadingLabel={t("common.loading")} onRetry={targets.reload} compact />
           {targets.state.status === "loaded" && targets.state.value.length === 0 ? (
             <p className="app-text-muted text-sm">{t("data.export.noTargets")}</p>
           ) : null}

@@ -11,11 +11,12 @@ import AppButton from "../../../ui/buttons/AppButton";
 import CopyButton from "../../../ui/content/CopyButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { MemberCandidate } from "../composer/mentions";
 import { useThreadContext } from "../page/threadPageContext";
 import Field from "../../../ui/forms/Field";
 import ChoiceCard from "../../../ui/forms/ChoiceCard";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 interface HandOffDialogProps {
   members: readonly MemberCandidate[];
@@ -71,7 +72,7 @@ export default function HandOffDialog({ members, lastEntryNumber, onClose }: Han
   return (
     <ModalShell title={t("threads.handOff.title")} onClose={onClose} size="lg">
       <div className="space-y-4">
-        {candidates.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.handOff.noMembers")}</p> : null}
+        {candidates.length === 0 ? <EmptyState size="small">{t("threads.handOff.noMembers")}</EmptyState> : null}
         {offer === null && !forkOffered && candidates.length > 0 ? (
           <>
             <Field label={t("threads.handOff.recipient")}>

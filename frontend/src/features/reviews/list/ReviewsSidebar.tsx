@@ -3,11 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { getInbox } from "../../../api/content/reviewCollaborationApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { WaitingForMe } from "../inbox/InboxView";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * The Reviews section's sidebar: the change sets waiting for the user's decision, to
@@ -31,12 +30,7 @@ function SidebarInbox({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => getInbox(projectId, signal), [projectId]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   return (
     <WaitingForMe
       projectId={projectId}

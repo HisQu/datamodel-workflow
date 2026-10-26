@@ -9,10 +9,10 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { FORM_CARD_TIGHT_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { PolicyField, SetupText } from "./SetupFields";
 import Field from "../../../ui/forms/Field";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 export default function ConnectionSetup({ projectId, sources, corpora, onChanged }: { projectId: string; sources: readonly HostedSource[]; corpora: readonly CorpusSummary[]; onChanged: () => void }) {
   const { t } = useTranslation();
@@ -32,8 +32,7 @@ export default function ConnectionSetup({ projectId, sources, corpora, onChanged
   return <section className="space-y-3">
     <h4 className="app-title font-semibold">{t("sources.setup.connectionTitle")}</h4>
     {corpora.length === 0 ? <Link className="app-link text-sm underline" to={appPaths.sourcesImport()}>{t("sources.setup.noCorpora")}</Link> : null}
-    {workflows.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-    {workflows.status === "failed" ? <ErrorNotice error={workflows.error} onRetry={reload} /> : null}
+    <LoadStatus state={workflows} loadingLabel={t("common.loading")} onRetry={reload} />
     {workflows.status !== "loaded" ? null : <form className={FORM_CARD_TIGHT_CLASS} onSubmit={(event) => { event.preventDefault(); submit(async () => {
       await createSourceConnection(sourceId, { corpusId, branch: branch.trim(), policy, workflow: chosenWorkflow }); setConnected(new Set(connected).add(connectionKey)); onChanged();
     }); }}>

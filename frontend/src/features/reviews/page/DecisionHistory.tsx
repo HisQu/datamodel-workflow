@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useMemberNames } from "../../threads/data/useMemberNames";
+import EmptyState from "../../../ui/feedback/EmptyState";
 import { mergeApprovalText } from "./decisionLabels";
 
 /** The decisions taken on the change set, newest first; those on an earlier head are greyed. */
@@ -11,7 +12,7 @@ export default function DecisionHistory({ review }: { review: Review }) {
   return (
     <section className="app-card space-y-2 p-3" aria-labelledby="review-decisions">
       <h3 id="review-decisions" className="app-title text-base font-semibold">{t("reviews.decisions.title")}</h3>
-      {review.decisions.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.decisions.none")}</p> : null}
+      {review.decisions.length === 0 ? <EmptyState>{t("reviews.decisions.none")}</EmptyState> : null}
       <ul className="space-y-1 text-sm">
         {review.decisions.map((decision) => (
           <li key={decision.decisionId} className={decision.outdated ? "app-text-muted" : ""}>

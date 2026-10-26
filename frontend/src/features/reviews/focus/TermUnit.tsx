@@ -12,6 +12,7 @@ import TechnicalDetails from "./TechnicalDetails";
 import { plainTermText, termFieldChanges } from "./termFieldChanges";
 import { changeToneClass } from "../../../ui/styles/changeStyles";
 import { classNames } from "../../../ui/styles/classNames";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /**
  * One term of the change set (curation-ui.md CU-3): a sentence first, then each field
@@ -101,7 +102,7 @@ export default function TermUnit({
       ) : null}
       <section className="space-y-1" aria-labelledby="unit-used-by">
         <h4 id="unit-used-by" className="app-subsection-title text-sm">{t("reviews.curation.usedBy", { count: findings.length })}</h4>
-        {findings.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.curation.usedByNone")}</p> : null}
+        {findings.length === 0 ? <EmptyState>{t("reviews.curation.usedByNone")}</EmptyState> : null}
         <ul className="space-y-1">
           {conflictRows(findings).map((row) => (
             <ConflictRowView

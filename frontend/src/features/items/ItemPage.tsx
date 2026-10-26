@@ -2,17 +2,16 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { getItemVersion } from "../../api/content/itemsApi";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { useProjects } from "../../projects/projectContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import CopyReference from "../../ui/content/CopyReference";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import DiscussionPanel from "../discussion/DiscussionPanel";
 import ItemLifecycleBadge from "./ItemLifecycleBadge";
 import ArtifactDetails from "./artifact/ArtifactDetails";
 import ProcessItemActions from "./ProcessItemActions";
 import Chip from "../../ui/feedback/Chip";
 import SourceView from "../../ui/content/source/SourceView";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 /**
  * `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its
@@ -26,12 +25,7 @@ export default function ItemPage() {
   const projectId = useProjects().selectedProjectId;
   const load = useCallback((signal: AbortSignal) => getItemVersion(itemReference, signal), [itemReference]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} className="py-10" />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
   const item = state.value;
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">

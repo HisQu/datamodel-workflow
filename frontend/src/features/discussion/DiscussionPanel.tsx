@@ -16,11 +16,11 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import { useMemberNames } from "../threads/data/useMemberNames";
 import Chip from "../../ui/feedback/Chip";
 import OptionLabel from "../../ui/forms/OptionLabel";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 interface DiscussionPanelProps {
   readonly projectId: string;
@@ -53,8 +53,7 @@ export default function DiscussionPanel({ projectId, subject, changeSetId = null
 
   return (
     <section className="space-y-2" aria-label={t("discussion.title")}>
-      {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={refresh} compact={true} /> : null}
+      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={refresh} compact />
       {state.status === "loaded" ? (
         <DiscussionEntries
           projectId={projectId}

@@ -1,11 +1,10 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { ChangeCountsLine, ChangePageControls } from "./ChangePageControls";
 import { getSegmentPage, getTextDiff, type SegmentChange, type TextSnapshot } from "./segmentChangesApi";
 import { changeToneClass } from "../../ui/styles/changeStyles";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 export interface ComparisonTarget { id: string; itemId: string; head: string }
 
@@ -14,8 +13,7 @@ export default function SegmentChangeList({ target }: { target: ComparisonTarget
   const [offset, setOffset] = useState(0);
   const load = useCallback((signal: AbortSignal) => getSegmentPage(target.id, target.itemId, target.head, offset, signal), [target.id, target.itemId, target.head, offset]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") return <LoadingIndicator label={t("common.loading")} />;
-  if (state.status === "failed") return <ErrorNotice error={state.error} onRetry={reload} />;
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const page = state.value;
   return <div className="space-y-2 py-2">
     <ChangeCountsLine counts={page.counts} />
@@ -48,8 +46,7 @@ function SegmentTextDiff({ target, path }: { target: ComparisonTarget; path: str
   const [offset, setOffset] = useState(0);
   const load = useCallback((signal: AbortSignal) => getTextDiff(target.id, target.itemId, target.head, path, offset, signal), [target.id, target.itemId, target.head, path, offset]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") return <LoadingIndicator label={t("common.loading")} />;
-  if (state.status === "failed") return <ErrorNotice error={state.error} onRetry={reload} />;
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const diff = state.value;
   return <div className="space-y-2">
     <p className="app-text-muted text-xs">{t("importProposals.page.diffContext", { prefix: diff.prefix, suffix: diff.suffix })}</p>

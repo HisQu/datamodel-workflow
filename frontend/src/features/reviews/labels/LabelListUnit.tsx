@@ -9,10 +9,11 @@ import { useItemVersionPair } from "../../items/changes/useItemVersionPair";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import { brokenLinks, labelListDiff, relinkedDefinition, type BrokenLink, type LabelField } from "./labelListDiff";
 import ChangeRow from "../../../ui/content/ChangeRow";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 function labelList(version: ItemVersion | null): LabelListContent | null {
   const content = version === null ? null : decodeProcessItemContent("label_list", version.definition);
@@ -36,12 +37,7 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
   const links = useMemo(() => brokenLinks(after, item.itemId, review.conflictCheck?.findings ?? []), [after, item.itemId, review.conflictCheck]);
   const labels = review.conflictCheck?.termLabels ?? {};
   const termName = (iri: string) => labels[iri] ?? iriLocalName(iri);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("reviews.item.loadingDefinition")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingDefinition")} onRetry={reload} compact />;
   const stored = versions?.after?.definition ?? null;
   return (
     <div className="space-y-4">
@@ -83,7 +79,7 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
         <h4 id="labels-decide" className="app-subsection-title text-sm">
           {t("reviews.collaboration.labels.decide")}
         </h4>
-        {links.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.collaboration.labels.nothingToDecide")}</p> : null}
+        {links.length === 0 ? <EmptyState>{t("reviews.collaboration.labels.nothingToDecide")}</EmptyState> : null}
         <ul className="space-y-2">
           {links.map((link) => (
             <BrokenLinkRow

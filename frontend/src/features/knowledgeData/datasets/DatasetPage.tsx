@@ -4,19 +4,18 @@ import { Link, useLocation, useParams } from "react-router";
 import { getDataset, updateDataset } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Dataset, DatasetVersionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ResearchSpaceLink from "../ResearchSpaceLink";
 import DatasetMetadataForm from "./DatasetMetadataForm";
 import ExportDialog from "./ExportDialog";
 import NewVersionForm from "./NewVersionForm";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * `/data/datasets/<dataset>`: a dataset's metadata and its immutable versions. A new
@@ -37,12 +36,7 @@ export default function DatasetPage() {
       document.getElementById(hash.slice(1))?.scrollIntoView({ block: "nearest" });
     }
   }, [dataset.state, hash]);
-  if (dataset.state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} className="py-10" />;
-  }
-  if (dataset.state.status === "failed") {
-    return <ErrorNotice error={dataset.state.error} onRetry={dataset.reload} />;
-  }
+  if (dataset.state.status !== "loaded") return <LoadStatus state={dataset.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={dataset.reload} />;
   const value = dataset.state.value;
   const canChange = chosenProjectPermits(projects, "propose_change");
 

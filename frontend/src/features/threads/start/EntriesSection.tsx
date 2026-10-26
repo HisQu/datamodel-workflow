@@ -11,6 +11,7 @@ import { addEntry, entryReference, moveEntry, selectionError } from "./entrySele
 import { searchEntries } from "./searchEntries";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import Field from "../../../ui/forms/Field";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 interface EntriesSectionProps {
   entries: readonly ThreadSubject[];
@@ -86,7 +87,7 @@ export default function EntriesSection({ entries, corpusVersion, onChange, disab
             <AppButton size="sm" disabled={offset === 0} onClick={() => { setDocumentIndex(0); setOffset(Math.max(0, offset - 30)); }}>{t("threads.start.entries.previous")}</AppButton>
             <AppButton size="sm" disabled={listing.status !== "loaded" || offset + results.length >= listing.value.totalDocumentCount} onClick={() => { setDocumentIndex(0); setOffset(offset + 30); }}>{t("threads.start.entries.next")}</AppButton>
           </div>
-          {results.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.start.entries.empty")}</p> : null}
+          {results.length === 0 ? <EmptyState size="small">{t("threads.start.entries.empty")}</EmptyState> : null}
         </>
       )}
       <Field label={t("threads.start.entries.path")}>

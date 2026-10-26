@@ -4,14 +4,13 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { readSegment } from "../../../api/content/sourcesApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import IconButton from "../../../ui/buttons/IconButton";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import Chip from "../../../ui/feedback/Chip";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 interface SegmentFocusProps {
   document: DocumentVersionRef;
@@ -51,8 +50,7 @@ export default function SegmentFocus({ document, segmentPath, onStartWorkflow }:
           <XMarkIcon className="h-4 w-4" />
         </IconButton>
       </div>
-      {segment.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {segment.status === "failed" ? <ErrorNotice error={segment.error} onRetry={reload} compact={true} /> : null}
+      <LoadStatus state={segment} loadingLabel={t("common.loading")} onRetry={reload} compact />
       {segment.status === "loaded" ? (
         <>
           {onStartWorkflow === undefined ? null : <AppButton variant="secondary" size="sm" onClick={onStartWorkflow}>{t("sources.segment.startWorkflow")}</AppButton>}

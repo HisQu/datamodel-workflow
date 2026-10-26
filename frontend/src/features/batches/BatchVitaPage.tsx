@@ -4,11 +4,10 @@ import { useTranslation } from "react-i18next";
 import { getExtraction } from "../../api/knowledgeData/knowledgeDataApi";
 import { readBatch } from "../../api/threads/batchesApi";
 import { appPaths } from "../../shared/routing/appPaths";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ABoxView from "../knowledgeData/abox/ABoxView";
 import { assembleResults } from "../knowledgeData/abox/aboxViewModel";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 export default function BatchVitaPage() {
   const { batchId = "", vita = "" } = useParams();
@@ -24,8 +23,7 @@ export default function BatchVitaPage() {
   return <div className="mx-auto max-w-5xl space-y-4 py-4">
     <Link className="app-link underline" to={appPaths.batch(batchId)}>{t("batches.vitaAssemblies")}</Link>
     <h2 className="app-title break-all text-xl font-bold">{vita}</h2>
-    {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-    {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+    <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
     {state.status === "loaded" ? <>
       {!state.value.assembled.complete ? <p role="status" className="app-card p-3">{t("batches.partial")}: {t("batches.missingUnits")} {state.value.assembled.missingUnits.join(", ")}</p> : null}
       <ul>{state.value.results.map((result) => <li key={result.source}><Link className="app-link underline" to={appPaths.extraction(result.threadId, result.outputEntry)}>{result.source}</Link></li>)}</ul>

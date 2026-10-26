@@ -4,10 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Link, useMatch } from "react-router";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
@@ -17,6 +15,7 @@ import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
 import Field from "../../../ui/forms/Field";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 type ThreadFilter = "all" | "mine" | "shared";
 const THREAD_FILTERS: readonly ThreadFilter[] = ["all", "mine", "shared"];
@@ -111,12 +110,7 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   const selectedThreadId = threadMatch?.params.threadId ?? offerMatch?.params.threadId ?? null;
   const { state, reload } = useProjectThreads(projectId);
 
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const shown = state.value.filter((summary) => matchesFilter(summary, filter, currentUserId));
   if (shown.length === 0) {
     return <p className="app-text-muted px-2 py-3 text-xs">{t(`threads.list.empty.${filter}`)}</p>;

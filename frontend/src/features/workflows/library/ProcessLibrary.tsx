@@ -2,9 +2,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
@@ -14,6 +12,8 @@ import WorkflowLibrary from "./WorkflowLibrary";
 import Chip from "../../../ui/feedback/Chip";
 import Field from "../../../ui/forms/Field";
 import Tabs from "../../../ui/navigation/Tabs";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /** Tabs whose "New …" opens a form; the others are written with the agent (AU-7). */
 const FORM_PATHS: Partial<Record<LibraryTab, () => string>> = {
@@ -107,12 +107,7 @@ function ItemList({ projectId, tab, compact }: { projectId: string; tab: Exclude
   const filterId = useId();
   const [filter, setFilter] = useState("");
   const { state, reload } = useLibraryItems(projectId);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("authoring.library.loading")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={compact} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.library.loading")} onRetry={reload} compact />;
   const words = filter.trim().toLowerCase();
   const ofKind = state.value.filter((item) => item.kind === LIBRARY_TAB_KINDS[tab]);
   const shown = ofKind.filter((item) => words === "" || item.name.toLowerCase().includes(words)).sort((left, right) => left.name.localeCompare(right.name));
@@ -128,7 +123,7 @@ function ItemList({ projectId, tab, compact }: { projectId: string; tab: Exclude
         </>
       ) : null}
       {shown.length === 0 ? (
-        <p className="app-text-muted text-sm">{ofKind.length === 0 ? t("authoring.library.empty") : t("authoring.library.noMatch")}</p>
+        <EmptyState>{ofKind.length === 0 ? t("authoring.library.empty") : t("authoring.library.noMatch")}</EmptyState>
       ) : (
         <ul className={compact ? "space-y-1" : "space-y-2"}>
           {shown.map((item) => <ItemRow key={item.reference} item={item} compact={compact} />)}

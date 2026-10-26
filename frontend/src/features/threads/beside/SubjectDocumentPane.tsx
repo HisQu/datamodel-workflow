@@ -3,10 +3,10 @@ import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { parseContentAddress, type DocumentVersionRef } from "../../../shared/references/contentReferences";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import DocumentView from "../../sources/document/DocumentView";
 import { useSourceDocument } from "../../sources/document/useSourceDocument";
 import { BESIDE_QUERY_KEY, BESIDE_THREAD_QUERY_KEY } from "./besidePanes";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 interface SubjectDocumentPaneProps {
   /** The Thread's subject binding: a document `VersionRef` or a `SegmentRef` (Q-49). */
@@ -40,12 +40,7 @@ export default function SubjectDocumentPane({ subject, threadId }: SubjectDocume
 function LoadedDocument({ reference, segmentPath }: { reference: DocumentVersionRef; segmentPath: string | null }) {
   const { t } = useTranslation();
   const { state, reload } = useSourceDocument(reference);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("sources.document.loading")} className="py-10" />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("sources.document.loading")} loadingClassName="py-10" onRetry={reload} />;
   return (
     <>
       <h3 className="app-title px-4 text-base font-semibold">{t("sources.document.title", { documentKey: state.value.key })}</h3>

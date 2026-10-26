@@ -4,11 +4,10 @@ import { Link } from "react-router";
 import type { OntologyModule } from "../../../api/content/ontologyApi";
 import { getItemVersion } from "../../../api/content/itemsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import SourceView from "../../../ui/content/source/SourceView";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** One module's stored canonical Turtle at its exact version (content spec D-9). */
 export default function ModuleTurtle({ module }: { module: OntologyModule | null }) {
@@ -31,8 +30,7 @@ function LoadedModuleTurtle({ module }: { module: OntologyModule }) {
         </Link>
         <CopyReference value={module.reference} label={t("ontologyViewer.copyModule")} />
       </p>
-      {state.status === "loading" ? <LoadingIndicator label={t("ontologyViewer.loading")} className="py-10" /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+      <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />
       {state.status === "loaded" ? <SourceView label={t("ontologyViewer.modules.turtleOf", { name: module.name })} language="turtle" value={state.value.text} presentation="full" /> : null}
     </div>
   );

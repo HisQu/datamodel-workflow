@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { enumMembers, type ApiSchema } from "../../../api/apiSchema";
 import type { AgentStepDefinition } from "../../../api/content/authoring/stepDecoders";
-import { FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import FieldProblems from "../draft/FieldProblems";
 import type { DefinitionCheck } from "../draft/useDefinitionCheck";
@@ -12,6 +12,7 @@ import { NESTED_OPTIONS_CLASS } from "../shared/authoringStyles";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import Field from "../../../ui/forms/Field";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /** Item kinds a change-set output may hold: the API's own enum. */
 const ITEM_KINDS = enumMembers<ApiSchema<"ProjectItemKind">>({
@@ -78,7 +79,7 @@ export default function AgentStepBehaviour({ step, names, options, check, onChan
         <FieldProblems check={check} path="tools" />
       </Section>
       <Section title={t("authoring.step.agent.skills")} hint={t("authoring.step.agent.skillsHint")}>
-        {skills.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.agent.noSkills")}</p> : null}
+        {skills.length === 0 ? <EmptyState size="small">{t("authoring.step.agent.noSkills")}</EmptyState> : null}
         <ul className="space-y-1">
           {skills.map((skill) => {
             const use = step.skills.find((candidate) => candidate.skill.split("@")[0] === skill.itemId);

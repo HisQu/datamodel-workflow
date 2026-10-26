@@ -25,9 +25,9 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import ReferenceDisplay from "../../ui/content/ReferenceDisplay";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ProgressBar from "../../ui/feedback/ProgressBar";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 const REFRESH_MILLISECONDS = 3000;
 const ACTIVE_STATES = new Set(["planned", "running", "paused"]);
@@ -51,8 +51,7 @@ export default function BatchPage() {
       <nav className="text-xs">
         <Link to={appPaths.threads()} className="app-link underline">{t("sections.threads")}</Link>
       </nav>
-      {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
       {state.status === "loaded" ? <BatchView batch={state.value} onChanged={refresh} /> : null}
     </div>
   );

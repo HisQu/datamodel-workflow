@@ -5,11 +5,11 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import InvitationForm from "./InvitationForm";
 import Chip from "../../ui/feedback/Chip";
 import Field from "../../ui/forms/Field";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 /**
  * The chosen project's members, for those who manage them (F-11): the list, adding an
@@ -31,8 +31,7 @@ export default function ProjectMembersPanel({ projectId }: { projectId: string }
       <h3 id={`members-${projectId}`} className="app-title text-base font-semibold">
         {t("projects.members.title", { project: project.value.project.name })}
       </h3>
-      {members.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {members.status === "failed" ? <ErrorNotice error={members.error} onRetry={reload} /> : null}
+      <LoadStatus state={members} loadingLabel={t("common.loading")} onRetry={reload} />
       {members.status === "loaded" ? (
         <ul className="app-divide-y text-sm">
           {members.value.map((member) => (

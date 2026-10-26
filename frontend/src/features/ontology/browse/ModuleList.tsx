@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { OntologyModule } from "../../../api/content/ontologyApi";
 import { classNames } from "../../../ui/styles/classNames";
 import { chipClassName } from "../../../ui/styles/chipStyles";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 interface ModuleListProps {
   modules: readonly OntologyModule[];
@@ -34,7 +35,7 @@ export default function ModuleList({ modules, chosenModuleId, onChoose }: Module
     <nav aria-label={t("ontologyViewer.modules.title")}>
       <p className="app-label mb-1 text-xs">{t("ontologyViewer.modules.title")}</p>
       {modules.length === 0 ? (
-        <p className="app-text-muted text-sm">{t("ontologyViewer.modules.none")}</p>
+        <EmptyState>{t("ontologyViewer.modules.none")}</EmptyState>
       ) : (
         <ul className="flex flex-wrap gap-1.5">
           {choice(null, t("ontologyViewer.modules.all", { count: modules.length }), t("ontologyViewer.modules.allHint"))}

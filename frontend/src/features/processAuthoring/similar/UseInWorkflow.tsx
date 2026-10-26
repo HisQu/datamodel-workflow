@@ -3,11 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listWorkflows } from "../../../api/content/workflowsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import type { ProcessSearchItem } from "./processSearchApi";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** Carry the exact selected version to an existing Workflow's local draft. */
 export default function UseInWorkflow({ projectId, item, onClose }: { projectId: string; item: ProcessSearchItem; onClose: () => void }) {
@@ -17,8 +16,7 @@ export default function UseInWorkflow({ projectId, item, onClose }: { projectId:
   const workflows = state.status === "loaded" ? state.value.workflows.filter((workflow) => workflow.reference.split("@")[0] !== item.itemId) : [];
   return (
     <ModalShell title={t("authoring.similar.use")} subtitle={item.name} onClose={onClose} size="lg">
-      {state.status === "loading" ? <LoadingIndicator label={t("authoring.similar.loading")} /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+      <LoadStatus state={state} loadingLabel={t("authoring.similar.loading")} onRetry={reload} />
       {state.status === "loaded" && workflows.length === 0 ? <p className="app-text-muted text-sm">{t("authoring.similar.noWorkflows")}</p> : null}
       <ul className="space-y-2">
         {workflows.map((workflow) => (

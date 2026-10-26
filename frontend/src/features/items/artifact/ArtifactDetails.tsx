@@ -4,14 +4,14 @@ import { Link } from "react-router";
 import { readItemUsage, type ItemReader } from "../../../api/content/authoring/itemUsageApi";
 import { listProjectItems, readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ItemReferenceName from "../ItemReferenceName";
 import ArtifactContentView from "./ArtifactContentView";
 import ArtifactVersions from "./ArtifactVersions";
 import MadeByText from "./MadeByText";
 import Chip from "../../../ui/feedback/Chip";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /**
  * The artifact page's own parts (authoring-ui.md AU-5, mockup `new-artifact.html` part 2):
@@ -25,12 +25,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
     [projectId, itemId, reference],
   );
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("authoring.artifactPage.loading")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.artifactPage.loading")} onRetry={reload} />;
   const [item, usage, main] = state.value;
   if (item.content?.kind !== "artifact") {
     return null;
@@ -57,7 +52,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
       </section>
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.madeFrom")}</h3>
-        {artifact.derived_from.length === 0 ? <p className="app-text-muted text-sm">{t("authoring.artifactPage.byHand")}</p> : null}
+        {artifact.derived_from.length === 0 ? <EmptyState>{t("authoring.artifactPage.byHand")}</EmptyState> : null}
         <ul className="space-y-1 text-sm">
           {artifact.derived_from.map((source) => {
             const latest = latestByItem.get(source.split("@")[0] ?? source);
@@ -76,7 +71,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
       <ArtifactVersions versions={usage.versions} shown={reference} />
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.readBy")}</h3>
-        {usage.readBy.length === 0 ? <p className="app-text-muted text-sm">{t("authoring.artifactPage.readByNone")}</p> : null}
+        {usage.readBy.length === 0 ? <EmptyState>{t("authoring.artifactPage.readByNone")}</EmptyState> : null}
         <ul className="space-y-1 text-sm">
           {usage.readBy.map((reader) => <ReaderLine key={`${reader.reference} ${reader.readKind}`} reader={reader} />)}
         </ul>

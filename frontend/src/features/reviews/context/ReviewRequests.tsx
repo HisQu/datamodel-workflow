@@ -15,6 +15,7 @@ import type { ChipTone } from "../../../ui/styles/chipStyles";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 const STATE_TONE: Readonly<Record<ReviewRequest["state"], ChipTone>> = {
   open: "info",
@@ -274,7 +275,7 @@ function AskForm({
           />
         )}
       </Field>
-      {candidates.length === 0 ? <p className="app-text-muted text-xs">{t("reviews.collaboration.requests.nobody")}</p> : null}
+      {candidates.length === 0 ? <EmptyState size="small">{t("reviews.collaboration.requests.nobody")}</EmptyState> : null}
       <div className="flex gap-2">
         <AppButton size="xs" type="submit" disabled={asked === "" || note.trim() === "" || sending.state.status === "submitting"}>
           {t("reviews.collaboration.requests.send")}

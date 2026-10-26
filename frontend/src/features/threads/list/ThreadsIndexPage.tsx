@@ -2,9 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ProjectBatches from "../../batches/ProjectBatches";
 import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
@@ -13,6 +11,7 @@ import ThreadSubjectLink from "../page/ThreadSubjectLink";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import ThreadRowMeta from "./ThreadRowMeta";
 import { threadsNeedingAttention, type AttentionGroup } from "./threadsNeedingAttention";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * `/threads`: what needs you (design review item 6): the Threads waiting for a person, the
@@ -42,12 +41,7 @@ function WhatNeedsYou({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const people = useMemberNames(projectId);
   const { state, reload } = useProjectThreads(projectId);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (state.value.length === 0) {
     return <NoThreadsYet />;
   }

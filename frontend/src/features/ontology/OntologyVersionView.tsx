@@ -1,9 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { listOntologyTerms, type OntologyModule, type OntologyTermListing } from "../../api/content/ontologyApi";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ModuleList from "./browse/ModuleList";
 import ModuleTurtle from "./browse/ModuleTurtle";
 import TermSearch from "./browse/TermSearch";
@@ -11,6 +9,7 @@ import type { OntologySelection } from "./ontologySelection";
 import TermDetailCard from "./term/TermDetailCard";
 import { buildOntologyViewerModel, entityTypeOfKind } from "./viewer/ontologyModel";
 import OntologyViewer from "./viewer/OntologyViewer";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 interface OntologyVersionViewProps {
   projectId: string;
@@ -45,12 +44,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
   const shown = state.status === "loaded" ? state.value.shown : null;
   const model = useMemo(() => (shown === null ? null : buildOntologyViewerModel(shown, i18n.language)), [shown, i18n.language]);
 
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("ontologyViewer.loading")} className="py-10" />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />;
   if (model === null) {
     return null;
   }

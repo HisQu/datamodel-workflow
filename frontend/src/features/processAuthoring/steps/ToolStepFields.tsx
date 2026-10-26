@@ -15,6 +15,7 @@ import SourceEditor from "./SourceEditor";
 import { readToolInterface, useToolInterface } from "./useToolInterface";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import Field from "../../../ui/forms/Field";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 interface ToolStepFieldsProps {
   step: ToolStepDefinition;
@@ -69,7 +70,7 @@ function DeclaredFields({ step, declared, options, check, onChange }: ToolStepFi
   return (
     <>
       <Section title={t("authoring.step.tool.inputs")} hint={t("authoring.step.tool.inputsHint")}>
-        {Object.keys(declared.inputs).length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.tool.noInputs")}</p> : null}
+        {Object.keys(declared.inputs).length === 0 ? <EmptyState size="small">{t("authoring.step.tool.noInputs")}</EmptyState> : null}
         <ul className="space-y-3">
           {Object.entries(declared.inputs).map(([name, input]) => (
             <li key={name} className="space-y-1">
@@ -115,7 +116,7 @@ function DeclaredFields({ step, declared, options, check, onChange }: ToolStepFi
       )}
       <Section title={t("authoring.step.tool.propose")} hint={t("authoring.step.tool.proposeHint")}>
         {itemOutputs.length === 0 ? (
-          <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.tool.noItemOutput")}</p>
+          <EmptyState size="small">{t("authoring.step.tool.noItemOutput")}</EmptyState>
         ) : (
           <ProposeFields step={step} outputs={itemOutputs.map(([name]) => name)} options={options} onChange={onChange} />
         )}

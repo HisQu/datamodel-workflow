@@ -9,11 +9,11 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../ui/overlays/ModalShell";
 import { saveCandidates, type SaveCandidate } from "./saveCandidates";
 import Chip from "../../ui/feedback/Chip";
 import Field from "../../ui/forms/Field";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 const PAGE_SIZE = 200;
 
@@ -95,8 +95,7 @@ export default function SaveAsWorkflowDialog({ threadId, onClose }: { threadId: 
             />
           )}
         </Field>
-        {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-        {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+        <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
         {state.status === "loaded" && candidates.length === 0 ? <p className="app-text-muted text-sm">{t("workflowSaving.nothing")}</p> : null}
         <ol className="space-y-1">
           {candidates.map((candidate) => {

@@ -3,7 +3,6 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { useProjects } from "../../../projects/projectContext";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useProcess } from "../data/useProcess";
@@ -11,6 +10,7 @@ import WorkflowEditMode from "../edit/WorkflowEditMode";
 import { EDIT_MODE, PROCESS_DISPLAY_PARAMETER, PROCESS_MODE_PARAMETER, processDisplayOf, type ProcessDisplay } from "../view/processDisplay";
 import ProcessView from "../view/ProcessView";
 import WorkflowActions from "./WorkflowActions";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** `/workflows/<item id>@<version>`: one Workflow version, pipeline first (P-14). */
 export default function WorkflowPage() {
@@ -60,8 +60,7 @@ function WorkflowVersion({ reference }: { reference: string }) {
 
   return (
     <div className="space-y-4 py-4">
-      {state.status === "loading" ? <LoadingIndicator label={t("workflows.view.loading")} className="py-10" /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+      <LoadStatus state={state} loadingLabel={t("workflows.view.loading")} loadingClassName="py-10" onRetry={reload} />
       {state.status === "loaded" ? (
         <>
           <header className="space-y-1">

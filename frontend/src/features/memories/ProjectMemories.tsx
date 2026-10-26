@@ -5,13 +5,13 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import { CATALOGUE_STATES } from "./memoryActions";
 import MemoryPolicyControls from "./MemoryPolicyControls";
 import MemoryRow from "./MemoryRow";
 import { DEFAULT_MEMORY_VIEW } from "./memoryViews";
 import SegmentedControl from "../../ui/navigation/SegmentedControl";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 interface ProjectMemoriesProps {
   projectId: string;
@@ -55,8 +55,7 @@ export default function ProjectMemories({ projectId, initialView = DEFAULT_MEMOR
           </div>
         ) : null}
       </div>
-      {memories.state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {memories.state.status === "failed" ? <ErrorNotice error={memories.state.error} onRetry={memories.reload} /> : null}
+      <LoadStatus state={memories.state} loadingLabel={t("common.loading")} onRetry={memories.reload} />
       {memories.state.status === "loaded" && memories.state.value.length === 0 ? <p className="app-text-muted text-sm">{t("memories.empty")}</p> : null}
       {memories.state.status === "loaded" && memories.state.value.length > 0 ? (
         <ul className="space-y-3">

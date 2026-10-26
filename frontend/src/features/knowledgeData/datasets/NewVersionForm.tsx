@@ -6,10 +6,10 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import MemberProblems from "./MemberProblems";
 import { loadAcceptedChoices } from "./acceptedResults";
 import OptionLabel from "../../../ui/forms/OptionLabel";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * The next version of a dataset (K-5): exactly the accepted results picked here, with the
@@ -22,12 +22,7 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
   const [overrides, setOverrides] = useState<ReadonlyMap<string, boolean>>(new Map());
   const submission = useSubmission();
 
-  if (accepted.state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (accepted.state.status === "failed") {
-    return <ErrorNotice error={accepted.state.error} onRetry={accepted.reload} compact={true} />;
-  }
+  if (accepted.state.status !== "loaded") return <LoadStatus state={accepted.state} loadingLabel={t("common.loading")} onRetry={accepted.reload} compact />;
   const results = accepted.state.value;
   if (results.length === 0) {
     return <p className="app-text-muted text-sm">{t("data.dataset.noAccepted")}</p>;

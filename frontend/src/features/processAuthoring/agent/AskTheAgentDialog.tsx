@@ -9,13 +9,13 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import { readStoredString, writeStoredString } from "../../../shared/storage/storedString";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { notifyThreadListChanged } from "../../threads/data/threadListEvents";
 import { keepFirstMessage } from "../../threads/start/firstMessage";
 import { firstMessageOf, type AgentSubject } from "./agentSubject";
 import Field from "../../../ui/forms/Field";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** The prepared text ends where the user goes on writing: focus it there once. */
 function placeCaretAtEnd(textarea: HTMLTextAreaElement | null): void {
@@ -99,8 +99,7 @@ export default function AskTheAgentDialog({ projectId, subject, onClose }: AskTh
       }
     >
       <div className="space-y-4">
-        {state.status === "loading" ? <LoadingIndicator label={t("workflows.library.loading")} /> : null}
-        {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} compact={true} /> : null}
+        <LoadStatus state={state} loadingLabel={t("workflows.library.loading")} onRetry={reload} compact />
         {state.status === "loaded" ? (
           <Field label={t("authoring.ask.workflow")} hint={workflow === FREE_THREAD ? t("authoring.ask.freeHint") : t("authoring.ask.workflowHint")}>
             {(control) => (

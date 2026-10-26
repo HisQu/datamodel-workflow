@@ -13,7 +13,6 @@ import { formatCollectionVersionRef, type DocumentVersionRef } from "../../../sh
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
@@ -25,6 +24,8 @@ import { entryBindings } from "./entrySelection";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import ChoiceCard from "../../../ui/forms/ChoiceCard";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /** The document a Thread is started on ("Start Thread with…" on a source page, UX §4.6). */
 export interface ThreadSubject {
@@ -77,12 +78,7 @@ function StartThreadForm({ projectId, subject, workflow, onClose, entries, onEnt
   const { state: versions, reload } = useLoad(loadVersions);
   const [chosenCommit, setChosenCommit] = useState<string | null>(null);
 
-  if (versions.status === "loading") {
-    return <LoadingIndicator label={t("threads.start.loadingVersions")} />;
-  }
-  if (versions.status === "failed") {
-    return <ErrorNotice error={versions.error} onRetry={reload} />;
-  }
+  if (versions.status !== "loaded") return <LoadStatus state={versions} loadingLabel={t("threads.start.loadingVersions")} onRetry={reload} />;
   const newest = versions.value[0];
   if (newest === undefined) {
     return <WorkflowChoice projectId={projectId} commit={null} subject={subject} preset={workflow} onClose={onClose} entries={entries} onEntriesChange={onEntriesChange} />;
@@ -131,12 +127,7 @@ function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, on
   const [clientRequestId] = useState(newClientKey);
   const { state: submission, submit } = useSubmission();
 
-  if (listing.status === "loading") {
-    return <LoadingIndicator label={t("threads.start.loadingWorkflows")} />;
-  }
-  if (listing.status === "failed") {
-    return <ErrorNotice error={listing.error} onRetry={reload} />;
-  }
+  if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.start.loadingWorkflows")} onRetry={reload} />;
   const workflows = listing.value?.workflows ?? [];
   const workflowReference = pickedReference ?? (workflows.some((candidate) => candidate.reference === preset) ? preset : undefined) ?? FREE_THREAD;
   const workflow: WorkflowSummary | undefined = workflows.find((candidate) => candidate.reference === workflowReference);
@@ -197,7 +188,7 @@ function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, on
             </p>
           </StatusMessage>
         ) : workflows.length === 0 ? (
-          <p className={FORM_HELP_TEXT_CLASS}>{t("threads.start.noWorkflows")}</p>
+          <EmptyState size="small">{t("threads.start.noWorkflows")}</EmptyState>
         ) : null}
       </FieldGroup>
       {entries.length === 0 || selectedCorpus === null ? null : <EntriesSection entries={entries} corpusVersion={selectedCorpus.latestVersion} onChange={onEntriesChange} disabled={starting} />}

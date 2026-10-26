@@ -3,13 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import Chip from "../../../ui/feedback/Chip";
 import Field from "../../../ui/forms/Field";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /**
  * The project's Workflow library at its latest model version (FR-WF-1): name, what it
@@ -21,12 +21,7 @@ export default function WorkflowLibrary({ projectId, compact = false }: { projec
   const [filter, setFilter] = useState("");
   const load = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("workflows.library.loading")} className={compact ? "px-4 py-3" : ""} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={compact} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("workflows.library.loading")} loadingClassName={compact ? "px-4 py-3" : ""} onRetry={reload} compact />;
   const words = filter.trim().toLowerCase();
   const shown = state.value.workflows.filter((workflow) => words === "" || `${workflow.name} ${workflow.description}`.toLowerCase().includes(words));
   return (
@@ -50,9 +45,9 @@ export default function WorkflowLibrary({ projectId, compact = false }: { projec
         </>
       ) : null}
       {shown.length === 0 ? (
-        <p className={classNames("app-text-muted text-sm", compact ? "px-2" : "")}>
+        <EmptyState className={compact ? "px-2" : undefined}>
           {state.value.workflows.length === 0 ? t("workflows.library.empty") : t("workflows.library.noMatch")}
-        </p>
+        </EmptyState>
       ) : (
         <ul className={compact ? "space-y-1" : "space-y-2"}>
           {shown.map((workflow) => (

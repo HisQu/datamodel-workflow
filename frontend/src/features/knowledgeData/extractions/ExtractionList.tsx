@@ -5,23 +5,17 @@ import { Link } from "react-router";
 import { listExtractions } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { CurationState } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import CurationStateBadge from "./CurationStateBadge";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** A project's extraction results, newest first, optionally of one curation state. */
 export default function ExtractionList({ projectId, state }: { projectId: string; state: CurationState | null }) {
   const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listExtractions(projectId, state, signal), [projectId, state]);
   const results = useLoad(load);
-  if (results.state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (results.state.status === "failed") {
-    return <ErrorNotice error={results.state.error} onRetry={results.reload} />;
-  }
+  if (results.state.status !== "loaded") return <LoadStatus state={results.state} loadingLabel={t("common.loading")} onRetry={results.reload} />;
   if (results.state.value.length === 0) {
     // Only proposals come from a run; the other states wait on a curator's decision.
     return (

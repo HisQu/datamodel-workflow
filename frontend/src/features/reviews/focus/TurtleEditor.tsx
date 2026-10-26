@@ -8,8 +8,8 @@ import type { UiError } from "../../../errors/uiError";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import SourceView from "../../../ui/content/source/SourceView";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * A curator's raw Turtle edit of one ontology module or shapes graph on the head shown
@@ -23,12 +23,7 @@ export default function TurtleEditor({ review, item, onClose, onChanged }: { rev
   const version = useLoad(load);
   const submission = useSubmission();
   const [text, setText] = useState<string | null>(null);
-  if (version.state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (version.state.status === "failed") {
-    return <ErrorNotice error={version.state.error} onRetry={version.reload} compact={true} />;
-  }
+  if (version.state.status !== "loaded") return <LoadStatus state={version.state} loadingLabel={t("common.loading")} onRetry={version.reload} compact />;
   const stored = version.state.value;
   const value = text ?? stored.text;
   const blob = reference.split("@")[1] ?? null;

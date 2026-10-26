@@ -4,9 +4,9 @@ import { Link } from "react-router";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useProjects } from "../../projects/projectContext";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import type { LibraryTab } from "../workflows/library/libraryTabs";
 import { useAuthoringOptions, type AuthoringOptions } from "./draft/authoringOptions";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 interface AuthoringPageProps {
   /** The library tab the breadcrumb leads back to. */
@@ -44,12 +44,7 @@ export default function AuthoringPage({ tab, title, intro, children }: Authoring
 function WithOptions({ projectId, children }: { projectId: string; children: AuthoringPageProps["children"] }) {
   const { t } = useTranslation();
   const { state, reload } = useAuthoringOptions(projectId);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("authoring.loadingOptions")} className="py-10" />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.loadingOptions")} loadingClassName="py-10" onRetry={reload} />;
   return (
     <>
       {state.value.catalogue.status === "failed" ? (

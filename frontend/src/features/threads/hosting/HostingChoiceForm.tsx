@@ -5,10 +5,8 @@ import { listConnectors, type ListedConnector } from "../../../api/connectorsApi
 import { listRouteOptions } from "../../../api/threads/routeOptions";
 import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import PairCommand from "../../connectors/PairCommand";
@@ -19,6 +17,7 @@ import RouteFitNotice from "./RouteFitNotice";
 import { routeFitSuffix } from "./routeFitText";
 import { hasOnlyDefaultReplyTools, onlineConnectors, opensWorkspaceToTools, optionOf, replyLacksTools, routeChoicesOf, routeFitOf, routeOf, sameRoute, suggestedProfile, type HostingChoice, type TurnRoute } from "./routeChoices";
 import Field from "../../../ui/forms/Field";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
@@ -41,12 +40,7 @@ export default function HostingChoiceForm(props: HostingChoiceFormProps) {
   const load = useCallback((signal: AbortSignal) => listConnectors(signal), []);
   const { state, reload } = useLoad(load);
 
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("threads.hosting.loadingConnectors")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("threads.hosting.loadingConnectors")} onRetry={reload} />;
   const online = onlineConnectors(state.value);
   if (online.length === 0) {
     const paired = state.value.some((connector) => connector.state === "active");

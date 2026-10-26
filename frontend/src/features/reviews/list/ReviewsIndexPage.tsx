@@ -5,11 +5,9 @@ import { getInbox } from "../../../api/content/reviewCollaborationApi";
 import type { ReviewListEntry } from "../../../api/content/reviewDecoders";
 import { listReviews, type ReviewListView } from "../../../api/content/reviewsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ImportProposalList from "../../importProposals/ImportProposalList";
@@ -17,6 +15,7 @@ import InboxView from "../inbox/InboxView";
 import ReviewStateBadge from "./ReviewStateBadge";
 import Chip from "../../../ui/feedback/Chip";
 import Tabs from "../../../ui/navigation/Tabs";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 type IndexView = "for_me" | "open" | "merged";
 
@@ -58,12 +57,7 @@ function Inbox({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => getInbox(projectId, signal), [projectId]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   return <InboxView projectId={projectId} inbox={state.value} />;
 }
 
@@ -71,12 +65,7 @@ function ReviewList({ projectId, view }: { projectId: string; view: ReviewListVi
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listReviews(projectId, view, signal), [projectId, view]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (state.value.length === 0) {
     return <p className="app-text-muted text-sm">{t(`reviews.index.empty.${view}`)}</p>;
   }

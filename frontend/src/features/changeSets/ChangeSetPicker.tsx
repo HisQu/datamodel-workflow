@@ -2,16 +2,15 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { listChangeSets } from "../../api/content/changeSetsApi";
 import type { ChangeSetSummary } from "../../api/content/reviewDecoders";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
 import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import type { ChangeSetChoice } from "./changeSetChoice";
 import { readableChangeSetTitle } from "./changeSetTitle";
 import FieldGroup from "../../ui/forms/FieldGroup";
 import OptionLabel from "../../ui/forms/OptionLabel";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 /**
  * Change sets that still take commits: open, or sent back. The user's own come first; a
@@ -91,8 +90,7 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
         />
         {t("ontologyViewer.proposals.existingChangeSet")}
       </OptionLabel>
-      {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} compact={true} /> : null}
+      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />
       {state.status === "loaded" && available.length === 0 ? (
         <p className="app-text-muted text-xs">{t("ontologyViewer.proposals.noOpenChangeSets")}</p>
       ) : null}

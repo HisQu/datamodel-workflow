@@ -1,12 +1,10 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { listContentVersions, type ContentVersion } from "../../api/content/workflowsApi";
-import ErrorNotice from "../../errors/ErrorNotice";
 import { useProjects } from "../../projects/projectContext";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import VersionSelector from "../../ui/controls/VersionSelector";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import CopyReference from "../../ui/content/CopyReference";
 import { shortReference } from "../../shared/references/shortReferences";
@@ -14,6 +12,7 @@ import { hasNoContentYet, versionName } from "./modelVersions";
 import type { OntologySelection } from "./ontologySelection";
 import OntologyVersionView from "./OntologyVersionView";
 import Chip from "../../ui/feedback/Chip";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 export interface OntologyBrowserProps {
   selection: OntologySelection;
@@ -53,11 +52,9 @@ function ProjectOntology({ projectId, selection, onSelectionChange, storageScope
   const load = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
   const { state: versions, reload } = useLoad(load);
 
-  if (versions.status === "loading") {
-    return <LoadingIndicator label={t("ontologyViewer.loadingVersions")} className="py-10" />;
-  }
-  if (versions.status === "failed" && !hasNoContentYet(versions.error)) {
-    return <ErrorNotice error={versions.error} onRetry={reload} />;
+  // A project without content yet fails with "no content": that is an empty list, not an error.
+  if (versions.status === "loading" || (versions.status === "failed" && !hasNoContentYet(versions.error))) {
+    return <LoadStatus state={versions} loadingLabel={t("ontologyViewer.loadingVersions")} loadingClassName="py-10" onRetry={reload} />;
   }
   const versionList = versions.status === "loaded" ? versions.value : [];
   const latest = versionList[0] ?? null;

@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { searchOntologyTerms, type TermCard } from "../../../api/content/ontologyApi";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import DropdownPopover from "../../../ui/overlays/DropdownPopover";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { orderedLabels } from "../viewer/ontologyModel";
 import { compactIri } from "../viewer/types";
 import Chip from "../../../ui/feedback/Chip";
 import Field from "../../../ui/forms/Field";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 const SEARCH_DELAY_MS = 250;
 const NO_RESULTS: readonly TermCard[] = [];
@@ -70,8 +69,7 @@ export default function TermSearch({ projectId, commit, onPick }: TermSearchProp
       </Field>
       <DropdownPopover open={query !== ""} align="right" width="full">
         <div id={listId} className="max-h-80 overflow-y-auto p-1">
-          {state.status === "loading" ? <LoadingIndicator label={t("ontologyViewer.search.searching")} /> : null}
-          {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} compact={true} /> : null}
+          <LoadStatus state={state} loadingLabel={t("ontologyViewer.search.searching")} onRetry={reload} compact />
           {state.status === "loaded" && state.value.length === 0 ? (
             <p className="app-text-muted px-2 py-1.5 text-sm">{t("ontologyViewer.search.none")}</p>
           ) : null}

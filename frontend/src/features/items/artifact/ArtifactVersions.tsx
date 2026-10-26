@@ -4,17 +4,17 @@ import { Link } from "react-router";
 import type { ItemVersionOrigin } from "../../../api/content/authoring/itemUsageApi";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import SourceDiff from "../../../ui/content/source/SourceDiff";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import FieldChangeList from "../changes/FieldChangeList";
 import { fieldDiff } from "../../../shared/diff/fieldDiff";
 import { shortReference } from "../../../shared/references/shortReferences";
 import MadeByText from "./MadeByText";
 import { CONTROL_ROW_TEXT_CLASS } from "../../processAuthoring/shared/authoringStyles";
 import Chip from "../../../ui/feedback/Chip";
+import EmptyState from "../../../ui/feedback/EmptyState";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** Every version `main` held, newest first, each with who or what made it and its diff to the one before (AU-5). */
 export default function ArtifactVersions({ versions, shown }: { versions: readonly ItemVersionOrigin[]; shown: string }) {
@@ -22,7 +22,7 @@ export default function ArtifactVersions({ versions, shown }: { versions: readon
   return (
     <section className="app-card space-y-2 p-3">
       <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.versions")}</h3>
-      {versions.length === 0 ? <p className="app-text-muted text-sm">{t("authoring.artifactPage.noVersions")}</p> : null}
+      {versions.length === 0 ? <EmptyState>{t("authoring.artifactPage.noVersions")}</EmptyState> : null}
       <ol className="space-y-2">
         {versions.map((version, index) => (
           <VersionEntry key={version.reference} version={version} number={versions.length - index} previous={versions[index + 1]?.reference ?? null} shown={version.reference === shown} />
@@ -60,12 +60,7 @@ function VersionDiff({ before, after }: { before: string; after: string }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => Promise.all([readAuthoredItem(before, signal), readAuthoredItem(after, signal)]), [before, after]);
   const { state, reload } = useLoad(load);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const [old, next] = state.value;
   const oldContent = old.content?.kind === "artifact" ? old.content.definition.content : null;
   const newContent = next.content?.kind === "artifact" ? next.content.definition.content : null;

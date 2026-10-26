@@ -6,7 +6,6 @@ import { useSession } from "../session/sessionContext";
 import { sessionPermits } from "../session/sessionMachine";
 import { useSubmission } from "../shared/state/useSubmission";
 import AppButton from "../ui/buttons/AppButton";
-import LoadingIndicator from "../ui/feedback/LoadingIndicator";
 import { classNames } from "../ui/styles/classNames";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS } from "../ui/styles/formStyles";
 import InvitationForm from "./members/InvitationForm";
@@ -15,6 +14,7 @@ import PermissionHistoryPanel from "./PermissionHistoryPanel";
 import { useProjects } from "./projectContext";
 import Chip from "../ui/feedback/Chip";
 import Field from "../ui/forms/Field";
+import LoadStatus from "../ui/feedback/LoadStatus";
 
 /**
  * `/projects`: the projects the user can see, which one is chosen, the chosen one's members
@@ -33,8 +33,7 @@ export default function ProjectsPage() {
   return (
     <div className="max-w-2xl space-y-6 p-4">
       <h2 className="app-title text-xl font-bold">{t("projects.title")}</h2>
-      {projects.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {projects.status === "failed" ? <ErrorNotice error={projects.error} onRetry={reloadProjects} /> : null}
+      <LoadStatus state={projects} loadingLabel={t("common.loading")} onRetry={reloadProjects} />
       {projects.status === "loaded" && projects.value.length === 0 ? (
         <p className="app-text-muted text-sm">
           {t(emptyTextKey(isAdministrator, mayCreateProjects))}

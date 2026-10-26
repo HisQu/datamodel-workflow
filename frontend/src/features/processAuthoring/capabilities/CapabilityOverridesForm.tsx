@@ -1,11 +1,9 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readCapabilityVocabulary, type CapabilityDefinition } from "../../../api/content/authoring/capabilityVocabularyApi";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
@@ -18,6 +16,7 @@ import MarkdownField from "../../../ui/forms/MarkdownField";
 import Section from "../../../ui/forms/Section";
 import { defaultValueOf, emptyEntry, valueOfText, type CapabilityOverrideEntry, type CapabilityOverridesContent } from "./overrideDrafts";
 import Field from "../../../ui/forms/Field";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 export interface CapabilityOverridesBase {
   readonly reference: string;
@@ -50,12 +49,7 @@ export default function CapabilityOverridesForm({ projectId, base, initial }: Ca
   const check = useDefinitionCheck(projectId, draft, base === null ? null : target.itemId);
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, draft)]], [projectId, target, draft]);
 
-  if (vocabulary.status === "loading") {
-    return <LoadingIndicator label={t("authoring.capabilities.loadingVocabulary")} className="py-6" />;
-  }
-  if (vocabulary.status === "failed") {
-    return <ErrorNotice error={vocabulary.error} onRetry={reload} />;
-  }
+  if (vocabulary.status !== "loaded") return <LoadStatus state={vocabulary} loadingLabel={t("authoring.capabilities.loadingVocabulary")} loadingClassName="py-6" onRetry={reload} />;
   const setEntry = (index: number, entry: CapabilityOverrideEntry) => {
     setDraft({ ...draft, entries: draft.entries.map((existing, position) => (position === index ? entry : existing)) });
   };

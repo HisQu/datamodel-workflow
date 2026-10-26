@@ -12,8 +12,8 @@ import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import Chip from "../../ui/feedback/Chip";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 
 /**
  * `/profile/accounts` (administrators): registrations waiting for a decision (Q-36). An
@@ -31,8 +31,7 @@ export default function AccountApprovalsPage() {
   return (
     <div className="app-card w-full max-w-2xl space-y-4 p-6 shadow-sm">
       <h1 className="app-title text-xl font-semibold">{t("accountApprovals.title")}</h1>
-      {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
       {state.status === "loaded" && state.value.length === 0 ? (
         <p className="app-text-muted text-sm">{t("accountApprovals.empty")}</p>
       ) : null}

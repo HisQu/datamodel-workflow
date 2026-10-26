@@ -30,6 +30,7 @@ import DecisionBar from "./DecisionBar";
 import ReviewHeader from "./ReviewHeader";
 import { chipClassName } from "../../../ui/styles/chipStyles";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** The width of a closed column's rail; the focus pane takes the rest (web-app.md WA-1). */
 const RAIL_WIDTH = "2.25rem";
@@ -224,12 +225,7 @@ export default function ReviewPage() {
     };
   }, [row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen]);
 
-  if (review.state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} className="py-10" />;
-  }
-  if (review.state.status === "failed") {
-    return <ErrorNotice error={review.state.error} onRetry={review.reload} />;
-  }
+  if (review.state.status !== "loaded") return <LoadStatus state={review.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={review.reload} />;
   const value = review.state.value;
   const preloaded = discussion.state.status === "loaded" ? discussion.state.value : null;
   const approverNames = (entry: (typeof rows)[number]) =>

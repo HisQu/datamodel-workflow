@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { AnchorImpact, ImpactReport } from "./impactApi";
+import StatusMessage from "../../ui/feedback/StatusMessage";
 
 export default function ImpactReportView({ report }: { report: ImpactReport }) {
   const { t } = useTranslation();
@@ -7,7 +8,7 @@ export default function ImpactReportView({ report }: { report: ImpactReport }) {
   const count = (impact: AnchorImpact) => results.filter((finding) => finding.impact === impact).length;
   return <div className="space-y-2 text-sm">
     <p>{t("importProposals.impact.summary", { documents: report.documentsChanged, changed: count("changed"), unchanged: count("unchanged"), moved: count("moved"), removed: count("removed") })}</p>
-    {results.length === 0 ? <p className="app-notice-warning rounded p-2">{t("importProposals.impact.absent")}</p> : null}
+    {results.length === 0 ? <StatusMessage tone="warning" className="p-2">{t("importProposals.impact.absent")}</StatusMessage> : null}
     {report.findings.length > 0 ? <details>
       <summary className="cursor-pointer">{t("importProposals.impact.findings", { count: report.findings.length })}</summary>
       <ul className="max-h-96 space-y-2 overflow-auto py-2">

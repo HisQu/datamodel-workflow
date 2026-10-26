@@ -18,6 +18,7 @@ import MarkdownField from "../../../ui/forms/MarkdownField";
 import Section from "../../../ui/forms/Section";
 import { bundledFileRow, MAXIMUM_BUNDLED_FILES, MAXIMUM_DESCRIPTION_LENGTH, MAXIMUM_SKILL_NAME_LENGTH, NEW_SKILL, skillContent, skillDraftProblems, type BundledFileRow, type SkillDraft } from "./skillDraft";
 import Field from "../../../ui/forms/Field";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 /**
  * The form for a new skill (processes.md P-4, Johannes 2026-10-19: "not only create
@@ -95,7 +96,7 @@ function BundledFiles({ rows, options, onChange }: { rows: readonly BundledFileR
   return (
     <div className="space-y-2">
       <p className="app-help-text text-xs">{t("authoring.skill.filesHelp")}</p>
-      {rows.length === 0 ? <p className="app-text-muted text-xs">{t("authoring.skill.noFiles")}</p> : null}
+      {rows.length === 0 ? <EmptyState size="small">{t("authoring.skill.noFiles")}</EmptyState> : null}
       <ul className="space-y-1">
         {rows.map((row, index) => (
           <li key={`${row.source}:${row.item}`} className={CONTROL_ROW_CLASS}>

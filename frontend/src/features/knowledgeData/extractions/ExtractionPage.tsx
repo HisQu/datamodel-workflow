@@ -4,11 +4,9 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import CopyReference from "../../../ui/content/CopyReference";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import ResearchSpaceLink from "../ResearchSpaceLink";
 import ProvenancePanel from "../provenance/ProvenancePanel";
@@ -17,6 +15,7 @@ import CurationActions from "./CurationActions";
 import CurationStateBadge from "./CurationStateBadge";
 import ABoxView from "../abox/ABoxView";
 import Chip from "../../../ui/feedback/Chip";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * `/data/extractions/<thread>/<entry>`: one extraction result. Its statements are listed
@@ -34,12 +33,7 @@ export default function ExtractionPage() {
   const [decided, setDecided] = useState<Extraction | null>(null);
   const [picked, setPicked] = useState(1);
 
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("common.loading")} className="py-10" />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={reload} />;
   const extraction = decided?.source === source ? decided : state.value;
   const statement = extraction.statements.find((candidate) => candidate.number === picked) ?? extraction.statements[0];
   if (extraction.instanceStatements.length > 0) {

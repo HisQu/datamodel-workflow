@@ -3,13 +3,12 @@ import { useTranslation } from "react-i18next";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import type { LoadHandle } from "../../../shared/loading/useLoad";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import type { LoadedProcess } from "../../workflows/data/processCatalogue";
 import type { ProcessDisplay } from "../../workflows/view/processDisplay";
 import ProcessView from "../../workflows/view/ProcessView";
 import { latestEntryOfStep } from "./stepEntries";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 interface WorkflowGraphPanelProps {
   threadId: string;
@@ -36,12 +35,7 @@ export default function WorkflowGraphPanel({ threadId, process, progress, entrie
   );
 
   const { state, reload } = process;
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("workflows.view.loading")} className="py-4" />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("workflows.view.loading")} loadingClassName="py-4" onRetry={reload} compact />;
   if (state.value === null) {
     return null;
   }

@@ -9,6 +9,7 @@ import {
   type FactSourceCounts,
   type ReportedApiRoute,
 } from "../../../api/connectorStatus";
+import EmptyState from "../../../ui/feedback/EmptyState";
 
 type Tone = "success" | "warning" | "danger";
 
@@ -54,7 +55,7 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
     <section className="space-y-2" aria-label={t("connectors.routes.title")}>
       <h4 className="app-label text-sm">{t("connectors.routes.title")}</h4>
       {rows.length === 0 ? (
-        <p className="app-text-muted text-sm">{t("connectors.routes.none")}</p>
+        <EmptyState>{t("connectors.routes.none")}</EmptyState>
       ) : (
         <table className="w-full text-xs">
           <thead>

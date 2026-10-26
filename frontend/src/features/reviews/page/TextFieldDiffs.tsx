@@ -1,10 +1,9 @@
 import { useTranslation } from "react-i18next";
 import type { ItemChange } from "../../../api/content/reviewDecoders";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import { useItemVersionPair } from "../../items/changes/useItemVersionPair";
-import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import SourceDiff from "../../../ui/content/source/SourceDiff";
 import { definitionFieldText } from "../diff/textFields";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
  * The changed text fields of a prompt, skill or artifact as line diffs between the previous
@@ -13,12 +12,7 @@ import { definitionFieldText } from "../diff/textFields";
 export default function TextFieldDiffs({ item, fields }: { item: ItemChange; fields: readonly string[] }) {
   const { t } = useTranslation();
   const { state, reload } = useItemVersionPair(item);
-  if (state.status === "loading") {
-    return <LoadingIndicator label={t("reviews.item.loadingText")} />;
-  }
-  if (state.status === "failed") {
-    return <ErrorNotice error={state.error} onRetry={reload} compact={true} />;
-  }
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("reviews.item.loadingText")} onRetry={reload} compact />;
   const { before: oldVersion, after: newVersion } = state.value;
   return (
     <div className="space-y-2">

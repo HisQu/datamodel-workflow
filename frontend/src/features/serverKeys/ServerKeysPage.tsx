@@ -5,7 +5,6 @@ import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { FORM_DIVIDED_LIST_CLASS, FORM_SECTION_HEADING_CLASS } from "../../ui/styles/formStyles";
 import GrantForm from "./GrantForm";
@@ -14,6 +13,8 @@ import KeyForm from "./KeyForm";
 import { changeServerKey, listActiveAccounts, readServerKeys, revokeServerKey, type ServerKey } from "./serverKeysApi";
 import Chip from "../../ui/feedback/Chip";
 import ConfirmAction from "../../ui/overlays/ConfirmAction";
+import LoadStatus from "../../ui/feedback/LoadStatus";
+import EmptyState from "../../ui/feedback/EmptyState";
 
 /**
  * Server keys (account administrators; ADR-0023, built provisionally): the installation's
@@ -37,8 +38,7 @@ export default function ServerKeysPage() {
         <h1 className="app-title text-xl font-semibold">{t("serverKeys.title")}</h1>
         <p className="app-text-muted text-sm">{t("serverKeys.intro")}</p>
       </div>
-      {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
-      {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
+      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
       {state.status === "loaded" ? (
         <>
           {!state.value.overview.available ? (
@@ -48,7 +48,7 @@ export default function ServerKeysPage() {
           ) : null}
           <section className="space-y-3">
             <h2 className={FORM_SECTION_HEADING_CLASS}>{t("serverKeys.keysTitle")}</h2>
-            {state.value.overview.keys.length === 0 ? <p className="app-text-muted text-sm">{t("serverKeys.noKeys")}</p> : null}
+            {state.value.overview.keys.length === 0 ? <EmptyState>{t("serverKeys.noKeys")}</EmptyState> : null}
             <ul className={FORM_DIVIDED_LIST_CLASS}>
               {state.value.overview.keys.map((key) => (
                 <KeyRow key={key.keyId} serverKey={key} onChanged={reload} />
@@ -58,7 +58,7 @@ export default function ServerKeysPage() {
           </section>
           <section className="space-y-3">
             <h2 className={FORM_SECTION_HEADING_CLASS}>{t("serverKeys.grantsTitle")}</h2>
-            {state.value.overview.grants.length === 0 ? <p className="app-text-muted text-sm">{t("serverKeys.noGrants")}</p> : null}
+            {state.value.overview.grants.length === 0 ? <EmptyState>{t("serverKeys.noGrants")}</EmptyState> : null}
             <ul className={FORM_DIVIDED_LIST_CLASS}>
               {state.value.overview.grants.map((grant) => (
                 <GrantRow key={grant.grantId} grant={grant} onChanged={reload} />
