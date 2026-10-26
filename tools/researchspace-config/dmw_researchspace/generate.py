@@ -134,7 +134,7 @@ def generate(
             for name in model_graphs
             if any(data.graph(URIRef(name)).triples((URIRef(term), None, None)))
         ]
-        return resource_page(labels, scope, model_graphs=sources)
+        return resource_page(labels, scope, model_graphs=sources, base=base)
 
     for type_iri in sorted(classes):
         key = identifier(type_iri)

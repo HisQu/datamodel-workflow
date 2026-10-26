@@ -48,7 +48,8 @@ class ComposedManifest(TypedDict):
     generated_templates: list[str]
     configuration_graphs: list[str]
     removed_configuration_graphs: list[str]
-    """Installed before, gone now: listed for deletion in `install/graphs.json`."""
+    """Installed by an earlier app and not in this one: listed for deletion in
+    `install/graphs.json`, every time until an app has them again."""
     projects: list[ComposedProject]
     configuration_digest: str
 
@@ -120,8 +121,15 @@ def compose(folders: list[Path], output: Path) -> ComposedManifest:
     (output / "config/ui.prop").write_text(settings, encoding="utf-8")
     (output / "configurations.trig").write_text(configurations, encoding="utf-8")
     (output / "coverage.json").unlink(missing_ok=True)
-    earlier = before.get("configuration_graphs", [])
-    graphs, removed = write_install_set(output, earlier if isinstance(earlier, list) else [])
+    # Removals stay listed until a later app has those graphs again: composing is not
+    # applying, and an install that failed would otherwise forget them. Deleting a graph
+    # twice is harmless.
+    earlier: list[str] = []
+    for key in ("configuration_graphs", "removed_configuration_graphs"):
+        listed = before.get(key)
+        if isinstance(listed, list):
+            earlier += [str(graph) for graph in listed]
+    graphs, removed = write_install_set(output, earlier)
     manifest: ComposedManifest = {
         "generated_templates": sorted(templates),
         "configuration_graphs": graphs,

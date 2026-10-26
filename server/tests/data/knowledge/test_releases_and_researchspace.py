@@ -7,6 +7,7 @@ and fake ResearchSpace adapters; fictional facts only."""
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -187,6 +188,22 @@ def _request(
         actor=CURATOR,
         model_version=model_version,
     )
+
+
+async def test_two_first_releases_at_once_make_one_release_series(published: Fixture) -> None:
+    """Sol round 1, S3: both requests read an empty series before either wrote it."""
+    knowledge = published.knowledge
+    member = await accepted_result(knowledge, curator=CURATOR)
+    first, second = await asyncio.gather(
+        knowledge.releases.release_dataset(
+            PROJECT, metadata=METADATA, request=_request([member], 0)
+        ),
+        knowledge.releases.release_dataset(
+            PROJECT, metadata=METADATA, request=_request([member], 0)
+        ),
+    )
+    assert first == second
+    assert len(await knowledge.datasets.list_of_project(PROJECT)) == 1
 
 
 async def test_the_first_release_creates_the_dataset_and_later_ones_continue_it(

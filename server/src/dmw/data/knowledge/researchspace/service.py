@@ -112,9 +112,11 @@ class ResearchSpacePublishing:
         """Module A recorded the project's `publish_to_researchspace`. If ResearchSpace holds
         the project's pages, or held them before, the app is composed and applied again, so
         they appear or go at once; the project's graphs stay in the store."""
-        if not self.available or self._parts.configurator.folder_of(str(project_id)) is None:
+        if not self.available:
             return
         async with self._lock:
+            if self._parts.configurator.folder_of(str(project_id)) is None:
+                return
             configuration = await self._parts.configurator.compose(await self._live_folders())
             await self._parts.runtime.apply_configuration(configuration)
 

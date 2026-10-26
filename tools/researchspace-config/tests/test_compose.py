@@ -82,6 +82,8 @@ def test_a_project_key_gives_own_search_forms_and_configurations(tmp_path: Path)
     base = APP_BASE + "projects/rg/"
     assert quote(base + "Finder", safe="") + ".html" in templates(folder)
     assert quote(APP_BASE + "Finder", safe="") + ".html" not in templates(folder)
+    model_page = (folder / "data/templates" / (quote(EX + "Person", safe="") + ".html")).read_text()
+    assert quote(base + "Finder", safe="") in model_page  # sol round 1, S5
     forms = [name for name in templates(folder) if name.startswith(quote(base + "forms/", safe=""))]
     assert forms, "the supplied shapes file gives forms"
     configurations = Dataset()
@@ -109,6 +111,8 @@ def test_two_projects_compose_into_one_app_and_off_removes_one(tmp_path: Path) -
     only = compose([other], runtime)
     assert templates(runtime) == templates(other) | {"search-override.html"}
     removed = set(only["removed_configuration_graphs"])
+    # Sol round 1, S2: composing is not applying; a failed install must not forget them.
+    assert set(compose([other], runtime)["removed_configuration_graphs"]) == removed
     assert removed
     assert all(g.startswith(APP_BASE + "projects/rg/") for g in removed)
     install = json.loads((runtime / "install/graphs.json").read_text())

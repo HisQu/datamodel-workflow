@@ -36,11 +36,13 @@ class ReleaseView:
 
 @final
 class Releases:
-    __slots__ = ("_datasets", "_researchspace")
+    __slots__ = ("_datasets", "_researchspace", "_series_locks")
 
     def __init__(self, datasets: Datasets, researchspace: ResearchSpacePublishing) -> None:
         self._datasets = datasets
         self._researchspace = researchspace
+        self._series_locks: dict[str, asyncio.Lock] = {}
+        """One per project: two first releases at once make one series (one server process)."""
 
     async def release_dataset(
         self,
@@ -55,6 +57,12 @@ class Releases:
 
         Idempotent by ADR-0026's key (dataset, expected latest version, members): asked
         again after it happened, it returns the version made then."""
+        async with self._series_locks.setdefault(str(project_id), asyncio.Lock()):
+            return await self._release(project_id, metadata, request)
+
+    async def _release(
+        self, project_id: ProjectId, metadata: DatasetMetadata, request: VersionRequest
+    ) -> DatasetVersion:
         datasets = self._datasets
         series = await datasets.list_of_project(project_id)
         if not series:

@@ -58,12 +58,18 @@ def contaminate():
     with closing(api()) as client:
         # DMW publishes to ResearchSpace itself (knowledge-data.md K-13): the first release
         # creates the dataset, and publishing regenerates and applies the configuration.
-        request(
-            client,
-            "PUT",
-            f"/projects/{ids['project']}/knowledge-data/researchspace",
-            {"publishes": True},
-        )
+        settings = f"/projects/{ids['project']}/settings"
+        rules = request(client, "GET", settings)["rules"]
+        if not rules["publish_to_researchspace"]:
+            request(
+                client,
+                "PUT",
+                settings,
+                {
+                    "rules": {**rules, "publish_to_researchspace": True},
+                    "reason": "Reset probe: publish to ResearchSpace.",
+                },
+            )
         release = request(
             client,
             "POST",
