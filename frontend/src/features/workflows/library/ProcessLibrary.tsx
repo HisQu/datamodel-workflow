@@ -126,7 +126,7 @@ function ItemList({ projectId, tab, compact }: { projectId: string; tab: Exclude
         <EmptyState>{ofKind.length === 0 ? t("authoring.library.empty") : t("authoring.library.noMatch")}</EmptyState>
       ) : (
         <ul className={compact ? "space-y-1" : "space-y-2"}>
-          {shown.map((item) => <ItemRow key={item.reference} item={item} compact={compact} />)}
+          {shown.map((item) => <ItemRow key={`${item.reference} ${item.proposedIn?.changeSetId ?? "main"}`} item={item} compact={compact} />)}
         </ul>
       )}
     </>

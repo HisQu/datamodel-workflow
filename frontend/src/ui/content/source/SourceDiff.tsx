@@ -7,7 +7,6 @@ import ModalShell from "../../overlays/ModalShell";
 import { classNames } from "../../styles/classNames";
 import InlineDiff from "./InlineDiff";
 import type { SourceLanguage } from "./sourceLanguage";
-import { editorHeight } from "./sourceLayout";
 import { FullSource, SourceToolbar } from "./SourceView";
 
 interface SourceDiffProps {
@@ -33,12 +32,11 @@ interface SourceDiffProps {
 export default function SourceDiff({ label, language, original, modified, presentation = "inline", maxHeight = 560, className }: SourceDiffProps) {
   const { t } = useTranslation();
   const [fullOpen, setFullOpen] = useState(false);
-  const longer = original.length > modified.length ? original : modified;
   if (presentation === "full") {
     return (
       <div className={classNames("space-y-1", className)}>
         <SourceToolbar value={modified} />
-        <FullSource kind="diff" label={label} language={language} original={original} modified={modified} height={editorHeight(longer, maxHeight)} />
+        <FullSource kind="diff" label={label} language={language} original={original} modified={modified} maxHeight={maxHeight} />
       </div>
     );
   }
@@ -53,7 +51,7 @@ export default function SourceDiff({ label, language, original, modified, presen
       <LightDiff label={label} original={original} modified={modified} />
       {fullOpen ? (
         <ModalShell title={label} onClose={() => { setFullOpen(false); }} size="6xl">
-          <FullSource kind="diff" label={label} language={language} original={original} modified={modified} height={editorHeight(longer, 640)} />
+          <FullSource kind="diff" label={label} language={language} original={original} modified={modified} maxHeight={640} />
         </ModalShell>
       ) : null}
     </div>

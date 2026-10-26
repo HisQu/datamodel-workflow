@@ -7,7 +7,6 @@ import ModalShell from "../../overlays/ModalShell";
 import { classNames } from "../../styles/classNames";
 import CopyButton from "../CopyButton";
 import type { SourceLanguage } from "./sourceLanguage";
-import { editorHeight } from "./sourceLayout";
 
 // Monaco is large; it loads only when a full view or comparison is shown.
 const MonacoSource = lazy(() => import("./monaco/MonacoSource"));
@@ -41,7 +40,7 @@ export default function SourceView({ label, language, value, presentation = "inl
     return (
       <div className={classNames("space-y-1", className)}>
         <SourceToolbar value={value} />
-        <FullSource kind="view" label={label} language={language} value={value} height={editorHeight(value, maxHeight)} onChange={onChange} />
+        <FullSource kind="view" label={label} language={language} value={value} maxHeight={maxHeight} onChange={onChange} />
       </div>
     );
   }
@@ -58,7 +57,7 @@ export default function SourceView({ label, language, value, presentation = "inl
       </pre>
       {fullOpen ? (
         <ModalShell title={label} onClose={() => { setFullOpen(false); }} size="6xl">
-          <FullSource kind="view" label={label} language={language} value={value} height={editorHeight(value, 640)} />
+          <FullSource kind="view" label={label} language={language} value={value} maxHeight={640} />
         </ModalShell>
       ) : null}
     </div>

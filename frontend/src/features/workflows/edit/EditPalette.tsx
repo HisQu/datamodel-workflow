@@ -45,7 +45,7 @@ export default function EditPalette({ items, selfItemId, onAdd, onNewStep }: Edi
               const paletteItem: PaletteItem = { kind, reference: item.reference, name: item.name };
               return (
                 <li
-                  key={item.reference}
+                  key={`${item.reference} ${item.proposedIn?.changeSetId ?? "main"}`}
                   className={classNames("app-surface-muted app-flow-palette-item space-y-0.5 rounded px-2 py-1 text-xs")}
                   draggable={true}
                   onDragStart={(event) => {

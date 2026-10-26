@@ -3,7 +3,8 @@ import * as monaco from "monaco-editor/editor/editor.api";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 // The core API holds no editor features. These are the ones a source view and comparison
 // need: find, folding, the diff editor, copy, the context menu, bracket and word highlights,
-// line and word commands, go-to-line. Nothing else is bundled.
+// line and word commands, go-to-line, and the icon font their widgets use. Nothing else
+// is bundled.
 import "monaco-editor/editor/browser/coreCommands.js";
 import "monaco-editor/editor/browser/widget/codeEditor/codeEditorWidget.js";
 import "monaco-editor/editor/browser/widget/diffEditor/diffEditor.contribution.js";
@@ -20,6 +21,7 @@ import "monaco-editor/editor/contrib/readOnlyMessage/browser/contribution.js";
 import "monaco-editor/editor/contrib/wordHighlighter/browser/wordHighlighter.js";
 import "monaco-editor/editor/contrib/wordOperations/browser/wordOperations.js";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess.js";
+import "monaco-editor/features/codicon/register.js";
 import "monaco-editor/features/find/register.js";
 import "monaco-editor/languages/definitions/markdown/register.js";
 import type { SourceLanguage } from "../sourceLanguage";

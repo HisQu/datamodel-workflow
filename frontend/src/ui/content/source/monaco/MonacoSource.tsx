@@ -15,7 +15,8 @@ export type MonacoSourceProps =
       readonly language: SourceLanguage;
       readonly label: string;
       readonly value: string;
-      readonly height: number;
+      /** The tallest the editor grows, in pixels; shorter texts take their own height. */
+      readonly maxHeight: number;
       /** Makes the text editable; without it the view is read-only. */
       readonly onChange?: (value: string) => void;
     }
@@ -25,8 +26,26 @@ export type MonacoSourceProps =
       readonly label: string;
       readonly original: string;
       readonly modified: string;
-      readonly height: number;
+      /** The tallest the comparison grows, in pixels. */
+      readonly maxHeight: number;
     };
+
+/** The shortest an editor is, so a one-line text still shows its toolbar and gutter. */
+const MIN_HEIGHT_PX = 96;
+
+/**
+ * The editor's height, following its content (wrapped lines and folded regions included)
+ * between the floor and `maxHeight`; until the editor reports it, `maxHeight`.
+ */
+function useContentHeight(maxHeight: number): { height: number; follow: (editor: MonacoApi.editor.ICodeEditor) => void } {
+  const [content, setContent] = useState<number | null>(null);
+  const follow = (editor: MonacoApi.editor.ICodeEditor) => {
+    const update = () => { setContent(editor.getContentHeight()); };
+    editor.onDidContentSizeChange(update);
+    update();
+  };
+  return { height: content === null ? maxHeight : Math.min(maxHeight, Math.max(MIN_HEIGHT_PX, content + 2)), follow };
+}
 
 const FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
 
@@ -56,27 +75,34 @@ export default function MonacoSource(props: MonacoSourceProps) {
   const { theme } = useTheme();
   const editorTheme = EDITOR_THEMES[theme];
   if (props.kind === "view") {
-    return (
-      <div className="app-code-panel overflow-hidden">
-        <Editor
-          height={props.height}
-          language={EDITOR_LANGUAGES[props.language]}
-          loading={null}
-          theme={editorTheme}
-          value={props.value}
-          onChange={(next) => props.onChange?.(next ?? "")}
-          options={{ ...COMMON_OPTIONS, ariaLabel: props.label, readOnly: props.onChange === undefined }}
-        />
-      </div>
-    );
+    return <MonacoView {...props} editorTheme={editorTheme} />;
   }
   return <MonacoDiff {...props} editorTheme={editorTheme} />;
 }
 
-function MonacoDiff({ language, label, original, modified, height, editorTheme }: Extract<MonacoSourceProps, { kind: "diff" }> & { editorTheme: string }) {
+function MonacoView({ language, label, value, maxHeight, onChange, editorTheme }: Extract<MonacoSourceProps, { kind: "view" }> & { editorTheme: string }) {
+  const { height, follow } = useContentHeight(maxHeight);
+  return (
+    <div className="app-code-panel overflow-hidden">
+      <Editor
+        height={height}
+        language={EDITOR_LANGUAGES[language]}
+        loading={null}
+        theme={editorTheme}
+        value={value}
+        onMount={follow}
+        onChange={(next) => onChange?.(next ?? "")}
+        options={{ ...COMMON_OPTIONS, ariaLabel: label, readOnly: onChange === undefined }}
+      />
+    </div>
+  );
+}
+
+function MonacoDiff({ language, label, original, modified, maxHeight, editorTheme }: Extract<MonacoSourceProps, { kind: "diff" }> & { editorTheme: string }) {
   const { t } = useTranslation();
   const [layout, setLayout] = useState<"sideBySide" | "unified">("sideBySide");
   const [editor, setEditor] = useState<MonacoApi.editor.IStandaloneDiffEditor | null>(null);
+  const { height, follow } = useContentHeight(maxHeight);
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -100,7 +126,11 @@ function MonacoDiff({ language, label, original, modified, height, editorTheme }
           theme={editorTheme}
           original={original}
           modified={modified}
-          onMount={(mounted) => { setEditor(mounted); }}
+          onMount={(mounted) => {
+            setEditor(mounted);
+            // The modified side holds every line in the unified layout and its own in side by side.
+            follow(mounted.getModifiedEditor());
+          }}
           options={{
             ...COMMON_OPTIONS,
             ariaLabel: label,
