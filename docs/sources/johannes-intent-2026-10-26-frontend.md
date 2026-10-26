@@ -50,3 +50,9 @@ On the proposed release dialog's third step, "**Where:** download, QLever or NRE
 
 > And which of these would be connected to the researchspace, i would have expected we just release to a connected research space instance if there is one
 > - and to be able to spin one up for our needs from the project setting, as it woudl run on the server right?
+
+## Why a user sees the workspace and its mounts (F4)
+
+On "**Projektarbeitsbereich**: creates the project workspace and "mounts" a hosted copy into it, with paths and an update rule":
+
+> Can you explain why a user needs to see this or know about this, why is this not done passively, i want to udnerstand the ideas here

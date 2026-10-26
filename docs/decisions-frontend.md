@@ -131,6 +131,18 @@ Local. He doubts that creating a workspace belongs in this view.
 - The workspace leaves this view. It is created with the project; what goes onto the PCs
   is set in the project's settings or follows from the connected repositories.
 
+**Why mounts are visible today (his question, 26 Oct).**
+[His words](sources/johannes-intent-2026-10-26-frontend.md#why-a-user-sees-the-workspace-and-its-mounts-f4)
+A mount puts chosen files of a hosted repository, read-only and at a fixed commit, into the
+workspace on every member's PC, so tools and agents there can read them as files
+(`docs/mvp3/build-plan.md:426-434`). It asks for paths because a full copy is forbidden
+(SC-5, SC-6), and for automatic or on request because files never move during a run.
+ADR-0022 already points to the passive way: "A tool requiring files receives only its
+pinned inputs through the existing source-scope/cache path, rather than a mount of the
+whole source" (`docs/adr/0022-hosted-workspaces-and-a-source-control-port.md:104-106`).
+The mount form is part of M3-11, built provisionally and awaiting acceptance
+(`build-plan.md:420-423`).
+
 **Decision.** Open.
 
 **Passed on.** No.
