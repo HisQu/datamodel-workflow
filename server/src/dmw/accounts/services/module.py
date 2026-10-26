@@ -35,6 +35,7 @@ from dmw.accounts.services.registration import RegistrationService
 from dmw.accounts.services.request_throttle import RequestThrottle
 from dmw.accounts.services.scoped_tokens import ScopedTokenService
 from dmw.accounts.services.sessions import PasswordIdentityProvider, SessionService
+from dmw.accounts.services.user_preferences import UserPreferencesService
 from dmw.accounts.services.users import UserAdministrationService
 from dmw.kernel.config import EmailSenderKind
 
@@ -70,6 +71,8 @@ class AccountsModule:
     first_administrator: FirstAdministratorService
     invitations: InvitationService
     users: UserAdministrationService
+    preferences: UserPreferencesService
+    """Each user's own view settings."""
     projects: ProjectService
     members: MemberService
     curators: CuratorService
@@ -242,6 +245,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             history=history,
             companion_revoker=companion_login.user_disabled if companion_login else None,
         ),
+        preferences=UserPreferencesService(users=storage.users),
         projects=ProjectService(
             storage=storage,
             access=access,
