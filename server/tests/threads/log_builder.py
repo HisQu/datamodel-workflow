@@ -8,7 +8,13 @@ from datetime import UTC, datetime, timedelta
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.process import EqualsRequirement, OutputPartName, StepStart, WorkflowRole
+from dmw.content.public.process import (
+    AnnotationDestination,
+    EqualsRequirement,
+    OutputPartName,
+    StepStart,
+    WorkflowRole,
+)
 from dmw.kernel.ids import CollectionId, ConnectorId, ItemId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (
@@ -27,6 +33,7 @@ from dmw.threads.domain.entries import (
     HostingChangedPayload,
     HostingReason,
     HumanInputPayload,
+    HumanStepInput,
     HumanStepRequestedPayload,
     MessagePayload,
     ProblemConcern,
@@ -43,6 +50,7 @@ from dmw.threads.domain.turn_entries import (
     ExpectedOutput,
     OutputKind,
     RecordedProblem,
+    StepOutputPayload,
     TurnFinishedPayload,
     TurnRequestedPayload,
     VersionsUsed,
@@ -62,6 +70,7 @@ from dmw.threads.protocol.turns import (
 
 if TYPE_CHECKING:
     from dmw.threads.domain.entries import Author, EntryPayload
+    from dmw.threads.domain.turn_entries import StructuredOutput
 
 HOST: Final = UserId.generate()
 OTHER: Final = UserId.generate()
@@ -209,6 +218,7 @@ class LogBuilder:
         step_key: str | None,
         covers: tuple[int, ...] = (),
         required: bool = False,
+        destination: AnnotationDestination | None = None,
     ) -> int:
         blocks = (InputBlock(purpose=InputPurpose.TURN_NOTE, text="A fictional note."),)
         return self._add(
@@ -249,6 +259,7 @@ class LogBuilder:
                     label_list=None,
                     document=None,
                     allowed_item_kinds=(),
+                    destination=destination,
                 ),
                 requested_by=None,
             ),
@@ -263,6 +274,7 @@ class LogBuilder:
         outcome: TurnOutcome = TurnOutcome.COMPLETED,
         contact: ProviderContact = ProviderContact.CONFIRMED,
         problem_code: str = "agent_failed",
+        output_entry: int | None = None,
     ) -> int:
         return self._add(
             TurnFinishedPayload(
@@ -273,7 +285,7 @@ class LogBuilder:
                 stop_reason=None,
                 agent_messages=("A fictional answer.",) if outcome is TurnOutcome.COMPLETED else (),
                 local_tool_calls=(),
-                output_entry=None,
+                output_entry=output_entry,
                 usage=TurnUsage(
                     records=[],
                     total=UsageTotals(
@@ -305,27 +317,64 @@ class LogBuilder:
             SYSTEM_AUTHOR,
         )
 
-    def human_step(self, step_key: str) -> int:
+    def step_output(self, turn_id: TurnId, output: StructuredOutput) -> int:
+        return self._add(
+            StepOutputPayload(
+                kind="step_output", turn_id=str(turn_id), part=OutputPartName.RESULT, output=output
+            ),
+            SYSTEM_AUTHOR,
+        )
+
+    def human_step(
+        self, step_key: str, *, reviews: StepOutputPayload | HumanInputPayload | None = None
+    ) -> int:
+        """A request; with `reviews`, a `review_output` request whose input `annotations`
+        is the latest entry holding that agent output or answer."""
+        reviewed = next(
+            (entry.number for entry in reversed(self.entries) if entry.payload == reviews), None
+        )
+        if reviews is not None and reviewed is None:
+            message = "The reviewed output or answer is not in this log."
+            raise ValueError(message)
+        shown = (reviews.output if isinstance(reviews, StepOutputPayload) else None) or (
+            reviews.result if isinstance(reviews, HumanInputPayload) else None
+        )
         return self._add(
             HumanStepRequestedPayload(
                 kind="human_step_requested",
                 step_key=step_key,
                 step=str(OUTLINE.steps[1].step),
                 instructions="Check the fictional annotations.",
-                inputs=(),
-                response={"kind": "text"},
+                inputs=(
+                    ()
+                    if reviews is None
+                    else (
+                        HumanStepInput(
+                            slot="annotations",
+                            from_entry=reviewed,
+                            part=OutputPartName.RESULT,
+                            text="",
+                            value=shown,
+                        ),
+                    )
+                ),
+                response=(
+                    {"kind": "text"}
+                    if reviews is None
+                    else {"kind": "review_output", "input": "annotations", "comment": "optional"}
+                ),
             ),
             SYSTEM_AUTHOR,
         )
 
-    def answered(self, request_entry: int) -> int:
+    def answered(self, request_entry: int, result: StructuredOutput | None = None) -> int:
         return self._add(
             HumanInputPayload(
                 kind="human_input",
                 answers_entry=request_entry,
                 comment="Looks right.",
                 choice=None,
-                result=None,
+                result=result,
             )
         )
 

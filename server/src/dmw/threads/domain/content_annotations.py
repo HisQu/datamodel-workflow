@@ -1,0 +1,278 @@
+"""Which content annotations a Thread proposes, from which entry and when (Q-43, W-11).
+
+An agent step whose output contract says `destination: content_change_set` makes content
+annotations: what a document contains. The Workflow decides which version of them is
+proposed:
+
+- No `review_output` step reviews the agent step's `result`: the agent's set, once its
+  turn completes. The origin is the agent's `step_output` entry.
+- A `review_output` step reviews it: the participant's confirmed or edited set, once they
+  answer that step. The origin is the `human_input` entry; it answers the request whose
+  reviewed input is the agent's output entry. Nothing is proposed when the turn completes.
+- That review step is skipped ("review at the end" in batches): the agent's set, once the
+  skip is recorded. The origin is the agent's `step_output` entry.
+
+Pure functions over a Thread's path and its Workflow's outline; services build and propose
+the artifact.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, final
+
+from dmw.content.public.process import AnnotationDestination, OutputPartName
+from dmw.threads.domain.entries import (
+    HumanInputPayload,
+    HumanStepRequestedPayload,
+    WorkflowEventKind,
+    WorkflowEventPayload,
+)
+from dmw.threads.domain.turn_entries import (
+    AnnotationSet,
+    StepOutputPayload,
+    TurnFinishedPayload,
+    TurnRequestedPayload,
+)
+from dmw.threads.protocol.turns import TurnOutcome
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.threads.domain.entries import EntryPayload, ThreadEntry
+    from dmw.threads.domain.path_types import WorkflowOutline
+
+
+@dataclass(frozen=True, slots=True)
+class ContentAnnotations:
+    """One annotation set due to be proposed to project content."""
+
+    request: TurnRequestedPayload
+    """The agent turn that made the set: its step and the versions it read."""
+    annotations: AnnotationSet
+    """The agent's set, or the participant's confirmed or edited one."""
+    output_entry: int
+    """The agent's final `step_output` entry."""
+    origin_entry: int
+    """The entry the proposal is saved from: the output entry, or the review answer."""
+
+
+def completed_output(finished: TurnFinishedPayload) -> int | None:
+    """The output entry of a completed turn, if it has one."""
+    if finished.outcome is not TurnOutcome.COMPLETED:
+        return None
+    return finished.output_entry
+
+
+def content_annotation_set(
+    request: object, output: object
+) -> tuple[TurnRequestedPayload, AnnotationSet] | None:
+    """The request and annotation set of a turn whose output goes to project content, or
+    `None`: the one rule for which outputs are content annotations."""
+    if (
+        isinstance(request, TurnRequestedPayload)
+        and goes_to_content(request)
+        and isinstance(output, StepOutputPayload)
+        and isinstance(output.output, AnnotationSet)
+    ):
+        return request, output.output
+    return None
+
+
+def goes_to_content(request: object) -> bool:
+    """Whether this is a turn request whose annotations are meant for project content."""
+    return (
+        isinstance(request, TurnRequestedPayload)
+        and request.expected_output.destination is AnnotationDestination.CONTENT_CHANGE_SET
+    )
+
+
+def may_settle(payload: EntryPayload) -> bool:
+    """Whether an entry of this kind can make content annotations due: a completed turn
+    with an output, an answer with an annotation set, or a skipped step. A completed
+    turn's request must also go to content (`goes_to_content`)."""
+    match payload:
+        case TurnFinishedPayload() as finished:
+            return completed_output(finished) is not None
+        case HumanInputPayload(result=AnnotationSet()):
+            return True
+        case WorkflowEventPayload(event=WorkflowEventKind.SKIPPED):
+            return True
+        case _:
+            return False
+
+
+def due_at(
+    path: Sequence[ThreadEntry], outline: WorkflowOutline | None, number: int
+) -> ContentAnnotations | None:
+    """The content annotations entry `number` makes due, or `None`."""
+    index = next((at for at, entry in enumerate(path) if entry.number == number), None)
+    if index is None:
+        return None
+    return _PathIndex(path, outline).due(index)
+
+
+def all_due(
+    path: Sequence[ThreadEntry], outline: WorkflowOutline | None
+) -> list[ContentAnnotations]:
+    """Every set the path made due, in log order."""
+    indexed = _PathIndex(path, outline)
+    found = (indexed.due(index) for index in range(len(path)))
+    return [due for due in found if due is not None]
+
+
+def reviews_content_annotations(
+    path: Sequence[ThreadEntry], request: HumanStepRequestedPayload
+) -> bool:
+    """Whether a human step shows, directly or through earlier answers that reviewed it,
+    an agent output meant for project content. Its answer is then no knowledge data
+    (knowledge-data.md K-1): it reaches content through a proposal."""
+    indexed = _PathIndex(path, None)
+    return any(
+        indexed.from_content(shown.from_entry)
+        for shown in request.inputs
+        if shown.from_entry is not None
+    )
+
+
+@final
+class _PathIndex:
+    """One path, its entries found by number and its finished turns by turn ID."""
+
+    __slots__ = ("_by_number", "_finished", "_outline", "_path", "_requests", "_skips")
+
+    def __init__(self, path: Sequence[ThreadEntry], outline: WorkflowOutline | None) -> None:
+        self._path = path
+        self._outline = outline
+        self._by_number = {entry.number: entry for entry in path}
+        self._finished = {
+            entry.payload.turn_id: entry.payload
+            for entry in path
+            if isinstance(entry.payload, TurnFinishedPayload)
+        }
+        self._requests = {
+            entry.payload.turn_id: entry.payload
+            for entry in path
+            if isinstance(entry.payload, TurnRequestedPayload)
+        }
+        self._skips: dict[int, ContentAnnotations] | None = None
+        """Path index of a skipped review → the agent's set it makes due; built once."""
+
+    def due(self, index: int) -> ContentAnnotations | None:
+        entry = self._path[index]
+        match entry.payload:
+            case TurnFinishedPayload() as finished:
+                made = self._made_by(finished)
+                if made is None or self._reviewer(made.request) is not None:
+                    return None
+                return made
+            case HumanInputPayload(result=AnnotationSet() as answered, answers_entry=answers):
+                request = self._request(answers)
+                made = self.reviewed(request) if request is not None else None
+                if (
+                    request is None
+                    or made is None
+                    or self._reviewer(made.request) != request.step_key
+                ):
+                    return None
+                return ContentAnnotations(
+                    request=made.request,
+                    annotations=answered,
+                    output_entry=made.output_entry,
+                    origin_entry=entry.number,
+                )
+            case WorkflowEventPayload(event=WorkflowEventKind.SKIPPED):
+                if self._skips is None:
+                    self._skips = self._skipped_reviews()
+                return self._skips.get(index)
+            case _:
+                return None
+
+    def reviewed(self, request: HumanStepRequestedPayload) -> ContentAnnotations | None:
+        reviewed = (
+            request.reviewed_input() if request.response.get("kind") == "review_output" else None
+        )
+        if reviewed is None or reviewed.from_entry is None:
+            return None
+        output = self._by_number.get(reviewed.from_entry)
+        if output is None or not isinstance(output.payload, StepOutputPayload):
+            return None
+        finished = self._finished.get(output.payload.turn_id)
+        made = self._made_by(finished) if finished is not None else None
+        return made if made is not None and made.output_entry == reviewed.from_entry else None
+
+    def from_content(self, number: int) -> bool:
+        """Whether the entry is an agent output meant for project content, or an answer
+        to a human step that showed one. An answer only names earlier entries."""
+        entry = self._by_number.get(number)
+        match entry.payload if entry is not None else None:
+            case StepOutputPayload(turn_id=turn_id):
+                return goes_to_content(self._requests.get(turn_id))
+            case HumanInputPayload(answers_entry=answers):
+                asked = self._request(answers)
+                return asked is not None and any(
+                    self.from_content(shown.from_entry)
+                    for shown in asked.inputs
+                    if shown.from_entry is not None and shown.from_entry < number
+                )
+            case _:
+                return False
+
+    def _skipped_reviews(self) -> dict[int, ContentAnnotations]:
+        """Each skip of a review step makes due the agent's set it was to review: the one
+        its withdrawn request showed, else (no request, or one showing no set) the step's
+        latest. Not if an answer or an earlier skip settled that output already."""
+        latest: dict[str, ContentAnnotations] = {}
+        """Reviewer key → the reviewed step's latest content annotations."""
+        shown: dict[str, ContentAnnotations | None] = {}
+        """Reviewer key → what its unanswered request shows."""
+        settled: set[int] = set()
+        due: dict[int, ContentAnnotations] = {}
+        for index, entry in enumerate(self._path):
+            match entry.payload:
+                case TurnFinishedPayload() as finished:
+                    made = self._made_by(finished)
+                    reviewer = self._reviewer(made.request) if made is not None else None
+                    if made is not None and reviewer is not None:
+                        latest[reviewer] = made
+                case HumanStepRequestedPayload(step_key=key) as asked if key in latest:
+                    shown[key] = self.reviewed(asked)
+                case HumanInputPayload(answers_entry=answers):
+                    request = self._request(answers)
+                    answered = shown.pop(request.step_key, None) if request is not None else None
+                    if answered is not None:
+                        settled.add(answered.output_entry)
+                case WorkflowEventPayload(event=WorkflowEventKind.SKIPPED, step_key=str() as key):
+                    target = shown.pop(key, None) or latest.get(key)
+                    if target is not None and target.output_entry not in settled:
+                        settled.add(target.output_entry)
+                        due[index] = target
+                case _:
+                    pass
+        return due
+
+    def _made_by(self, finished: TurnFinishedPayload) -> ContentAnnotations | None:
+        """The content annotations of a completed turn's final output, or `None`."""
+        number = completed_output(finished)
+        output = self._by_number.get(number) if number is not None else None
+        request = self._by_number.get(finished.request_entry)
+        if number is None or output is None or request is None:
+            return None
+        matched = content_annotation_set(request.payload, output.payload)
+        if matched is None:
+            return None
+        return ContentAnnotations(
+            request=matched[0], annotations=matched[1], output_entry=number, origin_entry=number
+        )
+
+    def _request(self, number: int) -> HumanStepRequestedPayload | None:
+        entry = self._by_number.get(number)
+        payload = entry.payload if entry is not None else None
+        return payload if isinstance(payload, HumanStepRequestedPayload) else None
+
+    def _reviewer(self, request: TurnRequestedPayload) -> str | None:
+        """The key of the review step that reviews this agent step's result, if any."""
+        if self._outline is None or request.step_key is None:
+            return None
+        reviewer = self._outline.reviewer_of(request.step_key, OutputPartName.RESULT)
+        return reviewer.key if reviewer is not None else None

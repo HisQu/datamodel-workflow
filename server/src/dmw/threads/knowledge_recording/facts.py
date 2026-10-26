@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from dmw.content.public.process import AnnotationDestination
 from dmw.data import (
     AgentGeneration,
     ExtractionFacts,
@@ -24,6 +23,7 @@ from dmw.data import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
+from dmw.threads.domain.content_annotations import goes_to_content, reviews_content_annotations
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
     HumanInputPayload,
@@ -101,42 +101,11 @@ def data_output_at(  # noqa: PLR0911 - one return per entry kind
             request = by_number.get(answers)
             if request is None or not isinstance(request.payload, HumanStepRequestedPayload):
                 return None
-            if _reviews_content_annotations(by_number, request.payload):
+            if reviews_content_annotations(path, request.payload):
                 return None
             return HumanOutput(entry=entry, request=request, annotations=annotations)
         case _:
             return None
-
-
-def _goes_to_content(request: ThreadEntry | None) -> bool:
-    return (
-        request is not None
-        and isinstance(request.payload, TurnRequestedPayload)
-        and request.payload.expected_output.destination is AnnotationDestination.CONTENT_CHANGE_SET
-    )
-
-
-def _reviews_content_annotations(
-    by_number: dict[int, ThreadEntry], request: HumanStepRequestedPayload
-) -> bool:
-    """Whether a review step reviews annotations an agent step made as content."""
-    for item in request.inputs:
-        reviewed = by_number.get(item.from_entry) if item.from_entry is not None else None
-        if reviewed is None or not isinstance(reviewed.payload, StepOutputPayload):
-            continue
-        turn_id = reviewed.payload.turn_id
-        turn_request = next(
-            (
-                entry
-                for entry in by_number.values()
-                if isinstance(entry.payload, TurnRequestedPayload)
-                and entry.payload.turn_id == turn_id
-            ),
-            None,
-        )
-        if _goes_to_content(turn_request):
-            return True
-    return False
 
 
 def agent_facts(
@@ -252,7 +221,8 @@ def _agent_output(
 ) -> AgentOutput | None:
     if finished.outcome is not TurnOutcome.COMPLETED or finished.output_entry is None:
         return None
-    if _goes_to_content(by_number.get(finished.request_entry)):
+    request = by_number.get(finished.request_entry)
+    if request is not None and goes_to_content(request.payload):
         return None  # content annotations go to a change set of project content (Q-43)
     output = by_number.get(finished.output_entry)
     if output is None or not isinstance(output.payload, StepOutputPayload):

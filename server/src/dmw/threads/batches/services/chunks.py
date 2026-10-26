@@ -3,8 +3,9 @@
 When a batch groups its proposals, its child Threads propose none of their own content
 annotations (`collects`). Each time `items_per_change_set` items are done, and once for
 the rest when the batch finishes, the batch proposes their annotation sets together: the
-same artifacts a Thread would propose, one change set, its origin every output entry it
-holds. Curators review it like any change set.
+same artifacts a Thread would propose (`content_annotations`: an item's reviewed sets
+where its Workflow reviews them), one change set, its origin every entry they were saved
+from. Curators review it like any change set.
 """
 
 from __future__ import annotations
@@ -24,12 +25,8 @@ from dmw.threads.batches.persistence.chunks import (
     chunk_record_id,
 )
 from dmw.threads.batches.persistence.items import StoredProblem
-from dmw.threads.domain.turn_entries import TurnFinishedPayload
-from dmw.threads.services.mcp_calls.annotation_proposals import (
-    annotation_set_edit,
-    completed_output,
-    content_annotation_set,
-)
+from dmw.threads.domain.content_annotations import all_due
+from dmw.threads.services.mcp_calls.annotation_proposals import annotation_set_edit, proposal_key
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -39,8 +36,6 @@ if TYPE_CHECKING:
     from dmw.threads.batches.persistence.batches import BatchRecord
     from dmw.threads.batches.persistence.items import BatchItemRecord
     from dmw.threads.batches.persistence.storage import BatchStorage
-    from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.turn_entries import AnnotationSet, TurnRequestedPayload
     from dmw.threads.services.dependencies import ServiceContext
 
 FAILED_CHUNK_RETRY_AFTER: Final = timedelta(minutes=1)
@@ -48,7 +43,7 @@ FAILED_CHUNK_RETRY_AFTER: Final = timedelta(minutes=1)
 (a conflict, a store that was down) does not lose its items' annotations."""
 ORIGIN_SEARCH_LIMIT: Final = 200
 """Recent change sets searched for a chunk whose proposal was cut off before its ID was
-recorded."""
+recorded, and was made before chunk proposals had a client key (`proposal_key`)."""
 
 
 @final
@@ -147,6 +142,7 @@ class ChunkProposals:
                 edits=edits,
                 actor=batch.created_by,
                 origin=ChangeSetOrigin(thread_entries=origin),
+                client_key=proposal_key("annotation-chunk", f"{batch.batch_id}#{chunk.number}"),
             )
         except DmwError as error:
             problem = StoredProblem(code=error.code.identifier, detail=error.message, step_key=None)
@@ -163,10 +159,14 @@ class ChunkProposals:
             if item.thread_id is None:
                 continue
             loaded = await self._context.runner.load(item.thread_id)
-            for request, submitted, number in content_annotation_outputs(loaded.path):
-                built = await annotation_set_edit(self._context.content, request, submitted)
+            for due in all_due(loaded.path, loaded.outline):
+                built = await annotation_set_edit(
+                    self._context.content, due.request, due.annotations
+                )
                 edits.append(built.edit)
-                origin.append(ThreadEntryRef(thread_id=item.thread_id, entry_number=number))
+                origin.append(
+                    ThreadEntryRef(thread_id=item.thread_id, entry_number=due.origin_entry)
+                )
         return edits, tuple(origin)
 
     async def _proposed_before(
@@ -199,25 +199,3 @@ class ChunkProposals:
 
 def _label(item: BatchItemRecord) -> str:
     return item.document_key + (f" #{item.segment_path}" if item.segment_path else "")
-
-
-def content_annotation_outputs(
-    path: Sequence[ThreadEntry],
-) -> list[tuple[TurnRequestedPayload, AnnotationSet, int]]:
-    """Every completed turn's annotation set meant for project content, with its request
-    and output entry number, in log order (the rule of `content_annotation_set`)."""
-    by_number = {entry.number: entry.payload for entry in path}
-    found: list[tuple[TurnRequestedPayload, AnnotationSet, int]] = []
-    for entry in path:
-        finished = entry.payload
-        if not isinstance(finished, TurnFinishedPayload):
-            continue
-        number = completed_output(finished)
-        if number is None:
-            continue
-        matched = content_annotation_set(
-            by_number.get(finished.request_entry), by_number.get(number)
-        )
-        if matched is not None:
-            found.append((*matched, number))
-    return found
