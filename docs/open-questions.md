@@ -60,7 +60,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   Is ResearchSpace integration a requirement?
 - **Since then:** checks inside DMW are SHACL on TBox changes
   ([intent ¶4](sources/johannes-intent-2026-10-19.md)) and competency questions run
-  as SPARQL against the datamodel built
+  as SPARQL against the data model built
   ([answer to Q-23](sources/johannes-intent-2026-10-19.md#answer-to-q-23-competency-questions-inside-dmw-same-day-verbatim)).
   The targets for finished data are ResearchSpace with QLever, and NRESE (intent §5).
 - **Input (Claude):**
@@ -213,7 +213,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Status:** decided by ADR-0004 and ADR-0007 (a small runner over the Thread log; connectors do the work).
 - **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
-### Q-8 · Source of truth for the datamodel
+### Q-8 · Source of truth for the data model
 
 - **Context:** v1 reads and publishes ontology modules through a GitHub App on the
   Ontology-Development repository.
@@ -323,7 +323,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   runs. Then the user makes a single call to an agent orchestrator, which sets up the
   whole run, picks the right model for each job and condenses context to keep cost
   down. Running with the user's own API keys also works, which needs a safe per-user
-  key store (Q-17). The Workflow built this way is as much a result as the datamodel.
+  key store (Q-17). The Workflow built this way is as much a result as the data model.
 - **Status:** answered; goes into the requirements once the overview is agreed.
 
 ### Q-13 · What the "Agents on social media channels" comparison means
@@ -340,7 +340,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   comments, DMW needs Thread hand-off, several users writing in the same shared Thread,
   and Workflows that support several users talking with agents in such a Thread
   continuously. The main purpose is still to model the Workflow and save it based on
-  the kinds of prompts used. Looser human talk about the datamodel need not become
+  the kinds of prompts used. Looser human talk about the data model need not become
   Workflow steps; it may be kept as memories to refer back to.
 - **Still open:** who may write in or take over someone else's Thread (permissions) is
   part of Q-9.
@@ -359,7 +359,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-14-what-reruns-when-a-thread-is-forked-same-day-verbatim)):**
   closest to (a), with more freedom. A fork works like a thread fork in ChatGPT: the instantiated Workflow
   continues from the chosen output, but with other process nodes. So the rest gets
-  other inputs and versions: a newer datamodel, another description of which
+  other inputs and versions: a newer data model, another description of which
   annotation labels matter, a better compaction method, other skill servers. Nothing
   reruns automatically.
 - **Status:** answered; see [overview §2](overview.md#2-nine-ideas).
@@ -476,7 +476,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 
 ### Q-20 · What becomes a memory
 
-- **Context:** loose talk about the datamodel may be kept "as memories so we can
+- **Context:** loose talk about the data model may be kept "as memories so we can
   reference those when something goes different directions"
   ([answer to Q-13](sources/johannes-intent-2026-10-19.md#answer-to-q-13-collaboration-and-the-agent-comparison-same-day-verbatim)).
 - **Options:** (a) a user marks messages, or a passage, as a memory; (b) the agent
@@ -502,13 +502,13 @@ Format: context · options · input (evidence from v1 or practice) · status.
   since its fork point, like a pull request from a branch; (c) either, chosen by the
   person asking for review.
 - **Input:** in Git, a pull request is a branch, and a review covers all its commits.
-  If (b), the shared datamodel would work like a main branch, and a Thread branch would
+  If (b), the shared data model would work like a main branch, and a Thread branch would
   propose changes against the version it started from.
 - **Answer (Johannes, 2026-10-19,
   [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-21-what-one-review-covers-same-day-verbatim)):**
   a review is needed only when a change warrants a new version of something. Anything
   the operators or users put under versioning can warrant a review: a process, a
-  Workflow, the ontology datamodel, the few-shot examples for a version, or an
+  Workflow, the ontology data model, the few-shot examples for a version, or an
   annotation label list. Different processes can have different curators.
 - **Status:** answered; see [overview §2](overview.md#2-nine-ideas). Whether several
   linked version changes are reviewed together is Q-22.
@@ -563,7 +563,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Answer (Johannes, 2026-10-19,
   [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-23-competency-questions-inside-dmw-same-day-verbatim)):**
   (a). Besides the SHACL checks, competency questions will later need to be checked as
-  SPARQL against the datamodel that was built.
+  SPARQL against the data model that was built.
 - **Status:** decided 2026-10-19. Competency questions are a versioned item in DMW.
   Existing questions are imported from the CQ Manager once. No live integration.
   Which engine runs the checks is Q-4.
@@ -818,7 +818,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (a) reuses versioning, review and the conflict check, which already lists annotations among the items connected to the model (FR-VERSION-5), and makes accepted annotations usable as few-shot material. One file per document keeps Git trees sharded. v1 modelled provenance with `fco_extraction`, extending Web Annotation (V1-D16).
 - **Proposal:** (c): `annotation_set` items reviewed in M5, exported as Web Annotation RDF with provenance in M6.
 - **As built (M6):** option (b) as the least committal step, since no `annotation_set` item kind exists yet: results live in module D, a curator of the label list accepts them, and they export as Web Annotation RDF with PROV-O ([knowledge-data.md K-1](components/knowledge-data.md#k-1--which-thread-outputs-are-data-and-what-stays-a-proposal)). Moving to (c) keeps the recorded facts and graphs; only where acceptance happens changes (Q-75).
-- **Status:** decided 2026-10-20: annotations are reviewed, versioned items as in v1. When created from a label list and the ontology, their version is bound to that ontology version. Two kinds are expected: annotations of what a document contains, and thorough provenance annotations that map completely to the datamodel and come with extraction processes. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Status:** decided 2026-10-20: annotations are reviewed, versioned items as in v1. When created from a label list and the ontology, their version is bound to that ontology version. Two kinds are expected: annotations of what a document contains, and thorough provenance annotations that map completely to the data model and come with extraction processes. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-44 · What a DMW skill is
 
@@ -1015,7 +1015,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) coverage is fixed at decision time (as built); (b) the merge asks module A again for every approver and drops approvals of people who no longer curate the item.
 - **Input:** (a) keeps decisions immutable and explainable ("Bo approved the question as its curator on that day"). (b) needs a principal for each approver and changes old outcomes after the fact.
 - **Proposal:** (a).
-- **Status:** decided 2026-10-20: earlier approvals keep counting after a curator role is removed ("what's done is done"). DMW keeps a history of which permissions existed when, so it can later enter the datamodel. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Status:** decided 2026-10-20: earlier approvals keep counting after a curator role is removed ("what's done is done"). DMW keeps a history of which permissions existed when, so it can later enter the data model. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 - **Built** 2026-10-20: every grant and revocation of memberships, project roles and curator assignments is an immutable event with actor and time (`accounts_permission_events`); `permissions_at` answers who held what at a time, per project or item; review decisions store `reviewer_grants`; older records are reconstructed once. Admin view: the Projects page. See [accounts.md](components/accounts.md#permission-history-q-67).
 
 ### Q-68 · Conflict rules per project

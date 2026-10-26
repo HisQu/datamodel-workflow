@@ -350,7 +350,7 @@ changed against the previous version.
   provenance says so. Normally `main` is in step, because L-7 makes regeneration part of
   the ontology change.
 - Q-43 expects two kinds of annotation: what a document contains, and thorough provenance
-  annotations that map completely to the datamodel. These are two label lists with two
+  annotations that map completely to the data model. These are two label lists with two
   rule sets; nothing in this contract differs between them.
 
 ### L-7 · When the ontology changes

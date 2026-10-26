@@ -30,7 +30,7 @@ The main gain is collaboration. Today one expert ontology designer does everythi
 limits how far ontologies can scale. DMW gives the whole team a process to put
 consistent ontologies together, try them on the data right away, and see when a change
 conflicts with earlier decisions [S23]. The process itself is a result: Workflows built
-in DMW are as valuable as the datamodel [S2]. The ultimate goal is answering research
+in DMW are as valuable as the data model [S2]. The ultimate goal is answering research
 questions that could not be answered before [S1 §6].
 
 ## 2. Scope
@@ -51,7 +51,7 @@ questions that could not be answered before [S1 §6].
 ### 2.2 Out of scope
 
 - **Processes on any kind of source.** DMW is specifically a Workflow creator and runner
-  for building datamodels from textual sources made of similar documents [S24].
+  for building data models from textual sources made of similar documents [S24].
 - **Being the only tool.** DMW connects to editors, query front ends and other apps, and
   partly includes their functions, instead of replacing them [S24].
 - **Calling model providers from the server.** All provider traffic leaves from users'
@@ -109,13 +109,13 @@ flowchart LR
 
 | ID | Use case | Primary actor | Outcome | Source |
 |---|---|---|---|---|
-| UC-1 | Start a project: import a corpus, choose segmenting, link existing datamodel modules | Domain expert with engineer | A versioned corpus and starting model | [S1 §2; S25 points 3, 5] |
+| UC-1 | Start a project: import a corpus, choose segmenting, link existing data model modules | Domain expert with engineer | A versioned corpus and starting model | [S1 §2; S25 points 3, 5] |
 | UC-2 | Work bottom-up: discuss documents and the model with the agent in a Thread, using skills that condense context | Domain expert | Proposed model changes, annotations or competency questions | [S1 §1, ¶1; S22] |
 | UC-3 | Capture intent as competency questions and check them as SPARQL | Domain expert | Versioned competency questions with check results | [S10; S22] |
 | UC-4 | Collaborate live in a shared Thread hosted by one member; hand it off or fork it | Several team members | One consistent Thread history | [S3; S15; S16] |
 | UC-5 | Review a proposed change set: see conflicts with earlier decisions, discuss, then merge, send back or scrap | Curator | A new fixed version, or a returned or scrapped proposal | [S5; S6; S7; S23] |
 | UC-6 | Fork a Thread at an output and continue with other steps or versions; save the better path as a Workflow | Domain expert | A new Workflow version linked to its Thread | [S1 ¶2; S4] |
-| UC-7 | Bring in an existing research workflow, fit it to the datamodel and automate it | Domain expert | A saved Workflow | [S23] |
+| UC-7 | Bring in an existing research workflow, fit it to the data model and automate it | Domain expert | A saved Workflow | [S23] |
 | UC-8 | Vet extraction on a few documents, then start the whole run with one call to an orchestrator | Domain expert | Extracted data with provenance, at the lowest fitting cost | [S2] |
 | UC-9 | Export and exchange data with ResearchSpace/QLever, NRESE and FactGrid | Domain expert or operator | Published data, and returned changes | [S1 §5] |
 | UC-10 | Find past Threads and reference them in a new one | Anyone, or an agent through a skill | Earlier reasoning reused | [S18] |
@@ -137,14 +137,14 @@ All rows were agreed on 2026-10-19 [S26].
 
 | ID | Requirement | Priority | Acceptance criterion | Source |
 |---|---|---|---|---|
-| FR-MODEL-1 | Keep the datamodel as OWL modules with SHACL shapes. | must | Modules and shapes load, are versioned and can be checked. | [S1 ¶4] |
+| FR-MODEL-1 | Keep the data model as OWL modules with SHACL shapes. | must | Modules and shapes load, are versioned and can be checked. | [S1 ¶4] |
 | FR-MODEL-2 | Check TBox changes with SHACL. | must | A proposed change that violates a shape shows the violation before review. | [S1 ¶4] |
 | FR-MODEL-3 | Manage competency questions inside DMW as versioned items, with optional SPARQL and example answer; import existing ones from the CQ Manager once. | must | Questions are created in a Thread or by hand, reviewed and versioned; a CQ Manager export imports. | [S10] |
-| FR-MODEL-4 | Check competency questions as SPARQL against the datamodel built and its data. | must | Each question with a query reports pass, fail or cannot-run, per model version. | [S10] |
+| FR-MODEL-4 | Check competency questions as SPARQL against the data model built and its data. | must | Each question with a query reports pass, fail or cannot-run, per model version. | [S10] |
 | FR-MODEL-5 | Logical checks of the ontology: consistency and unsatisfiable classes at least, through a connected tool or reasoner; full reasoning (for example with NRESE) may follow the MVP. | must | Inconsistency is reported with the axioms involved. | [S11; S26] |
 | FR-MODEL-6 | Offer Protégé's main editing functions in the frontend, backed by backend operations; later, building on what Patrick's v1 frontend (dev branch) already has. | should | Classes, properties and axioms can be created, edited and browsed in DMW. | [S24; S26] |
 | FR-MODEL-7 | Built-in tooling for annotation steps: annotation is a core feature of any text corpus work, run as an instantiated Workflow, with labels from a versioned label list. Annotation export formats may be offered. | must | A team annotates documents through a Workflow and the annotations are versioned. | [S24; S6; S26] |
-| FR-MODEL-8 | Keep the existing standards and datamodel modules in use, and check new work against them. | must | Imported standard modules take part in every check. | [S23] |
+| FR-MODEL-8 | Keep the existing standards and data model modules in use, and check new work against them. | must | Imported standard modules take part in every check. | [S23] |
 | FR-MODEL-9 | The build-out Workflow models a set of entries an expert selects (one or more regests or vitae): it finds what the model lacks, suggests terms and consolidates the suggestions; competency questions come from a separate Workflow. Added 2026-10-21 from Johannes's statement. | must | Experts select 1–N entries as one subject; the run proposes and consolidates terms the entries support. | [2026-10-21](sources/johannes-intent-2026-10-21.md#verbatim) |
 
 ### 6.3 Versions and review (VERSION)
@@ -155,7 +155,7 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-VERSION-2 | Store versions lazily, Git-style, as changes rather than copies, in built-in Git-based source control. | must | Two versions differing in one module store only the difference; history is readable by standard Git tools. | [S8; S25 point 5; ADR-0003] |
 | FR-VERSION-3 | A change that warrants a new version goes to review: merge, send back with feedback, or scrap as redundant or outdated. | must | Each outcome is recorded with reviewer, time and reason. | [S5; S6] |
 | FR-VERSION-4 | Linked changes that come up together are reviewed together and merged all or nothing; items that belong together (TBox, shapes, competency questions, examples) can form one combined version. | must | A change set with an ontology change and its label list merges as one, or not at all. | [S7; S25 point 5] |
-| FR-VERSION-5 | Any change to the core datamodel version triggers a conflict check on the existing items connected to it (few-shot examples first, also competency questions, shapes, annotations, Workflows), so people can review them. What counts as a real conflict versus an empty check is refined with use; default rules are in §6.10. | must | Changing a class used by an example flags that example for review. | [S23; S26] |
+| FR-VERSION-5 | Any change to the core data model version triggers a conflict check on the existing items connected to it (few-shot examples first, also competency questions, shapes, annotations, Workflows), so people can review them. What counts as a real conflict versus an empty check is refined with use; default rules are in §6.10. | must | Changing a class used by an example flags that example for review. | [S23; S26] |
 | FR-VERSION-6 | Comments and issues can be attached to any item: a Thread entry, an ontology element, a document, a version. | must | A comment on an ontology class is visible from the class and from the review. | [S1 ¶3; S8] |
 | FR-VERSION-7 | Show changes to the ontology as triples or axioms, not text lines. | must | Reformatting a Turtle file shows no change; adding a property shows one. | [ADR-0003] |
 | FR-VERSION-8 | Git repositories both locally and on the server, mirrored to an external Git host such as GitHub, as v1 does, so DMW can replace v1. Linkage is configurable, and the concerns are kept separate. Changes pushed to the mirror return as proposals. | must | A merged version appears on the mirror; a push to the mirror appears as a proposal. | [S8; S26; ADR-0003] |
@@ -237,7 +237,7 @@ All rows were agreed on 2026-10-19 [S26].
 ### 6.10 Default conflict rules (proposal)
 
 Johannes asked for good defaults and trusts the design to refine them with use [S26].
-When a new core datamodel version is proposed, DMW compares it with the previous one
+When a new core data model version is proposed, DMW compares it with the previous one
 and checks every connected item. Each finding gets one of three levels:
 
 | Level | When | Examples |
