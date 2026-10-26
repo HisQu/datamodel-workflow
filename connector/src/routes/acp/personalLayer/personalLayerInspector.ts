@@ -5,6 +5,7 @@ import type { AgentConfiguration } from "../../../config/generated/connectorConf
 import { jcsDigest } from "../../../protocol/canonicalJson.js";
 import type { AgentSetupKind, AgentSetupRecord, PersonalLayerRecord } from "../../../protocol/messages.js";
 import { claudeAdapter, codexAdapter, profileVariableOf } from "../adapterLaunch.js";
+import { environmentValue } from "../agentEnvironment.js";
 import { inspectClaudePersonalLayer } from "./claudePersonalLayer.js";
 import { inspectCodexPersonalLayer } from "./codexPersonalLayer.js";
 import type { PersonalLayerFacts } from "./personalLayerFiles.js";
@@ -37,11 +38,6 @@ export function switchedOff(personal: PersonalLayerFacts | null, setup: AgentSet
   return { servers: personal.record.mcp_servers.map((server) => server.name), plugins: personal.record.plugins.map((plugin) => plugin.name) };
 }
 
-function environmentValue(environment: NodeJS.ProcessEnv, name: string): string | undefined {
-  const key = Object.keys(environment).find((candidate) => candidate.toUpperCase() === name.toUpperCase());
-  const value = key === undefined ? undefined : environment[key];
-  return value === undefined || value === "" ? undefined : value;
-}
 
 /**
  * The `agent_setup` record of a turn. `setup_digest` covers both layers, so "same setup?"

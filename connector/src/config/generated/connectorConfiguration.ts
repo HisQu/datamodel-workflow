@@ -89,6 +89,7 @@ export interface AgentConfiguration {
    * Shown by `status` when the agent asks for a login.
    */
   login_hint?: string;
+  model_catalogue?: ModelCatalogue;
   /**
    * With profile user: the user's own Claude Code plugins (plugin@marketplace) that may load in DMW turns (AP-5). The others are switched off. None by default.
    */
@@ -126,6 +127,21 @@ export interface HostCapabilityOverride {
   model: string;
   note: string;
   value: boolean | number | string;
+}
+/**
+ * The agent's own installed model catalogue, read for facts such as context windows with the source reported (capabilities.md CAP-1). By default the pinned adapter's own where its program prints one (codex-acp: `codex debug models`); none for an adapter command.
+ */
+export interface ModelCatalogue {
+  /**
+   * The program and arguments that print the catalogue; run with the agent's environment, read only.
+   *
+   * @minItems 1
+   */
+  command: [string, ...string[]];
+  /**
+   * The shape of what the command prints. codex_models: Codex's `debug models` JSON.
+   */
+  format: "codex_models";
 }
 /**
  * One API-key route: a provider and a key name in the OS keychain. GTA calls the provider (ADR-0020).
@@ -466,6 +482,22 @@ export interface LimitsConfiguration1 {
 export interface LoggingConfiguration1 {
   files_kept: number;
   maximum_file_bytes: number;
+}
+/**
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "ModelCatalogue".
+ */
+export interface ModelCatalogue1 {
+  /**
+   * The program and arguments that print the catalogue; run with the agent's environment, read only.
+   *
+   * @minItems 1
+   */
+  command: [string, ...string[]];
+  /**
+   * The shape of what the command prints. codex_models: Codex's `debug models` JSON.
+   */
+  format: "codex_models";
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema

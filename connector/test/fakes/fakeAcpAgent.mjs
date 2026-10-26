@@ -47,6 +47,8 @@ const permissionOptions = [
 
 async function completeTurn(client, sessionId, session) {
   await update(client, sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "thinking" } });
+  // An estimate first, as an adapter may send before the provider's answer states the window.
+  await update(client, sessionId, { sessionUpdate: "usage_update", used: 300, size: 150000 });
   await update(client, sessionId, { sessionUpdate: "agent_message_chunk", messageId: "m1", content: { type: "text", text: "Reading " } });
   await update(client, sessionId, { sessionUpdate: "agent_message_chunk", messageId: "m1", content: { type: "text", text: "the notes." } });
   const inside = path.join(session.cwd, "notes.txt");

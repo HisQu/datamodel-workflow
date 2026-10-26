@@ -18,6 +18,8 @@ export type AgentTurnStartMessage = Omit<ServerMessageOfType<"turn.start">, "pay
 export const fakeAgentScript = fileURLToPath(new URL("../fakes/fakeAcpAgent.mjs", import.meta.url));
 export const protocolExamplesDirectory = fileURLToPath(new URL("../../../schema/connector-protocol/examples", import.meta.url));
 export const fakeToolScript = fileURLToPath(new URL("../fakes/fakeTool.mjs", import.meta.url));
+/** A model catalogue in the shape of `codex debug models`; its first argument picks a failure instead. */
+export const fakeModelCatalogueScript = fileURLToPath(new URL("../fakes/fakeModelCatalogue.mjs", import.meta.url));
 
 /** The scripted fake tool's file, as a reviewed tool version's source would arrive. */
 export function fakeToolSource(): string {

@@ -47,6 +47,10 @@ export const connectorConfigurationSchema: object = {
           "minLength": 1,
           "type": "string"
         },
+        "model_catalogue": {
+          "$ref": "#/$defs/ModelCatalogue",
+          "description": "The agent's own installed model catalogue, read for facts such as context windows with the source reported (capabilities.md CAP-1). By default the pinned adapter's own where its program prints one (codex-acp: `codex debug models`); none for an adapter command."
+        },
         "personal_plugins": {
           "default": [],
           "description": "With profile user: the user's own Claude Code plugins (plugin@marketplace) that may load in DMW turns (AP-5). The others are switched off. None by default.",
@@ -291,6 +295,23 @@ export const connectorConfigurationSchema: object = {
         "maximum_file_bytes": {"default": 5242880, "minimum": 65536, "type": "integer"}
       },
       "required": ["maximum_file_bytes", "files_kept"],
+      "type": "object"
+    },
+    "ModelCatalogue": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "description": "The program and arguments that print the catalogue; run with the agent's environment, read only.",
+          "items": {"minLength": 1, "type": "string"},
+          "minItems": 1,
+          "type": "array"
+        },
+        "format": {
+          "description": "The shape of what the command prints. codex_models: Codex's `debug models` JSON.",
+          "enum": ["codex_models"]
+        }
+      },
+      "required": ["command", "format"],
       "type": "object"
     },
     "Name": {"pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$", "type": "string"},

@@ -42,11 +42,19 @@ fetch = "deny"
 `, agentToml);
   const lostSessions: string[] = [];
   const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`));
-  const observations: AgentObservations & { statuses: string[] } = {
+  const observations: AgentObservations & { statuses: string[]; versions: (string | null)[]; contextWindows: string[] } = {
     statuses: [],
+    versions: [],
+    contextWindows: [],
     observeSession: () => undefined,
     observeStatus(_agentId, status) {
       this.statuses.push(status);
+    },
+    observeAgentVersion(_agentId, version) {
+      this.versions.push(version);
+    },
+    observeContextWindow(agentId, modelIds, tokens) {
+      this.contextWindows.push(`${agentId} ${modelIds.map((modelId) => modelId ?? "(default)").join(",")} ${String(tokens)}`);
     },
   };
   const route = new AcpTurnRoute({
@@ -109,6 +117,9 @@ describe("the ACP route against a scripted fake agent", () => {
       expect.objectContaining({ input_tokens: 1200, output_tokens: 300, cached_input_tokens: 100, reasoning_tokens: 40, cost: { amount: 0.25, currency: "USD" }, source: "agent_reported" }),
     ]);
     expect(test.contact.beforeCalls).toBe(1);
+    // The agent's last stated window, for the default model and the model it ran (CAP-1 `observed`).
+    expect(test.observations.contextWindows).toEqual(["fake (default),fake-model-a 200000"]);
+    expect(test.observations.versions).toEqual(["0.0.1"]);
     expect(test.progress.some((event) => event.kind === "plan")).toBe(true);
     expect(test.progress.filter((event) => event.kind === "message_delta").map((event) => event.message_index)).toEqual([0, 0, 1]);
     // Isolated sessions are closed after the turn; the server is not told it was lost.
@@ -152,6 +163,7 @@ describe("the ACP route against a scripted fake agent", () => {
     await selected.run();
     expect(selected.readRecord().setConfigOption).toMatchObject({ configId: "model", value: "fake-model-b" });
     expect(selected.result.build().agent.model_id).toBe("fake-model-b");
+    expect(selected.observations.contextWindows).toEqual(["fake fake-model-b 200000"]);
 
     const missing = setUp("complete", { route: { kind: "agent", agent_id: "fake", model_id: "fake-model-z" } });
     await missing.run();

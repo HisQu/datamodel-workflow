@@ -2,6 +2,7 @@ import os from "node:os";
 
 import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
+import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { AgentReport, CapabilityFact, CapabilityReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
@@ -11,6 +12,7 @@ import type { AgentObservations } from "./agentObservations.js";
 import { probeAgent, refreshAgentModels, type AgentProbeOptions, type AgentProbeResult, type ModelRefreshResult } from "./agentProbe.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
 import { ApiRouteReports, type ApiCapabilitySource } from "./apiRouteReports.js";
+import { readModelCatalogue, type ModelCatalogueRead } from "./catalogues/modelCatalogue.js";
 import { sessionConfigFacts } from "./facts/acpFacts.js";
 import { factsOf, mergeFacts } from "./facts/capabilityFacts.js";
 import type { FactStore } from "./facts/factStore.js";
@@ -24,6 +26,8 @@ interface AgentState {
   models: readonly OfferedModel[];
   modelsObservedAt: string | null;
   sessionFacts: readonly CapabilityFact[];
+  /** The agent's own model catalogue as last read, at discovery and on refresh. */
+  catalogue: ModelCatalogueRead;
 }
 
 export interface CapabilityReporterDependencies {
@@ -47,6 +51,8 @@ export class CapabilityReporter implements AgentObservations {
   private readonly agents = new Map<string, AgentState>();
   private readonly apiRoutes: ApiRouteReports;
   private readonly changeListeners: (() => void)[] = [];
+  /** Per agent, the newer version a turn showed that discovery ran again for, at most once. */
+  private readonly rediscoveredFor = new Map<string, string | null>();
 
   constructor(private readonly dependencies: CapabilityReporterDependencies) {
     this.apiRoutes = new ApiRouteReports({ configuration: dependencies.configuration, apiKeys: dependencies.apiKeys, gta: dependencies.gta });
@@ -75,21 +81,41 @@ export class CapabilityReporter implements AgentObservations {
     await Promise.all(
       Object.entries(configuration.agents).map(async ([agentId, agent]) => {
         if (agent === undefined) return;
-        const previous = this.agents.get(agentId);
-        this.agents.set(agentId, {
-          probe: await probeAgent(agentId, agent, this.dependencies.probeOptions).catch(
-            (): AgentProbeResult => ({ kind: "failed", detail: "the probe failed unexpectedly", adapter: null }),
-          ),
-          observedStatus: null,
-          models: previous?.models ?? [],
-          modelsObservedAt: previous?.modelsObservedAt ?? null,
-          sessionFacts: previous?.sessionFacts ?? [],
-        });
+        await this.discoverAgent(agentId, agent);
       }),
     );
   }
 
-  /** `capabilities.refresh`: one probe session per agent to observe its models, and the API listings again (forced). */
+  /** `initialize` and the agent's model catalogue, both read only (CN-4). */
+  private async discoverAgent(agentId: string, agent: AgentConfiguration): Promise<void> {
+    const [probe, catalogue] = await Promise.all([
+      probeAgent(agentId, agent, this.dependencies.probeOptions).catch(
+        (): AgentProbeResult => ({ kind: "failed", detail: "the probe failed unexpectedly", adapter: null }),
+      ),
+      this.readCatalogue(agentId, agent),
+    ]);
+    const previous = this.agents.get(agentId);
+    this.agents.set(agentId, {
+      probe,
+      observedStatus: null,
+      models: previous?.models ?? [],
+      modelsObservedAt: previous?.modelsObservedAt ?? null,
+      sessionFacts: previous?.sessionFacts ?? [],
+      catalogue,
+    });
+  }
+
+  private readCatalogue(agentId: string, agent: AgentConfiguration): Promise<ModelCatalogueRead> {
+    const { probeOptions } = this.dependencies;
+    return readModelCatalogue(agentId, agent, { dataDirectory: probeOptions.dataDirectory, timeoutMilliseconds: probeOptions.initializeTimeoutMilliseconds }).catch(
+      (): ModelCatalogueRead => ({ kind: "failed" }),
+    );
+  }
+
+  /**
+   * `capabilities.refresh`: per agent its model catalogue and one probe session to observe
+   * its models, and the API listings again (forced).
+   */
   async refreshModels(agentId: string | null): Promise<void> {
     const agentIds = agentId === null ? Object.keys(this.dependencies.configuration.agents) : [agentId];
     for (const id of agentIds) await this.refreshAgent(id);
@@ -105,16 +131,23 @@ export class CapabilityReporter implements AgentObservations {
    */
   async observeUnknownModels(): Promise<void> {
     const unknown = [...this.agents].filter(([, state]) => state.probe?.kind === "initialized" && state.models.length === 0);
-    for (const [id] of unknown) await this.refreshAgent(id);
+    // Discovery read the catalogues just before.
+    for (const [id] of unknown) await this.refreshAgent(id, false);
   }
 
-  private async refreshAgent(id: string): Promise<void> {
+  /** One probe session, and with `readingCatalogue` the agent's model catalogue beside it. */
+  private async refreshAgent(id: string, readingCatalogue = true): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
-    // A probe never ends the connector (F-1): whatever it throws becomes the agent's status.
-    const refreshed = await refreshAgentModels(id, agent, this.dependencies.probeOptions).catch(
-      (): ModelRefreshResult => ({ kind: "failed", detail: "the probe session failed unexpectedly" }),
-    );
+    const [catalogue, refreshed] = await Promise.all([
+      readingCatalogue ? this.readCatalogue(id, agent) : null,
+      // A probe never ends the connector (F-1): whatever it throws becomes the agent's status.
+      refreshAgentModels(id, agent, this.dependencies.probeOptions).catch(
+        (): ModelRefreshResult => ({ kind: "failed", detail: "the probe session failed unexpectedly" }),
+      ),
+    ]);
+    const known = this.agents.get(id);
+    if (known !== undefined && catalogue !== null) known.catalogue = catalogue;
     if (refreshed.kind === "observed") {
       // A session opened, so an earlier login request or failure no longer holds.
       const state = this.agents.get(id);
@@ -167,6 +200,21 @@ export class CapabilityReporter implements AgentObservations {
     this.notifyChange();
   }
 
+  observeAgentVersion(agentId: string, version: string | null): void {
+    const state = this.agents.get(agentId);
+    const agent = this.dependencies.configuration.agents[agentId];
+    if (state?.probe?.kind !== "initialized" || agent === undefined) return;
+    if ((state.probe.agentInfo?.version ?? null) === version || this.rediscoveredFor.get(agentId) === version) return;
+    // Updated since its probe: what it and its catalogue report may have changed.
+    this.rediscoveredFor.set(agentId, version);
+    void this.discoverAgent(agentId, agent).then(() => { this.notifyChange(); });
+  }
+
+  observeContextWindow(agentId: string, modelIds: readonly (string | null)[], tokens: number): void {
+    const found = modelIds.map((modelId) => ({ modelId, key: "context_tokens", value: tokens, evidence: "acp usage_update: size, after a completed turn" }));
+    if (this.dependencies.factStore.observed("agent", agentId, found)) this.notifyChange();
+  }
+
   /** Calls the change listeners when another process (a probe) recorded facts. */
   watchFactStore(intervalMilliseconds: number): () => void {
     return this.dependencies.factStore.watch(() => { this.notifyChange(); }, intervalMilliseconds);
@@ -214,6 +262,7 @@ export class CapabilityReporter implements AgentObservations {
       const modelIds = state.models.map((model) => model.model_id);
       return [
         ...(probe === null ? [] : factsOf("agent", agentId, probe.facts, "reported", probe.probedAt)),
+        ...(state.catalogue.kind === "read" ? factsOf("agent", agentId, state.catalogue.facts, "reported", state.catalogue.readAt) : []),
         ...state.sessionFacts,
         ...factsOf("agent", agentId, hostOverrideFacts(agent.capability_overrides, modelIds), "override_host"),
       ];

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ApiCapabilitySource } from "../../src/capabilities/apiRouteReports.js";
 import { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
@@ -9,7 +9,7 @@ import { FactStore } from "../../src/capabilities/facts/factStore.js";
 import type { GtaRouteCapabilities } from "../../src/gta/gtaContract.js";
 import { JsonRpcError } from "../../src/gta/jsonRpcConnection.js";
 import { LocalFirstApiKeyResolver } from "../../src/secrets/apiKeyResolver.js";
-import { temporaryDirectory, testConfiguration, useFakeAgent } from "../support/fixtures.js";
+import { fakeModelCatalogueScript, temporaryDirectory, testConfiguration, useFakeAgent } from "../support/fixtures.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 
 /** GTA's discovery and route status, as the sidecar would answer them. */
@@ -21,14 +21,14 @@ function fakeGta(discovery: GtaRouteCapabilities | JsonRpcError): ApiCapabilityS
   };
 }
 
-function reporterFor(extraToml: string, discovery: GtaRouteCapabilities | JsonRpcError, keys: Record<string, string>) {
+function reporterFor(extraToml: string, discovery: GtaRouteCapabilities | JsonRpcError, keys: Record<string, string>, agentToml = "") {
   useFakeAgent("normal");
   const dataDirectory = temporaryDirectory("reporter");
   const store = new InMemorySecretStore();
   for (const [name, value] of Object.entries(keys)) store.write(name, value);
   const factStore = new FactStore(dataDirectory);
   const reporter = new CapabilityReporter({
-    configuration: testConfiguration(extraToml),
+    configuration: testConfiguration(extraToml, agentToml),
     connectorVersion: "0.0.0-test",
     probeOptions: { dataDirectory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 10_000 },
     apiKeys: new LocalFirstApiKeyResolver(store),
@@ -166,5 +166,53 @@ describe("the agents' models before the first turn (CN-4)", () => {
 
     const agent = reporter.buildReport("0192f0d0-0000-7000-8000-000000000007").agents[0];
     expect(agent).toMatchObject({ status: "failed", problem: { detail: "the probe session failed unexpectedly" } });
+  });
+});
+
+describe("context windows of agents (D17: discovered, never a constant)", () => {
+  const fakeCatalogue = fakeModelCatalogueScript.replaceAll("\\", "/");
+  const catalogueToml = `model_catalogue = { command = ["${process.execPath.replaceAll("\\", "/")}", "${fakeCatalogue}"], format = "codex_models" }`;
+
+  it("come from the agent's own catalogue at discovery, reported with the time it was read", async () => {
+    const { reporter } = reporterFor("", listed, {}, catalogueToml);
+    await reporter.discoverAgents();
+    const facts = (reporter.buildReport("0192f0d0-0000-7000-8000-000000000008").facts ?? []).filter((fact) => fact.key === "context_tokens");
+    expect(facts.map((fact) => `${fact.subject.route_id}/${fact.subject.model_id ?? "*"}=${String(fact.value)} ${fact.source}`)).toEqual(
+      expect.arrayContaining(["fake/fake-model-a=120000 reported", "fake/fake-model-b=64000 reported"]),
+    );
+    expect(facts.every((fact) => fact.evidence.endsWith("context_window") && !fact.evidence.includes("/"))).toBe(true);
+  });
+
+  it("are kept from a completed turn across a restart, and a repeated value does not report again", async () => {
+    const first = reporterFor("", listed, {});
+    await first.reporter.discoverAgents();
+    let changes = 0;
+    first.reporter.onChange(() => { changes += 1; });
+    first.reporter.observeContextWindow("fake", [null, "fake-model-a"], 200_000);
+    first.reporter.observeContextWindow("fake", [null, "fake-model-a"], 200_000);
+    expect(changes).toBe(1);
+
+    const restarted = new CapabilityReporter({
+      configuration: testConfiguration(),
+      connectorVersion: "0.0.0-test",
+      probeOptions: { dataDirectory: first.dataDirectory, connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 10_000 },
+      apiKeys: new LocalFirstApiKeyResolver(new InMemorySecretStore()),
+      factStore: new FactStore(first.dataDirectory),
+      gta: fakeGta(listed),
+    });
+    const observed = restarted.facts().filter((fact) => fact.key === "context_tokens" && fact.source === "observed");
+    expect(observed.map((fact) => fact.subject.model_id)).toEqual([null, "fake-model-a"]);
+    expect(observed[0]?.evidence).toBe("acp usage_update: size, after a completed turn");
+  });
+
+  it("are read again when a turn shows the agent was updated", async () => {
+    const { reporter } = reporterFor("", listed, {}, catalogueToml);
+    await reporter.discoverAgents();
+    let changes = 0;
+    reporter.onChange(() => { changes += 1; });
+    reporter.observeAgentVersion("fake", "0.0.1");
+    expect(changes).toBe(0);
+    reporter.observeAgentVersion("fake", "0.0.2");
+    await vi.waitFor(() => { expect(changes).toBe(1); }, { timeout: 15_000 });
   });
 });

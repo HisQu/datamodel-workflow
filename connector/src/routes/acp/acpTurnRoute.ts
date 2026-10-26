@@ -109,6 +109,7 @@ export class AcpTurnRoute implements TurnRoute {
       }
     }
     const agentInfo = connection.initializeResponse.agentInfo;
+    this.dependencies.agentObservations.observeAgentVersion(session.agentId, agentInfo?.version ?? null);
     execution.result.setAgent({ name: agentInfo?.name ?? session.agentId, version: agentInfo?.version ?? null, model_id: selectedModel });
     execution.result.setAgentSetup(session.agentSetup);
     return true;
@@ -181,6 +182,7 @@ export class AcpTurnRoute implements TurnRoute {
     try {
       const response = await connection.prompt(acpSessionId, turn.input.map((block) => ({ type: "text", text: block.text })));
       this.recordUsage(execution, session, response, mappingState.latestCumulativeCost);
+      if (response.stopReason !== "cancelled") this.observeContextWindow(execution, session, mappingState.latestContextWindowTokens);
       this.concludeFromStopReason(execution, response);
     } catch (error) {
       if (isAborted(stopSignal) || stopping.killedAfterGrace) this.concludeStopped(execution);
@@ -190,6 +192,15 @@ export class AcpTurnRoute implements TurnRoute {
       if (stopping.graceTimer !== null) clearTimeout(stopping.graceTimer);
       stopSignal.removeEventListener("abort", beginStop);
     }
+  }
+
+  /** The window the agent stated in the turn, for the model it ran and, when the route named none, its default model. */
+  private observeContextWindow(execution: TurnExecution, session: AcpLiveSession, tokens: number | null): void {
+    if (tokens === null) return;
+    const ranAs = execution.result.agentRan.model_id;
+    const routeModel = (execution.turn.route as AgentRoute).model_id;
+    const modelIds = routeModel === null ? [null, ...(ranAs === null ? [] : [ranAs])] : [routeModel];
+    this.dependencies.agentObservations.observeContextWindow(session.agentId, modelIds, tokens);
   }
 
   private concludeFromStopReason(execution: TurnExecution, response: PromptResponse): void {
