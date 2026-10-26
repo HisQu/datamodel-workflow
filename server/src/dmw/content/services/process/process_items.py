@@ -19,7 +19,6 @@ from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
-from dmw.content.process.bindings import module_of
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import flatten_workflow
@@ -44,6 +43,7 @@ from dmw.content.services.process.project_libraries import (
     ProjectLibraryService,
     bindings_at,
     searched_modules,
+    searched_modules_with,
 )
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
 from dmw.content.versioning.blob_reads import required_blob
@@ -259,18 +259,18 @@ class ProcessItemService(ItemResolution):
                 if collection is not None and head is not None
                 else None
             )
-            bindings = bindings_at(self._context, version) if version is not None else None
+            own = (version, store) if version is not None and store is not None else None
             return validation_problems(
                 content,
-                modules=(
-                    searched_modules(self._context, version, store)
-                    if version is not None and store is not None
+                stored_bindings=bindings_at(self._context, *own) if own is not None else None,
+                modules_for=(
+                    (lambda after: searched_modules_with(self._context, own, after))
+                    if own is not None
                     else None
                 ),
                 codec=self._context.item_files,
                 catalogue=self._context.step_catalogue,
                 item_id=item_id,
-                module=module_of(bindings.bindings if bindings is not None else None),
             )
 
         return await in_worker_thread(problems)

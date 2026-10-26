@@ -10,9 +10,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.process.bindings import ModuleKind
+from dmw.content.project.bindings_edits import SECOND_BINDINGS
 from dmw.content.public.project import CreateItem, ProjectItemKind, RemoveItem, ReplaceItem
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId
+from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import LABELS, new_reference
 from tests.content.process.test_project_libraries import (
@@ -200,3 +201,21 @@ async def test_a_project_keeps_at_most_one_bindings_artifact(
 
     assert _paths(beside_stored) == {"edits.0.content"}
     assert _paths(in_one_commit) == {"edits.0.content", "edits.1.content"}
+
+
+async def test_a_bindings_draft_is_checked_against_the_bindings_saving_it_leaves(
+    mongo_content: ContentModule,
+) -> None:
+    """Checking a draft uses the same answer as saving it: a draft that would be a second
+    bindings artifact is a problem, one that replaces the stored one is not."""
+    library, version, _step, _flow = await fictional_library(mongo_content)
+    project, _labels = await pinning_project(mongo_content, library, version)
+    stored = (await _bindings_reference(mongo_content, project)).item_id
+    draft = bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)})
+    body = draft.model_dump(mode="json", by_alias=True)
+
+    second = await mongo_content.process_items.validate_definition(project, ItemId.generate(), body)
+    replacing = await mongo_content.process_items.validate_definition(project, stored, body)
+
+    assert [(problem.path, problem.message) for problem in second] == [("content", SECOND_BINDINGS)]
+    assert replacing == []

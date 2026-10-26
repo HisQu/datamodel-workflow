@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.process.artifacts import ArtifactContent, parse_artifact
+from dmw.content.process.artifacts import parse_artifact
 from dmw.content.process.bindings import (
     BINDINGS_SCHEMA,
     BindingsAt,
@@ -30,8 +30,8 @@ from dmw.content.process.bindings import (
     ProjectBindings,
     UnavailableLibrary,
     module_of,
-    project_bindings_of,
 )
+from dmw.content.project.bindings_edits import bindings_changes
 from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind, item_paths
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
@@ -96,10 +96,9 @@ def pinned_projects(edits: Sequence[ItemEdit]) -> frozenset[ProjectId]:
     be allowed to read each one (Q-98, built provisionally)."""
     return frozenset(
         project_id
-        for item_edit in edits
-        if isinstance(content := getattr(item_edit, "content", None), ArtifactContent)
-        and (written := project_bindings_of(content)) is not None
-        for project_id in written.library_versions
+        for change in bindings_changes(edits)
+        if change.bindings is not None
+        for project_id in change.bindings.library_versions
     )
 
 
@@ -373,17 +372,13 @@ class ProjectLibraryService:
         never pins itself, and the closure never comes back to it (PS-11, no cycles).
         `DEFINITION_INVALID` listing every problem."""
         problems: list[JsonValue] = []
-        for index, item_edit in enumerate(edits):
-            content = getattr(item_edit, "content", None)
-            if not isinstance(content, ArtifactContent):
+        for change in bindings_changes(edits):
+            if change.bindings is None:
                 continue
-            bindings = project_bindings_of(content)
-            if bindings is None:
-                continue
-            for project_id, pinned in bindings.library_versions.items():
+            for project_id, pinned in change.bindings.library_versions.items():
                 message = await self._pin_problem(collection_id, project_id, pinned)
                 if message is not None:
-                    path = f"edits.{index}.content.content.libraries.{project_id}"
+                    path = f"edits.{change.edit_index}.content.content.libraries.{project_id}"
                     problems.append({"path": path, "message": message})
         if problems:
             raise DmwError(
