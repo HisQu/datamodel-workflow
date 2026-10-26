@@ -20,6 +20,7 @@ __all__ = ["CallLine", "fill_call_line", "found_call_line"]
 
 if TYPE_CHECKING:
     from dmw.accounts import Action, Principal
+    from dmw.api.routes.content.dependencies import AccessCheck
     from dmw.content import ContentModule
     from dmw.kernel.config import McpEndpointSettings
     from dmw.threads import ActiveTurn, LoadedThread, ThreadsModule, ToolCallLine
@@ -39,6 +40,8 @@ class ToolContext:
     active: ActiveTurn
     principal: Principal
     """The host: the agent acts with the host's rights (Q-42)."""
+    access: AccessCheck
+    """Module A's permission check, for admissions beyond the tool's project action."""
     settings: McpEndpointSettings
 
 

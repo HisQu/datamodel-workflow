@@ -22,7 +22,6 @@ from dmw.threads.domain.fork_continuation import plan_continuation
 from dmw.threads.domain.fork_notes import kept_input_changes, recorded_reads
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_view import fold_path
-from dmw.threads.services.turns.outlines import current_workflow
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ItemId, ThreadId, UserId
@@ -50,7 +49,7 @@ class ForkChecks(Protocol):
     ) -> None: ...
 
     async def check_workflow_lifecycle(
-        self, workflow: VersionRef | None, *, scope: RunScope
+        self, workflow: VersionRef | None, content_version: str, *, scope: RunScope
     ) -> None: ...
 
 
@@ -137,7 +136,7 @@ class ForkPlanning:
         if not 1 <= at_entry <= source.view.last_number:
             raise invalid_fork_point(at_entry, "The fork point is not an entry of this Thread.")
         prefix = source.path[:at_entry]
-        outline = await context.outlines.outline(current_workflow(prefix))
+        outline = await context.outlines.path_outline(prefix)
         view = fold_path(prefix, outline, first_own_number=source.thread.first_own_number)
         if view.open_turn is not None:
             raise invalid_fork_point(
@@ -158,9 +157,11 @@ class ForkPlanning:
         await self._checks.check_references(project_id, request.workflow)
         workflow = str(request.workflow) if request.workflow is not None else view.workflow
         await self._checks.check_workflow_lifecycle(
-            VersionRef.parse(workflow) if workflow is not None else None, scope=RunScope.NEW_WORK
+            VersionRef.parse(workflow) if workflow is not None else None,
+            bindings.content_version,
+            scope=RunScope.NEW_WORK,
         )
-        outline = await self._context.outlines.outline(workflow)
+        outline = await self._context.outlines.outline(workflow, bindings.content_version)
         continuation = plan_continuation(
             view, point.outline, outline, bindings, request.continue_with_step
         )

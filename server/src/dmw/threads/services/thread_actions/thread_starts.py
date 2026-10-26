@@ -86,9 +86,13 @@ class ThreadStarts:
         await self.check_bindings(project_id, bindings)
         await self.check_references(project_id, workflow, settings=chosen)
         await self.check_workflow_lifecycle(
-            workflow, scope=RunScope.RUNNING_WORK if continuing_job else RunScope.NEW_WORK
+            workflow,
+            bindings.content_version,
+            scope=RunScope.RUNNING_WORK if continuing_job else RunScope.NEW_WORK,
         )
-        await context.outlines.outline(str(workflow) if workflow is not None else None)
+        await context.outlines.outline(
+            str(workflow) if workflow is not None else None, bindings.content_version
+        )
         thread_id = ThreadId.generate()
         record = await self._insert(
             thread_id=thread_id,
@@ -206,13 +210,14 @@ class ThreadStarts:
             )
 
     async def check_workflow_lifecycle(
-        self, workflow: VersionRef | None, *, scope: RunScope
+        self, workflow: VersionRef | None, content_version: str, *, scope: RunScope
     ) -> None:
-        """`item_retired` or `item_withdrawn` if the Workflow runs an item that may not
-        start this work (PG-6, Q-99 decided (c))."""
+        """`item_retired` or `item_withdrawn` if the Workflow, its pins resolved at the
+        bound `content_version`, runs an item that may not start this work (PG-6, Q-99
+        decided (c))."""
         if workflow is not None:
             await self._context.content.process_lifecycles.require_workflow_startable(
-                workflow, scope=scope
+                workflow, CollectionVersionRef.parse(content_version), scope=scope
             )
 
     async def check_bindings(self, project_id: ProjectId, bindings: ThreadBindings) -> None:

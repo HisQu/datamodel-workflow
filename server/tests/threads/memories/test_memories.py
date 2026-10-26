@@ -35,7 +35,7 @@ from dmw.threads import (
     TurnTools,
 )
 from dmw.threads.memories.domain.index import READ_AND_SAVE_HEADING, READ_ONLY_HEADING
-from tests.support import at, each
+from tests.support import FakeAccess, at, each
 from tests.threads.hub_support import connected
 
 if TYPE_CHECKING:
@@ -324,6 +324,7 @@ def _tool_context(world: World) -> ToolContext:
         loaded=cast("LoadedThread", _Loaded(_Thread(world.project_id))),
         active=cast("ActiveTurn", _Active(_Turn(TurnId.generate()))),
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
+        access=FakeAccess(),
         settings=world.threads.settings.mcp_endpoint,
     )
 

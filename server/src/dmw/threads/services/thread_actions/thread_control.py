@@ -196,7 +196,7 @@ class Hosting:
                         details={"field": "workflow"},
                     )
                 await self._starts.check_references(loaded.thread.project_id, workflow)
-                await self._context.outlines.outline(str(workflow))
+                await self._context.outlines.outline(str(workflow), view.bindings.content_version)
             case WorkflowEventKind.COMPLETED:
                 raise DmwError(
                     ErrorCode.INVALID_VALUE,

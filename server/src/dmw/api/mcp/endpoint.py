@@ -258,6 +258,7 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
             loaded=await threads.runner.load(thread_id),
             active=active,
             principal=grant.principal,
+            access=resources.accounts.access,
             settings=resources.threads.settings.mcp_endpoint,
         )
         result = await tool.call(context, arguments)

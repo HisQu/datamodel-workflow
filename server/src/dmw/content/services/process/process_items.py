@@ -19,7 +19,6 @@ from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
-from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import flatten_workflow
@@ -31,26 +30,27 @@ from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import list_item_files
+from dmw.content.project.project_repository import item_version_from, list_item_files
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.item_resolution import ItemResolution
 from dmw.content.services.process.process_repository import (
     is_reviewed,
     merge_that_introduced,
-    read_definition,
     validation_problems,
 )
 from dmw.content.services.process.project_libraries import (
-    BindingsAt,
     ProjectLibraryService,
-    read_bindings,
+    SearchedModules,
+    bindings_at,
+    searched_modules,
+    searched_modules_with,
 )
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -64,9 +64,8 @@ if TYPE_CHECKING:
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
-    from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId, ProjectId, UserId
-    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
+    from dmw.kernel.refs import GitObjectId
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,19 +208,17 @@ class ProcessItemService(ItemResolution):
 
         return await in_worker_thread(reviewed)
 
-    async def flatten_workflow(self, reference: VersionRef) -> FlatWorkflow:
-        """The Workflow version's steps as one sequence; `DEFINITION_INVALID` if its tree
-        does not resolve or is deeper than `content.maximum_workflow_depth`."""
-        record = await self._project_content.collection_of_item(reference.item_id)
-        codec = self._context.item_files
+    async def flatten_workflow(
+        self, reference: VersionRef, version: CollectionVersionRef
+    ) -> FlatWorkflow:
+        """The Workflow version's steps as one sequence, its pins resolved as at a run at
+        content version `version`: a Thread's bound version, or the head an author
+        inspects (PG-5). `DEFINITION_INVALID` if its tree does not resolve or is deeper
+        than `content.maximum_workflow_depth`; `DEPENDENCY_UNAVAILABLE` if a pinned library
+        cannot be searched."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         return await in_worker_thread(
-            lambda: flatten_workflow(
-                reference,
-                lambda pinned: read_definition(
-                    self._context.open_store(record.collection_id), codec, pinned
-                ),
-                maximum_depth=codec.definition_limits.maximum_workflow_depth,
-            )
+            lambda: _flatten_in(self._context, searched_modules(self._context, version), reference)
         )
 
     async def validate_definition(
@@ -247,14 +244,23 @@ class ProcessItemService(ItemResolution):
                     "The project content repository has no main branch.",
                     details={"resource_kind": "project_content"},
                 )
+            version = (
+                CollectionVersionRef(collection.collection_id, head)
+                if collection is not None and head is not None
+                else None
+            )
+            own = (version, store) if version is not None and store is not None else None
             return validation_problems(
                 content,
-                store=store,
-                main_head=head,
+                stored_bindings=bindings_at(self._context, *own) if own is not None else None,
+                modules_for=(
+                    (lambda after: searched_modules_with(self._context, own, after))
+                    if own is not None
+                    else None
+                ),
                 codec=self._context.item_files,
                 catalogue=self._context.step_catalogue,
                 item_id=item_id,
-                module=_module_of(read_bindings(store, head) if store and head else None),
             )
 
         return await in_worker_thread(problems)
@@ -356,9 +362,13 @@ class ProcessItemService(ItemResolution):
         modules = ((version, None), *((pin.version, pin.project_id) for pin in libraries))
 
         def read_listing() -> WorkflowListing:
+            # Pins resolve as a run at this version resolves them, library Workflows too.
+            searched = searched_modules(self._context, version)
             entries: list[WorkflowListingEntry] = []
             for module_version, library in modules:
-                entries.extend(_workflow_entries(self._context, module_version, library, needle))
+                entries.extend(
+                    _workflow_entries(self._context, searched, module_version, library, needle)
+                )
             return WorkflowListing(version=version, workflows=tuple(entries))
 
         return await in_worker_thread(read_listing)
@@ -392,12 +402,9 @@ class ProcessItemService(ItemResolution):
         return item_version.content
 
 
-def _module_of(bindings: BindingsAt | None) -> ModuleKind:
-    return ModuleKind.PROJECT if bindings is None else bindings.bindings.module
-
-
 def _workflow_entries(
     context: ContentContext,
+    searched: SearchedModules,
     version: CollectionVersionRef,
     library: ProjectId | None,
     needle: str,
@@ -421,24 +428,35 @@ def _workflow_entries(
                 description=workflow.description,
                 step_count=len(workflow.steps),
                 library=library,
-                reads_source_version=_reads_source_version(context, store, reference),
+                reads_source_version=_reads_source_version(context, searched, reference),
             )
         )
     return entries
 
 
+def _flatten_in(
+    context: ContentContext, searched: SearchedModules, reference: VersionRef
+) -> FlatWorkflow:
+    """The Workflow's steps as one sequence, its pins found in `searched`."""
+    codec = context.item_files
+
+    def read(pinned: VersionRef) -> ProcessContent | None:
+        # A library that cannot be searched fails the run with its own cause.
+        item_version = item_version_from(searched.read_blob, pinned, codec)
+        return item_version.content if isinstance(item_version, ProcessItemVersion) else None
+
+    return flatten_workflow(
+        reference, read, maximum_depth=codec.definition_limits.maximum_workflow_depth
+    )
+
+
 def _reads_source_version(
-    context: ContentContext, store: VersionStore, reference: VersionRef
+    context: ContentContext, searched: SearchedModules, reference: VersionRef
 ) -> bool:
     """Whether a step of the flattened Workflow, sub-workflows included, reads the bound
     source version; `False` for a Workflow whose pins do not resolve."""
-    codec = context.item_files
     try:
-        plan = flatten_workflow(
-            reference,
-            lambda pinned: read_definition(store, codec, pinned),
-            maximum_depth=codec.definition_limits.maximum_workflow_depth,
-        )
+        plan = _flatten_in(context, searched, reference)
     except DmwError:
         return False
     return any(reads_source_version(step.definition) for step in plan.steps)

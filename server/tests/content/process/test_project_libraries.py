@@ -41,7 +41,7 @@ AUTHOR: Final = UserId.generate()
 ROLE: Final = "label_list"
 
 
-def _bindings(
+def bindings_artifact(
     module: ModuleKind,
     *,
     libraries: Mapping[str, str] | None = None,
@@ -82,7 +82,7 @@ def _by_role(step: StepContent) -> StepContent:
     return StepContent.model_validate(dumped)
 
 
-async def _merged(
+async def merged(
     content: ContentModule, project: ProjectId, edits: list[ItemEdit]
 ) -> ChangeSetView:
     view = await content.project_change_sets.propose_change_set(
@@ -94,12 +94,14 @@ async def _merged(
     return view
 
 
-async def _library(content: ContentModule) -> tuple[ProjectId, CollectionVersionRef, str, str]:
+async def fictional_library(
+    content: ContentModule,
+) -> tuple[ProjectId, CollectionVersionRef, str, str]:
     """A library: its bindings, a prompt, a step reading the label list by role, a review
     step and the Workflow wiring them. Returns its project, version, step and Workflow."""
     library = ProjectId.generate()
-    await _merged(content, library, [CreateItem(_bindings(ModuleKind.LIBRARY))])
-    view = await _merged(
+    await merged(content, library, [CreateItem(bindings_artifact(ModuleKind.LIBRARY))])
+    view = await merged(
         content,
         library,
         [CreateItem(ANNOTATION_PROMPT), CreateItem(PROPOSAL_PROMPT), CreateItem(REVIEW_STEP)],
@@ -108,27 +110,27 @@ async def _library(content: ContentModule) -> tuple[ProjectId, CollectionVersion
     review = new_reference(view, ProjectItemKind.STEP, "Review annotations")
     proposal = proposal_step(new_reference(view, ProjectItemKind.PROMPT, PROPOSAL_PROMPT.name))
     by_role = _by_role(annotation_step(prompt, str(ItemId.generate())))
-    view = await _merged(content, library, [CreateItem(by_role), CreateItem(proposal)])
+    view = await merged(content, library, [CreateItem(by_role), CreateItem(proposal)])
     step = new_reference(view, ProjectItemKind.STEP, "Annotate entities")
     propose = new_reference(view, ProjectItemKind.STEP, "Propose classes")
-    view = await _merged(content, library, [CreateItem(workflow(step, review, propose))])
+    view = await merged(content, library, [CreateItem(workflow(step, review, propose))])
     flow = new_reference(view, ProjectItemKind.WORKFLOW, "Annotate and model")
     return library, await content.project_content.latest_version(library), step, flow
 
 
-async def _project(
+async def pinning_project(
     content: ContentModule, library: ProjectId, version: CollectionVersionRef
 ) -> tuple[ProjectId, str]:
     """A project with its own label list, pinning the library and binding the role."""
     project = ProjectId.generate()
-    view = await _merged(content, project, [CreateItem(LABELS)])
+    view = await merged(content, project, [CreateItem(LABELS)])
     labels = new_reference(view, ProjectItemKind.LABEL_LIST, LABELS.name)
-    bindings = _bindings(
+    bindings = bindings_artifact(
         ModuleKind.PROJECT,
         libraries={str(library): str(version)},
         roles={ROLE: labels.split("@")[0]},
     )
-    await _merged(content, project, [CreateItem(bindings)])
+    await merged(content, project, [CreateItem(bindings)])
     return project, labels
 
 
@@ -136,8 +138,8 @@ async def _project(
 async def test_a_project_runs_a_library_step_with_its_own_bound_data(
     content_module: ContentModule,
 ) -> None:
-    library, version, step, flow = await _library(content_module)
-    project, labels = await _project(content_module, library, version)
+    library, version, step, flow = await fictional_library(content_module)
+    project, labels = await pinning_project(content_module, library, version)
     latest = await content_module.project_content.latest_version(project)
 
     resolved = await content_module.process_items.resolve_item(
@@ -155,8 +157,8 @@ async def test_a_project_runs_a_library_step_with_its_own_bound_data(
 async def test_a_role_the_project_does_not_bind_is_not_found(
     content_module: ContentModule,
 ) -> None:
-    library, version, _step, _flow = await _library(content_module)
-    project, _labels = await _project(content_module, library, version)
+    library, version, _step, _flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, version)
     latest = await content_module.project_content.latest_version(project)
     with pytest.raises(DmwError) as raised:
         await content_module.process_items.resolve_item(
@@ -170,10 +172,10 @@ async def test_a_role_the_project_does_not_bind_is_not_found(
 async def test_library_references_pass_only_in_projects_that_pin_the_library(
     content_module: ContentModule,
 ) -> None:
-    library, version, step, flow = await _library(content_module)
-    project, _labels = await _project(content_module, library, version)
+    library, version, step, flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, version)
     other = ProjectId.generate()
-    await _merged(content_module, other, [CreateItem(LABELS)])
+    await merged(content_module, other, [CreateItem(LABELS)])
     guard = content_module.collection_versions.require_in_project
     for reference in (VersionRef.parse(step), VersionRef.parse(flow)):
         await guard(project, reference)
@@ -187,8 +189,8 @@ async def test_library_references_pass_only_in_projects_that_pin_the_library(
 async def test_bindings_pin_only_existing_libraries_and_bind_only_own_items(
     content_module: ContentModule,
 ) -> None:
-    library, version, _step, _flow = await _library(content_module)
-    project, _labels = await _project(content_module, library, version)
+    library, version, _step, _flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, version)
     project_version = await content_module.project_content.latest_version(project)
     cases = {
         "a project, not a library": {str(project): str(project_version)},
@@ -200,12 +202,12 @@ async def test_bindings_pin_only_existing_libraries_and_bind_only_own_items(
             await content_module.project_change_sets.propose_change_set(
                 project_id=pinning,
                 title=f"Pin {case}",
-                edits=[CreateItem(_bindings(ModuleKind.PROJECT, libraries=libraries))]
+                edits=[CreateItem(bindings_artifact(ModuleKind.PROJECT, libraries=libraries))]
                 if case != "itself"
                 else [
                     ReplaceItem(
                         item_id=await _bindings_item(content_module, library),
-                        content=_bindings(ModuleKind.LIBRARY, libraries=libraries),
+                        content=bindings_artifact(ModuleKind.LIBRARY, libraries=libraries),
                     )
                 ],
                 actor=AUTHOR,
@@ -215,7 +217,11 @@ async def test_bindings_pin_only_existing_libraries_and_bind_only_own_items(
         await content_module.project_change_sets.propose_change_set(
             project_id=ProjectId.generate(),
             title="Bind a role to nothing",
-            edits=[CreateItem(_bindings(ModuleKind.PROJECT, roles={ROLE: str(ItemId.generate())}))],
+            edits=[
+                CreateItem(
+                    bindings_artifact(ModuleKind.PROJECT, roles={ROLE: str(ItemId.generate())})
+                )
+            ],
             actor=AUTHOR,
         )
     assert raised.value.code is ErrorCode.DEFINITION_INVALID
@@ -236,10 +242,10 @@ async def test_a_floating_artifact_must_exist_in_a_project_but_not_in_a_library(
             "body": "# Fictional places\n\nRead the glossary first.\n",
         }
     )
-    library, _version, _step, _flow = await _library(content_module)
-    await _merged(content_module, library, [CreateItem(skill)])
+    library, _version, _step, _flow = await fictional_library(content_module)
+    await merged(content_module, library, [CreateItem(skill)])
     with pytest.raises(DmwError) as raised:
-        await _merged(content_module, ProjectId.generate(), [CreateItem(skill)])
+        await merged(content_module, ProjectId.generate(), [CreateItem(skill)])
     assert raised.value.code is ErrorCode.DEFINITION_INVALID
 
 
@@ -258,16 +264,16 @@ async def test_a_library_tool_comes_with_every_tool_of_its_library_version(
     a tool from a pinned library version is sent with that version's tool files; a
     project's own tool is not."""
     library = ProjectId.generate()
-    await _merged(content_module, library, [CreateItem(_bindings(ModuleKind.LIBRARY))])
+    await merged(content_module, library, [CreateItem(bindings_artifact(ModuleKind.LIBRARY))])
     expand = parse_tool(TOOL_FILE.encode()).content
     guideline = guideline_tool()
     assert isinstance(guideline, ToolContent)
-    view = await _merged(content_module, library, [CreateItem(expand), CreateItem(guideline)])
+    view = await merged(content_module, library, [CreateItem(expand), CreateItem(guideline)])
     expand_ref = VersionRef.parse(new_reference(view, ProjectItemKind.TOOL, expand.name))
     version = await content_module.project_content.latest_version(library)
-    project, _labels = await _project(content_module, library, version)
+    project, _labels = await pinning_project(content_module, library, version)
     embed = parse_tool(embedding_tool_file("local").encode()).content
-    own = await _merged(content_module, project, [CreateItem(embed)])
+    own = await merged(content_module, project, [CreateItem(embed)])
     own_ref = VersionRef.parse(new_reference(own, ProjectItemKind.TOOL, embed.name))
     latest = await content_module.project_content.latest_version(project)
 

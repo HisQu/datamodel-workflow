@@ -7,6 +7,8 @@ role changes only through a reviewed change set of the project.
 
 - `library_closure(context, version)`: the pinned library versions, the libraries' own
   pins included, nearest first, each library once. Synchronous, for worker threads.
+- `searched_modules(context, version)`: where references made at a content version
+  resolve, for runs and definition checks alike: the version, then that closure.
 - `resolve_role(version, role)`: the item a role names, as a floating selector would.
 - `may_read(project_id, collection_id)`: whether a project's references may name items of
   a collection: its own, or a library its `main` pins (security review M-3, extended).
@@ -19,21 +21,25 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.process.artifacts import ArtifactContent, parse_artifact
+from dmw.content.process.artifacts import parse_artifact
 from dmw.content.process.bindings import (
     BINDINGS_SCHEMA,
+    BindingsAt,
+    LibraryUnavailableError,
     ModuleKind,
     ProjectBindings,
-    project_bindings_of,
+    UnavailableLibrary,
+    module_of,
 )
-from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind
+from dmw.content.project.bindings_edits import bindings_changes
+from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind, item_paths
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Iterable, Iterator, Sequence
 
     from pydantic import JsonValue
 
@@ -45,15 +51,9 @@ if TYPE_CHECKING:
 
 MAXIMUM_LIBRARY_DEPTH: Final = 8
 """Libraries pinning libraries: how deep the closure is followed."""
+MAXIMUM_LIBRARY_OPENS: Final = 64
+"""Library repositories one reference search opens at most, over the whole closure."""
 _JSON_SUFFIX: Final = ".json"
-
-
-@dataclass(frozen=True, slots=True)
-class BindingsAt:
-    """A project's bindings artifact at one content version."""
-
-    reference: VersionRef
-    bindings: ProjectBindings
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,34 +91,25 @@ def read_bindings(store: VersionStore, commit: GitObjectId) -> BindingsAt | None
     return found[0] if found else None
 
 
-def module_after(edits: Sequence[ItemEdit], current: BindingsAt | None) -> ModuleKind:
-    """The module kind a project has once `edits` apply: the bindings an edit writes, else
-    those at the base, else a project."""
-    for item_edit in reversed(edits):
-        content = getattr(item_edit, "content", None)
-        written = project_bindings_of(content) if isinstance(content, ArtifactContent) else None
-        if written is not None:
-            return written.module
-    return ModuleKind.PROJECT if current is None else current.bindings.module
-
-
 def pinned_projects(edits: Sequence[ItemEdit]) -> frozenset[ProjectId]:
     """The library projects the bindings that `edits` write pin: whoever proposes them must
     be allowed to read each one (Q-98, built provisionally)."""
     return frozenset(
         project_id
-        for item_edit in edits
-        if isinstance(content := getattr(item_edit, "content", None), ArtifactContent)
-        and (written := project_bindings_of(content)) is not None
-        for project_id in written.library_versions
+        for change in bindings_changes(edits)
+        if change.bindings is not None
+        for project_id in change.bindings.library_versions
     )
 
 
-def bindings_at(context: ContentContext, version: CollectionVersionRef) -> BindingsAt | None:
-    """The bindings at a content version, cached (content versions never change)."""
+def bindings_at(
+    context: ContentContext, version: CollectionVersionRef, store: VersionStore | None = None
+) -> BindingsAt | None:
+    """The bindings at a content version, cached (content versions never change); `store`
+    is its repository if the caller has it open."""
     return context.process_graphs.bindings(
         version,
-        lambda: read_bindings(context.open_store(version.collection_id), version.commit),
+        lambda: read_bindings(store or context.open_store(version.collection_id), version.commit),
     )
 
 
@@ -127,22 +118,195 @@ def library_closure(
 ) -> tuple[LibraryVersion, ...]:
     """Every library version a content version depends on, nearest first, each library
     once: the nearest pin wins, as an import closure resolves it. Synchronous."""
-    closure: dict[ProjectId, LibraryVersion] = {}
-    frontier = [version]
+    found = bindings_at(context, version)
+
+    def bindings_of(library: LibraryVersion) -> ProjectBindings | None:
+        pinned = bindings_at(context, library.version)
+        return None if pinned is None else pinned.bindings
+
+    pins = walk_pins(None if found is None else found.bindings, version.collection_id, bindings_of)
+    return tuple(pins)
+
+
+def walk_pins(
+    bindings: ProjectBindings | None,
+    collection_id: CollectionId,
+    bindings_of: Callable[[LibraryVersion], ProjectBindings | None],
+) -> Iterator[LibraryVersion]:
+    """The library versions the bindings of collection `collection_id` depend on, nearest
+    first, each library once. Lazy: the libraries of one level are read (`bindings_of`)
+    only once the caller has used up the level before."""
+    seen: set[ProjectId] = set()
+    level = [] if bindings is None else [bindings]
     for _depth in range(MAXIMUM_LIBRARY_DEPTH):
-        following: list[CollectionVersionRef] = []
-        for current in frontier:
-            found = bindings_at(context, current)
-            if found is None:
-                continue
-            for project_id, pinned in sorted(found.bindings.library_versions.items()):
-                if project_id not in closure and pinned.collection_id != version.collection_id:
-                    closure[project_id] = LibraryVersion(project_id, pinned)
-                    following.append(pinned)
-        if not following:
-            break
-        frontier = following
-    return tuple(closure.values())
+        following: list[LibraryVersion] = []
+        for current in level:
+            for project_id, pinned in sorted(
+                current.library_versions.items(), key=lambda pin: str(pin[0])
+            ):
+                if project_id not in seen and pinned.collection_id != collection_id:
+                    seen.add(project_id)
+                    library = LibraryVersion(project_id, pinned)
+                    following.append(library)
+                    yield library
+        level = [found for library in following if (found := bindings_of(library)) is not None]
+        if not level:
+            return
+
+
+type Module = tuple[CollectionVersionRef, VersionStore]
+"""A content version and its repository."""
+
+
+@final
+class SearchedModules:
+    """Where a reference made at a content version resolves, at a run and in the definition
+    checks alike: the content version, then the library versions it pins, nearest first
+    (PG-5). The libraries are opened one at a time, as a lookup reaches them, each once
+    per search and at most `MAXIMUM_LIBRARY_OPENS` in all. A library that cannot be read
+    raises `LibraryUnavailableError`, never "not found". Synchronous and short-lived, for
+    one worker-thread task."""
+
+    __slots__ = ("_bindings", "_context", "_failure", "_opened", "_pins", "own")
+
+    def __init__(
+        self,
+        context: ContentContext,
+        own: Module,
+        bindings: Callable[[], ProjectBindings | None],
+    ) -> None:
+        self._context = context
+        self.own = own
+        self._bindings = bindings
+        self._pins: Iterator[LibraryVersion] | None = None
+        self._opened: list[tuple[LibraryVersion, VersionStore]] = []
+        self._failure: LibraryUnavailableError | None = None
+
+    def read_blob(self, blob: GitObjectId) -> bytes | None:
+        """The blob from the first module that holds it: a pinned reference."""
+        found = self.own[1].read_blob(blob)
+        if found is not None:
+            return found
+        for library, store in self._libraries():
+            found = _library_read(library, store.read_blob, blob)
+            if found is not None:
+                return found
+        return None
+
+    def stored_item(self, kinds: Iterable[ProjectItemKind], item_id: ItemId) -> VersionRef | None:
+        """The version an item of one of `kinds` has in the first module whose tree holds it:
+        a floating reference."""
+        searched = tuple(kinds)
+        version, store = self.own
+        found = _stored_item(store, version.commit, searched, item_id)
+        if found is not None:
+            return found
+        for library, library_store in self._libraries():
+            found = _library_read(
+                library, _stored_item, library_store, library.version.commit, searched, item_id
+            )
+            if found is not None:
+                return found
+        return None
+
+    def _libraries(self) -> Iterator[tuple[LibraryVersion, VersionStore]]:
+        """The pinned libraries opened so far, then the next ones as they are asked for."""
+        index = 0
+        while True:
+            while index < len(self._opened):
+                yield self._opened[index]
+                index += 1
+            if self._failure is not None:
+                raise self._failure
+            if self._pins is None:
+                own_collection = self.own[0].collection_id
+                self._pins = walk_pins(self._bindings(), own_collection, self._library_bindings)
+            try:
+                library = next(self._pins, None)
+                if library is None:
+                    return
+                self._opened.append((library, self._open(library)))
+            except LibraryUnavailableError as error:
+                self._failure = error
+                raise
+
+    def _open(self, library: LibraryVersion) -> VersionStore:
+        if len(self._opened) >= MAXIMUM_LIBRARY_OPENS:
+            raise LibraryUnavailableError(
+                UnavailableLibrary(
+                    library.project_id,
+                    library.version,
+                    f"one search opens at most {MAXIMUM_LIBRARY_OPENS} library repositories",
+                ),
+                cause=None,
+            )
+        try:
+            return self._context.open_store(library.version.collection_id)
+        except DmwError as error:
+            reason = (
+                "its repository does not exist"
+                if error.code is ErrorCode.RESOURCE_NOT_FOUND
+                else "its repository cannot be opened"
+            )
+            raise LibraryUnavailableError(
+                UnavailableLibrary(library.project_id, library.version, reason), cause=error
+            ) from error
+
+    def _library_bindings(self, library: LibraryVersion) -> ProjectBindings | None:
+        """The bindings of a library this search opened, read with its open store."""
+        store = next(opened for found, opened in self._opened if found == library)
+        found = _library_read(library, bindings_at, self._context, library.version, store)
+        return None if found is None else found.bindings
+
+
+def _stored_item(
+    store: VersionStore, commit: GitObjectId, kinds: tuple[ProjectItemKind, ...], item_id: ItemId
+) -> VersionRef | None:
+    for kind in kinds:
+        for path in item_paths(kind, item_id):
+            stored = store.read_file(commit, path)
+            if stored is not None:
+                return VersionRef(item_id=item_id, version=stored.blob)
+    return None
+
+
+def _library_read[**P, T](
+    library: LibraryVersion, read: Callable[P, T], *args: P.args, **kwargs: P.kwargs
+) -> T:
+    """`read` of a pinned library's repository; its failure is the library's."""
+    try:
+        return read(*args, **kwargs)
+    except LibraryUnavailableError:
+        raise
+    except DmwError as error:
+        raise LibraryUnavailableError(
+            UnavailableLibrary(
+                library.project_id, library.version, "its repository cannot be read"
+            ),
+            cause=error,
+        ) from error
+
+
+def searched_modules(
+    context: ContentContext, version: CollectionVersionRef, store: VersionStore | None = None
+) -> SearchedModules:
+    """The content version and the library versions its bindings pin; `store` is its
+    repository if the caller has it open."""
+    own = (version, store or context.open_store(version.collection_id))
+
+    def bindings() -> ProjectBindings | None:
+        found = bindings_at(context, version, own[1])
+        return None if found is None else found.bindings
+
+    return SearchedModules(context, own, bindings)
+
+
+def searched_modules_with(
+    context: ContentContext, own: Module, bindings: ProjectBindings | None
+) -> SearchedModules:
+    """A content version and the library versions `bindings` pin: those a commit on it
+    writes, or else those it has."""
+    return SearchedModules(context, own, lambda: bindings)
 
 
 @final
@@ -159,7 +323,7 @@ class ProjectLibraryService:
 
     async def module_kind(self, version: CollectionVersionRef) -> ModuleKind:
         found = await self.bindings(version)
-        return ModuleKind.PROJECT if found is None else found.bindings.module
+        return module_of(None if found is None else found.bindings)
 
     async def library_versions(self, version: CollectionVersionRef) -> tuple[LibraryVersion, ...]:
         """Every library version the content version depends on, nearest first."""
@@ -208,17 +372,13 @@ class ProjectLibraryService:
         never pins itself, and the closure never comes back to it (PS-11, no cycles).
         `DEFINITION_INVALID` listing every problem."""
         problems: list[JsonValue] = []
-        for index, item_edit in enumerate(edits):
-            content = getattr(item_edit, "content", None)
-            if not isinstance(content, ArtifactContent):
+        for change in bindings_changes(edits):
+            if change.bindings is None:
                 continue
-            bindings = project_bindings_of(content)
-            if bindings is None:
-                continue
-            for project_id, pinned in bindings.library_versions.items():
+            for project_id, pinned in change.bindings.library_versions.items():
                 message = await self._pin_problem(collection_id, project_id, pinned)
                 if message is not None:
-                    path = f"edits.{index}.content.content.libraries.{project_id}"
+                    path = f"edits.{change.edit_index}.content.content.libraries.{project_id}"
                     problems.append({"path": path, "message": message})
         if problems:
             raise DmwError(
