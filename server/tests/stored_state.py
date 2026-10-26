@@ -9,6 +9,7 @@ Only for tests marked `mongo_integration`.
 from __future__ import annotations
 
 import shutil
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -16,6 +17,8 @@ from pymongo import IndexModel, MongoClient
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from pymongo.database import Database
 
     from dmw.kernel.config import DmwSettings
 
@@ -25,43 +28,42 @@ _INDEX_FIELDS_NOT_OPTIONS: Final = frozenset({"key", "v", "ns"})
 
 
 @dataclass(frozen=True, slots=True)
-class StoredState:
-    """A closed test server's database and the folder its settings placed files in."""
+class StoredCollection:
+    name: str
+    options: dict[str, object]
+    indexes: tuple[IndexModel, ...]
+    documents: tuple[dict[str, object], ...]
 
-    connection_url: str
-    database_name: str
+
+@dataclass(frozen=True, slots=True)
+class StoredState:
+    """A stopped test server's database, read once, and the folder its settings placed files in."""
+
+    collections: tuple[StoredCollection, ...]
     directory: Path
 
     @classmethod
-    def of(cls, settings: DmwSettings, directory: Path) -> StoredState:
+    def read(cls, settings: DmwSettings, directory: Path) -> StoredState:
         """The state of the server that ran with `settings`; call it after the server stopped."""
-        return cls(
-            connection_url=settings.mongo.connection_url.get_secret_value(),
-            database_name=settings.mongo.database_name,
-            directory=directory,
-        )
+        client: MongoClient[dict[str, object]] = MongoClient(_url(settings))
+        with client:
+            source = client[settings.mongo.database_name]
+            collections = tuple(
+                _stored_collection(source, collection) for collection in source.list_collections()
+            )
+        return cls(collections, directory)
 
     def copy_into(self, settings: DmwSettings, directory: Path) -> None:
         """Copy the state into the empty database of `settings` and into `directory`."""
-        client: MongoClient[dict[str, object]] = MongoClient(self.connection_url)
+        client: MongoClient[dict[str, object]] = MongoClient(_url(settings))
         with client:
-            source = client[self.database_name]
             target = client[settings.mongo.database_name]
-            for collection in source.list_collections():
-                name = str(collection["name"])
-                target.create_collection(name, **dict(collection.get("options") or {}))
-                indexes = [
-                    IndexModel(
-                        list(index["key"].items()),
-                        **{k: v for k, v in index.items() if k not in _INDEX_FIELDS_NOT_OPTIONS},
-                    )
-                    for index in source[name].list_indexes()
-                    if index["name"] != "_id_"
-                ]
-                if indexes:
-                    target[name].create_indexes(indexes)
-                if documents := list(source[name].find()):
-                    target[name].insert_many(documents)
+            for collection in self.collections:
+                target.command({"create": collection.name, **collection.options})
+                if collection.indexes:
+                    target[collection.name].create_indexes(list(collection.indexes))
+                if collection.documents:
+                    target[collection.name].insert_many(collection.documents)
         for entry in self.directory.iterdir():
             if entry.name == LOCAL_CONFIGURATION:
                 continue
@@ -69,3 +71,28 @@ class StoredState:
                 shutil.copytree(entry, directory / entry.name, dirs_exist_ok=True)
             else:
                 shutil.copy2(entry, directory / entry.name)
+
+
+def _stored_collection(
+    source: Database[dict[str, object]], listed: Mapping[str, object]
+) -> StoredCollection:
+    name = str(listed["name"])
+    indexes = tuple(
+        IndexModel(
+            list(index["key"].items()),
+            **{key: value for key, value in index.items() if key not in _INDEX_FIELDS_NOT_OPTIONS},
+        )
+        for index in source[name].list_indexes()
+        if index["name"] != "_id_"
+    )
+    options = listed.get("options")
+    return StoredCollection(
+        name,
+        dict(options) if isinstance(options, Mapping) else {},
+        indexes,
+        tuple(source[name].find()),
+    )
+
+
+def _url(settings: DmwSettings) -> str:
+    return settings.mongo.connection_url.get_secret_value()

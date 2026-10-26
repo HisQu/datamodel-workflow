@@ -22,7 +22,6 @@ from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import SegmentRef
 from tests.api.companion_captures_setup import (
     NAME,
-    ON_SEEDED_LIBRARY,
     TARGET,
     CaptureWorld,
 )
@@ -34,7 +33,7 @@ from tests.support import at, each
 if TYPE_CHECKING:
     from dmw.data import ExtractionFacts
 
-pytestmark = [pytest.mark.mongo_integration, ON_SEEDED_LIBRARY]
+pytestmark = pytest.mark.mongo_integration
 pytest_plugins = ("tests.api.routes.test_companion_captures",)
 
 

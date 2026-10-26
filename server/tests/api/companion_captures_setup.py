@@ -9,7 +9,6 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
-import pytest
 from fastapi.testclient import TestClient
 
 from dmw.accounts import CompanionAppId, Principal
@@ -31,10 +30,10 @@ from dmw.kernel.rdf import canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.seeding import DmwApiClient
 from tests.accounts.support import FAST_HASHING_CONFIGURATION
+from tests.api.library_extraction import bind_library, connected_connector, extractions, prepare
 from tests.api.routes.data.knowledge_world import member as _member
 from tests.api.routes.data.test_instance_data_routes import IRI_BASE, _ok, _statement
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
-from tests.api.test_extraction_workflow import _bind_library, _connector, _extractions, _prepare
 from tests.api.threads_setup import SERVER_ORIGIN, message, receive_until
 from tests.content.mongo_support import (
     KNOWLEDGE_TEST_DATABASE_PREFIX,
@@ -68,8 +67,6 @@ TOKEN_DIGEST: Final = hashlib.sha256(TOKEN.encode()).hexdigest()
 ISSUER: Final = "https://auth.example.invalid"
 TARGET: Final = "companion-test"
 NAME: Final = f"{FICTIONAL_NAMESPACE}name"
-# Tests on the seeded library share one worker under pytest-xdist, so it is seeded once.
-ON_SEEDED_LIBRARY: Final = pytest.mark.xdist_group("seeded_library")
 
 
 @dataclass(frozen=True)
@@ -276,11 +273,10 @@ class CaptureWorld:
 
 def build_capture_world(api: ApiWorld, library_project_id: str) -> CaptureWorld:
     """The capture world on an API world whose server holds the seeded library."""
-    _bind_library(api, library_project_id)
+    bind_library(api, library_project_id)
     seed_api = DmwApiClient(TestClientTransport(api.client))
     seed_api.log_in(CURATOR_EMAIL, PASSWORD)
-    library = seed_api.project_named("Fictional library")
-    workflow = seed_api.item_reference(library.id, "01a15ec0-9928-7280-ba3b-cedf2aabee48")
+    workflow = seed_api.item_reference(library_project_id, "01a15ec0-9928-7280-ba3b-cedf2aabee48")
     assert workflow is not None
     # Existing "Correct knowledge data" Workflow: key `correct`, review_output over
     # instance_data from @fork_point. A same-Workflow fork deliberately starts no step.
@@ -290,9 +286,9 @@ def build_capture_world(api: ApiWorld, library_project_id: str) -> CaptureWorld:
         correction_workflow=workflow,
         correction_step="correct",
     )
-    with _connector(api) as connector:
+    with connected_connector(api) as connector:
         start = _started_turn(api, connector)
-        _prepare(connector, start)
+        prepare(connector, start)
         next_start = receive_until(connector, "turn.start")["payload"]
         assert isinstance(next_start, dict)
         start = next_start
@@ -322,7 +318,7 @@ def build_capture_world(api: ApiWorld, library_project_id: str) -> CaptureWorld:
         assert submitted["isError"] is False, submitted
         connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))
         receive_until(connector, "turn.finished.ack")
-    (base,) = _extractions(api)
+    (base,) = extractions(api)
     thread, entry = str(base["source"]).split("#")
     _ok(
         api.client.post(

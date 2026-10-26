@@ -18,9 +18,9 @@ from dmw.kernel.checks import CannotRunReason, CheckKind, CheckReport, CheckResu
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
-from tests.api.companion_captures_setup import NAME, ON_SEEDED_LIBRARY
+from tests.api.companion_captures_setup import NAME
+from tests.api.library_extraction import extractions
 from tests.api.routes.data.test_instance_data_routes import _ok
-from tests.api.test_extraction_workflow import _extractions
 from tests.api.threads_setup import ENTRY
 from tests.support import at, each
 
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import CollectionVersionRef
     from tests.api.companion_captures_setup import CaptureWorld
 
-pytestmark = [pytest.mark.mongo_integration, ON_SEEDED_LIBRARY]
+pytestmark = pytest.mark.mongo_integration
 pytest_plugins = ("tests.api.routes.test_companion_captures",)
 
 
@@ -275,7 +275,7 @@ def test_second_historians_invalid_deletion_is_an_attributed_delivery_failure(
     assert envelope.human_binding.user_id == world.historians[1].user_id
     assert not envelope.additions
     assert len(envelope.deletions) == 1
-    assert len(_extractions(world.api)) == 2
+    assert len(extractions(world.api)) == 2
 
 
 def _second_document_version(world: CaptureWorld) -> str:
