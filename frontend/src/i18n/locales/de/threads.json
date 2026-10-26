@@ -95,10 +95,25 @@
   },
   "fork": {
     "atLatest": "Abzweigen",
+    "atThisEntry": "Wie bei diesem Eintrag",
+    "corpusVersion": "Korpusversion",
+    "corpusVersionDetail": "Mit einer anderen Version arbeitet die Abzweigung mit dem Dokument, wie es dort ist, und ihre Schritte beginnen wieder beim ersten. Der Verlauf bis hier bleibt.",
     "defaultTitle": "{{title}} (abgezweigt bei #{{entry}})",
     "explanation": "Die Abzweigung teilt den Verlauf bis zu diesem Eintrag. Sie hosten sie; sie ist gespeichert, bis Sie sie live schalten. Nichts läuft von selbst, und das Original bleibt unberührt.",
+    "loadingPoint": "Die Versionen bei diesem Eintrag werden gelesen …",
     "onNewest": "Die Abzweigung mit der neuesten Inhaltsversion und der neuesten Version dieses Workflows ausführen",
-    "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten in der Abzweigung; dieser Thread bleibt, wie er ist.",
+    "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten in der Abzweigung; dieser Thread bleibt, wie er ist. Schritte vor dem ersten geänderten behalten ihre Ergebnisse, und die Abzweigung macht dort weiter.",
+    "preview": {
+      "continues": "läuft ab hier",
+      "failed": "fehlgeschlagen; Sie können ihn erneut ausführen",
+      "kept": "behält sein Ergebnis",
+      "later": "läuft danach",
+      "loading": "Es wird ermittelt, was die Abzweigung behält …",
+      "olderVersion": "Erstellt mit einer älteren Version von",
+      "title": "Was die Abzweigung behält",
+      "unnamedStep": "Ein Schritt",
+      "waiting": "wartet wie zuvor auf seine Antwort"
+    },
     "submit": "Abzweigen",
     "title": "Bei Eintrag #{{entry}} abzweigen"
   },
@@ -274,6 +289,7 @@
     "sentResult": "hat das geprüfte Ergebnis gesendet",
     "sentSet": "Annotationen, wie gesendet",
     "submitEdited": "Änderungen senden",
+    "superseded": "Durch ein neueres Ergebnis ersetzt. Der Schritt wird erneut gefragt, sobald der frühere Schritt gelaufen ist; eine Antwort hier ändert nichts.",
     "title": "Menschlicher Schritt {{step}}",
     "workspaceFile": "Pfad der Datei in deinem Arbeitsordner ({{suffixes}})",
     "workspaceFileHint": "Relativ zu dem Arbeitsordner, den dein Connector für Werkzeuge öffnet. Die Datei bleibt auf deinem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."

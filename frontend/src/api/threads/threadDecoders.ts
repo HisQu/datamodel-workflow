@@ -98,6 +98,24 @@ export interface ThreadOverview {
   readonly agentMention: string;
   /** Set when the Thread is a saved example run imported from a recording, not run here. */
   readonly importedExample: ImportedExample | null;
+  /** Steps the Thread kept at its fork that read an item with a newer version now, until they run again. */
+  readonly keptInputNotes: readonly KeptInputNote[];
+}
+
+/** A kept step read an item that has a newer version now: a quiet note, never a reason to rerun it. */
+export interface KeptInputNote {
+  readonly stepKey: string;
+  /** The placeholder or tool input that read it. */
+  readonly input: string;
+  readonly read: string;
+  readonly now: string;
+}
+
+export function readKeptInputNotes(value: unknown): readonly KeptInputNote[] {
+  return readArray(value, "kept input changes", (item) => {
+    const note = readObject(item, "kept input change");
+    return { stepKey: readString(note, "step_key"), input: readString(note, "input"), read: readString(note, "read"), now: readString(note, "now") };
+  });
 }
 
 /** When and with what an imported example Thread was recorded (Thread import). */
@@ -192,6 +210,7 @@ export function decodeThreadOverview(body: unknown): ThreadOverview {
     openHumanStepEntry: readNullableInteger(thread, "open_human_step_entry"),
     agentMention: readString(thread, "agent_mention"),
     importedExample: decodeImportedExample(thread["imported_example"]),
+    keptInputNotes: thread["kept_input_changes"] === undefined ? [] : readKeptInputNotes(thread["kept_input_changes"]),
   };
 }
 

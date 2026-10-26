@@ -54,6 +54,7 @@ from dmw.threads.domain.entries import (
     AgentMention,
     CorrectionBase,
     EntryMention,
+    KeptInputChange,
     Mention,
     ThreadEntry,
     UserMention,
@@ -163,6 +164,7 @@ from dmw.threads.services.output_checks.instance_data_submission import (
     EvidenceDraft,
     StatementDraft,
 )
+from dmw.threads.services.thread_actions.fork_planning import ForkPreview, ForkRequest
 from dmw.threads.services.thread_actions.imports import (
     RecordingProvenance,
     ThreadImportRequest,
@@ -224,6 +226,8 @@ __all__ = [
     "CorrectionBase",
     "EntryMention",
     "EvidenceDraft",
+    "ForkPreview",
+    "ForkRequest",
     "FrozenSourceVersion",
     "GrantBudget",
     "GrantEvent",
@@ -238,6 +242,7 @@ __all__ = [
     "InstanceStatement",
     "IssuedSessionToken",
     "ItemProblem",
+    "KeptInputChange",
     "KeyState",
     "KnowledgeDataIntake",
     "KnowledgeHandoff",

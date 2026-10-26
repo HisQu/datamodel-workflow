@@ -9,8 +9,14 @@ proposed:
 - A `review_output` step reviews it: the participant's confirmed or edited set, once they
   answer that step. The origin is the `human_input` entry; it answers the request whose
   reviewed input is the agent's output entry. Nothing is proposed when the turn completes.
-- That review step is skipped ("review at the end" in batches): the agent's set, once the
-  skip is recorded. The origin is the agent's `step_output` entry.
+- Reviews in a chain (each later one reviews the earlier one's `result`): the last one
+  proposes (D22 (3)). Its request shows the earlier review's answer; the earlier answers
+  propose nothing.
+- A review whose request was superseded, because the agent step ran again while it waited:
+  its answer proposes nothing; the review asked again for the new output does (RF-03).
+- That review step is skipped ("review at the end" in batches): the set its request showed,
+  once the skip is recorded: the agent's, with the agent's `step_output` entry as the
+  origin, or in a chain an earlier review's answer, with that answer as the origin.
 
 Pure functions over a Thread's path and its Workflow's outline; services build and propose
 the artifact.
@@ -18,7 +24,7 @@ the artifact.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.process import AnnotationDestination, OutputPartName
@@ -28,6 +34,7 @@ from dmw.threads.domain.entries import (
     WorkflowEventKind,
     WorkflowEventPayload,
 )
+from dmw.threads.domain.path_rules import superseded_requests
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     StepOutputPayload,
@@ -139,7 +146,15 @@ def reviews_content_annotations(
 class _PathIndex:
     """One path, its entries found by number and its finished turns by turn ID."""
 
-    __slots__ = ("_by_number", "_finished", "_outline", "_path", "_requests", "_skips")
+    __slots__ = (
+        "_by_number",
+        "_finished",
+        "_outline",
+        "_path",
+        "_requests",
+        "_skips",
+        "_superseded",
+    )
 
     def __init__(self, path: Sequence[ThreadEntry], outline: WorkflowOutline | None) -> None:
         self._path = path
@@ -157,6 +172,7 @@ class _PathIndex:
         }
         self._skips: dict[int, ContentAnnotations] | None = None
         """Path index of a skipped review → the agent's set it makes due; built once."""
+        self._superseded = superseded_requests(path)
 
     def due(self, index: int) -> ContentAnnotations | None:
         entry = self._path[index]
@@ -166,21 +182,16 @@ class _PathIndex:
                 if made is None or self._reviewer(made.request) is not None:
                     return None
                 return made
-            case HumanInputPayload(result=AnnotationSet() as answered, answers_entry=answers):
+            case HumanInputPayload(answers_entry=answers):
                 request = self._request(answers)
-                made = self.reviewed(request) if request is not None else None
+                carried = self._carried_by(entry.number)
                 if (
                     request is None
-                    or made is None
-                    or self._reviewer(made.request) != request.step_key
+                    or carried is None
+                    or self._reviewer(carried.request) != request.step_key
                 ):
                     return None
-                return ContentAnnotations(
-                    request=made.request,
-                    annotations=answered,
-                    output_entry=made.output_entry,
-                    origin_entry=entry.number,
-                )
+                return carried
             case WorkflowEventPayload(event=WorkflowEventKind.SKIPPED):
                 if self._skips is None:
                     self._skips = self._skipped_reviews()
@@ -189,17 +200,35 @@ class _PathIndex:
                 return None
 
     def reviewed(self, request: HumanStepRequestedPayload) -> ContentAnnotations | None:
+        """The content annotations a review request shows (`_carried_by`)."""
         reviewed = (
             request.reviewed_input() if request.response.get("kind") == "review_output" else None
         )
         if reviewed is None or reviewed.from_entry is None:
             return None
-        output = self._by_number.get(reviewed.from_entry)
-        if output is None or not isinstance(output.payload, StepOutputPayload):
-            return None
-        finished = self._finished.get(output.payload.turn_id)
-        made = self._made_by(finished) if finished is not None else None
-        return made if made is not None and made.output_entry == reviewed.from_entry else None
+        return self._carried_by(reviewed.from_entry)
+
+    def _carried_by(self, number: int) -> ContentAnnotations | None:
+        """The content annotations entry `number` carries: an agent's final output its set;
+        a review's answer the set it confirmed or edited, with the answer as the origin, so
+        a chain of reviews carries the agent's set on (D22 (3)). `request` and
+        `output_entry` always name the agent's turn and output."""
+        entry = self._by_number.get(number)
+        match entry.payload if entry is not None else None:
+            case StepOutputPayload(turn_id=turn_id):
+                finished = self._finished.get(turn_id)
+                made = self._made_by(finished) if finished is not None else None
+                return made if made is not None and made.output_entry == number else None
+            case HumanInputPayload(result=AnnotationSet() as answered, answers_entry=answers):
+                if answers in self._superseded:
+                    return None
+                earlier = self._request(answers)
+                base = self.reviewed(earlier) if earlier is not None else None
+                if base is None:
+                    return None
+                return replace(base, annotations=answered, origin_entry=number)
+            case _:
+                return None
 
     def from_content(self, number: int) -> bool:
         """Whether the entry is an agent output meant for project content, or an answer
@@ -219,11 +248,12 @@ class _PathIndex:
                 return False
 
     def _skipped_reviews(self) -> dict[int, ContentAnnotations]:
-        """Each skip of a review step makes due the agent's set it was to review: the one
-        its withdrawn request showed, else (no request, or one showing no set) the step's
-        latest. Not if an answer or an earlier skip settled that output already."""
+        """Each skip of a proposing review step makes due the set it was to review: the
+        one its withdrawn request showed, else (no request, or one showing no set) the
+        latest: the agent step's, or an earlier review's answer in a chain. Not if an
+        answer or an earlier skip settled that agent output already."""
         latest: dict[str, ContentAnnotations] = {}
-        """Reviewer key → the reviewed step's latest content annotations."""
+        """Proposing reviewer key → the latest content annotations it would review."""
         shown: dict[str, ContentAnnotations | None] = {}
         """Reviewer key → what its unanswered request shows."""
         settled: set[int] = set()
@@ -237,11 +267,24 @@ class _PathIndex:
                         latest[reviewer] = made
                 case HumanStepRequestedPayload(step_key=key) as asked if key in latest:
                     shown[key] = self.reviewed(asked)
-                case HumanInputPayload(answers_entry=answers):
+                case HumanInputPayload(answers_entry=answers) if answers not in self._superseded:
                     request = self._request(answers)
                     answered = shown.pop(request.step_key, None) if request is not None else None
+                    carried = self._carried_by(entry.number)
+                    last = self._reviewer(carried.request) if carried is not None else None
                     if answered is not None:
                         settled.add(answered.output_entry)
+                    elif (
+                        carried is not None
+                        and last is not None
+                        and request is not None
+                        and last != request.step_key  # an earlier review of a chain
+                    ):
+                        latest[last] = carried
+                case TurnRequestedPayload(supersedes=int() as withdrawn):
+                    request = self._request(withdrawn)
+                    if request is not None:
+                        shown.pop(request.step_key, None)
                 case WorkflowEventPayload(event=WorkflowEventKind.SKIPPED, step_key=str() as key):
                     target = shown.pop(key, None) or latest.get(key)
                     if target is not None and target.output_entry not in settled:
@@ -271,8 +314,9 @@ class _PathIndex:
         return payload if isinstance(payload, HumanStepRequestedPayload) else None
 
     def _reviewer(self, request: TurnRequestedPayload) -> str | None:
-        """The key of the review step that reviews this agent step's result, if any."""
+        """The key of the review step that proposes this agent step's result, if any: the
+        last review of the chain over it (D22 (3))."""
         if self._outline is None or request.step_key is None:
             return None
-        reviewer = self._outline.reviewer_of(request.step_key, OutputPartName.RESULT)
+        reviewer = self._outline.last_reviewer_of(request.step_key, OutputPartName.RESULT)
         return reviewer.key if reviewer is not None else None

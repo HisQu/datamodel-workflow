@@ -30,6 +30,7 @@ from dmw.threads.domain.entries import (
     HumanStepRequestedPayload,
     UserAuthor,
 )
+from dmw.threads.domain.path_rules import superseded_requests
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     InstanceDataSet,
@@ -101,6 +102,8 @@ def data_output_at(  # noqa: PLR0911 - one return per entry kind
             request = by_number.get(answers)
             if request is None or not isinstance(request.payload, HumanStepRequestedPayload):
                 return None
+            if answers in superseded_requests(path):
+                return None  # it answered an older output (RF-03)
             if reviews_content_annotations(path, request.payload):
                 return None
             return HumanOutput(entry=entry, request=request, annotations=annotations)

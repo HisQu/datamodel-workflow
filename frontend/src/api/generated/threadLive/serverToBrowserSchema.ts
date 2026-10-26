@@ -413,7 +413,7 @@ export const serverToBrowserSchema: object = {
             {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
             {"type": "null"}
           ],
-          "description": "With another Workflow version: the step key to go on with.",
+          "description": "The step that becomes due: with `retained_steps`, the first one not kept; in older\nlogs, the step to go on with on another Workflow version.",
           "title": "Continue With Step"
         },
         "correction_base": {
@@ -423,6 +423,13 @@ export const serverToBrowserSchema: object = {
           ],
           "default": null,
           "description": "Explicit review base; absent in ordinary forks and older logs."
+        },
+        "kept_input_changes": {
+          "default": [],
+          "description": "Kept steps that read an item which has another version at the fork's content\nversion, found once at the fork; absent when there are none, and in older logs.",
+          "items": {"$ref": "#/$defs/KeptInputChange"},
+          "title": "Kept Input Changes",
+          "type": "array"
         },
         "kind": {"const": "fork_origin", "title": "Kind", "type": "string"},
         "offer_entry": {
@@ -435,6 +442,18 @@ export const serverToBrowserSchema: object = {
         },
         "parent": {"title": "Parent", "type": "string"},
         "project_id": {"title": "Project Id", "type": "string"},
+        "retained_steps": {
+          "anyOf": [
+            {
+              "items": {"$ref": "#/$defs/RetainedStep"},
+              "type": "array"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The fork's continuation (`threads.fork_continuation`): the steps it keeps, in order;\nthe others start not due. Absent when the fork keeps the progress at the fork point as\nit is (same Workflow, same material, no step named), and in older logs.",
+          "title": "Retained Steps"
+        },
         "settings": {"$ref": "#/$defs/ThreadSettings"},
         "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"},
         "workflow": {
@@ -720,6 +739,36 @@ export const serverToBrowserSchema: object = {
       "type": "object"
     },
     "JsonValue": {},
+    "KeptInputChange": {
+      "additionalProperties": false,
+      "description": "A step the fork keeps read an item that has another version at the fork's content\nversion (`threads.fork_notes`): a quiet note, never a reason to run the step again.",
+      "properties": {
+        "input": {
+          "description": "The placeholder or tool input that read it.",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "title": "Input",
+          "type": "string"
+        },
+        "now": {
+          "description": "That item's version at the fork's content version.",
+          "title": "Now",
+          "type": "string"
+        },
+        "read": {
+          "description": "The item version the step read.",
+          "title": "Read",
+          "type": "string"
+        },
+        "step_key": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+          "title": "Step Key",
+          "type": "string"
+        }
+      },
+      "required": ["step_key", "input", "read", "now"],
+      "title": "KeptInputChange",
+      "type": "object"
+    },
     "ListedOpenTurn": {
       "additionalProperties": false,
       "properties": {
@@ -1314,6 +1363,25 @@ export const serverToBrowserSchema: object = {
       },
       "required": ["type", "thread_id", "last_entry_number"],
       "title": "ResyncRequired",
+      "type": "object"
+    },
+    "RetainedStep": {
+      "additionalProperties": false,
+      "description": "A step a fork keeps as it was at the fork point (T-10, D6).",
+      "properties": {
+        "state": {
+          "enum": ["done", "skipped"],
+          "title": "State",
+          "type": "string"
+        },
+        "step_key": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+          "title": "Step Key",
+          "type": "string"
+        }
+      },
+      "required": ["step_key", "state"],
+      "title": "RetainedStep",
       "type": "object"
     },
     "RouteKind": {
@@ -2198,6 +2266,15 @@ export const serverToBrowserSchema: object = {
           "title": "Step Key",
           "type": "string"
         },
+        "supersedes": {
+          "anyOf": [
+            {"minimum": 1, "type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.",
+          "title": "Supersedes"
+        },
         "turn_id": {"title": "Turn Id", "type": "string"},
         "versions_used": {"$ref": "#/$defs/ToolVersionsUsed"}
       },
@@ -2610,6 +2687,15 @@ export const serverToBrowserSchema: object = {
             {"type": "null"}
           ],
           "title": "Step Key"
+        },
+        "supersedes": {
+          "anyOf": [
+            {"minimum": 1, "type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.",
+          "title": "Supersedes"
         },
         "tools": {"$ref": "#/$defs/TurnTools"},
         "turn_id": {"title": "Turn Id", "type": "string"},

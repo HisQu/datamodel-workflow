@@ -116,6 +116,10 @@ class ToolTurnRequestedPayload(ThreadsModel):
     proposes: KeyName | None
     """The output the step proposes as a change set when the run completes."""
     requested_by: UserIdText | None
+    supersedes: EntryNumber | None = Field(default=None, exclude_if=lambda value: value is None)
+    """A rerun's withdrawal of the waiting human step request after its step: that request
+    showed an older output (RF-03). One entry with the rerun, so neither takes effect
+    alone; absent for other requests."""
 
 
 class ToolRuntimeUsed(ThreadsModel):

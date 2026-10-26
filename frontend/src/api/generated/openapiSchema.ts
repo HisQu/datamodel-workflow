@@ -3042,6 +3042,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/fork-point": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bindings and Workflow at an entry, which a fork there inherits */
+        get: operations["read_fork_point_api_threads__thread_id__fork_point_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/fork-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a fork would keep and run, from the fork's own plan; writes nothing */
+        post: operations["preview_fork_api_threads__thread_id__fork_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/forks": {
         parameters: {
             query?: never;
@@ -6573,6 +6607,8 @@ export interface components {
             client_request_id: string;
             /** Continue With Step */
             continue_with_step?: string | null;
+            /** Corpus Version */
+            corpus_version?: string | null;
             /** Title */
             title: string;
             /** Workflow */
@@ -6607,11 +6643,19 @@ export interface components {
             by: string;
             /**
              * Continue With Step
-             * @description With another Workflow version: the step key to go on with.
+             * @description The step that becomes due: with `retained_steps`, the first one not kept; in older
+             *     logs, the step to go on with on another Workflow version.
              */
             continue_with_step: string | null;
             /** @description Explicit review base; absent in ordinary forks and older logs. */
             correction_base?: components["schemas"]["CorrectionBase"] | null;
+            /**
+             * Kept Input Changes
+             * @description Kept steps that read an item which has another version at the fork's content
+             *     version, found once at the fork; absent when there are none, and in older logs.
+             * @default []
+             */
+            kept_input_changes: components["schemas"]["KeptInputChange"][];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -6626,11 +6670,73 @@ export interface components {
             parent: string;
             /** Project Id */
             project_id: string;
+            /**
+             * Retained Steps
+             * @description The fork's continuation (`threads.fork_continuation`): the steps it keeps, in order;
+             *     the others start not due. Absent when the fork keeps the progress at the fork point as
+             *     it is (same Workflow, same material, no step named), and in older logs.
+             */
+            retained_steps?: components["schemas"]["RetainedStep"][] | null;
             settings: components["schemas"]["ThreadSettings"];
             /** Title */
             title: string;
             /** Workflow */
             workflow: string | null;
+        };
+        /**
+         * ForkPointBody
+         * @description The Thread as it was at an entry: what a fork there inherits unless it names
+         *     other versions (T-10, RF-04).
+         */
+        ForkPointBody: {
+            /** At Entry */
+            at_entry: number;
+            bindings: components["schemas"]["ThreadBindings"];
+            /** Workflow */
+            workflow: string | null;
+        };
+        /**
+         * ForkPreviewBody
+         * @description What a fork would keep and run, from the same plan as the fork; nothing is
+         *     written (D37).
+         */
+        ForkPreviewBody: {
+            /** At Entry */
+            at_entry: number;
+            bindings: components["schemas"]["ThreadBindings"];
+            /** Continue With Step */
+            continue_with_step: string | null;
+            /** Kept Input Changes */
+            kept_input_changes: components["schemas"]["KeptInputChange"][];
+            /** Steps */
+            steps: components["schemas"]["ForkPreviewStepBody"][];
+            /** Workflow */
+            workflow: string | null;
+        };
+        /** ForkPreviewStepBody */
+        ForkPreviewStepBody: {
+            /** Kept */
+            kept: boolean;
+            state: components["schemas"]["StepProgressState"];
+            /** Step */
+            step: string;
+            /** Step Key */
+            step_key: string;
+        };
+        /**
+         * ForkRequestBody
+         * @description What a fork asks for; its preview takes the same (D37).
+         */
+        ForkRequestBody: {
+            /** At Entry */
+            at_entry: number;
+            bindings?: components["schemas"]["ThreadBindings"] | null;
+            /** Continue With Step */
+            continue_with_step?: string | null;
+            /** Corpus Version */
+            corpus_version?: string | null;
+            /** Workflow */
+            workflow?: string | null;
         };
         /** FrozenUnit */
         FrozenUnit: {
@@ -7961,6 +8067,30 @@ export interface components {
             sources: components["schemas"]["MemorySourceRequestBody"][];
             /** Title */
             title: string;
+        };
+        /**
+         * KeptInputChange
+         * @description A step the fork keeps read an item that has another version at the fork's content
+         *     version (`threads.fork_notes`): a quiet note, never a reason to run the step again.
+         */
+        KeptInputChange: {
+            /**
+             * Input
+             * @description The placeholder or tool input that read it.
+             */
+            input: string;
+            /**
+             * Now
+             * @description That item's version at the fork's content version.
+             */
+            now: string;
+            /**
+             * Read
+             * @description The item version the step read.
+             */
+            read: string;
+            /** Step Key */
+            step_key: string;
         };
         /**
          * KeyState
@@ -10044,6 +10174,19 @@ export interface components {
          */
         RestrictionConstraint: "some_values_from" | "all_values_from" | "has_value" | "min_cardinality" | "max_cardinality" | "exact_cardinality";
         /**
+         * RetainedStep
+         * @description A step a fork keeps as it was at the fork point (T-10, D6).
+         */
+        RetainedStep: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "skipped";
+            /** Step Key */
+            step_key: string;
+        };
+        /**
          * ReviewDecisionKind
          * @enum {string}
          */
@@ -11547,6 +11690,8 @@ export interface components {
             /** Host */
             host: string;
             imported_example?: components["schemas"]["ImportedExample"] | null;
+            /** Kept Input Changes */
+            kept_input_changes?: components["schemas"]["KeptInputChange"][];
             /** Last Entry Number */
             last_entry_number: number;
             /** Open Human Step Entry */
@@ -12198,6 +12343,13 @@ export interface components {
             step: string;
             /** Step Key */
             step_key: string;
+            /**
+             * Supersedes
+             * @description A rerun's withdrawal of the waiting human step request after its step: that request
+             *     showed an older output (RF-03). One entry with the rerun, so neither takes effect
+             *     alone; absent for other requests.
+             */
+            supersedes?: number | null;
             /** Turn Id */
             turn_id: string;
             versions_used: components["schemas"]["ToolVersionsUsed"];
@@ -12472,6 +12624,13 @@ export interface components {
             step: string | null;
             /** Step Key */
             step_key: string | null;
+            /**
+             * Supersedes
+             * @description A rerun's withdrawal of the waiting human step request after its step: that request
+             *     showed an older output (RF-03). One entry with the rerun, so neither takes effect
+             *     alone; absent for other requests.
+             */
+            supersedes?: number | null;
             tools: components["schemas"]["TurnTools"];
             /** Turn Id */
             turn_id: string;
@@ -29888,6 +30047,154 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_fork_point_api_threads__thread_id__fork_point_get: {
+        parameters: {
+            query: {
+                at_entry: number;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForkPointBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    preview_fork_api_threads__thread_id__fork_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForkRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForkPreviewBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

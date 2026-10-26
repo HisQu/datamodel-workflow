@@ -253,7 +253,9 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
 - A fork point may not lie inside an open turn on the path (`invalid_fork_point`):
   people fork at an output or a message.
 - With another Workflow version, `fork_origin` records the step key to continue with;
-  the default is the first key with no done output on the path.
+  the default is the first key with no done output on the path. Built differently since
+  2026-10-26: the fork keeps the unchanged steps before the first changed one
+  ([As built: fork continuation and reruns](#as-built-fork-continuation-and-reruns-2026-10-26)).
 - Nothing runs at a fork. Its first agent turn is `fresh`, with the path as preamble.
 - Forks never write into their parent; a parent lists its forks by query. So siblings
   cannot affect each other.
@@ -395,8 +397,20 @@ stateDiagram-v2
     due --> skipped: skip
     failed --> skipped: skip
     skipped --> in_progress: rerun
+    due --> not_due: reopened
+    done --> not_due: reopened
+    failed --> not_due: reopened
+    skipped --> not_due: reopened
+    not_due --> done: retained_done
+    not_due --> skipped: retained_skipped
+    in_progress --> not_due: superseded
   }
 ```
+
+`reopened`, `superseded` and the two `retained_*` events were added on 2026-10-26: a rerun
+reopens the later steps and withdraws a waiting human request after it (the rerun's
+request entry names it in `supersedes`), and a fork keeps steps as they were
+([As built: fork continuation and reruns](#as-built-fork-continuation-and-reruns-2026-10-26)).
 
 Host offer: `pending → accepted | declined | withdrawn | expired` (expiry observed, as in
 module A).
@@ -788,7 +802,8 @@ One rule decides it,
 in `threads/domain/content_annotations.py`. It reads the Workflow version's definition:
 a `review_output` human step whose reviewed input slot is bound to an agent step's
 `result` reviews that step's annotations; if several are, the first in the Workflow does.
-Step names play no part.
+Reviews can form a chain, each later one bound to the earlier one's `result`; the last
+review of the chain makes the proposal (D22 (3), since 2026-10-26). Step names play no part.
 
 | The Workflow | Proposed set | When | Origin entry |
 | --- | --- | --- | --- |
@@ -802,8 +817,11 @@ Step names play no part.
   versions. The artifact's `derived_from` is the agent turn's content version, document,
   label list and subject. The answer leads back to the agent's output entry: its
   `answers_entry` is the review request, whose reviewed input names that entry.
-- An answer proposes the output its request showed, even if the agent step ran again
-  while the review waited; the newer output waits for a review of its own.
+- An answer proposes the output its request showed. If the agent step runs again while
+  the review waits, the rerun's request withdraws that request (`supersedes`); an answer to
+  it proposes nothing, and the review asked again for the new output proposes (RF-03, since
+  2026-10-26). Older logs without it keep the earlier behaviour: the waiting request stays,
+  and its answer proposes the output it showed.
 - Each answer and each skip makes at most one proposal. A retried answer (same client
   key) appends nothing, so it proposes nothing again. A skip proposes nothing for an output
   an answer or an earlier skip already settled. If the review step is asked again and
@@ -827,15 +845,16 @@ Step names play no part.
   content through this proposal only. The exclusion follows the review chain
   (`reviews_content_annotations`): a review of an earlier answer is excluded when the
   agent output at the start of the chain goes to content.
-- A rerun of the agent step after its review is settled is proposed only when the review
-  step is run again and answered, or skipped. Step progress does not make a done step due
-  again (`path_fold._became_due`), so the runner does not ask for that review by itself.
-- Open, not decided by a default: a Thread that leaves its Workflow while the review
-  waits proposes nothing for that output. Whether a rerun should make its review due
-  again (the general rule for steps after a rerun) belongs to the Workflow runner. A
-  second `review_output` step bound to the first review's `result` proposes nothing: only
-  the first review in the Workflow proposes, so the second one's edits reach later steps
-  only. No seed Workflow chains two reviews.
+- A rerun of the agent step after its review is settled reopens the review, so the
+  runner asks for it again by itself (D22 (1), since 2026-10-26; [As built: fork
+  continuation and reruns](#as-built-fork-continuation-and-reruns-2026-10-26)). Its answer,
+  or its skip, proposes the rerun's output.
+- A Thread that leaves its Workflow while the review waits proposes nothing for that
+  output (D22 (2), kept): leaving is neither accepting nor skipping.
+- In a chain of reviews the earlier answers propose nothing; the last review's answer
+  does, with that answer as the origin. Skipping the last review proposes what its request
+  showed (the earlier review's answer); without a request, the chain's latest set. No seed
+  Workflow chains two reviews.
 
 ## As built: editing a review in the web app (2026-10-26)
 
@@ -874,3 +893,199 @@ editor, instead of the read-only input view.
 - A review of instance data still confirms the result as it is, with a comment: no
   statement editor is built. The seeded "Review the instance data" step's instructions
   still ask to correct, add or remove statements; that is open.
+
+## As built: fork continuation and reruns (2026-10-26)
+
+Built provisionally, awaiting Johannes's review in action (D6 and D22 in
+[decisions-pending-2026-10-26.md](../decisions-pending-2026-10-26.md); his answers at the
+end of [johannes-intent-2026-10-26.md](../sources/johannes-intent-2026-10-26.md)). It fixes
+the engine step audit's E-02: a fork onto a new Workflow version reset all progress, an
+explicit suffix run could finish without the Workflow ever completing, and a rerun left
+the Workflow completed while batch observation counted it as done.
+
+**v1 first, as Johannes asked.** v1 has no Thread forks. Three pieces come closest:
+
+- `legacy/dmw/datamodel-workflow/src/datamodel_workflow/branch_storage.py`
+  (`import_latest_branch_examples`) carries each regest's latest annotation and ontology
+  onto another model branch's latest version. It skips what is already there and reports
+  what it imported, skipped, missed or failed. It re-stamps the carried result with the
+  new version, so the result no longer says which version made it.
+- `legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/runtime/pipeline_release.py`
+  compares a run's frozen recipe, policy and tool versions with the current ones and
+  refuses with "changed; rerun and review it".
+- `legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/routes/threads.py`
+  (`continuation_preview`) shows what a continuation would carry before it is made.
+
+Taken: "unchanged" means the same frozen definition, and what changed runs and is
+reviewed again. Not taken: re-stamping. A kept step keeps its own entries and versions.
+The preview is not built (open point 4).
+
+**Two shapes.**
+
+- (A) *Decided at the fork, recorded in the log.* The fork service has the fork point's
+  folded progress and both Workflow outlines. A pure function (`threads/domain/fork_continuation.py`)
+  decides the continuation, and `fork_origin` records it. The fold applies what is recorded.
+- (B) *Derived in the fold.* The fold keeps, per step key, the step version that settled it,
+  loads the outline of every Workflow on the path, and compares them at the fork.
+
+(A) is built. It freezes the decision at the fork, like the fork's Workflow version and
+bindings (T-3). The fold keeps one outline and does no I/O, and a later change of the rule
+cannot move an existing fork's progress. (B) would read every ancestor's outline on each
+load. Skips and input-binding changes also leave no step version in the log, so (B) could
+not see them.
+
+**The continuation.** `fork_origin.retained_steps` lists the steps the fork keeps, each
+with its state at the fork point (`done` or `skipped`), and `continue_with_step` names the
+step that becomes due. The fold starts the fork's progress from these (`retained_done`,
+`retained_skipped`); the other steps are not due. Nothing starts by itself, as at any
+fork. By default a step is kept, in order from the first step, while:
+
+1. it was done or skipped at the fork point, whether an agent, a person or a tool did it;
+2. its step version and input bindings are the same in both Workflow versions;
+3. it does not read `@fork_point`, which is the fork's own;
+4. the fork works on the same material: the same corpus version, subject, selection,
+   source version and context outputs. Only the content version may differ.
+
+The first step that fails one of these is where the fork goes on; the steps after it start
+not due, even if unchanged. When every step is kept, the runner records the fork's
+Workflow as completed without running anything. A step the caller names
+(`continue_with_step`) must be a step of the fork's Workflow, and every step before it must
+have been done or skipped at the fork point; otherwise `invalid_value`. Those steps are
+kept even where their definition changed: the participant chose so (FR-WF-4). A fork with
+the same Workflow, the same material and no step named keeps its progress as before,
+a waiting human request included. The ancestors' entries, `completed` events included,
+stay as they are; a fork with a continuation starts not completed. A fork recorded before
+this change, without `retained_steps`, folds as before.
+
+**Forking onto another corpus version (D6).** `POST /threads/{t}/fork` takes
+`corpus_version`, a version of the Thread's corpus. The subject and the selection follow
+their documents into it, and a segment keeps its path. A document that version lacks is
+`invalid_value` on `bindings.subject`. Since the material changed, no step is kept by
+default, and the earlier entries stay the parent's. The web app's fork dialog offers the
+corpus's versions beside the newest model and Workflow version. The document version is
+not chosen on its own: a Thread's subject must be the document's version in its corpus
+version (T-3), so choosing the corpus version chooses it.
+
+**A rerun reopens the steps after it (D22 (1)).** Running a done, skipped or failed step
+again sets every later step that is due, done, skipped or failed back to not due
+(`reopened`), and clears the Workflow's completion. When the rerun finishes, the next step
+becomes due through progress in this Thread. So a review step asks again by itself, and an
+`automatic` agent step after it runs again when it is reached. The runner records
+`completed` again once every step is done or skipped.
+
+**A rerun supersedes a waiting human step after it (RF-03 and R2-01, after the Sol
+reviews).** When a participant runs an agent or tool step again while a later human step
+waits, the rerun's own request entry (`turn_requested` or `tool_turn_requested`) names the
+waiting request in `supersedes`. A run under the Workflow key does so whatever step
+version it pins, since it moves that step's progress. One entry carries both, so the
+withdrawal never takes effect without the rerun: the server prepares the rerun first and
+writes nothing if it is refused, and it appends the entry on the head it prepared from,
+so an answer appended in between makes the rerun conflict (`thread_log_conflict`) and the
+answer settles the review. An answer that comes after the rerun is a late answer to a
+superseded request. A human step is still not asked while another one waits
+(`thread_busy`). The fold withdraws the request (`in_progress -> not_due`), so the step is
+asked again by itself once the rerun finishes, against the new output. The old request
+stays in the history; it may still get one answer, which is kept and settles nothing: no
+progress, no output for later steps, no content proposal and no knowledge data
+(`path_rules.superseded_requests`). The web app shows "Superseded by a newer output" on
+the old request. Logs written before this change, where the agent step reran while a
+review waited, fold as they did. An earlier form wrote the withdrawal as a separate
+`superseded` workflow event; it existed only on the unreleased branch `wt/runner-forks`
+(4b2ba7b7 to f592cb30), was never merged or pushed, and no stored log holds it, so there is
+no reader for it.
+
+**A fork of a fork (RF-01, after the Sol review).** Progress is tracked for the path's
+current Workflow only. A continuation an ancestor's fork recorded for another Workflow
+adds history and outputs but no progress; the path's own fork records its own. No
+ancestor's outline is read. A fork can therefore move to another Workflow version again,
+and again.
+
+Closed: which kept results need equal inputs (the Sol review's RF-02) is decided by
+Johannes: a fork keeps what the person keeps, with the versions it was made with, and a
+kept step that read an item with a newer version gets a quiet note. The fork dialog's
+preview (D37) is built.
+
+**The fork dialog reads the fork point (RF-04, after the Sol review).**
+`GET /threads/{t}/fork-point?at_entry=` returns the bindings and Workflow at that entry,
+from the same `ThreadStarts.fork_point` the fork uses. The dialog takes its defaults,
+the bindings it sends for "newest versions" and the check whether a corpus version
+differs from them, and labels the entry's own corpus version "As at this entry". The
+server's inheritance is unchanged: a fork that names no other versions gets those at the
+entry.
+
+**Batch observation.** The fold owns completion (`path_progress.WorkflowProgress`): a
+rerun, a fork's continuation or another Workflow clears it, so the flag means "completed
+and nothing ran since". Batch observation still looks at an open turn, a failed step and,
+as defence in depth for older logs, a waiting human step first, so running, failed or
+waiting work is never reported done.
+
+**Two reviews in a row (D22 (3)).** See [content annotations after
+review](#as-built-content-annotations-after-review-2026-10-26): the last review of a chain
+proposes. D22 (2) and (4) are kept as they were built.
+
+**Review branches are refused (built provisionally, awaiting acceptance; the Sol review's
+design limit 2).** A chain starts at the first `review_output` step bound to an agent
+step's `result` and follows each review bound to the one before's `result`; steps between
+them do not break it. Two reviews of the same result would branch it, and no rule says
+which branch proposes. So module B's Workflow check (`content/process/workflow_rules.py`)
+refuses, for an agent step whose annotations go to a content change set, a second review
+of any result in its chain (`definition_invalid` at that review's binding). Results for
+knowledge data are not proposed this way and are not restricted. No seed or library
+Workflow branches its reviews (checked on 2026-10-26). A review bound later in the
+Workflow postpones the proposal until it is answered or skipped: work between the two
+reviews runs before anything is proposed.
+
+**A fork keeps what the person keeps (RF-02, decided by Johannes on 26 Oct, evening).** A
+fork is a split at a point: what is kept stays, with the versions it was made with, and
+from the split point on steps run again. DMW never makes a kept step run again, so the
+retention rule above stays as it is. When an item a kept step read (a project artifact, a
+label list, an ontology module) has another version at the fork's content version, the fork
+records a quiet note instead (`fork_origin.kept_input_changes`,
+`threads/domain/fork_notes.py`). A newer content version alone is no note: only what the
+step read counts, so a fork onto a newer model notes only the steps whose reads changed. The
+fork finds them once: from the kept step's last completed agent or tool turn
+(`versions_used`), each item resolved at the fork's content version through module B
+(`process_items.find_item`). A read it cannot compare, such as a document segment or an item
+the model does not hold, and a step whose reads are not recorded, get no note. Human steps
+read nothing to note. The notes apply also when the fork keeps the progress as it is. The
+web app names the item, never its version IDs: "Made with an older version of *RG core
+labels*" (`ItemReferenceName` without its version; items have no version labels), with the
+exact versions in the tooltip only. The Thread shows the same line on the kept step in its
+step list (`ThreadBody.kept_input_changes`, folded from the Thread's own fork entry, never
+resolved again), until that step runs again.
+
+**The fork dialog previews the fork (D37).** `POST /threads/{t}/fork-preview` takes the
+fork's own request (`ForkRequestBody`, which the fork's body extends) and returns the steps
+of the fork's Workflow with the progress each starts with, whether it keeps its result, the
+step that runs from the fork point, and the notes. It writes nothing. The fork and the
+preview share one planner (`threads/services/thread_actions/fork_planning.py`):
+`ForkPlan.origin` is the `fork_origin` entry the fork appends, and the preview folds that
+same entry onto the path, so the two cannot differ. The dialog builds one request for both.
+Each previewed step carries the step version the fork's Workflow runs under its key, and
+the dialog names it from that Workflow's definitions (its step's name, else its key's name
+there), never from the Thread's current Workflow and never by its key.
+
+Code: `threads/domain/fork_continuation.py` (the rule), `threads/domain/path_progress.py`
+(step progress per key, split out of the fold), `threads/domain/path_fold.py`,
+`threads/services/thread_actions/thread_starts.py` (the fork service and the fork point),
+`threads/services/thread_actions/conversation.py` (supersession),
+`threads/batches/domain/observation.py`, `threads/domain/content_annotations.py`,
+`content/process/workflow_rules.py` (review branches), `api/routes/threads/`
+(`corpus_version`, `fork-point`), and in the web app `features/threads/hosting/ForkDialog.tsx`,
+`forkVersions.ts` and `features/threads/status/threadStatus.ts`.
+
+**Open, for Johannes in action:**
+
+1. A rerun that reaches `automatic` agent steps runs them again: new paid calls, which
+   follow from "a rerun reopens the steps after it".
+2. **Segments keep their position, not their identity (the Sol review's design limit 1;
+   the orchestrator is asking Johannes).** A fork onto another corpus version keeps a
+   segment subject's path, such as `subentry.2`. Segment paths count position, so after a
+   new petition is inserted the same path may name another petition, and the fork runs on
+   it without saying so. A missing path is refused; a moved one is not detected. The
+   review's minimum for "the same segment in the newer version" is a visible old and new
+   subject and a required reselection when continuity is unclear. Johannes answered D35 on
+   26 Oct, evening (use the newest, with a note that older versions exist); building that
+   is outside this package, so the behaviour here is unchanged.
+3. **Review branches (the Sol review's design limit 2).** Refused for now (above); a rule
+   for which branch proposes, or how branches converge, is Johannes's.

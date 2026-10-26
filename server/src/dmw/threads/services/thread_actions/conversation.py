@@ -24,8 +24,9 @@ from dmw.threads.domain.entries import (
     MessagePayload,
     user_author,
 )
-from dmw.threads.domain.lifecycles import TurnEvent, TurnState
-from dmw.threads.domain.turn_entries import ToolValueOutput
+from dmw.threads.domain.lifecycles import StepProgressState, TurnEvent, TurnState
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+from dmw.threads.domain.turn_entries import ToolValueOutput, TurnRequestedPayload
 from dmw.threads.protocol.turns import (
     AgentSetupKind,
     ProviderContact,
@@ -148,6 +149,7 @@ class Conversation:
                     "A step turn names a step key or a step version.",
                     details={"field": "step_key"},
                 )
+            supersedes = _superseded_request(loaded, turn_kind, step_key)
             human_step_key = _human_step_key(loaded, turn_kind, step_key, step)
             if human_step_key is not None:
                 # A human step has no turn: running it again asks the participants again
@@ -166,11 +168,19 @@ class Conversation:
                 agent_setup=agent_setup,
             )
             draft = await runner.turn_draft(loaded, plan)
+            payload = draft.payload
+            if supersedes is not None and isinstance(
+                payload, TurnRequestedPayload | ToolTurnRequestedPayload
+            ):
+                # One entry with the rerun, prepared before anything is written and appended
+                # on the head it was prepared from: a refused rerun withdraws nothing, and an
+                # answer appended since makes this append conflict (RF-03, R2-01).
+                payload = payload.model_copy(update={"supersedes": supersedes})
             entry = await runner.record(
                 loaded,
                 EntryDraft(
                     author=draft.author,
-                    payload=draft.payload,
+                    payload=payload,
                     idempotency_key=key,
                     turn_id=draft.turn_id,
                 ),
@@ -255,9 +265,15 @@ class Conversation:
         require_writer(loaded.view, actor)
         open_step = loaded.view.open_human_step
         request = next((entry for entry in loaded.path if entry.number == answers_entry), None)
+        # A superseded request may still get its one answer: it stays in the history and
+        # settles nothing (RF-03).
+        late = answers_entry in loaded.view.superseded_requests and not any(
+            isinstance(entry.payload, HumanInputPayload)
+            and entry.payload.answers_entry == answers_entry
+            for entry in loaded.path
+        )
         if (
-            open_step is None
-            or open_step.request_entry != answers_entry
+            (not late and (open_step is None or open_step.request_entry != answers_entry))
             or request is None
             or not isinstance(request.payload, HumanStepRequestedPayload)
         ):
@@ -318,6 +334,37 @@ class Conversation:
                 "A mentioned Thread entry does not exist.",
                 details={"resource_kind": "entry", "reference": str(reference)},
             )
+
+
+def _superseded_request(
+    loaded: LoadedThread, turn_kind: TurnKind, step_key: str | None
+) -> int | None:
+    """The waiting human step request a rerun of an agent or tool step withdraws: one after
+    the rerun step, which shows an older output (RF-03). A run under a Workflow key moves
+    that step's progress whatever step version it names, so a pinned rerun withdraws too.
+    `None` for any other request; a human step is still not asked while another one waits
+    (`thread_busy`)."""
+    waiting = loaded.view.open_human_step
+    outline = loaded.outline
+    rerun = outline.step(step_key) if outline is not None and step_key is not None else None
+    if (
+        waiting is None
+        or outline is None
+        or rerun is None
+        or rerun.kind == "human"
+        or turn_kind is not TurnKind.STEP
+    ):
+        return None
+    progress = loaded.view.step_progress.get(rerun.key)
+    reruns = progress is not None and progress.state not in {
+        StepProgressState.NOT_DUE,
+        StepProgressState.DUE,
+    }
+    if not reruns or waiting.step_key not in {
+        later.key for later in outline.steps_after(rerun.key)
+    }:
+        return None
+    return waiting.request_entry
 
 
 def _human_step_key(

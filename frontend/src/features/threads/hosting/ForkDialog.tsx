@@ -1,26 +1,29 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import type { CollectionVersionSummary } from "../../../api/content/contentDecoders";
+import { listCorpusVersions } from "../../../api/content/corporaApi";
 import { listWorkflows } from "../../../api/content/workflowsApi";
-import { forkThread, newClientKey } from "../../../api/threads/threadsApi";
+import { forkThread, newClientKey, readForkPoint, type ForkChoice } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
-import { notifyThreadListChanged } from "../data/threadListEvents";
-import { changesVersions, forkOntoNewest, type ForkVersions } from "./forkVersions";
+import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import Field from "../../../ui/forms/Field";
 import OptionLabel from "../../../ui/forms/OptionLabel";
+import { notifyThreadListChanged } from "../data/threadListEvents";
+import { versionLabel } from "../data/versionLabels";
+import ForkPreviewList from "./ForkPreviewList";
+import { boundCorpusId, changesVersions, forkOntoNewest, otherCorpusVersion, type ForkVersions } from "./forkVersions";
 
 interface ForkDialogProps {
   threadId: string;
   threadTitle: string;
   projectId: string;
-  /** The Thread's model version and Workflow now. */
-  current: ForkVersions;
   atEntry: number;
   onClose: () => void;
 }
@@ -29,10 +32,31 @@ interface ForkDialogProps {
  * Fork at an entry (FR-THREAD-2, T-10): a new Thread with the history up to there, hosted by
  * the user and saved until they attach a connector. Nothing runs at a fork. The fork may run
  * on the newest model and Workflow versions, to try a merged change of the process on the
- * same history; the original stays as it was.
+ * same history, and on another version of its corpus, to run it on newer data (D6); the
+ * original stays as it was.
  */
-export default function ForkDialog({ threadId, threadTitle, projectId, current, atEntry, onClose }: ForkDialogProps) {
+export default function ForkDialog({ threadId, threadTitle, projectId, atEntry, onClose }: ForkDialogProps) {
   const { t } = useTranslation();
+  // What a fork at this entry inherits, not the Thread's latest bindings (RF-04).
+  const loadPoint = useCallback((signal: AbortSignal) => readForkPoint(threadId, atEntry, signal), [threadId, atEntry]);
+  const { state: point, reload } = useLoad(loadPoint);
+  return (
+    <ModalShell title={t("threads.fork.title", { entry: atEntry })} onClose={onClose} size="lg">
+      <LoadStatus state={point} loadingLabel={t("threads.fork.loadingPoint")} onRetry={reload} />
+      {point.status === "loaded" ? (
+        <ForkForm threadId={threadId} threadTitle={threadTitle} projectId={projectId} atEntry={atEntry} current={point.value} onClose={onClose} />
+      ) : null}
+    </ModalShell>
+  );
+}
+
+interface ForkFormProps extends ForkDialogProps {
+  /** The bindings and Workflow at the fork point. */
+  current: ForkVersions;
+}
+
+function ForkForm({ threadId, threadTitle, projectId, current, atEntry, onClose }: ForkFormProps) {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const suggested = t("threads.fork.defaultTitle", { title: threadTitle, entry: atEntry });
   const [title, setTitle] = useState("");
@@ -41,13 +65,33 @@ export default function ForkDialog({ threadId, threadTitle, projectId, current, 
   const { state, submit } = useSubmission();
   const loadLatest = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state: latest } = useLoad(loadLatest);
-  const newest = latest.status === "loaded" ? forkOntoNewest(current, latest.value) : null;
+  const newest = useMemo(() => (latest.status === "loaded" ? forkOntoNewest(current, latest.value) : null), [latest, current]);
   const newerExists = newest !== null && changesVersions(current, newest);
+  const corpusId = boundCorpusId(current);
+  const loadCorpusVersions = useCallback(
+    (signal: AbortSignal): Promise<readonly CollectionVersionSummary[]> => (corpusId === null ? Promise.resolve([]) : listCorpusVersions(corpusId, signal)),
+    [corpusId],
+  );
+  const { state: corpusVersions } = useLoad(loadCorpusVersions);
+  const ownCorpusVersion = current.bindings.corpus_version;
+  const [corpusVersion, setCorpusVersion] = useState(ownCorpusVersion);
+  const corpusVersionLabel = (version: CollectionVersionSummary, index: number) =>
+    versionLabel(
+      version,
+      [...(index === 0 ? [t("threads.start.newest")] : []), ...(version.reference === ownCorpusVersion ? [t("threads.fork.atThisEntry")] : [])],
+      i18n.resolvedLanguage,
+    );
+  const ownCorpusVersionListed = corpusVersions.status !== "loaded" || ownCorpusVersion === null || corpusVersions.value.some((version) => version.reference === ownCorpusVersion);
+  // One request for the preview and the fork, so what is shown is what is made (D37).
+  const choice = useMemo((): ForkChoice => {
+    const onto = onNewest && newest !== null ? newest : undefined;
+    const onCorpus = otherCorpusVersion(current, corpusVersion);
+    return { atEntry, ...(onto === undefined ? {} : { onto }), ...(onCorpus === undefined ? {} : { corpusVersion: onCorpus }) };
+  }, [atEntry, onNewest, newest, current, corpusVersion]);
 
   const fork = () => {
     submit(async () => {
-      const onto = onNewest && newest !== null ? newest : undefined;
-      const created = await forkThread(threadId, { atEntry, title: title.trim() === "" ? suggested : title.trim(), clientRequestId, ...(onto === undefined ? {} : { onto }) });
+      const created = await forkThread(threadId, { ...choice, title: title.trim() === "" ? suggested : title.trim(), clientRequestId });
       notifyThreadListChanged();
       onClose();
       void navigate(appPaths.thread(created.threadId));
@@ -55,32 +99,46 @@ export default function ForkDialog({ threadId, threadTitle, projectId, current, 
   };
 
   return (
-    <ModalShell title={t("threads.fork.title", { entry: atEntry })} onClose={onClose} size="lg">
-      <div className="space-y-4">
-        <p className={FORM_HELP_TEXT_CLASS}>{t("threads.fork.explanation")}</p>
-        <Field label={t("threads.start.threadTitle")}>
+    <div className="space-y-4">
+      <p className={FORM_HELP_TEXT_CLASS}>{t("threads.fork.explanation")}</p>
+      <Field label={t("threads.start.threadTitle")}>
+        {(control) => (
+          <input {...control} className={FORM_CONTROL_CLASS} value={title} placeholder={suggested} maxLength={200} onChange={(event) => { setTitle(event.target.value); }} />
+        )}
+      </Field>
+      {newerExists ? (
+        <OptionLabel align="start">
+          <input type="checkbox" className="mt-1" checked={onNewest} onChange={(event) => { setOnNewest(event.target.checked); }} />
+          <span>
+            <span className="block">{t("threads.fork.onNewest")}</span>
+            <span className={FORM_HELP_TEXT_CLASS}>
+              {t("threads.fork.onNewestDetail")}
+            </span>
+          </span>
+        </OptionLabel>
+      ) : null}
+      {corpusVersions.status === "loaded" && corpusVersions.value.length > 1 ? (
+        <Field label={t("threads.fork.corpusVersion")} hint={t("threads.fork.corpusVersionDetail")}>
           {(control) => (
-            <input {...control} className={FORM_CONTROL_CLASS} value={title} placeholder={suggested} maxLength={200} onChange={(event) => { setTitle(event.target.value); }} />
+            <select {...control} className={FORM_SELECT_CLASS} value={corpusVersion ?? ""} onChange={(event) => { setCorpusVersion(event.target.value); }}>
+              {corpusVersions.value.map((version, index) => (
+                <option key={version.reference} value={version.reference}>
+                  {corpusVersionLabel(version, index)}
+                </option>
+              ))}
+              {ownCorpusVersionListed ? null : <option value={ownCorpusVersion}>{t("threads.fork.atThisEntry")}</option>}
+            </select>
           )}
         </Field>
-        {newerExists ? (
-          <OptionLabel align="start">
-            <input type="checkbox" className="mt-1" checked={onNewest} onChange={(event) => { setOnNewest(event.target.checked); }} />
-            <span>
-              <span className="block">{t("threads.fork.onNewest")}</span>
-              <span className={FORM_HELP_TEXT_CLASS}>
-                {t("threads.fork.onNewestDetail")}
-              </span>
-            </span>
-          </OptionLabel>
-        ) : null}
-        {latest.status === "failed" ? <ErrorNotice error={latest.error} compact={true} /> : null}
-        {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-        <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" onClick={onClose} disabled={state.status === "submitting"}>{t("common.cancel")}</AppButton>
-          <AppButton variant="primary" size="sm" onClick={fork} disabled={state.status === "submitting"}>{t("threads.fork.submit")}</AppButton>
-        </div>
+      ) : null}
+      <ForkPreviewList threadId={threadId} projectId={projectId} choice={choice} />
+      {latest.status === "failed" ? <ErrorNotice error={latest.error} compact={true} /> : null}
+      {corpusVersions.status === "failed" ? <ErrorNotice error={corpusVersions.error} compact={true} /> : null}
+      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+      <div className="flex justify-end gap-2">
+        <AppButton variant="secondary" size="sm" onClick={onClose} disabled={state.status === "submitting"}>{t("common.cancel")}</AppButton>
+        <AppButton variant="primary" size="sm" onClick={fork} disabled={state.status === "submitting"}>{t("threads.fork.submit")}</AppButton>
       </div>
-    </ModalShell>
+    </div>
   );
 }

@@ -6,12 +6,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
+from dmw.content.public.process import OutputPartName
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from dmw.content.public.process import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
+    from dmw.threads.domain.entries import KeptInputChange
     from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import StructuredOutput
@@ -52,15 +55,33 @@ class WorkflowOutline:
     def step(self, key: str) -> OutlineStep | None:
         return next((step for step in self.steps if step.key == key), None)
 
+    @property
+    def keys(self) -> tuple[str, ...]:
+        return tuple(step.key for step in self.steps)
+
+    def steps_after(self, key: str) -> tuple[OutlineStep, ...]:
+        """The steps after `key`, in order; none for a key the outline lacks."""
+        keys = self.keys
+        return self.steps[keys.index(key) + 1 :] if key in keys else ()
+
     def following(self, key: str) -> OutlineStep | None:
-        keys = [step.key for step in self.steps]
-        if key not in keys or keys.index(key) + 1 >= len(keys):
-            return None
-        return self.steps[keys.index(key) + 1]
+        after = self.steps_after(key)
+        return after[0] if after else None
 
     def reviewer_of(self, key: str, part: str) -> OutlineStep | None:
         """The first `review_output` step that reviews this step's output part."""
         return next((step for step in self.steps if step.reviews == (key, part)), None)
+
+    def last_reviewer_of(self, key: str, part: str) -> OutlineStep | None:
+        """The last review of a chain over this step's output part: each later review
+        reviews the earlier one's `result` (D22 (3))."""
+        reviewer = self.reviewer_of(key, part)
+        # An input binding names an earlier step only, so the chain ends.
+        while reviewer is not None and (
+            later := self.reviewer_of(reviewer.key, OutputPartName.RESULT)
+        ):
+            reviewer = later
+        return reviewer
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,3 +143,8 @@ class PathView:
     outputs: Mapping[tuple[str, str], PartOutput]
     """(step key, part) → its latest output."""
     blocked_candidates: frozenset[str]
+    superseded_requests: frozenset[int] = frozenset()
+    kept_input_changes: tuple[KeptInputChange, ...] = ()
+    """Notes on kept steps the path's latest fork recorded, for the steps that have not run
+    again since (threads.md, As built: fork continuation and reruns)."""
+    """Human step requests withdrawn because an earlier step ran again (RF-03)."""

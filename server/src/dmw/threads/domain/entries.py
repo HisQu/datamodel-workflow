@@ -14,6 +14,7 @@ from typing import Annotated, Final, Literal
 from pydantic import Field, JsonValue, StringConstraints
 
 from dmw.data import ResultKeyText
+from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
 from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
@@ -115,6 +116,26 @@ class CorrectionBase(ThreadsModel):
     output: InstanceDataSet
 
 
+class RetainedStep(ThreadsModel):
+    """A step a fork keeps as it was at the fork point (T-10, D6)."""
+
+    step_key: StepKey
+    state: Literal[StepProgressState.DONE, StepProgressState.SKIPPED]
+
+
+class KeptInputChange(ThreadsModel):
+    """A step the fork keeps read an item that has another version at the fork's content
+    version (`threads.fork_notes`): a quiet note, never a reason to run the step again."""
+
+    step_key: StepKey
+    input: KeyName
+    """The placeholder or tool input that read it."""
+    read: VersionRefText
+    """The item version the step read."""
+    now: VersionRefText
+    """That item's version at the fork's content version."""
+
+
 class ForkOriginPayload(ThreadsModel):
     """Always the first own entry of a fork; it continues numbering after `parent`."""
 
@@ -127,7 +148,19 @@ class ForkOriginPayload(ThreadsModel):
     workflow: VersionRefText | None
     settings: ThreadSettings
     continue_with_step: StepKey | None
-    """With another Workflow version: the step key to go on with."""
+    """The step that becomes due: with `retained_steps`, the first one not kept; in older
+    logs, the step to go on with on another Workflow version."""
+    retained_steps: tuple[RetainedStep, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """The fork's continuation (`threads.fork_continuation`): the steps it keeps, in order;
+    the others start not due. Absent when the fork keeps the progress at the fork point as
+    it is (same Workflow, same material, no step named), and in older logs."""
+    kept_input_changes: tuple[KeptInputChange, ...] = Field(
+        default=(), exclude_if=lambda value: not value
+    )
+    """Kept steps that read an item which has another version at the fork's content
+    version, found once at the fork; absent when there are none, and in older logs."""
     offer_entry: EntryNumber | None
     """The `fork_offered` entry this fork accepts, if any."""
     correction_base: CorrectionBase | None = Field(

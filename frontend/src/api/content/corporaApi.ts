@@ -2,7 +2,7 @@ import type { CollectionVersionRef } from "../../shared/references/contentRefere
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readObject, readString, type JsonObject } from "../http/jsonDecoding";
-import { readCollectionVersionRef, readStringList } from "./contentDecoders";
+import { readCollectionVersionRef, readCollectionVersionSummary, readStringList, type CollectionVersionSummary } from "./contentDecoders";
 
 /**
  * Corpora of a project: list, create, and import documents as new corpus versions
@@ -46,6 +46,16 @@ export function listCorpora(projectId: string, signal?: AbortSignal): Promise<re
     path: `/projects/${encodeURIComponent(projectId)}/corpora`,
     signal,
     decodeResponse: (body) => readArray(body, "corpora", (item) => decodeCorpus(readObject(item, "corpus"))),
+  });
+}
+
+/** A corpus's versions, newest first. */
+export function listCorpusVersions(corpusId: string, signal?: AbortSignal): Promise<readonly CollectionVersionSummary[]> {
+  return requestJson({
+    method: "GET",
+    path: `/corpora/${encodeURIComponent(corpusId)}/versions`,
+    signal,
+    decodeResponse: (body) => readArray(body, "corpus versions", (item) => readCollectionVersionSummary(item, "corpus version")),
   });
 }
 
