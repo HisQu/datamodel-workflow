@@ -1,6 +1,10 @@
 """Releasing from the Ontology page (K-12, F2). A project's datasets are its release series:
 the first release creates the dataset, every later one is the next version of the dataset
-changed most recently."""
+changed most recently.
+
+`release_dataset` is ADR-0026's effect of the same name, on D4's `check_release`; built
+provisionally, awaiting ADR-0026 slice 3: its route becomes a step adapter, then is
+removed."""
 
 from __future__ import annotations
 
@@ -9,6 +13,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.data.knowledge.domain.values import DatasetId
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.domain.datasets import DatasetMetadata, DatasetVersion
@@ -37,16 +42,19 @@ class Releases:
         self._datasets = datasets
         self._researchspace = researchspace
 
-    async def release(
+    async def release_dataset(
         self,
         project_id: ProjectId,
         *,
         metadata: DatasetMetadata,
         request: VersionRequest,
     ) -> DatasetVersion:
-        """The project's next release with this metadata. `expected_latest_version` is 0
-        for the first release. A refused release changes nothing: no dataset is created
-        and no metadata changes."""
+        """The project's next release with this metadata, after `check_release` (D4).
+        `expected_latest_version` is 0 for the first release. A refused release changes
+        nothing: no dataset is created and no metadata changes.
+
+        Idempotent by ADR-0026's key (dataset, expected latest version, members): asked
+        again after it happened, it returns the version made then."""
         datasets = self._datasets
         series = await datasets.list_of_project(project_id)
         if not series:
@@ -54,12 +62,31 @@ class Releases:
                 datasets.new_record(project_id, metadata, request.actor), request, stored=False
             )
         current = series[0]
-        version = await datasets.freeze(
-            current.model_copy(update={"metadata": metadata}), request, stored=True
-        )
+        try:
+            version = await datasets.freeze(
+                current.model_copy(update={"metadata": metadata}), request, stored=True
+            )
+        except DmwError as error:
+            made = await self._made_already(current.dataset_id, request, error)
+            if made is None:
+                raise
+            return made
         if current.metadata != metadata:
             await datasets.update(DatasetId.parse(current.dataset_id), metadata)
         return version
+
+    async def _made_already(
+        self, dataset_id: str, request: VersionRequest, error: DmwError
+    ) -> DatasetVersion | None:
+        """The version this exact request made before, if a version conflict is that."""
+        if error.code is not ErrorCode.DATASET_VERSION_CONFLICT:
+            return None
+        number = request.expected_latest_version + 1
+        for version in await self._datasets.versions_of(DatasetId.parse(dataset_id)):
+            if version.release.number == number:
+                members = {member.extraction for member in version.release.members}
+                return version if members == {str(member) for member in request.members} else None
+        return None
 
     async def list_of(self, project_id: ProjectId) -> list[ReleaseView]:
         """The project's releases, newest first."""

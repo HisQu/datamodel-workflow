@@ -195,17 +195,19 @@ async def test_the_first_release_creates_the_dataset_and_later_ones_continue_it(
     knowledge = published.knowledge
     member = await accepted_result(knowledge, curator=CURATOR)
     with pytest.raises(DmwError) as refused:
-        await knowledge.releases.release(PROJECT, metadata=METADATA, request=_request([member], 1))
+        await knowledge.releases.release_dataset(
+            PROJECT, metadata=METADATA, request=_request([member], 1)
+        )
     assert refused.value.code is ErrorCode.DATASET_VERSION_CONFLICT
     with pytest.raises(DmwError) as unknown_model:
-        await knowledge.releases.release(
+        await knowledge.releases.release_dataset(
             PROJECT, metadata=METADATA, request=_request([member], 0, GitObjectId.parse("1" * 40))
         )
     assert unknown_model.value.code is ErrorCode.RESOURCE_NOT_FOUND
     assert await knowledge.datasets.list_of_project(PROJECT) == []  # refused: nothing left
 
     chosen = CollectionVersionRef.parse(fictional.CONTENT_VERSION).commit
-    first = await knowledge.releases.release(
+    first = await knowledge.releases.release_dataset(
         PROJECT, metadata=METADATA, request=_request([member], 0, chosen)
     )
     assert first.release.number == 1
@@ -213,12 +215,16 @@ async def test_the_first_release_creates_the_dataset_and_later_ones_continue_it(
     assert first.checks is not None
     assert first.checks.content_version == fictional.CONTENT_VERSION
     renamed = METADATA.model_copy(update={"title": "Fictional register, second release"})
-    second = await knowledge.releases.release(
+    second = await knowledge.releases.release_dataset(
         PROJECT, metadata=renamed, request=_request([member], 1)
     )
     assert second.release.dataset_id == first.release.dataset_id
     assert second.release.number == 2
     assert second.release.metadata.title == renamed.title
+    repeated = await knowledge.releases.release_dataset(
+        PROJECT, metadata=renamed, request=_request([member], 1)
+    )
+    assert repeated == second  # ADR-0026's key: the same request is the same release
     series = await knowledge.datasets.list_of_project(PROJECT)
     assert len(series) == 1
     assert series[0].metadata.title == renamed.title
@@ -234,12 +240,12 @@ async def test_a_publication_exports_configures_and_applies_and_records_each_ste
         published.runtime,
     )
     member = await accepted_result(knowledge, curator=CURATOR)
-    version = await knowledge.releases.release(
+    version = await knowledge.releases.release_dataset(
         PROJECT, metadata=METADATA, request=_request([member], 0)
     )
     researchspace = knowledge.researchspace
     with pytest.raises(DmwError) as off:
-        await researchspace.publish(version, CURATOR)
+        await researchspace.export_release(version, CURATOR)
     assert off.value.code is ErrorCode.RESEARCHSPACE_NOT_ENABLED
 
     published.rules.publishing.add(fictional.PROJECT)
@@ -250,7 +256,7 @@ async def test_a_publication_exports_configures_and_applies_and_records_each_ste
     assert view.live is None
     assert runtime.applied == []  # nothing of the project is in ResearchSpace yet
 
-    publication = await researchspace.publish(version, CURATOR)
+    publication = await researchspace.export_release(version, CURATOR)
     assert publication.state is PublicationState.PUBLISHED
     assert publication.configuration_digest == "sha256:" + "a" * 64
     assert publication.export_id is not None
@@ -281,13 +287,13 @@ async def test_a_failed_step_is_recorded_and_publishing_again_repeats_it(
         published.runtime,
     )
     member = await accepted_result(knowledge, curator=CURATOR)
-    version = await knowledge.releases.release(
+    version = await knowledge.releases.release_dataset(
         PROJECT, metadata=METADATA, request=_request([member], 0)
     )
     researchspace = knowledge.researchspace
     published.rules.publishing.add(fictional.PROJECT)
     runtime.refuse = True
-    failed = await researchspace.publish(version, CURATOR)
+    failed = await researchspace.export_release(version, CURATOR)
     assert failed.state is PublicationState.FAILED
     assert failed.problem is not None
     assert failed.problem.code == "researchspace_unavailable"
@@ -295,8 +301,10 @@ async def test_a_failed_step_is_recorded_and_publishing_again_repeats_it(
     assert configurator.live == set()
     assert (await researchspace.view(PROJECT)).live is None
     runtime.refuse = False
-    again = await researchspace.publish(version, CURATOR)
+    again = await researchspace.export_release(version, CURATOR)
     assert again.state is PublicationState.PUBLISHED
+    # ADR-0026's key (release and target): a release ResearchSpace shows is not exported again.
+    assert await researchspace.export_release(version, CURATOR) == again
     assert [p.state for p in await researchspace.list_of(version)] == [
         PublicationState.PUBLISHED,
         PublicationState.FAILED,
@@ -310,13 +318,13 @@ async def test_switching_off_composes_the_app_without_the_project(published: Fix
         published.runtime,
     )
     member = await accepted_result(knowledge, curator=CURATOR)
-    version = await knowledge.releases.release(
+    version = await knowledge.releases.release_dataset(
         PROJECT, metadata=METADATA, request=_request([member], 0)
     )
     researchspace = knowledge.researchspace
     published.rules.publishing.update({fictional.PROJECT, OTHER_PROJECT})
     configurator.live.add(OTHER_PROJECT)  # the other project published before
-    await researchspace.publish(version, CURATOR)
+    await researchspace.export_release(version, CURATOR)
     assert configurator.composed[-1] == tuple(sorted((fictional.PROJECT, OTHER_PROJECT)))
 
     published.rules.publishing.discard(fictional.PROJECT)
@@ -327,5 +335,5 @@ async def test_switching_off_composes_the_app_without_the_project(published: Fix
     assert configurator.composed[-1] == (OTHER_PROJECT,)
     assert runtime.applied[-1].projects == (OTHER_PROJECT,)
     with pytest.raises(DmwError) as off:
-        await researchspace.publish(version, CURATOR)
+        await researchspace.export_release(version, CURATOR)
     assert off.value.code is ErrorCode.RESEARCHSPACE_NOT_ENABLED

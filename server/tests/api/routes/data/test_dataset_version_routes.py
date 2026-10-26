@@ -47,7 +47,9 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
     dataset = ok(client.post(releases, headers=world.headers, json=release), 201)
     versions = f"/api/datasets/{dataset['dataset_id']}/versions"
     version = ok(client.get(f"{versions}/1", headers=world.headers))
-    stale = client.post(releases, headers=world.headers, json=release)
+    stale = client.post(
+        releases, headers=world.headers, json={**release, "expected_latest_version": 3}
+    )
     assert stale.json()["code"] == "dataset_version_conflict"
     # D4: the release was checked as a whole and its report is served with it.
     read = ok(client.get(f"{versions}/1", headers=reader))

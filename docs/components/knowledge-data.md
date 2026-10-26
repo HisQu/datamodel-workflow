@@ -491,6 +491,12 @@ A release is a dataset version (K-5); only the place and the steps change.
   It returns the release. It replaces the routes that created an empty dataset, changed its
   metadata and added a version (`POST /projects/{p}/datasets`, `PATCH /datasets/{d}`,
   `POST /datasets/{d}/versions`), which are gone, with the service operations only they used.
+- **ADR-0026 slice 3.** The dialog's steps map onto its built-in steps: what is checked and
+  released (`check_release`, then `release_dataset`), then where it goes (`export_release`).
+  The service entry points carry those names; each is idempotent by ADR-0026's key
+  (release: dataset, expected latest version, members; export: release and target) and
+  records who asked, when, which release and the outcome. *Built provisionally, awaiting
+  ADR-0026 slice 3: routes become step adapters, then are removed.*
 - **Sidebar.** The Ontology sidebar lists **Releases** below the model versions, newest
   first: number, title, time and the ResearchSpace state. Each links to the release page
   `/ontology/releases/{d}#version-{n}`, which shows the metadata, each version's checks,

@@ -118,9 +118,13 @@ class ResearchSpacePublishing:
             configuration = await self._parts.configurator.compose(await self._live_folders())
             await self._parts.runtime.apply_configuration(configuration)
 
-    async def publish(self, version: DatasetVersion, actor: UserId) -> Publication:
-        """Put the version into ResearchSpace. The record says how far it came; a failed
-        publication can simply be repeated, since every step overwrites."""
+    async def export_release(self, version: DatasetVersion, actor: UserId) -> Publication:
+        """ADR-0026's `export_release` to the installation's ResearchSpace: put the version
+        there. The record says who asked, when, for which release, and how far it came; a
+        failed publication can simply be repeated, since every step overwrites. Idempotent
+        by ADR-0026's key (release and target): a release ResearchSpace already shows
+        returns that publication. Built provisionally, awaiting ADR-0026 slice 3: its route
+        becomes a step adapter, then is removed."""
         self._require_available()
         release = version.release
         project_id = ProjectId.parse(release.project_id)
@@ -134,6 +138,12 @@ class ResearchSpacePublishing:
         if not version.checks_passed:
             raise unchecked(version)
         async with self._lock:
+            live = await self._parts.publications.latest_published(project_id)
+            if live is not None and (live.dataset_id, live.version) == (
+                release.dataset_id,
+                release.number,
+            ):
+                return live
             return await self._run(version, actor)
 
     async def _run(self, version: DatasetVersion, actor: UserId) -> Publication:

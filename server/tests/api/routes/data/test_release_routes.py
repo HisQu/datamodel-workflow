@@ -53,12 +53,22 @@ def test_the_first_release_creates_the_dataset_and_is_listed(api_world: ApiWorld
     datasets = ok(client.get(f"/api/projects/{world.project_id}/datasets", headers=reader))
     assert [at(item, "dataset_id") for item in each(datasets, "items")] == [released["dataset_id"]]
 
-    again = client.post(
+    # ADR-0026's key: the same request again is the same release, not a second one.
+    again = ok(
+        client.post(
+            releases,
+            headers=world.headers,
+            json={"metadata": METADATA, "members": [source], "expected_latest_version": 0},
+        ),
+        201,
+    )
+    assert (again["dataset_id"], at(again, "version", "number")) == (released["dataset_id"], 1)
+    stale = client.post(
         releases,
         headers=world.headers,
-        json={"metadata": METADATA, "members": [source], "expected_latest_version": 0},
+        json={"metadata": METADATA, "members": [source], "expected_latest_version": 3},
     )
-    assert again.json()["code"] == "dataset_version_conflict"
+    assert stale.json()["code"] == "dataset_version_conflict"
 
 
 def test_publishing_is_a_project_rule_module_d_reads(api_world: ApiWorld) -> None:

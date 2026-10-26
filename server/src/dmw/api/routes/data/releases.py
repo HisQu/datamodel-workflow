@@ -1,5 +1,7 @@
 """Releases of a project and its publishing to the installation's ResearchSpace
-(knowledge-data.md K-12, K-13).
+(knowledge-data.md K-12, K-13). Thin callers of `release_dataset` and `export_release`: built
+provisionally, awaiting ADR-0026 slice 3, where these routes become step adapters and are
+then removed.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -60,7 +62,7 @@ async def list_releases(project_id: str, caller: Caller) -> ReleaseListBody:
 async def create_release(project_id: str, body: ReleaseRequestBody, caller: Caller) -> ReleaseBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.PROPOSE_CHANGE, project)
-    version = await caller.knowledge.releases.release(
+    version = await caller.knowledge.releases.release_dataset(
         project,
         metadata=parse_metadata(body.metadata),
         request=VersionRequest(
@@ -109,4 +111,4 @@ async def read_researchspace_setting(project_id: str, caller: Caller) -> Researc
 )
 async def publish_to_researchspace(dataset_id: str, number: int, caller: Caller) -> Publication:
     version = await version_of(dataset_id, number, caller, Action.PROPOSE_CHANGE)
-    return await caller.knowledge.researchspace.publish(version, caller.principal.user_id)
+    return await caller.knowledge.researchspace.export_release(version, caller.principal.user_id)
