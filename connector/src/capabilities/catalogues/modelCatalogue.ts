@@ -5,7 +5,7 @@ import type { AgentConfiguration, ModelCatalogue } from "../../config/generated/
 import { boundedOutput } from "../../childProcess/boundedOutput.js";
 import { protocolTimestamp } from "../../protocol/identifiers.js";
 import { adapterEnvironment, adapterLaunch, codexAdapter, resolveAdapterPackage } from "../../routes/acp/adapterLaunch.js";
-import { environmentValue } from "../../routes/acp/agentEnvironment.js";
+import { environmentValue } from "../../childProcess/environment.js";
 import type { FoundFact } from "../facts/capabilityFacts.js";
 import { codexModelCatalogue, type CatalogueParse } from "./codexModels.js";
 
