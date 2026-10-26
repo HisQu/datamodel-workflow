@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { shortReference } from "../../../shared/references/shortReferences";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { listContentVersions, listWorkflows, openProjectContent, type WorkflowListing, type WorkflowSummary } from "../../../api/content/workflowsApi";
@@ -10,10 +9,16 @@ import { useProjects } from "../../../projects/projectContext";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { formatCollectionVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
+import { shortReference } from "../../../shared/references/shortReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
+import EmptyState from "../../../ui/feedback/EmptyState";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import ChoiceCard from "../../../ui/forms/ChoiceCard";
+import Field from "../../../ui/forms/Field";
+import FieldGroup from "../../../ui/forms/FieldGroup";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { useCorpusSelection } from "../../sources/corpus/corpusSelectionContext";
@@ -21,11 +26,6 @@ import { notifyThreadListChanged } from "../data/threadListEvents";
 import { BESIDE_SOURCE_QUERY } from "../beside/besidePanes";
 import EntriesSection from "./EntriesSection";
 import { entryBindings } from "./entrySelection";
-import Field from "../../../ui/forms/Field";
-import FieldGroup from "../../../ui/forms/FieldGroup";
-import ChoiceCard from "../../../ui/forms/ChoiceCard";
-import LoadStatus from "../../../ui/feedback/LoadStatus";
-import EmptyState from "../../../ui/feedback/EmptyState";
 
 /** The document a Thread is started on ("Start Thread with…" on a source page, UX §4.6). */
 export interface ThreadSubject {
@@ -55,11 +55,10 @@ export default function StartThreadDialog({ subject, workflow, onClose }: StartT
   const { selectedProjectId } = useProjects();
   const [entries, setEntries] = useState<readonly ThreadSubject[]>(subject === null ? [] : [subject]);
 
-  // A portal: the sidebar that opens it is transformed, which would confine a fixed overlay.
   return (
     <ModalShell title={t("threads.start.title")} subtitle={entries.length === 0 ? undefined : t("threads.start.onEntries", { count: entries.length })} onClose={onClose} size="xl">
       {selectedProjectId === null ? (
-        <p className="app-text-muted text-sm">{t("threads.list.chooseProject")}</p>
+        <EmptyState>{t("threads.list.chooseProject")}</EmptyState>
       ) : (
         <StartThreadForm projectId={selectedProjectId} subject={subject} workflow={workflow} onClose={onClose} entries={entries} onEntriesChange={setEntries} />
       )}

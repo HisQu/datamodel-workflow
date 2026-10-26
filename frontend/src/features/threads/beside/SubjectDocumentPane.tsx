@@ -3,10 +3,10 @@ import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { parseContentAddress, type DocumentVersionRef } from "../../../shared/references/contentReferences";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 import DocumentView from "../../sources/document/DocumentView";
 import { useSourceDocument } from "../../sources/document/useSourceDocument";
 import { BESIDE_QUERY_KEY, BESIDE_THREAD_QUERY_KEY } from "./besidePanes";
-import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 interface SubjectDocumentPaneProps {
   /** The Thread's subject binding: a document `VersionRef` or a `SegmentRef` (Q-49). */

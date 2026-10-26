@@ -9,11 +9,11 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
-import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import SourceView from "../../../ui/content/source/SourceView";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
-import SourceView from "../../../ui/content/source/SourceView";
+import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { answerProblems, NO_ANSWER_PROBLEMS, sameAnnotations } from "../../annotation/annotationEditing";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { useAnnotationSetEditing } from "../../annotation/useAnnotationSetEditing";
@@ -122,7 +122,7 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
       <HumanStepInputs inputs={payload.inputs} edited={editedView} />
       <div className="app-surface-muted space-y-2 rounded p-3">
         {definition.kind === "choice" ? (
-          <FieldGroup legend={t("threads.humanStep.choose")} className="space-y-1">
+          <FieldGroup legend={t("threads.humanStep.choose")}>
             {definition.options.map((option) => (
               <OptionLabel key={option.key}>
                 <input type="radio" name={`choice-${String(entry.number)}`} checked={choice === option.key} onChange={() => { setChoice(option.key); }} />
