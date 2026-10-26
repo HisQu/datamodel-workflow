@@ -176,3 +176,11 @@ readable statements with evidence, a model change as a diff with its checks), wi
 was never tested.
 **Recommend:** an MVP is done only when a browser-only walkthrough passes on a fresh instance, run by someone who
 didn't build it (plus the terminal steps a real user needs, e.g. installing the connector, written in the guide).
+
+## D20 · Long documents in the annotation view
+
+**At stake:** the restored v1 span view shows every segment of the document, as v1 did. For a 300-segment report
+chapter that is a very long scroll to find a few annotations.
+**Options:** (a) show all segments, as v1; (b) show only segments that carry annotations, with a "show the whole
+text" toggle.
+**Recommend (b)** for documents above a few segments; short entries (RG regests) look exactly as in v1 either way.
