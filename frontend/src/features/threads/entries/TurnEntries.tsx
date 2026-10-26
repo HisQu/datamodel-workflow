@@ -13,6 +13,7 @@ import CopyReference from "../../../ui/content/CopyReference";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
+import { capabilityLabel } from "../hosting/routeFitText";
 import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
 import AnnotationOutput from "./AnnotationOutput";
@@ -35,12 +36,18 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
   const { t } = useTranslation();
   const { stepName } = useThreadContext();
   const what = payload.turn_kind === "step" ? stepName(payload.step_key, payload.step) : t("threads.turn.reply");
+  const unknown = unknownCapabilities(payload);
   return (
     <>
       <span>
         {t("threads.turn.askedAgent", { what })}
         {payload.covers.length === 0 ? null : ` ${t("threads.turn.covers", { entries: payload.covers.map((number) => `#${String(number)}`).join(", ") })}`}
       </span>
+      {unknown.length === 0 ? null : (
+        <p className="app-warning-highlight-text mt-1 text-xs">
+          {t("threads.turn.capabilitiesUnknown", { capabilities: unknown.map((key) => capabilityLabel(t, key)).join(", ") })}
+        </p>
+      )}
       <details className="mt-1">
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <div className="mt-2 space-y-3">
@@ -65,6 +72,12 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
       </details>
     </>
   );
+}
+
+/** The requirements no fact stated when the turn was prepared: it ran with a warning (D17). */
+function unknownCapabilities(payload: TurnRequestedPayload): string[] {
+  const requirements = payload.capabilities?.requirements ?? [];
+  return [...new Set(requirements.filter((requirement) => requirement.outcome === "unknown").map((requirement) => requirement.capability))];
 }
 
 export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: ThreadEntry; payload: TurnFinishedPayload; turnStep?: TurnStep | null }) {

@@ -9,8 +9,8 @@ import { assertableGaps } from "./capabilityFacts";
 /**
  * What DMW knows about the chosen model, and where each fact came from (capabilities.md
  * CAP-3): the agent or provider, a probe, finished turns, or an override. For a capability
- * nobody has stated, it offers a reviewed override for the project, and for API routes the
- * probe the host can run on their PC.
+ * nobody has stated, which the turns run without (D17), it offers a reviewed override for
+ * the project, and for API routes the probe the host can run on their PC.
  */
 export default function RouteCapabilityDetails({ option }: { option: RouteOption | undefined }) {
   const { t } = useTranslation();

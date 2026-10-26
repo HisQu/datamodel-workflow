@@ -60,6 +60,19 @@ describe("how a route fits the Thread's turns (Q-63)", () => {
       ],
     });
   });
+
+  it("warns without blocking when what is missing is only unknown (D17)", () => {
+    const unknownOnly: RouteOption = {
+      ...UNLISTED,
+      fits: [{ stepKey: "annotate", requirements: [], gaps: [{ capability: "context_tokens", known: "unknown" }] }],
+      runsEveryTurn: true,
+    };
+    expect(routeFitOf([unknownOnly], unknownOnly.route)).toEqual({
+      kind: "uncertain",
+      gaps: [{ stepKey: "annotate", capability: "context_tokens", known: "unknown" }],
+    });
+    expect(routeFitOf([{ ...unknownOnly, available: false }], unknownOnly.route)).toMatchObject({ kind: "lacks" });
+  });
 });
 
 describe("the permission profile Go live… suggests (Q-81)", () => {
