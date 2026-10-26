@@ -3,8 +3,11 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 
+// Two Node child processes: under the full parallel suite they outlast the 5 s default.
+const CHILD_PROCESS_TIMEOUT_MS = 30_000;
+
 describe("standalone live validators", () => {
-  it("is current and validates without runtime code generation", () => {
+  it("is current and validates without runtime code generation", { timeout: CHILD_PROCESS_TIMEOUT_MS }, () => {
     const cwd = fileURLToPath(new URL("../../../", import.meta.url));
     execFileSync(process.execPath, ["scripts/generate-live-validators.mjs", "--check"], { cwd });
     const output = execFileSync(process.execPath, ["--disallow-code-generation-from-strings", "--input-type=module", "-e", `
