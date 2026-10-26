@@ -11,7 +11,7 @@ import FieldHelpLink from "../../../ui/forms/FieldHelpLink";
 import FileDropzone from "../../../ui/forms/FileDropzone";
 import type { PickedFiles } from "../../../ui/forms/pickedFiles";
 import { FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import { GUIDE_ARTICLES } from "../../guide/guideArticles";
+import { GUIDE_ARTICLES } from "../../guide/guidePaths";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import { corpusTargetDraft, importTargetOf, isJsonLinesFile, isTemplateText, openTargetCorpus, runCorpusImport, segmentationTemplateText, type CorpusImportOutcome, type CorpusTargetDraft } from "./corpusImport";
 import CorpusTargetFields from "./CorpusTargetFields";
