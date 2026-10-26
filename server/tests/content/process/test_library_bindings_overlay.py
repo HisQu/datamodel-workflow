@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.public.process import WorkflowContent
+    from dmw.kernel.refs import CollectionVersionRef
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -219,3 +220,37 @@ async def test_a_bindings_draft_is_checked_against_the_bindings_saving_it_leaves
 
     assert [(problem.path, problem.message) for problem in second] == [("content", SECOND_BINDINGS)]
     assert replacing == []
+
+
+async def test_edits_pin_anew_only_what_their_base_does_not_pin_so(
+    content_module: ContentModule,
+) -> None:
+    """Module A admits the pins that edits write anew or move to another version (JD-2),
+    against `main` for a proposal and the change set's head for a commit; a pin the
+    bindings keep is not pinned again."""
+    library, version, _step, _flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, version)
+    reference = await _bindings_reference(content_module, project)
+    await merged(content_module, library, [CreateItem(LABELS)])
+    newer = await content_module.project_content.latest_version(library)
+    fresh = ProjectId.generate()  # before its first change set: no content yet
+
+    def pinning(pinned: CollectionVersionRef) -> ReplaceItem:
+        artifact = bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(pinned)})
+        return ReplaceItem(item_id=reference.item_id, content=artifact, based_on=reference.version)
+
+    change_sets = content_module.project_change_sets
+    bumped = await change_sets.propose_change_set(
+        project_id=project, title="Fictional bump", edits=[pinning(newer)], actor=AUTHOR
+    )
+    first_pin = CreateItem(
+        bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)})
+    )
+
+    assert await change_sets.pins_proposed(project, [pinning(version)]) == frozenset()
+    assert await change_sets.pins_proposed(project, [pinning(newer)]) == {library}
+    assert await change_sets.pins_proposed(fresh, [first_pin]) == {library}
+    assert await change_sets.pins_proposed(project, [CreateItem(LABELS)]) == frozenset()
+    change_set = bumped.record.change_set_id
+    assert await change_sets.pins_committed(change_set, [pinning(newer)]) == frozenset()
+    assert await change_sets.pins_committed(change_set, [pinning(version)]) == {library}

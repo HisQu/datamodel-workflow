@@ -61,7 +61,7 @@ async def propose_change_set(
     project = ProjectId.parse(project_id)
     await caller.require(Action.PROPOSE_CHANGE, project)
     edits = [edit.to_edit() for edit in body.edits]
-    await caller.require_readable_libraries(edits)
+    await caller.require_pinnable_libraries(project, edits)
     view = await caller.content.project_change_sets.propose_change_set(
         project_id=project,
         title=body.title,
@@ -127,7 +127,7 @@ async def commit_item_edits(
 ) -> ChangeSetViewBody:
     change_set = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
     edits = [edit.to_edit() for edit in body.edits]
-    await caller.require_readable_libraries(edits)
+    await caller.require_pinnable_libraries(change_set, edits)
     view = await caller.content.project_change_sets.commit_item_edits(
         change_set,
         expected_head=GitObjectId.parse(body.expected_head),

@@ -473,7 +473,9 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   `allowed`, `only_without_other_curator`, `only_when_alone`, `never`; the shipped defaults
   are ADR-0028's), `personal_skills_in_shared_threads` (J-2, default allowed) and
   `publish_to_researchspace` (F5, default off; module D reads it through its port and
-  applies it, knowledge-data.md K-13). A change publishes `ProjectRulesChanged`. A new
+  applies it, knowledge-data.md K-13) and `pinning_projects` (JD-2, default off: if the
+  project is a library, the projects that may pin it; off, every project may). A change
+  publishes `ProjectRulesChanged`. A new
   project's **first record copies the installation's `new_projects`** at creation, so a later
   change to the defaults leaves existing projects alone. Projects older than rules get that
   record once at start-up (no actor). Action `manage_project_settings`, project
@@ -496,6 +498,14 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   `[content.reviews] executable_items_require_second_reviewer`. **Seam:** slice 2 asks A
   for the project's `merge_rules` and the author's role per touched item, and the fact
   goes.
+- **Library pins** (JD-2, [statement](../sources/johannes-intent-2026-10-26.md#docker-build-cache-jd-1-jd-2-jd-3-and-gta-access)). A answers
+  `require_pinnable(principal, project, libraries)`: the principal reads each library, and
+  its `pinning_projects` admits the project; otherwise `permission_denied`
+  (`details.rule: pinning_projects` when the list refuses). The content admissions ask it
+  for the pins an edit adds or moves only (process-governance.md, As built), so pins in place
+  keep working when the list or a member's access changes. The installation's `new_projects`
+  carries the rule too; switched on there, a new project starts with an empty list. The
+  configuration file has no key for it: a list names projects, and the first start has none.
 - **Personal skills in shared Threads** is stored and shown; SK-4 reads it once personal
   skills exist.
 - **Publishing to ResearchSpace** is module D's setting (K-13, package `fe-release`), shown in

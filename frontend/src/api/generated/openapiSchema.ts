@@ -9603,7 +9603,7 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
@@ -9619,6 +9619,11 @@ export interface components {
             new_member_role: components["schemas"]["ProjectRole"];
             /** Personal Skills In Shared Threads */
             personal_skills_in_shared_threads: boolean;
+            /**
+             * Pinning Projects
+             * @description If the project is a library, the IDs of the projects that may pin it (JD-2); None: every project, by whoever can read the library.
+             */
+            pinning_projects: string[] | null;
             /** Publish To Researchspace */
             publish_to_researchspace: boolean;
         };

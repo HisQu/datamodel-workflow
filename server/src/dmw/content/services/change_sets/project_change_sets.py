@@ -36,6 +36,7 @@ from dmw.content.services.process.project_libraries import ProjectLibraryService
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -155,6 +156,25 @@ class ProjectChangeSetService:
         if await self._commit_plan(record, record.base_commit, plan, actor) is not None:
             await self.run_checks(record.change_set_id)
         return await self.change_set_view(record.change_set_id)
+
+    async def pins_proposed(
+        self, project_id: ProjectId, edits: Sequence[ItemEdit]
+    ) -> frozenset[ProjectId]:
+        """The libraries a proposal of `edits` would pin anew, or at another version than
+        `main` pins them; module A admits these (JD-2)."""
+        return await self._libraries.pins_written_on(
+            await self._libraries.main_version(project_id), edits
+        )
+
+    async def pins_committed(
+        self, change_set_id: ChangeSetId, edits: Sequence[ItemEdit]
+    ) -> frozenset[ProjectId]:
+        """The libraries a commit of `edits` would pin anew, or at another version than the
+        change set's head pins them; module A admits these (JD-2)."""
+        record, _ = await self.project_change_set(change_set_id)
+        head = await self._change_sets.change_set_head(change_set_id)
+        base = None if head is None else CollectionVersionRef(record.collection_id, head)
+        return await self._libraries.pins_written_on(base, edits)
 
     async def _resume_proposal(
         self, record: ChangeSetRecord, edits: Sequence[ItemEdit], actor: UserId

@@ -4,7 +4,7 @@ Module B checks no permissions itself; these routes ask module A first (architec
 §4.3). No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Final, Protocol
 
@@ -17,7 +17,6 @@ from dmw.accounts import (
     ItemResource,
     Principal,
     ProjectResource,
-    Resource,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
@@ -29,7 +28,7 @@ from dmw.api.routes.accounts.dependencies import (
 from dmw.content import ContentModule
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.project import ItemEdit, ItemLocation
-from dmw.content.public.services import pinned_projects
+from dmw.content.public.services import ProjectChangeSetService
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
@@ -51,22 +50,37 @@ CONTENT_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 }
 
 
-class AccessCheck(Protocol):
-    """Module A's permission check, as the content admissions use it."""
+class LibraryPins(Protocol):
+    """Module A's admission of library pins (JD-2), as the content admissions use it."""
 
-    async def require(self, principal: Principal, action: Action, resource: Resource) -> None:
-        """Return if permitted; otherwise raise `PERMISSION_DENIED`."""
+    async def require_pinnable(
+        self, principal: Principal, project_id: ProjectId, libraries: Iterable[ProjectId]
+    ) -> None:
+        """Return if the principal may pin each library into the project; otherwise
+        raise `PERMISSION_DENIED`."""
         ...
 
 
-async def require_readable_libraries(
-    access: AccessCheck, principal: Principal, edits: Sequence[ItemEdit]
+async def require_pinnable_libraries(
+    pins: LibraryPins,
+    change_sets: ProjectChangeSetService,
+    principal: Principal,
+    target: ProjectId | ChangeSetId,
+    edits: Sequence[ItemEdit],
 ) -> None:
-    """Return if the principal may read every library the edits' bindings pin: pinning a
-    library takes reading it (Q-98, built provisionally); otherwise `PERMISSION_DENIED`.
-    The HTTP routes and the MCP tools that propose or commit edits both admit this way."""
-    for library in sorted(pinned_projects(edits), key=str):
-        await access.require(principal, Action.READ_PROJECT, ProjectResource(library))
+    """Return if the principal may pin every library the edits pin anew, or at another
+    version, into the project a proposal (`target` a project) or a commit (a change set)
+    writes (JD-2); otherwise `PERMISSION_DENIED`. A pin the edits keep is not checked
+    again. The HTTP routes and the MCP tool that propose or commit edits both admit so."""
+    if isinstance(target, ChangeSetId):
+        _, collection = await change_sets.project_change_set(target)
+        project_id = collection.project_id
+        libraries = await change_sets.pins_committed(target, edits)
+    else:
+        project_id = target
+        libraries = await change_sets.pins_proposed(target, edits)
+    if libraries:
+        await pins.require_pinnable(principal, project_id, libraries)
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,9 +95,17 @@ class ContentCaller:
         """Return if permitted in the project; otherwise `PERMISSION_DENIED`."""
         await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
 
-    async def require_readable_libraries(self, edits: Sequence[ItemEdit]) -> None:
-        """`require_readable_libraries` for the caller."""
-        await require_readable_libraries(self.accounts.access, self.principal, edits)
+    async def require_pinnable_libraries(
+        self, target: ProjectId | ChangeSetId, edits: Sequence[ItemEdit]
+    ) -> None:
+        """`require_pinnable_libraries` for the caller."""
+        await require_pinnable_libraries(
+            self.accounts.project_settings,
+            self.content.project_change_sets,
+            self.principal,
+            target,
+            edits,
+        )
 
     async def readable_change_set(self, change_set_id: str) -> tuple[ChangeSetId, ProjectId]:
         """The change set and its project, if the caller may read that project; otherwise

@@ -38,7 +38,6 @@ from dmw.content.services.process.process_items import (
     WorkflowListingEntry,
 )
 from dmw.content.services.process.process_lifecycles import RunScope
-from dmw.content.services.process.project_libraries import pinned_projects
 from dmw.content.services.project.item_usage import (
     ItemUsageReport,
     ItemUsageService,
@@ -147,6 +146,5 @@ __all__ = [
     "UnitsAndMarks",
     "WorkflowListing",
     "WorkflowListingEntry",
-    "pinned_projects",
     "review_subjects",
 ]
