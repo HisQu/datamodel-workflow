@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+// Browser check of the Workflow graph (processes.md P-14, design D14): every edge starts and
+// ends on its cards' ports. It loads one Workflow page of a running instance four ways:
+// directly; while its tab is hidden (animation frames and resize observations held, as a
+// background tab or a hidden preview panel does, then released); inside a host that scales
+// the page by 1.25 (a CSS zoom, as at Windows 125 %); and with the first step card open.
+// Each time it measures, in screen pixels, how far each edge's ends lie from the port they
+// name, and fails if any lies more than 2 px off or if no edge is drawn.
+//
+//   just check-graph-ports /workflows/<item id>@<version> [project id]
+//
+// Needs a running app (DMW_CHECK_ORIGIN, default http://127.0.0.1:5173) and an account with
+// fictional data: DMW_CHECK_EMAIL and DMW_CHECK_PASSWORD, read from the environment and never
+// printed. It runs Playwright's own headless Chromium (`npx playwright install chromium`
+// once, or PLAYWRIGHT_CHROMIUM_EXECUTABLE), never a browser of the user's.
+/* global document, window -- `measure` and the page callbacks run in the browser. */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { chromium } from "playwright-core";
+
+const [workflowPath, projectId = null] = process.argv.slice(2);
+if (workflowPath === undefined || !workflowPath.startsWith("/workflows/")) {
+  console.error("usage: check-graph-ports.mjs /workflows/<item id>@<version> [project id]");
+  process.exit(2);
+}
+const origin = process.env.DMW_CHECK_ORIGIN ?? "http://127.0.0.1:5173";
+const email = process.env.DMW_CHECK_EMAIL;
+const password = process.env.DMW_CHECK_PASSWORD;
+if (email === undefined || password === undefined) {
+  console.error("Set DMW_CHECK_EMAIL and DMW_CHECK_PASSWORD to an account of the instance with fictional data.");
+  process.exit(2);
+}
+const TOLERANCE = 2;
+
+/** Holds animation frames and resize observations until `window.__releaseRendering()`. */
+const HOLD_RENDERING = `(() => {
+  let held = true;
+  const frames = [];
+  const observations = [];
+  const nativeFrame = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (callback) => { if (!held) return nativeFrame(callback); frames.push(callback); return 100000 + frames.length; };
+  const nativeCancel = window.cancelAnimationFrame.bind(window);
+  window.cancelAnimationFrame = (id) => { if (id > 100000) frames[id - 100001] = null; else nativeCancel(id); };
+  const NativeObserver = window.ResizeObserver;
+  window.ResizeObserver = class extends NativeObserver {
+    constructor(callback) { super((entries, observer) => { if (held) observations.push(() => callback(entries, observer)); else callback(entries, observer); }); }
+  };
+  window.__releaseRendering = () => {
+    held = false;
+    const now = performance.now();
+    for (const callback of frames.splice(0)) if (callback) callback(now);
+    document.body.getBoundingClientRect();
+    for (const run of observations.splice(0)) run();
+  };
+})();`;
+
+const ZOOMED_HOST = `document.addEventListener("DOMContentLoaded", () => { document.documentElement.style.zoom = "1.25"; });`;
+
+/** In the page: each edge's distance from its two ports, in screen pixels. */
+function measure() {
+  const toScreen = (pathElement, length) => {
+    const point = pathElement.getPointAtLength(length);
+    const matrix = pathElement.getScreenCTM();
+    return { x: matrix.a * point.x + matrix.c * point.y + matrix.e, y: matrix.b * point.x + matrix.d * point.y + matrix.f };
+  };
+  const gap = (point, rect) => Math.hypot(Math.max(rect.left - point.x, 0, point.x - rect.right), Math.max(rect.top - point.y, 0, point.y - rect.bottom));
+  const portOf = (nodeId, portId) => {
+    const card = [...document.querySelectorAll(".react-flow__node")].find((element) => element.dataset.id === nodeId);
+    const marked = card === undefined ? [] : [...card.querySelectorAll("[data-port], [data-handleid]")];
+    return marked.find((element) => element.dataset.port === portId) ?? marked.find((element) => element.dataset.handleid === portId) ?? null;
+  };
+  return [...document.querySelectorAll("path[data-source-node]")].map((edge) => {
+    const source = portOf(edge.dataset.sourceNode, edge.dataset.sourcePort);
+    const target = portOf(edge.dataset.targetNode, edge.dataset.targetPort);
+    return {
+      edge: `${edge.dataset.sourceNode} ${edge.dataset.sourcePort} → ${edge.dataset.targetNode} ${edge.dataset.targetPort}`,
+      start: source === null ? null : gap(toScreen(edge, 0), source.getBoundingClientRect()),
+      end: target === null ? null : gap(toScreen(edge, edge.getTotalLength()), target.getBoundingClientRect()),
+    };
+  });
+}
+
+function chromiumExecutable() {
+  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+  const cache = process.platform === "win32" ? path.join(process.env.LOCALAPPDATA ?? "", "ms-playwright") : path.join(os.homedir(), process.platform === "darwin" ? "Library/Caches/ms-playwright" : ".cache/ms-playwright");
+  const shells = fs.existsSync(cache) ? fs.readdirSync(cache).filter((name) => name.startsWith("chromium_headless_shell-")).sort().reverse() : [];
+  for (const shell of shells) {
+    for (const candidate of ["chrome-headless-shell-win64/chrome-headless-shell.exe", "chrome-headless-shell-linux64/chrome-headless-shell", "chrome-headless-shell-mac-arm64/chrome-headless-shell", "chrome-headless-shell-mac-x64/chrome-headless-shell"]) {
+      const executable = path.join(cache, shell, candidate);
+      if (fs.existsSync(executable)) return executable;
+    }
+  }
+  return undefined;
+}
+
+const executablePath = chromiumExecutable();
+if (executablePath === undefined) {
+  console.error("No Playwright Chromium found: run `npx playwright install chromium-headless-shell` once, or set PLAYWRIGHT_CHROMIUM_EXECUTABLE.");
+  process.exit(2);
+}
+
+const browser = await chromium.launch({ executablePath });
+let failed = false;
+try {
+  const runs = [
+    { name: "direct load", init: [], release: false, open: false },
+    { name: "loaded while hidden", init: [HOLD_RENDERING], release: true, open: false },
+    { name: "in a host scaled by 1.25", init: [ZOOMED_HOST], release: false, open: false },
+    { name: "with the first step card open", init: [], release: false, open: true },
+  ];
+  for (const run of runs) {
+    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+    if (projectId !== null) {
+      await context.addInitScript((id) => { localStorage.setItem("dmw.selectedProject", id); }, projectId);
+    }
+    for (const script of run.init) await context.addInitScript({ content: script });
+    const login = await context.request.post(`${origin}/api/accounts/sessions`, { data: { email, password, transport: "cookie" } });
+    if (!login.ok()) throw new Error(`Sign-in failed with HTTP ${String(login.status())}.`);
+    const page = await context.newPage();
+    await page.goto(origin + workflowPath, { waitUntil: "networkidle" });
+    if (run.release) {
+      await page.waitForTimeout(2000);
+      await page.evaluate(() => { window.__releaseRendering(); });
+    }
+    await page.waitForSelector("path[data-source-node]", { timeout: 30000 });
+    if (run.open) {
+      await page.locator(".react-flow__node button[data-opens='settings'][aria-expanded='false']").first().click();
+    }
+    await page.waitForTimeout(1500);
+    const edges = await page.evaluate(measure);
+    const off = edges.filter((edge) => edge.start === null || edge.end === null || edge.start > TOLERANCE || edge.end > TOLERANCE);
+    const worst = Math.max(0, ...edges.map((edge) => Math.max(edge.start ?? Infinity, edge.end ?? Infinity)));
+    const ok = edges.length > 0 && off.length === 0;
+    failed ||= !ok;
+    console.log(`${ok ? "ok  " : "FAIL"} ${run.name}: ${String(edges.length)} edges, worst ${worst.toFixed(1)} px`);
+    for (const edge of off) console.log(`       ${edge.edge}: start ${String(edge.start?.toFixed(1))}, end ${String(edge.end?.toFixed(1))}`);
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}
+process.exit(failed ? 1 : 0);
