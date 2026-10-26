@@ -708,16 +708,18 @@ content version beside the process graph cache.
    visible to its members, including libraries reached through a pinned library. Only the
    libraries the edits pin directly are admitted, not their own pins. Members reach the
    pinned versions through the project: Workflow listing, Thread starts and runs, the
-   process graph, imports. Opening a library item's own page still needs membership
-   (follow-up: a read through the pinning project).
+   process graph, imports, and an item's own page (`/content/items/{ref}` and its file
+   admit a reader of any project whose `main` pins the item's library, by the M-3 guard
+   `may_read`).
 3. **A library may list the projects that pin it.** The library's project rule
    `pinning_projects` (accounts.md ST-1) is off by default: every project may pin it. On, only
    the listed projects may; a pin from any other project is `permission_denied` with
    `details.rule: pinning_projects` and the library's and project's IDs. The library's
    administrators change it with a reason, like every project rule.
-4. **Only new and moved pins are admitted.** Content compares the bindings the edits write
-   with those of the version they apply to (`main` for a proposal, the change set's head
-   for a commit; `pins_proposed`, `pins_committed`). A pin the edits keep at its version
+4. **Only new and moved pins are admitted.** Edit planning compares the bindings the edits
+   write with those of the commit it writes them on (`main` for a proposal, planned again
+   if `main` moved; the change set's head for a commit), and asks the admission the caller
+   gives it (`admit_pins`). A pin the edits keep at its version
    is not admitted again. So a project the list leaves out, or whose member lost read
    access, keeps its pin at its version: its Threads keep running and its role bindings
    stay editable. It cannot add the library again or move the pin to a newer version, and

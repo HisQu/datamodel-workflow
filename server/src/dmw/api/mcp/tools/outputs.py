@@ -11,7 +11,7 @@ from pydantic import Field
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
-from dmw.api.routes.content.dependencies import require_pinnable_libraries
+from dmw.api.routes.content.dependencies import pin_admission
 from dmw.api.routes.content.project_content.project_bodies import (
     CreateItemBody,
     ItemEditBody,
@@ -105,6 +105,9 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
         edits = [edit.to_edit() for edit in arguments.edits]
         change_sets = context.content.project_change_sets
         actor = context.principal.user_id
+        # A Thread commits only to change sets it opened, so in its own project.
+        project_id = context.loaded.thread.project_id
+        admit_pins = pin_admission(context.pins, context.principal, project_id)
         if arguments.change_set_id is not None:
             if arguments.client_key is not None:
                 raise DmwError(ErrorCode.INVALID_VALUE, "A client key opens a proposal only.")
@@ -117,21 +120,14 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                     "Add commits only to a change set this Thread opened, naming its head.",
                     details={"change_set_id": arguments.change_set_id},
                 )
-            change_set = ChangeSetId.parse(arguments.change_set_id)
-            await require_pinnable_libraries(
-                context.pins, change_sets, context.principal, change_set, edits
-            )
             view = await change_sets.commit_item_edits(
-                change_set,
+                ChangeSetId.parse(arguments.change_set_id),
                 expected_head=GitObjectId.parse(arguments.expected_head),
                 edits=edits,
                 actor=actor,
+                admit_pins=admit_pins,
             )
         else:
-            project_id = context.loaded.thread.project_id
-            await require_pinnable_libraries(
-                context.pins, change_sets, context.principal, project_id, edits
-            )
             view = await change_sets.propose_change_set(
                 project_id=project_id,
                 title=arguments.title,
@@ -139,6 +135,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                 client_key=arguments.client_key,
                 edits=edits,
                 actor=actor,
+                admit_pins=admit_pins,
             )
         output = _proposed(view)
         if context.active.request.expected_output.kind.value == "change_set":

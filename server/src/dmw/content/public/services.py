@@ -5,6 +5,7 @@ from dmw.content.services.change_sets.collection_versions import (
     CollectionVersionService,
     ItemChange,
 )
+from dmw.content.services.change_sets.edit_planning import PinAdmission
 from dmw.content.services.change_sets.instance_data import (
     CheckedInstanceData,
     InstanceDataService,
@@ -126,6 +127,7 @@ __all__ = [
     "OntologySlice",
     "OntologyTermDetails",
     "OntologyTermListing",
+    "PinAdmission",
     "PresenceView",
     "ProcessItemService",
     "ProjectChangeSetService",

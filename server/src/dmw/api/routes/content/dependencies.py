@@ -27,8 +27,9 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.content import ContentModule
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
-from dmw.content.public.project import ItemEdit, ItemLocation
-from dmw.content.public.services import ProjectChangeSetService
+from dmw.content.public.project import ItemLocation
+from dmw.content.public.services import PinAdmission
+from dmw.content.public.versioning import CollectionRecord
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
@@ -61,26 +62,15 @@ class LibraryPins(Protocol):
         ...
 
 
-async def require_pinnable_libraries(
-    pins: LibraryPins,
-    change_sets: ProjectChangeSetService,
-    principal: Principal,
-    target: ProjectId | ChangeSetId,
-    edits: Sequence[ItemEdit],
-) -> None:
-    """Return if the principal may pin every library the edits pin anew, or at another
-    version, into the project a proposal (`target` a project) or a commit (a change set)
-    writes (JD-2); otherwise `PERMISSION_DENIED`. A pin the edits keep is not checked
-    again. The HTTP routes and the MCP tool that propose or commit edits both admit so."""
-    if isinstance(target, ChangeSetId):
-        _, collection = await change_sets.project_change_set(target)
-        project_id = collection.project_id
-        libraries = await change_sets.pins_committed(target, edits)
-    else:
-        project_id = target
-        libraries = await change_sets.pins_proposed(target, edits)
-    if libraries:
+def pin_admission(pins: LibraryPins, principal: Principal, project_id: ProjectId) -> PinAdmission:
+    """What content asks before it writes edits that pin libraries anew or at another
+    version into the project (JD-2): module A's `require_pinnable` for the principal. The
+    HTTP routes and the MCP tool that propose or commit edits both give it."""
+
+    async def admit(libraries: frozenset[ProjectId]) -> None:
         await pins.require_pinnable(principal, project_id, libraries)
+
+    return admit
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,17 +85,23 @@ class ContentCaller:
         """Return if permitted in the project; otherwise `PERMISSION_DENIED`."""
         await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
 
-    async def require_pinnable_libraries(
-        self, target: ProjectId | ChangeSetId, edits: Sequence[ItemEdit]
-    ) -> None:
-        """`require_pinnable_libraries` for the caller."""
-        await require_pinnable_libraries(
-            self.accounts.project_settings,
-            self.content.project_change_sets,
-            self.principal,
-            target,
-            edits,
-        )
+    async def require_readable_item_content(self, record: CollectionRecord) -> None:
+        """Return if the caller may read items of this project content: they read its
+        project, or a project whose `main` pins it as a library, directly or through
+        another library (JD-2: what is pinned into a project is visible to its members).
+        Otherwise `PERMISSION_DENIED`, as for its project."""
+        resource = ProjectResource(record.project_id)
+        if await self.accounts.access.can(self.principal, Action.READ_PROJECT, resource):
+            return
+        libraries = self.content.project_libraries
+        for project in await self.accounts.projects.list_visible(self.principal):
+            if await libraries.may_read(project.id, record.collection_id):
+                return
+        await self.accounts.access.require(self.principal, Action.READ_PROJECT, resource)
+
+    def pin_admission(self, project_id: ProjectId) -> PinAdmission:
+        """`pin_admission` for the caller."""
+        return pin_admission(self.accounts.project_settings, self.principal, project_id)
 
     async def readable_change_set(self, change_set_id: str) -> tuple[ChangeSetId, ProjectId]:
         """The change set and its project, if the caller may read that project; otherwise

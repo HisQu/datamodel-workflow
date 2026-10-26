@@ -26,8 +26,11 @@ from tests.content.process.test_project_libraries import (
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.content.process.artifacts import ArtifactContent
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.public.process import WorkflowContent
+    from dmw.content.public.project import ChangeSetView
+    from dmw.content.public.services import PinAdmission
     from dmw.kernel.refs import CollectionVersionRef
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -222,35 +225,52 @@ async def test_a_bindings_draft_is_checked_against_the_bindings_saving_it_leaves
     assert replacing == []
 
 
-async def test_edits_pin_anew_only_what_their_base_does_not_pin_so(
+async def test_planning_asks_about_pins_written_anew_on_the_base_it_writes(
     content_module: ContentModule,
 ) -> None:
-    """Module A admits the pins that edits write anew or move to another version (JD-2),
-    against `main` for a proposal and the change set's head for a commit; a pin the
-    bindings keep is not pinned again."""
+    """Module A admits the pins that edits write anew or move to another version (JD-2).
+    Planning asks it on the commit the edits are written on: `main` for a proposal, the
+    change set's head for a commit. A pin the bindings keep is not asked about again, and
+    a refusal writes nothing."""
     library, version, _step, _flow = await fictional_library(content_module)
     project, _labels = await pinning_project(content_module, library, version)
-    reference = await _bindings_reference(content_module, project)
+    bindings = (await _bindings_reference(content_module, project)).item_id
     await merged(content_module, library, [CreateItem(LABELS)])
     newer = await content_module.project_content.latest_version(library)
-    fresh = ProjectId.generate()  # before its first change set: no content yet
+    asked: list[frozenset[ProjectId]] = []
 
-    def pinning(pinned: CollectionVersionRef) -> ReplaceItem:
-        artifact = bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(pinned)})
-        return ReplaceItem(item_id=reference.item_id, content=artifact, based_on=reference.version)
+    async def admit(libraries: frozenset[ProjectId]) -> None:
+        asked.append(libraries)
 
-    change_sets = content_module.project_change_sets
-    bumped = await change_sets.propose_change_set(
-        project_id=project, title="Fictional bump", edits=[pinning(newer)], actor=AUTHOR
+    async def refuse(libraries: frozenset[ProjectId]) -> None:
+        raise DmwError(ErrorCode.PERMISSION_DENIED, f"Not {sorted(map(str, libraries))}.")
+
+    def pins(pinned: CollectionVersionRef) -> ArtifactContent:
+        return bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(pinned)})
+
+    async def propose(
+        project_id: ProjectId, edit: ItemEdit, admit_pins: PinAdmission
+    ) -> ChangeSetView:
+        return await content_module.project_change_sets.propose_change_set(
+            project_id=project_id,
+            title="Fictional pins",
+            edits=[edit],
+            actor=AUTHOR,
+            admit_pins=admit_pins,
+        )
+
+    await propose(project, ReplaceItem(bindings, pins(version)), refuse)
+    with pytest.raises(DmwError) as refused:
+        await propose(project, ReplaceItem(bindings, pins(newer)), refuse)
+    bump = await propose(project, ReplaceItem(bindings, pins(newer)), admit)
+    await propose(ProjectId.generate(), CreateItem(pins(version)), admit)
+    await content_module.project_change_sets.commit_item_edits(
+        bump.record.change_set_id,
+        expected_head=bump.diff.head,
+        edits=[ReplaceItem(bindings, pins(newer))],
+        actor=AUTHOR,
+        admit_pins=refuse,
     )
-    first_pin = CreateItem(
-        bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)})
-    )
 
-    assert await change_sets.pins_proposed(project, [pinning(version)]) == frozenset()
-    assert await change_sets.pins_proposed(project, [pinning(newer)]) == {library}
-    assert await change_sets.pins_proposed(fresh, [first_pin]) == {library}
-    assert await change_sets.pins_proposed(project, [CreateItem(LABELS)]) == frozenset()
-    change_set = bumped.record.change_set_id
-    assert await change_sets.pins_committed(change_set, [pinning(newer)]) == frozenset()
-    assert await change_sets.pins_committed(change_set, [pinning(version)]) == {library}
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    assert asked == [{library}, {library}]

@@ -502,8 +502,8 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   `require_pinnable(principal, project, libraries)`: the principal reads each library, and
   its `pinning_projects` admits the project; otherwise `permission_denied`
   (`details.rule: pinning_projects` when the list refuses). The content admissions ask it
-  for the pins an edit adds or moves only (process-governance.md, As built), so pins in place
-  keep working when the list or a member's access changes. The installation's `new_projects`
+  through edit planning, for the pins an edit adds or moves only (process-governance.md,
+  As built), so pins in place keep working when the list or a member's access changes. The installation's `new_projects`
   carries the rule too; switched on there, a new project starts with an empty list. The
   configuration file has no key for it: a list names projects, and the first start has none.
 - **Personal skills in shared Threads** is stored and shown; SK-4 reads it once personal

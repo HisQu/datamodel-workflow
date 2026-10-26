@@ -31,7 +31,7 @@ from dmw.content.process.bindings import (
     UnavailableLibrary,
     module_of,
 )
-from dmw.content.project.bindings_edits import bindings_changes, pins_written
+from dmw.content.project.bindings_edits import bindings_changes
 from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind, item_paths
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
@@ -310,16 +310,6 @@ class ProjectLibraryService:
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         return await in_worker_thread(lambda: bindings_at(self._context, version))
 
-    async def pins_written_on(
-        self, base: CollectionVersionRef | None, edits: Sequence[ItemEdit]
-    ) -> frozenset[ProjectId]:
-        """The libraries `edits` pin anew, or at another version, on the content version
-        `base` (`None`: a version without bindings); what module A admits (JD-2)."""
-        if not bindings_changes(edits):
-            return frozenset()
-        found = None if base is None else await self.bindings(base)
-        return pins_written(None if found is None else found.bindings, edits)
-
     async def module_kind(self, version: CollectionVersionRef) -> ModuleKind:
         found = await self.bindings(version)
         return module_of(None if found is None else found.bindings)
@@ -344,7 +334,7 @@ class ProjectLibraryService:
 
     async def latest_library_versions(self, project_id: ProjectId) -> tuple[LibraryVersion, ...]:
         """The library versions the project's `main` depends on."""
-        own = await self.main_version(project_id)
+        own = await self._own_content(project_id)
         return () if own is None else await self.library_versions(own)
 
     async def may_read(self, project_id: ProjectId, collection_id: CollectionId) -> bool:
@@ -405,8 +395,7 @@ class ProjectLibraryService:
             return "The library depends on this project; libraries never depend on projects."
         return None
 
-    async def main_version(self, project_id: ProjectId) -> CollectionVersionRef | None:
-        """The content version of the project's `main`; `None` before its first change set."""
+    async def _own_content(self, project_id: ProjectId) -> CollectionVersionRef | None:
         await self._context.records.ensure_ready()
         records = await self._context.records.collections.list_for_project(
             project_id, CollectionKind.PROJECT_CONTENT
