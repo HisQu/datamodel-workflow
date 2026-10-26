@@ -543,6 +543,61 @@ commit can create a prompt and a step pinning it (used by save as Workflow,
 [reviews.md R-8](reviews.md#r-8--save-as-workflow-fr-wf-3-workflows-w-12)). Neither is
 exposed over HTTP.
 
+### D-18 · One way in for documents, the workspace with the project, files per run (F4)
+
+Decided by Johannes on 26 Oct 2026 ([F4](../decisions-frontend.md#f4--the-setup-card-on-quellen-import-local-or-cloud-workspace-elsewhere),
+[his words](../sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10):
+"Now let's do it right!"). The hosted parts rest on
+[ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md); who may connect a
+source and who hosts its update Threads stay built provisionally, awaiting acceptance
+(Q-124 (a)).
+
+- **The workspace comes with the project (SC-2).** Creating a project creates its one
+  workspace in the same request. Module B owns it (`GitRepositoryHost.ensure_workspace`,
+  idempotent); the composition root calls it after module A has created the project. A
+  project made earlier, or one whose workspace could not be created then, gets it when a
+  member's connector connects. No person creates or sees a workspace in the web app.
+  `PUT /api/projects/{id}/workspace` stays, idempotent, for API clients.
+- **Tools get their files per run, pinned and recorded** (ADR-0022, "Project workspace and
+  selective transfer"). A tool that needs a source's files has a `source_version` input
+  ([processes.md](processes.md#as-built-source_version-inputs-m3-1-2026-10-21)): the
+  Thread binds one commit of a hosted source, the frozen input names its tree, the
+  selected paths, their count and bytes and the listing's digest, the connector fetches
+  and checks the files into the run folder before the tool starts, and the tool turn
+  records `versions_used.source_version`. Nothing is mounted for a run. "Ingest text
+  documents" reads its files this way now (the whole bound commit); its human step
+  "Choose the documents" is gone, because the upload is the choice. Workspace mounts
+  (M3-11) are no longer offered in the web app.
+- **Cloud: one operation, all or none.** `POST /api/projects/{id}/source-imports` takes the
+  public `https://` URL, the corpus, the policy (`automatic`, `on_demand`) and, optionally,
+  the branch (`main`), the fetch interval (none: fetched when asked) and the update
+  Workflow. It creates the hosted source (named after the URL's last segment), its mirror
+  and the connection. The repository and its state files (mirror, connections) are written
+  first, the record last: the record is the commit point. A failure before it removes the
+  repository, so nothing is left; a crash leaves only an unused directory, as for any
+  repository (D-1). The web app then asks for the first fetch; a failed fetch leaves the
+  source connected and visible in the list, with "Jetzt aktualisieren". It needs
+  `manage_curators`, as the three separate calls did; the caller hosts the update Threads.
+- **Local: a JSON Lines file** goes to the import of D-7, unchanged.
+- **Local: documents** (one file or a folder of TXT, Markdown, HTML, DOCX or PDF files):
+  `POST /api/corpora/{id}/source-imports` with an uncompressed POSIX tar of the files
+  (`application/x-tar`, at most `content.maximum_import_bytes`; links, devices and
+  duplicate paths are refused). The corpus's **upload source** is the hosted source without
+  a mirror that is connected to this corpus; the first upload creates it with its
+  connection (`automatic`), all or none as above, and needs `manage_curators`; later
+  uploads need `propose_change`. Each upload is one commit on `main` whose tree is exactly
+  the uploaded files, moved with origin `api`; its `ref_updated` event starts the update
+  Thread like any other movement. An upload equal to the current tree makes no commit.
+  Paths follow the source-path rule (`/`-separated, no `.` or `..`, no `\`, `:` or control
+  characters), so names with spaces or umlauts are kept as they are.
+- **Which Workflow updates.** The Workflow listing says whether a Workflow reads the bound
+  source version (`reads_source_version`). An import takes the first one unless the person
+  chooses another under "Erweitert". A project without one imports JSON Lines files only,
+  and the form says so.
+- **Later, not now** (F6, F8): credentials for outside Git hosts and writing corrections
+  back. The mirror stays public `https://` only; credentials would extend the mirror's
+  settings, not this operation's shape.
+
 ## Provided interface
 
 Exported from `dmw.content` and its public sub-modules only (Q-132): the root builds the
@@ -866,8 +921,9 @@ being one example. As built, without a server change:
   (168 MB installed against 23 MB) and joins PDF pages. No row in the carry-over matrix,
   which records v1 sources only.
 - **As a process:** the seed `server/seed/text-corpus` has the Workflow "Ingest text
-  documents" (a reviewed tool reads a folder of the host's workspace; a participant checks
-  the findings; a curator merges) and a generic "Annotate a document".
+  documents" (a reviewed tool converts the files of the bound source version, staged for
+  the run (D-18; until 26 Oct it read a folder of the host's workspace); a participant
+  checks the findings; a curator merges) and a generic "Annotate a document".
   Walkthrough: [docs/demo/mvp2/own-corpus.md](../demo/mvp2/own-corpus.md).
 
 ## As built: segment subjects and annotation offsets (2026-10-20)

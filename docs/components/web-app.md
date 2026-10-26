@@ -118,3 +118,32 @@ to show 20 to 40 rows of "Tool search_corpus: ok, 63 ms".
   quick override for that Thread only, not kept.
 - **Not covered:** built-in tool steps already show as one block each (P-1); their own
   line is a follow-up. The live progress card keeps its short list of running calls.
+
+## WA-5 · One Importieren button on Dokumente (F4)
+
+Decided by Johannes on 26 Oct 2026 ([F4](../decisions-frontend.md#f4--the-setup-card-on-quellen-import-local-or-cloud-workspace-elsewhere),
+[his words](../sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)).
+The server side is [content.md D-18](content.md#d-18--one-way-in-for-documents-the-workspace-with-the-project-files-per-run-f4).
+
+- **One button.** **Importieren** sits above the document list, for whoever may propose
+  changes. It opens one dialog with two choices, **Lokal** and **Cloud**, as Label Studio
+  and Vercel do. The card "Quellen und Arbeitsbereich einrichten" with its three forms, and
+  the page `/sources/import`, are gone; that address opens Dokumente with the dialog open.
+- **Lokal.** One drop zone takes a file or a folder (click, or drop; a second button picks
+  a folder), as v1's import dialog did (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/OntologyImportDialog.tsx`).
+  What was chosen shows as one line with its file count and a remove button. A `.jsonl`
+  file is imported directly (the import of content.md D-7, with the corpus, a new corpus's
+  name and segmentation, and the mode); anything else goes to the corpus's upload source
+  and is converted in a Thread by the update Workflow. A help link at the field, "Wie muss
+  der Ordner aussehen?", opens the guide's article on the folder layout.
+- **Cloud.** One form: the repository's URL, the target corpus, and **automatisch** or
+  **auf Anfrage**. Under **Erweitert**: the branch, the fetch interval and the update
+  Workflow, each with a default. One action creates the source, its mirror and the
+  connection together, then fetches once.
+- **What stays on the page:** the connected sources with their state and **Jetzt
+  aktualisieren** (unchanged). No workspace, no mounts.
+- **After an import** the dialog says what happened: the new corpus version for a JSON Lines
+  file; for an upload or a first fetch, the commit that arrived and that its update Thread
+  appears in the list of connected sources, which links to it.
+- **Field help** is `ui/forms/FieldHelpLink`: a small link beside a field's label that
+  opens an article of the guide in a new tab.
