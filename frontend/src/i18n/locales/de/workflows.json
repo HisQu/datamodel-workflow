@@ -301,7 +301,7 @@
     "role": "Rolle",
     "roles": {"input": "Eingabe", "main": "Hauptablauf"},
     "saved": "in einem Änderungspaket",
-    "selectHint": "Wählen Sie im Graphen den Namen eines Schritts, um Rolle, Start und Eingaben festzulegen. Zum Verbinden von einem Ausgang (unter einer Karte) zu einem Eingang (über einer Karte) ziehen.",
+    "selectHint": "Wählen Sie im Graphen den Namen eines Schritts, um Rolle, Start und Eingaben festzulegen. Zum Verbinden von einem Ausgang (rechts oder unten an einer Karte) zu einem Eingang (links oder oben an einer Karte) ziehen.",
     "selectNamed": "{{name}} auswählen",
     "start": "Start",
     "starts": {"automatic": "automatisch", "on_request": "auf Anforderung"},

@@ -301,7 +301,7 @@
     "role": "Role",
     "roles": {"input": "input", "main": "main"},
     "saved": "in a change set",
-    "selectHint": "Choose a step's name in the graph to set its role, start and inputs. Drag from an output port (below a card) to an input port (above a card) to bind.",
+    "selectHint": "Choose a step's name in the graph to set its role, start and inputs. Drag from an output (on a card's right side or bottom edge) to an input (on its left side or top) to bind.",
     "selectNamed": "Select {{name}}",
     "start": "Start",
     "starts": {"automatic": "automatic", "on_request": "on request"},
