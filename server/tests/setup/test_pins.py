@@ -164,6 +164,7 @@ def test_python_pins_follow_versions_toml() -> None:
     assert re.findall(r'^python_version := "([^"]+)"$', justfile, re.MULTILINE) == [python]
     assert f"--python {python}" not in justfile
     assert VERSIONS.images["server"].tag.startswith(f"{python}-")
+    assert f"UV_PYTHON=/usr/local/bin/python{python}\n" in _read("server/Dockerfile")
     assert VERSIONS.images["uv"].tag == VERSIONS.tools["uv"]
 
 
@@ -175,7 +176,7 @@ def test_install_instructions_name_the_pinned_versions() -> None:
         (r"\bMongoDB(?: Community Server)? (\d[\d.]*\d|\d)\b", series),
         (r"MongoDB\.Server --exact --version (\S+)", {mongo.tag}),
         (r"\bNode(?:\.js)? (\d+)\b|nvm install (\d+)", {str(VERSIONS.node_major)}),
-        (r"\bPython (3\.\d+)\b", {VERSIONS.python}),
+        (r"\bPython (3\.\d+)\b|--python (3\.\d+)\b", {VERSIONS.python}),
     )
     named = [
         (path.relative_to(REPOSITORY).as_posix(), found, allowed)
