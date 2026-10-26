@@ -43,7 +43,8 @@ export default function ItemPage() {
           <ArtifactDetails projectId={projectId} itemId={item.itemId} reference={item.reference} />
           <details className="app-card p-3">
             <summary className="app-title cursor-pointer text-sm font-semibold">{t("authoring.artifactPage.storedFile")}</summary>
-            <SourceView label={t("authoring.artifactPage.storedFile")} language="json" value={item.text} presentation="full" className="mt-2" />
+            {/* The light view: a closed disclosure still mounts its content, and the editor loads only when opened in full. */}
+            <SourceView label={t("authoring.artifactPage.storedFile")} language="json" value={item.text} className="mt-2" />
           </details>
         </>
       ) : (
