@@ -688,6 +688,7 @@ content version beside the process graph cache.
 |---|---|
 | Reference scope (M-3) | `require_in_project` accepts an item, document or version of the project's own collections or of a library its `main` pins, transitively; everything else stays `resource_not_found`. Thread starts, forks, MCP references and the Thread import (`threads/services/thread_actions/imports.py`) all use it. |
 | Selector resolution | Floating IDs and roles resolve in the project's content first, then in the pinned library versions, nearest first. Pinned references resolve wherever their blob is. |
+| Definition checks (2026-10-26) | Validating a draft, saving a change set and flattening a Workflow resolve pinned references as a run does (`project_libraries.searched_modules`, `definition_context.resolve_pinned`): the project's repository first, then the library versions it pins; when saving, those the edits' bindings pin. So a library Workflow checks clean in a pinning project, and a project's own Workflow may pin library steps. Floating IDs and role targets in the checks still name the project's own items. |
 | Workflow listing | `/projects/{id}/content/workflows` lists the pinned libraries' Workflows after the project's own; the service marks each with its library (`WorkflowListingEntry.library`), the API body does not yet. |
 | Process graph and checks (A3) | The graph of a project version holds the pinned closure's items, `inModule` their library, typed `dmwp:Library`, and the project `dmwp:dependsOn` each pinned version; curators come from each module. The second check request runs the project's own process shapes and questions **and every pinned library's**, so a project that pins the DMW library is checked against PS-1 to PS-12 and PCQ-1 to PCQ-9 without copies. PCQ-5 asks only about a project's unbound roles: a library binds none. |
 | P-5, reviewed only | Unchanged: `is_reviewed` reads the item's own collection, the library's. |
@@ -752,9 +753,9 @@ own bindings) is the first test above at the content level; a run through a conn
 follow-up.
 
 **Not built in lane B:** the bump review's library diff and four eyes for tools a bump
-brings (R-2); a library marker in the web app's Workflow picker and item pages; pins from a
-project's own items into a library (its definition checks resolve pins in its own
-repository only); migration proposals (GW-8); `role_unbound` as an error code of its own.
+brings (R-2); a library marker in the web app's Workflow picker and item pages; migration
+proposals (GW-8); `role_unbound` as an error code of its own. Pins from a project's own items
+into a library were added on 2026-10-26 (the "Definition checks" row above).
 
 ## Carry-over
 
