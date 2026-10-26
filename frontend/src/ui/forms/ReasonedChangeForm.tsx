@@ -6,9 +6,6 @@ import AppButton from "../buttons/AppButton";
 import { FORM_CONTROL_CLASS } from "../styles/formStyles";
 import Field from "./Field";
 
-/** The server's limit on a reason for a settings change (accounts `REASON_MAXIMUM_LENGTH`). */
-const MAXIMUM_REASON_CHARACTERS = 500;
-
 interface ReasonedChangeFormProps<T> {
   value: T;
   /** Whether the user may change it: then an "Edit" button turns the fields editable. */
@@ -42,7 +39,11 @@ export default function ReasonedChangeForm<T>({ value, mayChange, children, onSa
   const close = () => {
     setDraft(null);
     setReason("");
-    reset();
+  };
+  const cancel = () => {
+    close();
+    // A failure is forgotten with the draft; only a failed submission can be reset.
+    if (state.status === "failed") reset();
   };
   return (
     <form
@@ -58,14 +59,14 @@ export default function ReasonedChangeForm<T>({ value, mayChange, children, onSa
       {children(draft, setDraft)}
       <Field label={t("common.settings.reason")} hint={t("common.settings.reasonHint")}>
         {(control) => (
-          <textarea {...control} className={FORM_CONTROL_CLASS} rows={2} maxLength={MAXIMUM_REASON_CHARACTERS} value={reason} required
+          <textarea {...control} className={FORM_CONTROL_CLASS} rows={2} value={reason} required
             onChange={(event) => { setReason(event.target.value); }} />
         )}
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex gap-2">
         <AppButton type="submit" variant="primary" size="sm" disabled={pending || reason.trim() === ""}>{t("common.settings.save")}</AppButton>
-        <AppButton variant="secondary" size="sm" disabled={pending} onClick={close}>{t("common.cancel")}</AppButton>
+        <AppButton variant="secondary" size="sm" disabled={pending} onClick={cancel}>{t("common.cancel")}</AppButton>
       </div>
     </form>
   );

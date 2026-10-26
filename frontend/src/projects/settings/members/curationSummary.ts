@@ -1,9 +1,8 @@
 import type { CuratorAssignment } from "../../../api/curatorsApi";
-import { CURATABLE_ITEM_KINDS } from "../itemKindNames";
 
 /** What one member curates, for one table cell (accounts.md ST-3: readable, no IDs). */
 export interface CurationSummary {
-  /** Kinds they curate every item of, in the settings page's order. */
+  /** Kinds they curate every item of, in the order the server lists the kinds. */
   readonly kindWide: readonly string[];
   /** Whether those are every kind there is. */
   readonly everyKind: boolean;
@@ -11,14 +10,13 @@ export interface CurationSummary {
   readonly singleItems: number;
 }
 
-export function curationSummary(assignments: readonly CuratorAssignment[], userId: string): CurationSummary {
+export function curationSummary(assignments: readonly CuratorAssignment[], userId: string, curatableKinds: readonly string[]): CurationSummary {
   const own = assignments.filter((assignment) => assignment.userId === userId);
   const kinds = new Set(own.filter((assignment) => assignment.itemId === null).map((assignment) => assignment.itemKind));
-  const known: readonly string[] = CURATABLE_ITEM_KINDS;
-  const ordered = [...known.filter((kind) => kinds.has(kind)), ...[...kinds].filter((kind) => !known.includes(kind)).sort()];
+  const ordered = [...curatableKinds.filter((kind) => kinds.has(kind)), ...[...kinds].filter((kind) => !curatableKinds.includes(kind)).sort()];
   return {
     kindWide: ordered,
-    everyKind: known.every((kind) => kinds.has(kind)),
+    everyKind: curatableKinds.every((kind) => kinds.has(kind)),
     singleItems: own.filter((assignment) => assignment.itemId !== null).length,
   };
 }

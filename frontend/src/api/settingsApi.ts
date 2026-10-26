@@ -56,6 +56,8 @@ export interface ProjectSettings {
   readonly rules: ProjectRules;
   readonly lastChanges: Readonly<Partial<Record<ProjectRuleName, SettingsChange>>>;
   readonly installation: InstallationSettings;
+  /** Every kind a curator assignment can name, as the server's modules register them. */
+  readonly curatableItemKinds: readonly string[];
 }
 
 export interface InstallationSettingsRecord extends SettingsChange {
@@ -98,6 +100,7 @@ function decodeProjectSettings(body: unknown): ProjectSettings {
       Object.entries(changes).map(([name, change]) => [readOneOf({ name }, "name", PROJECT_RULE_NAMES), decodeChange(readObject(change, "rule change"))]),
     ),
     installation: decodeInstallation(readObject(settings["installation"], "installation settings")),
+    curatableItemKinds: readArray(settings["curatable_item_kinds"], "curatable item kinds", (kind) => readString({ kind }, "kind")),
   };
 }
 

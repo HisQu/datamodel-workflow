@@ -9410,6 +9410,11 @@ export interface components {
         };
         /** ProjectSettingsBody */
         ProjectSettingsBody: {
+            /**
+             * Curatable Item Kinds
+             * @description Every kind a curator assignment can name, as modules B and D register them.
+             */
+            curatable_item_kinds: string[];
             /** @description What the installation sets for every project, read-only here. */
             installation: components["schemas"]["InstallationSettingsValuesBody"];
             /** Last Changes */

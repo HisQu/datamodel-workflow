@@ -132,6 +132,9 @@ class ProjectSettingsBody(ResponseBody):
     installation: InstallationSettingsValuesBody = Field(
         description="What the installation sets for every project, read-only here."
     )
+    curatable_item_kinds: list[str] = Field(
+        description="Every kind a curator assignment can name, as modules B and D register them."
+    )
 
 
 class ProjectSettingsChangeBody(RequestBody):
@@ -226,6 +229,7 @@ async def _project_settings_body(
             for name, change in rules.last_changes.items()
         },
         installation=InstallationSettingsValuesBody.of(rules.installation),
+        curatable_item_kinds=[kind.name for kind in rules.curatable_item_kinds],
     )
 
 

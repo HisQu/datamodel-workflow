@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.installation_settings import InstallationSettings
     from dmw.accounts.domain.permission_history import PermissionEvent
     from dmw.accounts.domain.permissions import Principal
+    from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
@@ -54,13 +55,15 @@ class ProjectRules:
     last_changes: dict[ProjectRuleName, RuleChange]
     installation: InstallationSettings
     """What the installation sets for every project, shown read-only beside the rules."""
+    curatable_item_kinds: tuple[ItemKindName, ...]
+    """Every kind a curator assignment can name, as modules B and D register them."""
 
 
 @final
 class ProjectSettingsService:
-    __slots__ = ("_access", "_clock", "_history", "_installed", "_storage")
+    __slots__ = ("_access", "_clock", "_curatable_kinds", "_history", "_installed", "_storage")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
         *,
         storage: AccountsStorage,
@@ -68,7 +71,9 @@ class ProjectSettingsService:
         clock: Clock,
         history: PermissionHistoryService,
         installed: InstalledSettings,
+        curatable_kinds: frozenset[ItemKindName],
     ) -> None:
+        self._curatable_kinds = tuple(sorted(curatable_kinds, key=lambda kind: kind.name))
         self._storage = storage
         self._access = access
         self._clock = clock
@@ -144,6 +149,7 @@ class ProjectSettingsService:
             settings=self._in_force(project_id, records, installation),
             last_changes=_last_changes(records),
             installation=installation,
+            curatable_item_kinds=self._curatable_kinds,
         )
 
     def _in_force(

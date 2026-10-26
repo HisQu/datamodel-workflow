@@ -144,7 +144,12 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     history = PermissionHistoryService(storage=storage, access=access, clock=clock)
     curators = CuratorService(storage=storage, access=access, clock=clock, history=history)
     project_settings = ProjectSettingsService(
-        storage=storage, access=access, clock=clock, history=history, installed=installed
+        storage=storage,
+        access=access,
+        clock=clock,
+        history=history,
+        installed=installed,
+        curatable_kinds=curatable_item_kinds,
     )
     sender = email_sender if email_sender is not None else _configured_sender(settings.email)
     outbox = EmailOutbox(

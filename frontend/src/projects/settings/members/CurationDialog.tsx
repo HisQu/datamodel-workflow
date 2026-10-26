@@ -8,21 +8,22 @@ import AppButton from "../../../ui/buttons/AppButton";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { CURATABLE_ITEM_KINDS, itemKindName } from "../itemKindNames";
+import { itemKindName } from "../itemKindNames";
 import { curationChanges, curationSummary } from "./curationSummary";
 
 interface CurationDialogProps {
   projectId: string;
   member: ProjectMember;
   assignments: readonly CuratorAssignment[];
+  curatableKinds: readonly string[];
   onSaved: () => void;
   onClose: () => void;
 }
 
 /** Which kinds one member curates every item of (FR-ACCESS-3). Single-item assignments stay. */
-export default function CurationDialog({ projectId, member, assignments, onSaved, onClose }: CurationDialogProps) {
+export default function CurationDialog({ projectId, member, assignments, curatableKinds, onSaved, onClose }: CurationDialogProps) {
   const { t } = useTranslation();
-  const summary = curationSummary(assignments, member.userId);
+  const summary = curationSummary(assignments, member.userId, curatableKinds);
   const [wanted, setWanted] = useState<ReadonlySet<string>>(() => new Set(summary.kindWide));
   const { state, submit } = useSubmission();
   const pending = state.status === "submitting";
@@ -66,7 +67,7 @@ export default function CurationDialog({ projectId, member, assignments, onSaved
       <div className="space-y-3">
         <FieldGroup legend={t("projects.settings.curation.kinds")} hint={t("projects.settings.curation.hint")}>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-            {CURATABLE_ITEM_KINDS.map((kind) => (
+            {curatableKinds.map((kind) => (
               <OptionLabel key={kind}>
                 <input type="checkbox" checked={wanted.has(kind)} onChange={() => { toggle(kind); }} />
                 {itemKindName(t, kind)}

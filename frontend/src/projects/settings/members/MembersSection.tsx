@@ -24,6 +24,7 @@ interface MembersSectionProps {
   projectName: string;
   /** Preselected in the add and invite forms (ST-1). */
   newMemberRole: ProjectRole;
+  curatableKinds: readonly string[];
   permitted: ReadonlySet<PermittedAction>;
 }
 
@@ -33,7 +34,7 @@ interface MembersSectionProps {
  * place and removes a member; who may manage curators sets the kinds a member curates.
  * Everyone else reads it.
  */
-export default function MembersSection({ projectId, projectName, newMemberRole, permitted }: MembersSectionProps) {
+export default function MembersSection({ projectId, projectName, newMemberRole, curatableKinds, permitted }: MembersSectionProps) {
   const { t } = useTranslation();
   const loadMembers = useCallback((signal: AbortSignal) => listProjectMembers(projectId, signal), [projectId]);
   const { state: members, reload: reloadMembers } = useLoad(loadMembers);
@@ -58,15 +59,16 @@ export default function MembersSection({ projectId, projectName, newMemberRole, 
           </thead>
           <tbody className="app-divide-y">
             {members.value.map((member) => (
-              <MemberRow key={member.userId} projectId={projectId} member={member} assignments={assignments.value} permitted={permitted} onChanged={reload} />
+              <MemberRow key={member.userId} projectId={projectId} member={member} assignments={assignments.value} curatableKinds={curatableKinds} permitted={permitted} onChanged={reload} />
             ))}
           </tbody>
         </table>
       ) : null}
       {mayManageMembers ? (
         <div className="grid gap-3 md:grid-cols-2">
-          <AddMemberForm projectId={projectId} initialRole={newMemberRole} onAdded={reload} />
-          <InvitationForm projectId={projectId} initialProjectRole={newMemberRole} />
+          {/* Keyed by the role, so a changed project default preselects anew. */}
+          <AddMemberForm key={`add-${newMemberRole}`} projectId={projectId} initialRole={newMemberRole} onAdded={reload} />
+          <InvitationForm key={`invite-${newMemberRole}`} projectId={projectId} initialProjectRole={newMemberRole} />
         </div>
       ) : null}
     </Section>
@@ -77,11 +79,12 @@ interface MemberRowProps {
   projectId: string;
   member: ProjectMember;
   assignments: readonly CuratorAssignment[];
+  curatableKinds: readonly string[];
   permitted: ReadonlySet<PermittedAction>;
   onChanged: () => void;
 }
 
-function MemberRow({ projectId, member, assignments, permitted, onChanged }: MemberRowProps) {
+function MemberRow({ projectId, member, assignments, curatableKinds, permitted, onChanged }: MemberRowProps) {
   const { t } = useTranslation();
   const [dialog, setDialog] = useState<"curation" | "remove" | null>(null);
   const roleChange = useSubmission();
@@ -114,7 +117,7 @@ function MemberRow({ projectId, member, assignments, permitted, onChanged }: Mem
         {roleChange.state.status === "failed" ? <ErrorNotice error={roleChange.state.error} /> : null}
       </td>
       <td className="py-2 pr-3">
-        <CurationCell summary={curationSummary(assignments, member.userId)} />
+        <CurationCell summary={curationSummary(assignments, member.userId, curatableKinds)} />
       </td>
       <td className="whitespace-nowrap py-2 text-right">
         {permitted.has("manage_curators") ? (
@@ -125,7 +128,7 @@ function MemberRow({ projectId, member, assignments, permitted, onChanged }: Mem
         ) : null}
       </td>
       {dialog === "curation" ? (
-        <CurationDialog projectId={projectId} member={member} assignments={assignments} onSaved={onChanged} onClose={() => { setDialog(null); }} />
+        <CurationDialog projectId={projectId} member={member} assignments={assignments} curatableKinds={curatableKinds} onSaved={onChanged} onClose={() => { setDialog(null); }} />
       ) : null}
       {dialog === "remove" ? (
         <ConfirmAction

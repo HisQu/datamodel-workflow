@@ -46,6 +46,7 @@ def _change_settings(client: TestClient) -> None:
     }
     assert body["last_changes"]["merge_rules"]["reason"] == ""
     assert body["installation"]["new_projects"] == rules
+    assert {"corpus", "knowledge_data", "ontology_module"} <= set(body["curatable_item_kinds"])
 
     stricter = {
         **rules,

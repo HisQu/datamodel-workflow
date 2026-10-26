@@ -32,7 +32,7 @@ export default function ProjectSettingsPage() {
         <Link to={appPaths.projects()} className="app-link text-sm">{t("projects.settings.allProjects")}</Link>
         <h2 className="app-title text-xl font-bold">{t("projects.settings.title", { project: summary.name })}</h2>
       </header>
-      <MembersSection key={summary.projectId} projectId={summary.projectId} projectName={summary.name} newMemberRole={settings.value.rules.newMemberRole} permitted={permittedActions} />
+      <MembersSection key={summary.projectId} projectId={summary.projectId} projectName={summary.name} newMemberRole={settings.value.rules.newMemberRole} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} />
       <RulesSections key={summary.projectId} projectId={summary.projectId} settings={settings.value} permitted={permittedActions} onChanged={refreshSettings} />
       {permittedActions.has("manage_members") ? <PermissionHistoryPanel key={summary.projectId} projectId={summary.projectId} /> : null}
     </div>

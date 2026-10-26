@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { CuratorAssignment } from "../../../api/curatorsApi";
-import { CURATABLE_ITEM_KINDS } from "../itemKindNames";
 import { curationChanges, curationSummary } from "./curationSummary";
+
+/** As the server lists them: the curatable kinds come from its settings response. */
+const KINDS = ["artifact", "corpus", "knowledge_data", "ontology_module", "step", "tool"];
 
 const kindWide = (userId: string, itemKind: string): CuratorAssignment => ({ assignmentId: `${userId}-${itemKind}`, userId, itemKind, itemId: null });
 
 describe("curationSummary", () => {
   it("says a creator curates every kind", () => {
-    const summary = curationSummary(CURATABLE_ITEM_KINDS.map((kind) => kindWide("cora", kind)), "cora");
+    const summary = curationSummary(KINDS.map((kind) => kindWide("cora", kind)), "cora", KINDS);
     expect(summary.everyKind).toBe(true);
-    expect(summary.kindWide).toHaveLength(CURATABLE_ITEM_KINDS.length);
+    expect(summary.kindWide).toEqual(KINDS);
   });
 
   it("lists one member's kinds in a fixed order and counts single items apart", () => {
@@ -19,7 +21,7 @@ describe("curationSummary", () => {
       kindWide("cora", "shapes"),
       { assignmentId: "one", userId: "ben", itemKind: "step", itemId: "a-step" },
     ];
-    expect(curationSummary(assignments, "ben")).toEqual({ kindWide: ["ontology_module", "tool"], everyKind: false, singleItems: 1 });
+    expect(curationSummary(assignments, "ben", KINDS)).toEqual({ kindWide: ["ontology_module", "tool"], everyKind: false, singleItems: 1 });
   });
 });
 

@@ -20,10 +20,6 @@
     "title": "Einstellungen der Installation"
   },
   "onlyAdministrators": "Nur Administratorinnen und Administratoren verwalten die Installation.",
-  "pages": {
-    "accounts": "Konten",
-    "installation": "Installation",
-    "serverKeys": "Server-Schlüssel"
-  },
+  "pages": {"accounts": "Konten", "installation": "Installation", "serverKeys": "Server-Schlüssel"},
   "title": "Administration"
 }

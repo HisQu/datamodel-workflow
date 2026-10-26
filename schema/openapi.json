@@ -9949,6 +9949,12 @@
       "ProjectSettingsBody": {
         "additionalProperties": false,
         "properties": {
+          "curatable_item_kinds": {
+            "description": "Every kind a curator assignment can name, as modules B and D register them.",
+            "items": {"type": "string"},
+            "title": "Curatable Item Kinds",
+            "type": "array"
+          },
           "installation": {
             "$ref": "#/components/schemas/InstallationSettingsValuesBody",
             "description": "What the installation sets for every project, read-only here."
@@ -9961,7 +9967,7 @@
           },
           "rules": {"$ref": "#/components/schemas/ProjectRulesBody"}
         },
-        "required": ["rules", "last_changes", "installation"],
+        "required": ["rules", "last_changes", "installation", "curatable_item_kinds"],
         "title": "ProjectSettingsBody",
         "type": "object"
       },
