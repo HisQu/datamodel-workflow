@@ -70,6 +70,10 @@ environment, `--rg-data`, `--commit`, `--work-directory`, `--converter-item`,
 `--include-keys-from` and `--seed-directory`. The tool reads Git objects without
 changing the source checkout and removes its temporary extracted corpus.
 `just seed-rg` and `just seed-rg-full` prepare fresh evidence for their actual input.
+The preparer marks the commit verified only when the commit's complete volume
+inventory (`git ls-tree`) equals the conversion's input volumes and every volume's
+bytes match. Otherwise the commit stays unverified and the selection lists its
+keys, never `all`.
 
 ## Historical reviews and accounts
 
@@ -92,10 +96,14 @@ display shows restored external evidence apart from local decisions and curator
 coverage. Administrators see actor emails and how each actor maps to an account
 here; other project readers see display names only.
 
-Reseeding resumes an open or sent-back replay only while it changes exactly the
-items of a recorded revision prefix, with their recorded files: that is where an
-interrupted replay stops. A replay someone edited after seeding is left as it
-is, gets no historical reviews, and the seeding report names it.
+Each replay revision is a keyed write: the proposal and every later commit carry
+a key, and the change set keeps its last keyed write with the head that write left
+(`last_keyed_commit`, a small additive field). Reseeding resumes an open or
+sent-back replay from its next revision only while its head is still that head. A
+completed replay is left at its head. A replay someone committed to after its last
+write, or one an earlier seeding wrote without keys, is left as it is, gets no
+historical reviews, and the seeding report names it. File contents are not used
+to guess progress: they cannot tell an interruption from a later edit.
 
 Restoration creates no password, session, invitation token, verification mail or
 other secret. Unknown actors become passwordless pending invited members without
@@ -104,8 +112,11 @@ the user list. A sign-up never claims one: signing up with its email mails a
 password-reset link to that address instead, and confirming the link proves the
 email before it sets the password and clears `invited`. An invitation is accepted
 into the same account ID only while the placeholder still awaits verification;
-that account must then verify its email. Existing credentials and restrictive
-states survive.
+that account must then verify its email. A placeholder whose email was proven is
+never claimed, and a claim first withdraws the placeholder's verification links.
+Verification records the proof and moves the account on in one conditional write
+on the account as it read it, so a proof never passes to an invitation holder.
+Existing credentials and restrictive states survive.
 
 Existing emails are never duplicated. Verified ownership on both sides can match
 an existing account. Other existing emails remain unmatched external attribution;
@@ -142,6 +153,13 @@ but the source side's `email_verified` is the seed's claim. The effect is displa
 only: imported evidence grants no approval, membership or curator power.
 
 ## Verification and practical limits
+
+Second review follow-up (2026-10-26): the disposable MongoDB used port 27087 with
+owner label `dmw.owner=seed-format`. The accounts, seeding, seed, content,
+source-control and API route tests passed (827, two live-Hydra tests skipped), as did
+the tools/rg tests (51) and the web checks (579 tests). The email-proof interleavings,
+the completed open replay (untouched and reverted) and the incomplete volume
+inventory each have a regression test that failed before its fix.
 
 Review follow-up (2026-10-26): the disposable MongoDB used port 27085 with owner
 label `dmw.owner=seed-format`. The accounts, seed, seeding, content, source-control,
