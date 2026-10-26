@@ -33,7 +33,6 @@ import ServerKeysPage from "../features/serverKeys/ServerKeysPage";
 import ReviewsIndexPage from "../features/reviews/list/ReviewsIndexPage";
 import ReviewPage from "../features/reviews/page/ReviewPage";
 import SourceDocumentPage from "../features/sources/document/SourceDocumentPage";
-import CorpusImportPage from "../features/sources/import/CorpusImportPage";
 import SourcesIndexPage from "../features/sources/SourcesIndexPage";
 import ThreadsIndexPage from "../features/threads/list/ThreadsIndexPage";
 import BatchVitaPage from "../features/batches/BatchVitaPage";
@@ -74,7 +73,7 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: helpHandle("projectSettings") },
               { path: ROUTE_PATTERNS.legacySources, element: <LegacyDocumentsRedirect /> },
               { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage />, handle: helpHandle("documents") },
-              { path: ROUTE_PATTERNS.sourcesImport, element: <CorpusImportPage />, handle: helpHandle("documents") },
+              { path: ROUTE_PATTERNS.sourcesImport, element: <SourcesIndexPage importing />, handle: helpHandle("documents") },
               { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage />, handle: helpHandle("documents") },
               { path: ROUTE_PATTERNS.ontology, element: <OntologyPage />, handle: helpHandle("ontology") },
               { path: ROUTE_PATTERNS.ontologyVersion, element: <OntologyPage />, handle: helpHandle("ontology") },

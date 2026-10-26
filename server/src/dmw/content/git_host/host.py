@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import shutil
 from collections import deque
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final, final
@@ -33,6 +34,7 @@ from dmw.content.git_host.model import (
 )
 from dmw.content.git_host.push_policy import decide_push
 from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
+from dmw.content.git_host.uploads import publish_upload
 from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.content.versioning.repository_layout import branch_reference, repository_directory
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -40,14 +42,19 @@ from dmw.kernel.ids import CollectionId
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Awaitable, Callable, Sequence
     from datetime import datetime
     from pathlib import Path
 
     from dmw.content.git_host.model import MirrorIn, Pusher, RefUpdated, TransferRecord
     from dmw.content.git_host.ref_events import RefEventLogs
+    from dmw.content.git_host.uploads import UploadedFile
     from dmw.content.persistence.ports import ContentRecords
-    from dmw.content.versioning.ports import VersionStore, VersionStoreProvider
+    from dmw.content.versioning.ports import (
+        CommitDescription,
+        VersionStore,
+        VersionStoreProvider,
+    )
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -56,7 +63,7 @@ INTAKE_NAMESPACE: Final = "q"
 INTAKE_PREFIX: Final = f"refs/namespaces/{INTAKE_NAMESPACE}/"
 _HEADS: Final = "refs/heads/"
 _HOSTED_KINDS: Final = frozenset({CollectionKind.SOURCE, CollectionKind.WORKSPACE})
-_MAXIMUM_NAME_LENGTH: Final = 200
+MAXIMUM_NAME_LENGTH: Final = 200
 _MAXIMUM_TRANSFER_RECORDS: Final = 2000
 
 _logger: Final = logging.getLogger(__name__)
@@ -122,18 +129,27 @@ class GitRepositoryHost:
         return self._locks.setdefault(repository_id, asyncio.Lock())
 
     async def create(
-        self, *, project_id: ProjectId, kind: CollectionKind, name: str, actor: UserId
+        self,
+        *,
+        project_id: ProjectId,
+        kind: CollectionKind,
+        name: str,
+        actor: UserId,
+        prepare: Callable[[CollectionId], Awaitable[None]] | None = None,
     ) -> CollectionRecord:
+        """A new repository. `prepare` writes its state files (mirror, connections) before
+        the record exists; if it fails, the repository is removed and nothing was created.
+        The record is the commit point (content.md D-18)."""
         if kind not in _HOSTED_KINDS:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "The host creates sources and workspaces.",
                 details={"field": "kind", "rule": "hosted_kind"},
             )
-        if not 1 <= len(name.strip()) <= _MAXIMUM_NAME_LENGTH:
+        if not 1 <= len(name.strip()) <= MAXIMUM_NAME_LENGTH:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
-                f"A repository name has 1 to {_MAXIMUM_NAME_LENGTH} characters.",
+                f"A repository name has 1 to {MAXIMUM_NAME_LENGTH} characters.",
                 details={"field": "name", "rule": "length"},
             )
         await self._records.ensure_ready()
@@ -149,6 +165,13 @@ class GitRepositoryHost:
         # Git first: a crash before the record leaves an unused repository, never a record
         # without one.
         await asyncio.to_thread(self._provider.create, repository_id)
+        if prepare is not None:
+            try:
+                await prepare(repository_id)
+            except BaseException:
+                directory = self.directory_of(repository_id)
+                await asyncio.to_thread(shutil.rmtree, directory, ignore_errors=True)
+                raise
         record = CollectionRecord(
             collection_id=repository_id,
             project_id=project_id,
@@ -159,6 +182,24 @@ class GitRepositoryHost:
         )
         await self._records.collections.insert(record)
         return record
+
+    async def ensure_workspace(
+        self, project_id: ProjectId, actor: UserId
+    ) -> tuple[CollectionRecord, bool]:
+        """The project's one workspace (SC-2), and whether this call created it. Two first
+        callers may race: the second finds the first one's."""
+        existing = await self.list_repositories(project_id, CollectionKind.WORKSPACE)
+        if existing:
+            return existing[0], False
+        try:
+            created = await self.create(
+                project_id=project_id, kind=CollectionKind.WORKSPACE, name="Workspace", actor=actor
+            )
+        except DmwError as error:
+            if error.code is not ErrorCode.RESOURCE_ALREADY_EXISTS:
+                raise
+            return (await self.list_repositories(project_id, CollectionKind.WORKSPACE))[0], False
+        return created, True
 
     async def describe(self, repository_id: CollectionId) -> CollectionRecord:
         await self._records.ensure_ready()
@@ -219,6 +260,11 @@ class GitRepositoryHost:
                 "Only a source follows an upstream.",
                 details={"field": "kind", "rule": "source_only"},
             )
+        await self.write_mirror(repository_id, mirror)
+
+    async def write_mirror(self, repository_id: CollectionId, mirror: MirrorIn | None) -> None:
+        """Check and store a source's mirror settings, also before its record is written
+        (`create`'s `prepare`)."""
         if mirror is not None:
             check_mirror_settings(mirror, allow_local=self._allow_local_mirrors)
             for branch in mirror.branches:
@@ -226,6 +272,33 @@ class GitRepositoryHost:
         directory = self.directory_of(repository_id)
         state = read_host_state(directory)
         await asyncio.to_thread(write_host_state, directory, replace(state, mirror_in=mirror))
+
+    async def mirror_of(self, repository_id: CollectionId) -> MirrorIn | None:
+        """The upstream the source follows; `None` for one that gets uploads or pushes."""
+        await self.describe(repository_id)
+        state = await asyncio.to_thread(read_host_state, self.directory_of(repository_id))
+        return state.mirror_in
+
+    async def commit_files(
+        self,
+        repository_id: CollectionId,
+        files: Sequence[UploadedFile],
+        description: CommitDescription,
+    ) -> GitObjectId | None:
+        """Make exactly `files` the next commit of the source's `main` (an upload) and
+        publish it with origin `api`. `None` if `main` holds these files already."""
+        record = await self.writable(repository_id)
+        if record.kind is not CollectionKind.SOURCE:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "Files are uploaded to a source.",
+                details={"field": "kind", "rule": "source_only"},
+            )
+        main = _branch_reference_or_invalid(self._main_branch_name)
+        async with self.write_lock(repository_id):
+            return await asyncio.to_thread(
+                lambda: publish_upload(self._provider.open(repository_id), main, files, description)
+            )
 
     async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult:
         await self.writable(repository_id)

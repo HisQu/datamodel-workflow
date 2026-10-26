@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from dmw.content.git_host.connection_records import SourceBaseline
     from dmw.content.git_host.host import GitRepositoryHost
     from dmw.content.git_host.model import RefUpdated
-    from dmw.kernel.ids import UserId
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 __all__ = [
@@ -90,16 +90,9 @@ class SourceConnectionService:
         in the API), updated by `workflow` in Threads `host` hosts. What the branch holds
         now needs an import too: it is requested by policy."""
         source = await self._host.writable(source_id)
-        corpus = await self._host.describe(corpus_id)
-        if (
-            source.kind is not CollectionKind.SOURCE
-            or corpus.kind is not CollectionKind.CORPUS
-            or source.project_id != corpus.project_id
-        ):
+        if source.kind is not CollectionKind.SOURCE:
             raise _invalid(_Reason.OWN_PROJECT)
-        if _VERSION_REFERENCE.fullmatch(workflow) is None:
-            raise _invalid(_Reason.WORKFLOW)
-        branch_reference(branch)  # plain branch names only
+        await self._check(source.project_id, corpus_id, workflow, branch)
         async with self._host.write_lock(source_id):
             # Earlier movements concern the connections that exist; this one starts now.
             data, _ = await self._advance(source_id, await self._load(source_id))
@@ -117,18 +110,14 @@ class SourceConnectionService:
                 if self._seed_baseline is None
                 else await self._seed_baseline(source_id, corpus_id)
             )
-            connection = SourceConnection(
-                connection_id=str(CollectionId.generate()),
+            connection = _new_connection(
                 source_id=source_id,
                 corpus_id=corpus_id,
                 branch=branch,
+                policy=policy,
                 workflow=workflow,
                 host=host,
-                policy=policy,
-                last_imported=None if baseline is None else baseline.commit,
-                requests=(),
-                available=None,
-                imported_selection=None if baseline is None else baseline.selection,
+                baseline=baseline,
             )
             connection = (
                 replace(connection, available=head)
@@ -138,6 +127,43 @@ class SourceConnectionService:
             await self._store(source_id, replace(data, connections=(*data.connections, connection)))
         return self._view(connection, head)
 
+    async def connect_new_source(  # noqa: PLR0913 - the facts of one connection, by keyword
+        self,
+        *,
+        source_id: CollectionId,
+        project_id: ProjectId,
+        corpus_id: CollectionId,
+        branch: str,
+        policy: UpdatePolicy,
+        workflow: str,
+        host: UserId,
+    ) -> SourceConnection:
+        """The first connection of a source whose record is not written yet (inside the
+        host's `create`, content.md D-18): it has no commits and no events yet, so the
+        first movement of `branch` is its first update."""
+        await self._check(project_id, corpus_id, workflow, branch)
+        connection = _new_connection(
+            source_id=source_id,
+            corpus_id=corpus_id,
+            branch=branch,
+            policy=policy,
+            workflow=workflow,
+            host=host,
+            baseline=None,
+        )
+        await self._store(source_id, ConnectionsFile(0, (connection,)))
+        return connection
+
+    async def _check(
+        self, project_id: ProjectId, corpus_id: CollectionId, workflow: str, branch: str
+    ) -> None:
+        corpus = await self._host.describe(corpus_id)
+        if corpus.kind is not CollectionKind.CORPUS or corpus.project_id != project_id:
+            raise _invalid(_Reason.OWN_PROJECT)
+        if _VERSION_REFERENCE.fullmatch(workflow) is None:
+            raise _invalid(_Reason.WORKFLOW)
+        branch_reference(branch)  # plain branch names only
+
     async def process_all(self) -> int:
         """`process_events` for every source that has connections; how many requests."""
         return sum([await self.process_events(source_id) for source_id in await self._sources()])
@@ -146,7 +172,19 @@ class SourceConnectionService:
         files = await asyncio.to_thread(
             lambda: sorted(self._host.root_directory.glob(f"*.git/{CONNECTIONS_FILE_NAME}"))
         )
-        return [CollectionId.parse(file.parent.name.removesuffix(".git")) for file in files]
+        candidates = [CollectionId.parse(file.parent.name.removesuffix(".git")) for file in files]
+        return [source for source in candidates if await self._published(source)]
+
+    async def _published(self, source_id: CollectionId) -> bool:
+        """A repository counts once its record exists: one whose creation stopped before the
+        record (the host's `create`) holds a connections file nobody may sweep."""
+        try:
+            await self._host.describe(source_id)
+        except DmwError as error:
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+            return False
+        return True
 
     async def views(self, source_id: CollectionId) -> list[ConnectionView]:
         await self._host.describe(source_id)
@@ -157,14 +195,20 @@ class SourceConnectionService:
         ]
 
     async def request_update(self, source_id: CollectionId, connection_id: str) -> ConnectionView:
-        """Ask for the import of the branch's current head (the `on_demand` path, or a retry
-        after a failure). Nothing new is created if that commit has a request already."""
+        """Ask for the import of the branch's current head (the `on_demand` path, "update
+        now", or a retry after a failure). A source that follows an upstream fetches it first
+        (built provisionally: whoever may propose changes may make DMW fetch). Nothing new is
+        created if that commit is imported or has a request already."""
+        if await self._host.mirror_of(source_id) is not None:
+            await self._host.fetch_mirror(source_id)
         async with self._host.write_lock(source_id):
             data = await self._load(source_id)
             connection = _find(data, connection_id)
             head = await self._head(source_id, connection.branch)
             if head is None:
                 raise _invalid(_Reason.NO_COMMIT)
+            if head == connection.full_baseline:
+                return self._view(connection, head)
             updated = _with_request(connection, head, connection.full_baseline)
             await self._store(source_id, _replace(data, updated))
         return self._view(updated, head)
@@ -336,6 +380,32 @@ class SourceConnectionService:
 
     async def _store(self, source_id: CollectionId, data: ConnectionsFile) -> None:
         await asyncio.to_thread(write_connections, self._host.directory_of(source_id), data)
+
+
+def _new_connection(  # noqa: PLR0913 - the facts of one connection, by keyword
+    *,
+    source_id: CollectionId,
+    corpus_id: CollectionId,
+    branch: str,
+    policy: UpdatePolicy,
+    workflow: str,
+    host: UserId,
+    baseline: SourceBaseline | None,
+) -> SourceConnection:
+    """A connection with no requests yet, starting from a seeded import's baseline if any."""
+    return SourceConnection(
+        connection_id=str(CollectionId.generate()),
+        source_id=source_id,
+        corpus_id=corpus_id,
+        branch=branch,
+        workflow=workflow,
+        host=host,
+        policy=policy,
+        last_imported=None if baseline is None else baseline.commit,
+        requests=(),
+        available=None,
+        imported_selection=None if baseline is None else baseline.selection,
+    )
 
 
 def _with_request(

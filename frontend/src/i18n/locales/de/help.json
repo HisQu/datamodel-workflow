@@ -7,7 +7,7 @@
     "documents": {"title": "Dokumente hereinholen"},
     "executableItems": {"question": "Welche Elemente zählen als Werkzeuge?", "title": "Werkzeug"},
     "localImport": {
-      "question": "Wie muss die Datei aussehen?",
+      "question": "Wie muss der Ordner aussehen?",
       "title": "Dokumente vom eigenen Rechner importieren: wie die Datei oder der Ordner aussehen muss"
     },
     "memories": {"title": "Erinnerungen: was Agenten zwischen Threads behalten"},

@@ -140,10 +140,11 @@ def step_2_two_pcs(state: RoundTrip) -> None:
     """Both administrator PCs receive real workspace tokens and the same note and source A."""
     assert state.upstream is not None
     state.on_demand_source_id = _mirror(state, "Fabelbach on-demand source")
-    workspace = state.client.put(
+    # The workspace came with the project (content.md D-18).
+    workspace = state.client.get(
         f"/api/projects/{state.project_id}/workspace", headers=state.administrator_headers
     )
-    assert workspace.status_code == 201, workspace.text
+    assert workspace.status_code == 200, workspace.text
     state.workspace_id = str(at(workspace.json(), "repository", "repository_id"))
     for name, source, policy in (
         ("automatic", state.source_id, "automatic"),

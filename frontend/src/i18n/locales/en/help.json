@@ -7,7 +7,7 @@
     "documents": {"title": "Bringing in your documents"},
     "executableItems": {"question": "Which items count as tools?", "title": "Tool"},
     "localImport": {
-      "question": "What must the file look like?",
+      "question": "What must the folder look like?",
       "title": "Importing documents from your computer: what the file or folder must look like"
     },
     "memories": {"title": "Memories: what agents keep between Threads"},

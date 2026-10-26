@@ -104,6 +104,11 @@ online with different fingerprints ([screen](screens/01-connectors.png)). They
 are isolated installations on one PC, not two physical machines. Both belong to
 Cora; the historian-owned hosting scenario remains Q-124/C3.
 
+Since F4 (26 Oct, [content.md D-18](../../components/content.md#d-18--one-way-in-for-documents-the-workspace-with-the-project-files-per-run-f4)),
+the setup card is gone: the workspace comes with the project, and a source is connected
+in one step under **Dokumente → Importieren → Cloud**. Steps 1 and 2 below record the
+rehearsal as it was run.
+
 In **Sources → Set up sources and workspace**, show the prepared workspace,
 `RG demo` source and `rg` mount (`rg_json`, Automatic). Do not create duplicates.
 The audience sees the setup screens and two independent installations (C1/C2).

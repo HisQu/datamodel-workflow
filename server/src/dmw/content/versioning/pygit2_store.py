@@ -29,6 +29,7 @@ from dmw.content.versioning.ports import (
     StoredFile,
     TreeEntry,
     WriteFile,
+    WriteSourceFile,
 )
 from dmw.content.versioning.repository_layout import branch_reference, repository_directory
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -438,19 +439,14 @@ class Pygit2VersionStore:
             yield TreeEntry("/".join(segments), mode, _object_id(oid), size)
 
     def _blobs_by_path(
-        self, changes: Sequence[TreeChange]
+        self, changes: Sequence[TreeChange | WriteSourceFile]
     ) -> dict[_PathSegments, pygit2.Oid | None]:
         """Store the new blobs; map each changed path to its blob, or `None` to remove it."""
-        seen: set[RepositoryPath] = set()
-        for change in changes:
-            if change.path in seen:
-                raise DmwError(
-                    ErrorCode.INTERNAL_ERROR,
-                    "A commit changes the same path twice.",
-                    details={"repository_path": change.path.text},
-                )
-            seen.add(change.path)
-        contents = [change.content for change in changes if isinstance(change, WriteFile)]
+        if len({change.path.text for change in changes}) != len(changes):
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A commit changes the same path twice.")
+        contents = [
+            change.content for change in changes if not isinstance(change, PlaceBlob | RemoveFile)
+        ]
         packed = len(contents) >= PACKED_WRITE_MINIMUM
         if packed:
             write_blob_packs(Path(self._repository.path), contents, durable=self._durable)
@@ -458,7 +454,7 @@ class Pygit2VersionStore:
         for change in changes:
             segments = change.path.segments
             match change:
-                case WriteFile(content=content):
+                case WriteFile(content=content) | WriteSourceFile(content=content):
                     blobs[segments] = (
                         pygit2.hash(content) if packed else self._repository.create_blob(content)
                     )

@@ -9,7 +9,7 @@ corpus, its segment types and its labels come from the team.
 
 | Item | What it is |
 |---|---|
-| Workflow **Ingest text documents** | The host names a folder in the workspace on their PC (*Choose the documents*); the reviewed tool `convert_text_documents` converts its files there, following *Segmentation rules*, and proposes the documents as an import into the Thread's corpus (*Convert the documents*); a participant reads the counts, segment sizes and warnings (*Check the findings*); a curator of the corpus merges. |
+| Workflow **Ingest text documents** | Runs for each upload into the corpus (Dokumente, Importieren, Lokal) or each new commit of a connected repository: the reviewed tool `convert_text_documents` converts the files of that commit, staged for the run, following *Segmentation rules*, and proposes the documents as an import into the Thread's corpus (*Convert the documents*); a participant reads the counts, segment sizes and warnings (*Check the findings*); a curator of the corpus merges. |
 | Artifact **Segmentation rules** | `dmw-text-segmentation/1` (schema in `tools/text-corpus`): how files become documents and documents become segments. Starts as the converter's defaults: Markdown headings of levels 1 to 3, then paragraphs. Change it through a change set to fit your documents. |
 | Tool **convert_text_documents** | A thin Python tool that pins `dmw-text-corpus` ([tools/text-corpus](../../../tools/text-corpus/README.md)) and the readers beneath it. |
 | Workflow **Annotate a document** | The generic NER step: the agent marks a document with the label list, a participant reviews the marks, the annotations are proposed as a change set. Start it on a document. |
@@ -18,12 +18,12 @@ corpus, its segment types and its labels come from the team.
 
 ## The connector side
 
-The tool reads a folder of the PC owner's workspace, so it needs a permission profile with
-`item_tools_workspace = "read"` and `[tool_runtimes.python] find_links` naming a folder with
-the converter's wheel. `just configure-local` writes the profile `text-corpus` (settings
-written earlier have `annual-reports`, which opens the same workspace), and
-`just text-corpus-prepare <folder>` builds the wheel and copies the folder into the
-workspace.
+The tool reads only the files staged for its run
+([content.md D-18](../../../docs/components/content.md#d-18--one-way-in-for-documents-the-workspace-with-the-project-files-per-run-f4)),
+so it needs a permission profile that allows reviewed tools, and
+`[tool_runtimes.python] find_links` naming a folder with the converter's wheel.
+`just configure-local` writes the profile `text-corpus` (settings written earlier have
+`annual-reports`), and `just text-corpus-prepare` builds the wheel.
 
 ## What comes from MVP 1, and what does not
 

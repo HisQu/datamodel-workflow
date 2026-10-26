@@ -1,20 +1,23 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { appPaths } from "../../shared/routing/appPaths";
 import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { useCorpusSelection } from "./corpus/corpusSelectionContext";
 import SourceConnections from "./connections/SourceConnections";
-import SourceSetup from "./connections/SourceSetup";
+import ImportDialog from "./import/ImportDialog";
 
-/** `/sources` with no document open: says what to do next (UX-3). */
-export default function SourcesIndexPage() {
+/**
+ * `/documents` with no document open: says what to do next (UX-3) and lists the connected
+ * sources. `/documents/import` is the same page with the import dialog open (web-app.md WA-9).
+ */
+export default function SourcesIndexPage({ importing = false }: { importing?: boolean }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const projects = useProjects();
   const { corpora, selectedCorpus } = useCorpusSelection();
   const mayImport = chosenProjectPermits(projects, "propose_change");
-  const mayManage = chosenProjectPermits(projects, "manage_curators");
   const [connectionsRevision, setConnectionsRevision] = useState(0);
 
   let nextStep;
@@ -43,12 +46,12 @@ export default function SourcesIndexPage() {
       <h2 className="app-title text-xl font-bold">{t("sections.sources")}</h2>
       {nextStep}
       {projects.selectedProjectId === null ? null : (
-        <>
-        <SourceSetup key={projects.selectedProjectId} projectId={projects.selectedProjectId} mayChange={mayImport} mayManage={mayManage} corpora={corpora?.status === "loaded" ? corpora.value : []} onChanged={() => { setConnectionsRevision((value) => value + 1); }} />
         <SourceConnections key={`${projects.selectedProjectId}/${connectionsRevision}`} projectId={projects.selectedProjectId} mayUpdate={mayImport}
           corpusNames={new Map(corpora?.status === "loaded" ? corpora.value.map((corpus) => [corpus.corpusId, corpus.name]) : [])} />
-        </>
       )}
+      {importing ? (
+        <ImportDialog onClose={() => { void navigate(appPaths.sources()); }} onImported={() => { setConnectionsRevision((value) => value + 1); }} />
+      ) : null}
     </div>
   );
 }

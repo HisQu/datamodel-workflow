@@ -28,7 +28,7 @@ const HELP_ARTICLE_PAGES: Readonly<Record<HelpArticleId, string | null>> = {
   workflows: "lesson-3.html#s3-1",
   batches: "lesson-3.html#s3-6",
   documents: "lesson-1.html#s1-3",
-  localImport: null,
+  localImport: "import.html#folder-layout",
   ontology: "lesson-2.html#s2-11",
   reviews: "lesson-2.html#s2-4",
   data: "lesson-3.html#s3-7",

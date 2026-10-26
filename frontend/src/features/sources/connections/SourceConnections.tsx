@@ -71,7 +71,7 @@ function ConnectionRow({ view, corpusName, mayUpdate, refresh }: {
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p role="status">{request?.thread ? <Link className="app-link underline" to={appPaths.thread(request.thread)}>{label}</Link> : label}</p>
-        {status === "update_available" && mayUpdate ? <AppButton size="sm" disabled={state.status === "submitting"}
+        {(status === "update_available" || status === "up_to_date") && mayUpdate ? <AppButton size="sm" disabled={state.status === "submitting"}
           onClick={() => { submit(async () => { await requestSourceUpdate(connection); refresh(); }); }}>{t("sources.connections.updateNow")}</AppButton> : null}
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
