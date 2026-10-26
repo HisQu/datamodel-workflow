@@ -9,6 +9,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import MemberProblems from "./MemberProblems";
 import { loadAcceptedChoices } from "./acceptedResults";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 /**
  * The next version of a dataset (K-5): exactly the accepted results picked here, with the
@@ -50,7 +51,7 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
       <ul className="space-y-1 text-sm">
         {results.map((result) => (
           <li key={result.source}>
-            <label className="flex items-start gap-2">
+            <OptionLabel align="start">
               <input type="checkbox" checked={overrides.get(result.source) ?? result.defaultIncluded} onChange={(event) => { toggle(result.source, result.lineage, event.target.checked); }} />
               <span>
                 {t("data.index.statements", { count: result.statements })}
@@ -58,7 +59,7 @@ export default function NewVersionForm({ dataset, onCreated }: { dataset: Datase
                 {result.replaces.length > 0 ? <span className="app-text-muted block text-xs">{t("data.dataset.replaces", { sources: result.replaces.join(", ") })}</span> : null}
                 {!result.defaultIncluded ? <span className="app-text-muted block text-xs">{t("data.dataset.earlierRevision")}</span> : null}
               </span>
-            </label>
+            </OptionLabel>
           </li>
         ))}
       </ul>

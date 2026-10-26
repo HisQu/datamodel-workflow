@@ -4,11 +4,13 @@ import { useTranslation } from "react-i18next";
 import type { ApiSchema } from "../../../api/apiSchema";
 import type { ListedProjectItem } from "../../../api/content/authoring/processAuthoringApi";
 import { decodeSelector, type ItemSelector, type Selector } from "../../../api/content/authoring/selectorDecoders";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import { itemsOfKind, listedItem, type AuthoringOptions } from "../draft/authoringOptions";
 import { itemSelectorOf, selectedItemId } from "./selectorChoices";
 import { CONTROL_ROW_CLASS, WIDE_CONTROL_ROW_CLASS } from "../shared/authoringStyles";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import Field from "../../../ui/forms/Field";
 
 const RENDERINGS: readonly ApiSchema<"SubjectRendering">[] = ["plain", "numbered_segments"];
 const EXAMPLE_INCLUSIONS: readonly ApiSchema<"ExampleInclusion">[] = ["none", "matching_subject", "all"];
@@ -24,16 +26,17 @@ export default function SelectorFields({ selector, options, onChange, label }: {
       return (
         <div className="flex flex-wrap items-center gap-3">
           <ItemChoice label={t("authoring.selector.labelList", { name: label })} selector={selector.label_list} items={itemsOfKind(options, "label_list")} options={options} onChange={(item) => { onChange({ ...selector, label_list: item }); }} />
-          <label className={FORM_OPTION_ROW_CLASS}>
+          <OptionLabel>
             <input type="checkbox" checked={selector.include_guidelines} onChange={(event) => { onChange({ ...selector, include_guidelines: event.target.checked }); }} />
             {t("authoring.selector.includeGuidelines")}
-          </label>
-          <label className="flex items-center gap-2 text-xs">
-            {t("authoring.selector.includeExamples")}
-            <select className={`${FORM_SELECT_CLASS} w-auto`} value={selector.include_examples} onChange={(event) => { onChange({ ...selector, include_examples: EXAMPLE_INCLUSIONS.find((value) => value === event.target.value) ?? "none" }); }}>
-              {EXAMPLE_INCLUSIONS.map((value) => <option key={value} value={value}>{t(`authoring.selector.examples.${value}`)}</option>)}
-            </select>
-          </label>
+          </OptionLabel>
+          <Field layout="inline" label={t("authoring.selector.includeExamples")} className="text-xs">
+            {(control) => (
+              <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={selector.include_examples} onChange={(event) => { onChange({ ...selector, include_examples: EXAMPLE_INCLUSIONS.find((value) => value === event.target.value) ?? "none" }); }}>
+                {EXAMPLE_INCLUSIONS.map((value) => <option key={value} value={value}>{t(`authoring.selector.examples.${value}`)}</option>)}
+              </select>
+            )}
+          </Field>
         </div>
       );
     case "subject_text":
@@ -50,32 +53,33 @@ export default function SelectorFields({ selector, options, onChange, label }: {
 
 function SourceVersionFields({ selector, onChange }: { selector: ApiSchema<"SourceVersionSelector">; onChange: (next: Selector) => void }) {
   const { t } = useTranslation();
-  const id = useId();
   const [text, setText] = useState(() => selector.paths.join("\n"));
   const [invalid, setInvalid] = useState(false);
   return (
-    <div className="space-y-1">
-      <label htmlFor={id}>{t("authoring.selector.sourceVersionPaths")}</label>
-      <textarea
-        id={id}
-        className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`}
-        rows={4}
-        aria-describedby={`${id}-hint`}
-        aria-invalid={invalid}
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-          try {
-            onChange(decodeSelector({ ...selector, paths: event.target.value.split(/\r?\n/).filter((path) => path !== "") }));
-            setInvalid(false);
-          } catch {
-            setInvalid(true);
-          }
-        }}
-      />
-      <p id={`${id}-hint`} className="app-help-text">{t("authoring.selector.sourceVersionPathsHint")}</p>
-      {invalid ? <p className="app-error-text text-xs" role="alert">{t("authoring.selector.sourceVersionPathsInvalid")}</p> : null}
-    </div>
+    <Field
+      label={t("authoring.selector.sourceVersionPaths")}
+      hint={t("authoring.selector.sourceVersionPathsHint")}
+      errors={invalid ? <p className="app-error-text text-xs" role="alert">{t("authoring.selector.sourceVersionPathsInvalid")}</p> : undefined}
+    >
+        {(control) => (
+          <textarea
+            {...control}
+            className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`}
+            rows={4}
+            aria-invalid={invalid}
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+              try {
+                onChange(decodeSelector({ ...selector, paths: event.target.value.split(/\r?\n/).filter((path) => path !== "") }));
+                setInvalid(false);
+              } catch {
+                setInvalid(true);
+              }
+            }}
+          />
+        )}
+    </Field>
   );
 }
 
@@ -84,32 +88,36 @@ function SubjectTextFields({ selector, onChange, label }: { selector: ApiSchema<
   const segmentType = typeof selector.scope === "string" ? null : selector.scope.segment_type;
   return (
     <div className={WIDE_CONTROL_ROW_CLASS}>
-      <label className="flex items-center gap-2">
-        {t("authoring.selector.scope")}
-        <select
-          className={`${FORM_SELECT_CLASS} w-auto`}
-          aria-label={t("authoring.selector.scopeOf", { name: label })}
-          value={segmentType === null ? "document" : "segments"}
-          onChange={(event) => {
-            onChange({ ...selector, scope: event.target.value === "document" ? "document" : { segment_type: segmentType ?? "paragraph" } });
-          }}
-        >
-          <option value="document">{t("authoring.selector.wholeDocument")}</option>
-          <option value="segments">{t("authoring.selector.eachSegment")}</option>
-        </select>
-      </label>
+      <Field layout="inline" label={t("authoring.selector.scope")}>
+        {(control) => (
+          <select
+            {...control}
+            className={`${FORM_SELECT_CLASS} w-auto`}
+            aria-label={t("authoring.selector.scopeOf", { name: label })}
+            value={segmentType === null ? "document" : "segments"}
+            onChange={(event) => {
+              onChange({ ...selector, scope: event.target.value === "document" ? "document" : { segment_type: segmentType ?? "paragraph" } });
+            }}
+          >
+            <option value="document">{t("authoring.selector.wholeDocument")}</option>
+            <option value="segments">{t("authoring.selector.eachSegment")}</option>
+          </select>
+        )}
+      </Field>
       {segmentType === null ? null : (
-        <label className="flex items-center gap-2">
-          {t("authoring.selector.segmentType")}
-          <input className={`${FORM_COMPACT_CONTROL_CLASS} w-32 font-mono`} value={segmentType} onChange={(event) => { onChange({ ...selector, scope: { segment_type: event.target.value } }); }} />
-        </label>
+        <Field layout="inline" label={t("authoring.selector.segmentType")}>
+          {(control) => (
+            <input {...control} className={`${FORM_COMPACT_CONTROL_CLASS} w-32 font-mono`} value={segmentType} onChange={(event) => { onChange({ ...selector, scope: { segment_type: event.target.value } }); }} />
+          )}
+        </Field>
       )}
-      <label className="flex items-center gap-2">
-        {t("authoring.selector.render")}
-        <select className={`${FORM_SELECT_CLASS} w-auto`} value={selector.render} onChange={(event) => { onChange({ ...selector, render: RENDERINGS.find((value) => value === event.target.value) ?? "plain" }); }}>
-          {RENDERINGS.map((value) => <option key={value} value={value}>{t(`authoring.selector.renderings.${value}`)}</option>)}
-        </select>
-      </label>
+      <Field layout="inline" label={t("authoring.selector.render")}>
+        {(control) => (
+          <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={selector.render} onChange={(event) => { onChange({ ...selector, render: RENDERINGS.find((value) => value === event.target.value) ?? "plain" }); }}>
+            {RENDERINGS.map((value) => <option key={value} value={value}>{t(`authoring.selector.renderings.${value}`)}</option>)}
+          </select>
+        )}
+      </Field>
     </div>
   );
 }
@@ -142,7 +150,7 @@ export function ItemChoice({ label, selector, items, options, onChange }: { labe
         ))}
         {listed === undefined && itemId !== "" ? <option value={itemId}>{t("authoring.selector.notAtMain", { item: shortReference("itemId", itemId) })}</option> : null}
       </select>
-      <label className={FORM_OPTION_ROW_CLASS}>
+      <OptionLabel>
         <input
           type="checkbox"
           checked={pinned}
@@ -152,7 +160,7 @@ export function ItemChoice({ label, selector, items, options, onChange }: { labe
           }}
         />
         {t("authoring.selector.pinned")}
-      </label>
+      </OptionLabel>
       <span className="app-help-text">{pinned ? t("authoring.selector.pinnedHint") : t("authoring.selector.floatingHint")}</span>
     </span>
   );

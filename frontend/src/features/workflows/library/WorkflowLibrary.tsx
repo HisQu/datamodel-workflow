@@ -9,6 +9,7 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import Chip from "../../../ui/feedback/Chip";
+import Field from "../../../ui/forms/Field";
 
 /**
  * The project's Workflow library at its latest model version (FR-WF-1): name, what it
@@ -32,17 +33,20 @@ export default function WorkflowLibrary({ projectId, compact = false }: { projec
     <div className={compact ? "space-y-2 px-2 py-2" : "space-y-3"}>
       {state.value.workflows.length > 0 ? (
         <>
-          <label htmlFor={filterId} className="sr-only">{t("workflows.library.filter")}</label>
-          <input
-            id={filterId}
-            type="search"
-            value={filter}
-            placeholder={t("workflows.library.filter")}
-            className={classNames(FORM_CONTROL_CLASS, "text-sm")}
-            onChange={(event) => {
-              setFilter(event.target.value);
-            }}
-          />
+          <Field id={filterId} labelHidden label={t("workflows.library.filter")}>
+            {(control) => (
+              <input
+                {...control}
+                type="search"
+                value={filter}
+                placeholder={t("workflows.library.filter")}
+                className={classNames(FORM_CONTROL_CLASS, "text-sm")}
+                onChange={(event) => {
+                  setFilter(event.target.value);
+                }}
+              />
+            )}
+          </Field>
         </>
       ) : null}
       {shown.length === 0 ? (

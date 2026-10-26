@@ -7,9 +7,11 @@ import { chosenProjectPermits, useProjects } from "../../projects/projectContext
 import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import type { ChangeSetChoice } from "./changeSetChoice";
 import { readableChangeSetTitle } from "./changeSetTitle";
+import FieldGroup from "../../ui/forms/FieldGroup";
+import OptionLabel from "../../ui/forms/OptionLabel";
 
 /**
  * Change sets that still take commits: open, or sent back. The user's own come first; a
@@ -53,9 +55,8 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
   const available = [...own, ...others];
 
   return (
-    <fieldset className="space-y-2">
-      <legend className="app-label text-sm">{t("ontologyViewer.proposals.target")}</legend>
-      <label className={FORM_OPTION_ROW_CLASS}>
+    <FieldGroup legend={t("ontologyViewer.proposals.target")} className="space-y-2">
+      <OptionLabel>
         <input
           type="radio"
           checked={choice.kind === "new"}
@@ -64,7 +65,7 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
           }}
         />
         {t("ontologyViewer.proposals.newChangeSet")}
-      </label>
+      </OptionLabel>
       {choice.kind === "new" ? (
         <input
           className={FORM_COMPACT_CONTROL_CLASS}
@@ -76,7 +77,7 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
           }}
         />
       ) : null}
-      <label className={FORM_OPTION_ROW_CLASS}>
+      <OptionLabel>
         <input
           type="radio"
           checked={choice.kind === "existing"}
@@ -89,7 +90,7 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
           }}
         />
         {t("ontologyViewer.proposals.existingChangeSet")}
-      </label>
+      </OptionLabel>
       {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} compact={true} /> : null}
       {state.status === "loaded" && available.length === 0 ? (
@@ -122,6 +123,6 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
           ) : null}
         </select>
       ) : null}
-    </fieldset>
+    </FieldGroup>
   );
 }

@@ -16,6 +16,7 @@ import HostOfferInbox from "../hosting/HostOfferInbox";
 import StartThreadDialog from "../start/StartThreadDialog";
 import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
+import Field from "../../../ui/forms/Field";
 
 type ThreadFilter = "all" | "mine" | "shared";
 const THREAD_FILTERS: readonly ThreadFilter[] = ["all", "mine", "shared"];
@@ -61,17 +62,21 @@ export default function ThreadsSidebar() {
           {t("threads.start.open")}
         </AppButton>
       ) : null}
-      <label className="relative block">
-        <span className="sr-only">{t("threads.search.label")}</span>
-        <MagnifyingGlassIcon className="app-icon-subtle pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden="true" />
-        <input
-          type="search"
-          value={queryText}
-          onChange={(event) => { setQueryText(event.target.value); }}
-          placeholder={t("threads.search.placeholder")}
-          className={`${FORM_COMPACT_CONTROL_CLASS} pl-7`}
-        />
-      </label>
+      <Field labelHidden label={t("threads.search.label")}>
+        {(control) => (
+          <div className="relative">
+            <MagnifyingGlassIcon className="app-icon-subtle pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden="true" />
+            <input
+              {...control}
+              type="search"
+              value={queryText}
+              onChange={(event) => { setQueryText(event.target.value); }}
+              placeholder={t("threads.search.placeholder")}
+              className={`${FORM_COMPACT_CONTROL_CLASS} pl-7`}
+            />
+          </div>
+        )}
+      </Field>
       <HostOfferInbox />
       {searching ? (
         <ThreadSearchResults query={query} nameOf={people.nameOf} />

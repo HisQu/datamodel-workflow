@@ -14,9 +14,10 @@ import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import { CONTROL_ROW_CLASS } from "../shared/authoringStyles";
-import MarkdownField from "../shared/MarkdownField";
-import FormSection from "../steps/FormSection";
+import MarkdownField from "../../../ui/forms/MarkdownField";
+import Section from "../../../ui/forms/Section";
 import { bundledFileRow, MAXIMUM_BUNDLED_FILES, MAXIMUM_DESCRIPTION_LENGTH, MAXIMUM_SKILL_NAME_LENGTH, NEW_SKILL, skillContent, skillDraftProblems, type BundledFileRow, type SkillDraft } from "./skillDraft";
+import Field from "../../../ui/forms/Field";
 
 /**
  * The form for a new skill (processes.md P-4, Johannes 2026-10-19: "not only create
@@ -43,29 +44,29 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
         <div className="flex justify-end">
           <AppButton variant="ghost" size="sm" onClick={() => { setAsking(true); }}>{t("authoring.skill.withAgent")}</AppButton>
         </div>
-        <FormSection title={t("authoring.skill.about")}>
-          <label className="block space-y-1 text-sm">
-            <span className="app-label">{t("authoring.skill.name")}</span>
-            <input className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`} value={draft.name} maxLength={MAXIMUM_SKILL_NAME_LENGTH} placeholder="report-navigation" onChange={(event) => { setDraft({ ...draft, name: event.target.value.trim().toLowerCase() }); }} />
-            <span className="app-help-text text-xs">{t("authoring.skill.nameHelp")}</span>
-          </label>
+        <Section title={t("authoring.skill.about")}>
+          <Field label={t("authoring.skill.name")} hint={t("authoring.skill.nameHelp")}>
+            {(control) => (
+              <input {...control} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`} value={draft.name} maxLength={MAXIMUM_SKILL_NAME_LENGTH} placeholder="report-navigation" onChange={(event) => { setDraft({ ...draft, name: event.target.value.trim().toLowerCase() }); }} />
+            )}
+          </Field>
           <FieldProblems check={check} path="name" />
-          <label className="block space-y-1 text-sm">
-            <span className="app-label">{t("authoring.skill.description")}</span>
-            <input className={FORM_COMPACT_CONTROL_CLASS} value={draft.description} maxLength={MAXIMUM_DESCRIPTION_LENGTH} onChange={(event) => { setDraft({ ...draft, description: event.target.value.replace(/[\r\n]+/g, " ") }); }} />
-            <span className="app-help-text text-xs">{t("authoring.skill.descriptionHelp")}</span>
-          </label>
+          <Field label={t("authoring.skill.description")} hint={t("authoring.skill.descriptionHelp")}>
+            {(control) => (
+              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={draft.description} maxLength={MAXIMUM_DESCRIPTION_LENGTH} onChange={(event) => { setDraft({ ...draft, description: event.target.value.replace(/[\r\n]+/g, " ") }); }} />
+            )}
+          </Field>
           <FieldProblems check={check} path="description" />
-        </FormSection>
-        <FormSection title={t("authoring.skill.body")}>
+        </Section>
+        <Section title={t("authoring.skill.body")}>
           <p className="app-help-text text-xs">{t("authoring.skill.bodyHelp")}</p>
-          <MarkdownField label={t("authoring.skill.body")} value={draft.body} rows={18} onChange={(body) => { setDraft({ ...draft, body }); }} />
+          <MarkdownField label={t("authoring.skill.body")} labelHidden value={draft.body} rows={18} onChange={(body) => { setDraft({ ...draft, body }); }} />
           <FieldProblems check={check} path="body" />
-        </FormSection>
-        <FormSection title={t("authoring.skill.files")}>
+        </Section>
+        <Section title={t("authoring.skill.files")}>
           <BundledFiles rows={draft.files} options={options} onChange={setFiles} />
           <FieldProblems check={check} path="files" />
-        </FormSection>
+        </Section>
       </div>
       <div className="space-y-4">
         <SimilarItemsPanel projectId={projectId} kind="skill" name={draft.name} description={draft.description} />

@@ -7,10 +7,11 @@ import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../ui/feedback/StatusMessage";
-import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import AuthCardPage from "./AuthCardPage";
 import BackToSignInLink from "./BackToSignInLink";
 import NewPasswordFields from "./NewPasswordFields";
+import Field from "../../ui/forms/Field";
 
 /**
  * `/register`: create an account (Q-36, as in v1). The server mails a link that confirms the
@@ -67,29 +68,35 @@ function RegistrationForm({ onRegistered }: { onRegistered: (email: string) => v
     <form onSubmit={handleSubmit}>
       <p className="app-text-muted mb-4 text-sm">{t("register.intro")}</p>
       <fieldset disabled={state.status === "submitting"}>
-        <label htmlFor="register-email" className={FORM_LABEL_CLASS}>{t("newAccount.email")}</label>
-        <input
-          id="register-email"
-          type="email"
-          className={`mb-3 ${FORM_CONTROL_CLASS}`}
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-          }}
-          autoComplete="email"
-          required
-        />
-        <label htmlFor="register-name" className={FORM_LABEL_CLASS}>{t("newAccount.displayName")}</label>
-        <input
-          id="register-name"
-          className={`mb-3 ${FORM_CONTROL_CLASS}`}
-          value={displayName}
-          onChange={(event) => {
-            setDisplayName(event.target.value);
-          }}
-          autoComplete="name"
-          required
-        />
+        <Field id="register-email" label={t("newAccount.email")}>
+          {(control) => (
+            <input
+              {...control}
+              type="email"
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+              }}
+              autoComplete="email"
+              required
+            />
+          )}
+        </Field>
+        <Field id="register-name" label={t("newAccount.displayName")}>
+          {(control) => (
+            <input
+              {...control}
+              className={`mb-3 ${FORM_CONTROL_CLASS}`}
+              value={displayName}
+              onChange={(event) => {
+                setDisplayName(event.target.value);
+              }}
+              autoComplete="name"
+              required
+            />
+          )}
+        </Field>
         <NewPasswordFields
           idPrefix="register"
           password={password}

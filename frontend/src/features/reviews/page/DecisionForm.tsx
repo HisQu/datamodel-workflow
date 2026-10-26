@@ -8,6 +8,7 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/style
 import { VERSION_BUMPS, actionReady, commentRequired, type DecisionAction, type DecisionInput } from "../state/decisionRules";
 import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 /**
  * The comment for one decision, and for a merge with open findings the acknowledgement and
@@ -78,7 +79,7 @@ export default function DecisionForm({
       {needsNote ? null : comment}
       {needsNote ? (
         <>
-          <label className="flex items-start gap-2 text-sm">
+          <OptionLabel align="start">
             <input
               type="checkbox"
               checked={state.acknowledged}
@@ -87,7 +88,7 @@ export default function DecisionForm({
               }}
             />
             <span>{t("reviews.merge.acknowledge")}</span>
-          </label>
+          </OptionLabel>
           <input
             className={FORM_COMPACT_CONTROL_CLASS}
             autoFocus={true}

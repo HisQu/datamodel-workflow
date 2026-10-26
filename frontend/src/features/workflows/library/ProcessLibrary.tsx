@@ -12,6 +12,7 @@ import { useLibraryItems, type LibraryItem } from "./libraryItems";
 import { LIBRARY_TAB_KINDS, LIBRARY_TAB_PARAMETER, LIBRARY_TABS, libraryTabOf, type LibraryTab } from "./libraryTabs";
 import WorkflowLibrary from "./WorkflowLibrary";
 import Chip from "../../../ui/feedback/Chip";
+import Field from "../../../ui/forms/Field";
 
 /** Tabs whose "New …" opens a form; the others are written with the agent (AU-7). */
 const FORM_PATHS: Partial<Record<LibraryTab, () => string>> = {
@@ -119,8 +120,11 @@ function ItemList({ projectId, tab, compact }: { projectId: string; tab: Exclude
     <>
       {ofKind.length > 0 ? (
         <>
-          <label htmlFor={filterId} className="sr-only">{t("authoring.library.filter")}</label>
-          <input id={filterId} type="search" value={filter} placeholder={t("authoring.library.filter")} className={classNames(FORM_CONTROL_CLASS, "text-sm")} onChange={(event) => { setFilter(event.target.value); }} />
+          <Field id={filterId} labelHidden label={t("authoring.library.filter")}>
+            {(control) => (
+              <input {...control} type="search" value={filter} placeholder={t("authoring.library.filter")} className={classNames(FORM_CONTROL_CLASS, "text-sm")} onChange={(event) => { setFilter(event.target.value); }} />
+            )}
+          </Field>
         </>
       ) : null}
       {shown.length === 0 ? (

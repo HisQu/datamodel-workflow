@@ -14,6 +14,7 @@ import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { ThreadDisplayStatus } from "../status/threadStatus";
 import ThreadSubjectLink from "./ThreadSubjectLink";
 import { useThreadContext } from "./threadPageContext";
+import Field from "../../../ui/forms/Field";
 
 interface ThreadHeaderProps {
   status: ThreadDisplayStatus;
@@ -60,12 +61,13 @@ export default function ThreadHeader({ status, connectorOnline, lastEntryNumber,
       <ForkLinks threadId={threadId} />
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {actions}
-        <label className="app-text-muted ml-auto flex items-center gap-2 text-xs">
-          {t("threads.toolCalls.label")}
-          <select className="app-input app-select py-1 text-xs" value={toolCallDisplay} onChange={(event) => { setToolCallDisplay(parseToolCallDisplay(event.target.value), threadId); }}>
-            {TOOL_CALL_DISPLAYS.map((option) => <option key={option} value={option}>{t(`threads.toolCalls.${option}`)}</option>)}
-          </select>
-        </label>
+        <Field layout="inline" label={t("threads.toolCalls.label")} className="app-text-muted ml-auto">
+          {(control) => (
+            <select {...control} className="app-input app-select py-1 text-xs" value={toolCallDisplay} onChange={(event) => { setToolCallDisplay(parseToolCallDisplay(event.target.value), threadId); }}>
+              {TOOL_CALL_DISPLAYS.map((option) => <option key={option} value={option}>{t(`threads.toolCalls.${option}`)}</option>)}
+            </select>
+          )}
+        </Field>
       </div>
     </header>
   );

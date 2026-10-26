@@ -5,7 +5,7 @@ import type { ArtifactContent } from "../../../api/content/authoring/processCont
 import { useLoad } from "../../../shared/loading/useLoad";
 import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AskTheAgentDialog from "../agent/AskTheAgentDialog";
 import AddToChangeSet from "../draft/AddToChangeSet";
@@ -16,14 +16,16 @@ import { itemEditAt, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
-import MarkdownField from "../shared/MarkdownField";
-import FormSection from "../steps/FormSection";
+import MarkdownField from "../../../ui/forms/MarkdownField";
+import Section from "../../../ui/forms/Section";
 import { CHECKLIST_SCHEMA, checklistContent, checklistHints, checklistRows, editorOf, GLOSSARY_SCHEMA, glossaryContent, glossaryHints, glossaryRows, MARKDOWN_SCHEMA } from "./artifactTables";
 import ChecklistTable from "./ChecklistTable";
 import GlossaryTable from "./GlossaryTable";
 import JsonContentEditor from "./JsonContentEditor";
 import RowHints from "./RowHints";
-import { CONTROL_ROW_CLASS, CONTROL_ROW_TEXT_CLASS } from "../shared/authoringStyles";
+import { CONTROL_ROW_TEXT_CLASS } from "../shared/authoringStyles";
+import Field from "../../../ui/forms/Field";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 export interface ArtifactBase {
   readonly reference: string;
@@ -81,41 +83,43 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
         <div className="flex justify-end">
           <AppButton variant="ghost" size="sm" onClick={() => { setAsking(true); }}>{t("authoring.artifact.withAgent")}</AppButton>
         </div>
-        <FormSection title={t("authoring.artifact.about")}>
-          <label className="block space-y-1 text-sm">
-            <span className="app-label">{t("authoring.artifact.name")}</span>
-            <input className={FORM_COMPACT_CONTROL_CLASS} value={artifact.name} maxLength={200} onChange={(event) => { setArtifact({ ...artifact, name: event.target.value }); }} />
-          </label>
+        <Section title={t("authoring.artifact.about")}>
+          <Field label={t("authoring.artifact.name")}>
+            {(control) => (
+              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={artifact.name} maxLength={200} onChange={(event) => { setArtifact({ ...artifact, name: event.target.value }); }} />
+            )}
+          </Field>
           <FieldProblems check={check} path="name" />
           <div className="flex flex-wrap items-center gap-4 text-sm" role="radiogroup" aria-label={t("authoring.artifact.mediaType")}>
             <span className="app-label">{t("authoring.artifact.mediaType")}</span>
-            <label className={FORM_OPTION_ROW_CLASS}>
+            <OptionLabel>
               <input type="radio" disabled={base !== null} checked={artifact.media_type === "application/json"} onChange={() => { setSchema("application/json", GLOSSARY_SCHEMA); }} />
               JSON
-            </label>
-            <label className={FORM_OPTION_ROW_CLASS}>
+            </OptionLabel>
+            <OptionLabel>
               <input type="radio" disabled={base !== null} checked={artifact.media_type === "text/markdown"} onChange={() => { setSchema("text/markdown", MARKDOWN_SCHEMA); }} />
               Markdown
-            </label>
+            </OptionLabel>
           </div>
           {artifact.media_type === "application/json" ? (
             <SchemaChoice schema={artifact.schema} locked={base !== null} onChange={(schema) => { setSchema("application/json", schema); }} />
           ) : null}
           <FieldProblems check={check} path="schema" />
           <p className="app-help-text text-xs">{t(`authoring.artifact.editorHints.${editor}`)}</p>
-        </FormSection>
-        <FormSection title={t("authoring.artifact.content")}>
+        </Section>
+        <Section title={t("authoring.artifact.content")}>
           {glossary !== null || checklist !== null ? (
-            <label className={CONTROL_ROW_CLASS}>
-              {t("authoring.artifact.labelsFrom")}
-              <select className={`${FORM_SELECT_CLASS} w-auto`} value={labelList} onChange={(event) => { setLabelList(event.target.value); }}>
-                <option value="">{t("authoring.artifact.noLabelList")}</option>
-                {labelLists.map((list) => <option key={list.reference} value={list.reference}>{list.name}</option>)}
-              </select>
-            </label>
+            <Field layout="inline" label={t("authoring.artifact.labelsFrom")} className="text-xs">
+              {(control) => (
+                <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={labelList} onChange={(event) => { setLabelList(event.target.value); }}>
+                  <option value="">{t("authoring.artifact.noLabelList")}</option>
+                  {labelLists.map((list) => <option key={list.reference} value={list.reference}>{list.name}</option>)}
+                </select>
+              )}
+            </Field>
           ) : null}
           {editor === "markdown" ? (
-            <MarkdownField label={t("authoring.artifact.content")} value={typeof artifact.content === "string" ? artifact.content : ""} rows={16} onChange={(content) => { setArtifact({ ...artifact, content }); }} />
+            <MarkdownField label={t("authoring.artifact.content")} labelHidden value={typeof artifact.content === "string" ? artifact.content : ""} rows={16} onChange={(content) => { setArtifact({ ...artifact, content }); }} />
           ) : null}
           {glossary !== null ? <GlossaryTable rows={glossary} labelKeys={labelKeys} onChange={(rows) => { setArtifact({ ...artifact, content: glossaryContent(rows) }); }} /> : null}
           {checklist !== null ? <ChecklistTable rows={checklist} onChange={(rows) => { setArtifact({ ...artifact, content: checklistContent(rows) }); }} /> : null}
@@ -124,7 +128,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
           ) : null}
           <RowHints hints={hints} />
           <FieldProblems check={check} path="content" />
-        </FormSection>
+        </Section>
       </div>
       <div className="space-y-4">
         <SimilarItemsPanel projectId={projectId} kind="artifact" name={artifact.name} excludeItemId={base?.itemId} />
@@ -151,13 +155,14 @@ function SchemaChoice({ schema, locked, onChange }: { schema: string; locked: bo
   const known = KNOWN_SCHEMAS.some((candidate) => candidate === schema);
   return (
     <div className={CONTROL_ROW_TEXT_CLASS}>
-      <label className="flex items-center gap-2">
-        <span className="app-label">{t("authoring.artifact.schema")}</span>
-        <select className={`${FORM_SELECT_CLASS} w-auto`} disabled={locked} value={known ? schema : ""} onChange={(event) => { onChange(event.target.value === "" ? "" : event.target.value); }}>
-          {KNOWN_SCHEMAS.map((candidate) => <option key={candidate} value={candidate}>{candidate}</option>)}
-          <option value="">{t("authoring.artifact.otherSchema")}</option>
-        </select>
-      </label>
+      <Field label={t("authoring.artifact.schema")} className="flex items-center gap-2">
+        {(control) => (
+          <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} disabled={locked} value={known ? schema : ""} onChange={(event) => { onChange(event.target.value === "" ? "" : event.target.value); }}>
+            {KNOWN_SCHEMAS.map((candidate) => <option key={candidate} value={candidate}>{candidate}</option>)}
+            <option value="">{t("authoring.artifact.otherSchema")}</option>
+          </select>
+        )}
+      </Field>
       {known ? null : (
         <input className={`${FORM_COMPACT_CONTROL_CLASS} w-56 font-mono`} disabled={locked} aria-label={t("authoring.artifact.schemaName")} placeholder="my-schema/1" value={schema} onChange={(event) => { onChange(event.target.value); }} />
       )}

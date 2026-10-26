@@ -20,6 +20,7 @@ import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import { useMemberNames } from "../threads/data/useMemberNames";
 import Chip from "../../ui/feedback/Chip";
+import OptionLabel from "../../ui/forms/OptionLabel";
 
 interface DiscussionPanelProps {
   readonly projectId: string;
@@ -229,7 +230,7 @@ function CommentForm({
       />
       <div className="flex items-center gap-2">
         {issueId === null ? (
-          <label className="app-text-muted flex items-center gap-1 text-xs">
+          <OptionLabel size="small" className="app-text-muted gap-1">
             <input
               type="checkbox"
               checked={asIssue}
@@ -238,7 +239,7 @@ function CommentForm({
               }}
             />
             {t("discussion.asIssue")}
-          </label>
+          </OptionLabel>
         ) : null}
         <span className="flex-1" />
         <AppButton size="xs" variant="primary" disabled={text.trim() === "" || submission.state.status === "submitting"} onClick={send}>

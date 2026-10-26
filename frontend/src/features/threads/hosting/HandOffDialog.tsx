@@ -12,9 +12,11 @@ import AppButton from "../../../ui/buttons/AppButton";
 import CopyButton from "../../../ui/content/CopyButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { MemberCandidate } from "../composer/mentions";
 import { useThreadContext } from "../page/threadPageContext";
+import Field from "../../../ui/forms/Field";
+import ChoiceCard from "../../../ui/forms/ChoiceCard";
 
 interface HandOffDialogProps {
   members: readonly MemberCandidate[];
@@ -73,23 +75,25 @@ export default function HandOffDialog({ members, lastEntryNumber, onClose }: Han
         {candidates.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.handOff.noMembers")}</p> : null}
         {offer === null && !forkOffered && candidates.length > 0 ? (
           <>
-            <label className="block text-sm">
-              <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.handOff.recipient")}</span>
-              <select className={FORM_SELECT_CLASS} value={recipient} onChange={(event) => { setRecipient(event.target.value); }}>
-                {candidates.map((member) => (
-                  <option key={member.userId} value={member.userId}>{member.displayName}</option>
-                ))}
-              </select>
-            </label>
+            <Field label={t("threads.handOff.recipient")}>
+              {(control) => (
+                <select {...control} className={FORM_SELECT_CLASS} value={recipient} onChange={(event) => { setRecipient(event.target.value); }}>
+                  {candidates.map((member) => (
+                    <option key={member.userId} value={member.userId}>{member.displayName}</option>
+                  ))}
+                </select>
+              )}
+            </Field>
             <fieldset className="space-y-2">
               {(["hostRole", "fork"] as const).map((option) => (
-                <label key={option} className={`app-choice-card flex cursor-pointer items-start gap-3 p-3 ${kind === option ? "app-choice-card-selected" : ""}`}>
-                  <input type="radio" name="hand-off" className="app-choice-input mt-1" checked={kind === option} onChange={() => { setKind(option); }} />
-                  <span>
-                    <span className="app-choice-title block text-sm">{t(`threads.handOff.kinds.${option}.title`, { entry: lastEntryNumber })}</span>
-                    <span className="app-choice-description block text-xs">{t(`threads.handOff.kinds.${option}.description`)}</span>
-                  </span>
-                </label>
+                <ChoiceCard
+                  key={option}
+                  name="hand-off"
+                  checked={kind === option}
+                  onChoose={() => { setKind(option); }}
+                  title={t(`threads.handOff.kinds.${option}.title`, { entry: lastEntryNumber })}
+                  description={t(`threads.handOff.kinds.${option}.description`)}
+                />
               ))}
             </fieldset>
             <div className="flex justify-end gap-2">

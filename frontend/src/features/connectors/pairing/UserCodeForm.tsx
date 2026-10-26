@@ -1,8 +1,9 @@
 import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_CONTROL_CLASS, FORM_ERROR_TEXT_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS, FORM_ERROR_TEXT_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { parseUserCode, USER_CODE_ALPHABET, type UserCodeParseResult, type UserCode } from "./userCode";
+import Field from "../../../ui/forms/Field";
 
 interface UserCodeFormProps {
   initialText: string;
@@ -30,27 +31,28 @@ export default function UserCodeForm({ initialText, onSubmit }: UserCodeFormProp
   return (
     <form onSubmit={handleSubmit} className="space-y-3" noValidate={true}>
       <div>
-        <label htmlFor="connector-user-code" className={FORM_LABEL_CLASS}>
-          {t("connectors.pairing.codeLabel")}
-        </label>
-        <input
-          id="connector-user-code"
-          className={`${FORM_CONTROL_CLASS} font-mono text-lg tracking-widest uppercase`}
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
-          onBlur={() => {
-            setShowProblem(text.trim() !== "");
-          }}
-          placeholder="XXXX-XXXX"
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          maxLength={16}
-          aria-invalid={problem !== null}
-          aria-describedby="connector-user-code-help"
-        />
+        <Field id="connector-user-code" label={t("connectors.pairing.codeLabel")}>
+          {(control) => (
+            <input
+              {...control}
+              className={`${FORM_CONTROL_CLASS} font-mono text-lg tracking-widest uppercase`}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+              onBlur={() => {
+                setShowProblem(text.trim() !== "");
+              }}
+              placeholder="XXXX-XXXX"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={16}
+              aria-invalid={problem !== null}
+              aria-describedby="connector-user-code-help"
+            />
+          )}
+        </Field>
         <p id="connector-user-code-help" className={problem === null ? FORM_HELP_TEXT_CLASS : FORM_ERROR_TEXT_CLASS}>
           {problem ?? t("connectors.pairing.codeHelp")}
         </p>

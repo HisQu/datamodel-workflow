@@ -4,10 +4,13 @@ import type { WorkflowContent } from "../../../api/content/authoring/processCont
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import ItemReferenceName from "../../items/ItemReferenceName";
 import { isStepUse, referenceOf, type WorkflowDraftAction } from "../model/workflowDraft";
 import { bindableSources, type PortCatalogue } from "../model/workflowPorts";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import Field from "../../../ui/forms/Field";
 
 interface NodeInspectorProps {
   draft: WorkflowContent;
@@ -52,59 +55,67 @@ export default function NodeInspector({ draft, stepKey, catalogue, ports, proble
         </p>
         <p className="app-text-muted font-mono text-xs">{t("workflows.edit.key", { key: step.key })}</p>
       </header>
-      <label className="flex items-center gap-2 text-sm">
-        {t("workflows.edit.role")}
-        <select className={`${FORM_SELECT_CLASS} w-auto`} value={step.role} onChange={(event) => { dispatch({ type: "setRole", key: stepKey, role: event.target.value === "input" ? "input" : "main" }); }}>
-          <option value="main">{t("workflows.edit.roles.main")}</option>
-          <option value="input">{t("workflows.edit.roles.input")}</option>
-        </select>
-      </label>
+      <Field layout="inline" label={t("workflows.edit.role")}>
+        {(control) => (
+          <select {...control} className={`${FORM_SELECT_CLASS} w-auto`} value={step.role} onChange={(event) => { dispatch({ type: "setRole", key: stepKey, role: event.target.value === "input" ? "input" : "main" }); }}>
+            <option value="main">{t("workflows.edit.roles.main")}</option>
+            <option value="input">{t("workflows.edit.roles.input")}</option>
+          </select>
+        )}
+      </Field>
       {isStepUse(step) ? (
         <div className="flex flex-wrap gap-3 text-sm" role="radiogroup" aria-label={t("workflows.edit.start")}>
           <span className="app-label">{t("workflows.edit.start")}</span>
           {(["automatic", "on_request"] as const).map((start) => (
-            <label key={start} className={FORM_OPTION_ROW_CLASS}>
+            <OptionLabel key={start}>
               <input type="radio" checked={step.start === start} onChange={() => { dispatch({ type: "setStart", key: stepKey, start }); }} />
               {t(`workflows.edit.starts.${start}`)}
-            </label>
+            </OptionLabel>
           ))}
         </div>
       ) : null}
       {isStepUse(step) && inputs.length > 0 ? (
-        <fieldset className="space-y-2">
-          <legend className="app-label text-sm">{t("workflows.edit.inputs")}</legend>
+        <FieldGroup legend={t("workflows.edit.inputs")} className="space-y-2">
           {inputs.map(([slot, input]) => {
             const bound = step.input_bindings[slot];
             const offered = bindableSources(draft, ports, stepKey, slot);
             const value = bound === undefined ? "" : `${bound.from_step}${SOURCE_SEPARATOR}${bound.part}`;
             const valid = bound === undefined || offered.some((source) => source.from_step === bound.from_step && source.part === bound.part);
             return (
-              <label key={slot} className="block space-y-0.5 text-xs">
-                <span>
-                  <span className="font-mono font-semibold">{slot}</span> · {input.accepts.join(", ")} · {input.required ? t("authoring.step.required") : t("authoring.step.optional")}
-                </span>
-                <select
-                  className={FORM_SELECT_CLASS}
-                  aria-invalid={!valid}
-                  value={value}
-                  onChange={(event) => {
-                    const [fromStep = "", part = ""] = event.target.value.split(SOURCE_SEPARATOR);
-                    dispatch(event.target.value === "" ? { type: "unbind", key: stepKey, slot } : { type: "bind", key: stepKey, slot, from: { from_step: fromStep, part } });
-                  }}
-                >
-                  <option value="">{t("workflows.edit.unbound")}</option>
-                  {valid ? null : <option value={value}>{t("workflows.edit.invalidBinding", { source: value })}</option>}
-                  {offered.map((source) => (
-                    <option key={`${source.from_step}.${source.part}`} value={`${source.from_step}${SOURCE_SEPARATOR}${source.part}`}>
-                      {source.from_step} · {source.part}
-                    </option>
-                  ))}
-                </select>
-                {offered.length === 0 && bound === undefined ? <span className="app-help-text block">{t("workflows.edit.noSources")}</span> : null}
-              </label>
+              <Field
+                key={slot}
+                label={
+                  <>
+                    <span className="font-mono font-semibold">{slot}</span> · {input.accepts.join(", ")} · {input.required ? t("authoring.step.required") : t("authoring.step.optional")}
+                  </>
+                }
+                hint={offered.length === 0 && bound === undefined ? t("workflows.edit.noSources") : undefined}
+                className="text-xs"
+              >
+                {(control) => (
+                  <select
+                    {...control}
+                    className={FORM_SELECT_CLASS}
+                    aria-invalid={!valid}
+                    value={value}
+                    onChange={(event) => {
+                      const [fromStep = "", part = ""] = event.target.value.split(SOURCE_SEPARATOR);
+                      dispatch(event.target.value === "" ? { type: "unbind", key: stepKey, slot } : { type: "bind", key: stepKey, slot, from: { from_step: fromStep, part } });
+                    }}
+                  >
+                    <option value="">{t("workflows.edit.unbound")}</option>
+                    {valid ? null : <option value={value}>{t("workflows.edit.invalidBinding", { source: value })}</option>}
+                    {offered.map((source) => (
+                      <option key={`${source.from_step}.${source.part}`} value={`${source.from_step}${SOURCE_SEPARATOR}${source.part}`}>
+                        {source.from_step} · {source.part}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
             );
           })}
-        </fieldset>
+        </FieldGroup>
       ) : null}
       {problems.length > 0 ? (
         <ul className="app-error-text space-y-0.5 text-xs">

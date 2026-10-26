@@ -17,12 +17,15 @@ import CopyReference from "../../../ui/content/CopyReference";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { useCorpusSelection } from "../../sources/corpus/corpusSelectionContext";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { BESIDE_SOURCE_QUERY } from "../beside/besidePanes";
 import EntriesSection from "./EntriesSection";
 import { entryBindings } from "./entrySelection";
+import Field from "../../../ui/forms/Field";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import ChoiceCard from "../../../ui/forms/ChoiceCard";
 
 /** The document a Thread is started on ("Start Thread with…" on a source page, UX §4.6). */
 export interface ThreadSubject {
@@ -89,17 +92,18 @@ function StartThreadForm({ projectId, subject, workflow, onClose, entries, onEnt
   const commit = chosenCommit ?? newest.commit;
   return (
     <div className="space-y-4">
-      <label className="block text-sm">
-        <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.start.modelVersion")}</span>
-        <select className={FORM_SELECT_CLASS} value={commit} onChange={(event) => { setChosenCommit(event.target.value); }}>
-          {versions.value.map((version, index) => (
-            <option key={version.commit} value={version.commit}>
-              {index === 0 ? `${t("threads.start.newest")} · ` : ""}
-              {version.message === "" ? shortReference("gitObject", version.commit) : version.message} · {formatDateTime(version.committedAt, i18n.resolvedLanguage)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Field label={t("threads.start.modelVersion")}>
+        {(control) => (
+          <select {...control} className={FORM_SELECT_CLASS} value={commit} onChange={(event) => { setChosenCommit(event.target.value); }}>
+            {versions.value.map((version, index) => (
+              <option key={version.commit} value={version.commit}>
+                {index === 0 ? `${t("threads.start.newest")} · ` : ""}
+                {version.message === "" ? shortReference("gitObject", version.commit) : version.message} · {formatDateTime(version.committedAt, i18n.resolvedLanguage)}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
       <WorkflowChoice key={commit} projectId={projectId} commit={commit} subject={subject} preset={workflow} onClose={onClose} entries={entries} onEntriesChange={onEntriesChange} />
     </div>
   );
@@ -168,22 +172,23 @@ function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, on
 
   return (
     <div className="space-y-4">
-      <fieldset className="space-y-2">
-        <legend className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.start.workflow")}</legend>
-        <WorkflowOption
+      <FieldGroup legend={t("threads.start.workflow")} className="space-y-2">
+        <ChoiceCard
+          name="workflow"
           checked={workflowReference === FREE_THREAD}
           onChoose={() => { setWorkflowReference(FREE_THREAD); }}
           title={t("threads.start.freeOption")}
           description={t("threads.start.freeOptionHint")}
         />
         {workflows.map((candidate) => (
-          <WorkflowOption
+          <ChoiceCard
             key={candidate.reference}
+            name="workflow"
             checked={workflowReference === candidate.reference}
             onChoose={() => { setWorkflowReference(candidate.reference); }}
             title={`${candidate.name} · ${t("threads.start.steps", { count: candidate.stepCount })}`}
             description={candidate.description}
-            reference={candidate.reference}
+            aside={<CopyReference value={candidate.reference} />}
           />
         ))}
         {listing.value === null ? (
@@ -196,12 +201,13 @@ function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, on
         ) : workflows.length === 0 ? (
           <p className={FORM_HELP_TEXT_CLASS}>{t("threads.start.noWorkflows")}</p>
         ) : null}
-      </fieldset>
+      </FieldGroup>
       {entries.length === 0 || selectedCorpus === null ? null : <EntriesSection entries={entries} corpusVersion={selectedCorpus.latestVersion} onChange={onEntriesChange} disabled={starting} />}
-      <label className="block text-sm">
-        <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.start.threadTitle")}</span>
-        <input className={FORM_CONTROL_CLASS} value={title} placeholder={suggestedTitle} maxLength={200} onChange={(event) => { setTitle(event.target.value); }} />
-      </label>
+      <Field label={t("threads.start.threadTitle")}>
+        {(control) => (
+          <input {...control} className={FORM_CONTROL_CLASS} value={title} placeholder={suggestedTitle} maxLength={200} onChange={(event) => { setTitle(event.target.value); }} />
+        )}
+      </Field>
       <p className={FORM_HELP_TEXT_CLASS}>
         {selectedCorpus === null ? t("threads.start.noCorpus") : t("threads.start.corpus", { corpus: selectedCorpus.name })}{" "}
         {t("threads.start.hostHint")}
@@ -214,26 +220,5 @@ function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, on
         </AppButton>
       </div>
     </div>
-  );
-}
-
-interface WorkflowOptionProps {
-  checked: boolean;
-  onChoose: () => void;
-  title: string;
-  description: string;
-  reference?: string;
-}
-
-function WorkflowOption({ checked, onChoose, title, description, reference }: WorkflowOptionProps) {
-  return (
-    <label className={`app-choice-card flex cursor-pointer items-start gap-3 p-3 ${checked ? "app-choice-card-selected" : ""}`}>
-      <input type="radio" name="workflow" className="app-choice-input mt-1" checked={checked} onChange={onChoose} />
-      <span className="min-w-0 space-y-0.5">
-        <span className="app-choice-title block text-sm">{title}</span>
-        {description === "" ? null : <span className="app-choice-description block text-xs">{description}</span>}
-      </span>
-      {reference === undefined ? null : <CopyReference value={reference} className="ml-auto shrink-0" />}
-    </label>
   );
 }

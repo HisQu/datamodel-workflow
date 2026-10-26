@@ -7,10 +7,13 @@ import { formatThreadEntryRef } from "../../../shared/references/threadReference
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS, FORM_OPTION_ROW_TOP_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { passagePreview } from "../memoryActions";
 import { suggestedMemoryTitle } from "./memoryTitle";
 import type { EntryPassage } from "./selectionPassages";
+import Field from "../../../ui/forms/Field";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 const MAXIMUM_TITLE = 120;
 const MAXIMUM_NOTE = 1000;
@@ -68,28 +71,28 @@ export default function KeepMemoryDialog({ projectId, passages, skipped, mayShar
           ))}
         </ul>
         {skipped === 0 ? null : <p className="app-status-text-warning text-xs">{t("memories.keep.skipped", { count: skipped })}</p>}
-        <label className="block text-sm">
-          <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("memories.keep.title")}</span>
-          <input className={FORM_CONTROL_CLASS} value={title} maxLength={MAXIMUM_TITLE} onChange={(event) => { setTitle(event.target.value); }} />
-        </label>
-        <label className="block text-sm">
-          <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("memories.keep.note")}</span>
-          <textarea className={FORM_CONTROL_CLASS} rows={3} value={note} maxLength={MAXIMUM_NOTE} onChange={(event) => { setNote(event.target.value); }} />
-          <span className={FORM_HELP_TEXT_CLASS}>{t("memories.keep.noteHelp")}</span>
-        </label>
-        <fieldset className="space-y-1">
-          <legend className={FORM_LABEL_WITH_SPACING_CLASS}>{t("memories.keep.scope")}</legend>
+        <Field label={t("memories.keep.title")}>
+          {(control) => (
+            <input {...control} className={FORM_CONTROL_CLASS} value={title} maxLength={MAXIMUM_TITLE} onChange={(event) => { setTitle(event.target.value); }} />
+          )}
+        </Field>
+        <Field label={t("memories.keep.note")} hint={t("memories.keep.noteHelp")}>
+          {(control) => (
+            <textarea {...control} className={FORM_CONTROL_CLASS} rows={3} value={note} maxLength={MAXIMUM_NOTE} onChange={(event) => { setNote(event.target.value); }} />
+          )}
+        </Field>
+        <FieldGroup legend={t("memories.keep.scope")} className="space-y-1">
           {mayShare ? (
-            <label className={FORM_OPTION_ROW_TOP_CLASS}>
+            <OptionLabel align="start">
               <input type="radio" name="memory-scope" className="mt-1" checked={scope === "project"} onChange={() => { setScope("project"); }} />
               <span>{t("memories.keep.scopeProject")}</span>
-            </label>
+            </OptionLabel>
           ) : null}
-          <label className={FORM_OPTION_ROW_TOP_CLASS}>
+          <OptionLabel align="start">
             <input type="radio" name="memory-scope" className="mt-1" checked={scope === "personal"} onChange={() => { setScope("personal"); }} />
             <span>{t("memories.keep.scopePersonal")}</span>
-          </label>
-        </fieldset>
+          </OptionLabel>
+        </FieldGroup>
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         <div className="flex justify-end gap-2">
           <AppButton variant="secondary" size="sm" onClick={onClose} disabled={submitting}>{t("common.cancel")}</AppButton>

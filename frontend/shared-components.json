@@ -4,6 +4,26 @@
       "check": "chip",
       "file": "features/workflows/graph/NodeControls.tsx",
       "reason": "Owned by the workflow-graph package, which is changing it now (2026-10-26); it renders Chip with STEP_PROGRESS_TONE when it next touches these chips, then STEP_PROGRESS_CHIP goes."
+    },
+    {
+      "check": "field",
+      "file": "features/processAuthoring/artifacts/GlossaryTable.tsx",
+      "reason": "A file picker shown as a button: the label is the hidden file input's visible button, not a field label."
+    },
+    {
+      "check": "field",
+      "file": "projects/ProjectPicker.tsx",
+      "reason": "Top-bar select with its own compact look; moves to the choice control's compact variant (audit rank 9)."
+    },
+    {
+      "check": "field",
+      "file": "ui/controls/LanguageThemeControls.tsx",
+      "reason": "Top-bar selects with their own compact look; move with ProjectPicker to the choice control's compact variant (audit rank 9)."
+    },
+    {
+      "check": "field",
+      "file": "ui/controls/VersionSelector.tsx",
+      "reason": "Its custom listbox branch labels a button; the choice control (audit rank 9) replaces it."
     }
   ],
   "checks": [
@@ -45,6 +65,16 @@
         "TemplateElement[value.raw=/app-(diff|change)-/]"
       ],
       "use": "ChangeRow or ChangeMark (src/ui/content/ChangeRow.tsx), or changeToneClass for a cell that marks a change"
+    },
+    {
+      "id": "field",
+      "owners": ["ui/forms/", "ui/styles/formStyles.ts"],
+      "selectors": [
+        "JSXOpeningElement[name.name='label']",
+        "JSXOpeningElement[name.name='legend']",
+        "Identifier[name=/^FORM_LABEL/]"
+      ],
+      "use": "Field, FieldGroup, OptionLabel, ChoiceCard or MarkdownField (src/ui/forms/), which tie the label, hint and problems to the control"
     }
   ],
   "description": "One shared component or helper per presentation job (Johannes, D16). Each check names an AST selector for a hand-built copy, the files that own the job, and what to use instead. Checked by ESLint (dmw/shared-components, scripts/eslint-shared-components.mjs). The baseline lists today's exceptions with a reason and only shrinks.",

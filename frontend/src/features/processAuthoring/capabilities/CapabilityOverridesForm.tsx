@@ -14,9 +14,10 @@ import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck, type DefinitionCheck } from "../draft/useDefinitionCheck";
 import { useUnsavedDraft } from "../draft/useUnsavedDraft";
-import MarkdownField from "../shared/MarkdownField";
-import FormSection from "../steps/FormSection";
+import MarkdownField from "../../../ui/forms/MarkdownField";
+import Section from "../../../ui/forms/Section";
 import { defaultValueOf, emptyEntry, valueOfText, type CapabilityOverrideEntry, type CapabilityOverridesContent } from "./overrideDrafts";
+import Field from "../../../ui/forms/Field";
 
 export interface CapabilityOverridesBase {
   readonly reference: string;
@@ -63,15 +64,16 @@ export default function CapabilityOverridesForm({ projectId, base, initial }: Ca
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="space-y-4">
-        <FormSection title={t("authoring.capabilities.about")}>
-          <label className="block space-y-1 text-sm">
-            <span className="app-label">{t("authoring.capabilities.name")}</span>
-            <input className={FORM_COMPACT_CONTROL_CLASS} value={draft.name} maxLength={200} onChange={(event) => { setDraft({ ...draft, name: event.target.value }); }} />
-          </label>
+        <Section title={t("authoring.capabilities.about")}>
+          <Field label={t("authoring.capabilities.name")}>
+            {(control) => (
+              <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={draft.name} maxLength={200} onChange={(event) => { setDraft({ ...draft, name: event.target.value }); }} />
+            )}
+          </Field>
           <FieldProblems check={check} path="name" />
           <MarkdownField label={t("authoring.capabilities.description")} value={draft.description} rows={3} onChange={(description) => { setDraft({ ...draft, description }); }} />
-        </FormSection>
-        <FormSection title={t("authoring.capabilities.entries")} hint={t("authoring.capabilities.entriesHint")}>
+        </Section>
+        <Section title={t("authoring.capabilities.entries")} hint={t("authoring.capabilities.entriesHint")}>
           <ul className="space-y-3">
             {draft.entries.map((entry, index) => (
               // Entries have no identity of their own; their position is what the server's problems name.
@@ -87,7 +89,7 @@ export default function CapabilityOverridesForm({ projectId, base, initial }: Ca
             {t("authoring.capabilities.addEntry")}
           </AppButton>
           <FieldProblems check={check} path="entries" />
-        </FormSection>
+        </Section>
       </div>
       <div className="space-y-4">
         <DefinitionPanel content={draft} base={base?.content ?? null} check={check} />
@@ -118,56 +120,63 @@ function EntryFields({ entry, vocabulary, check, index, onChange }: EntryFieldsP
   const definition = vocabulary.find((candidate) => candidate.key === entry.key);
   return (
     <div className="grid gap-2 text-sm sm:grid-cols-2">
-      <label className="space-y-1">
-        <span className="app-label">{t("authoring.capabilities.routeKind")}</span>
-        <select className={FORM_SELECT_CLASS} value={entry.route_kind} onChange={(event) => { onChange({ ...entry, route_kind: event.target.value === "api_key" ? "api_key" : "agent" }); }}>
-          <option value="agent">{t("authoring.capabilities.routeKinds.agent")}</option>
-          <option value="api_key">{t("authoring.capabilities.routeKinds.api_key")}</option>
-        </select>
-      </label>
-      <label className="space-y-1">
-        <span className="app-label">{t(entry.route_kind === "agent" ? "authoring.capabilities.agentMatch" : "authoring.capabilities.hostMatch")}</span>
-        <input className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`} value={entry.route_match} onChange={(event) => { onChange({ ...entry, route_match: event.target.value }); }} />
-      </label>
-      <label className="space-y-1">
-        <span className="app-label">{t("authoring.capabilities.modelMatch")}</span>
-        <input className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`} value={entry.model_match} onChange={(event) => { onChange({ ...entry, model_match: event.target.value }); }} />
-      </label>
-      <label className="space-y-1">
-        <span className="app-label">{t("authoring.capabilities.key")}</span>
-        <select
-          className={FORM_SELECT_CLASS}
-          value={entry.key}
-          onChange={(event) => {
-            const chosen = vocabulary.find((candidate) => candidate.key === event.target.value);
-            onChange({ ...entry, key: event.target.value, value: chosen === undefined ? entry.value : defaultValueOf(chosen.type) });
-          }}
-        >
-          <option value="">{t("authoring.capabilities.chooseKey")}</option>
-          {vocabulary.map((candidate) => <option key={candidate.key} value={candidate.key}>{candidate.key}</option>)}
-        </select>
-        {definition === undefined ? null : <span className="app-help-text block text-xs">{definition.description}</span>}
-      </label>
-      <label className="space-y-1">
-        <span className="app-label">{t("authoring.capabilities.value")}</span>
-        {definition?.type === "boolean" || (definition === undefined && typeof entry.value === "boolean") ? (
-          <select className={FORM_SELECT_CLASS} value={String(entry.value)} onChange={(event) => { onChange({ ...entry, value: valueOfText("boolean", event.target.value) }); }}>
-            <option value="true">{t("authoring.capabilities.yes")}</option>
-            <option value="false">{t("authoring.capabilities.no")}</option>
+      <Field label={t("authoring.capabilities.routeKind")}>
+        {(control) => (
+          <select {...control} className={FORM_SELECT_CLASS} value={entry.route_kind} onChange={(event) => { onChange({ ...entry, route_kind: event.target.value === "api_key" ? "api_key" : "agent" }); }}>
+            <option value="agent">{t("authoring.capabilities.routeKinds.agent")}</option>
+            <option value="api_key">{t("authoring.capabilities.routeKinds.api_key")}</option>
           </select>
-        ) : (
-          <input
-            className={FORM_COMPACT_CONTROL_CLASS}
-            type={definition?.type === "integer" ? "number" : "text"}
-            value={String(entry.value)}
-            onChange={(event) => { onChange({ ...entry, value: valueOfText(definition?.type ?? "string", event.target.value) }); }}
-          />
         )}
-      </label>
-      <label className="space-y-1 sm:col-span-2">
-        <span className="app-label">{t("authoring.capabilities.note")}</span>
-        <input className={FORM_COMPACT_CONTROL_CLASS} value={entry.note} maxLength={2000} placeholder={t("authoring.capabilities.notePlaceholder")} onChange={(event) => { onChange({ ...entry, note: event.target.value }); }} />
-      </label>
+      </Field>
+      <Field label={t(entry.route_kind === "agent" ? "authoring.capabilities.agentMatch" : "authoring.capabilities.hostMatch")}>
+        {(control) => (
+          <input {...control} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`} value={entry.route_match} onChange={(event) => { onChange({ ...entry, route_match: event.target.value }); }} />
+        )}
+      </Field>
+      <Field label={t("authoring.capabilities.modelMatch")}>
+        {(control) => (
+          <input {...control} className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`} value={entry.model_match} onChange={(event) => { onChange({ ...entry, model_match: event.target.value }); }} />
+        )}
+      </Field>
+      <Field label={t("authoring.capabilities.key")} hint={definition?.description}>
+        {(control) => (
+          <select
+            {...control}
+            className={FORM_SELECT_CLASS}
+            value={entry.key}
+            onChange={(event) => {
+              const chosen = vocabulary.find((candidate) => candidate.key === event.target.value);
+              onChange({ ...entry, key: event.target.value, value: chosen === undefined ? entry.value : defaultValueOf(chosen.type) });
+            }}
+          >
+            <option value="">{t("authoring.capabilities.chooseKey")}</option>
+            {vocabulary.map((candidate) => <option key={candidate.key} value={candidate.key}>{candidate.key}</option>)}
+          </select>
+        )}
+      </Field>
+      <Field label={t("authoring.capabilities.value")}>
+        {(control) =>
+          definition?.type === "boolean" || (definition === undefined && typeof entry.value === "boolean") ? (
+            <select {...control} className={FORM_SELECT_CLASS} value={String(entry.value)} onChange={(event) => { onChange({ ...entry, value: valueOfText("boolean", event.target.value) }); }}>
+              <option value="true">{t("authoring.capabilities.yes")}</option>
+              <option value="false">{t("authoring.capabilities.no")}</option>
+            </select>
+          ) : (
+            <input
+              {...control}
+              className={FORM_COMPACT_CONTROL_CLASS}
+              type={definition?.type === "integer" ? "number" : "text"}
+              value={String(entry.value)}
+              onChange={(event) => { onChange({ ...entry, value: valueOfText(definition?.type ?? "string", event.target.value) }); }}
+            />
+          )
+        }
+      </Field>
+      <Field label={t("authoring.capabilities.note")} className="sm:col-span-2">
+        {(control) => (
+          <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={entry.note} maxLength={2000} placeholder={t("authoring.capabilities.notePlaceholder")} onChange={(event) => { onChange({ ...entry, note: event.target.value }); }} />
+        )}
+      </Field>
       <div className="sm:col-span-2">
         <FieldProblems check={check} path={`entries[${String(index)}]`} />
       </div>

@@ -13,6 +13,7 @@ import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../ui/overlays/ModalShell";
 import { saveCandidates, type SaveCandidate } from "./saveCandidates";
 import Chip from "../../ui/feedback/Chip";
+import Field from "../../ui/forms/Field";
 
 const PAGE_SIZE = 200;
 
@@ -82,16 +83,18 @@ export default function SaveAsWorkflowDialog({ threadId, onClose }: { threadId: 
       }
     >
       <div className="space-y-3">
-        <label className="block space-y-1 text-sm">
-          <span className="app-label">{t("workflowSaving.name")}</span>
-          <input
-            className="app-input w-full rounded border px-2 py-1"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-          />
-        </label>
+        <Field label={t("workflowSaving.name")}>
+          {(control) => (
+            <input
+              {...control}
+              className="app-input w-full rounded border px-2 py-1"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+            />
+          )}
+        </Field>
         {state.status === "loading" ? <LoadingIndicator label={t("common.loading")} /> : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
         {state.status === "loaded" && candidates.length === 0 ? <p className="app-text-muted text-sm">{t("workflowSaving.nothing")}</p> : null}

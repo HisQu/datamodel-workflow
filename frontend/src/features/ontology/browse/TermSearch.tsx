@@ -9,6 +9,7 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { orderedLabels } from "../viewer/ontologyModel";
 import { compactIri } from "../viewer/types";
 import Chip from "../../../ui/feedback/Chip";
+import Field from "../../../ui/forms/Field";
 
 const SEARCH_DELAY_MS = 250;
 const NO_RESULTS: readonly TermCard[] = [];
@@ -47,24 +48,26 @@ export default function TermSearch({ projectId, commit, onPick }: TermSearchProp
 
   return (
     <div className="app-dropdown-anchor w-full max-w-xl">
-      <label className="block">
-        <span className="app-label mb-1 block text-xs">{t("ontologyViewer.search.label")}</span>
-        <input
-          type="search"
-          className={`${FORM_COMPACT_CONTROL_CLASS} w-full`}
-          value={text}
-          placeholder={t("ontologyViewer.search.placeholder")}
-          aria-controls={listId}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              clear();
-            }
-          }}
-        />
-      </label>
+      <Field label={t("ontologyViewer.search.label")}>
+        {(control) => (
+          <input
+            {...control}
+            type="search"
+            className={`${FORM_COMPACT_CONTROL_CLASS} w-full`}
+            value={text}
+            placeholder={t("ontologyViewer.search.placeholder")}
+            aria-controls={listId}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                clear();
+              }
+            }}
+          />
+        )}
+      </Field>
       <DropdownPopover open={query !== ""} align="right" width="full">
         <div id={listId} className="max-h-80 overflow-y-auto p-1">
           {state.status === "loading" ? <LoadingIndicator label={t("ontologyViewer.search.searching")} /> : null}

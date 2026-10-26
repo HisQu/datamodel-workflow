@@ -7,6 +7,7 @@ import type { LibraryItem } from "../library/libraryItems";
 import type { WorkflowRole } from "../model/workflowDraft";
 import { writePaletteDrag, type PaletteItem } from "./paletteDrag";
 import Chip from "../../../ui/feedback/Chip";
+import Field from "../../../ui/forms/Field";
 
 interface EditPaletteProps {
   items: readonly LibraryItem[];
@@ -31,8 +32,11 @@ export default function EditPalette({ items, selfItemId, onAdd, onNewStep }: Edi
 
   return (
     <aside className="app-card space-y-3 p-3" aria-label={t("workflows.edit.palette")}>
-      <label htmlFor={filterId} className="sr-only">{t("workflows.edit.paletteFilter")}</label>
-      <input id={filterId} type="search" className={FORM_COMPACT_CONTROL_CLASS} placeholder={t("workflows.edit.paletteFilter")} value={filter} onChange={(event) => { setFilter(event.target.value); }} />
+      <Field id={filterId} labelHidden label={t("workflows.edit.paletteFilter")}>
+        {(control) => (
+          <input {...control} type="search" className={FORM_COMPACT_CONTROL_CLASS} placeholder={t("workflows.edit.paletteFilter")} value={filter} onChange={(event) => { setFilter(event.target.value); }} />
+        )}
+      </Field>
       {(["step", "workflow"] as const).map((kind) => (
         <section key={kind} className="space-y-1">
           <h3 className="app-label text-xs">{t(kind === "step" ? "workflows.edit.paletteSteps" : "workflows.edit.paletteWorkflows")}</h3>

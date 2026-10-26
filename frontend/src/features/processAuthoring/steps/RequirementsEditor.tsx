@@ -3,6 +3,7 @@ import type { ApiSchema } from "../../../api/apiSchema";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { CONTROL_ROW_CLASS } from "../shared/authoringStyles";
+import FieldGroup from "../../../ui/forms/FieldGroup";
 
 type Requirement = ApiSchema<"CapabilityRequirement">;
 
@@ -17,8 +18,7 @@ export default function RequirementsEditor({ requirements, onChange }: { require
     onChange(requirements.flatMap((requirement, position) => (position !== index ? [requirement] : next === null ? [] : [next])));
   };
   return (
-    <fieldset className="space-y-1">
-      <legend className="app-label text-xs">{t("authoring.step.requirements.title")}</legend>
+    <FieldGroup legend={t("authoring.step.requirements.title")} className="space-y-1">
       {requirements.map((requirement, index) => {
         const atLeast = "at_least" in requirement;
         const value = atLeast ? String(requirement.at_least) : String(requirement.equals);
@@ -59,7 +59,7 @@ export default function RequirementsEditor({ requirements, onChange }: { require
       <AppButton variant="ghost" size="xs" onClick={() => { onChange([...requirements, { capability: "", equals: true }]); }}>
         {t("authoring.step.requirements.add")}
       </AppButton>
-    </fieldset>
+    </FieldGroup>
   );
 }
 

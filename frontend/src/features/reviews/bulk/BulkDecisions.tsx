@@ -10,6 +10,7 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import type { OutlineRow } from "../outline/reviewOutline";
 import { bulkKeepableCandidates, bulkMarkableRows } from "./bulkSelection";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 /**
  * Bulk decisions, only where safe (curation-ui.md CU-9): mark OK the units I curate that
@@ -128,7 +129,7 @@ function Checklist({
       <ul className="max-h-60 space-y-1 overflow-y-auto">
         {options.map((option) => (
           <li key={option.id}>
-            <label className="flex items-center gap-2">
+            <OptionLabel>
               <input
                 type="checkbox"
                 checked={chosen.has(option.id)}
@@ -143,7 +144,7 @@ function Checklist({
                 }}
               />
               <span>{option.label}</span>
-            </label>
+            </OptionLabel>
           </li>
         ))}
       </ul>

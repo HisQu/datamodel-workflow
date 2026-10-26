@@ -10,9 +10,11 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { changesVersions, forkOntoNewest, type ForkVersions } from "./forkVersions";
+import Field from "../../../ui/forms/Field";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 interface ForkDialogProps {
   threadId: string;
@@ -57,12 +59,13 @@ export default function ForkDialog({ threadId, threadTitle, projectId, current, 
     <ModalShell title={t("threads.fork.title", { entry: atEntry })} onClose={onClose} size="lg">
       <div className="space-y-4">
         <p className={FORM_HELP_TEXT_CLASS}>{t("threads.fork.explanation")}</p>
-        <label className="block text-sm">
-          <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.start.threadTitle")}</span>
-          <input className={FORM_CONTROL_CLASS} value={title} placeholder={suggested} maxLength={200} onChange={(event) => { setTitle(event.target.value); }} />
-        </label>
+        <Field label={t("threads.start.threadTitle")}>
+          {(control) => (
+            <input {...control} className={FORM_CONTROL_CLASS} value={title} placeholder={suggested} maxLength={200} onChange={(event) => { setTitle(event.target.value); }} />
+          )}
+        </Field>
         {newerExists ? (
-          <label className="flex items-start gap-2 text-sm">
+          <OptionLabel align="start">
             <input type="checkbox" className="mt-1" checked={onNewest} onChange={(event) => { setOnNewest(event.target.checked); }} />
             <span>
               <span className="block">{t("threads.fork.onNewest")}</span>
@@ -70,7 +73,7 @@ export default function ForkDialog({ threadId, threadTitle, projectId, current, 
                 {t("threads.fork.onNewestDetail")}
               </span>
             </span>
-          </label>
+          </OptionLabel>
         ) : null}
         {latest.status === "failed" ? <ErrorNotice error={latest.error} compact={true} /> : null}
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

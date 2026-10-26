@@ -6,9 +6,10 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
-import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
+import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import InvitationForm from "./InvitationForm";
 import Chip from "../../ui/feedback/Chip";
+import Field from "../../ui/forms/Field";
 
 /**
  * The chosen project's members, for those who manage them (F-11): the list, adding an
@@ -71,23 +72,29 @@ function AddMemberForm({ projectId, onAdded }: { projectId: string; onAdded: () 
     <form onSubmit={handleSubmit} className={FORM_CARD_TIGHT_CLASS}>
       <h4 className="app-title text-base font-semibold">{t("projects.members.add.title")}</h4>
       <div>
-        <label htmlFor={`${fieldId}-email`} className={FORM_LABEL_CLASS}>{t("projects.members.add.email")}</label>
-        <input
-          id={`${fieldId}-email`}
-          type="email"
-          className={FORM_CONTROL_CLASS}
-          value={email}
-          onChange={(event) => { setEmail(event.target.value); }}
-          required
-        />
+        <Field id={`${fieldId}-email`} label={t("projects.members.add.email")}>
+          {(control) => (
+            <input
+              {...control}
+              type="email"
+              className={FORM_CONTROL_CLASS}
+              value={email}
+              onChange={(event) => { setEmail(event.target.value); }}
+              required
+            />
+          )}
+        </Field>
       </div>
       <div>
-        <label htmlFor={`${fieldId}-role`} className={FORM_LABEL_CLASS}>{t("projects.members.role")}</label>
-        <select id={`${fieldId}-role`} className={FORM_SELECT_CLASS} value={role} onChange={(event) => { setRole(event.target.value as ProjectRole); }}>
-          {PROJECT_ROLE_CHOICES.map((choice) => (
-            <option key={choice} value={choice}>{t(`permissionHistory.roles.${choice}`)}</option>
-          ))}
-        </select>
+        <Field id={`${fieldId}-role`} label={t("projects.members.role")}>
+          {(control) => (
+            <select {...control} className={FORM_SELECT_CLASS} value={role} onChange={(event) => { setRole(event.target.value as ProjectRole); }}>
+              {PROJECT_ROLE_CHOICES.map((choice) => (
+                <option key={choice} value={choice}>{t(`permissionHistory.roles.${choice}`)}</option>
+              ))}
+            </select>
+          )}
+        </Field>
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <AppButton type="submit" variant="secondary" size="sm" disabled={state.status === "submitting" || email.trim() === ""}>

@@ -5,6 +5,8 @@ import { classNames } from "../../../ui/styles/classNames";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import { predicateKey } from "./candidateModel";
 import { changeToneClass } from "../../../ui/styles/changeStyles";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 /**
  * The new term and its possible duplicate side by side, field by field (CU-6), with v1's
@@ -64,10 +66,9 @@ export default function CompareFields({
                     {field.termValues.length === 0 ? (
                       <span className="app-text-muted text-xs">{t("reviews.curation.compare.nothingToAdd")}</span>
                     ) : (
-                      <fieldset className="flex flex-wrap gap-x-2 text-xs">
-                        <legend className="sr-only">{key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)}</legend>
+                      <FieldGroup legend={key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)} className="flex flex-wrap gap-x-2 text-xs">
                         {FIELD_ACTIONS.map((action) => (
-                          <label key={action} className="flex items-center gap-1">
+                          <OptionLabel key={action}>
                             <input
                               type="radio"
                               name={`field-${field.predicate}`}
@@ -77,9 +78,9 @@ export default function CompareFields({
                               }}
                             />
                             {t(`reviews.curation.actions.${action}`)}
-                          </label>
+                          </OptionLabel>
                         ))}
-                      </fieldset>
+                      </FieldGroup>
                     )}
                   </td>
                 ) : null}

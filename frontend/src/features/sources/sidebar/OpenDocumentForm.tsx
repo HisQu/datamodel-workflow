@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { parseContentAddress } from "../../../shared/references/contentReferences";
 import { FORM_CONTROL_CLASS, FORM_ERROR_TEXT_CLASS } from "../../../ui/styles/formStyles";
+import Field from "../../../ui/forms/Field";
 
 /**
  * Open a document by its reference, `ID` or `ID@version`, or a segment by its reference
@@ -31,33 +32,33 @@ export default function OpenDocumentForm() {
 
   return (
     <form onSubmit={handleSubmit} role="search">
-      <label htmlFor="open-document-reference" className="sr-only">
-        {t("sources.open.label")}
-      </label>
-      <div className="relative">
-        <MagnifyingGlassIcon
-          className="app-text-muted pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
-          aria-hidden="true"
-        />
-        <input
-          id="open-document-reference"
-          type="text"
-          value={reference}
-          onChange={(event) => {
-            setReference(event.target.value);
-          }}
-          placeholder={t("sources.open.placeholder")}
-          title={t("sources.open.syntax")}
-          className={`${FORM_CONTROL_CLASS} pl-9 pr-3`}
-          aria-invalid={invalid}
-          aria-describedby={invalid ? "open-document-reference-error" : undefined}
-        />
-      </div>
-      {invalid ? (
-        <p id="open-document-reference-error" className={FORM_ERROR_TEXT_CLASS}>
-          {t("sources.open.invalid")}
-        </p>
-      ) : null}
+      <Field
+        id="open-document-reference"
+        labelHidden
+        label={t("sources.open.label")}
+        errors={invalid ? <p className={FORM_ERROR_TEXT_CLASS}>{t("sources.open.invalid")}</p> : undefined}
+      >
+        {(control) => (
+          <div className="relative">
+            <MagnifyingGlassIcon
+              className="app-text-muted pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+              aria-hidden="true"
+            />
+            <input
+              {...control}
+              type="text"
+              value={reference}
+              onChange={(event) => {
+                setReference(event.target.value);
+              }}
+              placeholder={t("sources.open.placeholder")}
+              title={t("sources.open.syntax")}
+              className={`${FORM_CONTROL_CLASS} pl-9 pr-3`}
+              aria-invalid={invalid}
+            />
+          </div>
+        )}
+      </Field>
     </form>
   );
 }

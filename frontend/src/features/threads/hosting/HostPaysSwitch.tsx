@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import { FORM_OPTION_ROW_CLASS } from "../../../ui/styles/formStyles";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 interface HostPaysSwitchProps {
   checked: boolean;
@@ -16,10 +16,10 @@ export default function HostPaysSwitch({ checked, onChange }: HostPaysSwitchProp
   const { t } = useTranslation();
   return (
     <div className="space-y-2 text-sm">
-      <label className={FORM_OPTION_ROW_CLASS}>
+      <OptionLabel>
         <input type="checkbox" role="switch" checked={checked} onChange={(event) => { onChange(event.target.checked); }} />
         {t("threads.hosting.hostPays.label")}
-      </label>
+      </OptionLabel>
       <p className="app-help-text text-xs">{t("threads.hosting.hostPays.help")}</p>
       {checked ? <StatusMessage tone="warning" title={t("threads.hosting.hostPays.termsTitle")}>{t("threads.hosting.hostPays.terms")}</StatusMessage> : null}
     </div>

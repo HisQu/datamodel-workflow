@@ -4,6 +4,7 @@ import { readSignUpNotifications, setSignUpNotifications } from "../../api/accou
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
+import OptionLabel from "../../ui/forms/OptionLabel";
 
 export default function SignUpNotifications() {
   const { t } = useTranslation();
@@ -13,14 +14,14 @@ export default function SignUpNotifications() {
   return (
     <div className="mt-4">
       {state.status === "loaded" ? (
-        <label className="flex items-center gap-2 text-sm">
+        <OptionLabel>
           <input type="checkbox" checked={state.value} disabled={submission.state.status === "submitting"}
             onChange={(event) => {
               const enabled = event.target.checked;
               submission.submit(async () => { await setSignUpNotifications(enabled); reload(); });
             }} />
           {t("profile.notifySignUps")}
-        </label>
+        </OptionLabel>
       ) : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}

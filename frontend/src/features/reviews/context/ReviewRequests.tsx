@@ -7,11 +7,14 @@ import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { MemberNames } from "../../threads/data/useMemberNames";
 import { curatedItemIds, orderedRequests, requestsForUnit } from "./requestScope";
 import Chip from "../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
+import Field from "../../../ui/forms/Field";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 
 const STATE_TONE: Readonly<Record<ReviewRequest["state"], ChipTone>> = {
   open: "info",
@@ -209,30 +212,31 @@ function AskForm({
         });
       }}
     >
-      <label className="block space-y-1">
-        <span className={FORM_LABEL_CLASS}>{t("reviews.collaboration.requests.whom")}</span>
-        <select
-          className={FORM_SELECT_CLASS}
-          value={asked}
-          onChange={(event) => {
-            setAsked(event.target.value);
-          }}
-        >
-          <option value="">{t("reviews.collaboration.requests.choose")}</option>
-          {candidates.map((member) => {
-            const items = curated(member.userId);
-            return (
-              <option key={member.userId} value={member.userId}>
-                {items.length > 0 ? t("reviews.collaboration.requests.curates", { name: member.displayName, items: items.join(", ") }) : member.displayName}
-              </option>
-            );
-          })}
-        </select>
-      </label>
+      <Field label={t("reviews.collaboration.requests.whom")}>
+        {(control) => (
+          <select
+            {...control}
+            className={FORM_SELECT_CLASS}
+            value={asked}
+            onChange={(event) => {
+              setAsked(event.target.value);
+            }}
+          >
+            <option value="">{t("reviews.collaboration.requests.choose")}</option>
+            {candidates.map((member) => {
+              const items = curated(member.userId);
+              return (
+                <option key={member.userId} value={member.userId}>
+                  {items.length > 0 ? t("reviews.collaboration.requests.curates", { name: member.displayName, items: items.join(", ") }) : member.displayName}
+                </option>
+              );
+            })}
+          </select>
+        )}
+      </Field>
       {unit.kind === "conversation" ? null : (
-        <fieldset className="flex flex-wrap gap-3">
-          <legend className="sr-only">{t("reviews.collaboration.requests.scope")}</legend>
-          <label className="flex items-center gap-1.5">
+        <FieldGroup legend={t("reviews.collaboration.requests.scope")} className="flex flex-wrap gap-3">
+          <OptionLabel>
             <input
               type="radio"
               name="request-scope"
@@ -242,8 +246,8 @@ function AskForm({
               }}
             />
             {t("reviews.collaboration.requests.thisUnit")}
-          </label>
-          <label className="flex items-center gap-1.5">
+          </OptionLabel>
+          <OptionLabel>
             <input
               type="radio"
               name="request-scope"
@@ -253,21 +257,23 @@ function AskForm({
               }}
             />
             {t("reviews.collaboration.requests.whole")}
-          </label>
-        </fieldset>
+          </OptionLabel>
+        </FieldGroup>
       )}
-      <label className="block space-y-1">
-        <span className={FORM_LABEL_CLASS}>{t("reviews.collaboration.requests.note")}</span>
-        <textarea
-          className={FORM_COMPACT_CONTROL_CLASS}
-          rows={3}
-          maxLength={2000}
-          value={note}
-          onChange={(event) => {
-            setNote(event.target.value);
-          }}
-        />
-      </label>
+      <Field label={t("reviews.collaboration.requests.note")}>
+        {(control) => (
+          <textarea
+            {...control}
+            className={FORM_COMPACT_CONTROL_CLASS}
+            rows={3}
+            maxLength={2000}
+            value={note}
+            onChange={(event) => {
+              setNote(event.target.value);
+            }}
+          />
+        )}
+      </Field>
       {candidates.length === 0 ? <p className="app-text-muted text-xs">{t("reviews.collaboration.requests.nobody")}</p> : null}
       <div className="flex gap-2">
         <AppButton size="xs" type="submit" disabled={asked === "" || note.trim() === "" || sending.state.status === "submitting"}>

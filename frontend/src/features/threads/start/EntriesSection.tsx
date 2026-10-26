@@ -5,10 +5,12 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import type { CollectionVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import type { ThreadSubject } from "./StartThreadDialog";
 import { addEntry, entryReference, moveEntry, selectionError } from "./entrySelection";
 import { searchEntries } from "./searchEntries";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import Field from "../../../ui/forms/Field";
 
 interface EntriesSectionProps {
   entries: readonly ThreadSubject[];
@@ -53,8 +55,7 @@ export default function EntriesSection({ entries, corpusVersion, onChange, disab
   const locked = disabled || adding;
 
   return (
-    <fieldset className="space-y-2" disabled={locked}>
-      <legend className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.start.entries.label", { count: entries.length })}</legend>
+    <FieldGroup legend={t("threads.start.entries.label", { count: entries.length })} className="space-y-2" disabled={locked}>
       <ol className="space-y-2">
         {entries.map((entry, index) => (
           <li key={entryReference(entry)} className="flex flex-wrap items-center gap-2 text-sm">
@@ -65,20 +66,22 @@ export default function EntriesSection({ entries, corpusVersion, onChange, disab
           </li>
         ))}
       </ol>
-      <label className="block text-sm">
-        <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.start.entries.search")}</span>
-        <input className={FORM_CONTROL_CLASS} value={query} onChange={(event) => { setQuery(event.target.value); }} />
-      </label>
+      <Field label={t("threads.start.entries.search")}>
+        {(control) => (
+          <input {...control} className={FORM_CONTROL_CLASS} value={query} onChange={(event) => { setQuery(event.target.value); }} />
+        )}
+      </Field>
       <AppButton size="sm" variant="secondary" disabled={locked} onClick={() => { setMessage(null); setDocumentIndex(0); setOffset(0); if (query === search) reload(); else setSearch(query); }}>{t("threads.start.entries.find")}</AppButton>
       {listing.status === "failed" ? <ErrorNotice error={listing.error} onRetry={reload} /> : null}
       {busy ? <p role="status" className={FORM_HELP_TEXT_CLASS}>{t("threads.start.entries.searching")}</p> : (
         <>
-          <label className="block text-sm">
-            <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.start.entries.document")}</span>
-            <select className={FORM_CONTROL_CLASS} value={documentIndex} onChange={(event) => { setDocumentIndex(Number(event.target.value)); }}>
-              {results.map((document, index) => <option key={entryReference({ document: document.ref, label: document.key })} value={index}>{document.key}</option>)}
-            </select>
-          </label>
+          <Field label={t("threads.start.entries.document")}>
+            {(control) => (
+              <select {...control} className={FORM_CONTROL_CLASS} value={documentIndex} onChange={(event) => { setDocumentIndex(Number(event.target.value)); }}>
+                {results.map((document, index) => <option key={entryReference({ document: document.ref, label: document.key })} value={index}>{document.key}</option>)}
+              </select>
+            )}
+          </Field>
           <div className="flex gap-2">
             <AppButton size="sm" disabled={offset === 0} onClick={() => { setDocumentIndex(0); setOffset(Math.max(0, offset - 30)); }}>{t("threads.start.entries.previous")}</AppButton>
             <AppButton size="sm" disabled={listing.status !== "loaded" || offset + results.length >= listing.value.totalDocumentCount} onClick={() => { setDocumentIndex(0); setOffset(offset + 30); }}>{t("threads.start.entries.next")}</AppButton>
@@ -86,13 +89,14 @@ export default function EntriesSection({ entries, corpusVersion, onChange, disab
           {results.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.start.entries.empty")}</p> : null}
         </>
       )}
-      <label className="block text-sm">
-        <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.start.entries.path")}</span>
-        <input className={FORM_CONTROL_CLASS} value={path} placeholder="subentry.2/sentence.1" onChange={(event) => { setPath(event.target.value); }} />
-      </label>
+      <Field label={t("threads.start.entries.path")}>
+        {(control) => (
+          <input {...control} className={FORM_CONTROL_CLASS} value={path} placeholder="subentry.2/sentence.1" onChange={(event) => { setPath(event.target.value); }} />
+        )}
+      </Field>
       <AppButton size="sm" variant="secondary" disabled={locked || busy || results.length === 0} onClick={() => { void add(); }}>{t("threads.start.entries.add")}</AppButton>
       <p className={FORM_HELP_TEXT_CLASS}>{t("threads.start.entries.hint")}</p>
       {message === null ? null : <p role="alert" className="text-sm">{message}</p>}
-    </fieldset>
+    </FieldGroup>
   );
 }

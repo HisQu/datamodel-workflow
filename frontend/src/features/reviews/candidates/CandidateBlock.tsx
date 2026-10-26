@@ -4,7 +4,6 @@ import { dismissCandidate, proposeCandidate, resolveCandidate, type CandidateVie
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import { classNames } from "../../../ui/styles/classNames";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import TermSearch from "../../ontology/browse/TermSearch";
 import { isTypingTarget } from "../state/keyboard";
@@ -12,6 +11,10 @@ import { initialDraft, percent, resolutionRequest, withTarget, type ResolutionDr
 import CompareFields from "./CompareFields";
 import ResolvedCandidate from "./ResolvedCandidate";
 import Chip from "../../../ui/feedback/Chip";
+import FieldGroup from "../../../ui/forms/FieldGroup";
+import OptionLabel from "../../../ui/forms/OptionLabel";
+import { classNames } from "../../../ui/styles/classNames";
+import Field from "../../../ui/forms/Field";
 
 const KINDS: readonly ResolutionKind[] = ["keep_new", "merge_into", "drop_new"];
 
@@ -89,10 +92,9 @@ export default function CandidateBlock({
       </h4>
       {open.length > 0 && draft !== null && chosen !== undefined ? (
         <div className="app-card space-y-3 p-3">
-          <fieldset className="space-y-1">
-            <legend className="app-label text-xs">{t("reviews.curation.candidates.target")}</legend>
+          <FieldGroup legend={t("reviews.curation.candidates.target")} className="space-y-1">
             {open.map((view) => (
-              <label key={view.candidate.candidateId} className={classNames("flex flex-wrap items-baseline gap-2 rounded px-2 py-1 text-sm", view === chosen ? "app-card-muted" : "")}>
+              <OptionLabel key={view.candidate.candidateId} className={classNames("flex-wrap items-baseline rounded px-2 py-1", view === chosen && "app-card-muted")}>
                 <input
                   type="radio"
                   name={`target-${termIri}`}
@@ -106,9 +108,9 @@ export default function CandidateBlock({
                 <ScoreBreakdown view={view} />
                 {view.suggestsMerge ? <Chip tone="warning">{t("reviews.curation.candidates.suggestsMerge")}</Chip> : null}
                 {view.targetSummary !== null ? <span className="app-text-muted text-xs">{t("reviews.curation.candidates.inModule", { name: view.targetSummary.moduleName })}</span> : null}
-              </label>
+              </OptionLabel>
             ))}
-          </fieldset>
+          </FieldGroup>
           <ul className="app-text-muted list-disc space-y-0.5 pl-5 text-xs">
             {chosen.candidate.evidence.map((evidence) => (
               <li key={`${evidence.kind}:${evidence.text}`}>
@@ -150,7 +152,7 @@ export default function CandidateBlock({
               </div>
               {draft.kind === "keep_new" ? (
                 <div className="flex flex-wrap items-center gap-3 text-sm">
-                  <label className="flex items-center gap-1">
+                  <OptionLabel>
                     <input
                       type="checkbox"
                       checked={draft.narrower}
@@ -159,26 +161,27 @@ export default function CandidateBlock({
                       }}
                     />
                     {t("reviews.curation.keep.narrower", { target: targetName(chosen) })}
-                  </label>
-                  <label className="flex items-center gap-1">
-                    {t("reviews.curation.keep.module")}
-                    <select
-                      className={FORM_SELECT_CLASS}
-                      value={draft.module ?? ""}
-                      onChange={(event) => {
-                        setDraft({ ...draft, module: event.target.value === "" ? null : event.target.value });
-                      }}
-                    >
-                      <option value="">{t("reviews.curation.keep.moduleUnchanged", { name: chosen.termSummary?.moduleName ?? "" })}</option>
-                      {modules
-                        .filter((module) => module.itemId !== chosen.termSummary?.module)
-                        .map((module) => (
-                          <option key={module.itemId} value={module.itemId}>
-                            {module.name}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
+                  </OptionLabel>
+                  <Field layout="inline" label={t("reviews.curation.keep.module")} className="gap-1">
+                    {(control) => (
+                      <select {...control}
+                        className={FORM_SELECT_CLASS}
+                        value={draft.module ?? ""}
+                        onChange={(event) => {
+                          setDraft({ ...draft, module: event.target.value === "" ? null : event.target.value });
+                        }}
+                      >
+                        <option value="">{t("reviews.curation.keep.moduleUnchanged", { name: chosen.termSummary?.moduleName ?? "" })}</option>
+                        {modules
+                          .filter((module) => module.itemId !== chosen.termSummary?.module)
+                          .map((module) => (
+                            <option key={module.itemId} value={module.itemId}>
+                              {module.name}
+                            </option>
+                          ))}
+                      </select>
+                    )}
+                  </Field>
                 </div>
               ) : null}
               <p className="app-text-muted text-xs">{t(`reviews.curation.explain.${draft.kind}`, { target: targetName(chosen), term: termName })}</p>

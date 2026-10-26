@@ -1,16 +1,20 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
-import { classNames } from "../../../ui/styles/classNames";
-import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import MarkdownRenderer from "../content/MarkdownRenderer";
+import { classNames } from "../styles/classNames";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../styles/formStyles";
 
-/** A Markdown text with a preview of how participants and agents will read it. */
-export default function MarkdownField({ label, value, rows, onChange }: { label: string; value: string; rows: number; onChange: (value: string) => void }) {
+/**
+ * A Markdown text with a preview of how participants and agents will read it. `labelHidden`
+ * where a section title above already names it.
+ */
+export default function MarkdownField({ label, labelHidden = false, value, rows, onChange }: { label: string; labelHidden?: boolean; value: string; rows: number; onChange: (value: string) => void }) {
   const { t } = useTranslation();
   const id = useId();
   const [preview, setPreview] = useState(false);
   return (
     <div className="space-y-1">
+      {labelHidden ? null : <p className={FORM_LABEL_WITH_SPACING_CLASS}>{label}</p>}
       <div className="flex gap-1" role="tablist" aria-label={label}>
         {[false, true].map((showsPreview) => (
           <button

@@ -4,7 +4,8 @@ import type { DatasetMetadata } from "../../../api/knowledgeData/knowledgeDataDe
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import Field from "../../../ui/forms/Field";
 
 const EMPTY: DatasetMetadata = { title: "", description: "", licence: "CC-BY-4.0", keywords: [] };
 
@@ -41,24 +42,26 @@ export default function DatasetMetadataForm({
 
   return (
     <form className="space-y-2" onSubmit={submit}>
-      <label className="block text-sm">
-        <span className={FORM_LABEL_CLASS}>{t("data.dataset.fields.title")}</span>
-        <input className={FORM_COMPACT_CONTROL_CLASS} value={title} required maxLength={200} onChange={(event) => { setTitle(event.target.value); }} />
-      </label>
-      <label className="block text-sm">
-        <span className={FORM_LABEL_CLASS}>{t("data.dataset.fields.description")}</span>
-        <textarea className={FORM_COMPACT_CONTROL_CLASS} rows={2} value={description} onChange={(event) => { setDescription(event.target.value); }} />
-      </label>
-      <label className="block text-sm">
-        <span className={FORM_LABEL_CLASS}>{t("data.dataset.fields.licence")}</span>
-        <input className={FORM_COMPACT_CONTROL_CLASS} value={licence} required onChange={(event) => { setLicence(event.target.value); }} />
-        <span className={FORM_HELP_TEXT_CLASS}>{t("data.dataset.fields.licenceHelp")}</span>
-      </label>
-      <label className="block text-sm">
-        <span className={FORM_LABEL_CLASS}>{t("data.dataset.fields.keywords")}</span>
-        <input className={FORM_COMPACT_CONTROL_CLASS} value={keywords} onChange={(event) => { setKeywords(event.target.value); }} />
-        <span className={FORM_HELP_TEXT_CLASS}>{t("data.dataset.fields.keywordsHelp")}</span>
-      </label>
+      <Field label={t("data.dataset.fields.title")}>
+        {(control) => (
+          <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={title} required maxLength={200} onChange={(event) => { setTitle(event.target.value); }} />
+        )}
+      </Field>
+      <Field label={t("data.dataset.fields.description")}>
+        {(control) => (
+          <textarea {...control} className={FORM_COMPACT_CONTROL_CLASS} rows={2} value={description} onChange={(event) => { setDescription(event.target.value); }} />
+        )}
+      </Field>
+      <Field label={t("data.dataset.fields.licence")} hint={t("data.dataset.fields.licenceHelp")}>
+        {(control) => (
+          <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={licence} required onChange={(event) => { setLicence(event.target.value); }} />
+        )}
+      </Field>
+      <Field label={t("data.dataset.fields.keywords")} hint={t("data.dataset.fields.keywordsHelp")}>
+        {(control) => (
+          <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={keywords} onChange={(event) => { setKeywords(event.target.value); }} />
+        )}
+      </Field>
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
       <AppButton type="submit" size="sm" variant="primary" disabled={submission.state.status === "submitting" || title.trim() === ""}>
         {submitLabel}
