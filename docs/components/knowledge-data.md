@@ -686,11 +686,17 @@ consistency check never ran on what was published. Now `datasets.create_version`
 release first (`services/release_checks.py`):
 
 1. **One model version.** Every member is checked against the project's newest merged model
-   version (the head of `main`) at release time: the release's content version. Its ontology
-   modules are the release's model graphs (K-10), so the published model is the one checked.
+   version (the head of `main`) when the checks start: the release's content version, a
+   snapshot that a merge during the checks does not change. The report and the web app show its
+   reference. Its ontology modules are the release's model graphs (K-10), so the published
+   model is the one checked.
 2. **Each member** runs module B's checker for submitted instance data, the same one every
    submission passes: the model's terms, then the shapes of the version and its pinned
-   libraries (`InstanceDataService.check`, through the `ReleaseSources` port). A member made
+   libraries (`InstanceDataService.check`, through the `ReleaseSources` port). The terms are
+   checked on the statements as submitted; the shapes run on the member as it is published,
+   with its stable IRIs (K-9, Q-118), so a shape that reads IRIs (`sh:pattern`,
+   `sh:targetNode`) judges the frozen RDF, not the working-state `urn:dmw:entity:` names
+   (Sol review, 2026-10-26). A member made
    against an older version is checked again, never upgraded silently: if it fails, the report
    names the member, the version it was made against, and the checker's reasons. An
    annotation result states nothing of the model, so it is `no_instance_data`.
@@ -707,15 +713,24 @@ release too; a transient one may pass when tried again. A passing release stores
 as `DatasetVersion.checks`: the content version, the status, the shapes items that ran on each
 member, each member's status (and the model version it was made against), and the merged
 consistency report with its rule sets. The report stays compact, because a version may have
-up to 10,000 members and is one MongoDB document: a member carries no shapes report of its
-own, and a refusal lists the reasons (at most 10 each) for the first 100 members that did
-not pass; the others carry their status. A reason longer than 2,000 characters is shortened.
+up to 10,000 members and is one MongoDB document, and a refusal sends it whole: a member
+carries no shapes report of its own, and the checkers' texts (consistency findings first,
+then the members' reasons) share one byte budget of 256 KiB (`release_report_budget.py`).
+A text over 2,000 characters ends in "[shortened from N characters]"; an involved triple
+over that is left out and its finding says "[N involved triples left out …]"; once the
+budget is spent, further findings and reasons are not listed, and `shortened` says so.
+Statuses, counts, summaries and rule sets are always complete. (The Sol review found one
+finding with a 100,000-character literal made a 302 KB refusal before this.)
 `GET …/versions/{n}` serves the report; the dataset's version list carries `checks_status`
 and `checked_against`.
 
 **Export.** `exports.push` refuses a version without a passing report as
 `dataset_version_unchecked` (409), with nothing written and no export record. The package
-download and the version's IRI stay available: they are reads of an immutable version.
+download and the version's IRI stay available, as reads of an immutable version, but are
+labelled: every package response carries `DMW-Release-Checks: pass` or `unchecked`, an
+unchecked download's file name ends in `-unchecked`, and the web app's export dialog marks
+its downloads "(unchecked)". The package bytes cannot carry the label: an old version's
+digest fixes them.
 
 **Existing versions.** No migration. A version made before D4 has no `checks` and keeps its
 bytes, digest and reads; it can no longer be pushed to a target. To publish its results,
@@ -743,7 +758,8 @@ checks against the newest. A fuller reasoner than the OWL 2 RL subset: see check
 Tests: `tests/content/releases/test_release_checks.py` (module B's real checker and engine,
 module D on MongoDB: a member failing the newer version's shapes is refused with which and
 why; two members consistent alone but contradictory merged are refused with the `cax-dw`
-finding; a passing release stores its report and checks an older member again);
+finding; a passing release stores its report and checks an older member again; a shape
+that reads IRIs judges the published IRIs); `test_release_check_values.py` (the byte budget);
 `tests/data/knowledge/test_datasets_and_exports.py` (a version without a report keeps its
 bytes and reads but is not exported); `test_knowledge_data_routes.py` (the report through
-HTTP); `releaseCheckDecoders.test.ts`.
+HTTP; a pre-D4 version downloads labelled `unchecked` and is not exported); `releaseCheckDecoders.test.ts`.

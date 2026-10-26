@@ -168,8 +168,9 @@
     "title": "Provenienz von Aussage {{number}}"
   },
   "releaseChecks": {
-    "against": "Jeder Bestandteil wurde gegen diese Modellversion geprüft:",
+    "against": "Jeder Bestandteil wurde gegen die neueste Modellversion des Projekts zu Beginn der Prüfungen geprüft, Stand",
     "beforeCreate": "Beim Anlegen einer Version werden die gewählten Ergebnisse als eine Veröffentlichung gegen die neueste Modellversion des Projekts geprüft: die Begriffe und Shapes jedes Ergebnisses, dann die Konsistenz der zusammengeführten Ergebnisse. Eine Veröffentlichung, die nicht besteht, wird nicht angelegt.",
+    "downloadUnchecked": "Ungeprüft: Diese Version wurde vor den Veröffentlichungsprüfungen angelegt. Das Paket ist unverändert, wurde aber nie als Ganzes geprüft.",
     "engine": "Geprüft von {{engine}}.",
     "exportRefused": "Diese Version wurde nicht als Ganzes geprüft und kann daher nicht an ein Ziel gesendet werden. Downloads bleiben möglich.",
     "hide": "Veröffentlichungsprüfungen ausblenden",
@@ -180,7 +181,8 @@
     "older": "Gegen eine ältere Modellversion erstellt, {{version}}; gegen diese erneut geprüft, nicht hochgestuft.",
     "shapesRan_one": "{{count}} Shapes-Element lief auf jedem Bestandteil:",
     "shapesRan_other": "{{count}} Shapes-Elemente liefen auf jedem Bestandteil:",
-    "show": "Veröffentlichungsprüfungen: {{status}}. Bericht anzeigen",
+    "shortened": "Dieser Bericht hält seine Größengrenze ein: Einige lange Texte sind gekürzt, und einige Befunde oder Gründe sind nicht aufgeführt. Jeder Status und jede Anzahl ist vollständig.",
+    "show": "Veröffentlichungsprüfungen: {{status}}, gegen Stand {{version}}. Bericht anzeigen",
     "statementProblem": "Aussage {{number}}: {{reason}}",
     "status": {
       "cannot_run": "Nicht ausführbar",
@@ -189,6 +191,7 @@
       "pass": "Bestanden"
     },
     "unchecked": "Nicht als Ganzes geprüft: vor den Veröffentlichungsprüfungen angelegt. Sie bleibt gültig und lässt sich wie bisher herunterladen, kann aber nicht an ein Ziel gesendet werden. Lege eine neue Version mit denselben Ergebnissen an, um sie zu prüfen.",
+    "uncheckedFormat": "{{format}} (ungeprüft)",
     "unlisted": "Gründe nicht aufgeführt: Der Bericht führt sie nur für die ersten nicht bestandenen Bestandteile auf."
   },
   "states": {

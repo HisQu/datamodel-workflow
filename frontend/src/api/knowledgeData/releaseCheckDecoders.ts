@@ -1,7 +1,7 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import { readStringList } from "../content/contentDecoders";
 import { CHECK_STATUSES, readCheckResults, type CheckResult, type CheckStatus } from "../content/reviewDecoders";
-import { readArray, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readBoolean, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 
 /**
  * A release's check report (knowledge-data.md, D4): every member checked against one model
@@ -29,7 +29,7 @@ export interface MemberCheck {
 }
 
 export interface ReleaseChecks {
-  /** The one model version every member was checked against. */
+  /** The one model version every member was checked against: the project's newest when the checks started (a snapshot). */
   readonly contentVersion: string;
   readonly status: CheckStatus;
   /** The shapes items that ran on each member, by version reference. */
@@ -38,6 +38,8 @@ export interface ReleaseChecks {
   /** The consistency checks on the merged release, each with the rules it ran. */
   readonly consistency: readonly CheckResult[];
   readonly engine: string;
+  /** The report kept to its byte budget: some text shortened, or findings or reasons left out (statuses and counts are complete). */
+  readonly shortened: boolean;
 }
 
 export function readReleaseChecks(value: unknown): ReleaseChecks {
@@ -50,6 +52,7 @@ export function readReleaseChecks(value: unknown): ReleaseChecks {
     members: readArray(checks["members"], "member checks", readMemberCheck),
     consistency: readCheckResults(consistency["results"]),
     engine: readString(consistency, "engine"),
+    shortened: readBoolean(checks, "shortened"),
   };
 }
 

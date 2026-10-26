@@ -168,8 +168,9 @@
     "title": "Provenance of statement {{number}}"
   },
   "releaseChecks": {
-    "against": "Every member was checked against model version",
+    "against": "Every member was checked against the project's newest model version when the checks started, snapshot",
     "beforeCreate": "Creating a version checks the selected results as one release against the project's newest model version: each result's terms and shapes, then the merged results' consistency. A release that fails is not created.",
+    "downloadUnchecked": "Unchecked: this version was made before release checks. The package is unchanged, but it was never checked as a whole.",
     "engine": "Checked by {{engine}}.",
     "exportRefused": "This version was not checked as a whole, so it cannot be sent to a target. Downloads stay available.",
     "hide": "Hide the release checks",
@@ -180,7 +181,8 @@
     "older": "Made against an older model version, {{version}}; checked again against this one, not upgraded.",
     "shapesRan_one": "{{count}} shapes item ran on each member:",
     "shapesRan_other": "{{count}} shapes items ran on each member:",
-    "show": "Release checks: {{status}}. Show the report",
+    "shortened": "This report keeps to its size limit: some long texts are shortened, and some findings or reasons are not listed. Every status and count is complete.",
+    "show": "Release checks: {{status}}, against snapshot {{version}}. Show the report",
     "statementProblem": "Statement {{number}}: {{reason}}",
     "status": {
       "cannot_run": "Could not run",
@@ -189,6 +191,7 @@
       "pass": "Pass"
     },
     "unchecked": "Not checked as a whole: made before release checks. It stays valid and downloads as before, but cannot be sent to a target. Create a new version of the same results to check them.",
+    "uncheckedFormat": "{{format}} (unchecked)",
     "unlisted": "Reasons not listed: the report lists them for the first failing members only."
   },
   "states": {

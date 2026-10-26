@@ -21,7 +21,7 @@ export default function VersionChecks({ datasetId, version }: { datasetId: strin
   return (
     <div className="space-y-1">
       <button type="button" className="app-link text-xs" aria-expanded={open} onClick={() => { setOpen(!open); }}>
-        {open ? t("data.releaseChecks.hide") : t("data.releaseChecks.show", { status: t(`data.releaseChecks.status.${version.checksStatus}`) })}
+        {open ? t("data.releaseChecks.hide") : t("data.releaseChecks.show", { status: t(`data.releaseChecks.status.${version.checksStatus}`), version: version.checkedAgainst ?? "" })}
       </button>
       {open ? <LoadedChecks datasetId={datasetId} number={version.number} /> : null}
     </div>

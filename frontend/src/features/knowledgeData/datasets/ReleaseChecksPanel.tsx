@@ -23,6 +23,7 @@ export default function ReleaseChecksPanel({ checks }: { checks: ReleaseChecks }
         {t("data.releaseChecks.against")}{" "}
         <span className="break-all font-mono text-xs">{checks.contentVersion}</span>
       </p>
+      {checks.shortened ? <p className="app-text-muted text-xs">{t("data.releaseChecks.shortened")}</p> : null}
       <h5 className="app-subsection-title text-xs">{t("data.releaseChecks.members")}</h5>
       <p className="app-text-muted text-xs">
         {checks.shapesChecks.length === 0 ? t("data.releaseChecks.noShapes") : t("data.releaseChecks.shapesRan", { count: checks.shapesChecks.length })}

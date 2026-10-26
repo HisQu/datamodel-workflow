@@ -30,6 +30,7 @@ const REFUSED = {
       },
     ],
   },
+  shortened: true,
 };
 
 describe("a release's check report", () => {
@@ -45,6 +46,7 @@ describe("a release's check report", () => {
     expect(annotation).toMatchObject({ status: "no_instance_data", problems: [], writtenAgainst: null });
     expect(checks.consistency[0]?.ruleSet).toEqual({ name: "OWL 2 RL subset", rules: ["cax-dw", "eq-diff1"] });
     expect(checks.engine).toBe("fictional engine");
+    expect(checks.shortened).toBe(true);
   });
 
   it("refuses a member status it does not know", () => {

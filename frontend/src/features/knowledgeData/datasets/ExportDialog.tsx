@@ -45,10 +45,11 @@ export default function ExportDialog({
       <div className="space-y-4">
         <section className="space-y-2">
           <h4 className="app-subsection-title text-sm">{t("data.export.download")}</h4>
+          {!checked ? <p className="app-status-text-error text-sm">{t("data.releaseChecks.downloadUnchecked")}</p> : null}
           <div className="flex gap-2">
             {PACKAGE_FORMATS.map((format) => (
               <a key={format} className={buttonClassName("secondary", "sm")} href={packageUrl(datasetId, version.number, format)} download>
-                {t(`data.export.formats.${format}`)}
+                {checked ? t(`data.export.formats.${format}`) : t("data.releaseChecks.uncheckedFormat", { format: t(`data.export.formats.${format}`) })}
               </a>
             ))}
           </div>
