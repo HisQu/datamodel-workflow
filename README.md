@@ -188,7 +188,9 @@ is installed, it starts MongoDB in the container `dmw-mongo`, with its data in t
 `dmw-mongo-data`. `dmw-mongo` serves only the port it publishes; any other port gets
 `dmw-mongo-<port>` and `dmw-mongo-<port>-data`, so two installations on one PC keep apart.
 If `dmw-mongo` exists but its port cannot be read, the step stops and says how to check it.
-`just db-stop` stops the same container.
+The first start records the container and volume it chose in `.local/dmw/settings.env`
+(`LOCAL_MONGO_CONTAINER`, `LOCAL_MONGO_VOLUME`); every later `just db-start` and
+`just db-stop` uses those, whatever other installations on the PC do.
 
 #### A6. Start the server [`just server`]
 
@@ -530,7 +532,7 @@ The full demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/READ
 | What | Path A | Path B |
 |---|---|---|
 | Configuration and setup token | `.local/dmw/` | `.local/dmw/` |
-| Database | the MongoDB service, or the volume `dmw-mongo-data` (`dmw-mongo-<port>-data` on another port) | the volume `dmw-v2_mongo-data` |
+| Database | the MongoDB service, or the volume named by `LOCAL_MONGO_VOLUME` in `.local/dmw/settings.env` | the volume `dmw-v2_mongo-data` |
 | Content (Git repositories), search indexes, knowledge store | `.local/dmw/data/` | the volume `dmw-v2_server-data` |
 | Connector journal and logs | `.local/dmw/connector-data/` | `.local/dmw/connector-data/` |
 | MVP 2: the reports' PDFs and the converter's wheel | `.local/dmw/workspace/`, `.local/dmw/wheels/` | the same |
@@ -547,8 +549,9 @@ The full demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/READ
   `docker compose down --volumes`). The configuration and the setup token stay. Start
   again, create the first administrator, load the examples and pair again.
 - **Remove everything:** `just connector-forget` (deletes the connector key), then
-  `docker rm -f dmw-mongo` and `docker volume rm dmw-mongo-data` (Path A with a
-  container; `dmw-mongo-<port>` and `dmw-mongo-<port>-data` on another port) or `docker compose down --volumes --rmi local` (Path B), then delete the
+  `docker rm -f <container>` and `docker volume rm <volume>` with the names of
+  `LOCAL_MONGO_CONTAINER` and `LOCAL_MONGO_VOLUME` in `.local/dmw/settings.env` (Path A with a
+  container) or `docker compose down --volumes --rmi local` (Path B), then delete the
   folder.
 
 ## Troubleshooting

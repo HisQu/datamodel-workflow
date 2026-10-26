@@ -187,6 +187,25 @@ def test_path_a_keeps_a_connection_url_with_a_login(setup: ModuleType) -> None:
     assert tomllib.loads(configuration)["mongo"]["connection_url"] == with_login
 
 
+def test_configure_local_keeps_the_recorded_mongodb_container(setup: ModuleType) -> None:
+    """`db-start` records its container in settings.env once; writing the configuration
+    again must not drop it, or the next start would infer, and possibly pick, another."""
+    record = importlib.import_module("local_settings").SettingsContainerRecord
+    container = importlib.import_module("local_mongo").MongoContainer(
+        "dmw-mongo-27017", "dmw-mongo-27017-data"
+    )
+
+    ports = setup.LocalPorts(web=5173, server=8000, mongo=27017)
+    assert setup.configure_local("native", ports) == 0
+    record(setup.JUST_SETTINGS_FILE).record(container, 27017)
+
+    assert setup.configure_local("native", ports) == 0
+
+    settings = _environment(setup.JUST_SETTINGS_FILE)
+    assert record(setup.JUST_SETTINGS_FILE).recorded(27017) == container
+    assert settings["LOCAL_MONGO_PORT"] == "27017", "the rest is written as before"
+
+
 def test_path_b_port_is_chosen_once_and_reaches_compose(setup: ModuleType) -> None:
     """A second installation on the same PC needs another published port; compose.yaml
     reads it from the variable `just up` loads from settings.env."""

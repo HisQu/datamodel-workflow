@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -65,6 +65,14 @@ class PortUnknown:
 type LegacyBinding = ContainerAbsent | PublishedPort | PortUnknown
 
 
+class ContainerRecord(Protocol):
+    """Where an installation keeps the container it chose (scripts/local_settings.py)."""
+
+    def recorded(self, port: int) -> MongoContainer | None: ...
+
+    def record(self, container: MongoContainer, port: int) -> None: ...
+
+
 class ContainerUnresolvedError(Exception):
     """Which container holds this port's data cannot be decided safely."""
 
@@ -72,7 +80,8 @@ class ContainerUnresolvedError(Exception):
 def container_for_port(
     port: int, inspect: Callable[[str], LegacyBinding] | None = None
 ) -> MongoContainer:
-    """The container `db-start` and `db-stop` use for this port. `dmw-mongo` holds the data
+    """The container a first `db-start` chooses for this port, when the installation has
+    recorded none yet. `dmw-mongo` holds the data
     of the installation whose port it publishes; every other port gets its own container
     and volume, `dmw-mongo-27017` included when `dmw-mongo` belongs to another port. If
     `dmw-mongo` exists but its port cannot be read, nothing is guessed: a wrong guess
@@ -94,7 +103,7 @@ def container_for_port(
             raise ContainerUnresolvedError(message)
 
 
-def start_database(port: int) -> int:
+def start_database(port: int, record: ContainerRecord) -> int:
     if port_answers(port):
         _say(f"MongoDB already answers on 127.0.0.1:{port}.")
         return 0
@@ -102,11 +111,15 @@ def start_database(port: int) -> int:
         _say(f"Nothing answers on 127.0.0.1:{port}, and Docker is not installed.")
         _say(_native_service_hint("start"))
         return 1
-    try:
-        container = container_for_port(port)
-    except ContainerUnresolvedError as error:
-        _say(str(error))
-        return 1
+    container = record.recorded(port)
+    if container is None:
+        # The first start chooses once; the record keeps the choice stable from then on.
+        try:
+            container = container_for_port(port)
+        except ContainerUnresolvedError as error:
+            _say(str(error))
+            return 1
+        record.record(container, port)
     state = _container_state(container)
     if state is None:
         _docker(
@@ -119,16 +132,18 @@ def start_database(port: int) -> int:
     return _wait_for_container_mongo(container, port)
 
 
-def stop_database(port: int) -> int:
+def stop_database(port: int, record: ContainerRecord) -> int:
     if shutil.which("docker") is None:
         _say("Docker is not installed. A natively installed MongoDB runs as a service:")
         _say(_native_service_hint("stop"))
         return 0
-    try:
-        container = container_for_port(port)
-    except ContainerUnresolvedError as error:
-        _say(str(error))
-        return 1
+    container = record.recorded(port)
+    if container is None:
+        try:
+            container = container_for_port(port)
+        except ContainerUnresolvedError as error:
+            _say(str(error))
+            return 1
     if _container_state(container) is not None:
         _docker("stop", container.name)
         _say(f"Stopped the container {container.name}; its data stays in {container.volume}.")

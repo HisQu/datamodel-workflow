@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
 
 from local_mongo import DEFAULT_MONGO_PORT, port_answers, start_database, stop_database
+from local_settings import SettingsContainerRecord, read_environment_file
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -207,7 +208,8 @@ def configure_local(mode: RunMode, ports: LocalPorts, claude_config_dir: str | N
             .get("CLAUDE_CONFIG_DIR")
         )
     _write(CONNECTOR_CONFIGURATION_FILE, connector_configuration(origin, claude_config_dir))
-    _write(JUST_SETTINGS_FILE, _just_settings(mode, ports, origin))
+    container_record = SettingsContainerRecord(JUST_SETTINGS_FILE).lines()
+    _write(JUST_SETTINGS_FILE, _just_settings(mode, ports, origin) + container_record)
     for secret in (SERVER_CONFIGURATION_FILE, COMPOSE_ENVIRONMENT_FILE, MONGO_ENVIRONMENT_FILE):
         _readable_by_owner_only(secret)
     _say(f"Wrote the local configuration for the {mode} path to {LOCAL_DIRECTORY}:")
@@ -291,7 +293,7 @@ class MongoCredentials:
 
 def _existing_mongo_credentials() -> MongoCredentials | None:
     """The passwords written before: the volume keeps the users they were made with."""
-    values = _read_environment_file(MONGO_ENVIRONMENT_FILE)
+    values = read_environment_file(MONGO_ENVIRONMENT_FILE)
     root = values.get("MONGO_INITDB_ROOT_PASSWORD")
     dmw = values.get("MONGO_DMW_PASSWORD")
     if not root or not dmw:
@@ -488,14 +490,6 @@ def _readable_by_owner_only(path: Path) -> None:
         path.chmod(stat.S_IRUSR | stat.S_IWUSR)
 
 
-def _read_environment_file(path: Path) -> dict[str, str]:
-    if not path.is_file():
-        return {}
-    lines = path.read_text(encoding="utf-8").splitlines()
-    pairs = (line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
-    return {name.strip(): value.strip() for name, value in pairs}
-
-
 def print_setup_token() -> int:
     token = _existing_setup_token()
     if token is None:
@@ -554,7 +548,7 @@ def _drop_database() -> None:
 
 
 def _read_just_settings() -> dict[str, str]:
-    return _read_environment_file(JUST_SETTINGS_FILE)
+    return read_environment_file(JUST_SETTINGS_FILE)
 
 
 # ---------------------------------------------------------------- command line
@@ -578,9 +572,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 print_setup_token() if options.command == "setup-token" else prepare_rg_workspace()
             )
         case "db-start":
-            return start_database(options.mongo_port)
+            return start_database(options.mongo_port, SettingsContainerRecord(JUST_SETTINGS_FILE))
         case "db-stop":
-            return stop_database(options.mongo_port)
+            return stop_database(options.mongo_port, SettingsContainerRecord(JUST_SETTINGS_FILE))
         case "reset-local-data":
             return reset_local_data()
         case _:
