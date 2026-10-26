@@ -1,11 +1,10 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
-import { readStringList } from "../content/contentDecoders";
 import { CHECK_STATUSES, readCheckResults, type CheckResult, type CheckStatus } from "../content/reviewDecoders";
 import { readArray, readBoolean, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 
 /**
- * A release's check report (knowledge-data.md, D4): every member checked against one model
- * version, and the merged release for consistency. Served with a dataset version, and in a
+ * A release's check report (knowledge-data.md, D4): every member's terms checked against
+ * one model version, then the shapes and consistency checks on the merged release. Served with a dataset version, and in a
  * `dataset_checks_failed` refusal's `details.checks`.
  */
 
@@ -32,8 +31,8 @@ export interface ReleaseChecks {
   /** The one model version every member was checked against: the project's newest when the checks started (a snapshot). */
   readonly contentVersion: string;
   readonly status: CheckStatus;
-  /** The shapes items that ran on each member, by version reference. */
-  readonly shapesChecks: readonly string[];
+  /** The version's shapes, run once on the merged release as published; each violation also names its members. */
+  readonly shapes: readonly CheckResult[];
   readonly members: readonly MemberCheck[];
   /** The consistency checks on the merged release, each with the rules it ran. */
   readonly consistency: readonly CheckResult[];
@@ -48,7 +47,7 @@ export function readReleaseChecks(value: unknown): ReleaseChecks {
   return {
     contentVersion: readString(checks, "content_version"),
     status: readOneOf(checks, "status", CHECK_STATUSES),
-    shapesChecks: readStringList(checks, "shapes_checks"),
+    shapes: readCheckResults(readObject(checks["shapes"], "shapes report")["results"]),
     members: readArray(checks["members"], "member checks", readMemberCheck),
     consistency: readCheckResults(consistency["results"]),
     engine: readString(consistency, "engine"),

@@ -5,7 +5,12 @@ import { readReleaseChecks } from "./releaseCheckDecoders";
 const REFUSED = {
   content_version: "01a00000-0000-7000-8000-000000000001@" + "b".repeat(40),
   status: "fail",
-  shapes_checks: ["01a00000-0000-7000-8000-000000000003@" + "c".repeat(40)],
+  shapes: {
+    engine: "fictional engine",
+    asserted_triple_count: 12,
+    inferred_triple_count: 20,
+    results: [{ check_id: "01a00000-0000-7000-8000-000000000003@" + "c".repeat(40), kind: "shapes", status: "fail", summary: "1 violation.", findings: [{ message: "A person needs a name." }] }],
+  },
   members: [
     {
       extraction: "01a00000-0000-7000-8000-000000000002#7",
@@ -42,7 +47,7 @@ describe("a release's check report", () => {
     const [failed, annotation] = checks.members;
     expect(failed?.writtenAgainst).not.toBe(checks.contentVersion);
     expect(failed?.problems[0]?.reason).toContain("A person needs a name.");
-    expect(checks.shapesChecks).toEqual(REFUSED.shapes_checks);
+    expect(checks.shapes.map((result) => [result.kind, result.status])).toEqual([["shapes", "fail"]]);
     expect(annotation).toMatchObject({ status: "no_instance_data", problems: [], writtenAgainst: null });
     expect(checks.consistency[0]?.ruleSet).toEqual({ name: "OWL 2 RL subset", rules: ["cax-dw", "eq-diff1"] });
     expect(checks.engine).toBe("fictional engine");

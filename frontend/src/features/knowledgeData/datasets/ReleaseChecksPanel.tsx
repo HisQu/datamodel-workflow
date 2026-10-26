@@ -11,8 +11,9 @@ const STATUS_CLASS: Readonly<Record<MemberCheckStatus, string>> = {
 
 /**
  * A release's check report (knowledge-data.md, D4): the one model version every member was
- * checked against, each member's result with the checker's reasons, and the consistency
- * checks of the merged release with exactly the rules that ran. The same view for a stored
+ * checked against, each member's result with its reasons (its terms, and the shapes
+ * violations its triples are involved in), then the shapes and the consistency checks of
+ * the merged release, the latter with exactly the rules that ran. The same view for a stored
  * version and for a refused one.
  */
 export default function ReleaseChecksPanel({ checks }: { checks: ReleaseChecks }) {
@@ -25,19 +26,13 @@ export default function ReleaseChecksPanel({ checks }: { checks: ReleaseChecks }
       </p>
       {checks.shortened ? <p className="app-text-muted text-xs">{t("data.releaseChecks.shortened")}</p> : null}
       <h5 className="app-subsection-title text-xs">{t("data.releaseChecks.members")}</h5>
-      <p className="app-text-muted text-xs">
-        {checks.shapesChecks.length === 0 ? t("data.releaseChecks.noShapes") : t("data.releaseChecks.shapesRan", { count: checks.shapesChecks.length })}
-      </p>
-      {checks.shapesChecks.length > 0 ? (
-        <ul className="app-text-muted list-disc pl-5 font-mono text-xs">
-          {checks.shapesChecks.map((reference) => <li key={reference} className="break-all">{reference}</li>)}
-        </ul>
-      ) : null}
       <ul className="space-y-2">
         {checks.members.map((member) => (
           <MemberRow key={member.extraction} member={member} contentVersion={checks.contentVersion} />
         ))}
       </ul>
+      <h5 className="app-subsection-title text-xs">{t("data.releaseChecks.mergedShapes")}</h5>
+      {checks.shapes.length === 0 ? <p className="app-text-muted text-xs">{t("data.releaseChecks.noShapes")}</p> : <CheckResultList results={checks.shapes} />}
       <h5 className="app-subsection-title text-xs">{t("data.releaseChecks.merged")}</h5>
       <CheckResultList results={checks.consistency} />
       <p className="app-text-muted text-xs">{t("data.releaseChecks.engine", { engine: checks.engine })}</p>

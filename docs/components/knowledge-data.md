@@ -683,83 +683,96 @@ gate … we can't just omit SHACL for ABox acceptance".
 (K-9), against the model version its Thread was pinned to. A release froze accepted results,
 possibly made against different model versions, without checking them together, and the
 consistency check never ran on what was published. Now `datasets.create_version` checks the
-release first (`services/release_checks.py`):
+release first (`services/release_checks.py`), through module B's existing checker
+(`InstanceDataService`, behind the `ReleaseSources` port; no second checker):
 
 1. **One model version.** Every member is checked against the project's newest merged model
    version (the head of `main`) when the checks start: the release's content version, a
-   snapshot that a merge during the checks does not change. The report and the web app show its
-   reference. Its ontology modules are the release's model graphs (K-10), so the published
+   snapshot that a merge during the checks does not change. The report and the web app show
+   its reference. Its ontology modules are the release's model graphs (K-10), so the published
    model is the one checked.
-2. **Each member** runs module B's checker for submitted instance data, the same one every
-   submission passes: the model's terms, then the shapes of the version and its pinned
-   libraries (`InstanceDataService.check`, through the `ReleaseSources` port). The terms are
-   checked on the statements as submitted; the shapes run on the member as it is published,
-   with its stable IRIs (K-9, Q-118), so a shape that reads IRIs (`sh:pattern`,
-   `sh:targetNode`) judges the frozen RDF, not the working-state `urn:dmw:entity:` names
-   (Sol review, 2026-10-26). A member made
-   against an older version is checked again, never upgraded silently: if it fails, the report
-   names the member, the version it was made against, and the checker's reasons. An
-   annotation result states nothing of the model, so it is `no_instance_data`.
-3. **The whole.** The consistency and unsatisfiable-classes checks run on the model version
-   plus every member's instance data, merged, with the members' stable IRIs
-   (`InstanceDataService.check_consistency`). Each result names the rule set that ran (checks.md):
-   today the `OWL 2 RL subset` of eight rules with a false head over the `reasonable` closure,
-   so a pass says only that these rules found nothing.
+2. **Each member's terms** pass the gate every submission passes (`check_terms`): its
+   statements use only the model's terms for its own `entity:` individuals. A member made
+   against an older version is checked again, never upgraded silently. An annotation result
+   states nothing of the model, so it is `no_instance_data`.
+3. **The whole, in one run** (`check_published`): the version's shapes (and its pinned
+   libraries') and the consistency and unsatisfiable-classes checks, on the model plus every
+   member's instance data merged as it is published, with the members' stable IRIs (K-9,
+   Q-118). So a shape that reads IRIs (`sh:pattern`, `sh:targetNode`) judges the frozen RDF,
+   not the working-state `urn:dmw:entity:` names, and a shape whose target's data comes from
+   another member sees it (Sol review, two rounds, 2026-10-26). Each consistency result names
+   the rule set that ran (checks.md): today the `OWL 2 RL subset` of eight rules with a false
+   head over the `reasonable` closure, so a pass says only that these rules found nothing.
+4. **Back to the members.** Each listed shapes violation becomes a reason of every member
+   whose published triples it involves: a member that holds one of its involved triples (the
+   reason names that statement), or that names its focus node. A violation no member names
+   stays in the merged shapes report only. The engine lists at most
+   `maximum_findings_per_check` findings per shapes item; a member is named only for listed
+   findings, while the release's status counts them all.
 
-A release passes if every member passes (or has no instance data) and the merged checks
-pass. Otherwise nothing is created: `dataset_checks_failed` (422) carries the whole report in
-`details.checks`. A check that could not run (`cannot_run`, such as a time limit) refuses the
-release too; a transient one may pass when tried again. A passing release stores its report
-as `DatasetVersion.checks`: the content version, the status, the shapes items that ran on each
-member, each member's status (and the model version it was made against), and the merged
-consistency report with its rule sets. The report stays compact, because a version may have
-up to 10,000 members and is one MongoDB document, and a refusal sends it whole: a member
-carries no shapes report of its own, and the checkers' texts (consistency findings first,
-then the members' reasons) share one byte budget of 256 KiB (`release_report_budget.py`).
-A text over 2,000 characters ends in "[shortened from N characters]"; an involved triple
-over that is left out and its finding says "[N involved triples left out …]"; once the
-budget is spent, further findings and reasons are not listed, and `shortened` says so.
-Statuses, counts, summaries and rule sets are always complete. (The Sol review found one
-finding with a 100,000-character literal made a 302 KB refusal before this.)
-`GET …/versions/{n}` serves the report; the dataset's version list carries `checks_status`
-and `checked_against`.
+A release passes if every member passes (or has no instance data) and the merged shapes and
+consistency checks pass. Otherwise nothing is created: `dataset_checks_failed` (422) carries
+the whole report in `details.checks`. A check that could not run (`cannot_run`, such as a time
+limit) refuses the release too; a transient one may pass when tried again. A passing release
+stores its report as `DatasetVersion.checks`: the content version, the status, each member's
+status, reasons and the model version it was made against, the merged shapes report and the
+merged consistency report with its rule sets. `GET …/versions/{n}` serves it; the dataset's
+version list carries `checks_status` and `checked_against`.
+
+**Report size.** A version may have up to 10,000 members and is one MongoDB document, and a
+refusal sends the report whole, while the checkers quote data of any length. So the report
+keeps statuses, counts and rule sets complete, and lists the checkers' texts within one budget
+(`release_report_budget.py`), counted in the bytes of the JSON the report is stored and sent
+as (a control character such as U+0001 takes six):
+
+- every check's summary is kept; like any text over 2,000 characters it is cut and ends in
+  "[shortened from N characters]";
+- an involved triple over 2,000 characters is left out, and its finding says "[N involved
+  triples left out …]";
+- the summaries count first; the shapes findings, the consistency findings and then the
+  members' reasons, in member order, fill what is left of 256 KiB; once the next one does
+  not fit, nothing more is listed, and `shortened` says so. Only the summaries, one per check
+  and each cut, can take the listing past 256 KiB.
+
+The rest of the report is one short entry per member (its reference, the version it was made
+against and its status), about 200 bytes each. (The Sol review found one finding with a
+100,000-character literal made a 302 KB refusal, and that counting characters let 262,000
+counted bytes of U+0001 become a 1.65 MB report.)
 
 **Export.** `exports.push` refuses a version without a passing report as
 `dataset_version_unchecked` (409), with nothing written and no export record. The package
 download and the version's IRI stay available, as reads of an immutable version, but are
-labelled: every package response carries `DMW-Release-Checks: pass` or `unchecked`, an
-unchecked download's file name ends in `-unchecked`, and the web app's export dialog marks
-its downloads "(unchecked)". The package bytes cannot carry the label: an old version's
-digest fixes them.
+labelled by the one function that builds both responses (`api/routes/data/package_responses.py`):
+`DMW-Release-Checks: pass` or `unchecked`, and an unchecked package's file name ends in
+`-unchecked`, in either RDF format. The web app's export dialog marks such downloads
+"(unchecked)". The package bytes cannot carry the label: an old version's digest fixes them.
 
 **Existing versions.** No migration. A version made before D4 has no `checks` and keeps its
 bytes, digest and reads; it can no longer be pushed to a target. To publish its results,
 create a new version of them, which runs the checks. A version made without module B (a test,
 an installation without project content) likewise has no report.
 
-**Web app.** The dataset page shows each version's release checks on request (one model
-version, each member with its status, reasons and shapes, the merged consistency checks with
-the rule set's name and rules, and the engine); a version made before D4 says it was not
-checked as a whole and cannot be sent to a target, and the export dialog disables sending it.
-A refused new version shows the same report under the error. English and German.
+**Web app.** The dataset page shows each version's release checks on request: the snapshot,
+each member with its status and reasons, the merged shapes results, the merged consistency
+results with the rule set's name and rules, and the engine; a note when the report was
+shortened. A version made before D4 says it was not checked as a whole and cannot be sent to a
+target, and the export dialog disables sending it. A refused new version shows the same
+report under the error. English and German.
 
-**Throughput.** Each member with instance data is one run of the check engine, and the
-engine runs one check at a time (`maximum_concurrent_runs`), so a large release holds it, and
-change-set checks wait, for roughly members × one small shapes run. On the fictional fixtures
-a member takes well under a second. A release of thousands of members needs (a) one shapes
-run on the merged graph with findings attributed to members by their stable IRIs, or (b) the
-bounded worker of Q-39; neither is built.
+**Throughput.** A release is one run of the check engine for its shapes and consistency
+checks, plus a terms check per member that runs no engine.
 
-**Not built.** Shapes on the merged graph (the shapes run per member; the merged graph gets
-the consistency checks). Choosing an older model version for a release: a release always
-checks against the newest. A fuller reasoner than the OWL 2 RL subset: see checks.md
-"Open points".
+**Not built.** Choosing an older model version for a release: a release always checks against
+the newest. A fuller reasoner than the OWL 2 RL subset: see checks.md "Open points".
 
 Tests: `tests/content/releases/test_release_checks.py` (module B's real checker and engine,
 module D on MongoDB: a member failing the newer version's shapes is refused with which and
 why; two members consistent alone but contradictory merged are refused with the `cax-dw`
-finding; a passing release stores its report and checks an older member again; a shape
-that reads IRIs judges the published IRIs); `test_release_check_values.py` (the byte budget);
-`tests/data/knowledge/test_datasets_and_exports.py` (a version without a report keeps its
-bytes and reads but is not exported); `test_knowledge_data_routes.py` (the report through
-HTTP; a pre-D4 version downloads labelled `unchecked` and is not exported); `releaseCheckDecoders.test.ts`.
+finding; a passing release stores its report and checks an older member again; a shape that
+reads IRIs judges the published IRIs; a `sh:targetNode` whose required data comes from another
+member passes, and the same property truly missing is refused and names the member);
+`test_release_check_values.py` (the byte budget, in JSON bytes, with `x`, U+0001 and `ä`; cut
+summaries); `tests/data/knowledge/test_datasets_and_exports.py` (a version without a report
+keeps its bytes and reads but is not exported); `test_knowledge_data_routes.py` (the report
+through HTTP; both package routes in both formats say `pass`, or `unchecked` with the file
+name, and a pre-D4 version is not exported); `releaseCheckDecoders.test.ts`.

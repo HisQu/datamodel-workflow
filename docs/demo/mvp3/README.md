@@ -217,7 +217,7 @@ The video package had 3,119 quads / 13 graphs; future outputs can differ.
 
 **Since D4 (2026-10-26), not rehearsed on this stack.** Creating the version now checks
 both results as one release against the project's newest RG model version: each result's
-terms and the model's shapes, then the consistency rules on the merged results. RG has no
+terms, then the model's shapes and the consistency rules on the merged results. RG has no
 reviewed shapes (C9), so the shapes part checks nothing; say so. The consistency part is the
 "OWL 2 RL subset: 8 rules", which the version row's **Release checks** report names. If the
 model moved since the saved A run, that result is checked again against the newest version,
