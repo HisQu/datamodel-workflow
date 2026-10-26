@@ -66,9 +66,8 @@ export default function MembersSection({ projectId, projectName, newMemberRole, 
       ) : null}
       {mayManageMembers ? (
         <div className="grid gap-3 md:grid-cols-2">
-          {/* Keyed by the role, so a changed project default preselects anew. */}
-          <AddMemberForm key={`add-${newMemberRole}`} projectId={projectId} initialRole={newMemberRole} onAdded={reload} />
-          <InvitationForm key={`invite-${newMemberRole}`} projectId={projectId} initialProjectRole={newMemberRole} />
+          <AddMemberForm projectId={projectId} initialRole={newMemberRole} onAdded={reload} />
+          <InvitationForm projectId={projectId} initialProjectRole={newMemberRole} />
         </div>
       ) : null}
     </Section>

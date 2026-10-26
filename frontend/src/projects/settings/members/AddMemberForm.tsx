@@ -13,6 +13,12 @@ export default function AddMemberForm({ projectId, initialRole, onAdded }: { pro
   const fieldId = useId();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<ProjectRole>(initialRole);
+  // A changed project default preselects anew; the typed email stays.
+  const [shownDefault, setShownDefault] = useState(initialRole);
+  if (shownDefault !== initialRole) {
+    setShownDefault(initialRole);
+    setRole(initialRole);
+  }
   const { state, submit } = useSubmission();
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {

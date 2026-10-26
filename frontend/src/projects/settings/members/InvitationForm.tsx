@@ -28,6 +28,12 @@ export default function InvitationForm({ projectId, initialProjectRole = "contri
   const fieldId = useId();
   const [email, setEmail] = useState("");
   const [projectRole, setProjectRole] = useState<ProjectRole>(initialProjectRole);
+  // A changed project default preselects anew; an issued link, shown only once, stays.
+  const [shownDefault, setShownDefault] = useState(initialProjectRole);
+  if (shownDefault !== initialProjectRole) {
+    setShownDefault(initialProjectRole);
+    setProjectRole(initialProjectRole);
+  }
   const [accountRole, setAccountRole] = useState<AccountRole>("member");
   const [issued, setIssued] = useState<IssuedInvitation | null>(null);
   const { state, submit } = useSubmission();
