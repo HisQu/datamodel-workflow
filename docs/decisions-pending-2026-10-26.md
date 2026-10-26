@@ -151,3 +151,28 @@ for LLMs; seed item names follow through a reviewed process change.
 change rows, tabs, one dialog); then Monaco as the single full-source viewer and editor (text, JSON, Turtle,
 Markdown, with its diff view), a light shared renderer for small inline snippets, one annotated-text component
 for annotations and evidence, one workflow canvas and card.
+
+## D17 · Unknown AI-model facts warn instead of block
+
+**At stake:** in a fresh project "Put live" is disabled because the AI model's context size is unknown. The only
+way out is a reviewed "capability override", merged, then a new Thread (the old one stays pinned and blocked). The
+demo projects hid this with seeded overrides (Opus app audit).
+**You said:** provider and model facts come from the providers at run time, never from constants
+(`rule:discover-provider-facts`, 19 Oct).
+**Recommend:** the connector discovers and caches the facts its agents and routes report (as the video helpers
+did by reading the installed model catalogue); a fact still unknown shows a warning on the step instead of
+blocking it; overrides stay for judgements ("not good enough for reasoning steps here").
+
+## D18 · The Thread is the workplace
+
+**At stake:** one run on one entry took the auditor through six places, none showing the entry with its
+annotations or its ABox readably; v1 showed both on one screen.
+**Recommend:** the Thread shows each step's result in its own view (annotations in the span view, an ABox as
+readable statements with evidence, a model change as a diff with its checks), with links out only for detail.
+
+## D19 · When an MVP counts as done
+
+**At stake:** acceptance ran on prepared instances by agents with terminals, so a fresh instance from the browser
+was never tested.
+**Recommend:** an MVP is done only when a browser-only walkthrough passes on a fresh instance, run by someone who
+didn't build it (plus the terminal steps a real user needs, e.g. installing the connector, written in the guide).
