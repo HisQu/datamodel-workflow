@@ -319,3 +319,28 @@ button does the same, so it doesn't show the whole Workflow either.
 **Options:** (a) keep the readable opening view and add a separate "Show whole Workflow" button that zooms out
 as far as needed; (b) open with the whole Workflow visible, at any zoom; (c) keep it as it is.
 **Recommend (a):** names stay readable when you arrive, and the overview is one click away.
+
+## D35 · A fork onto a new corpus version: same position, or same passage? (D6 review)
+
+**At stake:** a Thread can work on one segment of a document, for example its second petition. When it is forked
+onto a newer corpus version, it keeps the segment's position (`subentry.2`). If a petition was inserted before
+it, `subentry.2` is now a different petition, and nothing warns. A segment that no longer exists is refused.
+**Options:** (a) keep the position, but show the old and the new text side by side in the fork dialog and ask
+the person to confirm or choose another segment when they differ; (b) keep the position silently, as now;
+(c) later, map segments by content across versions in the corpus itself.
+**Recommend (a)** now; (c) only if it is needed often.
+
+## D36 · Reruns that start paid agent steps again (D6 review)
+
+**At stake:** rerunning a step reopens every later step. Later agent steps set to start automatically then run
+again, which means new paid calls. Steps set to start on request wait.
+**Options:** (a) as now, but the rerun button says how many automatic agent steps will run again;
+(b) after a rerun, later agent steps always wait for a person to start them.
+**Recommend (a):** it keeps the Workflow's own start settings and makes the cost visible before the click.
+
+## D37 · A preview of what a fork keeps (D6 review)
+
+**At stake:** the fork dialog doesn't show which steps the new fork will keep and which will run again; the new
+Thread shows it in its progress right after the fork. v1's refactor had a continuation preview.
+**Recommend:** add the preview to the dialog, computed by the same planner that makes the fork, so the
+two can't differ. After the D6 fixes.
