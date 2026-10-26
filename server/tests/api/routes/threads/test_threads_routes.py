@@ -5,6 +5,7 @@ people, devices and texts only."""
 
 from __future__ import annotations
 
+import time
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 MCP_HEADERS: Final = {"Accept": "application/json, text/event-stream"}
+COMPLETION_WAIT_SECONDS: Final = 30
 
 
 @pytest.fixture
@@ -253,22 +255,38 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
 
         connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))
         assert receive_until(connector, "turn.finished.ack")["type"] == "turn.finished.ack"
+        # Still connected: leaving the test socket would cancel the runner's advance.
+        entries = _entries_once_the_workflow_completed(world)
 
-    entries = world.client.get(
-        f"/api/threads/{world.thread_id}/entries", params={"after": 0}, headers=world.headers
-    ).json()["entries"]
-    kinds = [entry["payload"]["kind"] for entry in entries]
+    kinds = [at(entry, "payload", "kind") for entry in entries]
     assert kinds.count("tool_call") >= 4, "allowed and refused calls of the running turn"
     assert kinds.count("step_output") == 1, "the invalid submission recorded nothing"
-    assert kinds[-1] == "turn_finished"
+    assert kinds[-2:] == ["turn_finished", "workflow_event"]
     outcomes = [
-        entry["payload"]["outcome"] for entry in entries if entry["payload"]["kind"] == "tool_call"
+        at(entry, "payload", "outcome")
+        for entry in entries
+        if at(entry, "payload", "kind") == "tool_call"
     ]
     assert "tool_not_allowed" in outcomes
     assert "output_invalid" in outcomes
     _assert_named_source_read(entries, exact_document)
     thread = world.client.get(f"/api/threads/{world.thread_id}", headers=world.headers).json()
     assert thread["workflow_progress"] == {"annotate": "done"}
+
+
+def _entries_once_the_workflow_completed(world: ApiWorld) -> list[dict[str, JsonValue]]:
+    """The Thread's entries once the runner recorded the completed workflow. It advances
+    after acknowledging the finished turn, so the event may land after the ack."""
+    deadline = time.monotonic() + COMPLETION_WAIT_SECONDS
+    while True:
+        entries: list[dict[str, JsonValue]] = world.client.get(
+            f"/api/threads/{world.thread_id}/entries", params={"after": 0}, headers=world.headers
+        ).json()["entries"]
+        last = at(entries[-1], "payload")
+        completed = isinstance(last, dict) and last.get("event") == "completed"
+        if completed or time.monotonic() > deadline:
+            return entries
+        time.sleep(0.05)
 
 
 def _read_exact_source(world: ApiWorld, token: str, read: dict[str, JsonValue]) -> str:
