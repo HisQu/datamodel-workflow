@@ -353,5 +353,5 @@ def test_the_gate_runs_without_the_hosts_no_sync_flag(
 
     monkeypatch.setattr(gate, "gate", gate_body)
 
-    assert gate.local_gate(argparse.Namespace(fleet_job=False)) == 0
+    assert gate.local_gate(argparse.Namespace(fleet_job=False, gta_from_fleet_input=False)) == 0
     assert seen == [None]

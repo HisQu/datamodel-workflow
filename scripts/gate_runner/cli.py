@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 import pinned_versions
 
-from . import fleet
+from . import fleet, gta_input
 from .common import (
     CHECK_RECIPE,
     CPU_LIMIT,
@@ -113,6 +113,7 @@ def parser() -> argparse.ArgumentParser:
     parser.add_argument("--fleet-job", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--exchange-if-built", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--static-only", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--gta-from-fleet-input", action="store_true", help=argparse.SUPPRESS)
     return parser
 
 
@@ -161,6 +162,8 @@ def local_gate(arguments: argparse.Namespace) -> int:
     # The snapshot owns its environments: a host's no-sync flag (set while servers run from the
     # checkout) must not reach the snapshot's uv. The gate runs uv nowhere else.
     os.environ.pop("UV_NO_SYNC", None)
+    if arguments.gta_from_fleet_input:
+        gta_input.serve_from_checkout(ROOT, ROOT.parent)
     snapshots = fleet.HOST_SNAPSHOTS.expanduser() if arguments.fleet_job else ROOT / LOCAL_FOLDER
     with claimed_snapshot(snapshots) as snapshot:
         return gate(arguments, snapshot, GateRun.new())

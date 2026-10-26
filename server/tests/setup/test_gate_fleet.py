@@ -5,6 +5,7 @@ waited for; only an unreachable coordinator sends the gate back to this PC."""
 from __future__ import annotations
 
 import importlib
+import shutil
 import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -35,6 +36,8 @@ def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
     fleet: ModuleType, target: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
+    gta = {"name": "gta", "source": {"git": "C:/mirror", "rev": "a" * 40}}
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda: gta)
     spec = fleet.job(target, COMMIT, Path("C:/checkout"), ["--only-mongo"], None)
     step = spec["steps"][0]
 
@@ -42,7 +45,11 @@ def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
     assert (spec["group"], spec["owner"]) == ("dmw", "t3:sample-thread")
     assert spec["priority"] <= DMW_PRIORITY_CEILING
     assert spec["priority_reason"]
-    assert spec["inputs"] == [{"name": "checkout", "source": {"git": "C:/checkout", "rev": COMMIT}}]
+    # The job runs in its first git input; a host that can't read GTA gets the pinned one too.
+    ships_gta = fleet.TARGETS[target].ships_gta
+    checkout = {"name": "checkout", "source": {"git": "C:/checkout", "rev": COMMIT}}
+    assert spec["inputs"] == ([checkout, gta] if ships_gta else [checkout])
+    assert ("--gta-from-fleet-input" in step) == ships_gta
     assert spec["id"].startswith(f"dmw-gate-{target}-{COMMIT[:8]}-")
     gate_argv = step[step.index("scripts/gate.py") :]
     assert gate_argv[1:3] == ["--local", "--fleet-job"]
@@ -54,8 +61,9 @@ def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
 
 
 def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docker(
-    fleet: ModuleType,
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
     full = fleet.job("docker-host", COMMIT, Path("/c"), [], None)
     static = fleet.job("linux", COMMIT, Path("/c"), [], 3)
 
@@ -178,3 +186,48 @@ def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(
         fleet.time.sleep(0.2)
 
     assert "7.8 GB peak rise" in capsys.readouterr().out
+
+
+def test_a_job_serves_the_pinned_gta_alone_from_the_fleets_shared_repository(
+    fleet: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gta_input = fleet.gta_input
+    git = [
+        shutil.which("git") or "git",
+        "-c",
+        "user.name=Fictional",
+        "-c",
+        "user.email=f@example.org",
+    ]
+
+    def run(*argv: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([*git, *argv], capture_output=True, text=True, check=check)  # noqa: S603 - fixed git argv
+
+    # The fleet's layout on a host: a shared bare repository holding the staged commits, and
+    # the job's checkout a worktree of it.
+    source, shared = tmp_path / "source", tmp_path / "repo.git"
+    run("init", "-q", str(source))
+    run("-C", str(source), "commit", "-q", "--allow-empty", "-m", "fictional pinned GTA")
+    commit = run("-C", str(source), "rev-parse", "HEAD").stdout.strip()
+    run("init", "-q", "--bare", str(shared))
+    run("--git-dir", str(shared), "fetch", "-q", str(source), f"{commit}:refs/heads/fleet/{commit}")
+    run(
+        "--git-dir",
+        str(shared),
+        "worktree",
+        "add",
+        "-q",
+        "--detach",
+        str(tmp_path / "work"),
+        commit,
+    )
+    monkeypatch.setattr(gta_input, "pinned_commit", lambda: commit)
+    monkeypatch.delenv("GIT_SSH_COMMAND", raising=False)
+
+    gta_input.serve_from_checkout(tmp_path / "work", tmp_path)
+
+    served = run("ls-remote", "ssh://git@github.com/HisQu/GTA.git").stdout
+    assert served.split() == [commit, "HEAD", commit, "refs/heads/pinned"]
+    other = run("ls-remote", "ssh://git@github.com/HisQu/Other.git", check=False)
+    assert other.returncode != 0
+    assert "only HisQu/GTA.git is served" in other.stderr

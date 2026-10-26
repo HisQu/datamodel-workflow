@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Final, TextIO, override
 
+from . import gta_input
 from .common import GateError, capture
 
 if TYPE_CHECKING:
@@ -66,6 +67,8 @@ class Target:
     # Hosts the fleet should try first, best first.
     prefer: tuple[str, ...] = ()
     linux: bool = True
+    # Ship the pinned GTA as a second git input, for hosts that can't read its repository.
+    ships_gta: bool = False
 
 
 # How each ask was set: ram_gb is the measured peak rise of the host's used memory during a gate
@@ -95,11 +98,12 @@ TARGETS: Final = {
         est_min=30,
         requires={"has": ["docker"], "os": "linux"},
         gate_options=("--exchange-if-built",),
+        ships_gta=True,
     ),
     # Any Linux test host: the checks that need no database. The WSL hosts first: office-pc and
     # phuoc-yu are OWL-RS's timing hosts (Johannes, 26 Oct 2026). The connector's tests install
-    # GTA over SSH from the private HisQu/GTA repo, so a host without that access fails them
-    # (gamergrill, 26 Oct 2026); no fleet capability names that access yet. ram_gb and est_min:
+    # GTA from the private HisQu/GTA repository, which these hosts can't read: the job brings the
+    # pinned commit along (gta_input.py). ram_gb and est_min:
     # unmeasured (that run stopped after 2.8 min at the connector checks).
     "linux": Target(
         kind="dmw.gate",
@@ -110,6 +114,7 @@ TARGETS: Final = {
         requires={"os": "linux"},
         gate_options=("--static-only",),
         prefer=("khaleesi-wsl", "gamergrill"),
+        ships_gta=True,
     ),
 }
 
@@ -125,6 +130,13 @@ def job(
     a worker count, the gate uses as many workers as the job asks cores."""
     target = TARGETS[target_name]
     argv = ["scripts/gate.py", "--local", "--fleet-job", *target.gate_options, *gate_options]
+    inputs: list[dict[str, object]] = [
+        {"name": "checkout", "source": {"git": checkout.as_posix(), "rev": commit}}
+    ]
+    if target.ships_gta:
+        # After the checkout: the fleet runs the job in its first git input.
+        inputs.append(gta_input.fleet_input())
+        argv.append("--gta-from-fleet-input")
     argv += ["--workers", str(workers or target.cores)]
     step = ["sh", "-c", LINUX_STEP, "gate", *argv] if target.linux else ["python", *argv]
     spec: dict[str, object] = {
@@ -136,7 +148,7 @@ def job(
         "est_min": target.est_min,
         "steps": [step],
         "requires": {**target.requires, "cores": target.cores, "ram_gb": target.ram_gb},
-        "inputs": [{"name": "checkout", "source": {"git": checkout.as_posix(), "rev": commit}}],
+        "inputs": inputs,
     }
     if target.prefer:
         spec["prefer"] = list(target.prefer)
