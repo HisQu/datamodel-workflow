@@ -90,6 +90,8 @@ export const RESOURCE_KINDS_WITH_OWN_NOT_FOUND_TEXT = ["device_authorization", "
  * an import or the rule a password breaks. It is shown as technical detail under the text.
  */
 const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<DescribedProblemCode>([
+  // The title is generic; the server names the service: the database, the sign-in engine, B's checks.
+  "dependency_unavailable",
   "invalid_value",
   "request_validation_failed",
   "corpus_import_invalid",

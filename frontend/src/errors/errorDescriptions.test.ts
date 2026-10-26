@@ -15,6 +15,7 @@ describe("describeUiError", () => {
       tone: "error",
       retryable: true,
       requestId: "fictional-request",
+      technicalDetail: "English detail",
     });
   });
 

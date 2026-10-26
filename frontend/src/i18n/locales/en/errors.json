@@ -95,7 +95,7 @@
     },
     "dependency_unavailable": {
       "message": "This is usually temporary. Wait a moment and try again.",
-      "title": "The server cannot reach its database"
+      "title": "A service DMW needs is not available right now"
     },
     "email_link_invalid": {
       "message": "The link is incomplete, was used already, was replaced by a newer one, or has expired. Ask for a new one.",
