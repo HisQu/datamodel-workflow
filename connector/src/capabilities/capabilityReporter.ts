@@ -4,7 +4,7 @@ import type { SessionConfigOption } from "@agentclientprotocol/sdk";
 
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
-import type { AgentReport, CapabilityFact, CapabilityReport, ModelCatalogueReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
+import type { AgentReport, ApiRouteReport, CapabilityFact, CapabilityReport, ModelCatalogueReport, OfferedModel, ProfileReport } from "../protocol/messages.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import { offeredModelsOf } from "../routes/acp/acpSessionOpener.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
@@ -246,9 +246,11 @@ export class CapabilityReporter implements AgentObservations {
       connector_version: this.dependencies.connectorVersion,
       platform: { os: process.platform, arch: os.arch() },
       agents: Object.entries(configuration.agents).flatMap(([agentId, agent]) =>
-        agent === undefined ? [] : [this.agentReport(agentId, agent.profile, reportMessageId, assembled.catalogues.get(agentId))],
+        agent === undefined
+          ? []
+          : [withOverflow(this.agentReport(agentId, agent.profile, reportMessageId, assembled.catalogues.get(agentId)), assembled.overflow.get(`agent:${agentId}`), reportMessageId, { agent_id: agentId })],
       ),
-      api_routes: this.apiRoutes.reports(reportMessageId),
+      api_routes: this.apiRoutes.reports(reportMessageId).map((route) => withOverflow(route, assembled.overflow.get(`api_key:${route.route_id}`), reportMessageId, { route_id: route.route_id })),
       permission_profiles: Object.entries(configuration.permission_profiles).flatMap(([name, profile]): ProfileReport[] =>
         profile === undefined
           ? []
@@ -278,30 +280,44 @@ export class CapabilityReporter implements AgentObservations {
 
   /** The report's facts within one budget (`assembleReportFacts`), with what each catalogue lost. */
   private assembledFacts(): AssembledFacts {
+    return assembleReportFacts(this.otherFacts(), this.catalogueFacts(), reportFactLimit, isValidCapabilityFact);
+  }
+
+  /** Every fact but the catalogues', in the order they keep room: host overrides, stored facts, then reports. */
+  private *otherFacts(): Generator<CapabilityFact> {
     const { configuration } = this.dependencies;
-    const configured = (fact: CapabilityFact): boolean =>
-      fact.subject.route_kind === "agent"
-        ? configuration.agents[fact.subject.route_id] !== undefined
-        : configuration.api_routes[fact.subject.route_id] !== undefined;
-    const overrides: CapabilityFact[] = [];
-    const reported: CapabilityFact[] = [];
-    const catalogues = new Map<string, CapabilityFact[]>();
+    for (const [agentId, agent] of Object.entries(configuration.agents)) {
+      const state = this.agents.get(agentId);
+      if (agent !== undefined && state !== undefined) {
+        yield* factsOf("agent", agentId, hostOverrideFacts(agent.capability_overrides, state.models.map((model) => model.model_id)), "override_host");
+      }
+    }
+    for (const [routeId, route] of Object.entries(configuration.api_routes)) {
+      if (route !== undefined) yield* factsOf("api_key", routeId, hostOverrideFacts(route.capability_overrides, this.apiRoutes.modelIds(routeId)), "override_host");
+    }
+    for (const fact of this.dependencies.factStore.facts()) {
+      const configured = fact.subject.route_kind === "agent" ? configuration.agents[fact.subject.route_id] : configuration.api_routes[fact.subject.route_id];
+      if (configured !== undefined) yield fact;
+    }
     for (const [agentId, agent] of Object.entries(configuration.agents)) {
       const state = this.agents.get(agentId);
       if (agent === undefined || state === undefined) continue;
-      const probe = state.probe?.kind === "initialized" ? state.probe : null;
-      overrides.push(...factsOf("agent", agentId, hostOverrideFacts(agent.capability_overrides, state.models.map((model) => model.model_id)), "override_host"));
-      if (probe !== null) reported.push(...factsOf("agent", agentId, probe.facts, "reported", probe.probedAt));
-      reported.push(...state.sessionFacts);
-      if (state.catalogue.kind === "read") catalogues.set(agentId, factsOf("agent", agentId, state.catalogue.facts, "reported", state.catalogue.readAt));
+      if (state.probe?.kind === "initialized") yield* factsOf("agent", agentId, state.probe.facts, "reported", state.probe.probedAt);
+      yield* state.sessionFacts;
     }
     for (const [routeId, route] of Object.entries(configuration.api_routes)) {
-      if (route === undefined) continue;
-      overrides.push(...factsOf("api_key", routeId, hostOverrideFacts(route.capability_overrides, this.apiRoutes.modelIds(routeId)), "override_host"));
-      reported.push(...this.apiRoutes.reportedFacts(routeId));
+      if (route !== undefined) yield* this.apiRoutes.reportedFacts(routeId);
     }
-    const stored = this.dependencies.factStore.facts().filter(configured);
-    return assembleReportFacts([...overrides, ...stored, ...reported], catalogues, reportFactLimit, isValidCapabilityFact);
+  }
+
+  private catalogueFacts(): Map<string, CapabilityFact[]> {
+    const catalogues = new Map<string, CapabilityFact[]>();
+    for (const [agentId, state] of this.agents) {
+      if (this.dependencies.configuration.agents[agentId] !== undefined && state.catalogue.kind === "read") {
+        catalogues.set(agentId, factsOf("agent", agentId, state.catalogue.facts, "reported", state.catalogue.readAt));
+      }
+    }
+    return catalogues;
   }
 
   private agentReport(agentId: string, profileKind: AgentReport["profile_kind"], reportMessageId: string, budget: CatalogueBudget | undefined): AgentReport {
@@ -353,4 +369,19 @@ function catalogueReport(catalogue: ModelCatalogueRead | undefined, budget: Cata
     facts_invalid: budget?.invalid ?? 0,
     facts_over_budget: budget?.overBudget ?? 0,
   };
+}
+
+/**
+ * A route whose own facts do not all fit the report cannot be reported truthfully: a host
+ * override left out would turn a known negative into an unknown. So it is reported failed,
+ * as a configuration problem with counts only, and no turn runs on it (R3-4).
+ */
+function withOverflow<T extends AgentReport | ApiRouteReport>(route: T, leftOut: number | undefined, reportMessageId: string, details: Record<string, string>): T {
+  if (leftOut === undefined || leftOut === 0) return route;
+  const problem = reportedProblem(
+    { code: "configuration_invalid", detail: `${String(leftOut)} capability facts of this route do not fit the report's limit of ${String(reportFactLimit)}: narrow its capability_overrides model patterns.` },
+    reportMessageId,
+    details,
+  );
+  return { ...route, status: "failed", problem };
 }

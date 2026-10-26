@@ -232,6 +232,32 @@ note = "fictional owner override"
     expect(checkOutbound(buildConnectorMessage("capabilities.changed", { report }, null, "0192f0d0-0000-7000-8000-00000000000d"))).toEqual([]);
   });
 
+  it("fail a route whose own facts exceed the report, as a configuration problem (R3-4, R3-5)", async () => {
+    const overrideToml = (keys: readonly string[]) =>
+      keys.map((key) => ["[[agents.fake.capability_overrides]]", 'model = "fictional-*"', `key = "${key}"`, "value = false", ""].join(String.fromCharCode(10))).join(String.fromCharCode(10));
+    const offering = (count: number) => [{
+      id: "model",
+      name: "Model",
+      category: "model" as const,
+      type: "select" as const,
+      currentValue: "fictional-0",
+      options: Array.from({ length: count }, (_, index) => ({ value: `fictional-${String(index)}`, name: `Fictional ${String(index)}` })),
+    }];
+    // The reviewer's cases: 4 negatives over 5,001 models, and 11 globs over 15,000.
+    for (const [keys, models] of [[["tools", "text", "reasoning", "image_input"], 5001], [Array.from({ length: 11 }, (_, index) => `fictional_key_${String(index)}`), 15_000]] as const) {
+      const { reporter } = reporterFor(overrideToml(keys), listed, {});
+      await reporter.discoverAgents();
+      reporter.observeSession("fake", offering(models));
+      const report = reporter.buildReport("0192f0d0-0000-7000-8000-00000000000e");
+      expect((report.facts ?? []).length).toBeLessThanOrEqual(reportFactLimit);
+      expect(report.agents[0]).toMatchObject({ status: "failed", problem: { code: "configuration_invalid" } });
+      // Overrides keep room first; what does not fit, they and the agent's own facts, is counted.
+      const leftOut = Number(/^(\d+) capability facts/.exec(report.agents[0]?.problem?.detail ?? "")?.[1]);
+      expect(leftOut).toBeGreaterThanOrEqual(keys.length * models - reportFactLimit);
+      expect(checkOutbound(buildConnectorMessage("capabilities.changed", { report }, null, "0192f0d0-0000-7000-8000-00000000000e"))).toEqual([]);
+    }
+  });
+
   it("drop a catalogue row the protocol would refuse and keep the others", async () => {
     const { reporter } = reporterFor("", listed, {}, catalogueToml.replace('"]', '", "bad_row"]'));
     await reporter.discoverAgents();

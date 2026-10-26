@@ -5,6 +5,7 @@ import type { Problem, ProblemCode } from "./messages.js";
 export type ConnectorProblemCode = Extract<
   ProblemCode,
   | "internal_error"
+  | "configuration_invalid"
   | "protocol_message_invalid"
   | "message_type_unsupported"
   | "connector_busy"

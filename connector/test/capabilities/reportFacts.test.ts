@@ -26,4 +26,25 @@ describe("one budget for a report's facts (R2-5)", () => {
     expect(assembled.facts).toHaveLength(3);
     expect(assembled.catalogues.get("a")).toEqual({ reported: 2, invalid: 1, overBudget: 0 });
   });
+
+  it("keeps one claim per identity: a statement over an estimate, then the newer, an equivalent once (R3-2)", () => {
+    const [base] = rows("a", 1);
+    if (base === undefined) throw new Error("no row");
+    const estimate = { ...base, value: 200_000, provenance: "estimate" as const };
+    const stated = { ...base, value: 64_000, provenance: "stated" as const, observed_at: "2026-10-26T00:00:01.000Z" };
+    const newer = { ...stated, value: 72_000, observed_at: "2026-10-26T00:00:02.000Z" };
+    const pick = (...facts: (typeof base)[]) => assembleReportFacts([], new Map([["a", facts]]), 10, () => true);
+    expect(pick(estimate, stated).facts.map((fact) => fact.value)).toEqual([64_000]);
+    expect(pick(stated, estimate).facts.map((fact) => fact.value)).toEqual([64_000]);
+    expect(pick(stated, newer).facts.map((fact) => fact.value)).toEqual([72_000]);
+    expect(pick(stated, { ...stated }).catalogues.get("a")).toEqual({ reported: 1, invalid: 0, overBudget: 0 });
+  });
+
+  it("counts per route the facts before the catalogues that do not fit (R3-4)", () => {
+    const overrides = factsOf("agent", "b", Array.from({ length: 12 }, (_, index) => ({ modelId: `m-${String(index)}`, key: "tools", value: false, evidence: "connector.toml" })), "override_host");
+    const assembled = assembleReportFacts(overrides, new Map([["a", rows("a", 3)]]), 10, () => true);
+    expect(assembled.facts).toHaveLength(10);
+    expect(Object.fromEntries(assembled.overflow)).toEqual({ "agent:b": 2 });
+    expect(assembled.catalogues.get("a")).toEqual({ reported: 0, invalid: 0, overBudget: 3 });
+  });
 });
