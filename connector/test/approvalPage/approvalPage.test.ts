@@ -1,11 +1,12 @@
 import http from "node:http";
 import net from "node:net";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApprovalPageServer } from "../../src/approvalPage/approvalPageServer.js";
 import { PageAccess, requestProblem, sessionLifetimeMilliseconds, unlockTokenLifetimeMilliseconds } from "../../src/approvalPage/pageAccess.js";
 import { startApprovalPage } from "../../src/approvalPage/runningApprovalPage.js";
+import { openPage } from "../../src/cli/commands/toolsCommand.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { ToolConsentStore } from "../../src/tools/consent/consentStore.js";
 import { consentRequestOf } from "../../src/tools/consent/toolConsent.js";
@@ -73,7 +74,7 @@ describe("the approval page server", () => {
     const start = toolTurnStartMessage().payload;
     store.recordRequest(consentRequestOf({ ...start, provenance: { author: "Fictional author", reviewers: ["Fictional curator"] } }, null, new Date()));
     const links: string[] = [];
-    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: silentLogger, onSignInLinkRequested: (link) => links.push(link) });
+    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: silentLogger, onSignInLinkRequested: (link) => { links.push(link); return false; } });
     return { page, store, start, links };
   }
 
@@ -184,6 +185,7 @@ describe("the approval page server", () => {
     const json = { "content-type": "application/json" };
     const first = await request(target, "POST", "/api/sign-in-link", json, {});
     expect(first.status).toBe(202);
+    expect(JSON.parse(first.body)).toEqual({ sent: true, browser_opened: false });
     expect(first.body).not.toContain("unlock");
     expect(links).toHaveLength(1);
     expect(links[0]).toMatch(new RegExp(`^${target.origin}/#unlock=[A-Za-z0-9_-]{43}$`));
@@ -201,8 +203,32 @@ describe("opening the owner's browser (open_browser)", () => {
     try {
       const response = await fetch(new URL("/api/sign-in-link", running.url ?? ""), { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
       expect(response.status).toBe(202);
+      expect(await response.json()).toEqual({ sent: true, browser_opened: opened === 1 });
       expect(openedLinks).toHaveLength(opened);
       expect(lines.some((line) => /#unlock=/.test(line))).toBe(true);
+    } finally {
+      await running.stop();
+    }
+  });
+});
+
+describe("what the owner is told about a requested sign-in link", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it.each([
+    ["never", /printed a one-time sign-in link in its window/, /print a one-time sign-in link in its window/],
+    ["on_request", /opened http:\/\/127\.0\.0\.1:\d+\/ in your browser/, /opens a signed-in page in your browser/],
+  ] as const)("with %s, tools page and the refusal page say what happens", async (openBrowser, toolsPageLine, refusalLine) => {
+    const folder = temporaryDirectory("approval-page-words");
+    const settings = consentSettings({ page: { enabled: true, port: 0, open_browser: openBrowser } });
+    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, () => undefined, () => undefined);
+    const printed: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((line: string) => { printed.push(line); });
+    try {
+      expect(await openPage(folder)).toBe(0);
+      expect(printed.join("\n")).toMatch(toolsPageLine);
+      const refused = await fetch(new URL("/nowhere", running.url ?? ""), { headers: { "sec-fetch-dest": "document", "sec-fetch-site": "none" } });
+      expect(await refused.text()).toMatch(refusalLine);
     } finally {
       await running.stop();
     }

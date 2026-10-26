@@ -30,8 +30,11 @@ export interface ApprovalPageOptions {
   /** The DMW web app the connector is paired with: its **Approve on this PC** link may open the page (TA-4). */
   readonly webAppOrigin: string;
   readonly logger: Logger;
-  /** Someone asked for a sign-in link (the locked page, or `tools page`); show it to the owner. */
-  readonly onSignInLinkRequested: (link: string) => void;
+  /**
+   * Someone asked for a sign-in link (the locked page, or `tools page`); show it to the
+   * owner. Whether it opened the owner's browser too, so the asker is told what happened.
+   */
+  readonly onSignInLinkRequested: (link: string) => boolean;
   readonly now?: () => Date;
   readonly access?: PageAccess;
 }
@@ -145,8 +148,8 @@ export class ApprovalPageServer {
         this.send(response, 429, { problem: "A link was just sent. Wait a few seconds." });
         return;
       }
-      this.options.onSignInLinkRequested(this.signInLink());
-      this.send(response, 202, { sent: true });
+      const browserOpened = this.options.onSignInLinkRequested(this.signInLink());
+      this.send(response, 202, { sent: true, browser_opened: browserOpened });
       return;
     }
     if (!this.access.authorizes(authorization)) {
@@ -169,7 +172,7 @@ export class ApprovalPageServer {
       return;
     }
     response.writeHead(status, { ...securityHeaders, "Content-Type": "text/html; charset=utf-8" });
-    response.end(refusalPageHtml(problem, this.options.webAppOrigin));
+    response.end(refusalPageHtml(problem, this.options.webAppOrigin, this.options.settings.page.open_browser));
   }
 
   send(response: http.ServerResponse, status: number, body: unknown): void {

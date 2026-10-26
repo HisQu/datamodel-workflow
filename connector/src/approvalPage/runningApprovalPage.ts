@@ -43,7 +43,9 @@ export async function startApprovalPage(
       onSignInLinkRequested: (link) => {
         say(`Sign-in link for the tool approval page (one use, 10 minutes): ${link}`);
         // `never` means the link is only printed: no browser opens, asked or not.
-        if (settings.page.open_browser === "on_request") open(link);
+        if (settings.page.open_browser === "never") return false;
+        open(link);
+        return true;
       },
     });
   } catch (error) {

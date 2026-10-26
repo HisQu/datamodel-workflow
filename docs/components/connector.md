@@ -828,8 +828,10 @@ per-version answer to `tool-consent.json`, now with how it was given (`via`: `te
   (the bearer header is the CSRF token), and no CORS headers, so a foreign page cannot
   send that header or read an answer. Writes take JSON only. The page sends a strict
   Content-Security-Policy (no inline script, no framing) and `Referrer-Policy: no-referrer`.
-  Asking for a sign-in link needs no session: its only effect is that the connector opens
-  the owner's browser, so the asker never sees the token. It is limited to once every 10
+  Asking for a sign-in link needs no session: its only effect is that the connector prints
+  the link in its window and, unless `open_browser = "never"`, opens the owner's browser,
+  so the asker never sees the token. The answer says which (`browser_opened`), and the
+  page, `tools page` and the refusal page word it that way. It is limited to once every 10
   seconds.
 - **What it shows:** each waiting tool version with what the terminal shows (tool,
   version, author, reviewers, runtime, dependencies) plus its limits, model use and what

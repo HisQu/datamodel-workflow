@@ -65,7 +65,7 @@ async function approve(store: ToolConsentStore): Promise<number> {
 }
 
 /** Asks the running connector to open its page, signed in; the link never passes through here. */
-async function openPage(serverDirectory: string): Promise<number> {
+export async function openPage(serverDirectory: string): Promise<number> {
   const address = readPageAddress(serverDirectory);
   if (address === null) {
     printLine("No connector runs an approval page for this server. Start `dmw-connector run`, or use `dmw-connector tools approve`.");
@@ -76,12 +76,18 @@ async function openPage(serverDirectory: string): Promise<number> {
     printLine(`The connector's page at ${address.url} does not answer. Start \`dmw-connector run\` again, or use \`dmw-connector tools approve\`.`);
     return 1;
   }
+  if (response.status !== 202) {
+    printLine(`The connector did not send a link (HTTP ${String(response.status)}); try again in a few seconds.`);
+    return 1;
+  }
+  // A connector from before `browser_opened` always opened the browser.
+  const answer = (await response.json().catch(() => ({}))) as { browser_opened?: unknown };
   printLine(
-    response.status === 202
-      ? `The connector opened ${address.url} in your browser, signed in. If no page opened, use the link it printed in its window.`
-      : `The connector did not send a link (HTTP ${String(response.status)}); try again in a few seconds.`,
+    answer.browser_opened === false
+      ? "The connector printed a one-time sign-in link in its window (open_browser = \"never\"). Open it in your browser."
+      : `The connector opened ${address.url} in your browser, signed in. If no page opened, use the link it printed in its window.`,
   );
-  return response.status === 202 ? 0 : 1;
+  return 0;
 }
 
 /** What the PC owner sees before answering, as on the approval page: who vouches for the version, what it installs, uses and reads. */

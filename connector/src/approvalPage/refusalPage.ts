@@ -1,3 +1,5 @@
+import type { ToolApprovalPageConfiguration } from "../config/generated/connectorConfiguration.js";
+
 /** Escapes text for HTML element content and quoted attributes. */
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (character) => `&#${String(character.codePointAt(0))};`);
@@ -8,7 +10,10 @@ function escapeHtml(text: string): string {
  * why, in the connector's words, and the two ways that do work. No script and no data; the
  * style sheet is the page's own.
  */
-export function refusalPageHtml(problem: string, webAppOrigin: string): string {
+export function refusalPageHtml(problem: string, webAppOrigin: string, openBrowser: ToolApprovalPageConfiguration["open_browser"]): string {
+  const toolsPage = openBrowser === "never"
+    ? "It makes the connector print a one-time sign-in link in its window; open that link here."
+    : "It opens a signed-in page in your browser.";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -25,7 +30,7 @@ export function refusalPageHtml(problem: string, webAppOrigin: string): string {
 <p>The connector shows this page only to you, on this PC. Open it in one of two ways:</p>
 <ul>
 <li>In DMW at <code>${escapeHtml(webAppOrigin)}</code>, use <strong>Approve on this PC</strong> on the step that waits.</li>
-<li>In a terminal on this PC, run <code>dmw-connector tools page</code>. It opens a signed-in page.</li>
+<li>In a terminal on this PC, run <code>dmw-connector tools page</code>. ${toolsPage}</li>
 </ul>
 </main>
 </body>

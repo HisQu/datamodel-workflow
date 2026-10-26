@@ -73,9 +73,9 @@ function renderLocked(problem) {
   const button = el("button", { class: "approve", type: "button", onclick: async () => {
     button.disabled = true;
     const { status, data } = await call("POST", "/api/sign-in-link", {});
-    message.textContent = status === 202
-      ? "The connector opened a signed-in page in your browser. If none opened, use the link printed in the connector's window."
-      : (data.problem || "The connector could not send a link.");
+    message.textContent = status !== 202 ? (data.problem || "The connector could not send a link.")
+      : data.browser_opened ? "The connector opened a signed-in page in your browser. If none opened, use the link printed in the connector's window."
+      : "The connector printed a one-time sign-in link in its window. Open that link in this browser.";
     setTimeout(() => { button.disabled = false; }, 10000);
   } }, "Sign in from this PC");
   show(
