@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { getAnnotationLabelOption, type AnnotationLabelOption } from "./annotationLabels";
 import {
@@ -10,7 +10,10 @@ import {
 import AppButton from "../../ui/buttons/AppButton";
 import IconButton from "../../ui/buttons/IconButton";
 import { classNames } from "../../ui/styles/classNames";
+import AnchoredTooltip from "../../ui/overlays/AnchoredTooltip";
+import { useAnchoredTooltip } from "../../ui/overlays/useAnchoredTooltip";
 import AnnotationEditControls from "./AnnotationEditControls";
+import AnnotationSpanList, { AnnotationTooltipText } from "./AnnotationSpanList";
 import {
   ANNOTATION_LANE_GAP_REM,
   ANNOTATION_LANE_OFFSET_REM,
@@ -26,7 +29,7 @@ import {
 
 export interface EditableAnnotationEntity extends AnnotationEntityLike {
   id: string;
-  /** Read with the annotation where it is described (tooltip, screen readers), never in the text. */
+  /** What the annotator wrote about the span: in its tooltip and the list under the text. */
   note?: string;
 }
 
@@ -39,7 +42,8 @@ interface AnnotationTextEditorProps {
   labelNames?: ReadonlyMap<string, string>;
   /**
    * Off: a read-only view. Bars and label tags are then decoration, hidden from screen
-   * readers, which read each span from the annotation list instead.
+   * readers, which read each span from the list under the text; only the label tag of a
+   * span with a note takes focus, to show the note.
    */
   editable?: boolean;
   selectedId?: string | null;
@@ -47,7 +51,7 @@ interface AnnotationTextEditorProps {
   selectLabel: string;
   addLabel: string;
   deleteLabel: string;
-  /** Names the screen-reader list of the annotations, such as "Annotations in petition 1". */
+  /** Names the list of the spans under the text, such as "Annotations in petition 1". */
   annotationListLabel: string;
   onAddAnnotation?: (annotation: {
     type: string;
@@ -88,6 +92,8 @@ export default function AnnotationTextEditor({
 }: AnnotationTextEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
+  const tooltip = useAnchoredTooltip<ReadonlyArray<SpannedAnnotationEntity<EditableAnnotationEntity>>>();
+  const noteIdPrefix = useId();
   const [annotationFont, setAnnotationFont] = useState("");
   const [annotationLabelFont, setAnnotationLabelFont] = useState("");
   const segments = useMemo(() => buildAnnotationTextSegments(text, entities), [entities, text]);
@@ -112,8 +118,9 @@ export default function AnnotationTextEditor({
     [annotationFont, entities, text]
   );
   const nameOf = (type: string) => labelNames?.get(type) ?? type;
-  const describe = (annotation: SpannedAnnotationEntity<EditableAnnotationEntity>) =>
-    `${nameOf(annotation.type)}: ${annotation.value}${annotation.note ? ` (${annotation.note})` : ""}`;
+  const describe = (annotation: SpannedAnnotationEntity<EditableAnnotationEntity>) => `${nameOf(annotation.type)}: ${annotation.value}`;
+  const noteIdOf = (annotation: SpannedAnnotationEntity<EditableAnnotationEntity>) => (annotation.note ? `${noteIdPrefix}-note-${annotation.id}` : undefined);
+
   const maxLane = annotationLanes.reduce((maximum, { lane }) => Math.max(maximum, lane), 0);
   const selectedEntity = entities.find((entity) => entity.id === selectedId) || null;
   const selectableLabelOptions = useMemo(() => {
@@ -266,11 +273,11 @@ export default function AnnotationTextEditor({
       // Not selectable, so a copied passage holds the text without its label tags.
       "absolute z-10 box-border inline-flex min-w-0 -translate-x-1/2 select-none items-center justify-center truncate rounded-sm border px-0.5 py-0.5 text-[9px] font-semibold leading-none shadow-sm ring-1",
       selectedId === annotation.id && "outline outline-2 outline-offset-1 outline-blue-500",
-      !editable && "cursor-default"
+      !editable && (annotation.note ? "cursor-help underline decoration-dotted" : "cursor-default")
     );
-    if (!editable) {
+    if (!editable && !annotation.note) {
       return (
-        <span key={`${annotation.id}-label`} aria-hidden="true" title={describe(annotation)} style={style} className={className}>
+        <span key={`${annotation.id}-label`} aria-hidden="true" style={style} className={className} {...tooltip.hoverProps([annotation])}>
           {displayName}
         </span>
       );
@@ -279,11 +286,15 @@ export default function AnnotationTextEditor({
       <button
         key={`${annotation.id}-label`}
         type="button"
-        data-annotation-control="true"
-        title={describe(annotation)}
-        onClick={(event) => { selectAnnotation(event, annotation); }}
+        data-annotation-control={editable ? "true" : undefined}
+        aria-label={describe(annotation)}
+        aria-describedby={noteIdOf(annotation)}
+        // Read-only, focus shows the note; the click stays here, off the text's own handler.
+        onClick={(event) => { if (editable) { selectAnnotation(event, annotation); } else { event.stopPropagation(); } }}
         style={style}
         className={className}
+        {...tooltip.hoverProps([annotation])}
+        {...tooltip.focusProps([annotation])}
       >
         {displayName}
       </button>
@@ -333,7 +344,7 @@ export default function AnnotationTextEditor({
 
             if (!segmentCanShowBars) {
               return (
-                <span key={`${segment.start}-${segment.end}`} data-annotation-source="true">
+                <span key={`${segment.start}-${segment.end}`} data-annotation-source="true" {...(segmentIsAnnotated ? tooltip.hoverProps(segment.annotations) : {})}>
                   {segment.text}
                 </span>
               );
@@ -350,6 +361,7 @@ export default function AnnotationTextEditor({
                 <span
                   data-annotation-source="true"
                   onClick={(event) => { selectMostSpecificAnnotation(event, segment.annotations); }}
+                  {...tooltip.hoverProps(segment.annotations)}
                   className={classNames(
                     "relative z-0 px-0.5 py-0.5",
                     editable && "cursor-pointer",
@@ -415,11 +427,12 @@ export default function AnnotationTextEditor({
           <span className="app-text-muted text-sm">{emptyText}</span>
         )}
       </div>
-      {entities.length > 0 ? (
-        <ul aria-label={annotationListLabel} className="sr-only">
-          {entities.map((annotation) => <li key={annotation.id}>{describe(annotation)}</li>)}
-        </ul>
-      ) : null}
+      <AnnotationSpanList entities={entities} nameOf={nameOf} label={annotationListLabel} noteIdOf={noteIdOf} />
+      {tooltip.shown === null ? null : (
+        <AnchoredTooltip anchor={tooltip.shown.anchor}>
+          <AnnotationTooltipText spans={tooltip.shown.content} nameOf={nameOf} />
+        </AnchoredTooltip>
+      )}
 
       {editable && selectedEntity ? (
         <AnnotationEditControls

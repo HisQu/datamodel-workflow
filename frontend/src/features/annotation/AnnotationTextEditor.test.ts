@@ -37,11 +37,34 @@ afterEach(async () => {
 });
 
 describe("the span editor", () => {
-  it("is read-only by default: no controls, spans read as label and quote", async () => {
+  it("is read-only by default: no edit controls, spans read as label and quote in text order", async () => {
+    await render({ entities: [...entities].reverse() });
+    expect(host.querySelectorAll("select, [data-annotation-control]")).toHaveLength(0);
+    const items = [...host.querySelectorAll("ul[aria-label='Annotations'] li")];
+    expect(items.map((item) => item.textContent)).toEqual(["Person: Ada Curator petitioner", "Ort: Valdoria"]);
+    // A span with a note shows under the text; one without is there for screen readers only.
+    expect(items.map((item) => item.classList.contains("sr-only"))).toEqual([false, true]);
+  });
+
+  it("shows a note when its span's label tag is focused, and only noted tags take focus", async () => {
     await render({});
-    expect(host.querySelectorAll("button, select")).toHaveLength(0);
-    expect(host.querySelector("ul[aria-label='Annotations']")?.textContent).toBe("Person: Ada Curator (petitioner)Ort: Valdoria");
-    expect([...host.querySelectorAll("[aria-hidden='true']")].length).toBeGreaterThan(0);
+    const tags = [...host.querySelectorAll("button")];
+    expect(tags.map((tag) => tag.getAttribute("aria-label"))).toEqual(["Person: Ada Curator"]);
+    const tag = tags[0];
+    if (tag === undefined) throw new Error("Missing label tag");
+    expect(document.getElementById(tag.getAttribute("aria-describedby") ?? "")?.textContent).toBe("petitioner");
+    await act(async () => { tag.focus(); await Promise.resolve(); });
+    expect(document.body.querySelector(".app-anchored-tooltip")?.textContent).toBe("Person: Ada Curatorpetitioner");
+    await act(async () => { tag.blur(); await Promise.resolve(); });
+    expect(document.body.querySelector(".app-anchored-tooltip")).toBeNull();
+  });
+
+  it("shows the spans under the pointer with their notes", async () => {
+    await render({});
+    const word = [...host.querySelectorAll("[data-annotation-source='true']")].find((node) => node.textContent.startsWith("Ada"));
+    if (word === undefined) throw new Error("Missing annotated text");
+    await act(async () => { word.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+    expect(document.body.querySelector(".app-anchored-tooltip")?.textContent).toBe("Person: Ada Curatorpetitioner");
   });
 
   it("in edit mode, changes the label of the selected annotation by its readable name", async () => {

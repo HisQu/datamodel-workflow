@@ -87,9 +87,9 @@ describe("Thread annotation entries", () => {
     const heading = host.querySelector("section > p")?.textContent;
     expect(heading).toBe("2 annotations of V12/0003 with labels from Fictional labels @b2c3d4");
     expect([...host.querySelectorAll("h4")].map((name) => name.textContent)).toEqual(["head", "petition 1"]);
-    // Screen readers read each span as "label: quote"; the bars and tags are hidden from them.
-    expect([...host.querySelectorAll("ul.sr-only li")].map((item) => item.textContent)).toEqual(["Person: Ada Curator (Fictional petitioner)", "Diözese: Valdorien."]);
-    expect(host.querySelectorAll("button[data-annotation-control]")).toHaveLength(0);
+    // Each span reads as "label: quote", with its note; the bars and tags are hidden from screen readers.
+    expect([...host.querySelectorAll("ul[aria-label^='Annotations in'] li")].map((item) => item.textContent)).toEqual(["Person: Ada Curator Fictional petitioner", "Diözese: Valdorien."]);
+    expect(host.querySelectorAll("button[data-annotation-control], select")).toHaveLength(0);
     // Full references only behind Details.
     const visible = [...host.querySelectorAll("section > :not(details)")].map((node) => node.textContent).join(" ");
     expect(visible).not.toContain(documentRef);
@@ -120,7 +120,7 @@ describe("Thread annotation entries", () => {
       annotations: [...output.annotations, { segment: `${otherRef}#head`, start: 0, end: 3, quote: "Eve", label: "person", note: "" }],
     };
     await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output: twoDocuments } }));
-    expect([...host.querySelectorAll("ul.sr-only li")].map((item) => item.textContent)).toEqual(["Person: Ada Curator (Fictional petitioner)", "Diözese: Valdorien."]);
+    expect([...host.querySelectorAll("ul[aria-label^='Annotations in'] li")].map((item) => item.textContent)).toEqual(["Person: Ada Curator Fictional petitioner", "Diözese: Valdorien."]);
     expect(host.textContent).toContain("Not shown in the text:Person: Eve (head)");
   });
 });
