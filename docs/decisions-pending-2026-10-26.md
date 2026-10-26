@@ -200,3 +200,16 @@ The sweep (`docs/terminology-model-2026-10-26.md`, package `model-terms`) change
 Also proposed, not yet changed: 34 seed item names and descriptions (e.g. "Propose the model change" → "Propose
 the data model change") go through a reviewed process change; texts that agents read (MCP tool descriptions,
 prompt lines, OpenAPI descriptions) follow in a second pass.
+
+## D22 · Edge cases of "the review makes the proposal" (from D2, as built)
+
+Built on `wt/review-proposal` (provisional). A reviewer found these are decisions, not defects:
+1. **The agent step is rerun after its review was already answered:** the new output is proposed only when someone
+   answers (or skips) the review again. **Recommend:** a rerun reopens the steps after it, so the review asks again
+   automatically (a runner change, with E-02's fork progress work).
+2. **The Workflow is left while a review waits:** nothing is proposed. **Recommend:** keep; leaving is neither
+   acceptance nor skipping.
+3. **Two review steps in a row:** only the first one's answer is proposed; the second one's edits reach later
+   steps only. **Recommend:** the last review before the proposal makes the proposal (no seed has two today).
+4. **A review is answered again:** a new proposal is made; a redelivered answer is recognised and makes none.
+   **Recommend:** keep.
