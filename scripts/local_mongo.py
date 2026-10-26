@@ -30,30 +30,68 @@ def _say(text: str) -> None:
 
 @dataclass(frozen=True)
 class MongoContainer:
-    """Path A's MongoDB container and volume. Another port gets its own pair, so a second
-    installation on the same PC never starts the first one's container on the wrong port."""
+    """Path A's MongoDB container and its volume."""
 
     name: str
     volume: str
 
-    @classmethod
-    def for_port(cls, port: int) -> MongoContainer:
-        if port == DEFAULT_MONGO_PORT:
-            return cls(MONGO_CONTAINER, MONGO_VOLUME)
-        return cls(f"{MONGO_CONTAINER}-{port}", f"{MONGO_CONTAINER}-{port}-data")
+
+LEGACY_CONTAINER: Final = MongoContainer(MONGO_CONTAINER, MONGO_VOLUME)
+"""The one container every port used before per-port names; a new 27017 installation
+still gets it."""
+
+
+def _own_container(port: int) -> MongoContainer:
+    return MongoContainer(f"{MONGO_CONTAINER}-{port}", f"{MONGO_CONTAINER}-{port}-data")
+
+
+@dataclass(frozen=True)
+class ContainerAbsent:
+    pass
+
+
+@dataclass(frozen=True)
+class PublishedPort:
+    port: int
+
+
+@dataclass(frozen=True)
+class PortUnknown:
+    """The container exists, but which host port it publishes could not be read."""
+
+    detail: str
+
+
+type LegacyBinding = ContainerAbsent | PublishedPort | PortUnknown
+
+
+class ContainerUnresolvedError(Exception):
+    """Which container holds this port's data cannot be decided safely."""
 
 
 def container_for_port(
-    port: int, published_port: Callable[[str], int | None] | None = None
+    port: int, inspect: Callable[[str], LegacyBinding] | None = None
 ) -> MongoContainer:
-    """The container `db-start` and `db-stop` use for this port. Before per-port names,
-    every port used `dmw-mongo` and `dmw-mongo-data`: if that container publishes this
-    port, it holds this installation's data and stays in use."""
-    named = MongoContainer.for_port(port)
-    if named.name == MONGO_CONTAINER:
-        return named
-    published = (published_port or _published_port)(MONGO_CONTAINER)
-    return MongoContainer(MONGO_CONTAINER, MONGO_VOLUME) if published == port else named
+    """The container `db-start` and `db-stop` use for this port. `dmw-mongo` holds the data
+    of the installation whose port it publishes; every other port gets its own container
+    and volume, `dmw-mongo-27017` included when `dmw-mongo` belongs to another port. If
+    `dmw-mongo` exists but its port cannot be read, nothing is guessed: a wrong guess
+    would start an empty database in place of the real one."""
+    match (inspect or _inspect_container)(MONGO_CONTAINER):
+        case ContainerAbsent():
+            return LEGACY_CONTAINER if port == DEFAULT_MONGO_PORT else _own_container(port)
+        case PublishedPort(port=published):
+            return LEGACY_CONTAINER if published == port else _own_container(port)
+        case PortUnknown(detail=detail):
+            message = (
+                f"The container {MONGO_CONTAINER} exists, but its port could not be read "
+                f"({detail}), so it is unclear whether it holds the data for port {port}. "
+                f"Check it with `docker port {MONGO_CONTAINER}` and "
+                f"`docker inspect {MONGO_CONTAINER}`. If it belongs to no installation of "
+                f"yours, `docker rm {MONGO_CONTAINER}` removes it and keeps its data in the "
+                f"volume {MONGO_VOLUME}; then run this again."
+            )
+            raise ContainerUnresolvedError(message)
 
 
 def start_database(port: int) -> int:
@@ -64,7 +102,11 @@ def start_database(port: int) -> int:
         _say(f"Nothing answers on 127.0.0.1:{port}, and Docker is not installed.")
         _say(_native_service_hint("start"))
         return 1
-    container = container_for_port(port)
+    try:
+        container = container_for_port(port)
+    except ContainerUnresolvedError as error:
+        _say(str(error))
+        return 1
     state = _container_state(container)
     if state is None:
         _docker(
@@ -78,9 +120,16 @@ def start_database(port: int) -> int:
 
 
 def stop_database(port: int) -> int:
-    has_docker = shutil.which("docker") is not None
-    container = container_for_port(port) if has_docker else MongoContainer.for_port(port)
-    if has_docker and _container_state(container) is not None:
+    if shutil.which("docker") is None:
+        _say("Docker is not installed. A natively installed MongoDB runs as a service:")
+        _say(_native_service_hint("stop"))
+        return 0
+    try:
+        container = container_for_port(port)
+    except ContainerUnresolvedError as error:
+        _say(str(error))
+        return 1
+    if _container_state(container) is not None:
         _docker("stop", container.name)
         _say(f"Stopped the container {container.name}; its data stays in {container.volume}.")
         return 0
@@ -97,17 +146,26 @@ def _container_state(container: MongoContainer) -> str | None:
     return completed.stdout.strip() if completed.returncode == 0 else None
 
 
-def _published_port(name: str) -> int | None:
-    """The host port a container publishes MongoDB's 27017 on, running or stopped."""
+def _inspect_container(name: str) -> LegacyBinding:
+    """Whether the container exists, and the host port it publishes MongoDB's 27017 on,
+    running or stopped."""
     completed = subprocess.run(  # noqa: S603 - fixed command
         ["docker", "container", "inspect", "--format", "{{json .HostConfig.PortBindings}}", name],  # noqa: S607
         capture_output=True, text=True, check=False,
     )  # fmt: skip
     if completed.returncode != 0:
-        return None
-    bindings = json.loads(completed.stdout or "null") or {}
-    ports = [binding.get("HostPort") for binding in bindings.get("27017/tcp") or []]
-    return next((int(port) for port in ports if port), None)
+        if "No such container" in completed.stderr:
+            return ContainerAbsent()
+        return PortUnknown(completed.stderr.strip() or f"docker exited with {completed.returncode}")
+    try:
+        bindings = json.loads(completed.stdout or "null") or {}
+        ports = [binding.get("HostPort") for binding in bindings.get("27017/tcp") or []]
+        published = next((int(port) for port in ports if port), None)
+    except (ValueError, AttributeError, TypeError):
+        return PortUnknown(f"unexpected port bindings {completed.stdout.strip()!r}")
+    if published is None:
+        return PortUnknown("it publishes no host port for 27017")
+    return PublishedPort(published)
 
 
 def _wait_for_container_mongo(container: MongoContainer, port: int) -> int:

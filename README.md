@@ -185,9 +185,10 @@ just db-start
 
 If MongoDB already runs (the installed service), this only says so. Otherwise, if Docker
 is installed, it starts MongoDB in the container `dmw-mongo`, with its data in the volume
-`dmw-mongo-data`; with another `mongo_port` they are `dmw-mongo-<port>` and
-`dmw-mongo-<port>-data`, so two installations on one PC keep apart. `just db-stop` stops
-that container.
+`dmw-mongo-data`. `dmw-mongo` serves only the port it publishes; any other port gets
+`dmw-mongo-<port>` and `dmw-mongo-<port>-data`, so two installations on one PC keep apart.
+If `dmw-mongo` exists but its port cannot be read, the step stops and says how to check it.
+`just db-stop` stops the same container.
 
 #### A6. Start the server [`just server`]
 
