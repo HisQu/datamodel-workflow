@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { cardGeometry, CARD, frameAnchors, THEN_Y, type GraphDensity, type Point } from "./cardGeometry";
 import { absoluteOrigins, edgeRoutes } from "./edgeRoutes";
 import { layoutWorkflowGraph } from "./graphLayout";
-import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow, GUIDELINE_ITEM } from "./processFixtures";
+import { ANNOTATE_AND_MODEL, denseWorkflow, fixtureCatalogue, fixtureWorkflow, GUIDELINE_ITEM } from "./processFixtures";
+import { SKIP_CHANNELS } from "./skipChannels";
 import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { isExpandable, workflowGraph, type GraphNode } from "./workflowGraph";
 
@@ -107,5 +108,59 @@ describe("skip lanes", () => {
     const cardsBottom = Math.max(...graph.nodes.map((node) => (boxes.get(node.id)?.y ?? 0) + (boxes.get(node.id)?.height ?? 0)));
     const routesBottom = Math.max(...[...routes.values()].map((route) => route.extent.y + route.extent.height));
     expect(routesBottom).toBeGreaterThan(cardsBottom);
+  });
+});
+
+describe("routes beside the cards", () => {
+  /** Every card a route passes through, other than its own two and the frames around them. */
+  function crossings(workflow: WorkflowDefinition, catalogue = fixtureCatalogue()) {
+    const graph = workflowGraph(workflow, catalogue, new Set());
+    const geometry = new Map(graph.nodes.map((node) => [node.id, cardGeometry(node, { density: "standard", open: false })]));
+    const boxes = layoutWorkflowGraph(graph, (node) => geometry.get(node.id) ?? { width: 0, height: 0 });
+    const routes = edgeRoutes(graph, boxes, (node) => geometry.get(node.id) ?? { anchors: new Map(), thenY: THEN_Y });
+    const origins = absoluteOrigins(graph, boxes);
+    const cards = graph.nodes.flatMap((node) => {
+      const at = origins.get(node.id);
+      const box = boxes.get(node.id);
+      return at === undefined || box === undefined ? [] : [{ id: node.id, left: at.x + 1, right: at.x + box.width - 1, top: at.y + 1, bottom: at.y + box.height - 1 }];
+    });
+    const found: string[] = [];
+    for (const edge of graph.edges) {
+      const route = routes.get(edge.id);
+      if (route === undefined || route.curve) {
+        continue;
+      }
+      route.points.slice(1).forEach((end, index) => {
+        const start = route.points[index] ?? end;
+        for (const card of cards) {
+          if (card.id === edge.source || card.id === edge.target) {
+            continue;
+          }
+          // Runs are horizontal or vertical: a run crosses a card where both its spans overlap the card's.
+          const overlaps = Math.max(start.x, end.x) > card.left && Math.min(start.x, end.x) < card.right && Math.max(start.y, end.y) > card.top && Math.min(start.y, end.y) < card.bottom;
+          if (overlaps) {
+            found.push(`${edge.source} → ${edge.target} through ${card.id}`);
+          }
+        }
+      });
+    }
+    return { found, skips: graph.edges.filter((edge) => edge.route === "skip").length };
+  }
+
+  it("never runs an edge through a card, however many edges skip steps", () => {
+    const dense = crossings(denseWorkflow(32));
+    expect(dense.skips).toBe(60);
+    expect(dense.found).toEqual([]);
+    expect(crossings(fixtureWorkflow(ANNOTATE_AND_MODEL)).found).toEqual([]);
+  });
+
+  it("widens the gap after a card by the channels of the edges leaving it", () => {
+    const graph = workflowGraph(denseWorkflow(32), fixtureCatalogue(), new Set());
+    const geometry = new Map(graph.nodes.map((node) => [node.id, cardGeometry(node, { density: "standard", open: false })]));
+    const boxes = layoutWorkflowGraph(graph, (node) => geometry.get(node.id) ?? { width: 0, height: 0 });
+    const s0 = boxes.get("s0");
+    const s1 = boxes.get("s1");
+    // Sixty edges leave s0 to the right: their channels lie between s0 and s1.
+    expect((s1?.x ?? 0) - ((s0?.x ?? 0) + (s0?.width ?? 0))).toBeGreaterThan(2 * (SKIP_CHANNELS.runMargin + 59 * SKIP_CHANNELS.runSpacing));
   });
 });

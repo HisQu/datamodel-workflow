@@ -1,5 +1,5 @@
 import dagre from "@dagrejs/dagre";
-import { skipEdgesByLevel, skipLanesDepth } from "./edgeRoutes";
+import { channelGap, skipLanesDepth, skipPlan } from "./skipChannels";
 import { graphLevels, type GraphLevels } from "./graphLevels";
 import { isExpandable, type GraphNode, type WorkflowGraph } from "./workflowGraph";
 
@@ -53,8 +53,14 @@ export type CardSize = (node: GraphNode) => Size;
 /** `cardSize` sizes the cards: the view's from their ports and density, the editor's fixed. */
 export function layoutWorkflowGraph(graph: WorkflowGraph, cardSize: CardSize): ReadonlyMap<string, NodeBox> {
   const boxes = new Map<string, NodeBox>();
-  const skips = skipEdgesByLevel(graph);
-  layoutLevel(null, { levels: graphLevels(graph), boxes, cardSize, skipsAt: (level) => skips.get(level)?.length ?? 0 });
+  const plan = skipPlan(graph);
+  layoutLevel(null, {
+    levels: graphLevels(graph),
+    boxes,
+    cardSize,
+    skipsAt: (level) => plan.lanes.get(level) ?? 0,
+    gapAfter: (left, right) => channelGap(plan, left, right, GRAPH_LAYOUT.stepGap),
+  });
   return boxes;
 }
 
@@ -62,8 +68,10 @@ interface LayoutContext {
   readonly levels: GraphLevels;
   readonly boxes: Map<string, NodeBox>;
   readonly cardSize: CardSize;
-  /** How many edges skip steps at a level: each takes a lane under its row (`edgeRoutes`). */
+  /** How many edges skip steps at a level: each takes a lane under its row (`skipChannels`). */
   readonly skipsAt: (parentId: string | null) => number;
+  /** The gap between two neighbouring pipeline cards: room for the channels beside them. */
+  readonly gapAfter: (left: string, right: string) => number;
 }
 
 /** Lays out one level's nodes from (0, 0) and returns the size they take. */
@@ -75,11 +83,12 @@ function layoutLevel(parentId: string | null, context: LayoutContext): Size {
   const levelEdges = context.levels.edgesAt(parentId);
 
   let x = 0;
-  for (const node of main) {
+  main.forEach((node, index) => {
     const box = mustGet(placed, node.id);
     box.x = x;
-    x += box.width + GRAPH_LAYOUT.stepGap;
-  }
+    const next = main[index + 1];
+    x += box.width + (next === undefined ? GRAPH_LAYOUT.stepGap : context.gapAfter(node.id, next.id));
+  });
 
   const clusters = inputClusters(inputs, main, levelEdges);
   let clusterLeft = Number.NEGATIVE_INFINITY;

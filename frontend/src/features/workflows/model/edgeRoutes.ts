@@ -1,5 +1,6 @@
 import type { Point } from "./cardGeometry";
 import type { NodeBox } from "./graphLayout";
+import { nodeAtLevel, SKIP_CHANNELS, skipPlan, type SkipPlan } from "./skipChannels";
 import type { GraphEdge, GraphNode, WorkflowGraph } from "./workflowGraph";
 
 /**
@@ -8,9 +9,10 @@ import type { GraphEdge, GraphNode, WorkflowGraph } from "./workflowGraph";
  * they meet their ports whatever the zoom, the page's own scaling, or when the canvas was
  * measured (React Flow measures handles once, divided by its own zoom only). Pure.
  *
- * A pipeline edge to the next step turns once in the gap between the cards; an edge that
- * skips steps runs under the row, each in its own lane; an input's edge curves down into
- * its tab; `then` is a straight line between the cards' sides at header height.
+ * A pipeline edge to the next step turns once in the middle of the gap between the cards;
+ * an edge that skips steps runs in the lane and the channels `skipChannels` gives it,
+ * which the layout made room for; an input's edge curves down into its tab; `then` is a
+ * straight line between the cards' sides at header height.
  */
 
 export interface EdgeRoute {
@@ -20,6 +22,9 @@ export interface EdgeRoute {
   readonly path: string;
   /** A box the path stays inside, in graph coordinates: the canvas fits it too. */
   readonly extent: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  /** The corners of its polyline; for a curve, its start, two control points and its end. */
+  readonly points: readonly Point[];
+  readonly curve: boolean;
 }
 
 /** A node's anchors relative to its box: its ports' and its `then` height. */
@@ -30,40 +35,13 @@ export interface NodeAnchors {
 
 export const EDGE_ROUTING = {
   cornerRadius: 8,
-  /** Under the lowest card of the row: the first lane. */
-  laneGap: 22,
-  /** Between lanes. */
-  laneSpacing: 10,
-  /** The vertical runs of a skip edge stand this far beside the cards, plus its lane's share. */
-  skipOffset: 12,
-  skipOffsetPerLane: 5,
-  /** Under the lowest lane, so its line and arrow are not at the level's edge. */
-  laneMargin: 12,
 } as const;
-
-/** The edges that skip steps, by the level they run under (their target's parent). */
-export function skipEdgesByLevel(graph: WorkflowGraph): ReadonlyMap<string | null, readonly GraphEdge[]> {
-  const parentOf = new Map(graph.nodes.map((node) => [node.id, node.parentId]));
-  const byLevel = new Map<string | null, GraphEdge[]>();
-  for (const edge of graph.edges) {
-    if (edge.route === "skip") {
-      const level = parentOf.get(edge.target) ?? null;
-      byLevel.set(level, [...(byLevel.get(level) ?? []), edge]);
-    }
-  }
-  return byLevel;
-}
-
-/** The depth the lanes of `count` skip edges take under their row; 0 without any. */
-export function skipLanesDepth(count: number): number {
-  return count === 0 ? 0 : EDGE_ROUTING.laneGap + (count - 1) * EDGE_ROUTING.laneSpacing + EDGE_ROUTING.laneMargin;
-}
 
 export function edgeRoutes(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>, anchorsOf: (node: GraphNode) => NodeAnchors): ReadonlyMap<string, EdgeRoute> {
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   const origin = absoluteOrigins(graph, boxes);
   const anchors = new Map(graph.nodes.map((node) => [node.id, anchorsOf(node)]));
-  const lanes = skipLanes(graph, boxes, origin);
+  const lanes = skipLanes(graph, boxes, origin, skipPlan(graph));
   const routes = new Map<string, EdgeRoute>();
   for (const edge of graph.edges) {
     const source = nodes.get(edge.source);
@@ -86,7 +64,7 @@ export function edgeRoutes(graph: WorkflowGraph, boxes: ReadonlyMap<string, Node
     const to = { x: targetOrigin.x + end.x, y: targetOrigin.y + end.y };
     const leavesRight = start.x >= sourceBox.width;
     const points = pointsOf(edge, from, to, leavesRight, lanes.get(edge.id) ?? null);
-    routes.set(edge.id, { source: from, target: to, path: points.curve ? curvePath(points.points) : roundedPath(points.points), extent: extentOf(points.points) });
+    routes.set(edge.id, { source: from, target: to, path: points.curve ? curvePath(points.points) : roundedPath(points.points), extent: extentOf(points.points), ...points });
   }
   return routes;
 }
@@ -103,9 +81,7 @@ function pointsOf(edge: GraphEdge, from: Point, to: Point, leavesRight: boolean,
     return { points: [from, first, { x: to.x, y: to.y - drop }, to], curve: true };
   }
   if (edge.route === "skip" && lane !== null) {
-    const out = from.x + EDGE_ROUTING.skipOffset + lane.index * EDGE_ROUTING.skipOffsetPerLane;
-    const back = to.x - EDGE_ROUTING.skipOffset - lane.index * EDGE_ROUTING.skipOffsetPerLane;
-    return { points: [from, { x: out, y: from.y }, { x: out, y: lane.y }, { x: back, y: lane.y }, { x: back, y: to.y }, to], curve: false };
+    return { points: [from, { x: lane.out, y: from.y }, { x: lane.out, y: lane.y }, { x: lane.back, y: lane.y }, { x: lane.back, y: to.y }, to], curve: false };
   }
   return { points: oneTurn(from, to), curve: false };
 }
@@ -158,12 +134,15 @@ export function roundedPath(points: readonly Point[]): string {
 }
 
 interface SkipLane {
-  readonly index: number;
+  /** Under the row. */
   readonly y: number;
+  /** The channel right of the source's card, and left of the target's card. */
+  readonly out: number;
+  readonly back: number;
 }
 
-/** Each skip edge's lane under its level's row: shorter spans nearer the row. */
-function skipLanes(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>, origin: ReadonlyMap<string, Point>): ReadonlyMap<string, SkipLane> {
+/** Each skip edge's lane and channels (`skipChannels`), placed along the laid-out row. */
+function skipLanes(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>, origin: ReadonlyMap<string, Point>, plan: SkipPlan): ReadonlyMap<string, SkipLane> {
   const rowBottom = new Map<string | null, number>();
   for (const node of graph.nodes) {
     const box = boxes.get(node.id);
@@ -172,15 +151,26 @@ function skipLanes(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>, or
       rowBottom.set(node.parentId, Math.max(rowBottom.get(node.parentId) ?? Number.NEGATIVE_INFINITY, at.y + box.height));
     }
   }
-  const byLevel = skipEdgesByLevel(graph);
+  const parentOf = new Map(graph.nodes.map((node) => [node.id, node.parentId]));
+  // The card at the edge's level: an end drawn inside an open frame runs beside the frame.
+  const cardAt = (id: string, level: string | null) => nodeAtLevel(parentOf, id, level);
   const lanes = new Map<string, SkipLane>();
-  for (const [level, edges] of byLevel) {
-    const span = (edge: GraphEdge) => Math.abs((origin.get(edge.target)?.x ?? 0) - (origin.get(edge.source)?.x ?? 0));
-    [...edges]
-      .sort((left, right) => span(left) - span(right))
-      .forEach((edge, index) => {
-        lanes.set(edge.id, { index, y: (rowBottom.get(level) ?? 0) + EDGE_ROUTING.laneGap + index * EDGE_ROUTING.laneSpacing });
-      });
+  for (const edge of graph.edges) {
+    const index = plan.lane.get(edge.id);
+    if (index === undefined) {
+      continue;
+    }
+    const level = parentOf.get(edge.target) ?? null;
+    const source = cardAt(edge.source, level);
+    const target = cardAt(edge.target, level);
+    const sourceRight = (origin.get(source)?.x ?? 0) + (boxes.get(source)?.width ?? 0);
+    const targetLeft = origin.get(target)?.x ?? 0;
+    const { runMargin, runSpacing, laneGap, laneSpacing } = SKIP_CHANNELS;
+    lanes.set(edge.id, {
+      y: (rowBottom.get(level) ?? 0) + laneGap + index * laneSpacing,
+      out: sourceRight + runMargin + (plan.leaving.get(edge.id) ?? 0) * runSpacing,
+      back: targetLeft - runMargin - (plan.entering.get(edge.id) ?? 0) * runSpacing,
+    });
   }
   return lanes;
 }

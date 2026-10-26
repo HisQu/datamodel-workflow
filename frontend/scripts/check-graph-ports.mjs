@@ -8,7 +8,7 @@
 // time it measures, in screen pixels, how far each edge's ends lie from the port they name,
 // and fails if any lies more than 2 px off or if no edge is drawn. Where every card is in
 // view along an axis, every edge must be too: an edge routed under the row must not run
-// out of the canvas.
+// out of the canvas. And no edge may pass through a card other than its own two.
 //
 //   just check-graph-ports /workflows/<item id>@<version> [project id]
 //   just check-graph-ports "/workflows/<item id>@<version>?mode=edit" [project id]     (the editor)
@@ -88,6 +88,21 @@ function measure() {
   const within = (rect, low, high) => canvas !== undefined && rect[low] >= canvas[low] - 0.5 && rect[high] <= canvas[high] + 0.5;
   // An axis along which every card is in view: every edge must be in view along it too.
   const axes = [["left", "right"], ["top", "bottom"]].filter(([low, high]) => cards.every((rect) => within(rect, low, high)));
+  // Cards, not open frames: an edge inside a frame lies within it by design.
+  const cardBoxes = [...document.querySelectorAll(".react-flow__node-processCard")].map((card) => ({ id: card.dataset.id, rect: card.getBoundingClientRect() }));
+  const through = (edge) => {
+    const length = edge.getTotalLength();
+    const crossed = new Set();
+    for (let along = 0; along <= length; along += 3) {
+      const point = toScreen(edge, along);
+      for (const card of cardBoxes) {
+        if (card.id === edge.dataset.sourceNode || card.id === edge.dataset.targetNode) continue;
+        const inside = point.x > card.rect.left + 2 && point.x < card.rect.right - 2 && point.y > card.rect.top + 2 && point.y < card.rect.bottom - 2;
+        if (inside) crossed.add(card.id);
+      }
+    }
+    return [...crossed];
+  };
   return [...document.querySelectorAll("path[data-source-node]")].map((edge) => {
     const source = portOf(edge.dataset.sourceNode, edge.dataset.sourcePort);
     const target = portOf(edge.dataset.targetNode, edge.dataset.targetPort);
@@ -97,6 +112,7 @@ function measure() {
       start: source === null ? null : gap(toScreen(edge, 0), source.getBoundingClientRect()),
       end: target === null ? null : gap(toScreen(edge, edge.getTotalLength()), target.getBoundingClientRect()),
       cutOff: axes.some(([low, high]) => !within(rect, low, high)),
+      through: through(edge),
     };
   });
 }
@@ -153,12 +169,12 @@ try {
     }
     await page.waitForTimeout(1500);
     const edges = await page.evaluate(measure);
-    const off = edges.filter((edge) => edge.start === null || edge.end === null || edge.start > TOLERANCE || edge.end > TOLERANCE || edge.cutOff);
+    const off = edges.filter((edge) => edge.start === null || edge.end === null || edge.start > TOLERANCE || edge.end > TOLERANCE || edge.cutOff || edge.through.length > 0);
     const worst = Math.max(0, ...edges.map((edge) => Math.max(edge.start ?? Infinity, edge.end ?? Infinity)));
     const ok = edges.length > 0 && off.length === 0;
     failed ||= !ok;
-    console.log(`${ok ? "ok  " : "FAIL"} ${run.name}: ${String(edges.length)} edges, worst ${worst.toFixed(1)} px, ${String(edges.filter((edge) => edge.cutOff).length)} cut off`);
-    for (const edge of off) console.log(`       ${edge.edge}: start ${String(edge.start?.toFixed(1))}, end ${String(edge.end?.toFixed(1))}${edge.cutOff ? ", cut off by the canvas" : ""}`);
+    console.log(`${ok ? "ok  " : "FAIL"} ${run.name}: ${String(edges.length)} edges, worst ${worst.toFixed(1)} px, ${String(edges.filter((edge) => edge.cutOff).length)} cut off, ${String(edges.filter((edge) => edge.through.length > 0).length)} through a card`);
+    for (const edge of off) console.log(`       ${edge.edge}: start ${String(edge.start?.toFixed(1))}, end ${String(edge.end?.toFixed(1))}${edge.cutOff ? ", cut off by the canvas" : ""}${edge.through.length > 0 ? `, through ${edge.through.join(", ")}` : ""}`);
     await context.close();
   }
 } finally {
