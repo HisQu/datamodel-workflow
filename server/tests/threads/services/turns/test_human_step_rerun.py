@@ -122,6 +122,8 @@ async def test_a_human_step_is_not_requested_while_another_one_waits(world: Worl
         await _run_step(world, loaded, "describe", "rerun-while-waiting")
 
     assert raised.value.code is ErrorCode.THREAD_BUSY
+    after = (await world.threads.runner.load(loaded.thread.thread_id)).view
+    assert after.open_human_step == view.open_human_step, "a human rerun supersedes nothing"
 
 
 async def test_concurrent_answers_commit_only_one_valid_answer(

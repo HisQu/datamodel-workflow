@@ -344,13 +344,17 @@ class Conversation:
 def _supersession(
     loaded: LoadedThread, turn_kind: TurnKind, step_key: str | None, step: VersionRef | None
 ) -> WorkflowEventPayload | None:
-    """The `superseded` event a rerun of a Workflow step needs while a later human step
-    waits: that request shows an older output (RF-03). `None` for any other request."""
+    """The `superseded` event a rerun of an agent or tool step needs while a later human
+    step waits: that request shows an older output (RF-03). `None` for any other request;
+    a human step is still not asked while another one waits (`thread_busy`)."""
     waiting = loaded.view.open_human_step
     outline = loaded.outline
+    rerun = outline.step(step_key) if outline is not None and step_key is not None else None
     if (
         waiting is None
         or outline is None
+        or rerun is None
+        or rerun.kind == "human"
         or turn_kind is not TurnKind.STEP
         or step_key is None
         or step is not None
