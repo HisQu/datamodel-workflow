@@ -6,6 +6,7 @@ import { shortTerm } from "../../../shared/formatting/triples";
 import ABoxSource from "./ABoxSource";
 import ABoxTechnicalDetails from "./ABoxTechnicalDetails";
 import { groupIndividuals } from "./aboxViewModel";
+import Chip from "../../../ui/feedback/Chip";
 
 /** Statements first; its source and graph are opened on request. */
 export default function ABoxView({ extraction, statementParts }: { extraction: Pick<Extraction, "document" | "instanceStatements"> & Partial<Pick<Extraction, "threadId" | "outputEntry">>; statementParts?: (number: number) => ReactNode }) {
@@ -27,7 +28,7 @@ export default function ABoxView({ extraction, statementParts }: { extraction: P
             <section key={individual.iri} className="app-surface rounded border p-3">
               <h4 className="flex flex-wrap items-center gap-2 font-semibold">
                 <span title={individual.iri}>{shortTerm(individual.iri)}</span>
-                {individual.classes.map((name) => <span key={name} className="app-chip app-chip-info px-1.5 text-xs">{name}</span>)}
+                {individual.classes.map((name) => <Chip key={name} tone="info">{name}</Chip>)}
               </h4>
               <ul className="mt-2 space-y-1">
                 {individual.lines.map(({ triple, text, statement }) => (

@@ -19,6 +19,7 @@ import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
 import { useMemberNames } from "../threads/data/useMemberNames";
+import Chip from "../../ui/feedback/Chip";
 
 interface DiscussionPanelProps {
   readonly projectId: string;
@@ -146,7 +147,7 @@ function IssueBlock({
   return (
     <div className="app-card space-y-1 p-2">
       <p className="flex items-center gap-2 text-sm">
-        <span className="app-chip px-1.5 py-0.5 text-xs">{t(`discussion.issueStates.${issue.state}`)}</span>
+        <Chip>{t(`discussion.issueStates.${issue.state}`)}</Chip>
         <span className="app-title flex-1 font-semibold">{issue.title}</span>
         {chosenProjectPermits(projects, "comment") ? (
           <AppButton

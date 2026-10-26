@@ -11,6 +11,7 @@ import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
 import { useLibraryItems, type LibraryItem } from "./libraryItems";
 import { LIBRARY_TAB_KINDS, LIBRARY_TAB_PARAMETER, LIBRARY_TABS, libraryTabOf, type LibraryTab } from "./libraryTabs";
 import WorkflowLibrary from "./WorkflowLibrary";
+import Chip from "../../../ui/feedback/Chip";
 
 /** Tabs whose "New …" opens a form; the others are written with the agent (AU-7). */
 const FORM_PATHS: Partial<Record<LibraryTab, () => string>> = {
@@ -146,7 +147,7 @@ function ItemRow({ item, compact }: { item: LibraryItem; compact: boolean }) {
       >
         <span className="flex items-start gap-2">
           <span className="app-title min-w-0 flex-1 text-sm font-semibold">{item.name}</span>
-          {item.proposedIn === null ? null : <span className="app-chip shrink-0 px-2 py-0.5 text-[11px]">{t("authoring.library.proposed")}</span>}
+          {item.proposedIn === null ? null : <Chip size="compact" className="shrink-0">{t("authoring.library.proposed")}</Chip>}
         </span>
         {item.proposedIn === null ? null : <span className="app-text-muted block truncate text-xs">{t("authoring.library.proposedIn", { title: item.proposedIn.title })}</span>}
       </Link>

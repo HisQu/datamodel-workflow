@@ -10,6 +10,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import { hasNoContentYet, versionName } from "../modelVersions";
+import Chip from "../../../ui/feedback/Chip";
 
 /** The Ontology section's sidebar and its version picker: the model versions, newest first,
  * each an exact link, the one shown marked. */
@@ -59,7 +60,7 @@ function VersionList({ projectId }: { projectId: string }) {
               <span className="app-title block truncate text-sm font-semibold">{name}</span>
               <span className="app-text-muted flex items-center gap-2 text-xs">
                 {formatTimeAgo(version.committedAt, i18n.resolvedLanguage)}
-                {index === 0 ? <span className="app-chip app-chip-success px-1.5 text-xs">{t("ontologyViewer.latestVersion")}</span> : null}
+                {index === 0 ? <Chip tone="success">{t("ontologyViewer.latestVersion")}</Chip> : null}
               </span>
             </Link>
           </li>

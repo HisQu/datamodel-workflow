@@ -10,6 +10,7 @@ import DefinitionListItem from "../../ui/layout/DefinitionListItem";
 import SignUpNotifications from "./SignUpNotifications";
 import ThreadViewPreferences from "./ThreadViewPreferences";
 import IssueReportForm from "./IssueReportForm";
+import Chip from "../../ui/feedback/Chip";
 
 /** `/profile`: the account, inside the profile area (`ProfileLayout`). */
 export default function ProfilePage() {
@@ -56,9 +57,9 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
         <DefinitionListItem term={t("profile.displayName")}>{account.displayName}</DefinitionListItem>
         <DefinitionListItem term={t("profile.email")}>{account.email}</DefinitionListItem>
         <DefinitionListItem term={t("profile.accountRole")}>
-          <span className="app-chip inline-flex px-2 py-0.5 text-xs font-medium">
+          <Chip className="font-medium">
             {t(`profile.accountRoles.${account.accountRole}`)}
-          </span>
+          </Chip>
         </DefinitionListItem>
       </dl>
       {account.accountRole === "administrator" ? <SignUpNotifications /> : null}

@@ -12,6 +12,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import { brokenLinks, labelListDiff, relinkedDefinition, type BrokenLink, type LabelField } from "./labelListDiff";
+import ChangeRow from "../../../ui/content/ChangeRow";
 
 function labelList(version: ItemVersion | null): LabelListContent | null {
   const content = version === null ? null : decodeProcessItemContent("label_list", version.definition);
@@ -51,17 +52,17 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
         {diff.added.length + diff.removed.length + diff.changed.length === 0 ? <p className="app-text-muted text-sm">{t("reviews.collaboration.labels.noLabelChange")}</p> : null}
         <ul className="space-y-1 text-sm">
           {diff.added.map((label) => (
-            <li key={`added:${label.key}`} className="app-diff-existing rounded px-2 py-1">
+            <ChangeRow key={`added:${label.key}`} kind="added" className="py-1">
               <span className="font-medium">{t("reviews.collaboration.labels.added", { name: label.name })}</span> <span className="app-text-muted text-xs">{label.description}</span>
-            </li>
+            </ChangeRow>
           ))}
           {diff.removed.map((label) => (
-            <li key={`removed:${label.key}`} className="app-diff-new rounded px-2 py-1">
+            <ChangeRow key={`removed:${label.key}`} kind="removed" className="py-1">
               <span className="font-medium">{t("reviews.collaboration.labels.removed", { name: label.name })}</span>
-            </li>
+            </ChangeRow>
           ))}
           {diff.changed.map((change) => (
-            <li key={`changed:${change.after.key}`} className="app-diff-changed rounded px-2 py-1">
+            <ChangeRow key={`changed:${change.after.key}`} kind="changed" className="py-1">
               <p className="font-medium">{t("reviews.collaboration.labels.changed", { name: change.after.name })}</p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-xs">
                 {change.fields.map((field) => (
@@ -73,7 +74,7 @@ export default function LabelListUnit({ item, review, canEdit, onChanged }: { it
                   </div>
                 ))}
               </dl>
-            </li>
+            </ChangeRow>
           ))}
         </ul>
         {diff.unchangedCount > 0 ? <p className="app-text-muted text-xs">{t("reviews.collaboration.labels.unchanged", { count: diff.unchangedCount })}</p> : null}

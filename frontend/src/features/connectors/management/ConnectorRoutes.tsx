@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { shortReference } from "../../../shared/references/shortReferences";
 import type { TFunction } from "i18next";
+import Chip from "../../../ui/feedback/Chip";
 import {
   FACT_SOURCES,
   routeKey,
@@ -8,7 +9,6 @@ import {
   type FactSourceCounts,
   type ReportedApiRoute,
 } from "../../../api/connectorStatus";
-import { classNames } from "../../../ui/styles/classNames";
 
 type Tone = "success" | "warning" | "danger";
 
@@ -72,7 +72,7 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
                 <td className="pr-2 font-mono">{row.name}</td>
                 <td className="pr-2">{row.kind}</td>
                 <td className="pr-2">
-                  <span className={classNames("app-chip px-1.5 py-0.5", `app-chip-${row.tone}`)}>{row.status}</span>
+                  <Chip tone={row.tone}>{row.status}</Chip>
                   {row.note === null ? null : <p className="app-text-muted mt-1">{row.note}</p>}
                 </td>
                 <td className="pr-2">{row.models}</td>

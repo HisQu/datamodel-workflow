@@ -16,6 +16,7 @@ import { useMemberNames } from "../../threads/data/useMemberNames";
 import ImportProposalList from "../../importProposals/ImportProposalList";
 import InboxView from "../inbox/InboxView";
 import ReviewStateBadge from "./ReviewStateBadge";
+import Chip from "../../../ui/feedback/Chip";
 
 type IndexView = "for_me" | "open" | "merged";
 
@@ -117,10 +118,10 @@ function ReviewRow({ entry }: { entry: ReviewListEntry }) {
         <span className="app-text-muted flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
           <span className="inline-block first-letter:uppercase">{meta.join(", ")}</span>
           {counts !== null && counts.conflict > 0 ? (
-            <span className="app-chip app-chip-danger px-1.5 py-0.5">{t("reviews.index.conflicts", { count: counts.conflict })}</span>
+            <Chip tone="danger">{t("reviews.index.conflicts", { count: counts.conflict })}</Chip>
           ) : null}
           {entry.callerCanDecide && !entry.callerApprovedHead && entry.changeSet.state === "open" ? (
-            <span className="app-chip app-chip-info px-1.5 py-0.5">{t("reviews.index.yourTurn")}</span>
+            <Chip tone="info">{t("reviews.index.yourTurn")}</Chip>
           ) : null}
         </span>
       </Link>

@@ -4,14 +4,10 @@ import type { WorkflowContent } from "../../../api/content/authoring/processCont
 import { classNames } from "../../../ui/styles/classNames";
 import ItemReferenceName from "../../items/ItemReferenceName";
 import { workflowGraphDiff, type DiffStatus, type GraphDiffNode } from "../../workflows/model/workflowChanges";
+import ChangeRow, { ChangeMark } from "../../../ui/content/ChangeRow";
+import { changeToneClass, type ChangeKind } from "../../../ui/styles/changeStyles";
 
-const NODE_CLASS: Readonly<Record<DiffStatus, string>> = {
-  added: "app-diff-existing",
-  removed: "app-diff-new line-through",
-  changed: "app-diff-changed",
-  same: "app-surface-muted",
-};
-const SIGN: Readonly<Record<DiffStatus, string>> = { added: "+ ", removed: "− ", changed: "~ ", same: "" };
+const KIND: Readonly<Record<DiffStatus, ChangeKind>> = { added: "added", removed: "removed", changed: "changed", same: "unchanged" };
 
 /**
  * A Workflow change as a small graph (AU-8): the inputs above, the pipeline in order with
@@ -49,10 +45,9 @@ export default function WorkflowGraphDiff({ before, after }: { before: WorkflowC
       {changedEdges.length === 0 ? null : (
         <ul className="space-y-0.5" aria-label={t("reviews.graphDiff.bindings")}>
           {changedEdges.map((edge) => (
-            <li key={`${edge.status} ${edge.key}.${edge.slot} ${edge.from.from_step}.${edge.from.part}`} className={classNames("rounded px-2 py-0.5 font-mono", NODE_CLASS[edge.status])}>
-              {SIGN[edge.status]}
+            <ChangeRow key={`${edge.status} ${edge.key}.${edge.slot} ${edge.from.from_step}.${edge.from.part}`} kind={KIND[edge.status]} className={classNames("font-mono", edge.status === "removed" && "line-through")}>
               {t("reviews.graphDiff.binding", { target: `${edge.key}.${edge.slot}`, source: `${edge.from.from_step}.${edge.from.part}` })}
-            </li>
+            </ChangeRow>
           ))}
         </ul>
       )}
@@ -63,9 +58,8 @@ export default function WorkflowGraphDiff({ before, after }: { before: WorkflowC
 function DiffNode({ node }: { node: GraphDiffNode }) {
   const { t } = useTranslation();
   return (
-    <li className={classNames("rounded border px-2 py-1", NODE_CLASS[node.status], node.status === "changed" ? "border-current" : "border-transparent")}>
-      <span className="sr-only">{t(`reviews.graphDiff.status.${node.status}`)} </span>
-      <span aria-hidden={true}>{SIGN[node.status]}</span>
+    <li className={classNames("rounded border px-2 py-1", node.status === "same" ? "app-surface-muted" : changeToneClass(KIND[node.status]), node.status === "removed" && "line-through", node.status === "changed" ? "border-current" : "border-transparent")}>
+      <ChangeMark kind={KIND[node.status]} />
       <ItemReferenceName reference={node.reference} link={false} />
       {node.subWorkflow ? <span className="app-text-muted"> · {t("reviews.graphDiff.subWorkflow")}</span> : null}
     </li>

@@ -13,6 +13,7 @@ import { shortReference } from "../../shared/references/shortReferences";
 import { hasNoContentYet, versionName } from "./modelVersions";
 import type { OntologySelection } from "./ontologySelection";
 import OntologyVersionView from "./OntologyVersionView";
+import Chip from "../../ui/feedback/Chip";
 
 export interface OntologyBrowserProps {
   selection: OntologySelection;
@@ -95,9 +96,9 @@ function ProjectOntology({ projectId, selection, onSelectionChange, storageScope
         </div>
       ) : null}
       <p className="flex flex-wrap items-center gap-2 text-sm">
-        <span className={`app-chip px-1.5 py-0.5 text-xs ${isLatest ? "app-chip-success" : "app-chip-warning"}`}>
+        <Chip tone={isLatest ? "success" : "warning"}>
           {isLatest ? t("ontologyViewer.latestVersion") : t("ontologyViewer.olderVersion")}
-        </span>
+        </Chip>
         {shown !== undefined && !versionPicker ? (
           <>
             <span className="app-title min-w-0 font-semibold">{versionName(shown.message)}</span>

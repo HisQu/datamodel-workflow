@@ -8,6 +8,7 @@ import DropdownPopover from "../../../ui/overlays/DropdownPopover";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { orderedLabels } from "../viewer/ontologyModel";
 import { compactIri } from "../viewer/types";
+import Chip from "../../../ui/feedback/Chip";
 
 const SEARCH_DELAY_MS = 250;
 const NO_RESULTS: readonly TermCard[] = [];
@@ -86,7 +87,7 @@ export default function TermSearch({ projectId, commit, onPick }: TermSearchProp
                   >
                     <span className="flex items-center gap-2">
                       <span className="truncate font-medium">{orderedLabels(term.labels, i18n.language)[0]?.value ?? compactIri(term.iri)}</span>
-                      <span className="app-chip px-1.5 py-0.5 text-[10px]">{t(`ontologyViewer.termKinds.${term.kind}`)}</span>
+                      <Chip size="compact">{t(`ontologyViewer.termKinds.${term.kind}`)}</Chip>
                     </span>
                     <span className="app-text-muted truncate font-mono text-xs">{term.iri}</span>
                   </button>

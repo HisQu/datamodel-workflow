@@ -11,6 +11,7 @@ import { isTypingTarget } from "../state/keyboard";
 import { initialDraft, percent, resolutionRequest, withTarget, type ResolutionDraft } from "./candidateModel";
 import CompareFields from "./CompareFields";
 import ResolvedCandidate from "./ResolvedCandidate";
+import Chip from "../../../ui/feedback/Chip";
 
 const KINDS: readonly ResolutionKind[] = ["keep_new", "merge_into", "drop_new"];
 
@@ -101,9 +102,9 @@ export default function CandidateBlock({
                   }}
                 />
                 <span className="font-semibold" title={view.candidate.target}>{targetName(view)}</span>
-                <span className="app-chip px-1.5 py-0.5 text-xs">{percent(view.candidate.scores.total)}</span>
+                <Chip>{percent(view.candidate.scores.total)}</Chip>
                 <ScoreBreakdown view={view} />
-                {view.suggestsMerge ? <span className="app-chip app-chip-warning px-1.5 py-0.5 text-xs">{t("reviews.curation.candidates.suggestsMerge")}</span> : null}
+                {view.suggestsMerge ? <Chip tone="warning">{t("reviews.curation.candidates.suggestsMerge")}</Chip> : null}
                 {view.targetSummary !== null ? <span className="app-text-muted text-xs">{t("reviews.curation.candidates.inModule", { name: view.targetSummary.moduleName })}</span> : null}
               </label>
             ))}

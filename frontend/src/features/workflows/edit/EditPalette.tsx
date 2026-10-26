@@ -6,6 +6,7 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import type { LibraryItem } from "../library/libraryItems";
 import type { WorkflowRole } from "../model/workflowDraft";
 import { writePaletteDrag, type PaletteItem } from "./paletteDrag";
+import Chip from "../../../ui/feedback/Chip";
 
 interface EditPaletteProps {
   items: readonly LibraryItem[];
@@ -49,7 +50,7 @@ export default function EditPalette({ items, selfItemId, onAdd, onNewStep }: Edi
                 >
                   <span className="flex items-center gap-1">
                     <span className="min-w-0 flex-1 truncate font-semibold" title={item.name}>{item.name}</span>
-                    {item.proposedIn === null ? null : <span className="app-chip px-1 py-0 text-[10px]" title={item.proposedIn.title}>{t("workflows.edit.proposed")}</span>}
+                    {item.proposedIn === null ? null : <Chip size="compact" title={item.proposedIn.title}>{t("workflows.edit.proposed")}</Chip>}
                   </span>
                   <span className="flex gap-1">
                     <AppButton variant="ghost" size="xs" aria-label={t("workflows.edit.addMainNamed", { name: item.name })} onClick={() => { onAdd(paletteItem, "main"); }}>

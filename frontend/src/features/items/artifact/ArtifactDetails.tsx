@@ -11,6 +11,7 @@ import ItemReferenceName from "../ItemReferenceName";
 import ArtifactContentView from "./ArtifactContentView";
 import ArtifactVersions from "./ArtifactVersions";
 import MadeByText from "./MadeByText";
+import Chip from "../../../ui/feedback/Chip";
 
 /**
  * The artifact page's own parts (authoring-ui.md AU-5, mockup `new-artifact.html` part 2):
@@ -40,7 +41,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
   return (
     <div className="space-y-4">
       <p className="text-xs">
-        <span className={current ? "app-chip px-1.5 py-0.5" : "app-diff-changed rounded px-1.5 py-0.5"}>{current ? t("authoring.artifactPage.current") : t("authoring.artifactPage.notCurrent")}</span>
+        <Chip tone={current ? "neutral" : "info"}>{current ? t("authoring.artifactPage.current") : t("authoring.artifactPage.notCurrent")}</Chip>
         {current || usage.versions[0] === undefined ? null : (
           <Link to={appPaths.item(usage.versions[0].reference)} className="app-link ml-2 underline">{t("authoring.artifactPage.openCurrent")}</Link>
         )}
@@ -64,7 +65,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
             return (
               <li key={source} className="flex flex-wrap items-center gap-2">
                 {source.includes("@") ? <ItemReferenceName reference={source} /> : <span className="font-mono text-xs">{source}</span>}
-                {outdated ? <span className="app-diff-changed rounded px-1.5 text-xs">{t("authoring.artifactPage.newerExists")}</span> : null}
+                {outdated ? <Chip tone="info">{t("authoring.artifactPage.newerExists")}</Chip> : null}
                 {outdated ? <ItemReferenceName reference={latest} /> : null}
               </li>
             );
@@ -89,7 +90,7 @@ function ReaderLine({ reader }: { reader: ItemReader }) {
   const path = reader.kind === "workflow" ? appPaths.workflow(reader.reference) : appPaths.item(reader.reference);
   return (
     <li className="flex flex-wrap items-center gap-2">
-      <span className="app-chip px-1.5 py-0 text-xs">{t(`reviews.kinds.${reader.kind}`)}</span>
+      <Chip>{t(`reviews.kinds.${reader.kind}`)}</Chip>
       <Link to={path} className="app-link underline">{reader.name}</Link>
       <span className="app-text-muted text-xs">
         {t(`authoring.artifactPage.reads.${reader.readKind}`)}

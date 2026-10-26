@@ -10,12 +10,14 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { MemberNames } from "../../threads/data/useMemberNames";
 import { curatedItemIds, orderedRequests, requestsForUnit } from "./requestScope";
+import Chip from "../../../ui/feedback/Chip";
+import type { ChipTone } from "../../../ui/styles/chipStyles";
 
-const STATE_CHIPS: Readonly<Record<ReviewRequest["state"], string>> = {
-  open: "app-chip-info",
-  done: "app-chip-success",
-  declined: "app-chip-warning",
-  withdrawn: "",
+const STATE_TONE: Readonly<Record<ReviewRequest["state"], ChipTone>> = {
+  open: "info",
+  done: "success",
+  declined: "warning",
+  withdrawn: "neutral",
 };
 
 /**
@@ -101,7 +103,7 @@ function RequestRow({ request, people, onChanged }: { request: ReviewRequest; pe
     <li className="app-card space-y-1 p-2 text-sm">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-medium">{t("reviews.collaboration.requests.asked", { from: people.nameOf(request.askedBy), to: people.nameOf(request.asked) })}</span>
-        <span className={`app-chip px-1.5 py-0 text-xs ${STATE_CHIPS[request.state]}`}>{t(`reviews.collaboration.requests.states.${request.state}`)}</span>
+        <Chip tone={STATE_TONE[request.state]}>{t(`reviews.collaboration.requests.states.${request.state}`)}</Chip>
       </p>
       <p className="whitespace-pre-wrap">{request.note}</p>
       <p className="app-text-muted text-xs">

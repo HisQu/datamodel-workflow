@@ -16,6 +16,7 @@ import LineageNotice from "./LineageNotice";
 import CurationActions from "./CurationActions";
 import CurationStateBadge from "./CurationStateBadge";
 import ABoxView from "../abox/ABoxView";
+import Chip from "../../../ui/feedback/Chip";
 
 /**
  * `/data/extractions/<thread>/<entry>`: one extraction result. Its statements are listed
@@ -76,7 +77,7 @@ export default function ExtractionPage() {
                   }}
                 >
                   <span className="font-semibold">“{candidate.quote}”</span>{" "}
-                  <span className="app-chip app-chip-info px-1.5 py-0.5 text-xs">{candidate.label}</span>
+                  <Chip tone="info">{candidate.label}</Chip>
                   <span className="app-text-muted block font-mono text-xs">{candidate.segment.split("#")[1]}, {candidate.start}–{candidate.end}</span>
                   {candidate.note !== "" ? <span className="app-text-muted block text-xs">{candidate.note}</span> : null}
                 </button>

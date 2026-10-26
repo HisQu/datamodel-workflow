@@ -20,6 +20,7 @@ import TermRestrictionList from "./TermRestrictionList";
 import { USUAL_DEFINITION_PREDICATES, USUAL_LABEL_PREDICATES } from "./statementText";
 import TermStatementList from "./TermStatementList";
 import TermUsageList from "./TermUsageList";
+import Chip from "../../../ui/feedback/Chip";
 
 interface TermDetailCardProps {
   projectId: string;
@@ -80,7 +81,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, modules, l
 
   return (
     <div className="space-y-4">
-      <EntityHeader name={name} iri={term.iri} badge={<span className="app-chip px-1.5 py-0.5 text-xs">{t(`ontologyViewer.termKinds.${term.kind}`)}</span>}>
+      <EntityHeader name={name} iri={term.iri} badge={<Chip>{t(`ontologyViewer.termKinds.${term.kind}`)}</Chip>}>
         <p className="app-text-muted flex flex-wrap items-center gap-x-1 text-xs">
           {t("ontologyViewer.declaredIn")}
           {details.declaredIn.map((module) => (

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { getInbox } from "../../../api/content/reviewCollaborationApi";
 import { useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
+import Chip from "../../../ui/feedback/Chip";
 
 /** How often the badge asks again; the inbox is a few reads per open change set. */
 const REFRESH_MILLISECONDS = 120_000;
@@ -32,9 +33,9 @@ export default function ReviewInboxBadge() {
     return null;
   }
   return (
-    <span className="app-chip app-chip-info ml-1.5 px-1.5 py-0 text-[10px] font-semibold" title={t("reviews.collaboration.inbox.badge", { count })}>
+    <Chip tone="info" size="compact" title={t("reviews.collaboration.inbox.badge", { count })} className="ml-1.5 font-semibold">
       {count}
       <span className="sr-only">{t("reviews.collaboration.inbox.badge", { count })}</span>
-    </span>
+    </Chip>
   );
 }

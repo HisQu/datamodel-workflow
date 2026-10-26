@@ -11,6 +11,7 @@ import IconButton from "../../../ui/buttons/IconButton";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
+import Chip from "../../../ui/feedback/Chip";
 
 interface SegmentFocusProps {
   document: DocumentVersionRef;
@@ -37,7 +38,7 @@ export default function SegmentFocus({ document, segmentPath, onStartWorkflow }:
           <h3 className="app-title text-base font-semibold">{title}</h3>
           {segment.status === "loaded" ? (
             <>
-              <span className="app-chip px-2 py-0.5 text-xs">{segment.value.segmentType}</span>
+              <Chip>{segment.value.segmentType}</Chip>
               <CopyReference value={segment.value.reference} />
             </>
           ) : null}

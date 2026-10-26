@@ -11,6 +11,7 @@ import DiscussionPanel from "../discussion/DiscussionPanel";
 import ItemLifecycleBadge from "./ItemLifecycleBadge";
 import ArtifactDetails from "./artifact/ArtifactDetails";
 import ProcessItemActions from "./ProcessItemActions";
+import Chip from "../../ui/feedback/Chip";
 
 /**
  * `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its
@@ -36,7 +37,7 @@ export default function ItemPage() {
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="app-title text-xl font-bold">{item.name}</h2>
-          <span className="app-chip px-1.5 py-0.5 text-xs">{t(`reviews.kinds.${item.kind}`)}</span>
+          <Chip>{t(`reviews.kinds.${item.kind}`)}</Chip>
           <CopyReference value={item.reference} />
         </div>
         <ItemLifecycleBadge projectId={projectId} definition={item.definition} />

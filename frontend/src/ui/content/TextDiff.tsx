@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { withCollapsedContext, type DiffLine } from "../../shared/diff/lineDiff";
+import { changeToneClass } from "../styles/changeStyles";
 import { classNames } from "../styles/classNames";
+import { ChangeMark } from "./ChangeRow";
 
 /** Unchanged lines shown next to each change; longer unchanged runs fold. */
 const CONTEXT_LINES = 3;
@@ -16,7 +18,7 @@ export default function TextDiff({ lines, label }: { lines: readonly DiffLine[];
     <div className="app-code-panel max-h-96 overflow-auto py-1 font-mono text-xs" role="group" aria-label={label}>
       {withCollapsedContext(lines, CONTEXT_LINES).map((row, index) =>
         row.kind === "collapsed" ? (
-          <p key={index} className="app-diff-default px-2 py-0.5 italic">
+          <p key={index} className={classNames(changeToneClass("unchanged"), "px-2 py-0.5 italic")}>
             {t("common.unchangedLines", { count: row.count })}
           </p>
         ) : (
@@ -24,13 +26,10 @@ export default function TextDiff({ lines, label }: { lines: readonly DiffLine[];
             key={index}
             className={classNames(
               "whitespace-pre-wrap break-words px-2",
-              row.kind === "added" && "app-diff-existing",
-              row.kind === "removed" && "app-diff-new",
+              changeToneClass(row.kind),
             )}
           >
-            <span aria-hidden={true} className="select-none">{row.kind === "added" ? "+ " : row.kind === "removed" ? "− " : "  "}</span>
-            {row.kind === "added" ? <span className="sr-only">{t("common.addedLine")} </span> : null}
-            {row.kind === "removed" ? <span className="sr-only">{t("common.removedLine")} </span> : null}
+            <ChangeMark kind={row.kind} />
             {row.text === "" ? " " : row.text}
           </p>
         ),

@@ -6,6 +6,7 @@ import { HANDLES } from "../graph/flowElements";
 import { stepKeyOf } from "../model/workflowGraph";
 import { EditCardContext } from "./editCardContext";
 import { portHandle, type EditFlowNode } from "./editFlowElements";
+import Chip from "../../../ui/feedback/Chip";
 
 /**
  * A card of the graph editor (AU-6, mockup `workflow-editor.html`): kind, title, and its
@@ -63,7 +64,7 @@ export function EditCard({ data }: NodeProps<EditFlowNode>) {
       </span>
       <span className="flex items-center gap-2">
         <span className="app-text-muted min-w-0 flex-1 truncate text-[11px]">{text.kind}</span>
-        {changed ? <span className="app-chip px-1 py-0 text-[9px]">{t("workflows.edit.changedChip")}</span> : null}
+        {changed ? <Chip size="compact">{t("workflows.edit.changedChip")}</Chip> : null}
         {problemCount > 0 ? <span className="app-error-text text-[10px] font-semibold">{t("workflows.edit.problemChip", { count: problemCount })}</span> : null}
       </span>
       {key === null || context === null ? (

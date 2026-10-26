@@ -10,6 +10,7 @@ import { actionAvailable, callerCanDecide, offeredActions, primaryAction, type D
 import { blockingCount, type ReviewPageEvent, type ReviewPageState } from "../state/reviewPageState";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 import DecisionForm from "./DecisionForm";
+import Chip from "../../../ui/feedback/Chip";
 
 /**
  * The decision, kept in view at the top of the review (UX-25, curation-ui.md CU-7): what
@@ -70,7 +71,7 @@ export default function DecisionBar({
             {blocking > 0 ? t("reviews.summary.blocking", { count: blocking }) : t("reviews.summary.nothingBlocking")}
           </span>
           {uncovered > 0 ? <span className="app-text-muted">. {t("reviews.summary.approvalsMissing", { count: uncovered })}</span> : null}
-          <span className={classNames("ml-2 whitespace-nowrap app-chip px-1.5 py-0.5 text-xs", open > 0 ? "app-chip-warning" : "app-chip-success")}>{t("reviews.curation.openDecisions", { count: open })}</span>
+          <Chip tone={open > 0 ? "warning" : "success"} className="ml-2 whitespace-nowrap">{t("reviews.curation.openDecisions", { count: open })}</Chip>
         </p>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           <AppButton size="sm" variant="ghost" disabled={open === 0} title={t("reviews.summary.openItems", { count: open })} onClick={onNextOpen}>

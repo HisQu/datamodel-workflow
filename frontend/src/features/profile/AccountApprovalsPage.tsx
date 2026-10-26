@@ -13,6 +13,7 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
+import Chip from "../../ui/feedback/Chip";
 
 /**
  * `/profile/accounts` (administrators): registrations waiting for a decision (Q-36). An
@@ -77,9 +78,9 @@ function PendingAccountRow({
           <p className="app-text-muted truncate text-xs">
             {account.email}, {t("accountApprovals.registeredAt", { time: formatDateTime(account.registeredAt, i18n.language) })}
           </p>
-          <span className="app-chip mt-1 inline-flex px-2 py-0.5 text-xs">
+          <Chip className="mt-1">
             {account.state === "pending_approval" ? t("accountApprovals.emailConfirmed") : t("accountApprovals.emailNotConfirmed")}
-          </span>
+          </Chip>
         </div>
         <div className="flex shrink-0 gap-2">
           <AppButton

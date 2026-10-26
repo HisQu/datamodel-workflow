@@ -9,6 +9,7 @@ import GuideLink from "../guide/GuideLink";
 import AuthPageSwitcher from "./AuthPageSwitcher";
 import LanguageThemeControls from "../../ui/controls/LanguageThemeControls";
 import { navigateWithPageTransition } from "./pageTransition";
+import Chip from "../../ui/feedback/Chip";
 
 const PAGE_CONTAINER_CLASS = "app-page-container";
 const CARD_SECTION_CLASS = "app-card app-card-section";
@@ -109,7 +110,7 @@ export default function LandingPage() {
             {workflowSteps.map((step) => (
               <div key={step.number} className={CARD_SECTION_CLASS}>
                 <div className="mb-3 flex items-center gap-3">
-                  <span className="app-chip px-3 py-1 text-xs font-bold">{step.number}</span>
+                  <Chip className="font-bold">{step.number}</Chip>
                   <h4 className="app-title text-base font-semibold">{t(step.titleKey)}</h4>
                 </div>
                 <p className="app-text-muted text-sm">{t(step.descKey)}</p>

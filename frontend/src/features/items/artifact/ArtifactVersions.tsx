@@ -15,6 +15,7 @@ import { fieldDiff } from "../../../shared/diff/fieldDiff";
 import { shortReference } from "../../../shared/references/shortReferences";
 import MadeByText from "./MadeByText";
 import { CONTROL_ROW_TEXT_CLASS } from "../../processAuthoring/shared/authoringStyles";
+import Chip from "../../../ui/feedback/Chip";
 
 /** Every version `main` held, newest first, each with who or what made it and its diff to the one before (AU-5). */
 export default function ArtifactVersions({ versions, shown }: { versions: readonly ItemVersionOrigin[]; shown: string }) {
@@ -42,7 +43,7 @@ function VersionEntry({ version, number, previous, shown }: { version: ItemVersi
         <Link to={appPaths.item(version.reference)} className="app-link font-mono text-xs underline" aria-current={shown ? "page" : undefined}>
           @{shortReference("version", version.reference)}
         </Link>
-        {shown ? <span className="app-chip px-1.5 py-0 text-xs">{t("authoring.artifactPage.shown")}</span> : null}
+        {shown ? <Chip>{t("authoring.artifactPage.shown")}</Chip> : null}
         {previous === null ? null : (
           <AppButton variant="ghost" size="xs" aria-expanded={open} onClick={() => { setOpen(!open); }}>
             {open ? t("authoring.artifactPage.hideDiff") : t("authoring.artifactPage.showDiff")}

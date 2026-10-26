@@ -8,6 +8,7 @@ import AppButton from "../../ui/buttons/AppButton";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import InvitationForm from "./InvitationForm";
+import Chip from "../../ui/feedback/Chip";
 
 /**
  * The chosen project's members, for those who manage them (F-11): the list, adding an
@@ -39,7 +40,7 @@ export default function ProjectMembersPanel({ projectId }: { projectId: string }
                 <span className="font-semibold">{member.displayName}</span>{" "}
                 <span className="app-text-muted break-all">{member.email}</span>
               </span>
-              <span className="app-chip shrink-0 px-2 text-xs">{t(`permissionHistory.roles.${member.role}`)}</span>
+              <Chip className="shrink-0">{t(`permissionHistory.roles.${member.role}`)}</Chip>
             </li>
           ))}
         </ul>

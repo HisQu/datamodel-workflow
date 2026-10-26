@@ -10,6 +10,7 @@ import DiscussionPanel from "../../discussion/DiscussionPanel";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ReviewRequests from "./ReviewRequests";
 import { UNIT_DISCUSSION_ID, unitSubject } from "./unitSubject";
+import Chip from "../../../ui/feedback/Chip";
 
 /**
  * The context of the unit in focus (curation-ui.md CU-10): who decides it and who
@@ -58,7 +59,7 @@ export default function ContextPane({
             return (
               <li key={item.itemId} className="space-y-0.5">
                 <p>
-                  <span className="app-chip mr-1 px-1.5 py-0.5 text-xs">{t(`reviews.kinds.${item.kind}`)}</span>
+                  <Chip className="mr-1">{t(`reviews.kinds.${item.kind}`)}</Chip>
                   <span className="font-medium">{item.name}</span>
                 </p>
                 <p className="app-text-muted text-xs">

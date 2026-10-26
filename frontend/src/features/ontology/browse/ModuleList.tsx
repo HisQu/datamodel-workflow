@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { OntologyModule } from "../../../api/content/ontologyApi";
 import { classNames } from "../../../ui/styles/classNames";
+import { chipClassName } from "../../../ui/styles/chipStyles";
 
 interface ModuleListProps {
   modules: readonly OntologyModule[];
@@ -18,7 +19,7 @@ export default function ModuleList({ modules, chosenModuleId, onChoose }: Module
         aria-pressed={chosenModuleId === moduleId}
         title={title}
         className={classNames(
-          "app-chip px-2 py-1 text-xs",
+          chipClassName(),
           chosenModuleId === moduleId ? "app-text-accent font-semibold" : "app-action-link",
         )}
         onClick={() => {

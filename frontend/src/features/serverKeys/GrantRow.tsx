@@ -5,8 +5,7 @@ import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import { grantActions } from "./grantRules";
 import { moveGrant, type Grant } from "./serverKeysApi";
-
-const CHIP_CLASS = "app-chip inline-flex px-2 py-0.5 text-xs";
+import Chip from "../../ui/feedback/Chip";
 
 /** One grant: who, which kind and state, usage against budget, and whether the host is up. */
 export default function GrantRow({ grant, onChanged }: { grant: Grant; onChanged: () => void }) {
@@ -33,10 +32,10 @@ export default function GrantRow({ grant, onChanged }: { grant: Grant; onChanged
             {grant.expiresAt !== null ? ` · ${t("serverKeys.expiresAt", { time: formatDateTime(grant.expiresAt, i18n.language) })}` : ""}
           </p>
           <div className="flex gap-2">
-            <span className={CHIP_CLASS}>{t(`serverKeys.kinds.${grant.kind}`)}</span>
-            <span className={CHIP_CLASS}>{t(`serverKeys.states.${grant.state}`)}</span>
+            <Chip>{t(`serverKeys.kinds.${grant.kind}`)}</Chip>
+            <Chip>{t(`serverKeys.states.${grant.state}`)}</Chip>
             {grant.state === "active" && grant.userId !== null ? (
-              <span className={CHIP_CLASS}>{grant.online ? t("serverKeys.hostOnline") : t("serverKeys.hostOffline")}</span>
+              <Chip>{grant.online ? t("serverKeys.hostOnline") : t("serverKeys.hostOffline")}</Chip>
             ) : null}
           </div>
         </div>

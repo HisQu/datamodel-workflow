@@ -1,5 +1,11 @@
 {
-  "baseline": [],
+  "baseline": [
+    {
+      "check": "chip",
+      "file": "features/workflows/graph/NodeControls.tsx",
+      "reason": "Owned by the workflow-graph package, which is changing it now (2026-10-26); it renders Chip with STEP_PROGRESS_TONE when it next touches these chips, then STEP_PROGRESS_CHIP goes."
+    }
+  ],
   "checks": [
     {
       "id": "clipboard",
@@ -24,6 +30,21 @@
         "FunctionDeclaration[id.name=/^(short(Version|Commit|Hash|Name|Id)|localName|formatVersionForDisplay)$/]"
       ],
       "use": "shortReference or iriLocalName (src/shared/references/shortReferences.ts), or ReferenceDisplay"
+    },
+    {
+      "id": "chip",
+      "owners": ["ui/styles/chipStyles.ts"],
+      "selectors": ["Literal[value=/app-chip/]", "TemplateElement[value.raw=/app-chip/]"],
+      "use": "Chip (src/ui/feedback/Chip.tsx) with a domain tone map, or chipClassName for a button or link that looks like a chip"
+    },
+    {
+      "id": "change-tone",
+      "owners": ["ui/styles/changeStyles.ts"],
+      "selectors": [
+        "Literal[value=/app-(diff|change)-/]",
+        "TemplateElement[value.raw=/app-(diff|change)-/]"
+      ],
+      "use": "ChangeRow or ChangeMark (src/ui/content/ChangeRow.tsx), or changeToneClass for a cell that marks a change"
     }
   ],
   "description": "One shared component or helper per presentation job (Johannes, D16). Each check names an AST selector for a hand-built copy, the files that own the job, and what to use instead. Checked by ESLint (dmw/shared-components, scripts/eslint-shared-components.mjs). The baseline lists today's exceptions with a reason and only shrinks.",

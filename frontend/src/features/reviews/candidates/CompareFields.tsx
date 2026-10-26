@@ -4,6 +4,7 @@ import { FIELD_ACTIONS, type FieldAction, type FieldComparison, type FieldValue 
 import { classNames } from "../../../ui/styles/classNames";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import { predicateKey } from "./candidateModel";
+import { changeToneClass } from "../../../ui/styles/changeStyles";
 
 /**
  * The new term and its possible duplicate side by side, field by field (CU-6), with v1's
@@ -52,7 +53,7 @@ export default function CompareFields({
                 <th scope="row" className="py-1 pr-2 text-left font-medium" title={field.predicate}>
                   {key !== null ? t(`reviews.curation.fields.${key}`) : iriLocalName(field.predicate)}
                 </th>
-                <td className={classNames("py-1 pr-2", field.differs ? "app-diff-existing rounded" : "")}>
+                <td className={classNames("py-1 pr-2", field.differs && changeToneClass("added"), field.differs && "rounded")}>
                   <Values values={field.termValues} labels={labels} />
                 </td>
                 <td className="py-1 pr-2">

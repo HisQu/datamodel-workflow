@@ -12,6 +12,7 @@ import GrantForm from "./GrantForm";
 import GrantRow from "./GrantRow";
 import KeyForm from "./KeyForm";
 import { changeServerKey, listActiveAccounts, readServerKeys, revokeServerKey, type ServerKey } from "./serverKeysApi";
+import Chip from "../../ui/feedback/Chip";
 
 /**
  * Server keys (account administrators; ADR-0023, built provisionally): the installation's
@@ -94,10 +95,10 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
               time: formatDateTime(serverKey.addedAt, i18n.language),
             })}
           </p>
-          <span className="app-chip mt-1 inline-flex px-2 py-0.5 text-xs">
+          <Chip className="mt-1">
             {revoked ? t("serverKeys.revoked") : serverKey.trialAllowed ? t("serverKeys.trialAllowed") : t("serverKeys.standardOnly")}
-          </span>
-          {!revoked && serverKey.hostPaysAllowed ? <span className="app-chip ml-1 mt-1 inline-flex px-2 py-0.5 text-xs">{t("serverKeys.hostPaysAllowed")}</span> : null}
+          </Chip>
+          {!revoked && serverKey.hostPaysAllowed ? <Chip className="ml-1 mt-1">{t("serverKeys.hostPaysAllowed")}</Chip> : null}
         </div>
         {!revoked ? (
           <div className="flex shrink-0 gap-2">

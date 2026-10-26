@@ -5,6 +5,7 @@ import type { FindingItem, TermChangeKind } from "../../../api/content/reviewDec
 import { appPaths } from "../../../shared/routing/appPaths";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import type { ConflictRow } from "./conflictRows";
+import Chip from "../../../ui/feedback/Chip";
 
 type TermLabels = Readonly<Record<string, string>>;
 
@@ -29,7 +30,7 @@ export default function ConflictRowView({
     return (
       <li className="app-surface space-y-0.5 rounded border px-3 py-2 text-sm">
         <p>
-          <span className="app-chip mr-1.5 px-1.5 py-0.5 text-xs">{t(`reviews.kinds.${row.item.kind}`)}</span>
+          <Chip className="mr-1.5">{t(`reviews.kinds.${row.item.kind}`)}</Chip>
           {itemName(row.item)}{" "}
           {t("reviews.conflicts.reliesOn")}{" "}
           {joinedList(

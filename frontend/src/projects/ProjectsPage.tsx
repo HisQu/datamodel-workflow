@@ -13,6 +13,7 @@ import InvitationForm from "./members/InvitationForm";
 import ProjectMembersPanel from "./members/ProjectMembersPanel";
 import PermissionHistoryPanel from "./PermissionHistoryPanel";
 import { useProjects } from "./projectContext";
+import Chip from "../ui/feedback/Chip";
 
 /**
  * `/projects`: the projects the user can see, which one is chosen, the chosen one's members
@@ -55,7 +56,7 @@ export default function ProjectsPage() {
               >
                 <span className="truncate">{project.name}</span>
                 {project.projectId === selectedProjectId ? (
-                  <span className="app-chip shrink-0 px-2 text-xs font-normal">{t("projects.chosen")}</span>
+                  <Chip className="shrink-0 font-normal">{t("projects.chosen")}</Chip>
                 ) : null}
               </button>
             </li>

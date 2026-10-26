@@ -3,6 +3,7 @@ import type { TermStatement } from "../../../api/content/ontologyApi";
 import AppButton from "../../../ui/buttons/AppButton";
 import { compactIri } from "../viewer/types";
 import { PREDICATE_NAME_KEYS, reflowText } from "./statementText";
+import Chip from "../../../ui/feedback/Chip";
 
 interface TermStatementListProps {
   statements: readonly TermStatement[];
@@ -28,7 +29,7 @@ export default function TermStatementList({ statements, emptyText, usualPredicat
         return (
           <li key={`${statement.predicate} ${statement.language ?? ""} ${statement.text}`} className="app-text flex flex-wrap items-start gap-2 text-sm">
             <span className="min-w-0 flex-1 whitespace-pre-line break-words">{reflowText(statement.text)}</span>
-            {statement.language !== null ? <span className="app-chip px-1.5 py-0.5 text-xs">{statement.language}</span> : null}
+            {statement.language !== null ? <Chip>{statement.language}</Chip> : null}
             {usualPredicates.has(statement.predicate) ? null : (
               <span className="app-text-muted text-xs" title={statement.predicate}>
                 {predicateKey !== undefined ? t(`ontologyViewer.predicates.${predicateKey}`) : compactIri(statement.predicate)}

@@ -12,6 +12,7 @@ import AppButton from "../../ui/buttons/AppButton";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../ui/overlays/ModalShell";
 import { saveCandidates, type SaveCandidate } from "./saveCandidates";
+import Chip from "../../ui/feedback/Chip";
 
 const PAGE_SIZE = 200;
 
@@ -107,7 +108,7 @@ export default function SaveAsWorkflowDialog({ threadId, onClose }: { threadId: 
                     setPicks({ ...picks, [candidate.entryNumber]: { ...pick, picked: event.target.checked } });
                   }}
                 />
-                <span className="app-chip px-1.5 py-0.5 text-xs">{t(`workflowSaving.kinds.${candidate.kind}`)}</span>
+                <Chip>{t(`workflowSaving.kinds.${candidate.kind}`)}</Chip>
                 <span className="min-w-0 flex-1 truncate">
                   #{candidate.entryNumber} {candidate.stepKey ?? candidate.preview}
                 </span>

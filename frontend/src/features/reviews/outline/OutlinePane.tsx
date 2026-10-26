@@ -4,6 +4,8 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { classNames } from "../../../ui/styles/classNames";
 import ConflictLevelBadge from "../page/ConflictLevelBadge";
 import type { OutlineFilter, OutlineGroup, OutlineRow } from "./reviewOutline";
+import Chip from "../../../ui/feedback/Chip";
+import { chipClassName } from "../../../ui/styles/chipStyles";
 
 const FILTERS: readonly OutlineFilter[] = ["all", "needs_me", "open", "duplicates"];
 
@@ -45,7 +47,7 @@ export default function OutlinePane({
             key={option}
             type="button"
             aria-pressed={filter === option}
-            className={classNames("app-chip px-2 py-0.5 text-xs", filter === option ? "app-chip-info font-semibold" : "")}
+            className={classNames(chipClassName(filter === option ? "info" : "neutral"), filter === option && "font-semibold")}
             onClick={() => {
               onFilter(option);
             }}
@@ -89,16 +91,16 @@ export default function OutlinePane({
                     </span>
                     {row.unit.change !== null ? <span className="app-text-muted text-xs">{t(`reviews.curation.changes.${row.unit.change}`)}</span> : null}
                     {row.level !== null && row.level !== "info" ? <ConflictLevelBadge level={row.level} /> : null}
-                    {row.openCandidates > 0 ? <span className="app-chip app-chip-warning px-1 text-xs">{t("reviews.curation.outline.duplicate")}</span> : null}
+                    {row.openCandidates > 0 ? <Chip tone="warning">{t("reviews.curation.outline.duplicate")}</Chip> : null}
                     {row.myMark !== null ? (
                       <span className={classNames("text-xs font-semibold", row.myMark === "ok" ? "app-status-text-success" : "app-status-text-warning")}>
                         {t(`reviews.curation.marks.short.${row.myMark}`)}
                       </span>
                     ) : null}
                     {presentAt(row.key).length > 0 ? (
-                      <span className="app-chip app-chip-info px-1 text-xs" title={t("reviews.collaboration.presence.isHere", { names: presentAt(row.key).join(", ") })}>
+                      <Chip tone="info" title={t("reviews.collaboration.presence.isHere", { names: presentAt(row.key).join(", ") })}>
                         {t("reviews.collaboration.presence.isHere", { names: presentAt(row.key).join(", ") })}
-                      </span>
+                      </Chip>
                     ) : null}
                     {row.needsMe ? <span className="app-status-text-warning text-xs" title={t("reviews.curation.outline.needsMe")} aria-label={t("reviews.curation.outline.needsMe")}>●</span> : null}
                     {approverNames(row).length > 0 ? <span className="app-status-text-success basis-full text-xs">✓ {approverNames(row).join(", ")}</span> : null}

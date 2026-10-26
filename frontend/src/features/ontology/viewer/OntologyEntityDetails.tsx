@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { DetailSection, EntityHeader, EntityChipList, type EntityLookup } from "./detailParts";
 import type { OntologyEntity } from "./types";
 import { entityDisplayName } from "./types";
+import Chip from "../../../ui/feedback/Chip";
 
 interface OntologyEntityDetailsProps {
   entity: OntologyEntity | null;
@@ -17,7 +18,7 @@ function LocalizedList({ values, emptyText }: { values: OntologyEntity["label"];
       {values.map((item, index) => (
         <div key={`${item.value}-${item.language ?? "none"}-${String(index)}`} className="app-text text-sm">
           <span>{item.value}</span>
-          {item.language ? <span className="app-chip ml-2 px-1.5 py-0.5 text-xs">{item.language}</span> : null}
+          {item.language ? <Chip className="ml-2">{item.language}</Chip> : null}
         </div>
       ))}
     </div>

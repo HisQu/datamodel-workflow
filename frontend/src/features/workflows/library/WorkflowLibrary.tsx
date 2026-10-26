@@ -8,6 +8,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import Chip from "../../../ui/feedback/Chip";
 
 /**
  * The project's Workflow library at its latest model version (FR-WF-1): name, what it
@@ -72,7 +73,7 @@ function WorkflowRow({ workflow, compact }: { workflow: WorkflowSummary; compact
       >
         <span className="flex items-start gap-2">
           <span className="app-title min-w-0 flex-1 text-sm font-semibold">{workflow.name}</span>
-          <span className="app-chip shrink-0 px-2 py-0.5 text-[11px]">{t("workflows.node.steps", { count: workflow.stepCount })}</span>
+          <Chip size="compact" className="shrink-0">{t("workflows.node.steps", { count: workflow.stepCount })}</Chip>
         </span>
         {workflow.description === "" ? null : (
           // Two lines in the sidebar, the whole text on hover; `block` would undo the clamp.

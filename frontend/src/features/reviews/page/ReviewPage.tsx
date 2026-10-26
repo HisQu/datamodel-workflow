@@ -28,6 +28,8 @@ import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPag
 import { useReviewPresence } from "../state/useReviewPresence";
 import DecisionBar from "./DecisionBar";
 import ReviewHeader from "./ReviewHeader";
+import { chipClassName } from "../../../ui/styles/chipStyles";
+import StatusMessage from "../../../ui/feedback/StatusMessage";
 
 /** The width of a closed column's rail; the focus pane takes the rest (web-app.md WA-1). */
 const RAIL_WIDTH = "2.25rem";
@@ -247,7 +249,7 @@ export default function ReviewPage() {
         <DownloadMenu review={value} units={unitsValue?.units ?? []} candidates={listing} />
         <button
           type="button"
-          className="app-chip px-2 py-0.5 text-xs"
+          className={chipClassName()}
           aria-expanded={helpOpen}
           aria-keyshortcuts="?"
           onClick={() => {
@@ -283,12 +285,16 @@ export default function ReviewPage() {
         }}
       />
       {presence.newHead ? (
-        <p className="app-card app-chip-info flex flex-wrap items-center gap-2 px-3 py-2 text-sm" role="status">
-          {t("reviews.collaboration.presence.newHead")}
-          <AppButton size="xs" onClick={reloadAll}>
-            {t("reviews.collaboration.presence.reload")}
-          </AppButton>
-        </p>
+        <div role="status">
+          <StatusMessage tone="info" className="px-3 py-2 text-sm">
+            <p className="flex flex-wrap items-center gap-2">
+              {t("reviews.collaboration.presence.newHead")}
+              <AppButton size="xs" onClick={reloadAll}>
+                {t("reviews.collaboration.presence.reload")}
+              </AppButton>
+            </p>
+          </StatusMessage>
+        </div>
       ) : null}
       {marking.state.status === "failed" ? <ErrorNotice error={marking.state.error} compact={true} /> : null}
       {units.state.status === "failed" ? <ErrorNotice error={units.state.error} onRetry={units.reload} compact={true} /> : null}

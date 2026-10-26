@@ -408,12 +408,6 @@
     "bindings": "Verbindungen",
     "inputs": "Eingaben",
     "pipeline": "Ablauf",
-    "status": {
-      "added": "hinzugefügt",
-      "changed": "geändert",
-      "removed": "entfernt",
-      "same": "unverändert"
-    },
     "subWorkflow": "Unter-Workflow"
   },
   "index": {

@@ -1,10 +1,9 @@
 {
-  "addedLine": "Added:",
   "cancel": "Cancel",
+  "changes": {"added": "Added:", "changed": "Changed:", "removed": "Removed:"},
   "close": "Close",
   "copyReference": {"copied": "Copied", "failed": "Couldn't copy", "label": "Copy reference"},
   "loading": "Loading…",
-  "removedLine": "Removed:",
   "unchangedLines_one": "{{count}} unchanged line",
   "unchangedLines_other": "{{count}} unchanged lines"
 }

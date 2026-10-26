@@ -5,6 +5,9 @@
 // Today's exceptions are listed in a baseline, each with a reason. The baseline only shrinks:
 // an entry whose file no longer needs it is reported, and an entry for a missing file fails
 // the config.
+//
+// Selectors are esquery syntax. Its regular expressions drop backslash escapes, so write
+// `[.]` or a plain substring rather than a backslash escape.
 import fs from "node:fs";
 import path from "node:path";
 
