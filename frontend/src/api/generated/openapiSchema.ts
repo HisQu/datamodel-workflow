@@ -12242,7 +12242,7 @@ export interface components {
          * WorkflowEventKind
          * @enum {string}
          */
-        WorkflowEventKind: "started" | "skipped" | "left" | "resumed" | "completed";
+        WorkflowEventKind: "started" | "skipped" | "left" | "resumed" | "completed" | "superseded";
         /** WorkflowEventPayload */
         WorkflowEventPayload: {
             event: components["schemas"]["WorkflowEventKind"];
@@ -12251,6 +12251,11 @@ export interface components {
              * @enum {string}
              */
             kind: "workflow_event";
+            /**
+             * Request Entry
+             * @description `superseded`: the waiting request it withdraws; absent for other events.
+             */
+            request_entry?: number | null;
             /** Step Key */
             step_key: string | null;
             /** Workflow */

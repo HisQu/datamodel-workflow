@@ -8,6 +8,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
+import pytest
+
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.threads.batches.domain.observation import ChildStatus, observe_child
 from dmw.threads.domain.lifecycles import StepProgressState
@@ -86,7 +89,50 @@ def test_a_rerun_clears_completion_until_every_step_is_done_again() -> None:
     assert _view(log).workflow_completed
 
 
-def test_a_human_step_waiting_for_its_answer_keeps_waiting_when_an_earlier_step_reruns() -> None:
+def test_a_waiting_review_is_superseded_by_a_rerun_and_asked_again() -> None:
+    """RF-03 (review reproduction): an answer to the request that showed the older output
+    settles nothing, whether it comes while the rerun runs or after it; the review is asked
+    again once the rerun finishes."""
+    for answered_while_running in (True, False):
+        log = LogBuilder().started(workflow=True)
+        log.attached()
+        _annotate(log)
+        waiting = log.human_step("review")
+        log.superseded("review", waiting)
+        turn = TurnId.generate()
+        request = log.requested(turn, step_key="annotate")
+        if answered_while_running:
+            log.answered(waiting)
+        log.finished(turn, request)
+        if not answered_while_running:
+            log.answered(waiting)
+
+        view = _view(log)
+
+        assert _states(view) == {
+            "annotate": DONE,
+            "review": StepProgressState.DUE,
+            "propose": NOT_DUE,
+        }
+        assert view.open_human_step is None
+        assert view.superseded_requests == frozenset({waiting})
+        assert decide(view, OUTLINE) == RequestHumanStep(step_key="review", candidate="step:review")
+
+
+def test_a_supersession_must_name_the_waiting_request() -> None:
+    log = LogBuilder().started(workflow=True)
+    _annotate(log)
+    waiting = log.human_step("review")
+    log.superseded("review", waiting + 1)
+
+    with pytest.raises(DmwError) as defect:
+        _view(log)
+    assert defect.value.code is ErrorCode.THREAD_LOG_INVALID
+
+
+def test_a_log_written_before_supersession_keeps_the_waiting_request() -> None:
+    """Older logs ran the agent step again without a `superseded` event; they fold as
+    they did: the request keeps waiting."""
     log = LogBuilder().started(workflow=True)
     log.attached()
     _annotate(log)

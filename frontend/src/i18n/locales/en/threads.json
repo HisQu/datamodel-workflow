@@ -83,7 +83,8 @@
       "left": "Left the Workflow; the conversation goes on freely.",
       "resumed": "Back on the Workflow.",
       "skipped": "Step {{step}} skipped.",
-      "started": "Workflow {{workflow}} started."
+      "started": "Workflow {{workflow}} started.",
+      "superseded": "Step {{step}} is asked again: an earlier step runs again, so its waiting request showed an older output."
     }
   },
   "fork": {
@@ -260,6 +261,7 @@
     "requested": "Step {{step}} asks a participant:",
     "reviewHint": "Confirm the result of {{input}} as it is, with a comment if needed.",
     "send": "Answer",
+    "superseded": "Superseded by a newer output. The step is asked again once the earlier step has run; an answer here changes nothing.",
     "title": "Human step {{step}}",
     "workspaceFile": "Path of the file in your workspace ({{suffixes}})",
     "workspaceFileHint": "Relative to the workspace folder your connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."

@@ -12,6 +12,8 @@ proposed:
 - Reviews in a chain (each later one reviews the earlier one's `result`): the last one
   proposes (D22 (3)). Its request shows the earlier review's answer; the earlier answers
   propose nothing.
+- A review whose request was superseded, because the agent step ran again while it waited:
+  its answer proposes nothing; the review asked again for the new output does (RF-03).
 - That review step is skipped ("review at the end" in batches): the set its request showed,
   once the skip is recorded: the agent's, with the agent's `step_output` entry as the
   origin, or in a chain an earlier review's answer, with that answer as the origin.
@@ -125,6 +127,18 @@ def all_due(
     return [due for due in found if due is not None]
 
 
+def superseded_requests(path: Sequence[ThreadEntry]) -> frozenset[int]:
+    """The human step requests a `superseded` event withdrew (RF-03): an answer to one is
+    history and settles nothing."""
+    return frozenset(
+        entry.payload.request_entry
+        for entry in path
+        if isinstance(entry.payload, WorkflowEventPayload)
+        and entry.payload.event is WorkflowEventKind.SUPERSEDED
+        and entry.payload.request_entry is not None
+    )
+
+
 def reviews_content_annotations(
     path: Sequence[ThreadEntry], request: HumanStepRequestedPayload
 ) -> bool:
@@ -143,7 +157,15 @@ def reviews_content_annotations(
 class _PathIndex:
     """One path, its entries found by number and its finished turns by turn ID."""
 
-    __slots__ = ("_by_number", "_finished", "_outline", "_path", "_requests", "_skips")
+    __slots__ = (
+        "_by_number",
+        "_finished",
+        "_outline",
+        "_path",
+        "_requests",
+        "_skips",
+        "_superseded",
+    )
 
     def __init__(self, path: Sequence[ThreadEntry], outline: WorkflowOutline | None) -> None:
         self._path = path
@@ -161,6 +183,7 @@ class _PathIndex:
         }
         self._skips: dict[int, ContentAnnotations] | None = None
         """Path index of a skipped review → the agent's set it makes due; built once."""
+        self._superseded = superseded_requests(path)
 
     def due(self, index: int) -> ContentAnnotations | None:
         entry = self._path[index]
@@ -208,6 +231,8 @@ class _PathIndex:
                 made = self._made_by(finished) if finished is not None else None
                 return made if made is not None and made.output_entry == number else None
             case HumanInputPayload(result=AnnotationSet() as answered, answers_entry=answers):
+                if answers in self._superseded:
+                    return None
                 earlier = self._request(answers)
                 base = self.reviewed(earlier) if earlier is not None else None
                 if base is None:
@@ -253,7 +278,7 @@ class _PathIndex:
                         latest[reviewer] = made
                 case HumanStepRequestedPayload(step_key=key) as asked if key in latest:
                     shown[key] = self.reviewed(asked)
-                case HumanInputPayload(answers_entry=answers):
+                case HumanInputPayload(answers_entry=answers) if answers not in self._superseded:
                     request = self._request(answers)
                     answered = shown.pop(request.step_key, None) if request is not None else None
                     carried = self._carried_by(entry.number)
@@ -267,6 +292,10 @@ class _PathIndex:
                         and last != request.step_key  # an earlier review of a chain
                     ):
                         latest[last] = carried
+                case WorkflowEventPayload(
+                    event=WorkflowEventKind.SUPERSEDED, step_key=str() as key
+                ):
+                    shown.pop(key, None)
                 case WorkflowEventPayload(event=WorkflowEventKind.SKIPPED, step_key=str() as key):
                     target = shown.pop(key, None) or latest.get(key)
                     if target is not None and target.output_entry not in settled:

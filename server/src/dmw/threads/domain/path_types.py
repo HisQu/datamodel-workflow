@@ -142,3 +142,5 @@ class PathView:
     outputs: Mapping[tuple[str, str], PartOutput]
     """(step key, part) → its latest output."""
     blocked_candidates: frozenset[str]
+    superseded_requests: frozenset[int] = frozenset()
+    """Human step requests withdrawn because an earlier step ran again (RF-03)."""

@@ -22,9 +22,11 @@ from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepRequestedPayload,
     MessagePayload,
+    WorkflowEventKind,
+    WorkflowEventPayload,
     user_author,
 )
-from dmw.threads.domain.lifecycles import TurnEvent, TurnState
+from dmw.threads.domain.lifecycles import StepProgressState, TurnEvent, TurnState
 from dmw.threads.domain.turn_entries import ToolValueOutput
 from dmw.threads.protocol.turns import (
     AgentSetupKind,
@@ -148,6 +150,19 @@ class Conversation:
                     "A step turn names a step key or a step version.",
                     details={"field": "step_key"},
                 )
+            superseding = _supersession(loaded, turn_kind, step_key, step)
+            if superseding is not None:
+                # Written before the rerun, so no answer to the older output can settle the
+                # step in between (RF-03).
+                await runner.record(
+                    loaded,
+                    EntryDraft(
+                        author=user_author(actor),
+                        payload=superseding,
+                        idempotency_key=f"{key}:supersedes",
+                    ),
+                )
+                loaded = await runner.refresh(thread_id)
             human_step_key = _human_step_key(loaded, turn_kind, step_key, step)
             if human_step_key is not None:
                 # A human step has no turn: running it again asks the participants again
@@ -255,9 +270,15 @@ class Conversation:
         require_writer(loaded.view, actor)
         open_step = loaded.view.open_human_step
         request = next((entry for entry in loaded.path if entry.number == answers_entry), None)
+        # A superseded request may still get its one answer: it stays in the history and
+        # settles nothing (RF-03).
+        late = answers_entry in loaded.view.superseded_requests and not any(
+            isinstance(entry.payload, HumanInputPayload)
+            and entry.payload.answers_entry == answers_entry
+            for entry in loaded.path
+        )
         if (
-            open_step is None
-            or open_step.request_entry != answers_entry
+            (not late and (open_step is None or open_step.request_entry != answers_entry))
             or request is None
             or not isinstance(request.payload, HumanStepRequestedPayload)
         ):
@@ -318,6 +339,37 @@ class Conversation:
                 "A mentioned Thread entry does not exist.",
                 details={"resource_kind": "entry", "reference": str(reference)},
             )
+
+
+def _supersession(
+    loaded: LoadedThread, turn_kind: TurnKind, step_key: str | None, step: VersionRef | None
+) -> WorkflowEventPayload | None:
+    """The `superseded` event a rerun of a Workflow step needs while a later human step
+    waits: that request shows an older output (RF-03). `None` for any other request."""
+    waiting = loaded.view.open_human_step
+    outline = loaded.outline
+    if (
+        waiting is None
+        or outline is None
+        or turn_kind is not TurnKind.STEP
+        or step_key is None
+        or step is not None
+    ):
+        return None
+    progress = loaded.view.step_progress.get(step_key)
+    reruns = progress is not None and progress.state not in {
+        StepProgressState.NOT_DUE,
+        StepProgressState.DUE,
+    }
+    if not reruns or waiting.step_key not in {later.key for later in outline.steps_after(step_key)}:
+        return None
+    return WorkflowEventPayload(
+        kind="workflow_event",
+        event=WorkflowEventKind.SUPERSEDED,
+        step_key=waiting.step_key,
+        workflow=None,
+        request_entry=waiting.request_entry,
+    )
 
 
 def _human_step_key(

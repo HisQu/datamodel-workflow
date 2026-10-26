@@ -20,8 +20,9 @@ import { useThreadContext } from "../page/threadPageContext";
  */
 export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t } = useTranslation();
-  const { openHumanStepEntry, mayWrite } = useThreadContext();
+  const { openHumanStepEntry, supersededRequests, mayWrite } = useThreadContext();
   const open = openHumanStepEntry === entry.number;
+  const superseded = supersededRequests.has(entry.number);
   return (
     <div className="space-y-2">
       <p className="app-text-muted text-xs">{t("threads.humanStep.requested", { step: payload.step_key })}</p>
@@ -35,6 +36,7 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
           <HumanStepInputView input={input} />
         </details>
       ))}
+      {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
       {open && mayWrite ? <HumanStepAnswer entry={entry} payload={payload} /> : null}
       {open && !mayWrite ? <p className="app-text-muted text-xs">{t("threads.humanStep.cannotAnswer")}</p> : null}
     </div>

@@ -23,7 +23,11 @@ from dmw.data import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.threads.domain.content_annotations import goes_to_content, reviews_content_annotations
+from dmw.threads.domain.content_annotations import (
+    goes_to_content,
+    reviews_content_annotations,
+    superseded_requests,
+)
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
     HumanInputPayload,
@@ -101,6 +105,8 @@ def data_output_at(  # noqa: PLR0911 - one return per entry kind
             request = by_number.get(answers)
             if request is None or not isinstance(request.payload, HumanStepRequestedPayload):
                 return None
+            if answers in superseded_requests(path):
+                return None  # it answered an older output (RF-03)
             if reviews_content_annotations(path, request.payload):
                 return None
             return HumanOutput(entry=entry, request=request, annotations=annotations)

@@ -230,6 +230,33 @@ def test_skipping_the_last_review_proposes_the_earlier_reviews_answer(*, asked: 
     assert (due.annotations, due.origin_entry, due.output_entry) == (EDITED, first, output)
 
 
+def test_an_answer_to_a_superseded_review_proposes_nothing() -> None:
+    """RF-03: the rerun's own review proposes, with the rerun's output; an answer to the
+    request it superseded is history only. Skipping the new review proposes the rerun's
+    set, not the older one."""
+    log = LogBuilder().started(workflow=True)
+    _, reviewed = _annotated(log)
+    waiting = log.human_step("review", reviews=reviewed)
+    log.superseded("review", waiting)
+    rerun, again = _annotated(log)
+    late = log.answered(waiting, EDITED)
+    assert due_at(_path(log), REVIEWED, late) is None
+    answer = log.answered(log.human_step("review", reviews=again), AGENT)
+    assert [(due.origin_entry, due.output_entry) for due in all_due(_path(log), REVIEWED)] == [
+        (answer, rerun)
+    ]
+
+    skipping = LogBuilder().started(workflow=True)
+    _, reviewed = _annotated(skipping)
+    waiting = skipping.human_step("review", reviews=reviewed)
+    skipping.superseded("review", waiting)
+    rerun, _ = _annotated(skipping)
+    skip = skipping.skipped("review")
+    due = due_at(_path(skipping), REVIEWED, skip)
+    assert due is not None
+    assert due.output_entry == rerun
+
+
 def test_a_rerun_while_the_review_waits_is_not_grouped_with_the_reviewed_set() -> None:
     """E-01: a batch groups through `all_due`, so a completed rerun of the agent step
     joins no chunk until a review settles it."""

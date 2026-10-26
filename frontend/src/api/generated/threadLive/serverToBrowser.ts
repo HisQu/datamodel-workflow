@@ -685,8 +685,13 @@ export type Comment = string | null;
 export type Kind20 = "human_input";
 export type Kind21 = "settings_changed";
 export type PreviousEntry = number;
-export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed";
+export type WorkflowEventKind =
+  "started" | "skipped" | "left" | "resumed" | "completed" | "superseded";
 export type Kind22 = "workflow_event";
+/**
+ * `superseded`: the waiting request it withdraws; absent for other events.
+ */
+export type RequestEntry2 = number | null;
 export type StepKey4 = string | null;
 export type Workflow4 = string | null;
 export type ConnectorId2 = string;
@@ -1614,6 +1619,7 @@ export interface SettingsChangedPayload {
 export interface WorkflowEventPayload {
   event: WorkflowEventKind;
   kind: Kind22;
+  request_entry?: RequestEntry2;
   step_key: StepKey4;
   workflow: Workflow4;
 }

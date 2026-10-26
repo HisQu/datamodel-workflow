@@ -91,7 +91,8 @@
       "left": "Workflow verlassen; das Gespräch geht frei weiter.",
       "resumed": "Zurück im Workflow.",
       "skipped": "Schritt {{step}} übersprungen.",
-      "started": "Workflow {{workflow}} gestartet."
+      "started": "Workflow {{workflow}} gestartet.",
+      "superseded": "Schritt {{step}} wird erneut gefragt: Ein früherer Schritt läuft noch einmal, seine wartende Anfrage zeigte also ein älteres Ergebnis."
     }
   },
   "fork": {
@@ -268,6 +269,7 @@
     "requested": "Schritt {{step}} fragt eine beteiligte Person:",
     "reviewHint": "Bestätigen Sie das Ergebnis von {{input}} so, wie es ist, bei Bedarf mit Kommentar.",
     "send": "Antworten",
+    "superseded": "Durch ein neueres Ergebnis ersetzt. Der Schritt wird erneut gefragt, sobald der frühere Schritt gelaufen ist; eine Antwort hier ändert nichts.",
     "title": "Menschlicher Schritt {{step}}",
     "workspaceFile": "Pfad der Datei in deinem Arbeitsordner ({{suffixes}})",
     "workspaceFileHint": "Relativ zu dem Arbeitsordner, den dein Connector für Werkzeuge öffnet. Die Datei bleibt auf deinem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."

@@ -423,6 +423,18 @@ class LogBuilder:
             SYSTEM_AUTHOR,
         )
 
+    def superseded(self, step_key: str, request_entry: int) -> int:
+        """The server withdraws a waiting human request before an earlier step reruns."""
+        return self._add(
+            WorkflowEventPayload(
+                kind="workflow_event",
+                event=WorkflowEventKind.SUPERSEDED,
+                step_key=step_key,
+                workflow=None,
+                request_entry=request_entry,
+            )
+        )
+
     def skipped(self, step_key: str) -> int:
         return self._add(
             WorkflowEventPayload(

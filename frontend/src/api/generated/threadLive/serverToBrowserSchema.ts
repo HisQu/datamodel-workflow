@@ -3051,7 +3051,7 @@ export const serverToBrowserSchema: object = {
       "type": "object"
     },
     "WorkflowEventKind": {
-      "enum": ["started", "skipped", "left", "resumed", "completed"],
+      "enum": ["started", "skipped", "left", "resumed", "completed", "superseded"],
       "title": "WorkflowEventKind",
       "type": "string"
     },
@@ -3060,6 +3060,15 @@ export const serverToBrowserSchema: object = {
       "properties": {
         "event": {"$ref": "#/$defs/WorkflowEventKind"},
         "kind": {"const": "workflow_event", "title": "Kind", "type": "string"},
+        "request_entry": {
+          "anyOf": [
+            {"minimum": 1, "type": "integer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "`superseded`: the waiting request it withdraws; absent for other events.",
+          "title": "Request Entry"
+        },
         "step_key": {
           "anyOf": [
             {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EntryPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { lastTurnFailed, listedStatusFacts, openHumanStepEntry, threadDisplayStatus, type ThreadStatusFacts } from "./threadStatus";
+import { lastTurnFailed, listedStatusFacts, openHumanStepEntry, supersededRequests, threadDisplayStatus, type ThreadStatusFacts } from "./threadStatus";
 
 const IDLE_LIVE: ThreadStatusFacts = {
   state: "live",
@@ -94,5 +94,19 @@ describe("thread display status", () => {
     expect(threadDisplayStatus(listedStatusFacts(listed))).toBe("working");
     expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "failed" } }))).toBe("failed");
     expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: null, openHumanStepEntry: 6 }))).toBe("waitingForHuman");
+  });
+});
+
+describe("a review superseded by a newer output (RF-03)", () => {
+  const superseded = (number: number, request: number) =>
+    entry(number, { kind: "workflow_event", event: "superseded", step_key: "review", workflow: null, request_entry: request });
+
+  it("closes the waiting request, and a later request is open again", () => {
+    expect(openHumanStepEntry(null, [humanStep(4), superseded(5, 4)])).toBeNull();
+    expect(openHumanStepEntry(null, [humanStep(4), superseded(5, 4), humanStep(9)])).toBe(9);
+  });
+
+  it("names the requests it superseded", () => {
+    expect([...supersededRequests([humanStep(4), superseded(5, 4), humanStep(9), humanInput(10, 4)])]).toEqual([4]);
   });
 });

@@ -234,6 +234,9 @@ class WorkflowEventKind(StrEnum):
     LEFT = "left"
     RESUMED = "resumed"
     COMPLETED = "completed"
+    SUPERSEDED = "superseded"
+    """An earlier step runs again while this human step waits: its request shows an older
+    output, so it is withdrawn and asked again against the new one (RF-03)."""
 
 
 class WorkflowEventPayload(ThreadsModel):
@@ -241,6 +244,8 @@ class WorkflowEventPayload(ThreadsModel):
     event: WorkflowEventKind
     step_key: StepKey | None
     workflow: VersionRefText | None
+    request_entry: EntryNumber | None = Field(default=None, exclude_if=lambda value: value is None)
+    """`superseded`: the waiting request it withdraws; absent for other events."""
 
 
 class HostChangedPayload(ThreadsModel):

@@ -80,6 +80,8 @@ class _Fold:
     uncovered: dict[int, UncoveredMessage] = field(default_factory=dict)
     covers_of_open_turn: tuple[UncoveredMessage, ...] = ()
     blocked: set[str] = field(default_factory=set)
+    superseded: set[int] = field(default_factory=set)
+    """Human step requests a `superseded` event withdrew."""
     results_by_entry: dict[int, PartOutput] = field(default_factory=dict)
     """Each structured result by its output entry and, for an agent turn, by the turn's
     result entry too: what a fork at that entry binds as `@fork_point` (W-11)."""
@@ -352,6 +354,8 @@ class _Fold:
         self.progress.requested(payload.step_key, StepProgressEvent.HUMAN_STEP_REQUESTED)
 
     def _human_input(self, entry: ThreadEntry, payload: HumanInputPayload, *, own: bool) -> None:
+        if payload.answers_entry in self.superseded:
+            return  # history only: it answers an older output (RF-03)
         header = self.header
         open_step = header.open_human_step
         if open_step is None or open_step.request_entry != payload.answers_entry:
@@ -389,6 +393,8 @@ class _Fold:
                     # Skipping a waiting human step withdraws its request (FR-WF-4).
                     header.open_human_step = None
                 self.progress.settled(payload.step_key, StepProgressEvent.SKIP, own=own)
+            case WorkflowEventKind.SUPERSEDED:
+                self._superseded(payload)
             case WorkflowEventKind.LEFT:
                 header.workflow_active = False
             case WorkflowEventKind.RESUMED:
@@ -402,6 +408,24 @@ class _Fold:
                 self.progress.start(own=own)
             case _:
                 raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A workflow event lacks its step key.")
+
+    def _superseded(self, payload: WorkflowEventPayload) -> None:
+        """The waiting request is withdrawn: the step is not due until the earlier step's
+        rerun finishes, and an answer to the request changes nothing (RF-03)."""
+        header = self.header
+        open_step = header.open_human_step
+        if (
+            open_step is None
+            or open_step.request_entry != payload.request_entry
+            or open_step.step_key != payload.step_key
+        ):
+            raise DmwError(
+                ErrorCode.THREAD_LOG_INVALID, "A supersession names no waiting human step."
+            )
+        header.open_human_step = None
+        self.superseded.add(open_step.request_entry)
+        if self.progress.tracks(open_step.step_key):
+            self.progress.event(open_step.step_key, StepProgressEvent.SUPERSEDED)
 
     def _hosting_changed(self, payload: HostingChangedPayload) -> None:
         header = self.header
@@ -441,4 +465,5 @@ class _Fold:
             step_progress=self.progress.view(),
             outputs=MappingProxyType(dict(self.outputs)),
             blocked_candidates=frozenset(self.blocked),
+            superseded_requests=frozenset(self.superseded),
         )

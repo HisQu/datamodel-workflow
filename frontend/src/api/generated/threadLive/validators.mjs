@@ -16545,7 +16545,7 @@ function validate119(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate119.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema161 = { "enum": ["started", "skipped", "left", "resumed", "completed"], "title": "WorkflowEventKind", "type": "string" };
+var schema161 = { "enum": ["started", "skipped", "left", "resumed", "completed", "superseded"], "title": "WorkflowEventKind", "type": "string" };
 function validate122(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -16565,7 +16565,7 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!(key0 === "event" || key0 === "kind" || key0 === "step_key" || key0 === "workflow")) {
+          if (!(key0 === "event" || key0 === "kind" || key0 === "request_entry" || key0 === "step_key" || key0 === "workflow")) {
             validate122.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -16579,7 +16579,7 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
               validate122.errors = [{ instancePath: instancePath + "/event", schemaPath: "#/$defs/WorkflowEventKind/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
-            if (!(data0 === "started" || data0 === "skipped" || data0 === "left" || data0 === "resumed" || data0 === "completed")) {
+            if (!(data0 === "started" || data0 === "skipped" || data0 === "left" || data0 === "resumed" || data0 === "completed" || data0 === "superseded")) {
               validate122.errors = [{ instancePath: instancePath + "/event", schemaPath: "#/$defs/WorkflowEventKind/enum", keyword: "enum", params: { allowedValues: schema161.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
@@ -16604,38 +16604,39 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
               var valid0 = true;
             }
             if (valid0) {
-              if (data.step_key !== void 0) {
-                let data2 = data.step_key;
+              if (data.request_entry !== void 0) {
+                let data2 = data.request_entry;
                 const _errs7 = errors;
                 const _errs8 = errors;
                 let valid2 = false;
                 const _errs9 = errors;
+                if (!(typeof data2 == "number" && (!(data2 % 1) && !isNaN(data2)))) {
+                  const err0 = { instancePath: instancePath + "/request_entry", schemaPath: "#/properties/request_entry/anyOf/0/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                  if (vErrors === null) {
+                    vErrors = [err0];
+                  } else {
+                    vErrors.push(err0);
+                  }
+                  errors++;
+                }
                 if (errors === _errs9) {
-                  if (typeof data2 === "string") {
-                    if (!pattern14.test(data2)) {
-                      const err0 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/0/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$"' };
+                  if (typeof data2 == "number") {
+                    if (data2 < 1 || isNaN(data2)) {
+                      const err1 = { instancePath: instancePath + "/request_entry", schemaPath: "#/properties/request_entry/anyOf/0/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" };
                       if (vErrors === null) {
-                        vErrors = [err0];
+                        vErrors = [err1];
                       } else {
-                        vErrors.push(err0);
+                        vErrors.push(err1);
                       }
                       errors++;
                     }
-                  } else {
-                    const err1 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                    if (vErrors === null) {
-                      vErrors = [err1];
-                    } else {
-                      vErrors.push(err1);
-                    }
-                    errors++;
                   }
                 }
                 var _valid0 = _errs9 === errors;
                 valid2 = valid2 || _valid0;
                 const _errs11 = errors;
                 if (data2 !== null) {
-                  const err2 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                  const err2 = { instancePath: instancePath + "/request_entry", schemaPath: "#/properties/request_entry/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                   if (vErrors === null) {
                     vErrors = [err2];
                   } else {
@@ -16646,7 +16647,7 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
                 var _valid0 = _errs11 === errors;
                 valid2 = valid2 || _valid0;
                 if (!valid2) {
-                  const err3 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                  const err3 = { instancePath: instancePath + "/request_entry", schemaPath: "#/properties/request_entry/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                   if (vErrors === null) {
                     vErrors = [err3];
                   } else {
@@ -16670,41 +16671,53 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
                 var valid0 = true;
               }
               if (valid0) {
-                if (data.workflow !== void 0) {
-                  let data3 = data.workflow;
+                if (data.step_key !== void 0) {
+                  let data3 = data.step_key;
                   const _errs13 = errors;
                   const _errs14 = errors;
                   let valid3 = false;
                   const _errs15 = errors;
-                  if (typeof data3 !== "string") {
-                    const err4 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                    if (vErrors === null) {
-                      vErrors = [err4];
+                  if (errors === _errs15) {
+                    if (typeof data3 === "string") {
+                      if (!pattern14.test(data3)) {
+                        const err4 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/0/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$"' };
+                        if (vErrors === null) {
+                          vErrors = [err4];
+                        } else {
+                          vErrors.push(err4);
+                        }
+                        errors++;
+                      }
                     } else {
-                      vErrors.push(err4);
+                      const err5 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      if (vErrors === null) {
+                        vErrors = [err5];
+                      } else {
+                        vErrors.push(err5);
+                      }
+                      errors++;
                     }
-                    errors++;
                   }
                   var _valid1 = _errs15 === errors;
                   valid3 = valid3 || _valid1;
                   const _errs17 = errors;
                   if (data3 !== null) {
-                    const err5 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                    const err6 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                     if (vErrors === null) {
-                      vErrors = [err5];
+                      vErrors = [err6];
                     } else {
-                      vErrors.push(err5);
+                      vErrors.push(err6);
                     }
                     errors++;
                   }
                   var _valid1 = _errs17 === errors;
                   valid3 = valid3 || _valid1;
                   if (!valid3) {
-                    const err6 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                    const err7 = { instancePath: instancePath + "/step_key", schemaPath: "#/properties/step_key/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                     if (vErrors === null) {
-                      vErrors = [err6];
+                      vErrors = [err7];
                     } else {
-                      vErrors.push(err6);
+                      vErrors.push(err7);
                     }
                     errors++;
                     validate122.errors = vErrors;
@@ -16722,6 +16735,61 @@ function validate122(data, { instancePath = "", parentData, parentDataProperty, 
                   var valid0 = _errs13 === errors;
                 } else {
                   var valid0 = true;
+                }
+                if (valid0) {
+                  if (data.workflow !== void 0) {
+                    let data4 = data.workflow;
+                    const _errs19 = errors;
+                    const _errs20 = errors;
+                    let valid4 = false;
+                    const _errs21 = errors;
+                    if (typeof data4 !== "string") {
+                      const err8 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      if (vErrors === null) {
+                        vErrors = [err8];
+                      } else {
+                        vErrors.push(err8);
+                      }
+                      errors++;
+                    }
+                    var _valid2 = _errs21 === errors;
+                    valid4 = valid4 || _valid2;
+                    const _errs23 = errors;
+                    if (data4 !== null) {
+                      const err9 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                      if (vErrors === null) {
+                        vErrors = [err9];
+                      } else {
+                        vErrors.push(err9);
+                      }
+                      errors++;
+                    }
+                    var _valid2 = _errs23 === errors;
+                    valid4 = valid4 || _valid2;
+                    if (!valid4) {
+                      const err10 = { instancePath: instancePath + "/workflow", schemaPath: "#/properties/workflow/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                      if (vErrors === null) {
+                        vErrors = [err10];
+                      } else {
+                        vErrors.push(err10);
+                      }
+                      errors++;
+                      validate122.errors = vErrors;
+                      return false;
+                    } else {
+                      errors = _errs20;
+                      if (vErrors !== null) {
+                        if (_errs20) {
+                          vErrors.length = _errs20;
+                        } else {
+                          vErrors = null;
+                        }
+                      }
+                    }
+                    var valid0 = _errs19 === errors;
+                  } else {
+                    var valid0 = true;
+                  }
                 }
               }
             }
