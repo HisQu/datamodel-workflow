@@ -51,6 +51,18 @@ export function listContentVersions(projectId: string, signal?: AbortSignal): Pr
   });
 }
 
+/**
+ * Opens the project's content if it has none yet, as its first, empty model version, and
+ * returns the newest model version: what a free Thread in a new project binds (T-3).
+ */
+export function openProjectContent(projectId: string): Promise<string> {
+  return requestJson({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(projectId)}/content`,
+    decodeResponse: (body) => readString(readObject(body, "project content"), "latest_version"),
+  });
+}
+
 /** The Workflows of one model version (its commit), or of the latest with `null`. */
 export function listWorkflows(projectId: string, commit: string | null, signal?: AbortSignal): Promise<WorkflowListing> {
   return requestJson({

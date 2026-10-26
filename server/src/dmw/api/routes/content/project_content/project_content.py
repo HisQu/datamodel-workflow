@@ -1,6 +1,7 @@
 """A project's content: its model versions, its items at exact versions, and an item's
 usage (its versions with who or what made each, and what reads it). Reading needs
-`read_project` in the project.
+`read_project` in the project; opening the content needs `propose_change`, as starting a
+Thread does.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -12,7 +13,11 @@ from fastapi import APIRouter, Query, Request, Response
 from dmw.accounts import Action
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.bodies import CollectionVersionBody
-from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
+from dmw.api.routes.content.dependencies import (
+    CONTENT_READ_RESPONSES,
+    CONTENT_WRITE_RESPONSES,
+    Caller,
+)
 from dmw.api.routes.content.project_content.item_usage_bodies import ItemUsageBody
 from dmw.api.routes.content.project_content.project_bodies import (
     ItemMadeByBody,
@@ -48,9 +53,24 @@ async def read_project_content(project_id: str, caller: Caller) -> ProjectConten
     return ProjectContentBody.of(record, await service.latest_version(project))
 
 
+@project_content_router.post(
+    "/projects/{project_id}/content",
+    summary="Open the project's content: its first model version, empty, if it has none yet",
+    responses=CONTENT_WRITE_RESPONSES,
+)
+async def open_project_content(project_id: str, caller: Caller) -> ProjectContentBody:
+    """A free Thread binds a model version (threads.md T-3), and a new project has none
+    until its first change set. Repeating it returns the content as it is."""
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.PROPOSE_CHANGE, project)
+    service = caller.content.project_content
+    record = await service.open_project_content(project, caller.principal.user_id)
+    return ProjectContentBody.of(record, await service.latest_version(project))
+
+
 @project_content_router.get(
     "/projects/{project_id}/content/versions",
-    summary="The project's model versions, newest first",
+    summary="The project's model versions, newest first; none before its content is opened",
     responses=CONTENT_READ_RESPONSES,
 )
 async def list_model_versions(
@@ -58,7 +78,9 @@ async def list_model_versions(
 ) -> list[CollectionVersionBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    record = await caller.content.project_content.project_content(project)
+    record = await caller.content.project_content.find_project_content(project)
+    if record is None:
+        return []
     versions = await caller.content.collection_versions.list_versions(
         record.collection_id, limit=limit
     )

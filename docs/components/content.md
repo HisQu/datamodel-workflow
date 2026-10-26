@@ -270,7 +270,8 @@ An import that changes nothing creates no version and returns the current one.
 ### D-8 · The project content repository and its item kinds
 
 Each project has at most one project content collection (kind `project_content`),
-created with its first change set. A partial unique index on the project ID keeps it
+created with its first change set, or opened empty for a free Thread (`POST
+/projects/{project}/content`, as built 2026-10-26). A partial unique index on the project ID keeps it
 one; a creator that loses the race uses the winner's and leaves an unused repository.
 
 ```
@@ -593,6 +594,7 @@ HTTP (`dmw.api.routes.content`), all behind module A's session.
 | corpora and document routes (M1); the corpus body includes its latest version's `segmentation` | `propose_change` to create and import, `read_project` to read |
 | `GET /content/documents/{document id}/latest` (reference and corpus version) | `read_project` in the document's project |
 | `GET /projects/{project}/content` · `…/content/versions` · `…/content/items?version=…` · `GET /content/items/{version ref}` | `read_project` |
+| `POST /projects/{project}/content` (open it: the first, empty model version if there is none yet) | `propose_change` |
 | `POST /projects/{project}/content/change-sets` (open with edits = propose) · `GET …/change-sets?state=…` | `propose_change` · `read_project` |
 | `GET /content/change-sets/{id}` (record, head, diff, latest check run for the head) | `read_project` |
 | `POST /content/change-sets/{id}/commits` · `/resubmit` · `/reopen` · `/checks` | `propose_change` |
@@ -1061,3 +1063,21 @@ decides when a merge may go ahead.
   `source` to its new anchor. Module D's results (`carried_forward` revisions with their IRIs,
   Q-78's `withdrawn`) and C's Thread subjects are not wired yet; their owners implement the
   same port.
+
+## As built: a new project's first Thread (2026-10-26, app audit)
+
+In a project with no change set yet, **New Thread** showed only "Not found". The dialog
+lists the model versions first, and `GET …/content/versions` answered 404 because the
+project had no content record. A Thread binds a model version (threads.md T-3), so even a
+free Thread could not start.
+
+- `GET …/content/versions` lists none (`[]`) before the content exists: a list with no
+  entries, not a missing resource.
+- `POST /projects/{project}/content` opens the content: it creates the repository with its
+  first, empty commit if there is none, and returns the content with `latest_version`. It
+  repeats safely and needs `propose_change`, as starting a Thread does.
+- The **Start a Thread** dialog in such a project offers the free conversation only. It
+  says plainly how to get Workflows: save a working Thread with **Save as Workflow**,
+  propose one in the Workflow library (linked), or have an administrator load the DMW
+  example library and pin it in the project's bindings. Only **Start** opens the content;
+  opening the dialog changes nothing.

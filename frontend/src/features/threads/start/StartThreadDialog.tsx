@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
-import { listContentVersions, listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
+import { Link, useNavigate } from "react-router";
+import { listContentVersions, listWorkflows, openProjectContent, type WorkflowListing, type WorkflowSummary } from "../../../api/content/workflowsApi";
 import { newClientKey, startThread } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -38,6 +38,8 @@ interface StartThreadDialogProps {
 }
 
 const FREE_THREAD = "";
+/** A project before its first change set: no model version, so no Workflows; a free Thread opens the content. */
+const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
 
 /**
  * Start a Thread from a Workflow at an exact version, or a free one (FR-THREAD-1, FR-WF-2,
@@ -81,11 +83,7 @@ function StartThreadForm({ projectId, subject, workflow, onClose, entries, onEnt
   }
   const newest = versions.value[0];
   if (newest === undefined) {
-    return (
-      <StatusMessage tone="info" title={t("threads.start.noVersionTitle")}>
-        {t("threads.start.noVersionBody")}
-      </StatusMessage>
-    );
+    return <WorkflowChoice projectId={projectId} commit={null} subject={subject} preset={workflow} onClose={onClose} entries={entries} onEntriesChange={onEntriesChange} />;
   }
   const commit = chosenCommit ?? newest.commit;
   return (
@@ -108,7 +106,8 @@ function StartThreadForm({ projectId, subject, workflow, onClose, entries, onEnt
 
 interface WorkflowChoiceProps extends EntrySelectionProps {
   projectId: string;
-  commit: string;
+  /** `null`: the project has no model version yet. */
+  commit: string | null;
   subject: ThreadSubject | null;
   preset: string | undefined;
   onClose: () => void;
@@ -118,7 +117,10 @@ function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, on
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { selectedCorpus } = useCorpusSelection();
-  const loadWorkflows = useCallback((signal: AbortSignal) => listWorkflows(projectId, commit, signal), [projectId, commit]);
+  const loadWorkflows = useCallback(
+    (signal: AbortSignal) => (commit === null ? NO_CONTENT_YET : listWorkflows(projectId, commit, signal)),
+    [projectId, commit],
+  );
   const { state: listing, reload } = useLoad(loadWorkflows);
   // `null` until the user picks: the preset where this model version lists it, else a free Thread.
   const [pickedReference, setWorkflowReference] = useState<string | null>(null);
@@ -132,8 +134,9 @@ function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, on
   if (listing.status === "failed") {
     return <ErrorNotice error={listing.error} onRetry={reload} />;
   }
-  const workflowReference = pickedReference ?? (listing.value.workflows.some((candidate) => candidate.reference === preset) ? preset : undefined) ?? FREE_THREAD;
-  const workflow: WorkflowSummary | undefined = listing.value.workflows.find((candidate) => candidate.reference === workflowReference);
+  const workflows = listing.value?.workflows ?? [];
+  const workflowReference = pickedReference ?? (workflows.some((candidate) => candidate.reference === preset) ? preset : undefined) ?? FREE_THREAD;
+  const workflow: WorkflowSummary | undefined = workflows.find((candidate) => candidate.reference === workflowReference);
   const subject = entries[0] ?? initialSubject;
   const baseTitle = workflow?.name ?? (subject === null ? t("threads.start.freeTitle") : t("threads.start.subjectTitle", { document: subject.label }));
   const singleTitle = (subject?.segmentPath === undefined ? baseTitle : workflow === undefined ? `${baseTitle} #${subject.segmentPath}` : `${baseTitle} · ${subject.label} #${subject.segmentPath}`).slice(0, 200);
@@ -143,12 +146,13 @@ function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, on
 
   const start = () => {
     submit(async () => {
+      const contentVersion = listing.value?.version ?? (await openProjectContent(projectId));
       const thread = await startThread({
         projectId,
         title: chosenTitle,
         workflow: workflow?.reference ?? null,
         bindings: {
-          content_version: listing.value.version,
+          content_version: contentVersion,
           corpus_version: selectedCorpus === null ? null : formatCollectionVersionRef(selectedCorpus.latestVersion),
           ...entryBindings(entries),
         },
@@ -171,7 +175,7 @@ function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, on
           title={t("threads.start.freeOption")}
           description={t("threads.start.freeOptionHint")}
         />
-        {listing.value.workflows.map((candidate) => (
+        {workflows.map((candidate) => (
           <WorkflowOption
             key={candidate.reference}
             checked={workflowReference === candidate.reference}
@@ -181,7 +185,16 @@ function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, on
             reference={candidate.reference}
           />
         ))}
-        {listing.value.workflows.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.start.noWorkflows")}</p> : null}
+        {listing.value === null ? (
+          <StatusMessage tone="info" title={t("threads.start.noContentTitle")}>
+            <p>{t("threads.start.noContentBody")}</p>
+            <p className="mt-2">
+              <Link to={appPaths.workflows()} className="app-link" onClick={onClose}>{t("threads.start.openLibrary")}</Link>
+            </p>
+          </StatusMessage>
+        ) : workflows.length === 0 ? (
+          <p className={FORM_HELP_TEXT_CLASS}>{t("threads.start.noWorkflows")}</p>
+        ) : null}
       </fieldset>
       {entries.length === 0 || selectedCorpus === null ? null : <EntriesSection entries={entries} corpusVersion={selectedCorpus.latestVersion} onChange={onEntriesChange} disabled={starting} />}
       <label className="block text-sm">

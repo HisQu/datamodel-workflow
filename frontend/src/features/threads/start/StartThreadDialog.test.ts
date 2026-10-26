@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
+import { openProjectContent } from "../../../api/content/workflowsApi";
 import { startThread } from "../../../api/threads/threadsApi";
 import i18n from "../../../i18n";
 import StartThreadDialog from "./StartThreadDialog";
@@ -11,14 +12,17 @@ const state = vi.hoisted(() => ({
   submitButton: null as (() => void) | null,
   pending: null as Promise<void> | null,
   workflows: [] as { reference: string; name: string; description: string; stepCount: number }[],
+  /** A new project: no model version, so no Workflow listing. */
+  noContent: false,
 }));
 vi.mock("./EntriesSection", () => ({ default: ({ entries }: { entries: { label: string; segmentPath?: string }[] }) => createElement("div", null, entries.map((entry) => `${entry.label} ${entry.segmentPath ?? ""}`).join(", ")) }));
 vi.mock("react-dom", () => ({ createPortal: (node: ReactNode) => node }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }) }));
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: { name: "Plays", latestVersion: { collectionId: "corpus", commit: "commit" } } }) }));
 vi.mock("../../../shared/loading/useLoad", () => ({ useLoad: () => ({
-  state: { status: "loaded", value: state.loads++ === 0 ? [{ commit: "content", committedAt: "2026-10-20T12:00:00Z", message: "Version" }] : { version: "project@content", workflows: state.workflows } },
+  state: { status: "loaded", value: state.loads++ === 0 ? (state.noContent ? [] : [{ commit: "content", committedAt: "2026-10-20T12:00:00Z", message: "Version" }]) : (state.noContent ? null : { version: "project@content", workflows: state.workflows }) },
 }) }));
+vi.mock("../../../api/content/workflowsApi", () => ({ openProjectContent: vi.fn().mockResolvedValue("project@first") }));
 vi.mock("../../../shared/state/useSubmission", () => ({ useSubmission: () => ({ state: { status: "idle" }, submit: (action: () => Promise<void>) => { state.pending = action(); } }) }));
 vi.mock("../../../api/threads/threadsApi", () => ({ newClientKey: () => "request", startThread: vi.fn().mockResolvedValue({ threadId: "thread" }) }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
@@ -34,6 +38,7 @@ beforeEach(async () => {
   state.submitButton = null;
   state.pending = null;
   state.workflows = [];
+  state.noContent = false;
   vi.clearAllMocks();
 });
 
@@ -66,4 +71,17 @@ it.each([
     workflow: started,
     title: started === null ? "New Thread" : "Modelling mode",
   }));
+});
+
+it("offers a free conversation in a new project, says how to get Workflows, and opens the content on start", async () => {
+  state.noContent = true;
+  const markup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(StartThreadDialog, { subject: null, onClose: vi.fn() })));
+  expect(markup).toContain("No Workflow");
+  expect(markup).toContain("No Workflows yet");
+  expect(markup).toContain('href="/workflows"');
+  expect(markup).not.toContain("Not found");
+  state.submitButton?.();
+  await state.pending;
+  expect(openProjectContent).toHaveBeenCalledWith("project");
+  expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ workflow: null, bindings: expect.objectContaining({ content_version: "project@first" }) as unknown }));
 });
