@@ -16,10 +16,10 @@ const SECTIONS: readonly MenuSection[] = [
     heading: "Switch to",
     items: [
       {
-        id: "valdoria",
-        label: "Valdoria letters",
-        action: { kind: "select", onSelect: () => { chosen("valdoria"); } },
-        rowAction: { id: "valdoria-gear", label: "Settings of Valdoria letters", icon: "⚙", onSelect: () => { chosen("valdoria-gear"); } },
+        id: "quellmar",
+        label: "Quellmar letters",
+        action: { kind: "select", onSelect: () => { chosen("quellmar"); } },
+        rowAction: { id: "quellmar-gear", label: "Settings of Quellmar letters", icon: "⚙", onSelect: () => { chosen("quellmar-gear"); } },
       },
     ],
   },
@@ -63,7 +63,7 @@ describe("MenuButton", () => {
       await key(document.activeElement, { key: "ArrowDown" });
       steps.push(focusedText());
     }
-    expect(steps).toEqual(["Valdoria letters", "Settings of Valdoria letters", "Guide"]);
+    expect(steps).toEqual(["Quellmar letters", "Settings of Quellmar letters", "Guide"]);
     await key(document.activeElement, { key: "ArrowDown" });
     expect(focusedText()).toBe("Settings");
   });
@@ -73,7 +73,7 @@ describe("MenuButton", () => {
     await act(async () => { await Promise.resolve(); trigger()?.click(); });
     const groups = [...container.querySelectorAll('[role="group"]')].map((group) => group.getAttribute("aria-label"));
     expect(groups).toEqual(["Fictional project", "Switch to", null]);
-    const gear = container.querySelector('[aria-label="Settings of Valdoria letters"]');
+    const gear = container.querySelector('[aria-label="Settings of Quellmar letters"]');
     expect(gear?.getAttribute("role")).toBe("menuitem");
     expect(container.querySelector('a[role="menuitem"]')?.getAttribute("target")).toBe("_blank");
   });
@@ -81,8 +81,8 @@ describe("MenuButton", () => {
   it("runs the chosen row action, closes, and returns focus to the button; Escape closes too", async () => {
     await render();
     await act(async () => { await Promise.resolve(); trigger()?.click(); });
-    await act(async () => { await Promise.resolve(); container.querySelector<HTMLElement>('[aria-label="Settings of Valdoria letters"]')?.click(); });
-    expect(chosen).toHaveBeenCalledWith("valdoria-gear");
+    await act(async () => { await Promise.resolve(); container.querySelector<HTMLElement>('[aria-label="Settings of Quellmar letters"]')?.click(); });
+    expect(chosen).toHaveBeenCalledWith("quellmar-gear");
     expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(trigger());
 

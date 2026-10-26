@@ -186,6 +186,6 @@ class SourceImports:
 
 def source_name_of(remote: str) -> str:
     """A source's name from its upstream's address: the repository's name, such as
-    `rg-data` for `https://example.org/hisqu/rg-data.git`."""
+    `letters` for `https://example.org/archive/letters.git`."""
     last = urlsplit(remote).path.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git").strip()
     return last[:MAXIMUM_NAME_LENGTH] or _FALLBACK_SOURCE_NAME

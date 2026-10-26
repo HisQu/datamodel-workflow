@@ -11,7 +11,7 @@ export type MenuItemAction =
  * menu item, so the keyboard and screen readers reach it; the eye sees it on hover or focus. */
 export interface MenuRowAction {
   readonly id: string;
-  /** The accessible name and tooltip, for example "Settings of Valdoria letters". */
+  /** The accessible name and tooltip, for example "Settings of Quellmar letters". */
   readonly label: string;
   readonly icon: ReactNode;
   readonly onSelect: () => void;
