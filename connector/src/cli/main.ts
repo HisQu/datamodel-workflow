@@ -20,7 +20,9 @@ import { NoTerminalError, printError, printLine } from "./terminal.js";
 
 const help = `dmw-connector: runs DMW turns on this PC through your agents or API keys.
 
-  dmw-connector pair <server-url> [--label <name>]   pair this PC with a DMW server
+  dmw-connector pair <server-url> [--label <name>] [--no-browser]
+                                                      pair this PC with a DMW server; --no-browser
+                                                      only prints the consent page's link
   dmw-connector run [--server <url>]                  serve turns until Ctrl+C
   dmw-connector status                                pairings, agents, routes, journal
   dmw-connector keys set <name> | list | remove <name>
@@ -55,6 +57,7 @@ async function main(argv: readonly string[]): Promise<number> {
       config: { type: "string" },
       server: { type: "string" },
       label: { type: "string" },
+      "no-browser": { type: "boolean" },
       "dmw-only": { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
@@ -62,7 +65,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const flags = { config: values.config, server: values.server };
   switch (command) {
     case "pair":
-      return await pairCommand(positionals[0], { ...flags, label: values.label });
+      return await pairCommand(positionals[0], { ...flags, label: values.label, noBrowser: values["no-browser"] });
     case "run":
       return await runCommand(flags);
     case "status":

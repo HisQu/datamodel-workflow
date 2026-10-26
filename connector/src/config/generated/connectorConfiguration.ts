@@ -332,7 +332,7 @@ export interface ToolAutoApprovalConfiguration {
 export interface ToolApprovalPageConfiguration {
   enabled: boolean;
   /**
-   * on_request: open the page, signed in, when a tool first waits (at most every 10 minutes). never: only print the link.
+   * on_request: open the page, signed in, when a tool first waits (at most every 10 minutes), and open the consent page `pair` shows. never: only print the links.
    */
   open_browser: "on_request" | "never";
   /**
@@ -506,7 +506,7 @@ export interface PythonRuntimeConfiguration1 {
 export interface ToolApprovalPageConfiguration1 {
   enabled: boolean;
   /**
-   * on_request: open the page, signed in, when a tool first waits (at most every 10 minutes). never: only print the link.
+   * on_request: open the page, signed in, when a tool first waits (at most every 10 minutes), and open the consent page `pair` shows. never: only print the links.
    */
   open_browser: "on_request" | "never";
   /**

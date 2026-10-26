@@ -105,6 +105,12 @@ Q-6: "i just need the barebones functionality really"):
   not followed during pairing (v1 Connect did the same,
   `legacy/dmw/datamodel-workflow-refactor/connect/README.md`).
 - `forget` deletes the local key; revoking happens in the web app.
+- **Opening the browser (2026-10-26):** `pair` opens the verification page in the default
+  browser only if it is on the server being paired. It only prints the link with
+  `--no-browser`, or with `[tool_consent.page] open_browser = "never"`, the setting that
+  also keeps `run` from opening the tool approval page (TA-1). The flag is for agents and
+  scripts that pair before any `connector.toml` exists, where the default
+  (`on_request`) would open the browser.
 
 ### CN-3 · Local configuration
 

@@ -1,6 +1,7 @@
-import { spawn } from "node:child_process";
 import os from "node:os";
 
+import { openInBrowser } from "../../approvalPage/pageAddress.js";
+import type { ToolApprovalPageConfiguration } from "../../config/generated/connectorConfiguration.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
 import { serverDataDirectory } from "../../config/paths.js";
 import { DeviceAuthorizationClient } from "../../pairing/deviceAuthorizationClient.js";
@@ -10,8 +11,11 @@ import { createCommandContext, UsageError, type CommonFlags } from "../commandCo
 import { printLine } from "../terminal.js";
 
 /** `dmw-connector pair <server-url>` (connector.md CN-2). */
-export async function pairCommand(serverUrl: string | undefined, flags: CommonFlags & { label?: string | undefined }): Promise<number> {
-  if (serverUrl === undefined) throw new UsageError("Usage: dmw-connector pair <server-url> [--label <name>]");
+export async function pairCommand(
+  serverUrl: string | undefined,
+  flags: CommonFlags & { label?: string | undefined; noBrowser?: boolean | undefined },
+): Promise<number> {
+  if (serverUrl === undefined) throw new UsageError("Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser]");
   const context = createCommandContext(flags);
   const origin = parseServerOrigin(serverUrl);
   const outcome = await pairDevice({
@@ -28,8 +32,11 @@ export async function pairCommand(serverUrl: string | undefined, flags: CommonFl
         printLine(`Key fingerprint: ${keyFingerprint} (the page shows the same)`);
         printLine(`Page: ${authorization.verification_uri_complete}`);
         printLine("Approve only a code you started yourself.");
-        // Only a page of the server being paired is opened; anything else is just shown.
-        if (sameOrigin(authorization.verification_uri_complete, origin)) openInBrowser(authorization.verification_uri_complete);
+        const page = pairingPageToOpen(authorization.verification_uri_complete, origin, {
+          noBrowser: flags.noBrowser === true,
+          openBrowser: context.configuration.tool_consent.page.open_browser,
+        });
+        if (page !== null) openInBrowser(page);
       },
     },
   });
@@ -51,22 +58,20 @@ export async function pairCommand(serverUrl: string | undefined, flags: CommonFl
   }
 }
 
-function sameOrigin(url: string, origin: string): boolean {
-  try {
-    return new URL(url).origin.toLowerCase() === origin;
-  } catch {
-    return false;
-  }
+/**
+ * The consent page `pair` opens in the default browser, or `null` to only print it: with
+ * `--no-browser`, with `[tool_consent.page] open_browser = "never"`, and for a page of any
+ * other server than the one being paired.
+ */
+export function pairingPageToOpen(
+  page: string,
+  origin: string,
+  options: { readonly noBrowser: boolean; readonly openBrowser: ToolApprovalPageConfiguration["open_browser"] },
+): string | null {
+  if (options.noBrowser || options.openBrowser === "never") return null;
+  return sameOrigin(page, origin) ? page : null;
 }
 
-function openInBrowser(url: string): void {
-  const [command, args] =
-    process.platform === "win32"
-      ? ["rundll32", ["url.dll,FileProtocolHandler", url]]
-      : process.platform === "darwin"
-        ? ["open", [url]]
-        : ["xdg-open", [url]];
-  const child = spawn(command, args, { stdio: "ignore", detached: true });
-  child.on("error", () => undefined);
-  child.unref();
+function sameOrigin(url: string, origin: string): boolean {
+  return URL.canParse(url) && new URL(url).origin.toLowerCase() === origin;
 }

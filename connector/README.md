@@ -12,7 +12,8 @@ ADR-0009, ADR-0011.
 ## Commands
 
 ```text
-dmw-connector pair <server-url> [--label <name>]   pair this PC (device approval in the browser; prints the code and the key fingerprint)
+dmw-connector pair <server-url> [--label <name>] [--no-browser]
+                                                    pair this PC (device approval in the browser; prints the code and the key fingerprint)
 dmw-connector run [--server <url>]                  serve turns until Ctrl+C
 dmw-connector status                                pairings; each agent and route: ready, not installed, not logged in, missing key
 dmw-connector keys set <name> | list | remove <name>  set: checked with the provider first (free), stored only if accepted
@@ -27,6 +28,10 @@ dmw-connector forget [--server <url>]               delete this PC's key for a s
 app and API (Q-35): `http://127.0.0.1:5173` in development, `http://127.0.0.1:8080` with
 Docker, the `https` host on a server. The connector adds the API's fixed path itself
 (`/api/connectors/device-authorizations`, `/api/connectors/live`); it signs the origin only.
+
+`pair` opens the consent page in the default browser, as `run` opens the tool approval
+page. It only prints the link with `--no-browser`, which works before any `connector.toml`
+exists (for agents and scripts), or with `[tool_consent.page] open_browser = "never"`.
 
 `--config <file>` reads another `connector.toml`. `DMW_CONNECTOR_DATA_DIRECTORY` moves the
 data folder (journal, logs, dedicated agent profiles), for example to try things out.

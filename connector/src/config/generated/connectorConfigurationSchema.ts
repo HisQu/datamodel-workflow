@@ -410,7 +410,7 @@ export const connectorConfigurationSchema: object = {
         "enabled": {"default": true, "type": "boolean"},
         "open_browser": {
           "default": "on_request",
-          "description": "on_request: open the page, signed in, when a tool first waits (at most every 10 minutes). never: only print the link.",
+          "description": "on_request: open the page, signed in, when a tool first waits (at most every 10 minutes), and open the consent page `pair` shows. never: only print the links.",
           "enum": ["on_request", "never"]
         },
         "port": {
