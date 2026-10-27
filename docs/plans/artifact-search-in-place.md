@@ -49,12 +49,14 @@ a filterable list that opens from the field if you don't. One search sits behind
     (Copilot's "Add Context").
   - **Current step (and so the Thread view right after Start):** an `item` input that nothing fills gets
     **Choose…**; the pick is this run's value (ADR-0032 D4/D7 run values), shown as "Changed for this
-    run" with Reset.
+    run" with Reset. The web app sends the reference; the server reads the item it names.
   - **Step form (a card's Edit…):** a selector's item, such as the artifact a step reads, is chosen
     with the picker instead of the flat `<select>`; pinned or floating stays as it is.
   - **Workflow view, resources panel:** a **Find an artifact** picker at the top; a pick says which of
     this Workflow's steps read it and links to its page (Figma's browse panel, read only here).
-- **Cost:** front end only. The library search, its syntax and its type filter are reused as they are.
+- **Cost:** mostly front end. The library search, its syntax and its type filter are reused. Two small
+  server fixes at their owners: the library search takes any item kind it is asked for (an item selector
+  may read any), and a step run reads an `item` value given as a reference.
 
 ## Option B · One global palette (Ctrl+K) that inserts into the focused place
 
@@ -79,5 +81,9 @@ Option A. It matches what Notion, Linear, GitHub and VS Code do at the place of 
 - **Type options** come from the first 100 artifacts (P6, unchanged).
 - **Tool steps:** the server refuses run values for tool steps (`not_taken_by_this_step`), so the
   current step's picker is offered for agent steps only, until P4's follow-up.
+- **Two kinds of matching, on purpose:** `@` completes a name as you type it (a word of the name starts
+  with what you typed), as Notion and Linear do; the picker runs DMW's search syntax, which has no prefix
+  search, so it can't complete a half-typed word. `@` filters a list the composer already loads; it is not a
+  second search of the library. Sol flagged the difference; Johannes may prefer `@` to call the server.
 - **Pinned libraries:** the library search covers the project's own items; F36's "items from the
   libraries it pins" applies to it too and is the content module's follow-up.
