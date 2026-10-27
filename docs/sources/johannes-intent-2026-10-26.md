@@ -798,3 +798,8 @@ On the three snooze questions T3 Code can't answer (a Thread that starts working
 Clarifying what haiu was:
 
 > Sorry Haiu was the component that with LightRag was used to retrieve context for the thread in the V1 based on a given Ontology and documents and annotations so that we get relevant classes and properties from the ontology,that needed to be considered for when the ontology was getting modelled
+
+
+On how to work on it:
+
+> you can tell your agent that works on this to use a lot of sol subagents to review the code here, as its very much a lot, it could be bloated with many thigns that might not actually be relevant for solving the actual task, and theefore we need a more slim and clever state of the art design. It  would be advicesed to give me also two research prompts for that to find literature and existing designs first that me might be able to incorporate or mimmik for solving this part of the task
