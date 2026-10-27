@@ -243,15 +243,38 @@ class Offers:
         )
         if settings is not None and settings != loaded.view.settings:
             # Before the runner advances, so no turn runs on the old host's route and profile.
-            await self._hosting.change_settings(
-                previous_thread,
-                expected_last_entry=appended.entry.number,
-                settings=settings,
-                bindings=loaded.view.bindings,
-                actor=taker,
+            await self._set_takers_settings(
+                previous_thread, settings, after=appended.entry.number, taker=taker
             )
         await context.runner.advance(previous_thread)
         return await context.runner.load(previous_thread)
+
+    async def _set_takers_settings(
+        self, thread_id: ThreadId, settings: ThreadSettings, *, after: int, taker: UserId
+    ) -> None:
+        """The taker's settings as their change after the hand-off. An entry appended
+        meanwhile (a message) moves the log on: set them once more on the log as it is, as
+        the web app's settings change does, so they are never lost."""
+        bindings = (await self._context.runner.load(thread_id)).view.bindings
+        try:
+            await self._hosting.change_settings(
+                thread_id,
+                expected_last_entry=after,
+                settings=settings,
+                bindings=bindings,
+                actor=taker,
+            )
+        except DmwError as error:
+            if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
+                raise
+            now = (await self._context.runner.load(thread_id)).view
+            await self._hosting.change_settings(
+                thread_id,
+                expected_last_entry=now.last_number,
+                settings=settings,
+                bindings=now.bindings,
+                actor=taker,
+            )
 
     def _require_online(self, connector_id: ConnectorId, owner: UserId, message: str) -> None:
         online = self._context.presence.online(connector_id)
