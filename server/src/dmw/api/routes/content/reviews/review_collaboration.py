@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Query, Response
 
-from dmw.accounts import Action
+from dmw.accounts import Action, ProjectResource
 from dmw.api.routes.content.curation_bodies import CandidateListingBody, UnitsBody
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
@@ -119,8 +119,11 @@ async def ask_for_review(
     change_set, project_id = await caller.readable_change_set(change_set_id)
     await caller.require(Action.COMMENT, project_id)
     asked = UserId.parse(body.asked)
-    members = await caller.accounts.members.list_members(caller.principal, project_id)
-    if all(member.user.id != asked for member in members):
+    # Whoever may comment in the project, through their own membership or a group (F18).
+    asked_principal = await caller.accounts.users.active_principal(asked)
+    if asked_principal is None or not await caller.accounts.access.can(
+        asked_principal, Action.COMMENT, ProjectResource(project_id)
+    ):
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             "Only a member of the project can be asked to look.",

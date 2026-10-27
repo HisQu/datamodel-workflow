@@ -13,7 +13,7 @@ import Field from "../../ui/forms/Field";
 import Section from "../../ui/forms/Section";
 import ConfirmAction from "../../ui/overlays/ConfirmAction";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
-import { groupTree, insideOf, type PlacedGroup } from "./groupTree";
+import { groupTree, type PlacedGroup } from "./groupTree";
 
 /**
  * `/administration/groups` (F18, built provisionally, awaiting acceptance): the
@@ -87,8 +87,6 @@ function ChangeGroupForm({ group, all, onChanged }: { group: GroupWithMembers; a
   const [name, setName] = useState(group.name);
   const [parentId, setParentId] = useState(group.parentId ?? "");
   const { state, submit } = useSubmission();
-  // A group cannot move into itself or into a group inside it.
-  const inside = insideOf(group.groupId, all);
   const save = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     submit(async () => {
@@ -99,9 +97,9 @@ function ChangeGroupForm({ group, all, onChanged }: { group: GroupWithMembers; a
   return (
     <form onSubmit={save} className="app-card-muted flex flex-wrap items-end gap-2 rounded p-3">
       <Field label={t("administration.groups.name")}>
-        {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={name} maxLength={100} onChange={(event) => { setName(event.target.value); }} />}
+        {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={name} onChange={(event) => { setName(event.target.value); }} />}
       </Field>
-      <ParentField value={parentId} choices={all.filter((candidate) => !inside.has(candidate.groupId))} all={all} onChange={setParentId} />
+      <ParentField value={parentId} groups={all} onChange={setParentId} />
       <AppButton type="submit" variant="primary" size="sm" disabled={name.trim() === "" || state.status === "submitting"}>{t("administration.groups.save")}</AppButton>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
     </form>
@@ -124,18 +122,19 @@ function NewGroupForm({ groups, onCreated }: { groups: readonly GroupWithMembers
   return (
     <form onSubmit={create} className="flex flex-wrap items-end gap-2">
       <Field label={t("administration.groups.newGroup")}>
-        {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={name} maxLength={100} onChange={(event) => { setName(event.target.value); }} />}
+        {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={name} onChange={(event) => { setName(event.target.value); }} />}
       </Field>
-      <ParentField value={parentId} choices={groups} all={groups} onChange={setParentId} />
+      <ParentField value={parentId} groups={groups} onChange={setParentId} />
       <AppButton type="submit" variant="secondary" size="sm" disabled={name.trim() === "" || state.status === "submitting"}>{t("administration.groups.create")}</AppButton>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
     </form>
   );
 }
 
-function ParentField({ value, choices, all, onChange }: { value: string; choices: readonly GroupWithMembers[]; all: readonly GroupWithMembers[]; onChange: (parentId: string) => void }) {
+/** Where a group sits; the server refuses a group inside itself or a group it contains. */
+function ParentField({ value, groups, onChange }: { value: string; groups: readonly GroupWithMembers[]; onChange: (parentId: string) => void }) {
   const { t } = useTranslation();
-  const placed = groupTree(all).filter((entry) => choices.some((choice) => choice.groupId === entry.group.groupId));
+  const placed = groupTree(groups);
   return (
     <Field label={t("administration.groups.inside")}>
       {(control) => (

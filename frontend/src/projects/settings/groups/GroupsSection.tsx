@@ -18,6 +18,8 @@ import { groupPathName } from "./groupNames";
 interface GroupsSectionProps {
   projectId: string;
   permitted: ReadonlySet<PermittedAction>;
+  /** A group's role changed: what people may do changed. */
+  onChanged: () => void;
 }
 
 /**
@@ -27,7 +29,7 @@ interface GroupsSectionProps {
  * membership or a group gives. Who may manage members gives roles and keeps the project's
  * own groups; everyone else reads it.
  */
-export default function GroupsSection({ projectId, permitted }: GroupsSectionProps) {
+export default function GroupsSection({ projectId, permitted, onChanged }: GroupsSectionProps) {
   const { t } = useTranslation();
   const mayManage = permitted.has("manage_members");
   const loadGroups = useCallback((signal: AbortSignal) => listProjectGroups(projectId, signal), [projectId]);
@@ -37,7 +39,7 @@ export default function GroupsSection({ projectId, permitted }: GroupsSectionPro
     [projectId, mayManage],
   );
   const { state: grantable, refresh: refreshGrantable } = useLoad(loadGrantable);
-  const changed = () => { refresh(); refreshGrantable(); };
+  const changed = () => { refresh(); refreshGrantable(); onChanged(); };
   const known = grantable.status === "loaded" ? grantable.value : [];
 
   return (
@@ -126,7 +128,7 @@ function NewProjectGroupForm({ projectId, onCreated }: { projectId: string; onCr
   return (
     <form onSubmit={create} className="flex flex-wrap items-end gap-2">
       <Field label={t("projects.settings.groups.newGroup")} hint={t("projects.settings.groups.newGroupHint")}>
-        {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={name} maxLength={100} onChange={(event) => { setName(event.target.value); }} />}
+        {(control) => <input {...control} className={FORM_COMPACT_CONTROL_CLASS} value={name} onChange={(event) => { setName(event.target.value); }} />}
       </Field>
       <AppButton type="submit" variant="secondary" size="sm" disabled={name.trim() === "" || state.status === "submitting"}>{t("projects.settings.groups.create")}</AppButton>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}

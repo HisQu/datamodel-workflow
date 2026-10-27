@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { readProject } from "../../api/projectsApi";
 import { readProjectSettings } from "../../api/settingsApi";
+import { useProjects } from "../projectContext";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -20,9 +21,13 @@ export default function ProjectSettingsPage() {
   const { t } = useTranslation();
   const { projectId = "" } = useParams();
   const loadProject = useCallback((signal: AbortSignal) => readProject(projectId, signal), [projectId]);
-  const { state: project, reload: reloadProject } = useLoad(loadProject);
+  const { state: project, reload: reloadProject, refresh: refreshProject } = useLoad(loadProject);
+  const { refreshSelectedProject } = useProjects();
   const loadSettings = useCallback((signal: AbortSignal) => readProjectSettings(projectId, signal), [projectId]);
   const { state: settings, reload: reloadSettings, refresh: refreshSettings } = useLoad(loadSettings);
+
+  // Roles, groups and rules decide what the user may do here and in the chosen project (F17, F18).
+  const permissionsChanged = () => { refreshProject(); refreshSelectedProject(); };
 
   if (project.status !== "loaded") return <LoadStatus state={project} loadingLabel={t("common.loading")} onRetry={reloadProject} />;
   if (settings.status !== "loaded") return <LoadStatus state={settings} loadingLabel={t("common.loading")} onRetry={reloadSettings} />;
@@ -34,8 +39,8 @@ export default function ProjectSettingsPage() {
         <h2 className="app-title text-xl font-bold">{t("projects.settings.title", { project: summary.name })}</h2>
       </header>
       <MembersSection key={summary.projectId} projectId={summary.projectId} projectName={summary.name} newMemberRole={settings.value.rules.newMemberRole} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} />
-      <GroupsSection key={`groups-${summary.projectId}`} projectId={summary.projectId} permitted={permittedActions} />
-      <RulesSections key={summary.projectId} projectId={summary.projectId} settings={settings.value} permitted={permittedActions} onChanged={refreshSettings} />
+      <GroupsSection key={`groups-${summary.projectId}`} projectId={summary.projectId} permitted={permittedActions} onChanged={permissionsChanged} />
+      <RulesSections key={summary.projectId} projectId={summary.projectId} settings={settings.value} permitted={permittedActions} onChanged={() => { refreshSettings(); permissionsChanged(); }} />
       {permittedActions.has("manage_members") ? <PermissionHistoryPanel key={summary.projectId} projectId={summary.projectId} /> : null}
     </div>
   );

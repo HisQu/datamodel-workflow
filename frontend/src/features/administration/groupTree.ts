@@ -26,19 +26,3 @@ export function groupTree<G extends Group>(groups: readonly G[]): PlacedGroup<G>
   visit(null, 0);
   return placed;
 }
-
-/** The group and every group inside it: where it may not move. */
-export function insideOf(groupId: string, groups: readonly Group[]): ReadonlySet<string> {
-  const found = new Set([groupId]);
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const group of groups) {
-      if (group.parentId !== null && found.has(group.parentId) && !found.has(group.groupId)) {
-        found.add(group.groupId);
-        grew = true;
-      }
-    }
-  }
-  return found;
-}

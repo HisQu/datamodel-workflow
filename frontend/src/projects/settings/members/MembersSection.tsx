@@ -38,11 +38,12 @@ interface MembersSectionProps {
 export default function MembersSection({ projectId, projectName, newMemberRole, curatableKinds, permitted }: MembersSectionProps) {
   const { t } = useTranslation();
   const loadMembers = useCallback((signal: AbortSignal) => listProjectMembers(projectId, signal), [projectId]);
-  const { state: members, reload: reloadMembers } = useLoad(loadMembers);
+  const { state: members, reload: reloadMembers, refresh: refreshMembers } = useLoad(loadMembers);
   const loadAssignments = useCallback((signal: AbortSignal) => listCuratorAssignments(projectId, signal), [projectId]);
-  const { state: assignments, reload: reloadAssignments } = useLoad(loadAssignments);
+  const { state: assignments, reload: reloadAssignments, refresh: refreshAssignments } = useLoad(loadAssignments);
   const mayManageMembers = permitted.has("manage_members");
-  const reload = () => { reloadMembers(); reloadAssignments(); };
+  // Refreshing keeps the table, and any other open curation editor, in place.
+  const refresh = () => { refreshMembers(); refreshAssignments(); };
 
   return (
     <Section title={t("projects.settings.members.title")} hint={t("projects.settings.members.hint", { project: projectName })}>
@@ -60,12 +61,12 @@ export default function MembersSection({ projectId, projectName, newMemberRole, 
           </thead>
           <tbody className="app-divide-y">
             {members.value.map((member) => (
-              <MemberRow key={member.userId} projectId={projectId} member={member} assignments={assignments.value} curatableKinds={curatableKinds} permitted={permitted} onChanged={reload} />
+              <MemberRow key={member.userId} projectId={projectId} member={member} assignments={assignments.value} curatableKinds={curatableKinds} permitted={permitted} onChanged={refresh} />
             ))}
           </tbody>
         </table>
       ) : null}
-      {mayManageMembers ? <AddMemberField projectId={projectId} initialRole={newMemberRole} onAdded={reload} /> : null}
+      {mayManageMembers ? <AddMemberField projectId={projectId} initialRole={newMemberRole} onAdded={refresh} /> : null}
     </Section>
   );
 }

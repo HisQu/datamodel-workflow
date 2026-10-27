@@ -19,6 +19,9 @@ export interface ProjectContextValue {
   readonly selectedProject: LoadState<ProjectOverview> | null;
   readonly selectProject: (projectId: string) => void;
   readonly reloadProjects: () => void;
+  /** Reads the chosen project's permitted actions again, keeping the current ones meanwhile,
+   * after a change to roles, groups or rules. */
+  readonly refreshSelectedProject: () => void;
 }
 
 export const ProjectContext = createContext<ProjectContextValue | null>(null);
