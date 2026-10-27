@@ -28,6 +28,7 @@ from dmw.threads.domain.entries import (
 )
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.turn_entries import ChangeSetResult
+from dmw.threads.services.thread_actions.conversation import HUMAN_INPUT_KEY_PREFIX
 from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.turns.review_subjects import (
     REVIEW_CHANGE_SET_RESPONSE,
@@ -132,6 +133,38 @@ class ChangeSetReviewAnswers:
             appended = await self._append_answer(thread_id, answers_entry, draft)
         await runner.advance(thread_id)
         return appended.entry
+
+    async def answer_subject(
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        answer: ReviewAnswer,
+        client_key: str,
+        actor: UserId,
+    ) -> ThreadEntry | None:
+        """Answer the change set's review in the Thread step that decides it: the review
+        routes act through it (ADR-0026-D6). `None` if no Thread step decides it yet."""
+        subject = await self._context.content.review_subjects.find(change_set_id)
+        if subject is None:
+            return None
+        loaded = await self._context.runner.load(subject.thread_id)
+        waiting = loaded.view.open_human_step
+        if waiting is None or waiting.step_key != subject.step_key:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "The change set's review step is not waiting for an answer; open its Thread.",
+                details={
+                    "review_thread_id": str(subject.thread_id),
+                    "step_key": subject.step_key,
+                },
+            )
+        return await self.answer(
+            subject.thread_id,
+            answers_entry=waiting.request_entry,
+            answer=answer,
+            idempotency_key=f"{HUMAN_INPUT_KEY_PREFIX}{client_key}",
+            actor=actor,
+        )
 
     async def _append_answer(
         self, thread_id: ThreadId, answers_entry: int, draft: EntryDraft

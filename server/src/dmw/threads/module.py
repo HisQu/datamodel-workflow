@@ -131,6 +131,8 @@ class ThreadsModule:
     batches: BatchRuns
     """One Workflow over many documents, one child Thread each (FR-WF-5)."""
     memories: ThreadMemories
+    change_set_reviews: ChangeSetReviewAnswers
+    """Curators' answers to review steps, also for the review routes (ADR-0026-D6)."""
     review_outcomes: ReviewOutcomes
     """What became of the change sets Threads proposed or review (ADR-0026-D4)."""
     source_updates: SourceUpdates
@@ -371,10 +373,11 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
     knowledge_handoff = KnowledgeHandoff(context, reads, knowledge)
     events.subscribe(ThreadEntryAppended, knowledge_handoff.on_entry_appended)
+    change_set_reviews = ChangeSetReviewAnswers(context, change_set_curation)
     conversation = Conversation(
         context,
         maximum_output_items=mcp.maximum_annotations_per_submission,
-        reviews=ChangeSetReviewAnswers(context, change_set_curation),
+        reviews=change_set_reviews,
     )
     batches = build_batch_runs(
         connection,
@@ -430,6 +433,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         knowledge_handoff=knowledge_handoff,
         batches=batches,
         memories=memories,
+        change_set_reviews=change_set_reviews,
         review_outcomes=review_outcomes,
         source_updates=SourceUpdates(
             content=content, starts=starts, hosting=hosting, runner=runner, presence=presence

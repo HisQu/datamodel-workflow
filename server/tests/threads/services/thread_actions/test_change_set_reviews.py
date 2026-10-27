@@ -403,3 +403,53 @@ async def test_a_skip_while_the_decision_is_recorded_refuses_the_answer_and_keep
     assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
     after = await world.threads.runner.load(loaded.thread.thread_id)
     assert after.view.step_progress["review"].state is StepProgressState.SKIPPED
+
+
+async def test_the_review_routes_answer_in_the_step_that_decides_the_change_set(
+    world: World,
+) -> None:
+    """ADR-0026-D6: a route's decision is the review step's answer; once the step no longer
+    waits, the route is refused with the review Thread named, and writes nothing beside it."""
+    loaded, _, change_set = await _review_waiting(world)
+    curator = UserId.generate()
+    world.curation.curators.add(curator)
+    reviews = world.threads.change_set_reviews
+    change_set_id = ChangeSetId.parse(change_set.change_set_id)
+
+    entry = await reviews.answer_subject(
+        change_set_id,
+        answer=ReviewAnswer(
+            decision=ReviewDecisionKind.SCRAP,
+            reviewed_head=GitObjectId.parse(change_set.head),
+            comment="Fictional duplicate.",
+        ),
+        client_key="route-scrap",
+        actor=curator,
+    )
+    assert entry is not None
+    assert entry.thread_id == str(loaded.thread.thread_id)
+    with pytest.raises(DmwError) as refused:
+        await reviews.answer_subject(
+            change_set_id,
+            answer=ReviewAnswer(
+                decision=ReviewDecisionKind.APPROVE,
+                reviewed_head=GitObjectId.parse(change_set.head),
+                comment="",
+            ),
+            client_key="route-late",
+            actor=curator,
+        )
+    assert refused.value.details["review_thread_id"] == str(loaded.thread.thread_id)
+    assert (
+        await reviews.answer_subject(
+            ChangeSetId.generate(),
+            answer=ReviewAnswer(
+                decision=ReviewDecisionKind.APPROVE,
+                reviewed_head=GitObjectId.parse(change_set.head),
+                comment="",
+            ),
+            client_key="route-none",
+            actor=curator,
+        )
+        is None
+    ), "no Thread step decides it"

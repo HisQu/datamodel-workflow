@@ -10,13 +10,15 @@ nothing to review: any contributor may scrap it, and it cannot be merged.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+import uuid
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
 from dmw.accounts import Action, InstallationResource
 from dmw.api.content_ports import AccountsHistoricalActors
 from dmw.api.problem_responses import problem_response_documentation
+from dmw.api.resources import application_resources
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
@@ -32,10 +34,11 @@ from dmw.api.routes.content.reviews.review_bodies import (
     ReviewViewBody,
 )
 from dmw.content.public.project import ItemLocation
-from dmw.content.public.reviews import ReviewDecisionKind, ReviewListView
+from dmw.content.public.reviews import ReviewDecisionKind, ReviewListView, ReviewView
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
+from dmw.threads import MergeAcknowledgementAnswer, ReleaseAnswer, ReviewAnswer
 
 DEFAULT_PAGE_SIZE: Final = 50
 
@@ -60,12 +63,7 @@ reviews_router = APIRouter(tags=["reviews"])
 async def read_review(change_set_id: str, caller: Caller) -> ReviewViewBody:
     change_set, project_id, touched = await _review_context(change_set_id, caller)
     await caller.require(Action.READ_PROJECT, project_id)
-    view = await caller.content.reviews.review_view(
-        change_set,
-        caller_covered=await caller.coverage_of(project_id, touched),
-        caller=caller.principal.user_id,
-        second_reviewer_required=await caller.second_reviewer_required(project_id),
-    )
+    view = await _review_view(caller, change_set, project_id, touched)
     return ReviewViewBody.of(view, historical_review=await _imported_review(change_set, caller))
 
 
@@ -74,9 +72,18 @@ async def read_review(change_set_id: str, caller: Caller) -> ReviewViewBody:
     summary="Approve, request changes on, or scrap exactly the reviewed head",
     responses=REVIEW_WRITE_RESPONSES,
 )
-async def decide(change_set_id: str, body: DecisionRequestBody, caller: Caller) -> ReviewViewBody:
+async def decide(
+    change_set_id: str, body: DecisionRequestBody, caller: Caller, request: Request
+) -> ReviewViewBody:
     change_set, project_id, touched = await _review_context(change_set_id, caller)
     kind = ReviewDecisionKind(body.kind)
+    answer = ReviewAnswer(
+        decision=kind, reviewed_head=GitObjectId.parse(body.reviewed_head), comment=body.comment
+    )
+    if await _answered_in_review_step(request, caller, change_set, answer):
+        return ReviewViewBody.of(await _review_view(caller, change_set, project_id, touched))
+    # No Thread step decides this change set yet (made outside a Workflow): module B
+    # decides directly until ensured review Threads exist (one_owner_baseline.toml).
     covered = await caller.covered_for_decision(project_id, touched, kind)
     view = await caller.content.reviews.decide(
         change_set,
@@ -96,7 +103,9 @@ async def decide(change_set_id: str, body: DecisionRequestBody, caller: Caller) 
     summary="Merge exactly the reviewed head once every touched item is approved",
     responses=REVIEW_WRITE_RESPONSES,
 )
-async def merge(change_set_id: str, body: MergeRequestBody, caller: Caller) -> ReviewViewBody:
+async def merge(
+    change_set_id: str, body: MergeRequestBody, caller: Caller, request: Request
+) -> ReviewViewBody:
     change_set, project_id, touched = await _review_context(change_set_id, caller)
     if not touched:
         raise DmwError(
@@ -104,6 +113,31 @@ async def merge(change_set_id: str, body: MergeRequestBody, caller: Caller) -> R
             "The change set changes no item, so there is nothing to review or merge.",
             details={"change_set_id": change_set_id, "field": "change_set"},
         )
+    release = body.release()
+    acknowledgement = body.acknowledgement
+    answer = ReviewAnswer(
+        decision=ReviewDecisionKind.MERGE,
+        reviewed_head=GitObjectId.parse(body.reviewed_head),
+        comment=body.reason,
+        acknowledgement=(
+            MergeAcknowledgementAnswer(
+                check_run_id=acknowledgement.check_run_id,
+                conflict_check_id=acknowledgement.conflict_check_id,
+                note=acknowledgement.note,
+            )
+            if acknowledgement is not None
+            else None
+        ),
+        release=(
+            ReleaseAnswer(note=release.note, version_bump=release.version_bump)
+            if release is not None
+            else None
+        ),
+    )
+    if await _answered_in_review_step(request, caller, change_set, answer):
+        # The Workflow's merge step has merged by now, as the curator who asked.
+        return ReviewViewBody.of(await _review_view(caller, change_set, project_id, touched))
+    # No Thread step decides this change set yet: as in `decide`.
     covered = await caller.covered_for_decision(project_id, touched, ReviewDecisionKind.MERGE)
     view = await caller.content.reviews.merge(
         change_set,
@@ -155,6 +189,34 @@ async def list_reviews(
         second_reviewer_required=await caller.second_reviewer_required(project),
     )
     return [ReviewListEntryBody.of(entry, project) for entry in entries]
+
+
+async def _review_view(
+    caller: ContentCaller,
+    change_set: ChangeSetId,
+    project_id: ProjectId,
+    touched: tuple[ItemLocation, ...],
+) -> ReviewView:
+    return await caller.content.reviews.review_view(
+        change_set,
+        caller_covered=await caller.coverage_of(project_id, touched),
+        caller=caller.principal.user_id,
+        second_reviewer_required=await caller.second_reviewer_required(project_id),
+    )
+
+
+async def _answered_in_review_step(
+    request: Request, caller: ContentCaller, change_set: ChangeSetId, answer: ReviewAnswer
+) -> bool:
+    """Whether the change set's review step in its Thread took the answer (ADR-0026-D6):
+    the routes act through the step that decides the change set, never beside it."""
+    answered = await application_resources(request).threads.change_set_reviews.answer_subject(
+        change_set,
+        answer=answer,
+        client_key=f"review-route-{uuid.uuid4()}",
+        actor=caller.principal.user_id,
+    )
+    return answered is not None
 
 
 async def _review_context(
