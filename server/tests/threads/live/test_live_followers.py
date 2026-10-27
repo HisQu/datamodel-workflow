@@ -13,7 +13,7 @@ from dmw.kernel.events import EventBus
 from dmw.threads.domain.entries import MessagePayload, user_author
 from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.live.hub import LiveHub, LivePolicy
-from dmw.threads.live.messages import ServerToBrowserMessage
+from dmw.threads.live.messages import ServerToBrowserMessage, TurnSnapshotMessage
 from dmw.threads.services.thread_log.log import EntryDraft, ThreadLog
 from dmw.threads.services.thread_reads.reads import ThreadReads
 from tests.support import at
@@ -37,6 +37,11 @@ class Browser:
 
     def of_type(self, message_type: str) -> list[ServerToBrowserMessage]:
         return [message for message in self.messages if message.type == message_type]
+
+    def snapshot_turns(self) -> list[str]:
+        return [
+            message.turn_id for message in self.messages if isinstance(message, TurnSnapshotMessage)
+        ]
 
 
 async def _last_number(world: World, thread_id: ThreadId) -> int:
@@ -76,7 +81,7 @@ async def test_a_finished_turns_progress_is_gone_for_a_browser_that_returns_late
         connection = hub.open(during, world.host)
         await hub.subscribe(connection, thread_id, await _last_number(world, thread_id))
         hub.close(connection)
-        assert [message.turn_id for message in during.of_type("turn_snapshot")] == [turn_id]
+        assert during.snapshot_turns() == [turn_id]
 
         socket.push("turn.finished", finished_payload(turn_id))
         await socket.wait_for("turn.finished.ack")
@@ -84,7 +89,7 @@ async def test_a_finished_turns_progress_is_gone_for_a_browser_that_returns_late
     after = Browser()
     connection = hub.open(after, world.host)
     await hub.subscribe(connection, thread_id, await _last_number(world, thread_id))
-    assert after.of_type("turn_snapshot") == []
+    assert after.snapshot_turns() == []
     assert len(after.of_type("thread_state")) == 1
 
 
