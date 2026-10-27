@@ -165,7 +165,7 @@ components that should be standard"
     greyed out, with the hint "Make someone else project administrator first"; the server
     refuses it too (F12). Below, one field adds people (F15): typing a name or a whole
     email suggests accounts of the installation, with a masked email to tell namesakes
-    apart; choosing one adds it with the chosen role. Without a chosen account, the same
+    apart; choosing one adds it with the chosen role. When no account matches, the same
     field invites the typed email, and the invitation link shows once.
   - *Curators*: per member, the kinds they curate, readable ("every item of 14 kinds",
     or the kinds by name), with adding and removing a kind-wide assignment for those who

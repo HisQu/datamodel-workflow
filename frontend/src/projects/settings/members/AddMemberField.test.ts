@@ -73,7 +73,21 @@ describe("AddMemberField", () => {
     expect(onAdded).toHaveBeenCalledOnce();
   });
 
-  it("invites the typed email when no account is chosen, and keeps the link when the default role changes", async () => {
+  it("never invites an address that matches an account; it offers that account instead", async () => {
+    vi.mocked(suggestMembers).mockResolvedValue([LEA]);
+    await render("contributor");
+
+    await typeAndPause("lea.reader@example.org");
+    const button = container.querySelector<HTMLButtonElement>('button[type="submit"]');
+    expect(button?.textContent).toBe(i18n.t("projects.members.add.submit"));
+    expect(button?.disabled).toBe(true);
+    await submit();
+
+    expect(invite).not.toHaveBeenCalled();
+    expect(addProjectMember).not.toHaveBeenCalled();
+  });
+
+  it("invites the typed email when no account matches, and keeps the link when the default role changes", async () => {
     vi.mocked(suggestMembers).mockResolvedValue([]);
     await render("contributor");
 

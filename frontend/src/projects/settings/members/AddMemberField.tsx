@@ -27,8 +27,8 @@ interface FoundAccounts {
 /**
  * Adds someone to the project in one field (F15), as GitHub, GitLab, Linear and Notion do.
  * Typing a name, or a whole email, suggests accounts of this installation; choosing one adds
- * it. Without a chosen account, the field invites the typed email, and the acceptance link
- * shows once for the inviter to send on (DMW sends no mail yet).
+ * it. Only when the lookup finds no account does the field invite the typed email, and the
+ * acceptance link shows once for the inviter to send on (DMW sends no mail yet).
  */
 export default function AddMemberField({ projectId, initialRole, onAdded }: AddMemberFieldProps) {
   const { t } = useTranslation();
@@ -57,6 +57,7 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
   // Only the answer to what is typed now; an older one may still be on its way.
   const current = chosen === null && found?.query === query ? found.state : null;
   const suggestions = listOpen && current?.status === "loaded" ? current.value : [];
+  const nothingMatches = current?.status === "loaded" && current.value.length === 0;
   const active = Math.min(activeIndex, suggestions.length - 1);
 
   const choose = (suggestion: AccountSuggestion) => {
@@ -82,11 +83,13 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     submit(async () => {
-      if (chosen === null) {
-        setIssued(await invite({ email: query, accountRole: "member", membership: { projectId, role } }));
-      } else {
+      if (chosen !== null) {
         await addProjectMember(projectId, chosen.userId, role);
         onAdded();
+      } else if (nothingMatches) {
+        setIssued(await invite({ email: query, accountRole: "member", membership: { projectId, role } }));
+      } else {
+        return;
       }
       setText("");
       setChosen(null);
@@ -119,6 +122,7 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
                   setActiveIndex(0);
                 }}
                 onKeyDown={onKeyDown}
+                onFocus={() => { setListOpen(true); }}
                 onBlur={() => { setListOpen(false); }}
               />
             )}
@@ -150,8 +154,8 @@ export default function AddMemberField({ projectId, initialRole, onAdded }: AddM
             </select>
           )}
         </Field>
-        <AppButton type="submit" variant={chosen === null ? "secondary" : "primary"} size="sm" disabled={state.status === "submitting" || query === ""}>
-          {state.status === "submitting" ? t("login.pleaseWait") : t(chosen === null ? "projects.members.add.invite" : "projects.members.add.submit")}
+        <AppButton type="submit" variant={nothingMatches ? "secondary" : "primary"} size="sm" disabled={state.status === "submitting" || (chosen === null && !nothingMatches)}>
+          {state.status === "submitting" ? t("login.pleaseWait") : t(nothingMatches ? "projects.members.add.invite" : "projects.members.add.submit")}
         </AppButton>
       </div>
       <p id={`${fieldId}-help`} className={FORM_HELP_TEXT_CLASS} aria-live="polite">
