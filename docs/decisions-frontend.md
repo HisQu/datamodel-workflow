@@ -433,6 +433,15 @@ researches industry practice for that menu and ideas for touching it up overall
 (`.local/ux-review/profile-menu/report.md`); he reviews it next time.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#import-as-a-workflow-run-a-release-permission-no-library-page-groups-f14-to-f18)
 
+**Research back (27 Oct).** The Sol report (`.local/ux-review/profile-menu/report.md`, sources
+inline) recommends option A: the avatar is a button that opens and closes on click or tap, with
+Escape and a click outside closing it (WAI-ARIA menu button). The menu holds identity (avatar,
+name, email), Profile and account, Personal preferences, Connectors, Administration for
+administrators only, and Sign out. Language and theme leave the top bar for the preferences;
+Help stays left of the avatar; a lost connection stays visible on the bar. B adds a quick theme
+choice to the menu; C changes only the avatar. **Open:** his choice of A, B or C, at his next
+review.
+
 **Passed on.** Yes, 27 Oct, night, for the morning demo.
 
 ## F15 · Adding members: one field with suggestions
