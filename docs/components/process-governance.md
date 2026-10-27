@@ -791,7 +791,9 @@ Built provisionally, awaiting acceptance: the default decides what a new project
   bindings pinning each library at its latest version, and a copy of each **starter** the
   library names. It is not a change set, since nothing exists yet to review; the edits are
   planned, checked and pin-admitted as a change set's are. If it fails, the project
-  stands without content, as before.
+  stands without content, as before. An older project without content gains the same
+  later (`POST /projects/{id}/content/new-project-libraries`, `propose_change`, the import
+  dialog's "Add the DMW library"); one with content changes its pins by change set.
 - **Starters** (`dmw-bindings/1`, optional `starters: {role: item}`, a library's only): for
   a role its items read, the library's own artifact a new project starts from. The copy is
   the project's own item, `derived_from` the library item version, bound to the role, and

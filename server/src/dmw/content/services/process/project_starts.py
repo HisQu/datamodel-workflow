@@ -53,6 +53,15 @@ class StarterCopy:
     content: ArtifactContent
 
 
+@dataclass(frozen=True, slots=True)
+class LibraryOffer:
+    """What a new project takes from one library: copies of its starters, and the library
+    Workflows the project runs (its bindings' `workflows`, which pickers offer first)."""
+
+    starters: tuple[StarterCopy, ...]
+    workflows: tuple[str, ...]
+
+
 @final
 class ProjectStartService:
     __slots__ = ("_context", "_libraries", "_project_content")
@@ -85,12 +94,16 @@ class ProjectStartService:
             library: await self._project_content.latest_version(library) for library in pinned
         }
         starters: dict[str, StarterCopy] = {}
+        workflows: dict[str, None] = {}
         for version in versions.values():
-            for copy in await in_worker_thread(partial(self._starters_at, version)):
+            offered = await in_worker_thread(partial(self._offered_at, version))
+            for copy in offered.starters:
                 starters.setdefault(copy.role, copy)
+            workflows.update(dict.fromkeys(offered.workflows))
         bindings = ProjectBindings(
             libraries={str(library): str(version) for library, version in versions.items()},
             roles={copy.role: str(copy.item_id) for copy in starters.values()},
+            workflows=tuple(workflows),
         )
         edits = [
             *(CreateItem(content=copy.content, item_id=copy.item_id) for copy in starters.values()),
@@ -125,12 +138,12 @@ class ProjectStartService:
         )
         return CollectionVersionRef(collection_id=record.collection_id, commit=commit)
 
-    def _starters_at(self, library: CollectionVersionRef) -> tuple[StarterCopy, ...]:
-        """The starters a library version names, each a copy derived from its version there.
-        Synchronous."""
+    def _offered_at(self, library: CollectionVersionRef) -> LibraryOffer:
+        """What a library version offers a new project: its starters, each a copy derived
+        from its version there, and the Workflows it names. Synchronous."""
         found = bindings_at(self._context, library)
         if found is None:
-            return ()
+            return LibraryOffer(starters=(), workflows=())
         store = self._context.open_store(library.collection_id)
         copies: list[StarterCopy] = []
         for role, target in sorted(found.bindings.starters.items()):
@@ -158,7 +171,7 @@ class ProjectStartService:
                     content=artifact.model_copy(update={"derived_from": (str(origin),)}),
                 )
             )
-        return tuple(copies)
+        return LibraryOffer(starters=tuple(copies), workflows=found.bindings.workflows)
 
 
 def _bindings_artifact(bindings: ProjectBindings) -> ArtifactContent:

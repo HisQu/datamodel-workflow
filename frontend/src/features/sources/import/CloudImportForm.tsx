@@ -11,6 +11,7 @@ import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formSt
 import { requestSourceUpdate } from "../connections/sourceConnectionsApi";
 import { openTargetCorpus } from "./corpusImport";
 import CorpusTargetFields from "./CorpusTargetFields";
+import GainLibrariesButton from "./GainLibrariesButton";
 import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
 import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
@@ -102,7 +103,8 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
       {state.status === "submitting" ? <p role="status" className="app-help-text">{t("sources.import.cloud.working")}</p> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       {outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} />}
-      <ImportSubmit label={t("sources.import.cloud.submit")} blocker={blocker} submitting={state.status === "submitting"} />
+      <ImportSubmit label={t("sources.import.cloud.submit")} blocker={blocker} submitting={state.status === "submitting"}
+        resolve={blocker === "noContentYet" ? <GainLibrariesButton projectId={projectId} onGained={update.loaded.reload} /> : undefined} />
     </form>
   );
 }

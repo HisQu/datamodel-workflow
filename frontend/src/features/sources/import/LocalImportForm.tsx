@@ -12,6 +12,7 @@ import HelpArticleLink from "../../help/HelpArticleLink";
 import { isJsonLinesFile, isTemplateText, openTargetCorpus, runCorpusImport, segmentationTemplateText, type CorpusImportOutcome } from "./corpusImport";
 import CorpusTargetFields from "./CorpusTargetFields";
 import ImportResultSummary from "./ImportResultSummary";
+import GainLibrariesButton from "./GainLibrariesButton";
 import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
 import { useCorpusTarget, useImportWorkflow, useUploadWorkflow, workflowBlocker } from "./importSetup";
@@ -98,7 +99,8 @@ export default function LocalImportForm({ projectId, onImported }: { projectId: 
       </fieldset>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       {outcome?.kind === "jsonLines" ? <ImportResultSummary outcome={outcome.result} /> : outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} />}
-      <ImportSubmit label={state.status === "submitting" ? t("sources.import.importing") : t(jsonLines ? "sources.import.submit" : "sources.import.submitRun")} blocker={blocker} submitting={state.status === "submitting"} />
+      <ImportSubmit label={state.status === "submitting" ? t("sources.import.importing") : t(jsonLines ? "sources.import.submit" : "sources.import.submitRun")} blocker={blocker} submitting={state.status === "submitting"}
+        resolve={blocker === "noContentYet" ? <GainLibrariesButton projectId={projectId} onGained={update.loaded.reload} /> : undefined} />
     </form>
   );
 }

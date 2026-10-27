@@ -40,24 +40,32 @@ export function useCorpusTarget(projectId: string, template: SegmentationTemplat
 
 /**
  * The import Workflows (F16): the Workflows the project runs that read the bound source
- * version (content.md D-18), its own and those of the libraries it pins. A project without
- * content has none, which the form says beside its button. The chosen one is the first
- * unless the person picks another.
+ * version (content.md D-18), its own and those of the libraries it pins, the ones it runs
+ * first. A project without content has none, which the form says beside its button. The
+ * chosen one is the first unless the person picks another.
  */
 export function useImportWorkflow(projectId: string) {
-  const load = useCallback(async (signal: AbortSignal): Promise<readonly WorkflowSummary[]> => {
+  const load = useCallback(async (signal: AbortSignal): Promise<ImportWorkflows> => {
     try {
-      return (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion);
+      const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion);
+      // The ones the project runs first, such as a new project's "Ingest text documents"; then other library Workflows.
+      return { hasContent: true, candidates: [...readers.filter((workflow) => workflow.runsInProject), ...readers.filter((workflow) => !workflow.runsInProject)] };
     } catch (caught) {
-      if (hasNoContentYet(toUiError(caught))) return [];
+      if (hasNoContentYet(toUiError(caught))) return { hasContent: false, candidates: [] };
       throw caught;
     }
   }, [projectId]);
   const loaded = useLoad(load);
   const [choice, setChoice] = useState("");
-  const candidates = loaded.state.status === "loaded" ? loaded.state.value : [];
+  const candidates = loaded.state.status === "loaded" ? loaded.state.value.candidates : [];
   const workflow = candidates.find((candidate) => candidate.reference === choice) ?? candidates[0] ?? null;
   return { loaded, candidates, workflow, choose: setChoice };
+}
+
+interface ImportWorkflows {
+  /** `false` before the project's first change set: it can't have an import Workflow yet. */
+  readonly hasContent: boolean;
+  readonly candidates: readonly WorkflowSummary[];
 }
 
 export type ImportWorkflowChoice = ReturnType<typeof useImportWorkflow>;
@@ -73,12 +81,13 @@ export function useUploadWorkflow(corpusId: string | null) {
 }
 
 /** Why the import can't run with this Workflow choice yet; `null` once one is chosen or pinned. */
-export function workflowBlocker(choice: ImportWorkflowChoice, pinned: LoadState<string | null> | null = null): "workflowsLoading" | "workflowsFailed" | "noImportWorkflow" | null {
+export function workflowBlocker(choice: ImportWorkflowChoice, pinned: LoadState<string | null> | null = null): "workflowsLoading" | "workflowsFailed" | "noContentYet" | "noImportWorkflow" | null {
   if (pinned !== null && pinned.status !== "loaded") return pinned.status === "failed" ? "workflowsFailed" : "workflowsLoading";
   if (pinned?.status === "loaded" && pinned.value !== null) return null;
   switch (choice.loaded.state.status) {
     case "loaded":
-      return choice.workflow === null ? "noImportWorkflow" : null;
+      if (choice.workflow !== null) return null;
+      return choice.loaded.state.value.hasContent ? "noImportWorkflow" : "noContentYet";
     case "failed":
       return "workflowsFailed";
     case "loading":

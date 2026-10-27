@@ -29,6 +29,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 _INSTALLATION_PATH = "/api/accounts/installation-settings"
+_LIBRARY_WORKFLOW = "01a17b20-0000-7000-8000-00000000f1c7"
+"""A library Workflow a new project runs, by the library's bindings; only its ID is copied."""
 _RULES: dict[str, JsonValue] = {
     "kind": "artifact",
     "name": "Fictional rules",
@@ -70,7 +72,11 @@ def _start_with_the_library(client: TestClient) -> None:
         "media_type": "application/json",
         "schema": "dmw-bindings/1",
         "derived_from": [],
-        "content": {"module": "library", "starters": {"fictional_rules": starter_id}},
+        "content": {
+            "module": "library",
+            "starters": {"fictional_rules": starter_id},
+            "workflows": [_LIBRARY_WORKFLOW],
+        },
     }
     _merged(
         client,
@@ -107,6 +113,7 @@ def _start_with_the_library(client: TestClient) -> None:
     assert _item_file(client, member, items["Project bindings"])["content"] == {
         "libraries": {library_id: library["latest_version"]},
         "roles": {"fictional_rules": at(items["Fictional rules"], "item_id")},
+        "workflows": [_LIBRARY_WORKFLOW],
     }
 
     # A seed brings its own bindings: its project starts empty.
@@ -120,6 +127,17 @@ def _start_with_the_library(client: TestClient) -> None:
         404,
         "resource_not_found",
     )
+
+    # An older project without content gains them later, the same way, once.
+    gain = f"/api/projects/{seeded}/content/new-project-libraries"
+    gained = client.post(gain, headers=administrator)
+    assert gained.status_code == 200, gained.text
+    later = client.get(f"/api/projects/{seeded}/content/items", headers=administrator)
+    assert {str(at(item, "name")) for item in each(later.json(), "items")} == {
+        "Project bindings",
+        "Fictional rules",
+    }
+    _assert_problem(client.post(gain, headers=administrator), 409, "resource_already_exists")
 
 
 def _item_file(client: TestClient, headers: dict[str, str], item: object) -> dict[str, JsonValue]:

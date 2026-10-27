@@ -24,6 +24,8 @@ An `artifact` of schema `dmw-bindings/1` (`application/json`), at most one per p
   pinned gets a copy of it as its own item, `derived_from` the library version, bound to
   the role, and changes it by change set like any item (F16; built provisionally
   2026-10-27, awaiting acceptance). A project that pins the library later binds its own.
+  In a library's bindings, `workflows` names the library Workflows such a project runs;
+  they become the new project's `workflows`, which Workflow pickers offer first.
 
 Pure: the model and the rules on its values. Whether a pin or a target exists is checked
 where the repository is read (`definition_checks.py`, `services/project_libraries.py`).

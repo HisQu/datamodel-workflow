@@ -88,6 +88,9 @@ class WorkflowListingEntry:
     reads_source_version: bool = False
     """A step reads the bound source version: the Workflow can update a corpus from a
     hosted source (content.md D-18)."""
+    runs_in_project: bool = True
+    """The project runs it: one of its own, or a library Workflow its bindings name
+    (`workflows`, PG-5). Other library Workflows can run too; pickers offer these first."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -360,6 +363,8 @@ class ProcessItemService(ItemResolution):
         needle = text_filter.casefold().strip() if text_filter else ""
         libraries = await self._libraries.library_versions(version)
         modules = ((version, None), *((pin.version, pin.project_id) for pin in libraries))
+        own_bindings = await self._libraries.bindings(version)
+        named = frozenset(() if own_bindings is None else own_bindings.bindings.workflows)
 
         def read_listing() -> WorkflowListing:
             # Pins resolve as a run at this version resolves them, library Workflows too.
@@ -367,7 +372,14 @@ class ProcessItemService(ItemResolution):
             entries: list[WorkflowListingEntry] = []
             for module_version, library in modules:
                 entries.extend(
-                    _workflow_entries(self._context, searched, module_version, library, needle)
+                    _workflow_entries(
+                        self._context,
+                        searched,
+                        module_version,
+                        library,
+                        needle=needle,
+                        named=named,
+                    )
                 )
             return WorkflowListing(version=version, workflows=tuple(entries))
 
@@ -402,14 +414,17 @@ class ProcessItemService(ItemResolution):
         return item_version.content
 
 
-def _workflow_entries(
+def _workflow_entries(  # noqa: PLR0913 - one module version and what its entries mark
     context: ContentContext,
     searched: SearchedModules,
     version: CollectionVersionRef,
     library: ProjectId | None,
+    *,
     needle: str,
+    named: frozenset[str],
 ) -> list[WorkflowListingEntry]:
-    """The Workflows of one module version whose name or description holds `needle`."""
+    """The Workflows of one module version whose name or description holds `needle`;
+    `named`, the library Workflows the project's bindings say it runs."""
     store = context.open_store(version.collection_id)
     entries: list[WorkflowListingEntry] = []
     for item_file in list_item_files(store, version.commit):
@@ -429,6 +444,7 @@ def _workflow_entries(
                 step_count=len(workflow.steps),
                 library=library,
                 reads_source_version=_reads_source_version(context, searched, reference),
+                runs_in_project=library is None or str(reference.item_id) in named,
             )
         )
     return entries

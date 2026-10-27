@@ -11,6 +11,7 @@ from typing import Annotated, Final
 from fastapi import APIRouter, Query, Request, Response
 
 from dmw.accounts import Action
+from dmw.api.project_starts import pin_new_project_libraries
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.bodies import CollectionVersionBody
 from dmw.api.routes.content.dependencies import (
@@ -65,6 +66,30 @@ async def open_project_content(project_id: str, caller: Caller) -> ProjectConten
     await caller.require(Action.PROPOSE_CHANGE, project)
     service = caller.content.project_content
     record = await service.open_project_content(project, caller.principal.user_id)
+    return ProjectContentBody.of(record, await service.latest_version(project))
+
+
+@project_content_router.post(
+    "/projects/{project_id}/content/new-project-libraries",
+    summary="A project without content gains the installation's libraries for new projects, "
+    "as a new project does (built provisionally)",
+    responses=CONTENT_WRITE_RESPONSES,
+)
+async def gain_new_project_libraries(
+    project_id: str, request: Request, caller: Caller
+) -> ProjectContentBody:
+    """An older project without content, such as one made before new projects pinned the
+    DMW library, starts the way a new project does (F16): the same pins, admitted as the
+    administrator's who chose them, and the same starters. Needs `propose_change`, as
+    opening a project's content does."""
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.PROPOSE_CHANGE, project)
+    resources = application_resources(request)
+    await pin_new_project_libraries(
+        resources.accounts, resources.content, project, caller.principal.user_id
+    )
+    service = caller.content.project_content
+    record = await service.project_content(project)
     return ProjectContentBody.of(record, await service.latest_version(project))
 
 
