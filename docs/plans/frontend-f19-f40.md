@@ -10,7 +10,7 @@ Sources: [decisions-frontend.md](../decisions-frontend.md) F11 to F40, and the r
 Proposed with this plan: [ADR-0031](../adr/0031-work-happens-in-threads.md) (work happens in
 Threads), [ADR-0032](../adr/0032-typed-inputs-and-outputs.md) (typed inputs and outputs),
 [ADR-0033](../adr/0033-readable-versions-and-lineage.md) (readable versions), and the WA-10 to
-WA-13 rewrite in [web-app.md](../components/web-app.md#proposed-f34-one-workspace-owner-wa-10-to-wa-13).
+WA-13 rewrite in [web-app.md](../components/web-app.md#accepted-f34-one-workspace-owner-wa-10-to-wa-13).
 
 ## 1. Starts right after batch 4 merges
 
