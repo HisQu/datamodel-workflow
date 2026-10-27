@@ -1392,6 +1392,20 @@ Windows code-signing certificate and an Apple Developer account, both paid yearl
 
 **Passed on.** No.
 
+## F48 · Actions are buttons, not text links
+
+**At stake.** "Enter a code" on the Connectors page is a green text link. Several such links sit
+close together on some pages, which makes them hard to tell apart and to hit.
+
+**Decision (27 Oct, demo round).** Things like this become proper buttons. As common practice
+puts it: a link goes somewhere, a button does something. An action the user starts (Enter a code,
+Import, Render, Report a problem …) is a button; plain text links stay for navigating to another
+page or document, and not several in a row.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#actions-as-proper-buttons-not-links-f48)
+**To do with it:** a check through the app for actions shown as links, as part of the F34 cleanup.
+
+**Passed on.** No.
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`

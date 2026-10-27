@@ -540,3 +540,9 @@ link.":
 
 > It needs to be even simpler than that, the command copy jut being the bacakup. Tailscale is for already computer scientists or tech savy users, we are dealign with Historians here
 > (THEY DO NOT WANT TO OPEN A CONSOLE THEMSELVES!)
+
+## Actions as proper buttons, not links (F48)
+
+With a screenshot of the link "Enter a code" under the pair command on the Connectors page:
+
+> things like this would benicer as a proper button, its often hard to have many links like next to each other
