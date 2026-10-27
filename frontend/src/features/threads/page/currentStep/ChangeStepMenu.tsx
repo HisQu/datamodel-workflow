@@ -33,7 +33,20 @@ export default function ChangeStepMenu({ failed, busy, earlier, stepName, onSkip
   return <ActionMenu label={t("threads.current.change")} items={items} />;
 }
 
-/** "Run again from ‹step›" for each earlier step: here, and on its own once no step is current. */
-export function runAgainItems(earlier: readonly string[], stepName: (stepKey: string) => string, busy: boolean, onRunAgainFrom: (stepKey: string) => void, t: TFunction): ActionMenuItem[] {
+interface RunAgainMenuProps {
+  earlier: readonly string[];
+  stepName: (stepKey: string) => string;
+  busy: boolean;
+  onRunAgainFrom: (stepKey: string) => void;
+}
+
+/** Earlier steps to run again from, on their own once no step is current, as when the Workflow is done. */
+export function RunAgainMenu({ earlier, stepName, busy, onRunAgainFrom }: RunAgainMenuProps) {
+  const { t } = useTranslation();
+  return <ActionMenu label={t("threads.current.runAgain")} items={runAgainItems(earlier, stepName, busy, onRunAgainFrom, t)} />;
+}
+
+/** "Run again from ‹step›" for each earlier step. */
+function runAgainItems(earlier: readonly string[], stepName: (stepKey: string) => string, busy: boolean, onRunAgainFrom: (stepKey: string) => void, t: TFunction): ActionMenuItem[] {
   return earlier.map((stepKey) => ({ id: `again:${stepKey}`, label: t("threads.current.runAgainFrom", { step: stepName(stepKey) }), onSelect: () => { onRunAgainFrom(stepKey); }, disabled: busy }));
 }
