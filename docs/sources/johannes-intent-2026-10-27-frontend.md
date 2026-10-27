@@ -785,3 +785,99 @@ definition", ModelRoute "model execution route"):
 > What is the best move, i agree on that here though at least
 >
 > And what about the rest of vocab? Does it cover what we have? What is the exact way we employ it right now, does it help enforce the design?
+
+## Demo round 3 continued (28 Oct, after midnight): BFO, the RG library, the top bar, the Thread view (F62 onward)
+
+With screenshots: the section bar "Documents Threads Workflows Data model"; the avatar with a
+square frame around it; the Projects page (DMW, RG library, RG marked Current); the Thread
+"Update Repertorium Germanicum to b5b325e810ce" (Working, "Runs on: Clickpath pc1" with Change and a
+copy button, Fork, More; "Started … with Workflow "Update the source"" with Details; "Live: the
+host attached a connector"; "Convert the source running…" with Details; the current step "Step 1
+of 1 · Update the source · 1. Convert the source · Tool step · Running"; "Agent working: Convert the
+source" with Cancel; the message box "Write a message. @ suggests people, documents, artifacts, tools
+and memories; / suggests skills and prompts.", "Message to: People / Agent", Add…, Send); the More
+menu (Leave Workflow, Agent answers every message, Go offline, Hand off…, Save as Workflow, Close);
+the Add… popover "Find an artifact or tool to insert", How to search, Show: Tool, "Searching…" and
+then "Nothing found.", "Shows the library at main. Proposed items appear once merged."; the line
+"Agent · The host has not chosen an agent yet."; entries #7 "Workflow completed.", #8 "You: so
+whats going on?", #9 "Problem · Concerns reply:8 · The LLM cannot do this step · The chosen LLM
+lacks what the step needs. Choose another agent or LLM for this Thread. · Server explanation: The
+host has not chosen a route for this Thread yet."; the first entry's Details (Workflow "Update the
+source 1.0.0 · Seed rg-library: items"; Content version "Project content 13.3.0 · Seed rg: pin DMW
+library at 01a17f20-…@806b…, RG library at 01a17f23-…@2018…"; Corpus version "Corpus 1.37.0 · Import
+documents: 70 added, 0 modified, 0 removed"); and the Threads list row with pin, snooze and archive
+buttons over the title "Update Repertorium Germanicum to…", Live, 3 min. ago:
+
+On "Leave the larger models (BFO, CIDOC-CRM) for later, together with Daniel.":
+
+> What do you mean by this, why we would need those and how. BFO soudns good?
+
+On "RG library holds only the Workflows and tools that make sense for RG alone: "Update the
+source", with the tool that reads RG's source files, and "Render the regests", which runs Daniel's
+viewer.":
+
+> We should incorporate that viewer fully into our Documents page
+>
+> -> also i am torn to having Data model being two words vs One word, its currently not so clear that is one category on the top instead of two as the space kinda separates it
+>
+> Is there a possibility to make that design fit better, also maybe center this and the split screen stuff on the middle of the top bar as possible
+>
+> Also this profile pic shouldn't have another square around it i would assume ^^
+>
+> And  is it really not that the RG library lives within the RG project, why is it separated i don't get it. it should be separate from the DMW basis stuff, which is still employed within the RG project as its getting inherited, but if we now add more projects with their own sub libraries that inherit the basis vocab and tool stuff from the DMW they would also need to have their tooling within their project. Its already split by type, why would i need to put it in a separate project, i would like an explanation or it fixed
+
+On "So RG library and DMW are libraries; you don't work in them, your projects only use them.":
+
+> This is clearly wrong, as within the RG project we might extend them, we migth actually build more tooling and vocab and so on, with the process itself, which is exactly built to support such workflows as well
+
+On "Shall I record as F62 that libraries are marked as such in the project list? That could be a
+small "Library" label, or a separate section below your projects":
+
+> We should have the DMW basis vocab be greyed out and only for admins accessible and it should have a slightly different color or some marker that indicates: its protected basis tooling
+>
+> I started with updating the source as a step, now why can i talk to the agent and how long will this take, and why does the add then filter for Tool   deliver me a nothign found page
+
+On "Shows the library at main. Proposed items appear once merged.":
+
+> This seems like LLM slop, this can be removed
+
+On "The host has not chosen an agent yet.":
+
+> Instead of this the host 8which must be the one who is using the thread right, by design? Explai nwhy its not saying you) this message i would just repalce with the button to connect and open the connector submenu
+>
+> and the details here give me like much value, there is a lot of gibberish like commit hashes or python versions etc that all are completely irrelevant for me here
+> -> also how the script works, like looking at the code or sth is not possible? Like wouldn't hat or a small description of the tool that was used go a further longer way than any of this shit here
+>
+> (too much redundancy here with not any good information we want focus for the user!)
+>
+> And if the Connector is set up why can'T i run the agent?
+
+On the Problem entry:
+
+> And this seems also a bit verbose for what we actually post here
+>
+> how to now view my thread as its correspnding workflow from here to edit/save it, how do i get to that edit menu for saving a workflow with the step in between?
+
+On the header ("Runs on: Clickpath pc1", Change, Fork, More):
+
+> Why are these buttons and options on multiple levels with extra text next to it, why are options hidden under more that might be crucial?
+
+On the first entry's Details:
+
+> And on top the same extra information redundantly again that i won't need to show no?
+
+On "Update Repertorium Germanicum to b5b325e810ce is the title of the thread":
+
+> I mean ok that makes sense i guess
+
+On the Threads list row with pin, snooze and archive:
+
+> These buttons for the pin, snooze etc are way too big and overlappign with the text
+> -> and i would like to be able to rename my threads please! So the title can be properly aligned with what i am doing in them
+
+On the More menu:
+
+> some optiosn here make no sense to me, explain why they are there and challegne their existance:
+> - Go offline, Agent answers every message and Close. Why would i have those?
+>
+> Also is the status stuff for threads in the workflow vocabulary?
