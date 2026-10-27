@@ -34,7 +34,7 @@ def world(processes_world: World) -> World:
     return processes_world
 
 
-def _note_step(prompt: str, *, accepts: str = "text") -> StepContent:
+def _note_step(prompt: str, *, accepts: tuple[str, ...] = ("text",)) -> StepContent:
     return StepContent.model_validate(
         {
             "kind": "step",
@@ -44,7 +44,7 @@ def _note_step(prompt: str, *, accepts: str = "text") -> StepContent:
                 "description": "Comments on a note a participant gives.",
                 "prompt": prompt,
                 "placeholders": {"note": {"source": "input", "input": "note"}},
-                "inputs": {"note": {"accepts": [accepts], "required": False}},
+                "inputs": {"note": {"accepts": list(accepts), "required": False}},
                 "skills": [],
                 "tools": {"dmw": [], "item_tools": [], "skill_servers": []},
                 "output": {"kind": "text"},
@@ -57,7 +57,9 @@ def _note_step(prompt: str, *, accepts: str = "text") -> StepContent:
     )
 
 
-async def _started(world: World, *, accepts: str = "text") -> tuple[LoadedThread, str]:
+async def _started(
+    world: World, *, accepts: tuple[str, ...] = ("text",)
+) -> tuple[LoadedThread, str]:
     """The Thread, and a fictional Markdown artifact its content version holds."""
     proposal = Proposal(world)
     prompt = await proposal.add(
@@ -134,7 +136,7 @@ async def test_a_value_fills_its_slot_and_is_frozen_with_the_turn(world: World) 
 async def test_an_item_reference_reaches_the_turn_as_the_item_the_server_read(
     world: World,
 ) -> None:
-    loaded, artifact = await _started(world, accepts="item")
+    loaded, artifact = await _started(world, accepts=("item",))
     thread_id = loaded.thread.thread_id
     async with connected(world) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
@@ -174,3 +176,27 @@ async def test_an_item_reference_reaches_the_turn_as_the_item_the_server_read(
     item = requested.input_values["note"]
     assert isinstance(item, dict)
     assert (item["ref"], item["kind"]) == (artifact, "artifact")
+
+
+async def test_text_that_looks_like_a_reference_stays_text_where_text_fits(world: World) -> None:
+    loaded, artifact = await _started(world, accepts=("text", "item"))
+    thread_id = loaded.thread.thread_id
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await world.threads.conversation.request_turn(
+            thread_id,
+            turn_kind=TurnKind.STEP,
+            step_key="comment",
+            step=None,
+            input_entries={},
+            input_values={"note": artifact},
+            client_key="run-text",
+            actor=world.host,
+        )
+        await socket.wait_for("turn.start")
+
+    path = (await world.threads.runner.load(thread_id)).path
+    (requested,) = [
+        entry.payload for entry in path if isinstance(entry.payload, TurnRequestedPayload)
+    ]
+    assert requested.input_values == {"note": artifact}

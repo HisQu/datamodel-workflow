@@ -16,6 +16,7 @@ from dmw.content.public.process import (
     ValueKind,
     step_declarations,
     step_values,
+    value_fits,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
@@ -246,16 +247,21 @@ async def _items_read(
     inputs: tuple[InputDeclaration, ...],
     values: Mapping[str, JsonValue],
 ) -> Mapping[str, JsonValue]:
-    """This run's values, each `item` value given as a version reference read as the item
-    itself, `{ref, kind, content}` (F38: the web app's picker sends the reference, and the
-    server, not the client, reads what it names). The item must be in the Thread's content
-    version or a library it pins (`RESOURCE_NOT_FOUND` otherwise); any other value stays
-    as given, for `step_values` to check."""
-    item_inputs = {entry.name for entry in inputs if ValueKind.ITEM in entry.kinds}
+    """This run's values, each version reference given for an `item` input it does not
+    fit as it stands read as the item itself, `{ref, kind, content}` (F38: the web app's
+    picker sends the reference, and the server, not the client, reads what it names). A
+    value that fits as given, such as text for an input that also takes text, stays. The
+    item must be in the Thread's content version or a library it pins
+    (`RESOURCE_NOT_FOUND` otherwise); any other value stays as given, for `step_values`
+    to check."""
+    item_inputs = {entry.name: entry for entry in inputs if ValueKind.ITEM in entry.kinds}
     version = CollectionVersionRef.parse(view.bindings.content_version)
     read: dict[str, JsonValue] = dict(values)
     for name, value in values.items():
-        reference = _version_reference(value) if name in item_inputs else None
+        declaration = item_inputs.get(name)
+        if declaration is None or value_fits(declaration, value):
+            continue
+        reference = _version_reference(value)
         if reference is None:
             continue
         await content.process_items.find_item(version, reference.item_id)
