@@ -7,7 +7,7 @@ import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
-import AskTheAgentDialog from "../agent/AskTheAgentDialog";
+import { editIntent, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
@@ -58,7 +58,8 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
   const { t } = useTranslation();
   const [artifact, setArtifact] = useState<ArtifactContent>(() => base?.content ?? NEW_ARTIFACT);
   const [target] = useState<ItemTarget>(() => ({ itemId: base?.itemId ?? newItemId(), base: base?.reference ?? null }));
-  const [asking, setAsking] = useState(false);
+  const preparation = useThreadPreparation();
+  const here = useHerePath();
   const labelLists = itemsOfKind(options, "label_list");
   const [labelList, setLabelList] = useState(labelLists[0]?.reference ?? "");
   const loadLabels = useCallback((signal: AbortSignal) => (labelList === "" ? Promise.resolve(null) : readAuthoredItem(labelList, signal)), [labelList]);
@@ -81,7 +82,11 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
     <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="space-y-4">
         <div className="flex justify-end">
-          <AppButton variant="ghost" size="sm" onClick={() => { setAsking(true); }}>{t("authoring.artifact.withAgent")}</AppButton>
+          <AppButton variant="ghost" size="sm" onClick={() => {
+            preparation.prepare(base === null
+              ? { kind: "author", projectId, returnTo: here, itemKind: "artifact", draft: artifact, name: artifact.name }
+              : editIntent(projectId, { itemKind: "artifact", name: artifact.name, reference: base.reference }, here));
+          }}>{t("authoring.artifact.withAgent")}</AppButton>
         </div>
         <Section title={t("authoring.artifact.about")}>
           <Field label={t("authoring.artifact.name")}>
@@ -143,7 +148,6 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
           notice={<p className="app-help-text text-xs">{t(base === null ? "authoring.artifact.newNotice" : "authoring.artifact.versionNotice")}</p>}
         />
       </div>
-      {asking ? <AskTheAgentDialog projectId={projectId} subject={base === null ? { kind: "draft", itemKind: "artifact", name: artifact.name, draft: artifact } : { kind: "item", itemKind: "artifact", name: artifact.name, reference: base.reference }} onClose={() => { setAsking(false); }} /> : null}
     </div>
   );
 }

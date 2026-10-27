@@ -8,7 +8,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { shortReference } from "../../../shared/references/shortReferences";
-import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
+import { editIntent, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
 import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
@@ -62,7 +62,8 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [drawer, setDrawer] = useState<StepDrawer | null>(null);
-  const [asking, setAsking] = useState<{ readonly reference: string; readonly name: string; readonly kind: "step" | "workflow" } | null>(null);
+  const preparation = useThreadPreparation();
+  const here = useHerePath();
   /** The change set a step made in the step form went into: the Workflow is suggested there too. */
   const [stepChangeSetId, setStepChangeSetId] = useState<string | null>(null);
   const { dirty, connectSaver, markSaved, requestClose } = useUnsavedDraft(draft);
@@ -220,7 +221,7 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
             problems={problems.byKey.get(selectedKey) ?? []}
             dispatch={dispatch}
             onEditStep={(reference) => { openStepForm(selectedKey, reference); }}
-            onAskAgent={(reference, name, kind) => { setAsking({ reference, name, kind }); }}
+            onAskAgent={(reference, name, kind) => { preparation.prepare(editIntent(projectId, { itemKind: kind, name, reference }, here)); }}
           />
         )}
         <div className="space-y-3">
@@ -251,7 +252,6 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
           <StepForm projectId={projectId} options={options} base={drawer.base} closeRef={drawerCloseRef} onAdded={stepAdded} />
         </ModalShell>
       )}
-      {asking === null ? null : <AskTheAgentDialog projectId={projectId} subject={{ kind: "item", itemKind: asking.kind, name: asking.name, reference: asking.reference }} onClose={() => { setAsking(null); }} />}
     </div>
   );
 }

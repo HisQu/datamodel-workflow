@@ -4,7 +4,7 @@ import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
-import AskTheAgentDialog from "../agent/AskTheAgentDialog";
+import { useHerePath, useThreadPreparation } from "../../threads/prepare";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import { itemsOfKind, listedItem, type AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
@@ -31,7 +31,8 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
   const [draft, setDraft] = useState<SkillDraft>(NEW_SKILL);
   const [itemId] = useState(newItemId);
 
-  const [asking, setAsking] = useState(false);
+  const preparation = useThreadPreparation();
+  const here = useHerePath();
   const content = useMemo(() => skillContent(draft), [draft]);
   const { connectSaver, markSaved } = useUnsavedDraft(draft);
   const check = useDefinitionCheck(projectId, content, null);
@@ -43,7 +44,7 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
     <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="space-y-4">
         <div className="flex justify-end">
-          <AppButton variant="ghost" size="sm" onClick={() => { setAsking(true); }}>{t("authoring.skill.withAgent")}</AppButton>
+          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare({ kind: "author", projectId, returnTo: here, itemKind: "skill", draft: content, name: draft.name }); }}>{t("authoring.skill.withAgent")}</AppButton>
         </div>
         <Section title={t("authoring.skill.about")}>
           <Field label={t("authoring.skill.name")} hint={t("authoring.skill.nameHelp")}>
@@ -82,7 +83,6 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
           notice={<p className="app-help-text text-xs">{t("authoring.skill.newNotice")}</p>}
         />
       </div>
-      {asking ? <AskTheAgentDialog projectId={projectId} subject={{ kind: "draft", itemKind: "skill", name: draft.name, draft: content }} onClose={() => { setAsking(false); }} /> : null}
     </div>
   );
 }

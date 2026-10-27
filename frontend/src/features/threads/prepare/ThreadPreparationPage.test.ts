@@ -1,0 +1,91 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { postMessage, startThread } from "../../../api/threads/threadsApi";
+import { preparationPath } from "./intentAddress";
+import type { ThreadIntent } from "./threadIntent";
+import ThreadPreparationPage from "./ThreadPreparationPage";
+
+const workspace = vi.hoisted(() => ({ query: new URLSearchParams(), open: vi.fn(), close: vi.fn() }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
+vi.mock("../../../shell/workspace", () => ({
+  usePaneQuery: () => [workspace.query, vi.fn()],
+  useWorkspace: () => ({ pane: "side", activePane: "side", open: workspace.open, split: { isOpen: true, open: vi.fn(), close: workspace.close, swap: vi.fn() } }),
+}));
+vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: null }) }));
+vi.mock("../../../api/content/workflowsApi", () => ({
+  listContentVersions: vi.fn().mockResolvedValue([{ commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
+  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true }] }),
+  openProjectContent: vi.fn(),
+}));
+vi.mock("../../../api/threads/threadsApi", () => ({
+  newClientKey: () => "fresh-key",
+  listThreads: vi.fn().mockResolvedValue([]),
+  readThread: vi.fn(),
+  startThread: vi.fn().mockResolvedValue({ threadId: "thread-1" }),
+  postMessage: vi.fn().mockResolvedValue({}),
+  forkThread: vi.fn(),
+}));
+vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+
+let container: HTMLDivElement;
+let root: Root;
+
+async function show(intent: ThreadIntent): Promise<void> {
+  const path = preparationPath({ intent, requestKey: "request-1" });
+  workspace.query = new URLSearchParams(path.slice(path.indexOf("?")));
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(ThreadPreparationPage)));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+function button(label: string): HTMLButtonElement {
+  const found = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
+  if (found === undefined) throw new Error(`no button ${label}`);
+  return found;
+}
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.clearAllMocks();
+  container = document.createElement("div");
+  root = createRoot(container);
+});
+
+afterEach(async () => {
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  vi.unstubAllGlobals();
+});
+
+it("opening a preparation creates nothing; Start creates the Thread once, by the preparation's key, and opens it here", async () => {
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/workflows/wf@1", workflow: "wf@1", entries: [] });
+  expect(startThread).not.toHaveBeenCalled();
+  await act(async () => {
+    const start = button("threads.prepare.run.start");
+    start.click();
+    start.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projectId: "fictional-project", workflow: "wf@1", clientRequestId: "request-1" }));
+  expect(workspace.open).toHaveBeenCalledExactlyOnceWith("/threads/thread-1");
+});
+
+it("asks the agent in a free Thread: the prepared message is sent once the Thread exists", async () => {
+  await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
+  await act(async () => {
+    button("threads.prepare.run.start").click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: null, clientRequestId: "request-1" }));
+  expect(postMessage).toHaveBeenCalledExactlyOnceWith("thread-1", expect.objectContaining({ text: "authoring.ask.aboutItem", clientMessageId: "request-1-message" }));
+});
+
+it("closing beside the context closes the pane and starts nothing", async () => {
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [] });
+  await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label="threads.prepare.close"]')?.click(); await Promise.resolve(); });
+  expect(workspace.close).toHaveBeenCalledOnce();
+  expect(startThread).not.toHaveBeenCalled();
+});

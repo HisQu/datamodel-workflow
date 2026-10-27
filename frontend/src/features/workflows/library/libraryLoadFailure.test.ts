@@ -12,6 +12,7 @@ const failure: UiError = {
   kind: "problem",
   problem: { type: "urn:dmw:error:internal", title: "Fictional failure", status: 500, detail: "", instance: "/fictional", code: "internal", requestId: "req-fictional-42", details: {} },
 };
+vi.mock("../../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare: () => undefined }), useHerePath: () => "/workflows" }));
 vi.mock("../../../api/content/workflowsApi", () => ({ listWorkflows: () => Promise.reject(new UiErrorException(failure)) }));
 vi.mock("./libraryItems", () => ({ useLibraryItems: () => ({ state: { status: "failed", error: failure }, reload: () => undefined }) }));
 vi.mock("../../../errors/uiError", async (importOriginal) => ({ ...(await importOriginal<object>()), reportUiError: () => undefined }));

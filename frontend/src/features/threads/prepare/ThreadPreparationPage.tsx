@@ -5,6 +5,8 @@ import { usePaneQuery, useWorkspace } from "../../../shell/workspace";
 import IconButton from "../../../ui/buttons/IconButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { readPreparationAddress } from "./intentAddress";
+import AuthorPreparation from "./author/AuthorPreparation";
+import ForkPreparation from "./fork/ForkPreparation";
 import RunPreparation from "./run/RunPreparation";
 import type { ThreadIntent } from "./threadIntent";
 
@@ -62,7 +64,9 @@ function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent
       return <RunPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
     case "author":
     case "edit":
+      return <AuthorPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
     case "fork":
+      return <ForkPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
     case "import":
     case "batch":
     case "memory":

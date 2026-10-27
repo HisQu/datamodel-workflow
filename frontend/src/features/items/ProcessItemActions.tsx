@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ItemKind } from "../../api/content/reviewDecoders";
 import { appPaths } from "../../shared/routing/appPaths";
-import AskTheAgentDialog from "../processAuthoring/agent/AskTheAgentDialog";
+import { editIntent, useThreadPreparation } from "../threads/prepare";
 import AppButton from "../../ui/buttons/AppButton";
 import { buttonClassName } from "../../ui/styles/buttonStyles";
 
@@ -18,7 +17,7 @@ const PROCESS_KINDS: ReadonlySet<ItemKind> = new Set<ItemKind>(["prompt", "label
  */
 export default function ProcessItemActions({ projectId, kind, name, reference }: { projectId: string; kind: ItemKind; name: string; reference: string }) {
   const { t } = useTranslation();
-  const [asking, setAsking] = useState(false);
+  const preparation = useThreadPreparation();
   if (!PROCESS_KINDS.has(kind)) {
     return null;
   }
@@ -30,9 +29,8 @@ export default function ProcessItemActions({ projectId, kind, name, reference }:
           {t("authoring.item.edit")}
         </Link>
       )}
-      <AppButton variant="secondary" size="sm" onClick={() => { setAsking(true); }}>{t("authoring.ask.button")}</AppButton>
+      <AppButton variant="secondary" size="sm" onClick={() => { preparation.prepare(editIntent(projectId, { itemKind: kind, name, reference }, appPaths.item(reference))); }}>{t("authoring.ask.button")}</AppButton>
       {editPath === null ? <span className="app-help-text text-xs">{t("authoring.item.agentOnly")}</span> : null}
-      {asking ? <AskTheAgentDialog projectId={projectId} subject={{ kind: "item", itemKind: kind, name, reference }} onClose={() => { setAsking(false); }} /> : null}
     </div>
   );
 }

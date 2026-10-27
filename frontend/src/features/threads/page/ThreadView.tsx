@@ -9,9 +9,10 @@ import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "../data/stepNames";
 import { useThreadOverview } from "../data/useThreadOverview";
 import { useThreadProcess } from "../data/useThreadProcess";
 import EntryLog from "../entries/EntryLog";
-import ForkDialog from "../hosting/ForkDialog";
 import HostOfferPanel from "../hosting/HostOfferPanel";
 import { useThreadLiveClient, useLiveThread } from "../live/threadLiveContext";
+import { useThreadPreparation } from "../prepare";
+import { appPaths } from "../../../shared/routing/appPaths";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 import { lastNumberOf } from "../live/threadLog";
 import { supersededRequests, threadDisplayStatus, threadStatusFacts } from "../status/threadStatus";
@@ -53,7 +54,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const projects = useProjects();
   const client = useThreadLiveClient();
   const people = useMemberNames(overview.projectId);
-  const [forkAt, setForkAt] = useState<number | null>(null);
+  const preparation = useThreadPreparation();
   const process = useThreadProcess(overview.workflow, overview.projectId);
   const loadedProcess = process.state.status === "loaded" ? process.state.value : null;
   const stepNames = useMemo(() => (loadedProcess === null ? NO_STEP_NAMES : stepNamesOf(loadedProcess)), [loadedProcess]);
@@ -63,6 +64,10 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const viewerIsHost = people.currentUserId === overview.host;
   const runner = useStepRunner(threadId, lastEntryNumber);
   const mayFork = projects.selectedProjectId !== overview.projectId || chosenProjectPermits(projects, "propose_change");
+  // A branch is prepared beside this Thread, so its history stays in view (SB-22, WA-11).
+  const forkAt = (atEntry: number) => {
+    preparation.prepare({ kind: "fork", projectId: overview.projectId, returnTo: appPaths.thread(threadId), threadId, atEntry });
+  };
   const state = facts.state;
   const mayWrite = state === "live" || (state === "saved" && viewerIsHost);
   const liveOpenTurn = live?.state === null || live?.state === undefined ? undefined : live.state.open_turn;
@@ -89,7 +94,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     currentUserId: people.currentUserId,
     viewerIsHost,
     highlightedEntry,
-    onForkAt: mayFork ? setForkAt : null,
+    onForkAt: mayFork ? forkAt : null,
     openHumanStepEntry: facts.openHumanStepEntry,
     supersededRequests: superseded,
     mayWrite,
@@ -130,11 +135,10 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
             }}
             members={members}
             lastEntryNumber={lastEntryNumber}
-            onFork={() => { setForkAt(lastEntryNumber); }}
+            onFork={() => { forkAt(lastEntryNumber); }}
           />
         </div>
       </div>
-      {forkAt === null ? null : <ForkDialog threadId={threadId} threadTitle={overview.title} projectId={overview.projectId} atEntry={forkAt} onClose={() => { setForkAt(null); }} />}
     </ThreadContext.Provider>
   );
 }

@@ -7,7 +7,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import { buttonClassName } from "../../../ui/styles/buttonStyles";
-import type { AgentSubject } from "../../processAuthoring/agent/agentSubject";
+import type { ItemAtVersion } from "../../threads/prepare";
 import { promptSections } from "../context/stepContext";
 import type { GraphNode } from "../model/workflowGraph";
 import { cardDetails, type DetailContext, type DetailValue } from "./detailLines";
@@ -137,11 +137,11 @@ function CardActions({ node, title }: { node: GraphNode; title: string }) {
 interface CardActionTargets {
   readonly open: { readonly address: string; readonly text: string; readonly label: string } | null;
   readonly edit: string | null;
-  readonly ask: AgentSubject | null;
+  readonly ask: ItemAtVersion | null;
 }
 
 function actionsOf(node: GraphNode, title: string): CardActionTargets {
-  const item = (itemKind: ItemKind, reference: string): AgentSubject => ({ kind: "item", itemKind, name: title, reference });
+  const item = (itemKind: ItemKind, reference: string): ItemAtVersion => ({ itemKind, name: title, reference });
   const open = (address: string, text = "workflows.details.open") => ({ address, text, label: `${text}Named` });
   switch (node.kind) {
     case "step":

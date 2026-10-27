@@ -5,7 +5,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
+import { useHerePath, useThreadPreparation } from "../../threads/prepare";
 import { useLibraryItems, type LibraryItem } from "./libraryItems";
 import { LIBRARY_TAB_KINDS, LIBRARY_TAB_PARAMETER, LIBRARY_TABS, libraryTabOf, type LibraryTab } from "./libraryTabs";
 import WorkflowLibrary from "./WorkflowLibrary";
@@ -35,7 +35,8 @@ export default function ProcessLibrary({ projectId, compact = false }: { project
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = libraryTabOf(searchParams.get(LIBRARY_TAB_PARAMETER));
-  const [askingNew, setAskingNew] = useState(false);
+  const preparation = useThreadPreparation();
+  const here = useHerePath();
   const choose = (next: LibraryTab) => {
     setSearchParams(
       (current) => {
@@ -58,7 +59,7 @@ export default function ProcessLibrary({ projectId, compact = false }: { project
         size={compact ? "xs" : "sm"}
         onClick={() => {
           if (formPath === undefined) {
-            setAskingNew(true);
+            preparation.prepare({ kind: "author", projectId, returnTo: here, itemKind: LIBRARY_TAB_KINDS[tab], draft: null, name: "" });
           } else {
             void navigate(formPath());
           }
@@ -97,7 +98,6 @@ export default function ProcessLibrary({ projectId, compact = false }: { project
           {shown}
         </Tabs>
       )}
-      {askingNew ? <AskTheAgentDialog projectId={projectId} subject={{ kind: "new", itemKind: LIBRARY_TAB_KINDS[tab], name: "" }} onClose={() => { setAskingNew(false); }} /> : null}
     </div>
   );
 }

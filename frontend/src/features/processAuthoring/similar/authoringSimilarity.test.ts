@@ -10,6 +10,7 @@ import type { AuthoringOptions } from "../draft/authoringOptions";
 
 const observed = vi.hoisted(() => ({ props: null as Record<string, unknown> | null }));
 // Give each form a typed name/description draft, as after editing its About fields.
+vi.mock("../../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare: () => undefined }), useHerePath: () => "/workflows" }));
 vi.mock("react", async (original) => {
   const react = await original<typeof ReactModule>();
   return { ...react, useState: (initial: unknown) => react.useState(() => {

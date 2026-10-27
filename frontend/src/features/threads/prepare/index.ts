@@ -2,5 +2,7 @@
  * Starting work (web-app.md WA-11): features import from here only. `prepare(intent)` opens
  * the Thread view in preparation; everything else in `prepare/` is the view and its Start.
  */
+export { editIntent, type ItemAtVersion } from "./author/authorChoices";
+export { useHerePath } from "./useHerePath";
 export { useThreadPreparation } from "./useThreadPreparation";
 export type { AuthorIntent, EditIntent, ForkIntent, ImportIntent, MemoryIntent, RunIntent, ThreadIntent, ThreadPreparation, ThreadSubject } from "./threadIntent";

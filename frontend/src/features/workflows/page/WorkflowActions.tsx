@@ -1,12 +1,7 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
-import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { useThreadPreparation } from "../../threads/prepare";
-
-/** The dialog the Workflow page has open: none, or asking the agent. */
-type OpenDialog = "none" | "ask";
+import { editIntent, useThreadPreparation } from "../../threads/prepare";
 
 interface WorkflowActionsProps {
   projectId: string;
@@ -24,18 +19,11 @@ interface WorkflowActionsProps {
 export default function WorkflowActions({ projectId, reference, name, onEdit }: WorkflowActionsProps) {
   const { t } = useTranslation();
   const preparation = useThreadPreparation();
-  const [dialog, setDialog] = useState<OpenDialog>("none");
-  const close = () => {
-    setDialog("none");
-  };
   return (
-    <>
-      <div className="flex flex-wrap gap-2 pt-1">
-        <AppButton variant="primary" size="sm" onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo: appPaths.workflow(reference), workflow: reference, entries: [] }); }}>{t("workflows.view.run")}</AppButton>
-        <AppButton variant="secondary" size="sm" onClick={onEdit}>{t("workflows.edit.open")}</AppButton>
-        <AppButton variant="secondary" size="sm" onClick={() => { setDialog("ask"); }}>{t("authoring.ask.button")}</AppButton>
-      </div>
-      {dialog === "ask" ? <AskTheAgentDialog projectId={projectId} subject={{ kind: "item", itemKind: "workflow", name, reference }} onClose={close} /> : null}
-    </>
+    <div className="flex flex-wrap gap-2 pt-1">
+      <AppButton variant="primary" size="sm" onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo: appPaths.workflow(reference), workflow: reference, entries: [] }); }}>{t("workflows.view.run")}</AppButton>
+      <AppButton variant="secondary" size="sm" onClick={onEdit}>{t("workflows.edit.open")}</AppButton>
+      <AppButton variant="secondary" size="sm" onClick={() => { preparation.prepare(editIntent(projectId, { itemKind: "workflow", name, reference }, appPaths.workflow(reference))); }}>{t("authoring.ask.button")}</AppButton>
+    </div>
   );
 }

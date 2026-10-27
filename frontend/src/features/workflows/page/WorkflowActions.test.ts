@@ -6,11 +6,9 @@ import WorkflowActions from "./WorkflowActions";
 
 const dialogs = vi.hoisted(() => ({
   prepare: vi.fn(),
-  ask: vi.fn<(props: { onClose: () => void }) => null>(() => null),
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../threads/prepare", () => ({ useThreadPreparation: () => ({ prepare: dialogs.prepare }) }));
-vi.mock("../../processAuthoring/agent/AskTheAgentDialog", () => ({ default: dialogs.ask }));
+vi.mock("../../threads/prepare", async (original) => ({ ...await original<object>(), useThreadPreparation: () => ({ prepare: dialogs.prepare }) }));
 
 const REFERENCE = "01a15806-0000-7000-8000-000000000001@b02d5cd6a6548a048db75c2bf57e130ceaa6f9ff";
 let container: HTMLDivElement;
@@ -54,13 +52,19 @@ it("runs the Workflow by preparing a run of this exact version, beside this page
     workflow: REFERENCE,
     entries: [],
   });
-  expect(dialogs.ask).not.toHaveBeenCalled();
 });
 
-it("edits in place and asks the agent in its own dialog", async () => {
+it("edits in place, and asks the agent by preparing work on this Workflow version", async () => {
   await act(async () => { button("workflows.edit.open").click(); await Promise.resolve(); });
   expect(onEdit).toHaveBeenCalledTimes(1);
-  await act(async () => { button("authoring.ask.button").click(); await Promise.resolve(); });
-  expect(dialogs.ask).toHaveBeenCalled();
   expect(dialogs.prepare).not.toHaveBeenCalled();
+  await act(async () => { button("authoring.ask.button").click(); await Promise.resolve(); });
+  expect(dialogs.prepare).toHaveBeenCalledExactlyOnceWith({
+    kind: "edit",
+    projectId: "fictional-project",
+    returnTo: `/workflows/${REFERENCE}`,
+    itemKind: "workflow",
+    item: REFERENCE,
+    name: "Fictional Workflow",
+  });
 });
