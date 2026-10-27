@@ -359,6 +359,8 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
 - On narrow screens, an L/R toggle in the top bar chooses the pane; the other stays loaded.
 - With a segment in focus, the document header's start action reads "… with this segment"
   and starts on it. The segment card offers "Whole document" (F27).
+- Data left the bar once the Data model's Instances tab held its content (P8, F11); `/data…`
+  redirects there. Reviews and Memories stay in the bar until P3 moves them into Threads.
 - `/ontology…` redirects to `/data-model…` (I-10). The server's dataset IRIs still point to
   `/ontology/releases/…` and reach the page through that redirect.
 - WA-13's `beside-state` matches `beside` as a query key, a URL parameter, or a storage key or
