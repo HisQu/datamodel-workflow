@@ -1,0 +1,193 @@
+"""What the gate records and watches (CPU-02): each phase's times and process-tree CPU seconds
+with the JUnit report in its results, and a MongoDB stack that dies or a container killed for
+memory stops the server tests at once, naming why. An exchange test restarting its own
+container is no death. Fictional runs only; no Docker."""
+
+from __future__ import annotations
+
+import importlib
+import io
+import json
+import subprocess
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, ClassVar, Final
+
+import pytest
+
+from dmw.kernel.json_forms import compact_json_text
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from types import ModuleType
+
+SCRIPTS: Final = Path(__file__).resolve().parents[3] / "scripts"
+RUN_ID: Final = "dmw-gate-0000abcd"
+NO_CONTAINERS: Final = subprocess.CompletedProcess(["docker"], 0, "", "")
+
+
+def module(name: str) -> ModuleType:
+    sys.path.insert(0, str(SCRIPTS))
+    return importlib.import_module(f"gate_runner.{name}")
+
+
+def test_the_phase_log_records_times_and_cpu_and_keeps_the_junit_report(tmp_path: Path) -> None:
+    common, log_module = module("common"), module("phases")
+    phases = log_module.PhaseLog(RUN_ID, "0000abc", log_module.Scope.FULL)
+    with phases.phase("busy") as phase:
+        common.run([sys.executable, "-c", "sum(range(10**6))"], tmp_path, quiet=True, phase=phase)
+    with pytest.raises(common.GateError), phases.phase("broken") as phase:
+        common.run([sys.executable, "-c", "raise SystemExit(3)"], tmp_path, quiet=True, phase=phase)
+    with phases.phase("no command"):
+        pass
+    junit = tmp_path / "junit.xml"
+    junit.write_text("<testsuites/>", encoding="utf-8")
+
+    phases.write(tmp_path / "results", junit, "`python` failed (exit 3).")
+
+    log = json.loads((tmp_path / "results" / "gate-phases.json").read_text(encoding="utf-8"))
+    assert (log["scope"], log["outcome"]) == ("full", "failed")
+    busy, broken, idle = log["phases"]
+    assert (busy["name"], busy["status"], broken["status"]) == ("busy", "passed", "failed")
+    assert busy["cpu_seconds"] > 0
+    assert idle["cpu_seconds"] is None, "no command ran: nothing was measured"
+    assert busy["started_at"] <= busy["ended_at"]
+    assert (tmp_path / "results" / "gate-outcomes.xml").read_text(encoding="utf-8")
+
+
+def test_a_phase_stopped_before_its_command_starts_stops_it_at_once(tmp_path: Path) -> None:
+    """A database can die before the tests' processes exist; they must not run on regardless."""
+    common, log_module = module("common"), module("phases")
+    phases = log_module.PhaseLog(RUN_ID, "0000abc", log_module.Scope.FULL)
+    sleeper = [sys.executable, "-c", "import time; time.sleep(120)"]
+    with phases.phase("server-tests") as phase:
+        phase.stop()
+        with pytest.raises(common.GateError):
+            common.run(sleeper, tmp_path, quiet=True, phase=phase)
+    assert phase.wall_seconds is not None
+    assert phase.wall_seconds < 60
+
+
+class FakeWatch:
+    """A watch whose MongoDB dies while the tests run."""
+
+    last: ClassVar[FakeWatch]
+
+    def __init__(self, _docker: str, _gate_run: object) -> None:
+        self.death: str | None = None
+        self.on_death: Callable[[str], None] = lambda _why: None
+        self.stopped = False
+        FakeWatch.last = self
+
+    def start(self) -> None:
+        pass
+
+    def die(self) -> None:
+        self.death = f"{RUN_ID}-mongo: oom at 2026-10-27T16:08:41"
+        self.on_death(self.death)
+
+    def stop(self) -> None:
+        self.stopped = True
+
+    def summary(self) -> dict[str, object]:
+        return {"stopped_tests": self.death}
+
+
+def test_a_mongodb_that_dies_stops_the_server_tests_and_the_gate_names_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    containers, runs = module("containers"), module("runs")
+    removed: list[str] = []
+
+    def pytest_run(*_args: object, **_kwargs: object) -> str:
+        FakeWatch.last.die()
+        message = "`pytest` failed (exit 1)."
+        raise containers.GateError(message)
+
+    monkeypatch.setattr(containers, "tool", lambda name: name)
+    monkeypatch.setattr(containers, "ContainerWatch", FakeWatch)
+    monkeypatch.setattr(containers, "start_databases", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(containers, "run", pytest_run)
+    monkeypatch.setattr(containers, "remove_run", lambda _docker, run_id: removed.append(run_id))
+    log_module = module("phases")
+    phases = log_module.PhaseLog(RUN_ID, "0000abc", log_module.Scope.FULL)
+
+    with pytest.raises(containers.GateError) as caught:
+        containers.test_against_databases(
+            tmp_path,
+            ["pytest"],
+            containers.Exchange("Q", "N", (), "fictional"),
+            "mongo",
+            "nrese",
+            runs.GateRun(RUN_ID, 1),
+            phases,
+            with_exchange=False,
+        )
+
+    assert str(caught.value).startswith(f"the server tests were stopped: {RUN_ID}-mongo: oom")
+    assert FakeWatch.last.stopped
+    assert removed == [RUN_ID]
+    assert [(phase.name, phase.status) for phase in phases.phases] == [
+        ("databases", "passed"),
+        ("server-tests", "failed"),
+        ("cleanup", "passed"),
+    ]
+    assert phases.containers == {"stopped_tests": FakeWatch.last.death}
+
+
+class FakeEvents:
+    """`docker events` that has reported its lines."""
+
+    def __init__(self, lines: list[dict[str, object]]) -> None:
+        self.stdout = io.StringIO("".join(compact_json_text(line) + "\n" for line in lines))
+
+    def terminate(self) -> None:
+        pass
+
+    def wait(self) -> int:
+        return 0
+
+
+def event(action: str, name: str) -> dict[str, object]:
+    return {"Action": action, "Actor": {"Attributes": {"name": name, "exitCode": "137"}}}
+
+
+@pytest.mark.parametrize(
+    ("events", "death"),
+    [
+        ([event("die", f"{RUN_ID}-exchange-qlever-1")], None),
+        ([event("oom", f"{RUN_ID}-exchange-nrese-1")], f"{RUN_ID}-exchange-nrese-1: oom"),
+        (
+            [event("die", f"{RUN_ID}-exchange-qlever-1"), event("die", f"{RUN_ID}-mongot")],
+            f"{RUN_ID}-mongot: die",
+        ),
+        (
+            [event("oom", f"{RUN_ID}-mongo"), event("die", f"{RUN_ID}-mongo")],
+            f"{RUN_ID}-mongo: oom",
+        ),
+    ],
+)
+def test_the_watch_stops_the_tests_for_a_dead_database_or_any_oom_but_not_a_restart(
+    monkeypatch: pytest.MonkeyPatch, events: list[dict[str, object]], death: str | None
+) -> None:
+    watch_module, runs = module("watch"), module("runs")
+    monkeypatch.setattr(
+        watch_module.subprocess, "Popen", lambda *_args, **_kwargs: FakeEvents(events)
+    )
+    monkeypatch.setattr(watch_module, "SAMPLE_SECONDS", 3600)
+    monkeypatch.setattr(watch_module, "capture", lambda *_args, **_kwargs: NO_CONTAINERS)
+    stopped: list[str] = []
+    watch = watch_module.ContainerWatch("docker", runs.GateRun(RUN_ID, 1))
+    watch.on_death = stopped.append
+
+    watch.start()
+    watch._threads[0].join()  # noqa: SLF001 - the event reader ends with its stream
+    watch.stop()
+
+    assert len(watch.events) == len(events)
+    if death is None:
+        assert (watch.death, stopped) == (None, [])
+    else:
+        assert watch.death is not None
+        assert watch.death.startswith(death)
+        assert stopped == [watch.death]

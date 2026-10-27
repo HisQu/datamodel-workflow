@@ -154,6 +154,7 @@ asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error"]
 markers = [
     "mongo_integration: needs a real MongoDB at DMW_TEST_MONGO_URL; skipped when it is not set",
+    "library_seed: seeds the fictional library; under xdist these tests share one worker (tests/conftest.py)",
 ]
 
 # ---------------------------------------------------------------- import-linter

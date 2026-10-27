@@ -11,6 +11,7 @@ import pytest
 
 from dmw.kernel.structured_logging import JsonLogFormatter
 from tests.support import (
+    LIBRARY_SEED_MARKER,
     MONGO_INTEGRATION_MARKER,
     JsonLogCapture,
     clear_dmw_environment,
@@ -27,9 +28,15 @@ if TYPE_CHECKING:
 TEST_MONGO_URL_ENVIRONMENT_VARIABLE: Final = "DMW_TEST_MONGO_URL"
 TEST_MONGO_URL: Final = os.environ.get(TEST_MONGO_URL_ENVIRONMENT_VARIABLE)
 """Read once at import, before `isolated_environment` clears every DMW_ variable."""
+XDIST_GROUP_MARKER: Final = "xdist_group"
+LIBRARY_SEED_GROUP: Final = "library_seed"
 
 
+@pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    for item in items:
+        if item.get_closest_marker(LIBRARY_SEED_MARKER) is not None:
+            _join_library_seed_group(item)
     if TEST_MONGO_URL is not None:
         return
     skip_without_mongo = pytest.mark.skip(
@@ -38,6 +45,16 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if item.get_closest_marker(MONGO_INTEGRATION_MARKER) is not None:
             item.add_marker(skip_without_mongo)
+
+
+def _join_library_seed_group(item: pytest.Item) -> None:
+    """Under `--dist=loadgroup`, every library seed runs on one worker, one at a time. Before
+    xdist reads the groups (tryfirst): it joins a test's group names into a new group, so a
+    library test in a second group would leave this one."""
+    if item.get_closest_marker(XDIST_GROUP_MARKER) is not None:
+        message = f"{item.nodeid} seeds the library and is in another xdist group as well."
+        raise pytest.UsageError(message)
+    item.add_marker(pytest.mark.xdist_group(LIBRARY_SEED_GROUP))
 
 
 @pytest.fixture(autouse=True)

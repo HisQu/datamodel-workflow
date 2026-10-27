@@ -29,11 +29,13 @@ from .common import (
     tool,
 )
 from .runs import docker_lines, remove_run
+from .watch import ContainerWatch
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from .phases import PhaseLog
     from .runs import GateRun
 
 MONGO_PORT: Final = 27017
@@ -236,9 +238,12 @@ def test_against_databases(
     mongo_image: str,
     nrese_image: str,
     gate_run: GateRun,
+    phases: PhaseLog,
     *,
     with_exchange: bool,
 ) -> str:
+    """Start the run's databases, run the server tests against them while watching them
+    (watch.py), and remove what carries the run's ID on every exit."""
     docker = tool("docker")
     environment = {
         **os.environ,
@@ -255,48 +260,88 @@ def test_against_databases(
         exchange_override(gate_run, exchange), encoding="utf-8"
     )
     failure: BaseException | None = None
+    watch = ContainerWatch(docker, gate_run)
+    watch.start()
     try:
-        mongo = start_mongo(docker, gate_run, mongo_image, snapshot)
-        environment["DMW_TEST_MONGO_URL"] = mongo_search.loopback_url(mongo)
-        # Start everything first, then wait: the stacks come up side by side. mongot follows
-        # MongoDB, whose replica set and user it needs.
-        readiness = [("mongot", lambda: mongot_ready(docker, gate_run))]
-        if with_exchange:
-            qlever_port, nrese_port = free_ports(2)
-            environment |= {
-                exchange.qlever_port_variable: str(qlever_port),
-                exchange.nrese_port_variable: str(nrese_port),
-            }
-            run([*compose, "up", "--detach", *EXCHANGE_SERVICES], snapshot, environment)
-            qlever_url = f"http://127.0.0.1:{qlever_port}"
-            nrese_url = f"http://127.0.0.1:{nrese_port}"
-            readiness.append(
-                (
-                    "QLever and NRESE",
-                    lambda: (
-                        http_ok(f"{qlever_url}/?query=ASK%7B%7D", exchange.token)
-                        and http_ok(f"{nrese_url}/readyz")
-                    ),
-                )
+        with phases.phase("databases"):
+            start_databases(
+                docker,
+                snapshot,
+                exchange,
+                mongo_image,
+                gate_run,
+                environment,
+                compose,
+                with_exchange=with_exchange,
             )
-            environment |= {
-                "DMW_TEST_QLEVER_URL": qlever_url,
-                "DMW_TEST_QLEVER_TOKEN": exchange.token,
-                "DMW_TEST_NRESE_URL": f"{nrese_url}/dataset/data",
-                "DMW_TEST_EXCHANGE_RESTART": "1",
-            }
-        wait_until("MongoDB", lambda: mongo_ready(docker, gate_run.search_stack.mongo))
-        start_mongot(docker, gate_run, snapshot)
-        for label, ready in readiness:
-            wait_until(label, ready)
-        return run(pytest, snapshot, environment)
+        with phases.phase("server-tests") as tests:
+            watch.on_death = lambda _why: tests.stop()
+            if watch.death is not None:
+                tests.stop()  # it died before: the tests stop as they start
+            try:
+                return run(pytest, snapshot, environment, phase=tests)
+            except GateError as error:
+                if watch.death is not None:
+                    message = f"the server tests were stopped: {watch.death}"
+                    raise GateError(message) from error
+                raise
     except BaseException as error:
         failure = error
         raise
     finally:
+        watch.stop()
+        phases.containers = watch.summary()
         print(f"\nRemoving the resources labelled {gate_run.run_id}.", flush=True)  # noqa: T201
-        if cleanup_errors := remove_run(docker, gate_run.run_id):
+        with phases.phase("cleanup"):
+            cleanup_errors = remove_run(docker, gate_run.run_id)
+        if cleanup_errors:
             message = "cleanup failed: " + "; ".join(cleanup_errors)
             if failure is not None:
                 message = f"{failure}; {message}"
             raise GateError(message) from failure
+
+
+def start_databases(
+    docker: str,
+    snapshot: Path,
+    exchange: Exchange,
+    mongo_image: str,
+    gate_run: GateRun,
+    environment: dict[str, str],
+    compose: list[str],
+    *,
+    with_exchange: bool,
+) -> None:
+    """Start the run's stacks side by side and wait until they answer; their addresses go into
+    `environment`. mongot follows MongoDB, whose replica set and user it needs."""
+    mongo = start_mongo(docker, gate_run, mongo_image, snapshot)
+    environment["DMW_TEST_MONGO_URL"] = mongo_search.loopback_url(mongo)
+    readiness = [("mongot", lambda: mongot_ready(docker, gate_run))]
+    if with_exchange:
+        qlever_port, nrese_port = free_ports(2)
+        environment |= {
+            exchange.qlever_port_variable: str(qlever_port),
+            exchange.nrese_port_variable: str(nrese_port),
+        }
+        run([*compose, "up", "--detach", *EXCHANGE_SERVICES], snapshot, environment)
+        qlever_url = f"http://127.0.0.1:{qlever_port}"
+        nrese_url = f"http://127.0.0.1:{nrese_port}"
+        readiness.append(
+            (
+                "QLever and NRESE",
+                lambda: (
+                    http_ok(f"{qlever_url}/?query=ASK%7B%7D", exchange.token)
+                    and http_ok(f"{nrese_url}/readyz")
+                ),
+            )
+        )
+        environment |= {
+            "DMW_TEST_QLEVER_URL": qlever_url,
+            "DMW_TEST_QLEVER_TOKEN": exchange.token,
+            "DMW_TEST_NRESE_URL": f"{nrese_url}/dataset/data",
+            "DMW_TEST_EXCHANGE_RESTART": "1",
+        }
+    wait_until("MongoDB", lambda: mongo_ready(docker, gate_run.search_stack.mongo))
+    start_mongot(docker, gate_run, snapshot)
+    for label, ready in readiness:
+        wait_until(label, ready)

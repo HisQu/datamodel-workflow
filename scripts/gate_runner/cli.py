@@ -36,9 +36,11 @@ from .common import (
 )
 from .containers import Exchange, test_against_databases
 from .outcomes import forbidden_outcomes
+from .phases import PhaseLog, Scope
 from .runs import GateRun
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
-from .static_checks import static_checks_beside
+from .static_checks import WORKERS_BESIDE_TESTS, run_static_checks, static_checks_beside
+from .watch import SAMPLE_SECONDS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -169,19 +171,28 @@ def local_gate(arguments: argparse.Namespace) -> int:
         gta_input.serve_from_checkout(ROOT, ROOT.parent)
     snapshots = fleet.HOST_SNAPSHOTS.expanduser() if arguments.fleet_job else ROOT / LOCAL_FOLDER
     with claimed_snapshot(snapshots) as snapshot:
-        return gate(arguments, snapshot, GateRun.new())
+        # A fleet job's results go back to whoever waits; here, beside the snapshot slot.
+        fleet_out = os.environ.get("FLEET_OUT")
+        results = Path(fleet_out) if arguments.fleet_job and fleet_out else None
+        if results is None:
+            results = snapshots / f"{snapshot.name}.results"
+            remove_tree(results)
+        return gate(arguments, snapshot, results, GateRun.new())
 
 
 def nrese_built(docker: str, image: str) -> bool:
     return capture([docker, "image", "inspect", image, "--format", "{{.Id}}"]).returncode == 0
 
 
-def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> int:
+def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run: GateRun) -> int:
     commit = head(short=True)
     if arguments.static_only:
         steps = [f"just {CHECK_RECIPE} on the snapshot; no database, no server tests"]
         verdict = f"database-free checks only (just {CHECK_RECIPE}); the server tests did not run"
-        return run_in_snapshot(arguments, snapshot, commit, gate_run, steps, verdict, static_checks)
+        phases = PhaseLog(gate_run.run_id, commit, Scope.STATIC_ONLY)
+        return run_in_snapshot(
+            arguments, snapshot, results, phases, steps, verdict, run_static_checks
+        )
     docker = tool("docker")
     versions = pinned_versions.parse(git_show(ROOT, pinned_versions.VERSIONS_FILE))
     mongo_image = versions.images["mongo"].reference
@@ -239,9 +250,13 @@ def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> in
         with_exchange=with_exchange,
     )
 
-    def server_tests(checkout: Path) -> None:
+    def server_tests(checkout: Path, phases: PhaseLog) -> None:
         try:
-            with contextlib.nullcontext() if arguments.tests else static_checks_beside(checkout):
+            with (
+                contextlib.nullcontext()
+                if arguments.tests
+                else static_checks_beside(checkout, phases)
+            ):
                 test_against_databases(
                     checkout,
                     pytest,
@@ -249,6 +264,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> in
                     mongo_image,
                     nrese_image,
                     gate_run,
+                    phases,
                     with_exchange=with_exchange,
                 )
             skipped = forbidden_outcomes(checkout / "server" / OUTCOME_REPORT)
@@ -263,41 +279,61 @@ def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> in
         for name, reason in exclusions.items()
     ]
     verdict = f"required outcomes passed. Excluded: {', '.join(excluded)}"
-    return run_in_snapshot(arguments, snapshot, commit, gate_run, steps, verdict, server_tests)
-
-
-def static_checks(snapshot: Path) -> None:
-    run([tool("just"), CHECK_RECIPE], snapshot)
+    scope = (
+        Scope.SELECTED_SERVER
+        if arguments.tests
+        else Scope.FULL
+        if with_exchange
+        else Scope.WITHOUT_EXCHANGE
+    )
+    phases = PhaseLog(gate_run.run_id, commit, scope)
+    return run_in_snapshot(arguments, snapshot, results, phases, steps, verdict, server_tests)
 
 
 def run_in_snapshot(  # noqa: PLR0913
     arguments: argparse.Namespace,
     snapshot: Path,
-    commit: str,
-    gate_run: GateRun,
+    results: Path,
+    phases: PhaseLog,
     steps: list[str],
     verdict: str,
-    body: Callable[[Path], None],
+    body: Callable[[Path, PhaseLog], None],
 ) -> int:
     """Print the plan; unless a dry run, run the body in a fresh snapshot of HEAD with its
-    packages installed, then print the summary line."""
+    packages installed, write its phases to `results`, then print the summary line, which
+    names the run's scope."""
     where = snapshot.relative_to(ROOT).as_posix() if snapshot.is_relative_to(ROOT) else snapshot
     print("Gate plan:")
-    plan_steps = [f"snapshot of HEAD {commit} in {where} (installed packages kept)", *steps]
+    plan_steps = [f"snapshot of HEAD {phases.commit} in {where} (installed packages kept)"]
+    plan_steps += steps
+    plan_steps.append(f"phase timings, container samples and the JUnit report into {results}")
     for number, step in enumerate(plan_steps, start=1):
         print(f"  {number}. {step}")
     if arguments.dry_run:
         return 0
-    prepare_snapshot(snapshot, commit)
+    failure: str | None = "interrupted"
     try:
-        run([tool("uv"), "sync", "--directory", "server", "--locked"], snapshot)
+        with phases.phase("snapshot"):
+            prepare_snapshot(snapshot, phases.commit)
+        with phases.phase("server-environment") as phase:
+            run([tool("uv"), "sync", "--directory", "server", "--locked"], snapshot, phase=phase)
         if not arguments.tests:
-            install_node_packages(snapshot)
-        body(snapshot)
+            with phases.phase("node-packages") as phase:
+                install_node_packages(snapshot, phase)
+        body(snapshot, phases)
+        failure = None
+    except GateError as error:
+        failure = str(error)
+        raise
     finally:
+        try:
+            phases.write(results, snapshot / "server" / OUTCOME_REPORT, failure)
+        except OSError as error:
+            # The record must not hide the gate's own outcome.
+            print(f"\nThe phase log could not be written to {results}: {error}", flush=True)
         if arguments.clean:
             remove_tree(snapshot)
-    print(f"\nGATE PASSED at {commit} ({gate_run.run_id}): {verdict}.")
+    print(f"\nGATE PASSED at {phases.commit} ({phases.run_id}), scope {phases.scope}: {verdict}.")
     return 0
 
 
@@ -327,7 +363,11 @@ def plan(  # noqa: PLR0913
     with_exchange: bool,
 ) -> list[str]:
     """The steps after the snapshot."""
-    steps = [] if arguments.tests else [f"just {CHECK_RECIPE}, beside the server tests"]
+    steps = (
+        []
+        if arguments.tests
+        else [f"just {CHECK_RECIPE}, beside the server tests, DMW_WORKERS={WORKERS_BESIDE_TESTS}"]
+    )
     stack = gate_run.search_stack
     steps.append(
         f"disposable MongoDB {mongo_image} as {stack.mongo} on a port Docker picks, a "
@@ -343,6 +383,10 @@ def plan(  # noqa: PLR0913
             f"({nrese_image}) on free loopback ports"
         )
     steps.append("uv " + " ".join(pytest[1:]))
+    steps.append(
+        f"sample mongod's memory every {SAMPLE_SECONDS} s; stop the tests at once if the "
+        "MongoDB stack dies or Docker kills a container for memory"
+    )
     steps.append("fail on a skip or xfail of any mongo_integration or exchange test")
     steps.extend(f"exclude {name}: {reason}" for name, reason in exclusions.items())
     labels = ", ".join(f"{key}={value}" for key, value in gate_run.labels.items())

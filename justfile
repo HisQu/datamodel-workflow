@@ -40,6 +40,8 @@ huggingface_hub_version := "0.36.0"
 # The OWL-RS commit NRESE is built from (Q-79). The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
 nrese_commit := "fcd512258ecbc43f50c0fed91e95220a3c83d6e1"
 nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1")
+# The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: DMW_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
+workers := env("DMW_WORKERS", "")
 
 # List the recipes.
 default:
@@ -214,7 +216,7 @@ qlever-down:
 
 # Build the official NRESE Dockerfile from the upstream OWL-RS checkout.
 nrese-build source=("https://github.com/Krarilotus/OWL-RS.git#" + nrese_commit):
-    docker build --build-arg CARGO_BUILD_JOBS=4 -t {{nrese_image}} "{{source}}"
+    docker build --build-arg CARGO_BUILD_JOBS={{ if workers == "" { "4" } else { workers } }} -t {{nrese_image}} "{{source}}"
 
 nrese-up $DMW_NRESE_IMAGE=nrese_image:
     docker compose -f compose.exchange.yml up --detach nrese
@@ -241,6 +243,7 @@ _require-test-mongo:
 
 # The gate before a push: on a clean snapshot of HEAD, just check-except-server-tests beside the whole server suite, run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --dry-run` prints the plan.
 # It runs as a fleet job (scripts/gate_runner/fleet.py; the CLI from FLEET_CLI or PATH, the job owned by FLEET_OWNER): `--on this-pc` (default, kind dmw.gate-local), `docker-host` (office-pc; the exchange test only where the NRESE image is, named as a host constraint otherwise) or `linux` (the database-free checks); it waits for the job (`--deadline MINUTES`) and prints its summary line. `just gate --local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
+# Each run writes gate-phases.json (each phase's times and process-tree CPU seconds, mongod's memory samples, each container's peak memory and CPU, and Docker's oom and die events) and its JUnit report to its results: the fleet job's, or .local/gate.results here. A MongoDB that dies, or any container killed for memory, stops the server tests at once.
 # Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.
 gate *options:
     python scripts/gate.py {{options}}
@@ -312,7 +315,7 @@ check-server-static:
 
 # The server tests; the MongoDB tests run only with DMW_TEST_MONGO_URL set.
 check-server-tests:
-    uv run --directory server pytest
+    uv run --directory server pytest {{ if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup" } }}
 
 # Type check, lint, tests, size checks and build of the web app.
 check-web:
@@ -336,25 +339,35 @@ test-tray-update-signing:
 package-connector:
     npm --prefix connector run package
 
-# Lint, types and tests of the reviewed tools in tools/.
-check-tools:
+# Lint, types and tests of the reviewed tools in tools/, one recipe each: the gate runs each as a phase of its own.
+check-tools: check-tool-researchspace-config check-tool-rg check-tool-annual-reports check-tool-text-corpus check-tool-nrese-check-ab
+
+check-tool-researchspace-config:
     uv run --directory tools/researchspace-config ruff check
     uv run --directory tools/researchspace-config ruff format --check
     uv run --directory tools/researchspace-config mypy
     uv run --directory tools/researchspace-config pytest
+
+check-tool-rg:
     uv run --directory tools/rg --project ../../server ruff check
     uv run --directory tools/rg --project ../../server mypy
     uv run --directory tools/rg --project ../../server lint-imports --no-cache
     uv run --directory tools/rg --project ../../server pytest
+
+check-tool-annual-reports:
     uv run --directory tools/annual-reports ruff check
     uv run --directory tools/annual-reports mypy
     uv run --directory tools/annual-reports --project ../../server lint-imports --no-cache
     uv run --directory tools/annual-reports pytest
+
+check-tool-text-corpus:
     uv run --directory tools/text-corpus ruff check
     uv run --directory tools/text-corpus ruff format --check
     uv run --directory tools/text-corpus mypy
     uv run --directory tools/text-corpus --project ../../server lint-imports --no-cache
     uv run --directory tools/text-corpus pytest
+
+check-tool-nrese-check-ab:
     uv run --directory tools/nrese-check-ab --project ../../server ruff check
     uv run --directory tools/nrese-check-ab --project ../../server ruff format --check
     uv run --directory tools/nrese-check-ab --project ../../server mypy
