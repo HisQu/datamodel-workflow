@@ -10,6 +10,7 @@ import type { StepFocusView } from "./useStepFocus";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()] }));
+vi.mock("../../../versions/workflowEdit/WorkflowEditButtons", () => ({ default: () => "update-or-derive" }));
 vi.mock("../../prepare", () => ({ useThreadPreparation: () => ({ prepare: vi.fn() }), useHerePath: () => "/threads/thread-1", editIntent: vi.fn() }));
 
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
@@ -70,4 +71,12 @@ it("keeps Run disabled while a step needs input, and never says Due", async () =
   expect(run?.disabled).toBe(true);
   expect(container.textContent).toContain("threads.current.states.needsInput");
   expect(container.textContent).not.toMatch(/due/i);
+});
+
+it("asks Update or Derive in the step's place when the step is to be edited (F33)", async () => {
+  await show({ current: { stepKey: "extract", position: 1, state: "ready" }, steps: new Map([["extract", { inWorkflow: "workflow@1", stepKey: "extract", step: null } as never]]) });
+  expect(container.textContent).not.toContain("update-or-derive");
+  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "threads.current.edit")?.click(); await Promise.resolve(); });
+  expect(container.textContent).toContain("threads.current.editQuestion");
+  expect(container.textContent).toContain("update-or-derive");
 });

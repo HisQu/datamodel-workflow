@@ -81,6 +81,7 @@
     "earlier_other": "{{count}} frühere Schritte",
     "edit": "Diesen Schritt bearbeiten…",
     "editAndTryAgain": "Bearbeiten und erneut versuchen…",
+    "editQuestion": "Ein geänderter Schritt ergibt eine neue Workflow-Version. Diesen Workflow aktualisieren oder einen neuen davon ableiten?",
     "failed": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Nichts wird von selbst wiederholt.",
     "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfe also den Verlauf, bevor du es erneut versuchst.",
     "goLiveToRun": "Schalte den Thread auf deinem Connector live, um seine Schritte auszuführen.",

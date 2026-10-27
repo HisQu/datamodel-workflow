@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { WorkflowEdit } from "../../../../api/content/versionDecoders";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { appPaths } from "../../../../shared/routing/appPaths";
@@ -8,6 +9,7 @@ import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../../ui/styles/chipStyles";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
+import WorkflowEditButtons from "../../../versions/workflowEdit/WorkflowEditButtons";
 import { HumanStepAnswer } from "../../entries/HumanStepEntries";
 import { editIntent, useHerePath, useThreadPreparation } from "../../prepare";
 import { useThreadContext } from "../threadPageContext";
@@ -54,6 +56,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const [draft, setDraft] = useState<RunValuesDraft>(NO_DRAFT);
+  const [editing, setEditing] = useState(false);
   const { current } = focus;
   const runValues = current !== null && draft.forStep === current.stepKey ? draft.values : NO_DRAFT.values;
   // Once the request went through, the step runs: its values were sent with it, so they go.
@@ -80,6 +83,27 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   };
   const swapStep = () => {
     if (step !== undefined) workspace.open(appPaths.workflowEditStep(step.inWorkflow, step.stepKey), { placement: "beside" });
+  };
+  /**
+   * F33's one question (ADR-0033 D4, P5's buttons): update the Workflow that pins the step,
+   * in its editor at this step, or derive a new Workflow from it. Either way the run goes on
+   * as a branch once the new version is there (the fork view's "newest versions").
+   */
+  const editWorkflow = (edit: WorkflowEdit) => {
+    setEditing(false);
+    if (step === undefined) return;
+    if (edit === "update") {
+      swapStep();
+    } else {
+      preparation.prepare({
+        kind: "author",
+        projectId: overview.projectId,
+        returnTo: here,
+        itemKind: "workflow",
+        draft: { derived_from: [step.inWorkflow], edit_step: step.stepKey },
+        name: workflowName ?? "",
+      });
+    }
   };
   const earlier = Object.entries(progress).filter(([, state]) => state === "done");
 
@@ -146,7 +170,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
                 </AppButton>
               )}
               <AppButton variant="secondary" size="sm" disabled={busy} onClick={() => { runner.act("skipped", current.stepKey); }}>{t("threads.current.skip")}</AppButton>
-              <AppButton variant="ghost" size="sm" disabled={summary === null} onClick={editStep}>
+              <AppButton variant="ghost" size="sm" aria-expanded={editing} onClick={() => { setEditing(!editing); }}>
                 {current.state === "failed" ? t("threads.current.editAndTryAgain") : t("threads.current.edit")}
               </AppButton>
               <AppButton variant="ghost" size="sm" onClick={swapStep}>
@@ -159,6 +183,12 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
               >
                 {t("threads.current.newStep")}
               </AppButton>
+            </div>
+          ) : null}
+          {editing && step !== undefined ? (
+            <div className="space-y-1">
+              <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.editQuestion")}</p>
+              <WorkflowEditButtons projectId={overview.projectId} workflow={step.inWorkflow} workflowName={step.inWorkflow === workflow ? (workflowName ?? workflow) : step.inWorkflow} onChoose={editWorkflow} />
             </div>
           ) : null}
         </>

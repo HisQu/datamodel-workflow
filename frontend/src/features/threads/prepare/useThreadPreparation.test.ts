@@ -10,15 +10,15 @@ vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ open: worksp
 vi.mock("../../../api/threads/threadsApi", () => ({ newClientKey: () => "request-1" }));
 
 function preparation(): ThreadPreparation {
-  let found: ThreadPreparation | null = null;
+  const found: { preparation?: ThreadPreparation } = {};
   function Probe() {
-    found = useThreadPreparation();
+    found.preparation = useThreadPreparation();
     return null;
   }
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   act(() => { createRoot(document.createElement("div")).render(createElement(Probe)); });
-  if (found === null) throw new Error("no preparation");
-  return found;
+  if (found.preparation === undefined) throw new Error("no preparation");
+  return found.preparation;
 }
 
 const letter = { document: { documentId: "letter-1", version: "v1" }, label: "Letter 1" };

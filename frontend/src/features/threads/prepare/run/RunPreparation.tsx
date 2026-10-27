@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import type { CollectionVersionSummary } from "../../../../api/content/contentDecoders";
+import { itemIdOf } from "../../../../api/content/processDefinitions";
 import { listContentVersions, listWorkflows, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
@@ -12,12 +14,11 @@ import EmptyState from "../../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import StatusMessage from "../../../../ui/feedback/StatusMessage";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
-import Field from "../../../../ui/forms/Field";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
-import { FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../../ui/styles/formStyles";
+import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
-import { versionLabel } from "../../data/versionLabels";
 import EarlierRuns from "./EarlierRuns";
+import RunVersions from "./RunVersions";
 import type { PreparationViewProps } from "../preparationView";
 import { startRun } from "../startCommands";
 import type { RunIntent, ThreadSubject } from "../threadIntent";
@@ -35,48 +36,48 @@ const FREE_THREAD = "";
  * them fit the context is the server's `prepare` (ADR-0032 D7), not a rule of this view.
  */
 export default function RunPreparation({ intent, requestKey, onStarted }: PreparationViewProps<RunIntent>) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { projectId } = intent;
   const loadVersions = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
   const { state: versions, reload } = useLoad(loadVersions);
-  const [chosenCommit, setChosenCommit] = useState<string | null>(null);
-  // The documents belong to this preparation; another content version keeps them.
+  const [chosenVersion, setChosenVersion] = useState<string | null>(null);
+  // The documents and the Workflow (by item) belong to this preparation; another content version keeps them.
   const [entries, setEntries] = useState<readonly ThreadSubject[]>(intent.entries);
+  const [pickedItem, setPickedItem] = useState<string | null>(intent.workflow === null ? null : itemIdOf(intent.workflow));
 
   if (versions.status !== "loaded") return <LoadStatus state={versions} loadingLabel={t("threads.prepare.run.loadingVersions")} onRetry={reload} />;
-  const commit = chosenCommit ?? versions.value[0]?.commit ?? null;
+  const version = versions.value.find((candidate) => candidate.reference === chosenVersion) ?? versions.value[0] ?? null;
   return (
-    <RunSetup key={commit ?? ""} intent={intent} requestKey={requestKey} onStarted={onStarted} commit={commit} entries={entries} onEntriesChange={setEntries}>
-      {versions.value.length > 1 ? (
-        <details className="text-sm">
-          <summary className="app-text-muted cursor-pointer">{t("threads.prepare.run.versions")}</summary>
-          <Field label={t("threads.prepare.run.contentVersion")} hint={t("threads.prepare.run.contentVersionHint")} className="mt-2">
-            {(control) => (
-              <select {...control} className={FORM_SELECT_CLASS} value={commit ?? ""} onChange={(event) => { setChosenCommit(event.target.value); }}>
-                {versions.value.map((version, index) => (
-                  <option key={version.commit} value={version.commit}>
-                    {versionLabel(version, index === 0 ? [t("threads.prepare.run.newest")] : [], i18n.resolvedLanguage)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-        </details>
-      ) : null}
-    </RunSetup>
+    <RunSetup
+      key={version?.commit ?? ""}
+      intent={intent}
+      requestKey={requestKey}
+      onStarted={onStarted}
+      versions={versions.value}
+      version={version}
+      onVersionChange={setChosenVersion}
+      entries={entries}
+      onEntriesChange={setEntries}
+      pickedItem={pickedItem}
+      onPick={setPickedItem}
+    />
   );
 }
 
 interface RunSetupProps extends PreparationViewProps<RunIntent> {
+  versions: readonly CollectionVersionSummary[];
   /** `null`: the project has no content version yet. */
-  commit: string | null;
+  version: CollectionVersionSummary | null;
+  onVersionChange: (reference: string) => void;
   entries: readonly ThreadSubject[];
   onEntriesChange: (entries: readonly ThreadSubject[]) => void;
-  /** The versions disclosure, shown above Start. */
-  children: React.ReactNode;
+  /** The chosen Workflow's item ID, `FREE_THREAD` for none, `null` before a choice. */
+  pickedItem: string | null;
+  onPick: (item: string) => void;
 }
 
-function RunSetup({ intent, requestKey, onStarted, commit, entries, onEntriesChange, children }: RunSetupProps) {
+function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionChange, entries, onEntriesChange, pickedItem, onPick }: RunSetupProps) {
+  const commit = version?.commit ?? null;
   const { t } = useTranslation();
   const { projectId } = intent;
   const { selectedCorpus } = useCorpusSelection();
@@ -85,13 +86,12 @@ function RunSetup({ intent, requestKey, onStarted, commit, entries, onEntriesCha
     [projectId, commit],
   );
   const { state: listing, reload } = useLoad(loadWorkflows);
-  const [picked, setPicked] = useState<string | null>(null);
   const { state: submission, submit } = useSubmission();
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   const workflows = listing.value?.workflows ?? [];
-  const reference = picked ?? (workflows.some((candidate) => candidate.reference === intent.workflow) ? intent.workflow : null) ?? FREE_THREAD;
-  const workflow = workflows.find((candidate) => candidate.reference === reference) ?? null;
+  // The Workflow by item: at another content version it has another exact version.
+  const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
   const title = runTitle(workflow?.name ?? null, entries, t);
   const starting = submission.status === "submitting" || submission.status === "succeeded";
 
@@ -126,8 +126,8 @@ function RunSetup({ intent, requestKey, onStarted, commit, entries, onEntriesCha
           <ChoiceCard
             key={candidate.reference}
             name={`${requestKey}-workflow`}
-            checked={reference === candidate.reference}
-            onChoose={() => { setPicked(candidate.reference); }}
+            checked={workflow?.reference === candidate.reference}
+            onChoose={() => { onPick(itemIdOf(candidate.reference)); }}
             title={`${candidate.name} · ${t("threads.prepare.run.steps", { count: candidate.stepCount })}`}
             description={candidate.description}
             aside={<Link to={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</Link>}
@@ -135,8 +135,8 @@ function RunSetup({ intent, requestKey, onStarted, commit, entries, onEntriesCha
         ))}
         <ChoiceCard
           name={`${requestKey}-workflow`}
-          checked={reference === FREE_THREAD}
-          onChoose={() => { setPicked(FREE_THREAD); }}
+          checked={workflow === null}
+          onChoose={() => { onPick(FREE_THREAD); }}
           title={t("threads.prepare.run.free")}
           description={t("threads.prepare.run.freeHint")}
         />
@@ -148,7 +148,7 @@ function RunSetup({ intent, requestKey, onStarted, commit, entries, onEntriesCha
           <EmptyState size="small">{t("threads.prepare.run.noWorkflows")}</EmptyState>
         ) : null}
       </FieldGroup>
-      {children}
+      <RunVersions projectId={projectId} versions={versions} chosen={version?.reference ?? null} workflow={workflow?.reference ?? null} onChoose={onVersionChange} />
       <p className={FORM_HELP_TEXT_CLASS}>
         {t("threads.prepare.run.title", { title })} {selectedCorpus === null ? null : t("threads.prepare.run.corpus", { corpus: selectedCorpus.name })}{" "}
         {t("threads.prepare.run.hostHint")}

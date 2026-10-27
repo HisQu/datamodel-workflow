@@ -75,6 +75,7 @@
     "earlier_other": "{{count}} earlier steps",
     "edit": "Edit this step…",
     "editAndTryAgain": "Edit and try again…",
+    "editQuestion": "Saving a changed step makes a new Workflow version. Update this Workflow, or save a new one derived from it?",
     "failed": "This attempt failed; its problem is in the log above. Nothing is tried again on its own.",
     "failedAgent": "This attempt failed; its problem is in the log above. A call that may have reached the provider is never repeated on its own, so check the log before you try again.",
     "goLiveToRun": "Put the Thread live on your connector to run its steps.",

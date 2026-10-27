@@ -16,7 +16,8 @@ import OptionLabel from "../../../../ui/forms/OptionLabel";
 import { FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../../ui/styles/formStyles";
 import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "../../data/stepNames";
 import { useThreadProcess } from "../../data/useThreadProcess";
-import { versionLabel } from "../../data/versionLabels";
+import { labelOf, useVersionLabels } from "../../../versions/labels/useVersionLabels";
+import { versionChoiceText } from "../../../versions/labels/versionChoiceText";
 import ForkPreviewList from "../../hosting/ForkPreviewList";
 import { boundCorpusId, changesVersions, forkOntoNewest, otherCorpusVersion, type ForkVersions } from "../../hosting/forkVersions";
 import type { PreparationViewProps } from "../preparationView";
@@ -117,8 +118,13 @@ function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntr
   const { state: corpusVersions } = useLoad(loadCorpusVersions);
   const ownCorpusVersion = current.bindings.corpus_version;
   const [corpusVersion, setCorpusVersion] = useState(ownCorpusVersion);
+  // Corpus versions by their labels (ADR-0033 D1): `features/versions/` names them.
+  const corpusLabels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: corpusVersions.status === "loaded" ? corpusVersions.value.map((version) => version.reference) : [] });
   const corpusVersionLabel = (version: CollectionVersionSummary, index: number) =>
-    versionLabel(
+    versionChoiceText(
+      t,
+      t("versions.corpus"),
+      labelOf(corpusLabels, version.reference),
       version,
       [...(index === 0 ? [t("threads.prepare.run.newest")] : []), ...(version.reference === ownCorpusVersion ? [t("threads.fork.atThisEntry")] : [])],
       i18n.resolvedLanguage,
