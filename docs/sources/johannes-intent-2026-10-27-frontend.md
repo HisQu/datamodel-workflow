@@ -566,3 +566,10 @@ With a screenshot of a Git Bash terminal: `dmw-connector pair http://localhost:5
 > when i actualyl follow the guide also it won'T work
 
 > Historians would probably be better served with a downloadable installer that manages all on the PC side
+
+## Code signing: unsigned for now (F47)
+
+On "Should the plan include buying a Windows certificate and an Apple Developer account, both paid
+yearly? Or start unsigned for the demo and sign before real users get it?":
+
+> Unsigned, but if thats a major problem, what would be the industry standard workaround?

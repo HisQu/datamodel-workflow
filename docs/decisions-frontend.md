@@ -1400,6 +1400,20 @@ and it sets up, pairs and starts the connector and the agents. OB-Q1 is answered
 open: code signing.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#following-the-guide-fails-a-downloadable-installer-instead-f47)
 
+**Decided (27 Oct, demo round): unsigned for now.**
+[His words](sources/johannes-intent-2026-10-27-frontend.md#code-signing-unsigned-for-now-f47)
+**What that means, and the usual ways around it (to verify before real users):**
+- **Windows:** an unsigned installer shows SmartScreen's "Windows protected your PC"; the user
+  clicks "More info", then "Run anyway". The setup page shows that with a picture, so it doesn't
+  look like danger. Cheaper ways to sign later: a code-signing certificate through the university
+  (German universities can get them through DFN and GÉANT's certificate service; ask the IT
+  department), Microsoft's cloud signing service (a small monthly fee, no hardware token), or
+  free signing for open-source projects (SignPath Foundation).
+- **macOS:** an unsigned, unnotarised installer is blocked; since macOS 15 the user has to allow it
+  under System Settings › Privacy & Security › "Open Anyway". The only clean fix is Apple's
+  Developer Program (paid yearly) for signing and notarisation; worth it once Mac users exist.
+- **Linux:** an AppImage needs no signature.
+
 **Passed on.** No.
 
 ## F48 · Actions are buttons, not text links
