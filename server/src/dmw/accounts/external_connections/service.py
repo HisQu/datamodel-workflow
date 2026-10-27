@@ -456,9 +456,10 @@ class ExternalConnectionService:
         current = existing.connection
         if current.account.account_id != authorized.account.account_id:
             # Another upstream account: what was bound through the old one stops.
-            await credentials.stop_bindings(
-                await self._records.active_bindings_of(current.id), provider
-            )
+            async with credentials.grant_lock(current.id):
+                await credentials.stop_bindings(
+                    await self._records.active_bindings_of(current.id), provider
+                )
         written = await self._records.reconnect(
             current,
             account=authorized.account,

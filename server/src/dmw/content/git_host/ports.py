@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from contextlib import AbstractAsyncContextManager
 
     from dmw.content.domain.collections import CollectionKind, CollectionRecord
     from dmw.content.git_host.model import (
@@ -40,8 +41,9 @@ class UpstreamCredentials(Protocol):
         `PERMISSION_DENIED` (`rule` says why) / `DEPENDENCY_UNAVAILABLE`."""
         ...
 
-    async def still_granted(self, lease: UpstreamLease) -> bool:
-        """Whether nothing revoked the lease since; asked before a fetch is published."""
+    def publishing(self, lease: UpstreamLease) -> AbstractAsyncContextManager[bool]:
+        """Whether the lease's grant still holds, kept so until the block ends: B admits
+        and publishes what it fetched inside it, and a revocation waits for that."""
         ...
 
 

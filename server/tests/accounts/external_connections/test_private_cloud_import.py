@@ -10,6 +10,7 @@ import os
 from typing import TYPE_CHECKING, Final
 from urllib.parse import parse_qs, urlsplit
 
+import pygit2
 import pytest
 
 from dmw.kernel.ids import CollectionId
@@ -177,12 +178,27 @@ def _assert_no_token_left_its_place(
         )
 
 
-def _push_second_commit(tmp_path: Path, fake: FakeGitHub) -> None:
+def _push_second_commit(tmp_path: Path, fake: FakeGitHub) -> str:
     work = tmp_path / "clone"
     bare = fake.root / f"{PRIVATE_REPOSITORY}.git"
     assert git("clone", str(bare), str(work), cwd=tmp_path).returncode == 0
-    commit_file(work, "second.txt", b"A second fictional letter.\n")
+    commit = commit_file(work, "second.txt", b"A second fictional letter.\n")
     assert git("push", "origin", "main", cwd=work).returncode == 0
+    return commit
+
+
+def _assert_refused_fetch_kept_nothing(
+    tmp_path: Path, live: LiveServer, source: str, first_head: str, second: str
+) -> None:
+    """After a disconnect, a fetch is refused and nothing it might have brought is kept."""
+    denied = live.api.post(f"/api/sources/{source}/mirror/fetch", headers=live.administrator)
+    assert denied.status_code == 403, denied.text
+    assert denied.json()["code"] == "permission_denied"
+    assert _head(live, source) == first_head
+    # Nothing the refused fetch might have brought is readable by its object ID.
+    repository = tmp_path / "repositories" / f"{source}.git"
+    assert second not in pygit2.Repository(str(repository))
+    assert list(repository.glob("dmw-quarantine-*")) == []
 
 
 def test_a_private_repository_is_imported_through_a_connection_and_stops_with_it(
@@ -246,7 +262,7 @@ def test_a_private_repository_is_imported_through_a_connection_and_stops_with_it
         _assert_no_token_left_its_place(tmp_path, live, fake, source, [state, *responses])
 
         # A new upstream commit, then a disconnect: the next fetch publishes nothing.
-        _push_second_commit(tmp_path, fake)
+        second = _push_second_commit(tmp_path, fake)
 
         connection_id = ready["connection_id"]
         disconnected = live.api.delete(f"{CONNECTIONS}/{connection_id}", headers=live.administrator)
@@ -255,10 +271,7 @@ def test_a_private_repository_is_imported_through_a_connection_and_stops_with_it
         assert fake.revoked_grants == 1
         assert set(fake.revoked_installation_tokens) == set(minted)
 
-        denied = live.api.post(f"/api/sources/{source}/mirror/fetch", headers=live.administrator)
-        assert denied.status_code == 403, denied.text
-        assert denied.json()["code"] == "permission_denied"
-        assert _head(live, source) == first_head
+        _assert_refused_fetch_kept_nothing(tmp_path, live, source, first_head, second)
         assert _check(live, remote)["outcome"] == "connect"
         listed = live.api.get(CONNECTIONS, headers=live.administrator).json()
         assert listed[0]["connection"]["state"] == "revoked"

@@ -20,8 +20,6 @@ from dmw.content.git_host.intake import HEADS
 from dmw.content.git_host.mirror import (
     HostState,
     check_mirror_settings,
-    drop_tracking_refs,
-    fetch_tracking_refs,
     publish_tracked_branches,
     read_host_state,
     write_host_state,
@@ -37,6 +35,7 @@ from dmw.content.git_host.model import (
 from dmw.content.git_host.push_policy import decide_push
 from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
 from dmw.content.git_host.uploads import publish_upload
+from dmw.content.git_host.upstream_fetch import fetch_upstream
 from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.content.versioning.repository_layout import branch_reference, repository_directory
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -53,7 +52,6 @@ if TYPE_CHECKING:
         Pusher,
         RefUpdated,
         TransferRecord,
-        UpstreamLease,
     )
     from dmw.content.git_host.ports import UpstreamCredentials
     from dmw.content.git_host.ref_events import RefEventLogs
@@ -319,8 +317,7 @@ class GitRepositoryHost:
             )
 
     async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult:
-        """Fetch, then publish. A private upstream is fetched with a lease from module A,
-        which is asked again before anything fetched is published (ADR-0035 D5)."""
+        """Fetch, then publish (`upstream_fetch`; a private upstream through module A)."""
         record = await self.writable(repository_id)
         directory = self.directory_of(repository_id)
         async with self.write_lock(repository_id):
@@ -332,39 +329,13 @@ class GitRepositoryHost:
                     "This repository follows no upstream.",
                     details={"field": "mirror_in", "rule": "configured"},
                 )
-            lease = await self._lease(record.project_id, mirror)
-            await asyncio.to_thread(
-                fetch_tracking_refs, directory, mirror.remote, mirror.branches, lease
+            return await fetch_upstream(
+                directory,
+                mirror,
+                project_id=record.project_id,
+                credentials=self._upstream_credentials,
+                publish=lambda: self._publish_mirror(repository_id, state, mirror),
             )
-            if lease is not None and not await self._granted(lease):
-                await asyncio.to_thread(drop_tracking_refs, directory, mirror.branches)
-                raise DmwError(
-                    ErrorCode.PERMISSION_DENIED,
-                    "The connection of this source was withdrawn during the fetch; "
-                    "nothing was published.",
-                    details={"rule": "revoked_during_fetch"},
-                )
-            return await asyncio.to_thread(self._publish_mirror, repository_id, state, mirror)
-
-    async def _lease(self, project_id: ProjectId, mirror: MirrorIn) -> UpstreamLease | None:
-        if mirror.credential_binding is None:
-            return None
-        if self._upstream_credentials is None:
-            raise DmwError(
-                ErrorCode.DEPENDENCY_UNAVAILABLE,
-                "This source follows a private repository, and external connections are not "
-                "configured on this server.",
-                details={"reason": "not_configured"},
-            )
-        return await self._upstream_credentials.lease(
-            project_id=project_id, binding=mirror.credential_binding, remote=mirror.remote
-        )
-
-    async def _granted(self, lease: UpstreamLease) -> bool:
-        return (
-            self._upstream_credentials is not None
-            and await self._upstream_credentials.still_granted(lease)
-        )
 
     async def events_after(
         self, repository_id: CollectionId, cursor: int, limit: int

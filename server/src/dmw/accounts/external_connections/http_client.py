@@ -46,8 +46,9 @@ class ProviderResponse:
         """The body as `model`, or `DEPENDENCY_UNAVAILABLE` (never echoing the body)."""
         try:
             return model.model_validate_json(self.body)
-        except ValidationError as error:
-            raise provider_unavailable(provider) from error
+        except ValidationError:
+            # Never chained: the validation error quotes the body, which may hold a token.
+            raise provider_unavailable(provider) from None
 
 
 def provider_unavailable(provider: str) -> DmwError:
@@ -90,5 +91,5 @@ class ProviderHttp:
         except urllib.error.HTTPError as error:
             with error:
                 return ProviderResponse(error.code, error.read(_MAXIMUM_RESPONSE_BYTES))
-        except (urllib.error.URLError, TimeoutError, OSError) as error:
-            raise provider_unavailable(self._provider) from error
+        except (urllib.error.URLError, TimeoutError, OSError):
+            raise provider_unavailable(self._provider) from None

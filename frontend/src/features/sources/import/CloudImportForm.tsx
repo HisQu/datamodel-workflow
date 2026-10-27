@@ -51,7 +51,7 @@ export default function CloudImportForm({ projectId, corpusId, onStarted }: Impo
     if (target === null || workflow === null) return;
     setOutcome(null);
     submit(async () => {
-      const checked = await repository.check(remote.trim());
+      const checked = await repository.check(remote.trim(), { fresh: true });
       // A private repository waits until its connection, the App and the consent are there.
       if (repositoryBlocker(checked, repository.consented) !== null) return;
       try {
@@ -113,7 +113,7 @@ export default function CloudImportForm({ projectId, corpusId, onStarted }: Impo
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       {outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} onStarted={onStarted} />}
       <ImportSubmit label={t("sources.import.cloud.submit")} blocker={blocker} submitting={state.status === "submitting"}
-        resolve={blocker === "noContentYet" ? <GainLibrariesButton projectId={projectId} onGained={update.loaded.reload} /> : <RepositoryStepResolve step={repository} />} />
+        resolve={blocker === "noContentYet" ? <GainLibrariesButton projectId={projectId} onGained={update.loaded.reload} /> : <RepositoryStepResolve step={repository} onCheckAgain={() => { checking.submit(async () => { await repository.check(remote.trim(), { fresh: true }); }); }} />} />
     </form>
   );
 }

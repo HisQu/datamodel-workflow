@@ -31,12 +31,12 @@ class AppJwtSigner:
     def __init__(self, *, app_id: str, private_key_pem: bytes) -> None:
         try:
             self._key = RSAKey.import_key(private_key_pem)
-        except (JoseError, ValueError, TypeError) as error:
+        except (JoseError, ValueError, TypeError):
             raise DmwError(
                 ErrorCode.CONFIGURATION_INVALID,
                 "The GitHub App's private key file does not hold an RSA private key.",
                 details={"setting": "accounts.external_connections.github.private_key_file"},
-            ) from error
+            ) from None
         if not self._key.is_private:
             raise DmwError(
                 ErrorCode.CONFIGURATION_INVALID,

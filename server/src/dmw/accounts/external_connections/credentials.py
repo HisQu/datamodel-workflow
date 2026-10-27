@@ -61,7 +61,7 @@ def _associated_data(connection_id: ExternalConnectionId, kind: str) -> str:
 
 @final
 class ConnectionCredentials:
-    __slots__ = ("_clock", "_locks", "_records", "_vault")
+    __slots__ = ("_clock", "_grant_locks", "_locks", "_records", "_vault")
 
     def __init__(
         self, *, records: ExternalConnectionRecords, vault: KeyVault, clock: Clock
@@ -70,6 +70,8 @@ class ConnectionCredentials:
         self._vault = vault
         self._clock = clock
         self._locks: dict[ExternalConnectionId, asyncio.Lock] = {}
+        """One refresh at a time per connection."""
+        self._grant_locks: dict[ExternalConnectionId, asyncio.Lock] = {}
 
     @property
     def vault(self) -> KeyVault:
@@ -135,7 +137,7 @@ class ConnectionCredentials:
             try:
                 refreshed = await provider.refresh(tokens)
             except GrantRefusedError:
-                await self.change_state(current.connection, ExternalConnectionEvent.REFRESH_REFUSED)
+                await self.refuse(current.connection)
                 raise access_refused(provider.kind, "needs_reconnect") from None
             written = await self._records.replace_tokens(
                 current.connection, self.seal(connection_id, refreshed), now=self._clock.now()
@@ -157,34 +159,48 @@ class ConnectionCredentials:
         try:
             return await provider.inspect(repository, tokens.access_token)
         except GrantRefusedError:
-            await self.change_state(stored.connection, ExternalConnectionEvent.REFRESH_REFUSED)
+            await self.refuse(stored.connection)
             raise access_refused(provider.kind, "needs_reconnect") from None
 
-    async def change_state(
-        self, connection: ExternalConnection, event: ExternalConnectionEvent
-    ) -> ExternalConnection:
-        """Apply `event` on the record as it is now, retrying a lost compare-and-swap."""
-        current = connection
-        for _ in range(_SWAP_ATTEMPTS):
-            target = CONNECTION_STATE_MACHINE.apply(current.state, event)
-            written = await self._records.change_state(current, target, now=self._clock.now())
-            if written is not None:
-                return written.connection
-            reread = await self._records.connection(connection.id)
-            if reread is None:
-                break
-            current = reread.connection
-        raise DmwError(ErrorCode.INTERNAL_ERROR, "An external connection kept changing.")
+    async def refuse(self, connection: ExternalConnection) -> None:
+        """The provider refused the tokens of `connection` as read: `needs_reconnect`, but
+        only if nothing changed since. A refusal of an older pair never touches a newer
+        one a refresh or a reconnect wrote meanwhile (no retry)."""
+        if connection.state is not ExternalConnectionState.ACTIVE:
+            return
+        target = CONNECTION_STATE_MACHINE.apply(
+            connection.state, ExternalConnectionEvent.REFRESH_REFUSED
+        )
+        await self._records.change_state(connection, target, now=self._clock.now())
+
+    def grant_lock(self, connection_id: ExternalConnectionId) -> asyncio.Lock:
+        """Held while a revocation is written, and while a mirror checks its lease one last
+        time and publishes; so no publication starts from a grant already being revoked."""
+        return self._grant_locks.setdefault(connection_id, asyncio.Lock())
 
     async def revoke_locally(
         self, connection: ExternalConnection, provider: ExternalProvider | None
     ) -> list[RepositoryBinding]:
         """Stop at once: no tokens kept, every binding revoked, minted access released.
         Returns the bindings that stopped."""
-        if connection.state is not ExternalConnectionState.REVOKED:
-            await self.change_state(connection, ExternalConnectionEvent.REVOKE)
-        bindings = await self._records.active_bindings_of(connection.id)
-        await self.stop_bindings(bindings, provider)
+        async with self.grant_lock(connection.id):
+            current = connection
+            for _ in range(_SWAP_ATTEMPTS):
+                if current.state is ExternalConnectionState.REVOKED:
+                    break
+                target = CONNECTION_STATE_MACHINE.apply(
+                    current.state, ExternalConnectionEvent.REVOKE
+                )
+                if await self._records.change_state(current, target, now=self._clock.now()):
+                    break
+                reread = await self._records.connection(connection.id)
+                if reread is None:
+                    break
+                current = reread.connection
+            else:
+                raise DmwError(ErrorCode.INTERNAL_ERROR, "An external connection kept changing.")
+            bindings = await self._records.active_bindings_of(connection.id)
+            await self.stop_bindings(bindings, provider)
         return bindings
 
     async def stop_bindings(

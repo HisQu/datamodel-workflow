@@ -9,6 +9,7 @@ repository, and the person can still see it upstream. Only then is a credential 
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.permissions import Action, Principal, ProjectResource
@@ -25,7 +26,7 @@ _ANY_PROVIDER: Final = "external"
 """Named in a refusal before the connection, and so its provider, is known."""
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import AsyncIterator, Mapping
 
     from dmw.accounts.external_connections.credentials import ConnectionCredentials
     from dmw.accounts.external_connections.model import (
@@ -99,18 +100,30 @@ class RepositoryLeases:
         access = await provider.repository_access(repository, binding.repository_id)
         return RepositoryLease(binding.id, stored.connection.generation, remote, access)
 
-    async def still_granted(self, lease: RepositoryLease) -> bool:
-        """Whether nothing revoked the lease's grant since it was given: checked after a
-        fetch and before its result is published."""
+    @asynccontextmanager
+    async def publishing(self, lease: RepositoryLease) -> AsyncIterator[bool]:
+        """Whether the lease's grant still holds, kept so while the caller publishes what
+        it fetched: a revocation of the connection waits until the publication is done,
+        and one written before finds the grant gone. The connecting person's eligibility
+        is checked again too (SC-27)."""
         binding = await self._records.binding(lease.binding_id)
-        if binding is None or binding.state is not BindingState.ACTIVE:
+        if binding is None or self._credentials is None:
+            yield False
+            return
+        async with self._credentials.grant_lock(binding.connection_id):
+            yield await self._still_granted(lease, binding)
+
+    async def _still_granted(self, lease: RepositoryLease, binding: RepositoryBinding) -> bool:
+        if binding.state is not BindingState.ACTIVE:
             return False
         stored = await self._records.connection(binding.connection_id)
-        return (
-            stored is not None
-            and stored.connection.state is ExternalConnectionState.ACTIVE
-            and stored.connection.generation == lease.connection_generation
-        )
+        if (
+            stored is None
+            or stored.connection.state is not ExternalConnectionState.ACTIVE
+            or stored.connection.generation != lease.connection_generation
+        ):
+            return False
+        return await self._owner_still_eligible(stored, binding.project_id)
 
     async def binding(self, binding_id: RepositoryBindingId) -> RepositoryBinding | None:
         return await self._records.binding(binding_id)
@@ -132,12 +145,19 @@ class RepositoryLeases:
     async def _require_owner_still_eligible(
         self, stored: StoredConnection, project_id: ProjectId, provider: ExternalProvider
     ) -> None:
+        if not await self._owner_still_eligible(stored, project_id):
+            raise access_refused(provider.kind, "owner_not_eligible")
+
+    async def _owner_still_eligible(self, stored: StoredConnection, project_id: ProjectId) -> bool:
+        """The person who connected is an active account and may still manage the
+        project's curators, as the import needed (SC-27)."""
         owner = await self._users.find_by_id(stored.connection.owner_user_id)
-        if owner is None or owner.state is not AccountState.ACTIVE:
-            raise access_refused(provider.kind, "owner_inactive")
-        if not await self._access.can(
-            Principal(owner.id, owner.account_role),
-            Action.MANAGE_CURATORS,
-            ProjectResource(project_id),
-        ):
-            raise access_refused(provider.kind, "owner_not_permitted")
+        return (
+            owner is not None
+            and owner.state is AccountState.ACTIVE
+            and await self._access.can(
+                Principal(owner.id, owner.account_role),
+                Action.MANAGE_CURATORS,
+                ProjectResource(project_id),
+            )
+        )

@@ -76,6 +76,7 @@
         "on_demand": "New commits wait until someone asks for them."
       },
       "private": {
+        "checkAgain": "Check again",
         "checking": "Checking the repository…",
         "connect": "{{repository}} is private or does not exist. Connect {{provider}} so DMW can read it, then import again.",
         "connectAction": "Connect {{provider}}",

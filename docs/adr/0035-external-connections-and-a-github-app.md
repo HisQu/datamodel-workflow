@@ -66,8 +66,13 @@ lease on the source's binding. A checks that the binding and the connection are 
 that the person's account is active and may still manage curators in the project, that the
 remote is the bound repository, and, with the person's user token (refreshed when due),
 that the person can still read it. Only then does the adapter mint the installation token.
-After the fetch, B asks again whether the lease still holds; if the connection was revoked
-meanwhile, nothing is published and the fetched tracking refs are dropped.
+The fetch lands in a **quarantine**: a repository inside the source's folder that borrows
+the source's objects (Git alternates), so it stays incremental while nothing new enters the
+source's object store. B then asks A once more, and A holds the grant (one lock per
+connection, which a revocation also takes) while B admits the quarantined objects and
+publishes. If the grant, or the connecting person's eligibility, is gone, the quarantine is
+deleted: DMW's Git host allows any object ID in a want, so unadmitted objects must never
+reach the source.
 
 **D6 · Tokens never leave the trusted server path.** The remote URL stays credential-free.
 The token reaches libgit2 only through the credentials callback, as user `x-access-token`,
@@ -101,6 +106,13 @@ before.
   person's decision when they bind it, and the form says so.
 - Revocation stops future fetches; it cannot recall what was already copied (SC-27).
 - Rotating the App's private key or client secret needs a server restart.
+- The refresh lock and the grant lock live in the server process; a second server process
+  would need them in the database. Compare-and-swap on the revision already keeps two
+  processes from both writing a refreshed pair.
+- NFR-6 ("no user key is readable on the server") is amended for server keys by the
+  proposed ADR-0023; external connections need the same amendment: the server can open a
+  person's GitHub tokens with the KEK, as it must to fetch on their behalf. Johannes
+  accepts or refuses that with this ADR.
 - Not built: project-owned grants (D3), webhooks, an append-only audit log beyond the
   binding's consent record and log lines, reconciliation of uninstalled installations
   other than failing the next fetch, LFS and submodules.

@@ -14,7 +14,9 @@ export interface RepositoryStep {
   /** Consent belongs to one address: changing the address asks again. */
   readonly consented: boolean;
   readonly setConsented: (consented: boolean) => void;
-  readonly check: (remote: string) => Promise<RepositoryCheck>;
+  /** Ask the server; `fresh` asks again even for the address checked last, as importing does,
+   * since installing the App or connecting in another tab changes the answer. */
+  readonly check: (remote: string, options?: { readonly fresh: boolean }) => Promise<RepositoryCheck>;
 }
 
 export function useRepositoryStep(remote: string): RepositoryStep {
@@ -24,8 +26,8 @@ export function useRepositoryStep(remote: string): RepositoryStep {
     current: checked !== null && checked.remote === remote ? checked.result : null,
     consented: consentedRemote === remote,
     setConsented: (consented) => { setConsentedRemote(consented ? remote : null); },
-    check: async (address) => {
-      if (checked !== null && checked.remote === address) return checked.result;
+    check: async (address, options) => {
+      if (options?.fresh !== true && checked !== null && checked.remote === address) return checked.result;
       const result = await checkRepository(address);
       setChecked({ remote: address, result });
       return result;

@@ -29,12 +29,13 @@ export function RepositoryStepNotice({ step }: { step: RepositoryStep }) {
 }
 
 /** Beside the greyed-out button: what resolves the step from here. */
-export function RepositoryStepResolve({ step }: { step: RepositoryStep }) {
+export function RepositoryStepResolve({ step, onCheckAgain }: { step: RepositoryStep; onCheckAgain: () => void }) {
   const { t } = useTranslation();
   const submission = useSubmission();
   const current = step.current;
   if (current === null || current.provider === null) return null;
   const provider = current.provider;
+  const checkAgain = <AppButton size="sm" variant="secondary" onClick={onCheckAgain}>{t("sources.import.cloud.private.checkAgain")}</AppButton>;
   if (current.outcome === "connect" || current.outcome === "reconnect") {
     return (
       <>
@@ -42,12 +43,18 @@ export function RepositoryStepResolve({ step }: { step: RepositoryStep }) {
           onClick={() => { submission.submit(() => connectAndReturnHere(provider)); }}>
           {t(current.outcome === "connect" ? "sources.import.cloud.private.connectAction" : "sources.import.cloud.private.reconnectAction", { provider: current.providerName ?? provider })}
         </AppButton>
+        {checkAgain}
         {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
       </>
     );
   }
-  if (current.outcome === "not_visible" && current.installationUrl !== null) {
-    return <a className="app-link text-sm underline" href={current.installationUrl} target="_blank" rel="noopener noreferrer">{t("sources.import.cloud.private.installAction")}</a>;
+  if (current.outcome === "not_visible") {
+    return (
+      <>
+        {current.installationUrl === null ? null : <a className="app-link text-sm underline" href={current.installationUrl} target="_blank" rel="noopener noreferrer">{t("sources.import.cloud.private.installAction")}</a>}
+        {checkAgain}
+      </>
+    );
   }
   return null;
 }

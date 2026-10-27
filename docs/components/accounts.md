@@ -763,8 +763,10 @@ Code: `accounts/external_connections/`.
   the connecting person still active and still allowed to manage curators in the project
   (SC-27), the remote the bound repository, the person still able to see it upstream
   (refreshing their token first, under a lock, compare-and-swap). Only then is an
-  installation token minted for that one repository, `contents: read`. B asks again before
-  it publishes; a revocation in between drops what was fetched.
+  installation token minted for that one repository, `contents: read`. The fetch lands in a
+  quarantine repository that borrows the source's objects; B asks A again, and A holds the
+  grant (a per-connection lock a revocation also takes, owner eligibility checked again)
+  while B admits and publishes. Otherwise the quarantine is deleted.
 - **Disconnect** (`DELETE .../{connection_id}`) revokes locally first (tokens deleted,
   bindings revoked, minted tokens released), then withdraws the grant at GitHub; that
   answer is recorded apart and shown.

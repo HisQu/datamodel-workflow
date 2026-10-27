@@ -3,6 +3,7 @@ nothing of A (architecture §4.3)."""
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts import DisplayName, EmailAddress, RepositoryBindingId, RepositoryLease
@@ -12,7 +13,7 @@ from dmw.content.public.reviews import HistoricalActor
 from dmw.content.public.services import HistoricalAccount
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping
+    from collections.abc import AsyncIterator, Collection, Mapping
 
     from dmw.accounts import AccountsModule, Principal, User
     from dmw.kernel.ids import ProjectId, UserId
@@ -112,8 +113,11 @@ class AccountsUpstreamCredentials:
             grant=granted,
         )
 
-    async def still_granted(self, lease: UpstreamLease) -> bool:
+    @asynccontextmanager
+    async def publishing(self, lease: UpstreamLease) -> AsyncIterator[bool]:
         grant = lease.grant
-        return isinstance(grant, RepositoryLease) and (
-            await self._accounts.external_connections.leases.still_granted(grant)
-        )
+        if not isinstance(grant, RepositoryLease):
+            yield False
+            return
+        async with self._accounts.external_connections.leases.publishing(grant) as granted:
+            yield granted

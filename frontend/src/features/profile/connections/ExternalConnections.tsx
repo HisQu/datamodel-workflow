@@ -52,7 +52,12 @@ function ProviderRow({ status, onChanged }: { status: ProviderStatus; onChanged:
         </div>
         {status.off === null ? (
           <div className="flex flex-wrap gap-2">
-            {connection?.state === "active" ? (
+            {connection?.state === "active" ? null : (
+              <AppButton size="sm" variant="primary" disabled={busy} onClick={connect}>
+                {t(connection === null ? "profile.connections.connect" : "profile.connections.connectAgain", { provider })}
+              </AppButton>
+            )}
+            {connection === null ? null : (
               <AppButton size="sm" variant="secondary" disabled={busy}
                 onClick={() => {
                   setRevocation(null);
@@ -60,15 +65,11 @@ function ProviderRow({ status, onChanged }: { status: ProviderStatus; onChanged:
                 }}>
                 {t("profile.connections.disconnect")}
               </AppButton>
-            ) : (
-              <AppButton size="sm" variant="primary" disabled={busy} onClick={connect}>
-                {t(connection === null ? "profile.connections.connect" : "profile.connections.connectAgain", { provider })}
-              </AppButton>
             )}
           </div>
         ) : null}
       </div>
-      {connection?.state === "active" ? <p className="app-help-text text-sm">{t("profile.connections.disconnectHint")}</p> : null}
+      {connection === null ? null : <p className="app-help-text text-sm">{t("profile.connections.disconnectHint")}</p>}
       {connection?.state === "active" && status.installationUrl !== null ? (
         <p className="text-sm">
           <a className="app-link underline" href={status.installationUrl} target="_blank" rel="noopener noreferrer">{t("profile.connections.install")}</a>{" "}

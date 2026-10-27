@@ -247,6 +247,19 @@ describe("Cloud, private repository (ADR-0035)", () => {
     expect(hostingApi.importFromCloud).toHaveBeenCalledWith("project", expect.objectContaining({ remote: "https://github.com/team/letters.git", externalConnectionId: "connection-gh" }));
   });
 
+  it("asks the server again once the App is installed, instead of keeping the old answer", async () => {
+    fixture.repository = "not_visible";
+    await render(createElement(CloudImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    await type("Repository address", "https://github.com/team/letters.git");
+    await click("Connect and run the import");
+    expect(document.body.textContent).toContain("Install DMW's App on the repository first.");
+
+    fixture.repository = "ready";
+    await click("Check again");
+
+    expect(document.body.textContent).toContain("I may share it with them.");
+  });
+
   it("offers to connect GitHub, and imports nothing, while the person has no connection", async () => {
     fixture.repository = "connect";
     await render(createElement(CloudImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
