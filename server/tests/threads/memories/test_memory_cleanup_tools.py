@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads import MemoryScope, MemoryState
+from dmw.threads import AgentMemoryPolicy, MemoryRights, MemoryScope, MemoryState
 from dmw.threads.memories import MEMORY_REPLY_TOOLS
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS, ThreadsStepCatalogue
 from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
@@ -40,11 +40,15 @@ class CleanupPermission:
         self.allowed = allowed
         self.calls = 0
 
-    async def may_run_cleanup(self, project_id: ProjectId, actor: UserId) -> bool:
+    async def rights(self, project_id: ProjectId, user: UserId) -> MemoryRights:
+        """Every memory right; administering, which the cleanup needs, as `allowed` says."""
         assert project_id == self.world.project_id
-        assert actor == self.world.host
+        assert user == self.world.host
         self.calls += 1
-        return self.allowed
+        return MemoryRights(read=True, keep=True, edit=True, approve=True, administer=self.allowed)
+
+    async def personal_policy(self, user: UserId) -> AgentMemoryPolicy:  # noqa: ARG002 - the cleanup reads no personal setting
+        return AgentMemoryPolicy.KEEP
 
 
 def test_the_four_cleanup_operations_are_catalogue_tools_with_a_period_each() -> None:

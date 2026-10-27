@@ -13,12 +13,35 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
+    from dmw.threads.memories.domain.memory import AgentMemoryPolicy
 
 
-class MemoryCleanupPermission(Protocol):
-    """Current project administrator rights for the cleanup turn's acting user."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MemoryRights:
+    """What one person may do with memories in one project now, as module A answers it
+    (memory.md MEM-2; ADR-0031 D5, built provisionally, awaiting acceptance)."""
 
-    async def may_run_cleanup(self, project_id: ProjectId, actor: UserId) -> bool: ...
+    read: bool
+    """`read_project`: keep and read their own personal memories, read project ones."""
+    keep: bool
+    """`keep_project_memory`: keep a project memory, or have their agent save one."""
+    edit: bool
+    """`edit_project_memory`: edit, retire, restore and delete any project memory."""
+    approve: bool
+    """`approve_project_memory`: confirm or discard a proposed project memory."""
+    administer: bool
+    """`manage_members`: set the project's agent memory policy and run the cleanup."""
+
+
+class MemoryPermissions(Protocol):
+    """Module A's answers for memories: a person's rights in a project, asked afresh for
+    each operation, and their own personal memory setting (their profile's)."""
+
+    async def rights(self, project_id: ProjectId, user: UserId) -> MemoryRights: ...
+
+    async def personal_policy(self, user: UserId) -> AgentMemoryPolicy:
+        """What becomes of a memory the person's agent saves in personal scope."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)

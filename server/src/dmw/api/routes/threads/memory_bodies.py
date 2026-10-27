@@ -16,7 +16,6 @@ from dmw.threads import (
     MemoryScope,
     MemoryState,
     OriginKind,
-    ProjectMemoryPolicy,
 )
 
 
@@ -57,12 +56,9 @@ class MemoryAction(StrEnum):
 
 
 class MemoryPolicyBody(_Body):
-    personal: AgentMemoryPolicy
-    """What becomes of a personal memory an agent saves."""
     project: AgentMemoryPolicy
-
-    def policy(self) -> ProjectMemoryPolicy:
-        return ProjectMemoryPolicy(personal=self.personal, project=self.project)
+    """What becomes of a project memory an agent saves. A personal memory follows its
+    owner's own setting (`/accounts/users/me/preferences`, ADR-0031 D5)."""
 
 
 # ---------------------------------------------------------------- responses
@@ -103,9 +99,11 @@ class MemoryBody(_Body):
     retired_at: datetime | None
     sources: list[MemorySourceBody]
     may_change: bool
-    """The caller may keep, retire, restore and delete it."""
+    """The caller may edit, keep, retire, restore and delete it: its owner, or for a project
+    memory a role the project's rule `memory_edit_roles` names."""
     may_confirm: bool
-    """It is proposed and the caller may confirm or discard it."""
+    """It is proposed and the caller may confirm or discard it: its owner, or for a project
+    memory a role the project's rule `memory_approve_roles` names."""
 
     @classmethod
     def of(cls, reading: MemoryReading, *, may_change: bool, may_confirm: bool) -> Self:
@@ -148,14 +146,9 @@ class MemoryBody(_Body):
 
 
 class MemoryPolicyViewBody(_Body):
-    personal: AgentMemoryPolicy
     project: AgentMemoryPolicy
     may_change: bool
     """The caller administers the project. Built provisionally, awaiting acceptance."""
-
-    @classmethod
-    def of(cls, policy: ProjectMemoryPolicy, *, may_change: bool) -> Self:
-        return cls(personal=policy.personal, project=policy.project, may_change=may_change)
 
 
 class CleanupReportBody(_Body):

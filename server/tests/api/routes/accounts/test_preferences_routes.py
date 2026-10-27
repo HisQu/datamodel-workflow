@@ -36,19 +36,30 @@ def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> 
         member = _log_in_with_bearer(client, MEMBER_EMAIL)
 
         assert client.get(PATH, headers=_bearer(member)).json() == {
-            "workflow_graph_density": "standard"
+            "workflow_graph_density": "standard",
+            "personal_memory_policy": "keep",
         }
         changed = client.patch(
             PATH, headers=_bearer(member), json={"workflow_graph_density": "compact"}
         )
         assert changed.status_code == 200, changed.text
-        assert changed.json() == {"workflow_graph_density": "compact"}
+        assert changed.json() == {
+            "workflow_graph_density": "compact",
+            "personal_memory_policy": "keep",
+        }
         assert client.get(PATH, headers=_bearer(member)).json() == changed.json()
         assert client.get(PATH, headers=_bearer(administrator)).json() == {
-            "workflow_graph_density": "standard"
+            "workflow_graph_density": "standard",
+            "personal_memory_policy": "keep",
         }
         # A setting left out stays as it is.
         assert client.patch(PATH, headers=_bearer(member), json={}).json() == changed.json()
+        # Their agents' personal memories wait for them (ADR-0031 D5).
+        waiting = client.patch(
+            PATH, headers=_bearer(member), json={"personal_memory_policy": "confirm"}
+        )
+        assert waiting.json()["personal_memory_policy"] == "confirm"
+        assert waiting.json()["workflow_graph_density"] == "compact"
 
 
 def test_unknown_settings_and_values_are_refused(tmp_path: Path) -> None:
@@ -62,7 +73,8 @@ def test_unknown_settings_and_values_are_refused(tmp_path: Path) -> None:
         unknown_setting = client.patch(PATH, headers=_bearer(token), json={"theme": "dark"})
         assert unknown_setting.status_code == 422
         assert client.get(PATH, headers=_bearer(token)).json() == {
-            "workflow_graph_density": "standard"
+            "workflow_graph_density": "standard",
+            "personal_memory_policy": "keep",
         }
 
 

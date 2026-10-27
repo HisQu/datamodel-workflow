@@ -210,7 +210,8 @@ class SaveMemory(TypedTool[SaveMemoryInput]):
         "again, never secrets. Depending on the project it is kept at once or waits for a "
         "person."
     )
-    action: ClassVar[Action | None] = Action.COMMENT
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+    """The memories service decides by scope: the project's keep rule, or reading."""
     call_line: ClassVar[CallLine | None] = CallLine(
         en="Saved a memory → {state:status}",
         de="Erinnerung gespeichert → {state:status}",

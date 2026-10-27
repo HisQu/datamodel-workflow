@@ -82,7 +82,7 @@ if TYPE_CHECKING:
         ChangeSetCuration,
         ConnectorIdentity,
         LibraryPinPermission,
-        MemoryCleanupPermission,
+        MemoryPermissions,
         ParticipantDirectory,
         SessionTokens,
         ToolUploadTokens,
@@ -186,7 +186,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     knowledge: KnowledgeDataIntake,
     now: Callable[[], datetime],
     server_version: str,
-    memory_cleanup_permission: MemoryCleanupPermission | None = None,
+    memory_permissions: MemoryPermissions,
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
 ) -> ThreadsModule:
@@ -357,13 +357,12 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         settings.memories,
         reads=reads,
         screening=screening,
+        permissions=memory_permissions,
         characters_per_token=settings.preparation.estimated_characters_per_token,
         now=now,
     )
     builder.connect_memories(memories.memories)
-    builtin_tools.connect_memory_cleanup(
-        MemoryCleanupTools(memories.cleanup, memory_cleanup_permission)
-    )
+    builtin_tools.connect_memory_cleanup(MemoryCleanupTools(memories.cleanup, memory_permissions))
     live = LiveHub(
         reads,
         LivePolicy(

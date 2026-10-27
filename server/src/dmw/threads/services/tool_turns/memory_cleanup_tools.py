@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads.memories import MemoryCleanup
-    from dmw.threads.ports import MemoryCleanupPermission
+    from dmw.threads.ports import MemoryPermissions
 
 _REPORT_SENTENCES: Final[Mapping[BuiltinToolRef, str]] = {
     FLAG_UNUSED_MEMORIES.reference: "{count} unused memories flagged as stale.",
@@ -46,7 +46,7 @@ def is_cleanup_tool(reference: BuiltinToolRef) -> bool:
 class MemoryCleanupTools:
     __slots__ = ("_cleanup", "_permission")
 
-    def __init__(self, cleanup: MemoryCleanup, permission: MemoryCleanupPermission | None) -> None:
+    def __init__(self, cleanup: MemoryCleanup, permission: MemoryPermissions) -> None:
         self._cleanup = cleanup
         self._permission = permission
 
@@ -59,9 +59,7 @@ class MemoryCleanupTools:
         actor: UserId,
     ) -> dict[str, ToolValue]:
         """The `report` output of one cleanup step."""
-        if self._permission is None or not await self._permission.may_run_cleanup(
-            project_id, actor
-        ):
+        if not (await self._permission.rights(project_id, actor)).administer:
             raise DmwError(
                 ErrorCode.PERMISSION_DENIED,
                 "Memory cleanup requires a project administrator (manage_members) "

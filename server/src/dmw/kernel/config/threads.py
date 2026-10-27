@@ -79,9 +79,9 @@ class MemorySettings(SettingsSection):
     """Memories: notes and verbatim Thread passages kept at hand (memory.md MEM-9)."""
 
     enabled: bool
-    personal_agent_policy: AgentMemoryPolicyName
-    """What becomes of a personal memory an agent saves, unless the project says otherwise."""
     project_agent_policy: AgentMemoryPolicyName
+    """What becomes of a project memory an agent saves, unless the project says otherwise.
+    Personal memories follow each person's own setting in their profile (ADR-0031 D5)."""
     maximum_span_characters: PositiveInt
     maximum_active_memories_per_project: PositiveInt
     maximum_active_personal_memories: PositiveInt
