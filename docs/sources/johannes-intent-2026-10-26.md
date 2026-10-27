@@ -828,3 +828,12 @@ On Q-OS-2, which ontology for the demo:
 > i think it would be beneficial to test the methodology or improve it so it becomes even better at recall than haiu, but srue we can maybe have a simialr level too. And we should make it availalbe as a tool/skill in our library with the small description of when to use it and what it does for keeping context low and having a first good search through the ontology.
 >
 > We should also build a tool to get near by terms in the property graph or something, if there not alread exists functionlitythat the modellign agent can use, and create a modellign agent step that performs significantly better than what we had in v1. Can you propose that and maybe even build it and make it availalbe in the MDW and make it in the DMWs own framework
+
+
+On Q-OS-4, contested reference items:
+
+> This will be discussed if we get a good overview over what our tool does and understand and own it, then we ll discuss these cases with the historians. So first finish that. And prepare questions and things t hat might be important on what we can do to actually ground the tooling in waht is actually needed
+
+On Q-OS-5, accepted examples as a signal:
+
+> I would say so yes, but also with the cut off deprecation way for older versions or not renewed examples like we had in v1, ask me about it if you don'Ät udnerstand what i mean
