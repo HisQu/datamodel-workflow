@@ -753,3 +753,7 @@ With a screenshot of the Projects page (DMW, RG library marked "Current", RG; Ne
 On the companion's claim "Our own is right, as long as it stays small. No existing vocabulary covers what makes DMW DMW: versioned, reviewed library items; pins on exact versions; lifecycle states (Draft through Withdrawn); project bindings; change sets; our data kinds, such as text units, term cards and documents with segments.":
 
 > Is that so? So there is no such thing out there? I think we sent off some esearch earlier on this and there are plenty of tools that do something similar, just so i know those tools and what vocabularies there are can you check for those research reports (they must have gone to the DMW orchestrator some time around 17:30-18:35 or so in between there)
+
+On "A Workflow is a plan. A Thread's run is an event, prov:Activity, with what was used, who did it and when. The file rightly has no run classes. When DMW exports what a Thread actually did, it uses PROV-O directly (prov:used, prov:wasGeneratedBy, prov:wasAssociatedWith) rather than inventing its own terms.":
+
+> Is that correct? Compare the two in nature more intensly, is a Thread not a multitude of activities, or does one activity split into multiple, a Thread is an instantiated plan in my mind, i don'T really get your saying here, is a workflow really the same as a plan? is that some subclass property here or how is the conenction you make
