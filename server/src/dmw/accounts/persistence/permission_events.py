@@ -9,7 +9,9 @@ from typing import TYPE_CHECKING, Final
 from pydantic import Field
 
 from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId, PermissionEventId
+from dmw.accounts.domain.installation_settings import InstallationSettingsRecord
 from dmw.accounts.domain.permission_history import (
+    AccountStateChange,
     CurationGrant,
     GroupRoleRecord,
     MembershipGrant,
@@ -22,6 +24,7 @@ from dmw.accounts.domain.users import AccountState
 from dmw.accounts.domain.values import ItemKindName
 from dmw.accounts.persistence.settings_documents import (
     INSTALLATION_SETTINGS_CHANGED,
+    InstallationSettingsDocument,
     InstallationSettingsEvent,
     ProjectSettingsDocument,
 )
@@ -104,7 +107,7 @@ def _event_from(document: Document) -> PermissionEvent:
     )
 
 
-class AccountPermissionEvent(StoredDocument):
+class _AccountStateDocument(StoredDocument):
     """An installation permission transition in the same append-only history."""
 
     id: uuid.UUID = Field(alias="_id")
@@ -180,13 +183,21 @@ class PermissionEventRepository:
         )
         return [_event_from(document) for document in documents]
 
-    async def insert_installation_settings(self, event: InstallationSettingsEvent) -> None:
+    async def insert_installation_settings(self, record: InstallationSettingsRecord) -> None:
+        event = InstallationSettingsEvent(
+            id=PermissionEventId.generate().value,
+            actor=record.actor.value if record.actor is not None else None,
+            at=record.at,
+            settings=InstallationSettingsDocument.of(record.settings),
+            changed=sorted(record.changed),
+            reason=record.reason,
+        )
         if await self._collection.insert_one(event.to_document()) is InsertOutcome.DUPLICATE_KEY:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")
 
     async def installation_settings_records(
         self, *, limit: int | None
-    ) -> list[InstallationSettingsEvent]:
+    ) -> list[InstallationSettingsRecord]:
         """The installation's settings records, oldest first; with `limit`, the newest."""
         documents = await self._collection.find_many(
             {"change": INSTALLATION_SETTINGS_CHANGED},
@@ -194,23 +205,35 @@ class PermissionEventRepository:
             limit=limit,
         )
         return [
-            InstallationSettingsEvent.from_document(document) for document in reversed(documents)
+            _installation_record(InstallationSettingsEvent.from_document(document))
+            for document in reversed(documents)
         ]
 
     async def is_empty(self) -> bool:
         return await self._collection.count({}) == 0
 
-    async def insert_account_event(self, event: AccountPermissionEvent) -> None:
-        if await self._collection.insert_one(event.to_document()) is InsertOutcome.DUPLICATE_KEY:
+    async def insert_account_event(self, change: AccountStateChange) -> None:
+        document = _AccountStateDocument(
+            id=change.id.value,
+            user_id=change.user_id.value,
+            actor=change.actor.value,
+            at=change.at,
+            previous_state=change.previous_state,
+            state=change.state,
+        )
+        if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")
 
-    async def account_history(self, *, limit: int) -> list[AccountPermissionEvent]:
+    async def account_history(self, *, limit: int) -> list[AccountStateChange]:
         documents = await self._collection.find_many(
             {"change": "account_state_changed"},
             sort=(("_id", SortDirection.DESCENDING),),
             limit=limit,
         )
-        return [AccountPermissionEvent.from_document(document) for document in reversed(documents)]
+        return [
+            _account_change(_AccountStateDocument.from_document(document))
+            for document in reversed(documents)
+        ]
 
     async def email_verification_evidence(self) -> set[UserId]:
         """Old self-verification transitions, excluding admin approval without proof.
@@ -227,5 +250,26 @@ class PermissionEventRepository:
             sort=(),
             limit=None,
         )
-        events = (AccountPermissionEvent.from_document(document) for document in documents)
+        events = (_AccountStateDocument.from_document(document) for document in documents)
         return {UserId(event.user_id) for event in events if event.user_id == event.actor}
+
+
+def _installation_record(event: InstallationSettingsEvent) -> InstallationSettingsRecord:
+    return InstallationSettingsRecord(
+        settings=event.settings.domain(),
+        changed=event.changed_settings(),
+        reason=event.reason,
+        actor=UserId(event.actor) if event.actor is not None else None,
+        at=event.at,
+    )
+
+
+def _account_change(document: _AccountStateDocument) -> AccountStateChange:
+    return AccountStateChange(
+        id=PermissionEventId(document.id),
+        user_id=UserId(document.user_id),
+        actor=UserId(document.actor),
+        at=document.at,
+        previous_state=document.previous_state,
+        state=document.state,
+    )

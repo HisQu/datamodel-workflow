@@ -123,7 +123,7 @@ async def test_sign_up_notifies_only_opted_in_active_administrators_and_records_
         history = [
             event
             for event in await accounts.permission_history.account_history(principal)
-            if event.user_id == verified.id.value
+            if event.user_id == verified.id
         ]
         assert [(event.previous_state, event.state) for event in history] == [
             (None, AccountState.PENDING_VERIFICATION),
@@ -322,7 +322,7 @@ async def test_without_mail_an_administrator_approves_an_unverified_account(
         history = [
             event
             for event in await accounts.permission_history.account_history(principal)
-            if event.user_id == invited.id.value
+            if event.user_id == invited.id
         ]
         assert (history[-1].previous_state, history[-1].state) == (
             AccountState.PENDING_VERIFICATION,

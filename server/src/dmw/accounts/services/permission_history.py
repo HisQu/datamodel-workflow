@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.domain.identifiers import PermissionEventId
 from dmw.accounts.domain.permission_history import (
+    AccountStateChange,
     CurationGrant,
     GroupRoleRecord,
     MembershipGrant,
@@ -25,7 +26,6 @@ from dmw.accounts.domain.permission_history import (
     permissions_at,
 )
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
-from dmw.accounts.persistence.permission_events import AccountPermissionEvent
 from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.structured_logging import log_fields
 
@@ -80,10 +80,10 @@ class PermissionHistoryService:
         self, user: User, previous: AccountState | None, *, actor: UserId
     ) -> None:
         await self._storage.permission_events.insert_account_event(
-            AccountPermissionEvent(
-                id=PermissionEventId.generate().value,
-                user_id=user.id.value,
-                actor=actor.value,
+            AccountStateChange(
+                id=PermissionEventId.generate(),
+                user_id=user.id,
+                actor=actor,
                 at=self._clock.now(),
                 previous_state=previous,
                 state=user.state,
@@ -92,7 +92,7 @@ class PermissionHistoryService:
 
     async def account_history(
         self, principal: Principal, *, limit: int = 200
-    ) -> list[AccountPermissionEvent]:
+    ) -> list[AccountStateChange]:
         await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
         return await self._storage.permission_events.account_history(limit=limit)
 

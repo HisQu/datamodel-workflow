@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.installation_settings import InstallationSettings
     from dmw.accounts.domain.permission_history import PermissionEvent
     from dmw.accounts.domain.project_settings import ProjectSettings
-    from dmw.accounts.persistence.permission_events import PermissionEventRepository
+    from dmw.accounts.persistence.ports.history import PermissionEventRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.kernel.ids import ProjectId
@@ -23,7 +23,7 @@ class RulesInForce:
 
     def __init__(
         self,
-        permission_events: PermissionEventRepository,
+        permission_events: PermissionEventRecords,
         clock: Clock,
         installed: InstalledSettings,
     ) -> None:
