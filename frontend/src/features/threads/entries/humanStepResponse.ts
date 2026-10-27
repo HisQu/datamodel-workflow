@@ -58,3 +58,18 @@ export function reviewedInputOf(payload: HumanStepRequestedPayload): HumanStepIn
   const definition = responseDefinition(payload.response);
   return definition.kind === "review_output" ? payload.inputs.find((input) => input.slot === definition.input) : undefined;
 }
+
+/**
+ * The input of an "Edit an item" step that names the item, an exact `VersionRef` given when
+ * the step ran (ADR-0031 D2). Text until ADR-0032's open types give it a type of its own.
+ */
+export const EDITED_ITEM_INPUT = "item";
+
+/** The item an edit step edits, from the input its request froze; `null` for any other step. */
+export function editedItemOf(payload: HumanStepRequestedPayload): string | null {
+  if (responseDefinition(payload.response).kind !== "propose_change") return null;
+  const input = payload.inputs.find((candidate) => candidate.slot === EDITED_ITEM_INPUT);
+  const value = input?.value;
+  const reference = value?.output_kind === "value" && typeof value.value === "string" ? value.value : input?.text;
+  return reference === undefined || reference.trim() === "" ? null : reference.trim();
+}

@@ -124,6 +124,7 @@
       "then": "Then:"
     }
   },
+  "editStep": {"noItem": "This edit step names no item to edit."},
   "entry": {
     "agent": "Agent",
     "copyReference": "Copy reference {{reference}}",

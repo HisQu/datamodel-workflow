@@ -130,6 +130,7 @@
       "then": "Danach:"
     }
   },
+  "editStep": {"noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten."},
   "entry": {
     "agent": "Agent",
     "copyReference": "Referenz {{reference}} kopieren",

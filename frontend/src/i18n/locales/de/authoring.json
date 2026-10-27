@@ -172,6 +172,7 @@
     "adding": "Wird hinzugefügt…",
     "hint": "Ins Projekt wird erst geschrieben, wenn Kuratorinnen und Kuratoren das Paket übernehmen.",
     "openReview": "Prüfung öffnen",
+    "reviewedHere": "Zur Prüfung in diesem Thread übergeben: Der nächste Schritt entscheidet darüber.",
     "title": "Zum Änderungssatz hinzufügen"
   },
   "check": {

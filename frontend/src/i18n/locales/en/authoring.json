@@ -172,6 +172,7 @@
     "adding": "Adding…",
     "hint": "Nothing is written to the project until curators merge the change set.",
     "openReview": "Open its review",
+    "reviewedHere": "Sent to review in this Thread: the next step decides it.",
     "title": "Add to change set"
   },
   "check": {
