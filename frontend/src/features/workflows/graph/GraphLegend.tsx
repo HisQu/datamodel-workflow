@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { CARD } from "../model/cardGeometry";
 import type { GraphEdgeKind } from "../model/workflowGraph";
 import { EDGE_KIND_ORDER, EDGE_KINDS } from "./edgeKinds";
 import { OptionalChip } from "./NodeControls";
@@ -77,7 +78,7 @@ function LineSample({ kind, waitsForRun }: { kind: GraphEdgeKind; waitsForRun: b
         </>
       );
       // From the output's centre to just outside the input's circle, as `cardGeometry` anchors it.
-      d = `M${String(from)} ${String(middle)}H${String(to - 5.5)}`;
+      d = `M${String(from)} ${String(middle)}H${String(to - CARD.dotRadius)}`;
       break;
     case "read":
       ends = (

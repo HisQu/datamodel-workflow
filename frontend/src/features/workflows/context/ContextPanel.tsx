@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { appPaths } from "../../../shared/routing/appPaths";
 import type { ResourceKind, AccessMode } from "./resourceAccess";
 import type { ContextEntry } from "./contextEntries";
 import StepContextDetails from "./StepContextDetails";
@@ -44,9 +43,11 @@ export default function ContextPanel({ entries }: { entries: readonly ContextEnt
                 <span className="app-title font-semibold">{entry.name}</span>
               </summary>
               <div className="space-y-2 pt-2 pl-1">
-                <Link to={appPaths.item(entry.reference)} className="app-link text-xs underline" aria-label={t("workflows.context.stepPageNamed", { name: entry.name })}>
-                  {t("workflows.context.stepPage")}
-                </Link>
+                {entry.address === null ? null : (
+                  <Link to={entry.address} className="app-link text-xs underline" aria-label={t("workflows.context.stepPageNamed", { name: entry.name })}>
+                    {t("workflows.context.stepPage")}
+                  </Link>
+                )}
                 {entry.context === null ? <p className="app-text-muted text-xs">{t("workflows.context.unreadable")}</p> : <StepContextDetails context={entry.context} />}
               </div>
             </details>

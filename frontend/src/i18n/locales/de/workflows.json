@@ -137,8 +137,8 @@
       "terms_other": "{{count}} terms",
       "unknown": "size known at run time"
     },
-    "skills_one": "{{count}} skill, read on demand",
-    "skills_other": "{{count}} skills, read on demand",
+    "skills_one": "{{count}} Skill, bei Bedarf gelesen",
+    "skills_other": "{{count}} Skills, bei Bedarf gelesen",
     "stepPage": "Definition des Schritts",
     "stepPageNamed": "Schritt {{name}} öffnen",
     "toggle": "Ressourcen und Kontext",
@@ -207,6 +207,7 @@
       "mayCall": "Darf aufrufen",
       "prompt": "Prompt",
       "reads": "Liest",
+      "skills": "Skills",
       "starts": "Startet",
       "tool": "Werkzeug",
       "version": "Version",
@@ -225,8 +226,8 @@
       "thread": "Thread-Sitzung: frühere Züge bleiben in ihrem Kontext."
     },
     "shortenedFirst": "Zuerst gekürzt: {{inputs}}.",
-    "skills_one": "{{count}} Skill.",
-    "skills_other": "{{count}} Skills.",
+    "skillNumbered": "Skill {{number}}",
+    "skillUse": {"offered": "angeboten", "requested": "angefordert"},
     "start": {"automatic": "Automatisch", "on_request": "Auf Anforderung"},
     "stepVersion": "Schrittversion {{version}}",
     "termFilter": {
@@ -277,10 +278,7 @@
     "picker": {
       "empty": "Es gibt noch keine Schritte zum Hinzufügen.",
       "gives": "Gibt",
-      "groups": {
-        "own": "Dieses Projekt",
-        "workflows": "Workflows, als Unter-Workflows"
-      },
+      "groups": {"own": "Dieses Projekt", "workflows": "Workflows, als Unter-Workflows"},
       "library": "Bibliothek: {{name}}",
       "loading": "Die Schritte, die dieses Projekt nutzen kann, werden gelesen …",
       "noMatch": "Kein Schritt passt zur Suche.",

@@ -207,6 +207,7 @@
       "mayCall": "May call",
       "prompt": "Prompt",
       "reads": "Reads",
+      "skills": "Skills",
       "starts": "Starts",
       "tool": "Tool",
       "version": "Version",
@@ -225,8 +226,8 @@
       "thread": "Thread session: earlier turns stay in its context."
     },
     "shortenedFirst": "Shortened first: {{inputs}}.",
-    "skills_one": "{{count}} skill.",
-    "skills_other": "{{count}} skills.",
+    "skillNumbered": "Skill {{number}}",
+    "skillUse": {"offered": "offered", "requested": "requested"},
     "start": {"automatic": "Automatically", "on_request": "On request"},
     "stepVersion": "step version {{version}}",
     "termFilter": {
@@ -277,10 +278,7 @@
     "picker": {
       "empty": "There are no steps to add yet.",
       "gives": "Gives",
-      "groups": {
-        "own": "This project",
-        "workflows": "Workflows, as sub-workflows"
-      },
+      "groups": {"own": "This project", "workflows": "Workflows, as sub-workflows"},
       "library": "Library: {{name}}",
       "loading": "Reading the steps this project can use…",
       "noMatch": "No step matches the search.",

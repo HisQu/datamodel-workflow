@@ -1,5 +1,6 @@
 import type { OutputPartReference, WorkflowDefinition } from "../../../api/content/processDefinitions";
 import type { LoadedProcess } from "../data/processCatalogue";
+import { nodeAddress } from "../graph/nodeAddress";
 import { expandableNodeIds, workflowGraph, type GraphNode, type StepGraphNode, type WorkflowGraph } from "../model/workflowGraph";
 import type { ContextSources } from "./loadContextSources";
 import { stepContext, type StepContext } from "./stepContext";
@@ -10,8 +11,8 @@ export interface ContextEntry {
   readonly nodeId: string;
   readonly number: string;
   readonly name: string;
-  /** The step version, which the panel links to. */
-  readonly reference: string;
+  /** Where the panel opens the step: as its card does (`nodeAddress`), editable in its Workflow. */
+  readonly address: string | null;
   readonly context: StepContext | null;
 }
 
@@ -26,7 +27,7 @@ export function contextEntries(process: LoadedProcess, loaded: ContextSources): 
   return numberedSteps(graph).map((node): ContextEntry => {
     const definition = loaded.definitions.get(node.reference);
     const context = definition === undefined ? null : stepContext(definition, bindingsOf(node, byId, process.workflow), loaded.sources);
-    return { nodeId: node.id, number: node.number ?? "", name: node.step?.name ?? node.stepKey, reference: node.reference, context };
+    return { nodeId: node.id, number: node.number ?? "", name: node.step?.name ?? node.stepKey, address: nodeAddress(node), context };
   });
 }
 

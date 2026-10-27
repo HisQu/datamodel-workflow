@@ -95,7 +95,7 @@ export function PortType({ text }: { text: string }) {
   return <span className="app-flow-port-type">{text}</span>;
 }
 
-/** "Candidate claims · Annotations": the purpose whole where it fits, then the type. */
+/** "Candidate claims · Annotations": the type whole, the purpose as far as it fits. */
 function PortWords({ node, port }: { node: GraphNode; port: GraphPort }) {
   const { t } = useTranslation();
   const { purpose, type } = portWords(node, port, t);
@@ -103,7 +103,7 @@ function PortWords({ node, port }: { node: GraphNode; port: GraphPort }) {
     <>
       <span className="app-flow-port-name truncate">{purpose}</span>
       {type === null ? null : (
-        <span className="app-flow-port-type-slot truncate">
+        <span className="app-flow-port-type-slot whitespace-nowrap">
           <span aria-hidden="true">·</span> <PortType text={type} />
         </span>
       )}
@@ -164,8 +164,10 @@ function TopTab({ node, port, x, width, connectable }: { node: GraphNode; port: 
 
 function BottomDot({ node, port, at: point, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; connectable?: boolean }) {
   const { t } = useTranslation();
-  // A source's one output needs no name; a sub-workflow's exports do.
+  // A source's one output needs no name, only its type (F40); a sub-workflow's exports need both.
   const named = node.kind === "step" || node.kind === "sub_workflow";
+  const { type } = portWords(node, port, t);
+  const words = named ? <PortWords node={node} port={port} /> : type === null ? null : <PortType text={type} />;
   return (
     <>
       <Handle
@@ -180,11 +182,11 @@ function BottomDot({ node, port, at: point, connectable = false }: { node: Graph
       >
         <PortMark mark={portMarkOf(port, true)} />
       </Handle>
-      {named ? (
+      {words === null ? null : (
         <span className="app-flow-port-below" style={{ left: point.x + 8, top: point.y + 2 }}>
-          <PortWords node={node} port={port} />
+          {words}
         </span>
-      ) : null}
+      )}
     </>
   );
 }

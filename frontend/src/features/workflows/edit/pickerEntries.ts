@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { itemIdOf } from "../../../api/content/processDefinitions";
 import type { DataKind } from "../../../api/content/workflowsApi";
 import { kindsText } from "../graph/nodeText";
 import type { PaletteItem } from "./paletteDrag";
@@ -84,8 +85,4 @@ export function searchPicker(groups: readonly PickerGroup[], query: string, t: T
 
 function sorted(entries: readonly PickerEntry[]): PickerEntry[] {
   return [...entries].sort((left, right) => left.item.name.localeCompare(right.item.name) || Number(left.proposedIn !== null) - Number(right.proposedIn !== null));
-}
-
-function itemIdOf(reference: string): string {
-  return reference.split("@")[0] ?? reference;
 }

@@ -262,14 +262,14 @@
 }
 
 /* A port's words: its purpose whole where it fits, then its type, which gives way first. */
+/* The type is F40's fact: it stays whole, and the purpose gives way (whole in the tooltip). */
 .app-flow-port-name {
-  flex: 0 0 auto;
-  max-width: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .app-flow-port-type-slot {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
   color: var(--app-text-faint);
 }
 
