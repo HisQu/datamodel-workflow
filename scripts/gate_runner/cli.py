@@ -19,12 +19,8 @@ import pinned_versions
 from . import fleet, gta_input
 from .common import (
     CHECK_RECIPE,
-    CPU_LIMIT,
     EXCHANGE_TEST,
     LOCAL_FOLDER,
-    MEMORY_LIMIT,
-    MONGOD_MEMORY_LIMIT,
-    MONGOD_WIRED_TIGER_CACHE_GB,
     OPT_IN_EXCLUSIONS,
     OUTCOME_REPORT,
     ROOT,
@@ -34,7 +30,7 @@ from .common import (
     run,
     tool,
 )
-from .containers import Exchange, test_against_databases
+from .containers import TEST_STACK, Exchange, test_against_databases
 from .outcomes import forbidden_outcomes
 from .phases import PhaseLog, Scope
 from .runs import GateRun
@@ -261,7 +257,6 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
                     checkout,
                     pytest,
                     exchange,
-                    mongo_image,
                     nrese_image,
                     gate_run,
                     phases,
@@ -373,9 +368,9 @@ def plan(  # noqa: PLR0913
         f"disposable MongoDB {mongo_image} as {stack.mongo} on a port Docker picks, a "
         f"single-node replica set, with mongot {mongot_image} as {stack.mongot} beside it on "
         f"network {stack.network} (MongoDB Search); data and index in memory "
-        f"(mongod {MONGOD_MEMORY_LIMIT} with a {mongo_search.IN_MEMORY_OPLOG[1]} MB oplog and a "
-        f"{MONGOD_WIRED_TIGER_CACHE_GB} GB WiredTiger cache, mongot "
-        f"{MEMORY_LIMIT}; {CPU_LIMIT} cpus each)"
+        f"(mongod {TEST_STACK.mongod_memory} with a {mongo_search.IN_MEMORY_OPLOG[1]} MB oplog "
+        f"and a {TEST_STACK.wired_tiger_cache_gb} GB WiredTiger cache, mongot "
+        f"{TEST_STACK.mongot_memory}; {TEST_STACK.cpus} cpus each)"
     )
     if with_exchange:
         steps.append(
@@ -384,8 +379,8 @@ def plan(  # noqa: PLR0913
         )
     steps.append("uv " + " ".join(pytest[1:]))
     steps.append(
-        f"sample mongod's memory every {SAMPLE_SECONDS} s; stop the tests at once if the "
-        "MongoDB stack dies or Docker kills a container for memory"
+        f"sample mongod's memory and counters every {SAMPLE_SECONDS} s; stop the tests at once "
+        "if the MongoDB stack dies or Docker kills a container for memory"
     )
     steps.append("fail on a skip or xfail of any mongo_integration or exchange test")
     steps.extend(f"exclude {name}: {reason}" for name, reason in exclusions.items())

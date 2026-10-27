@@ -82,6 +82,9 @@ class FakeWatch:
     def start(self) -> None:
         pass
 
+    def observe_server(self, _root: Path) -> None:
+        pass
+
     def die(self) -> None:
         self.death = f"{RUN_ID}-mongo: oom at 2026-10-27T16:08:41"
         self.on_death(self.death)
@@ -117,7 +120,6 @@ def test_a_mongodb_that_dies_stops_the_server_tests_and_the_gate_names_it(
             tmp_path,
             ["pytest"],
             containers.Exchange("Q", "N", (), "fictional"),
-            "mongo",
             "nrese",
             runs.GateRun(RUN_ID, 1),
             phases,

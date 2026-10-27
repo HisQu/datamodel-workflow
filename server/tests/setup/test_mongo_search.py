@@ -6,9 +6,12 @@ from __future__ import annotations
 
 import importlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
+
+import pytest
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -80,3 +83,24 @@ def test_light_mode_sets_only_the_search_engine_and_leaves_mongot_out() -> None:
     assert "mongot" not in _service(light, "server")
     assert justfile.count('"--env-file " + quote(light_mode_settings)') == 1
     assert "sqlite_fts5" not in justfile + _read("compose.yaml"), "no second copy of the value"
+
+
+# Spec: gate-speed brief: a container that stops while starting fails at once, not after the
+# timeout; one that still runs is waited for.
+@pytest.mark.parametrize("running", [True, False])
+def test_a_container_that_stopped_while_starting_fails_at_once(
+    monkeypatch: pytest.MonkeyPatch, *, running: bool
+) -> None:
+    def docker(argv: list[str], _password: str | None = None) -> subprocess.CompletedProcess[str]:
+        if "inspect" in argv:
+            return subprocess.CompletedProcess(argv, 0, str(running).lower(), "")
+        return subprocess.CompletedProcess(argv, 7, "", "connection refused")
+
+    answers = iter([False, True])
+    monkeypatch.setattr(SEARCH, "_docker", docker)
+    monkeypatch.setattr(SEARCH.time, "sleep", lambda _seconds: None)
+    if running:
+        SEARCH._wait_until("docker", "dmw-verify-x-mongot", lambda: next(answers))  # noqa: SLF001
+    else:
+        with pytest.raises(SEARCH.SearchStackError, match="stopped while starting"):
+            SEARCH.wait_for_mongot("docker", SEARCH.SearchStack.named("dmw-verify-x"))

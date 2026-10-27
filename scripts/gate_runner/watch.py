@@ -1,5 +1,6 @@
-"""The run's containers while the server tests use them: mongod's memory over time, each
-container's exact peak memory and CPU at the end, and Docker's `oom` and `die` events (CPU-02).
+"""The run's containers while the server tests use them: mongod's memory over time, its own
+counters over one connection (scripts/mongo/server-status.js), each container's exact peak
+memory and CPU at the end, and Docker's `oom` and `die` events (CPU-02).
 
 The tests need the MongoDB stack alive. When it dies or any container is OOM-killed, the watch
 stops the tests at once and names why: every test after it would wait out its server
@@ -8,10 +9,12 @@ containers, so an exchange container's `die` is recorded, not fatal."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import subprocess
 import threading
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from .common import RUN_LABEL, capture
@@ -27,6 +30,7 @@ DOCKER_TIMEOUT_SECONDS: Final = 30
 CGROUP: Final = "/sys/fs/cgroup"
 MONGOD_MEMORY_KINDS: Final = ("anon", "file", "shmem")
 """mongod's memory.stat by kind: its own heap, page cache, and tmpfs (its data, index and oplog)."""
+SERVER_STATUS_SCRIPT: Final = Path("scripts/mongo/server-status.js")
 
 
 class ContainerWatch:
@@ -37,6 +41,8 @@ class ContainerWatch:
         self.on_death: Callable[[str], None] = lambda _why: None
         """What stops the tests; set once they run."""
         self.mongod_samples: list[dict[str, object]] = []
+        self.server_status: list[dict[str, object]] = []
+        """mongod's own counters: allocator, cache, handles, pending drops, connections."""
         self.containers: dict[str, dict[str, object]] = {}
         """Each container still running at the end: its cgroup's peak memory and CPU seconds."""
         self.events: list[dict[str, object]] = []
@@ -44,32 +50,36 @@ class ContainerWatch:
         """Why the watch stopped the tests, if it did."""
         self._stopping = threading.Event()
         self._events: subprocess.Popen[str] | None = None
+        self._status: subprocess.Popen[str] | None = None
         self._threads: list[threading.Thread] = []
 
     def start(self) -> None:
         label = f"label={RUN_LABEL}={self.gate_run.run_id}"
         argv = [self.docker, "events", "--filter", "type=container", "--filter", label]
         argv += ["--filter", "event=oom", "--filter", "event=die", "--format", "{{json .}}"]
-        self._events = subprocess.Popen(  # noqa: S603 - argv built here, no shell
-            argv,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        self._events = _lines(argv)
         for target in (self._read_events, self._sample):
-            thread = threading.Thread(target=target, daemon=True)
-            thread.start()
-            self._threads.append(thread)
+            self._run(target)
+
+    def observe_server(self, root: Path) -> None:
+        """Once mongod answers: its counters every few seconds, over one connection."""
+        script = (root / SERVER_STATUS_SCRIPT).read_text(encoding="utf-8")
+        mongo = self.gate_run.search_stack.mongo
+        self._status = _lines([self.docker, "exec", mongo, "mongosh", "--quiet", "--eval", script])
+        self._run(self._read_status)
+
+    def _run(self, target: Callable[[], None]) -> None:
+        thread = threading.Thread(target=target, daemon=True)
+        thread.start()
+        self._threads.append(thread)
 
     def stop(self) -> None:
         """Before the run's containers are removed: their removal is no death."""
         self._stopping.set()
-        if self._events is not None:
-            self._events.terminate()
-            self._events.wait()
+        for reader in (self._events, self._status):
+            if reader is not None:
+                reader.terminate()
+                reader.wait()
         for thread in self._threads:
             thread.join()
         label = f"label={RUN_LABEL}={self.gate_run.run_id}"
@@ -87,7 +97,17 @@ class ContainerWatch:
             "stopped_tests": self.death,
             "containers": self.containers,
             "mongod_samples": self.mongod_samples,
+            "mongod_server_status": self.server_status,
         }
+
+    def _read_status(self) -> None:
+        assert self._status is not None  # noqa: S101
+        assert self._status.stdout is not None  # noqa: S101
+        for line in self._status.stdout:
+            if self._stopping.is_set():
+                return
+            with contextlib.suppress(ValueError):
+                self.server_status.append(json.loads(line))
 
     def _read_events(self) -> None:
         assert self._events is not None  # noqa: S101
@@ -144,3 +164,16 @@ class ContainerWatch:
         except (OSError, subprocess.TimeoutExpired):
             return ""
         return result.stdout if result.returncode == 0 else ""
+
+
+def _lines(argv: list[str]) -> subprocess.Popen[str]:
+    """A long-running Docker command whose output is read line by line."""
+    return subprocess.Popen(  # noqa: S603 - argv built here, no shell
+        argv,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )

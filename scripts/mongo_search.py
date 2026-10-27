@@ -1,12 +1,15 @@
-"""MongoDB Search beside a DMW mongod, as Path A (`just db-start`), the gate and the verify
-database start it (content.md D-16; docs/decisions-frontend.md F31). mongod runs as a
-single-node replica set that names mongot; mongot syncs from it on the stack's own network.
-compose.yaml (Path B) cannot import this, so it keeps literal copies of MONGOD_COMMAND and
-MONGOT_START, and server/tests/setup/test_mongo_search.py checks them. Standard library only.
+"""MongoDB Search beside a DMW mongod, as Path A (`just db-start`) starts it, and the one
+disposable test stack, which the gate, cloud CI and the verify database start (content.md D-16;
+docs/decisions-frontend.md F31). mongod runs as a single-node replica set that names mongot;
+mongot syncs from it on the stack's own network. compose.yaml (Path B) cannot import this, so it
+keeps literal copies of MONGOD_COMMAND and MONGOT_START, and
+server/tests/setup/test_mongo_search.py checks them. Standard library only.
 
-As a script it starts and removes the verify database (.claude/skills/verify/SKILL.md, step 1):
-  python scripts/mongo_search.py up <name> --owner <task>     prints DMW_TEST_MONGO_URL=...
-  python scripts/mongo_search.py down <name>                  removes exactly what `up` made
+As a script it starts and removes a disposable stack (`just verify`; cloud CI):
+  python scripts/mongo_search.py run --owner <task> <name> <command>
+        starts it, runs the command with DMW_TEST_MONGO_URL set, and removes it on every exit
+  python scripts/mongo_search.py up <name> --owner <task> [--profile full-suite]
+        prints DMW_TEST_MONGO_URL=...; `down <name>` removes exactly what `up` made
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ from typing import TYPE_CHECKING, Final
 import pinned_versions
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[1]
 REPLICA_SET: Final = "rs0"
@@ -37,7 +40,9 @@ MONGOT_CONFIG: Final = "scripts/mongo/mongot.yml"
 REPLICA_SET_SETUP: Final = "scripts/mongo/replica-set.js"
 MONGOT_PASSWORD_VARIABLE: Final = "MONGOT_PASSWORD"  # noqa: S105 - the variable's name
 PASSWORD_BYTES: Final = 24
-READY_TIMEOUT_SECONDS: Final = 120
+PING: Final = "db.runCommand({ping: 1}).ok"
+READY_TIMEOUT_SECONDS: Final = 240
+"""mongot takes up to a minute to report SERVING on a busy PC; a gate's host is busier."""
 
 MONGOD_COMMAND: Final = (
     "mongod",
@@ -73,6 +78,30 @@ MONGOT_START: Final = (
 
 class SearchStackError(Exception):
     """A step of starting mongod and mongot failed."""
+
+
+@dataclass(frozen=True, slots=True)
+class Profile:
+    """What a disposable stack may use: its containers' memory and CPUs, and WiredTiger's cache
+    (None: MongoDB's default, half of mongod's memory less 1 GiB)."""
+
+    mongod_memory: str
+    mongot_memory: str
+    cpus: str
+    wired_tiger_cache_gb: str | None = None
+
+
+PROFILES: Final = {
+    "focused": Profile(mongod_memory="1g", mongot_memory="1g", cpus="1"),
+    # The whole server suite in parallel workers (`just gate`, cloud CI). mongod holds its data,
+    # index and capped oplog in memory (tmpfs): 2g was too little once it ran as mongot's replica
+    # set (dmw-gate-56d1202c), and 3g while every test still created and dropped its own
+    # database, whose storage MongoDB reclaims only minutes later (dmw-gate-44118b1d, OOM-killed;
+    # 27 Oct 2026). The cache is fixed so it does not grow with the limit.
+    "full-suite": Profile(
+        mongod_memory="5g", mongot_memory="2g", cpus="2", wired_tiger_cache_gb="1"
+    ),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,85 +208,69 @@ def start_mongot(  # noqa: PLR0913
     )  # fmt: skip
 
 
-def mongot_ready(docker: str, stack: SearchStack) -> bool:
-    """mongot's health endpoint answers SERVING (HTTP 200). A mongot that stopped fails at once:
-    started with --rm, its log went with it, so waiting longer cannot help."""
+def wait_for_mongot(docker: str, stack: SearchStack) -> None:
+    """Until mongot's health endpoint answers SERVING (HTTP 200)."""
     probe = [docker, "exec", stack.mongot, "curl", "--silent", "--fail", "localhost:8080/health"]
-    if _docker(probe).returncode == 0:
-        return True
-    state = [docker, "container", "inspect", "--format", "{{.State.Running}}", stack.mongot]
-    if _docker(state).stdout.strip() != "true":
-        message = (
-            f"{stack.mongot} stopped while starting. Start it again without --rm "
-            "(scripts/mongo_search.py, start_mongot) and read `docker logs` to see why."
-        )
-        raise SearchStackError(message)
-    return False
+    _wait_until(docker, stack.mongot, lambda: _docker(probe).returncode == 0)
 
 
-def wait_for_mongot(
-    docker: str, stack: SearchStack, timeout: float = READY_TIMEOUT_SECONDS
-) -> None:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if mongot_ready(docker, stack):
-            return
+def _wait_until(docker: str, container: str, ready: Callable[[], bool]) -> None:
+    """A container that stopped fails at once: started with --rm, its log went with it, so
+    waiting longer cannot help."""
+    deadline = time.monotonic() + READY_TIMEOUT_SECONDS
+    state = [docker, "container", "inspect", "--format", "{{.State.Running}}", container]
+    while not ready():
+        if _docker(state).stdout.strip() != "true":
+            message = (
+                f"{container} stopped while starting. Start it again without --rm "
+                "(scripts/mongo_search.py) and read `docker logs` to see why."
+            )
+            raise SearchStackError(message)
+        if time.monotonic() > deadline:
+            message = f"{container} was not ready within {READY_TIMEOUT_SECONDS} s."
+            raise SearchStackError(message)
         time.sleep(2)
-    message = f"{stack.mongot} did not report SERVING within {timeout:.0f} s."
-    raise SearchStackError(message)
 
 
-# ---------------------------------------------------------------- the verify database
+# ---------------------------------------------------------------- the disposable stack
 
 
-def _mongo_answers(docker: str, stack: SearchStack) -> bool:
-    ping = [
-        docker,
-        "exec",
-        stack.mongo,
-        "mongosh",
-        "--quiet",
-        "--eval",
-        "db.runCommand({ping: 1}).ok",
-    ]
-    return _docker(ping).stdout.strip() == "1"
-
-
-def start_disposable(  # noqa: PLR0913
+def start_disposable(
     docker: str,
     stack: SearchStack,
     labels: Mapping[str, str],
-    *,
-    memory: str,
-    mongot_memory: str,
-    cpus: str,
+    profile: Profile,
     root: Path = REPOSITORY_ROOT,
 ) -> str:
     """mongod and mongot with their data in memory, mongod on a loopback port Docker picks;
     the URL for DMW_TEST_MONGO_URL. Remove them with `remove_disposable`."""
     images = pinned_versions.parse((root / pinned_versions.VERSIONS_FILE).read_text("utf-8")).images
+    cache = profile.wired_tiger_cache_gb
     create_network(docker, stack, labels)
     _checked(
         [
             docker, "run", "--detach", "--rm", "--name", stack.mongo,
             *label_arguments(labels), *mongo_network_arguments(stack),
             "--tmpfs", "/data/db", "--tmpfs", "/data/configdb",
-            "--memory", memory, "--cpus", cpus,
+            "--memory", profile.mongod_memory, "--cpus", profile.cpus,
             "--publish", "127.0.0.1::27017",
             images["mongo"].reference, *MONGOD_COMMAND, *IN_MEMORY_OPLOG,
+            *(["--wiredTigerCacheSizeGB", cache] if cache else []),
         ]
     )  # fmt: skip
-    deadline = time.monotonic() + READY_TIMEOUT_SECONDS
-    while not _mongo_answers(docker, stack):
-        if time.monotonic() > deadline:
-            message = f"{stack.mongo} did not answer within {READY_TIMEOUT_SECONDS} s."
-            raise SearchStackError(message)
-        time.sleep(1)
+    ping = [docker, "exec", stack.mongo, "mongosh", "--quiet", "--eval", PING]
+    _wait_until(docker, stack.mongo, lambda: _docker(ping).stdout.strip() == "1")
     password = new_password()
     prepare_replica_set(docker, stack, password, root)
-    data = ["--tmpfs", "/data/mongot"]
     start_mongot(
-        docker, stack, password, root, labels=labels, memory=mongot_memory, cpus=cpus, data=data
+        docker,
+        stack,
+        password,
+        root,
+        labels=labels,
+        memory=profile.mongot_memory,
+        cpus=profile.cpus,
+        data=["--tmpfs", "/data/mongot"],
     )
     wait_for_mongot(docker, stack)
     published = _checked([docker, "port", stack.mongo, "27017/tcp"]).splitlines()
@@ -278,11 +291,17 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[1])
     commands = parser.add_subparsers(dest="command", required=True)
     up = commands.add_parser("up", help="start mongod and mongot in memory, print the URL")
-    up.add_argument("name", help="the prefix of the containers and network, e.g. dmw-verify-<task>")
-    up.add_argument("--owner", required=True, help="the dmw.owner label: your task")
-    up.add_argument("--memory", default="1g", help="mongod's memory limit")
-    up.add_argument("--mongot-memory", default="1g", help="mongot's memory limit")
-    up.add_argument("--cpus", default="1")
+    run = commands.add_parser("run", help="start a stack, run a command against it, remove it")
+    for starting in (up, run):
+        starting.add_argument("name", help="the containers' and network's prefix: dmw-<task>")
+        starting.add_argument("--owner", required=True, help="the dmw.owner label: your task")
+        starting.add_argument(
+            "--profile",
+            choices=PROFILES,
+            default="focused",
+            help="the containers' limits: focused tests (default) or the whole server suite",
+        )
+    run.add_argument("argv", nargs=argparse.REMAINDER, help="-- the command; it gets the URL")
     down = commands.add_parser("down", help="remove what `up` started under this name")
     down.add_argument("name")
     options = parser.parse_args(arguments)
@@ -292,19 +311,22 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return 0
     try:
         url = start_disposable(
-            "docker",
-            stack,
-            {"dmw.owner": options.owner},
-            memory=options.memory,
-            mongot_memory=options.mongot_memory,
-            cpus=options.cpus,
+            "docker", stack, {"dmw.owner": options.owner}, PROFILES[options.profile]
         )
     except (SearchStackError, OSError) as error:
         remove_disposable("docker", stack)
         sys.stderr.write(f"{error}\nRemoved {stack.mongo}, {stack.mongot} and {stack.network}.\n")
         return 1
-    sys.stdout.write(f"DMW_TEST_MONGO_URL={url}\n")
-    return 0
+    if options.command == "up":
+        sys.stdout.write(f"DMW_TEST_MONGO_URL={url}\n")
+        return 0
+    command = options.argv[1:] if options.argv[:1] == ["--"] else options.argv
+    try:
+        return subprocess.run(  # noqa: S603 - the caller's own command
+            command, env={**os.environ, "DMW_TEST_MONGO_URL": url}, check=False
+        ).returncode
+    finally:
+        remove_disposable("docker", stack)
 
 
 if __name__ == "__main__":
