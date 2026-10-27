@@ -91,6 +91,8 @@ export interface Point {
 export interface PortRow {
   readonly port: GraphPort;
   readonly y: number;
+  /** Its label's width, padding included: the card's, or its share of a row both sides use. */
+  readonly width: number;
 }
 
 export interface PortTab {
@@ -176,8 +178,9 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   const height = details === null ? contentBottom + CARD.paddingBottom + CARD.border : details.top + details.height + CARD.actions + CARD.border;
 
   const anchors = new Map<string, Point>();
-  const leftRows = left.map((port, index): PortRow => ({ port, y: rowY(index) }));
-  const rightRows = right.map((port, index): PortRow => ({ port, y: rowY(index) }));
+  const name = (port: GraphPort) => (options.words?.ports.get(port.id) ?? port.name.length) * CARD.words.characterWidth;
+  const leftRows = left.map((port, index): PortRow => ({ port, y: rowY(index), width: rowWidth(name(port), right[index], name, width) }));
+  const rightRows = right.map((port, index): PortRow => ({ port, y: rowY(index), width: rowWidth(name(port), left[index], name, width) }));
   for (const row of leftRows) {
     anchors.set(row.port.id, { x: -CARD.dotRadius, y: row.y });
   }
@@ -198,7 +201,7 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
 /**
  * The width a card's words need, up to `widest`, and its header's lines: the header's kind
  * and chips in one line if that fits, else the chips on a second line; and each row's port
- * names, a shared row giving each name half the card.
+ * names, a shared row holding both names side by side (`rowWidth`).
  */
 function wordsNeed(words: CardWords, left: readonly GraphPort[], right: readonly GraphPort[], widest: number): { width: number; headerLines: 1 | 2 } {
   const { characterWidth, chipCharacterWidth, chip, chevron, rowGap } = CARD.words;
@@ -210,9 +213,22 @@ function wordsNeed(words: CardWords, left: readonly GraphPort[], right: readonly
   const name = (port: GraphPort | undefined) => (port === undefined ? 0 : (words.ports.get(port.id) ?? 0) * characterWidth);
   const rows = Array.from({ length: Math.max(left.length, right.length) }, (_, index) => {
     const [input, output] = [left[index], right[index]];
-    return input !== undefined && output !== undefined ? 2 * (Math.max(name(input), name(output)) + CARD.paddingX + rowGap / 2) : Math.max(name(input), name(output)) + 2 * CARD.paddingX;
+    return input !== undefined && output !== undefined ? name(input) + name(output) + 2 * CARD.paddingX + rowGap : Math.max(name(input), name(output)) + 2 * CARD.paddingX;
   });
   return { width: Math.min(widest, Math.ceil(Math.max(header, ...rows))), headerLines };
+}
+
+/**
+ * A side row's label width: the whole card, or, when the other side has a port in the same
+ * row, a share by what each name needs, so a long type is not cut to half the card (F40).
+ */
+function rowWidth(own: number, other: GraphPort | undefined, name: (port: GraphPort) => number, cardWidth: number): number {
+  if (other === undefined) {
+    return cardWidth;
+  }
+  const ownNeed = own + CARD.paddingX;
+  const otherNeed = name(other) + CARD.paddingX;
+  return ((cardWidth - CARD.words.rowGap) * ownNeed) / (ownNeed + otherNeed);
 }
 
 /** Where an open frame's ports sit: its outputs spread along its bottom edge. */

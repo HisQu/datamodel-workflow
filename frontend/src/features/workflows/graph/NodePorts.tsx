@@ -2,7 +2,7 @@ import { Handle, Position } from "@xyflow/react";
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { classNames } from "../../../ui/styles/classNames";
-import { CARD, type CardGeometry, type Point } from "../model/cardGeometry";
+import { CARD, type CardGeometry, type Point, type PortRow } from "../model/cardGeometry";
 import type { GraphNode, GraphPort, PortNeed } from "../model/workflowGraph";
 import { THEN_HANDLES } from "./flowElements";
 import { portFacts, portTooltip, portWords } from "./nodeText";
@@ -22,11 +22,11 @@ export function NodePorts({ node, geometry, connectable = false }: { node: Graph
   return (
     <>
       <ThenHandles width={geometry.width} y={geometry.thenY} />
-      {geometry.left.map((row, index) => (
-        <SideRow key={row.port.id} node={node} port={row.port} y={row.y} side="left" cardWidth={geometry.width} shared={geometry.right[index] !== undefined} connectable={connectable} />
+      {geometry.left.map((row) => (
+        <SideRow key={row.port.id} node={node} row={row} side="left" cardWidth={geometry.width} connectable={connectable} />
       ))}
-      {geometry.right.map((row, index) => (
-        <SideRow key={row.port.id} node={node} port={row.port} y={row.y} side="right" cardWidth={geometry.width} shared={geometry.left[index] !== undefined} connectable={connectable} />
+      {geometry.right.map((row) => (
+        <SideRow key={row.port.id} node={node} row={row} side="right" cardWidth={geometry.width} connectable={connectable} />
       ))}
       {geometry.tabs.map((tab) => (
         <TopTab key={tab.port.id} node={node} port={tab.port} x={tab.x} width={tab.width} connectable={connectable} />
@@ -111,13 +111,14 @@ function PortWords({ node, port }: { node: GraphNode; port: GraphPort }) {
   );
 }
 
-/** `shared`: the other side has a port in this row too, so each takes half of it. */
-function SideRow({ node, port, y, side, cardWidth, shared, connectable }: { node: GraphNode; port: GraphPort; y: number; side: "left" | "right"; cardWidth: number; shared: boolean; connectable: boolean }) {
+/** One side port's row; its label's width is the geometry's (`PortRow.width`). */
+function SideRow({ node, row, side, cardWidth, connectable }: { node: GraphNode; row: PortRow; side: "left" | "right"; cardWidth: number; connectable: boolean }) {
+  const { port, y } = row;
   const { t } = useTranslation();
   const style: CSSProperties = {
     top: y - CARD.portRow / 2,
     height: CARD.portRow,
-    width: shared ? cardWidth / 2 - 4 : cardWidth,
+    width: row.width,
     ...(side === "left" ? { left: 0, paddingLeft: CARD.paddingX } : { right: 0, paddingRight: CARD.paddingX }),
   };
   const tooltip = portTooltip(node, port, t);
