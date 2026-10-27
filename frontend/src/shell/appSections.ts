@@ -15,10 +15,12 @@ export interface AppSection {
 }
 
 export const APP_SECTIONS: readonly AppSection[] = [
+  // The four pages of F19, in his order: Documents, Threads, Workflows, Data model.
+  { id: "sources", path: ROUTE_PATTERNS.sources, labelKey: "sections.sources", sidebar: true },
   { id: "threads", path: ROUTE_PATTERNS.threads, labelKey: "sections.threads", sidebar: true },
   { id: "workflows", path: ROUTE_PATTERNS.workflows, labelKey: "sections.workflows", sidebar: true },
-  { id: "sources", path: ROUTE_PATTERNS.sources, labelKey: "sections.sources", sidebar: true },
   { id: "ontology", path: ROUTE_PATTERNS.ontology, labelKey: "sections.ontology", sidebar: true },
+  // Reviews, Data and Memories leave the bar once P3 and P8 have rehomed them (F19, F11).
   { id: "reviews", path: ROUTE_PATTERNS.reviews, labelKey: "sections.reviews", sidebar: true },
   // Releases are listed on the Ontology page (F2); Data is the extraction results alone.
   { id: "data", path: ROUTE_PATTERNS.data, labelKey: "sections.data", sidebar: false },

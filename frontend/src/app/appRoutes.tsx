@@ -45,7 +45,7 @@ import AppShell from "../shell/AppShell";
 import AllProjectsPage from "../projects/list/AllProjectsPage";
 import ProjectSettingsPage from "../projects/settings/ProjectSettingsPage";
 import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
-import LegacyDocumentsRedirect from "./LegacyDocumentsRedirect";
+import LegacySectionRedirect from "./LegacySectionRedirect";
 import NotFoundPage from "./NotFoundPage";
 import RequireSession from "./RequireSession";
 import RouteErrorPage from "./RouteErrorPage";
@@ -72,7 +72,8 @@ export const APP_ROUTES: RouteObject[] = [
             children: [
               { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
               { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: helpHandle("projectSettings") },
-              { path: ROUTE_PATTERNS.legacySources, element: <LegacyDocumentsRedirect /> },
+              { path: ROUTE_PATTERNS.legacySources, element: <LegacySectionRedirect /> },
+              { path: ROUTE_PATTERNS.legacyOntology, element: <LegacySectionRedirect /> },
               { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage />, handle: helpHandle("documents") },
               { path: ROUTE_PATTERNS.sourcesImport, element: <SourcesIndexPage importing />, handle: helpHandle("importCorpus") },
               { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage />, handle: helpHandle("documents") },

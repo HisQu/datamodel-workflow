@@ -29,6 +29,6 @@ describe("the split view's address", () => {
 
   it("opens the documents beside a page, the ontology beside the documents", () => {
     expect(defaultSidePath("/reviews/abc")).toBe("/documents");
-    expect(defaultSidePath("/documents/d1")).toBe("/ontology");
+    expect(defaultSidePath("/documents/d1")).toBe("/data-model");
   });
 });

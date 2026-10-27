@@ -23,7 +23,7 @@ describe("old beside links (WA-10)", () => {
     expect(translateLegacyLink(at("/threads/t1?beside=ontology&ontologyVersion=c9&term=https%3A%2F%2Fx.org%2FT&pane=relations#12"))).toEqual({
       kind: "pair",
       main: "/threads/t1#12",
-      side: "/ontology/c9/terms/https%3A%2F%2Fx.org%2FT?pane=relations",
+      side: "/data-model/c9/terms/https%3A%2F%2Fx.org%2FT?pane=relations",
     });
   });
 

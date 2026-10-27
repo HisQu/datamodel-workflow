@@ -344,6 +344,26 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   option A). The sidebar layout choice is "a sidebar in each pane" (default) or "only the active
   pane's sidebar". This is an interpretation, listed in the plan.
 
+**As built (P1, 28 Oct, built provisionally, awaiting acceptance).**
+- `frontend/src/shell/workspace/` holds the owner; `index.ts` is its public module. `useWorkspace()`
+  also gives `pane`, the pane the caller renders in. The split is an explicit state machine
+  (`splitState.ts`): the owner's state leads, and the address follows. A link inside the main pane
+  names only that pane's path, and the owner adds `split` back. Only closing closes the split.
+- The split question follows F31: Yes opens the split, × opens the route in the single view, and
+  Escape or a click outside cancels. "Only an unsaved draft in the replaced pane asks again" is our
+  addition, not his words. The draft guard no longer asks when only the other pane changes.
+- The second pane is still the frame. It renders a sidebar and the page, without a top bar.
+  Replacing it sends the frame where to go, so its own history and draft guard work.
+- The sidebar layout is kept in the browser, like language and theme. The account's settings on
+  the server don't hold it yet.
+- On narrow screens, an L/R toggle in the top bar chooses the pane; the other stays loaded.
+- With a segment in focus, the document header's start action reads "… with this segment"
+  and starts on it. The segment card offers "Whole document" (F27).
+- `/ontology…` redirects to `/data-model…` (I-10). The server's dataset IRIs still point to
+  `/ontology/releases/…` and reach the page through that redirect.
+- WA-13's `beside-state` matches `beside` as a query key, a URL parameter, or a storage key or
+  scope, as defined above. The `placement: "beside"` value is not a finding.
+
 ### WA-11 · Starting work: the Thread view in preparation
 
 - **One entry.** `threads.prepare(intent)` in `features/threads/prepare/`. Its intent is one of
