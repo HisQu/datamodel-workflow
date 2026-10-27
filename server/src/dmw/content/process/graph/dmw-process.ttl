@@ -32,7 +32,7 @@
     owl:priorVersion <https://w3id.org/hisqu/dmw/process/2> ;
     dcterms:modified "2026-10-28"^^xsd:date ;
     skos:changeNote "Release 2: open data types under dmwp:Data, and declared inputs and outputs of steps and Workflows (ADR-0032)."@en ,
-        "Release 3: dmwp:Port becomes dmwp:Parameter, an input or output definition under p-plan:Variable and bioschemas:FormalParameter (V1); dmwp:Role is the project data role of PROV qualified usage (V3)."@en ;
+        "Release 3: dmwp:Port becomes dmwp:Parameter, an input or output definition under p-plan:Variable and bioschemas:FormalParameter (V1); dmwp:Role is the project data role of PROV qualified usage (V3); Step, StepUse, runs and ModelRoute keep their IRIs with clearer labels (V4)."@en ;
     rdfs:label "DMW process vocabulary" ;
     rdfs:comment "The kinds of DMW process items and their relations, aligned with PROV-O, P-Plan, wfdesc and schema.org." .
 
@@ -64,6 +64,8 @@ dmwp:Workflow a owl:Class ;
 
 dmwp:Step a owl:Class ;
     rdfs:subClassOf dmwp:ItemVersion , prov:Plan ;
+    rdfs:label "step definition"@en , "Schrittdefinition"@de ;
+    rdfs:comment "A reusable, versioned description of one piece of work, done by an agent, a person or a tool. Nothing happens in it: a workflow step places it in a Workflow, and a step execution in a Thread is the activity." ;
     dmwp:abstract true .
 
 dmwp:AgentStep a owl:Class ; rdfs:subClassOf dmwp:Step .
@@ -72,7 +74,8 @@ dmwp:ToolStep a owl:Class ; rdfs:subClassOf dmwp:Step .
 
 dmwp:StepUse a owl:Class ;
     rdfs:subClassOf p-plan:Step , wfdesc:Process ;
-    rdfs:comment "One keyed step or sub-workflow of one Workflow version." .
+    rdfs:label "workflow step"@en , "Workflow-Schritt"@de ;
+    rdfs:comment "The place of one step definition or sub-workflow in one Workflow version, by its key: planned, not run." .
 
 dmwp:Prompt a owl:Class ; rdfs:subClassOf dmwp:ItemVersion , schema:CreativeWork .
 dmwp:Skill a owl:Class ; rdfs:subClassOf dmwp:ItemVersion , schema:CreativeWork .
@@ -189,8 +192,8 @@ dmwp:Corpus a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
     rdfs:label "corpus"@en , "Korpus"@de ;
     rdfs:comment "A corpus version as a whole." .
 dmwp:ModelRoute a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "model"@en , "Modell"@de ;
-    rdfs:comment "An agent or API route a step runs with." .
+    rdfs:label "model execution route"@en , "Modell-Ausführungsweg"@de ;
+    rdfs:comment "The way a step reaches an agent or an API model when it runs: a route, not the model itself." .
 
 dmwp:Memory a owl:Class ;
     rdfs:subClassOf dmwp:Data ;
@@ -229,7 +232,8 @@ dmwp:pins a owl:ObjectProperty ;
 
 dmwp:runs a owl:ObjectProperty ;
     rdfs:subPropertyOf dmwp:pins ;
-    rdfs:comment "The step or sub-workflow version a step use runs." .
+    rdfs:label "uses step definition"@en , "nutzt Schrittdefinition"@de ;
+    rdfs:comment "The exact step definition or sub-workflow version a workflow step uses. A definition runs nothing; only a step execution in a Thread runs." .
 
 dmwp:usesPrompt a owl:ObjectProperty ; rdfs:subPropertyOf dmwp:pins .
 dmwp:usesTool a owl:ObjectProperty ; rdfs:subPropertyOf dmwp:pins .

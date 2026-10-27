@@ -92,8 +92,8 @@ fits. DMW adds terms only where none does.
 |---|---|---|
 | `dmwp:Item` | an item across its versions (`{base}/items/{id}`) | `prov:Entity` |
 | `dmwp:Workflow` | a Workflow version | `p-plan:Plan`, `wfdesc:Workflow` |
-| `dmwp:StepUse` | one keyed step of one Workflow version | `p-plan:Step`, `wfdesc:Process` |
-| `dmwp:AgentStep`, `dmwp:HumanStep`, `dmwp:ToolStep` (⊑ `dmwp:Step`) | a step version | `prov:Plan` |
+| `dmwp:StepUse` ("workflow step") | one keyed step of one Workflow version | `p-plan:Step`, `wfdesc:Process` |
+| `dmwp:AgentStep`, `dmwp:HumanStep`, `dmwp:ToolStep` (⊑ `dmwp:Step`, "step definition") | a step version | `prov:Plan` |
 | `dmwp:Prompt`, `dmwp:Skill`, `dmwp:Artifact`, `dmwp:LabelList` | those versions | `schema:CreativeWork` |
 | `dmwp:Tool` | a tool version | `schema:SoftwareSourceCode`, `wfdesc:ProcessImplementation` |
 | `dmwp:Cookbook` | a cookbook version | `prov:Collection` |
@@ -110,7 +110,7 @@ reasoner. The vocabulary also states the alignments as `rdfs:subClassOf` axioms.
 | Relation | From → to | Cardinality | Aligned with |
 |---|---|---|---|
 | `dmwp:pins` | definition → definition version (exact `VersionRef`) | as below | ⊑ `dcterms:requires` |
-| ↳ `dmwp:runs` | `StepUse` → step or sub-workflow version | exactly 1 | `wfdesc:hasSubWorkflow` for a Workflow |
+| ↳ `dmwp:runs` ("uses step definition") | `StepUse` → step or sub-workflow version | exactly 1 | `wfdesc:hasSubWorkflow` for a Workflow |
 | ↳ `dmwp:usesPrompt` | agent step → prompt | exactly 1 | |
 | ↳ `dmwp:usesTool` | tool step → tool: exactly 1; agent step → tool (`item_tools`): 0..n; skill → tool (bundled): 0..n | | |
 | ↳ `dmwp:usesSkill` | step → skill: 0..n; cookbook → skill: 1..n | | `prov:hadMember` for cookbooks |
