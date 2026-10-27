@@ -158,3 +158,18 @@ def test_items_in_a_list_are_read_by_the_server_and_an_unread_one_claims_no_type
     # A value with no version is not one the server read: its claimed types do not count.
     unread = {**claimed, "ref": None}  # type: ignore[dict-item]
     assert not value_fits(_input(TypeRef(type=f"{EX}ReviewWorkflow")), unread, types)
+
+
+def test_a_list_of_text_stays_text_where_the_input_also_takes_text() -> None:
+    types = _types()
+    either = InputDeclaration(
+        name="taken",
+        accepts=(
+            TypeRef(type=f"{EX}ReviewWorkflow", many=True),
+            TypeRef.of_base(BaseType.TEXT, many=True),
+        ),
+        required=True,
+        label="Taken",
+        description="",
+    )
+    assert listed_references(either, [_VERSION, "plain text"], types) == (None, None)

@@ -48,19 +48,21 @@ def listed_references(
     declaration: InputDeclaration, value: JsonValue, types: TypeModel
 ) -> tuple[VersionRef | None, ...] | None:
     """For a list given to an input that takes many items, the version each element names,
-    an item value's `ref` or a reference text, which the server reads in its place as
-    `picked_reference` does for one; `None` per element that names none, and `None` for
-    any other input or value."""
+    which the server reads in its place as `picked_reference` does for one: an item value's
+    `ref` always, a reference text only where the list does not fit as given (a list of
+    text for an input that also takes text stays text). `None` per element that names
+    none, and `None` for any other input or value."""
     if not isinstance(value, list) or not _takes_many_items(declaration, types):
         return None
-    return tuple(_named_version(element) for element in value)
+    texts_are_references = not value_fits(declaration, value, types)
+    return tuple(_named_version(element, texts_are_references) for element in value)
 
 
-def _named_version(element: JsonValue) -> VersionRef | None:
+def _named_version(element: JsonValue, texts_are_references: bool) -> VersionRef | None:  # noqa: FBT001
     if isinstance(element, dict) and not value_problems(ValueKind.ITEM, element):
         named = ItemValue.model_validate(element).ref
         return None if named is None else VersionRef.parse(named)
-    if isinstance(element, str):
+    if isinstance(element, str) and texts_are_references:
         try:
             return VersionRef.parse(element)
         except DmwError:
