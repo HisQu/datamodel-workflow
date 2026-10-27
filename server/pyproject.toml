@@ -355,6 +355,61 @@ allow_indirect_imports = true
 ignore_imports = ["dmw.kernel.persistence.mongo -> pymongo"]
 
 [[tool.importlinter.contracts]]
+id = "storage-behind-record-ports"
+name = "Domain and service code reach stored records only through their module's record ports"
+type = "forbidden"
+source_modules = [
+    "dmw.accounts.domain",
+    "dmw.accounts.services",
+    "dmw.accounts.external_connections.service",
+    "dmw.accounts.external_connections.credentials",
+    "dmw.accounts.external_connections.leases",
+    "dmw.content.domain",
+    "dmw.content.services",
+    "dmw.threads.domain",
+    "dmw.threads.services",
+    "dmw.threads.batches.domain",
+    "dmw.threads.batches.services",
+    "dmw.threads.memories.domain",
+    "dmw.threads.memories.services",
+    "dmw.threads.server_keys.service",
+    "dmw.data.knowledge.domain",
+    "dmw.data.knowledge.graphs",
+    "dmw.data.knowledge.services",
+    "dmw.data.knowledge.companion_admissions.models",
+    "dmw.data.knowledge.companion_admissions.service",
+    "dmw.data.knowledge.researchspace.domain",
+    "dmw.data.knowledge.researchspace.service",
+]
+forbidden_modules = ["pymongo", "bson", "dmw.kernel.persistence"]
+allow_indirect_imports = true
+# A module's composition root builds its record adapters from the connection; it stays.
+# The rest is a ratchet baseline (AGENTS.md, ratchet-baselines): it only shrinks.
+ignore_imports = [
+    # Composition roots, like data.knowledge.module outside these sources.
+    "dmw.accounts.services.module -> dmw.kernel.persistence.ports",
+    "dmw.content.services.module -> dmw.kernel.persistence.ports",
+    # MONGO-02: A's repositories return the kernel's InsertOutcome; the next slice names it.
+    "dmw.accounts.services.connector_pairing -> dmw.kernel.persistence.documents",
+    "dmw.accounts.services.curators -> dmw.kernel.persistence.documents",
+    "dmw.accounts.services.first_administrator -> dmw.kernel.persistence.documents",
+    "dmw.accounts.services.groups -> dmw.kernel.persistence.documents",
+    "dmw.accounts.services.installation -> dmw.kernel.persistence.documents",
+    "dmw.accounts.services.invitations -> dmw.kernel.persistence.documents",
+    "dmw.accounts.services.members -> dmw.kernel.persistence.documents",
+    "dmw.accounts.services.projects -> dmw.kernel.persistence.documents",
+    "dmw.accounts.services.registration -> dmw.kernel.persistence.documents",
+    # MONGO-04: the server-key records return InsertOutcome; the next slice names it.
+    "dmw.threads.server_keys.service -> dmw.kernel.persistence.documents",
+    # MONGO-03: C's log, Thread and import records return InsertOutcome; phase 1 reshapes C.
+    "dmw.threads.services.thread_actions.imports -> dmw.kernel.persistence.documents",
+    "dmw.threads.services.thread_actions.thread_starts -> dmw.kernel.persistence.documents",
+    "dmw.threads.services.thread_log.log -> dmw.kernel.persistence.documents",
+    # C's memory records return InsertOutcome; with C's other families after phase 1.
+    "dmw.threads.memories.services.memories -> dmw.kernel.persistence.documents",
+]
+
+[[tool.importlinter.contracts]]
 id = "argon2-behind-password-hasher-port"
 name = "argon2-cffi is used only by the accounts password hasher adapter"
 type = "forbidden"
