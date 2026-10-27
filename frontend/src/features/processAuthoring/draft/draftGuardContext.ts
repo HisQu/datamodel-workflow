@@ -4,6 +4,8 @@ export interface DraftSaveHandle { save: () => Promise<boolean> }
 export interface DirtyEditor {
   readonly dirty: boolean;
   readonly priority: number;
+  /** Whether the editor connected a saver; one without (a report) offers only keep or drop. */
+  readonly saveable: boolean;
   readonly save: () => Promise<boolean>;
 }
 export interface DraftGuardContextValue {
