@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
-import type { ThreadPageBeside } from "../beside/besidePanes";
 import Composer from "../composer/Composer";
 import KeepAsMemory from "../../memories/keep/KeepAsMemory";
 import { useMemberNames } from "../data/useMemberNames";
@@ -31,10 +30,9 @@ export interface ThreadViewProps {
   highlightedEntry: number | null;
   /** A host offer to answer, from the offer link. */
   hostOfferId: string | null;
-  beside: { readonly open: ThreadPageBeside | null; readonly toggle: (pane: ThreadPageBeside) => void } | null;
 }
 
-/** One Thread: header, Workflow steps, the live log and the composer. Embeddable beside a document. */
+/** One Thread: header, Workflow steps, the live log and the composer. */
 export default function ThreadView(props: ThreadViewProps) {
   const { t } = useTranslation();
   const [startAfter, setStartAfter] = useState<number | null>(null);
@@ -51,7 +49,7 @@ export default function ThreadView(props: ThreadViewProps) {
   return <LoadedThreadView {...props} overview={overview.value} live={live} />;
 }
 
-function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, beside, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
+function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
   const projects = useProjects();
   const client = useThreadLiveClient();
   const people = useMemberNames(overview.projectId);
@@ -112,7 +110,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, beside, ove
           status={threadDisplayStatus(facts)}
           connectorOnline={live?.state?.connector_online ?? overview.connectorOnline}
           lastEntryNumber={lastEntryNumber}
-          actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} progress={facts.workflowProgress} runner={runner} beside={beside} />}
+          actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} progress={facts.workflowProgress} runner={runner} />}
         />
         <WorkflowSteps progress={facts.workflowProgress} entries={entries} process={process} runner={runner} />
         <div className="flex-1">

@@ -1,17 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import ResizableSplitPane from "../../../ui/layout/ResizableSplitPane";
-import OntologyBrowser from "../../ontology/OntologyBrowser";
-import { readOntologySelectionFromQuery, withOntologySelection, ONTOLOGY_QUERY_KEYS } from "../../ontology/ontologySelection";
-import { BESIDE_QUERY_KEY, BESIDE_THREAD_QUERY_KEY } from "../../threads/beside/besidePanes";
-import ThreadView from "../../threads/page/ThreadView";
 import StartThreadDialog from "../../threads/start/StartThreadDialog";
-import DocumentHeader, { type DocumentBeside } from "./DocumentHeader";
+import DocumentHeader from "./DocumentHeader";
 import DocumentView from "./DocumentView";
 import SegmentFocus from "./SegmentFocus";
 import { documentDisplayName } from "./documentNames";
@@ -24,34 +18,16 @@ interface DocumentAtVersionProps {
 }
 
 /**
- * One exact document version. With `?beside=ontology`, the ontology browser opens beside the
- * document; with `?beside=thread&thread=<id>`, a Thread (UX review §4.4; it replaces the fixed
- * "Split" view of v1). "Start Thread with…" starts one on this document (UX §4.6).
+ * One exact document version. The data model or a Thread beside it is the split view's job
+ * (F26, WA-10). The header's one start action works on the focused segment while there is
+ * one, and on the whole document otherwise (F27).
  */
 export default function DocumentAtVersion({ reference, segmentPath }: DocumentAtVersionProps) {
   const { t } = useTranslation();
   const projects = useProjects();
-  const [query, setQuery] = useSearchParams();
-  const [starting, setStarting] = useState<{ segmentPath?: string } | null>(null);
-  const besideThreadId = query.get(BESIDE_QUERY_KEY) === "thread" ? query.get(BESIDE_THREAD_QUERY_KEY) : null;
-  const beside: DocumentBeside = query.get(BESIDE_QUERY_KEY) === "ontology" ? "ontology" : besideThreadId === null ? null : "thread";
+  const [starting, setStarting] = useState(false);
   const { documentId } = reference;
   const { state: document, reload } = useSourceDocument(reference);
-
-  const closeBeside = () => {
-    const next = new URLSearchParams(query);
-    [BESIDE_QUERY_KEY, BESIDE_THREAD_QUERY_KEY, ...Object.values(ONTOLOGY_QUERY_KEYS)].forEach((key) => {
-      next.delete(key);
-    });
-    return next;
-  };
-  const toggleOntologyBeside = () => {
-    const next = closeBeside();
-    if (beside !== "ontology") {
-      next.set(BESIDE_QUERY_KEY, "ontology");
-    }
-    setQuery(next);
-  };
 
   let documentContent: ReactNode;
   if (document.status === "loading") {
@@ -62,51 +38,22 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
     documentContent = <DocumentView document={document.value} focusedSegmentPath={segmentPath} />;
   }
   const documentKey = document.status === "loaded" ? documentDisplayName(document.value) : null;
-  const documentPane = (
+  return (
     <div className="space-y-4">
       <DocumentHeader
         reference={reference}
         documentKey={documentKey}
-        beside={beside}
-        onToggleOntologyBeside={toggleOntologyBeside}
-        onCloseThreadBeside={() => { setQuery(closeBeside()); }}
-        onStartThread={chosenProjectPermits(projects, "propose_change") ? () => { setStarting({}); } : null}
+        segmentFocused={segmentPath !== null}
+        onStartThread={chosenProjectPermits(projects, "propose_change") ? () => { setStarting(true); } : null}
       />
-      {segmentPath === null ? null : <SegmentFocus document={reference} segmentPath={segmentPath} onStartWorkflow={chosenProjectPermits(projects, "propose_change") ? () => { setStarting({ segmentPath }); } : undefined} />}
+      {segmentPath === null ? null : <SegmentFocus document={reference} segmentPath={segmentPath} />}
       {documentContent}
-      {starting !== null ? (
-        <StartThreadDialog subject={{ document: reference, label: documentKey ?? documentId, ...starting }} onClose={() => { setStarting(null); }} />
+      {starting ? (
+        <StartThreadDialog
+          subject={{ document: reference, label: documentKey ?? documentId, ...(segmentPath === null ? {} : { segmentPath }) }}
+          onClose={() => { setStarting(false); }}
+        />
       ) : null}
     </div>
-  );
-
-  if (beside === null) {
-    return documentPane;
-  }
-  return (
-    <ResizableSplitPane
-      storageKey={beside === "thread" ? "dmw.split.documentThread" : "dmw.split.documentOntology"}
-      ariaLabel={t("sources.document.resizeBeside")}
-      defaultLeftWidth={50}
-      minLeftWidth={24}
-      maxLeftWidth={76}
-      minLeftPaneSize="320px"
-      className="py-4"
-      rightPaneClassName="border-t border-[var(--app-border)] pt-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:border-t-0 lg:pl-4 lg:pt-0"
-      left={documentPane}
-      right={
-        besideThreadId !== null && beside === "thread" ? (
-          <ThreadView key={besideThreadId} threadId={besideThreadId} highlightedEntry={null} hostOfferId={null} beside={null} />
-        ) : (
-          <OntologyBrowser
-            selection={readOntologySelectionFromQuery(query)}
-            onSelectionChange={(selection) => {
-              setQuery(withOntologySelection(query, selection));
-            }}
-            storageScope="beside"
-          />
-        )
-      }
-    />
   );
 }

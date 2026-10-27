@@ -5,6 +5,7 @@ import { useProjects } from "../../projects/projectContext";
 import { useTheme } from "../../theme/themeContext";
 import { readSidePaneMessage, type MainPaneMessage } from "./frameBridge";
 import { useSidebarLayout } from "./sidebarLayoutPreference";
+import { useLegacyLinks } from "./useLegacyLinks";
 import { initialSplitState, nextSplitState, type SplitEvent, type SplitState } from "./splitState";
 import { defaultSidePath, mainPathOf, sidePathOf, splitAddress } from "./workspaceAddress";
 import type { WorkspaceBinding } from "./workspaceContext";
@@ -70,6 +71,10 @@ export function useWorkspaceOwner(): WorkspaceOwner {
       void navigate(splitAddress(mainPath, dropped), { replace: true });
     }
   }, [dropped, mainPath, navigate]);
+
+  useLegacyLinks(
+    useCallback((main: AppPath, side: AppPath | null) => { void navigate(splitAddress(main, side), { replace: true }); }, [navigate]),
+  );
 
   const post = useCallback((message: MainPaneMessage) => {
     frameRef.current?.contentWindow?.postMessage(message, window.location.origin);

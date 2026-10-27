@@ -15,14 +15,6 @@
     "label": "Agent answers",
     "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"}
   },
-  "beside": {
-    "label": "Show beside the Thread",
-    "noSubject": "This Thread has no document.",
-    "ontology": "Ontology",
-    "openDocumentPage": "Open the document page with this Thread beside it",
-    "resize": "Resize the Thread and the pane beside it",
-    "source": "Document"
-  },
   "composer": {
     "agentCandidate": "the agent",
     "cancelTurn": "Cancel",

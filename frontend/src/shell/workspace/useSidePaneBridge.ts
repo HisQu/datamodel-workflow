@@ -5,6 +5,7 @@ import { useProjects } from "../../projects/projectContext";
 import { useTheme } from "../../theme/themeContext";
 import { isAppTheme } from "../../theme/themeTypes";
 import { readMainPaneMessage, type PaneSettings, type SidePaneMessage } from "./frameBridge";
+import { useLegacyLinks } from "./useLegacyLinks";
 import { withoutNestedSplit } from "./workspaceAddress";
 import type { WorkspaceBinding } from "./workspaceContext";
 import type { AppPath, OpenOptions, Workspace } from "./workspaceTypes";
@@ -22,9 +23,9 @@ function send(message: SidePaneMessage): void {
 /**
  * The second pane's half of the workspace (WA-10). It tells the main window where it is and
  * that it was worked in, sends its pages' workspace commands there, goes where the main
- * window sends it, and follows its project, language and theme. Off outside the frame.
+ * window sends it, and follows its project, language and theme. Only inside the frame.
  */
-export function useSidePaneBridge(inSidePane: boolean): SidePaneBridge {
+export function useSidePaneBridge(): SidePaneBridge {
   const location = useLocation();
   const navigate = useNavigate();
   const { i18n } = useTranslation();
@@ -33,14 +34,14 @@ export function useSidePaneBridge(inSidePane: boolean): SidePaneBridge {
   const [settings, setSettings] = useState<PaneSettings | null>(null);
   const path = `${location.pathname}${location.search}${location.hash}`;
 
-  useEffect(() => {
-    if (inSidePane) send({ type: "dmw.pane.location", path });
-  }, [inSidePane, path]);
+  // An old link inside the second pane keeps its main route; its other half has no third pane to go to.
+  useLegacyLinks(useCallback((main: AppPath) => { void navigate(main, { replace: true }); }, [navigate]));
 
   useEffect(() => {
-    if (!inSidePane) {
-      return undefined;
-    }
+    send({ type: "dmw.pane.location", path });
+  }, [path]);
+
+  useEffect(() => {
     const activated = () => { send({ type: "dmw.pane.activated" }); };
     const onMessage = (event: MessageEvent) => {
       const message = readMainPaneMessage(event.data);
@@ -62,7 +63,7 @@ export function useSidePaneBridge(inSidePane: boolean): SidePaneBridge {
       window.removeEventListener("focusin", activated, true);
       window.removeEventListener("message", onMessage);
     };
-  }, [inSidePane, navigate]);
+  }, [navigate]);
 
   // Follow the main window: it holds the controls.
   const projectId = settings?.projectId ?? null;

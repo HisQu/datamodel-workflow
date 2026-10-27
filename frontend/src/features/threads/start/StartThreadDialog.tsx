@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { listContentVersions, listWorkflows, openProjectContent, type WorkflowListing, type WorkflowSummary } from "../../../api/content/workflowsApi";
 import { newClientKey, startThread } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -19,10 +19,10 @@ import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { useWorkspace } from "../../../shell/workspace";
 import { useCorpusSelection } from "../../sources/corpus/corpusSelectionContext";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { versionLabel } from "../data/versionLabels";
-import { BESIDE_SOURCE_QUERY } from "../beside/besidePanes";
 import type { ThreadSubject } from "../prepare/threadIntent";
 import EntriesSection from "./EntriesSection";
 import { entryBindings } from "./entrySelection";
@@ -108,7 +108,7 @@ interface WorkflowChoiceProps extends EntrySelectionProps {
 
 function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, onClose, entries, onEntriesChange }: WorkflowChoiceProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const workspace = useWorkspace();
   const { selectedCorpus } = useCorpusSelection();
   const loadWorkflows = useCallback(
     (signal: AbortSignal) => (commit === null ? NO_CONTENT_YET : listWorkflows(projectId, commit, signal)),
@@ -149,7 +149,8 @@ function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, on
       notifyThreadListChanged();
       onClose();
       const path = appPaths.thread(thread.threadId);
-      void navigate(subject === null ? path : `${path}?${BESIDE_SOURCE_QUERY}`);
+      // On a document, the Thread opens beside it (F31, WA-10).
+      workspace.open(path, { placement: subject === null ? "active" : "beside" });
     });
   };
 

@@ -24,19 +24,16 @@
   },
   "corpus": {"label": "Corpus", "latest": "Latest version"},
   "document": {
-    "closeOntologyBeside": "Close ontology",
-    "closeThreadBeside": "Close Thread",
     "findingLatest": "Finding the latest version…",
     "fullText": "Full text",
     "loading": "Loading document…",
     "metadata": "Metadata",
     "noFullText": "This document has no full text.",
     "noSegments": "This document is not split into segments.",
-    "openOntologyBeside": "Open ontology beside",
-    "resizeBeside": "Resize the document and the pane beside it",
     "segment": "Segment {{segmentPath}}",
     "segments": "Segments",
     "startThread": "Start a Thread with this document",
+    "startThreadOnSegment": "Start a Thread with this segment",
     "title": "{{documentKey}}",
     "version": "Version {{version}}"
   },
@@ -176,9 +173,8 @@
     "range": "{{first}} to {{last}}"
   },
   "segment": {
-    "close": "Close segment",
-    "startWorkflow": "Start a Workflow on this segment",
-    "title": "Segment {{segmentPath}}"
+    "title": "Segment {{segmentPath}}",
+    "wholeDocument": "Whole document"
   },
   "sidebar": {
     "chooseProject": "Choose a project to see its documents.",

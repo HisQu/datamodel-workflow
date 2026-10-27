@@ -97,7 +97,7 @@ function MainLayout() {
 
 /** The second pane, inside its frame: a sidebar and the page, no top bar (WA-10). */
 function SidePaneLayout() {
-  const bridge = useSidePaneBridge(true);
+  const bridge = useSidePaneBridge();
   const sidebarLayout = bridge.settings?.sidebarLayout ?? "eachPane";
   const active = bridge.settings?.active ?? false;
   return (
