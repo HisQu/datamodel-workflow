@@ -124,7 +124,7 @@ Owner: Web app.
 - **`serverStatus/`** The top-bar indicator of whether the server is reachable: it polls the server's readiness check (connected, database down, unreachable).
 - **`session/`** The browser session: its state machine and React provider (who is signed in, the CSRF token, permissions).
 - **`shared/`** Non-visual helpers shared across features: formatting, loading, references and IDs, the route table (`routing/`), the state-machine engine, local storage, and the line and field diffs (`diff/`).
-- **`shell/`** The app shell: top bar, section list, sidebar and the split view's side page. Layout primitives for pages are in `ui/layout/`.
+- **`shell/`** The app shell: the one top bar, the sections and each pane's sidebar. `workspace/` is the workspace owner (web-app.md WA-10): it places every page, holds the split view and is the only code that writes layout state. Features import it through `workspace/index.ts`. Layout primitives for pages are in `ui/layout/`.
 - **`theme/`** The theme provider and context, and all CSS: tokens, base styles and the themes.
 - **`ui/`** Reusable presentational components: buttons, content renderers, controls, feedback, form fields and sections (`forms/`), layout primitives, overlays and Tailwind class constants. Which job each one owns, and the lint check that keeps hand-built copies out, is in `../../shared-components.json`.
 

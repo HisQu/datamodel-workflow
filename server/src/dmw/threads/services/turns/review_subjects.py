@@ -1,20 +1,23 @@
-"""The change set a review step decides, and its review subject (ADR-0026-D3, D7)."""
+"""The change set a step proposes or decides, and its review subject (ADR-0026-D3, D7;
+ADR-0031 D2)."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.threads.domain.turn_entries import ChangeSetResult
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
-    from dmw.kernel.ids import ProjectId, ThreadId
+    from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.domain.entries import HumanStepRequestedPayload
     from dmw.threads.domain.turn_entries import StructuredOutput
 
 REVIEW_CHANGE_SET_RESPONSE: Final = "review_change_set"
+PROPOSE_CHANGE_RESPONSE: Final = "propose_change"
 
 
 async def reviewed_change_set(
@@ -53,3 +56,42 @@ async def claim_review_subject(
     await content.review_subjects.claim(
         change_set_id, thread_id=thread_id, step_key=request.step_key
     )
+
+
+async def proposed_change_set(
+    content: ContentModule,
+    thread_id: ThreadId,
+    project_id: ProjectId,
+    actor: UserId,
+    value: StructuredOutput | None,
+) -> ChangeSetResult:
+    """The change set a person answers a `propose_change` step with (ADR-0031 D2, built
+    provisionally, awaiting acceptance): of the Thread's project, still open, at its current
+    head, written by them, and reviewed in no other Thread."""
+    change_set_id = await reviewed_change_set(content, project_id, value)
+    changes = content.project_change_sets
+    record, collection = await changes.project_change_set(change_set_id)
+    head = str(await changes.displayed_head(record, collection))
+    problem = (
+        "The change set is closed; save the edit again."
+        if record.state in {ChangeSetState.MERGED, ChangeSetState.SCRAPPED}
+        else "The change set has moved on; save the edit again."
+        if not isinstance(value, ChangeSetResult) or value.head != head
+        else None
+    )
+    if problem is not None:
+        raise DmwError(ErrorCode.OUTPUT_INVALID, problem, details={"current_head": head})
+    if actor not in await changes.authors(change_set_id):
+        raise DmwError(
+            ErrorCode.PERMISSION_DENIED,
+            "Answer with a change set you wrote.",
+            details={"change_set_id": str(change_set_id)},
+        )
+    subject = await content.review_subjects.find(change_set_id)
+    if subject is not None and subject.thread_id != thread_id:
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "This change set is reviewed in another Thread.",
+            details={"review_thread_id": str(subject.thread_id)},
+        )
+    return ChangeSetResult(output_kind="change_set", change_set_id=str(change_set_id), head=head)

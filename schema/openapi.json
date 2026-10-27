@@ -6365,6 +6365,7 @@
         "discriminator": {
           "mapping": {
             "choice": "#/components/schemas/ChoiceResponse",
+            "propose_change": "#/components/schemas/ProposeChangeResponse",
             "review_change_set": "#/components/schemas/ReviewChangeSetResponse",
             "review_output": "#/components/schemas/ReviewOutputResponse",
             "text": "#/components/schemas/TextResponse",
@@ -6377,7 +6378,8 @@
           {"$ref": "#/components/schemas/ChoiceResponse"},
           {"$ref": "#/components/schemas/ReviewOutputResponse"},
           {"$ref": "#/components/schemas/WorkspaceFileResponse"},
-          {"$ref": "#/components/schemas/ReviewChangeSetResponse"}
+          {"$ref": "#/components/schemas/ReviewChangeSetResponse"},
+          {"$ref": "#/components/schemas/ProposeChangeResponse"}
         ]
       },
       "HumanStepDefinition": {
@@ -10400,6 +10402,16 @@
         },
         "required": ["head", "term", "target"],
         "title": "ProposeCandidateBody",
+        "type": "object"
+      },
+      "ProposeChangeResponse": {
+        "additionalProperties": false,
+        "description": "The participant edits in the step's view, today's form or editor, and answers with\nthe change set they saved (ADR-0031 D2, built provisionally, awaiting acceptance). The\npart `result` is that change set; the review step after it decides it.",
+        "properties": {
+          "kind": {"const": "propose_change", "title": "Kind", "type": "string"}
+        },
+        "required": ["kind"],
+        "title": "ProposeChangeResponse",
         "type": "object"
       },
       "ProposeOutput": {

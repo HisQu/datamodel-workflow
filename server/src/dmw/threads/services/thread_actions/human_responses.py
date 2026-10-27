@@ -1,0 +1,104 @@
+"""What a person's answer must hold for each kind of human step response (threads.md W-11).
+Pure checks: the Thread's conversation records an answer only after them."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.public.process import ValueKind, value_problems
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms.rfc8785 import jcs_digest
+from dmw.threads.domain.turn_entries import ToolValueOutput
+from dmw.threads.services.turns.review_subjects import REVIEW_CHANGE_SET_RESPONSE
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from dmw.threads.domain.entries import HumanStepRequestedPayload
+    from dmw.threads.domain.turn_entries import StructuredOutput
+
+WORKSPACE_FILE_RESPONSE: Final = "workspace_file"
+
+
+def workspace_file_result(
+    request: HumanStepRequestedPayload, path: str | None, result: StructuredOutput | None
+) -> ToolValueOutput:
+    """The `workspace_file` value of an answer: the path, checked against the step's
+    suffixes; the file itself is read on the host's PC by the tool step that uses it."""
+    suffixes = request.response.get("suffixes")
+    allowed = (
+        tuple(suffix for suffix in suffixes if isinstance(suffix, str))
+        if isinstance(suffixes, list)
+        else ()
+    )
+    value: JsonValue = {"path": path}
+    problems: list[JsonValue] = []
+    if result is not None:
+        problems.append("A workspace file is named by its path, not by a result.")
+    if path is None:
+        problems.append("Name the file by its path in your workspace.")
+    else:
+        problems.extend(value_problems(ValueKind.WORKSPACE_FILE, value))
+        if allowed and not path.lower().endswith(allowed):
+            problems.append(f"The file must end with {' or '.join(allowed)}.")
+    if problems:
+        raise DmwError(
+            ErrorCode.OUTPUT_INVALID,
+            " ".join(str(problem) for problem in problems),
+            details={"problems": problems},
+        )
+    return ToolValueOutput(
+        output_kind="value",
+        value_kind=ValueKind.WORKSPACE_FILE,
+        value=value,
+        digest=jcs_digest(value),
+    )
+
+
+def check_response(
+    request: HumanStepRequestedPayload,
+    *,
+    comment: str | None,
+    choice: str | None,
+    result: StructuredOutput | None,
+) -> None:
+    """The answer fits the step's response definition (W-11)."""
+    response = request.response
+    kind = response.get("kind")
+    problems: list[str] = []
+    if kind == "text" and not (comment and comment.strip()):
+        problems.append("A text response needs a comment.")
+    if kind == "choice":
+        options = response.get("options")
+        keys = (
+            {option.get("key") for option in options if isinstance(option, dict)}
+            if isinstance(options, list)
+            else set()
+        )
+        if choice not in keys:
+            problems.append("The choice is none of the step's options.")
+    if kind == REVIEW_CHANGE_SET_RESPONSE:
+        problems.append("A change set review is answered with the curator's decision.")
+    if kind == "review_output":
+        reviewed_input = request.reviewed_input()
+        reviewed = reviewed_input.value if reviewed_input is not None else None
+        if result is None:
+            problems.append("A review answer confirms or edits the reviewed result.")
+        elif reviewed is None:
+            problems.append("The review input has no structured result to confirm or edit.")
+        elif (
+            result.output_kind != reviewed.output_kind
+            or getattr(result, "document", None) != getattr(reviewed, "document", None)
+            or getattr(result, "label_list", None) != getattr(reviewed, "label_list", None)
+            or getattr(result, "model", None) != getattr(reviewed, "model", None)
+            or getattr(result, "documents", None) != getattr(reviewed, "documents", None)
+        ):
+            problems.append("The edited result must keep the reviewed result's kind and versions.")
+        if response.get("comment") == "required" and not (comment and comment.strip()):
+            problems.append("This review needs a comment.")
+    if problems:
+        raise DmwError(
+            ErrorCode.OUTPUT_INVALID,
+            " ".join(problems),
+            details={"problems": list(problems)},
+        )

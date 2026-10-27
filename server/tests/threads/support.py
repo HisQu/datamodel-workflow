@@ -44,7 +44,6 @@ from dmw.threads import (
     AuthenticatedConnectorIdentity,
     BinaryFrame,
     CloseCode,
-    CuratorStanding,
     IssuedSessionToken,
     ReceivedFrame,
     SocketClosed,
@@ -60,6 +59,7 @@ from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTAT
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.support import FixedProjectCurators, version_store_provider
 from tests.support import FakeLibraryPins, admit_any_pins
+from tests.threads.curation_support import FakeCuration
 from tests.threads.fictional_threads import (
     AGENT_ID,
     ANNOTATION_PROMPT,
@@ -70,13 +70,12 @@ from tests.threads.fictional_threads import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping, Sequence
+    from collections.abc import Collection, Mapping
 
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.public.project import ChangeSetView, ItemLocation
-    from dmw.content.public.reviews import ReviewDecisionKind
+    from dmw.content.public.project import ChangeSetView
     from dmw.data import EmbeddedCheckEngine, ResultReference
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -196,27 +195,6 @@ class FakeParticipants:
 
     async def project_name(self, project_id: ProjectId) -> str | None:
         return f"Fictional library {str(project_id)[-4:]}"
-
-
-@dataclass
-class FakeCuration:
-    """Module A's curation answers: each curator here curates every touched item."""
-
-    curators: set[UserId] = field(default_factory=set)
-
-    async def standing(
-        self,
-        project_id: ProjectId,
-        actor: UserId,
-        touched: Sequence[ItemLocation],
-        decision: ReviewDecisionKind,
-    ) -> CuratorStanding:
-        del project_id, decision
-        if actor not in self.curators:
-            raise DmwError(ErrorCode.PERMISSION_DENIED, "Not a fictional curator.")
-        return CuratorStanding(
-            covered_items=frozenset(touched), grants=(), second_reviewer_required=False
-        )
 
 
 @dataclass

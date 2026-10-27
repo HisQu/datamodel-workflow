@@ -291,12 +291,21 @@ class ReviewChangeSetResponse(DefinitionModel):
     input: KeyName
 
 
+class ProposeChangeResponse(DefinitionModel):
+    """The participant edits in the step's view, today's form or editor, and answers with
+    the change set they saved (ADR-0031 D2, built provisionally, awaiting acceptance). The
+    part `result` is that change set; the review step after it decides it."""
+
+    kind: Literal["propose_change"]
+
+
 type HumanResponse = Annotated[
     TextResponse
     | ChoiceResponse
     | ReviewOutputResponse
     | WorkspaceFileResponse
-    | ReviewChangeSetResponse,
+    | ReviewChangeSetResponse
+    | ProposeChangeResponse,
     Field(discriminator="kind"),
 ]
 
@@ -347,6 +356,8 @@ class HumanStepDefinition(DefinitionModel):
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.CHANGE_SET})
         elif isinstance(self.response, WorkspaceFileResponse):
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.WORKSPACE_FILE})
+        elif isinstance(self.response, ProposeChangeResponse):
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.CHANGE_SET})
         return MappingProxyType(parts)
 
 

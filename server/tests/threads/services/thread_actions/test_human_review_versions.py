@@ -12,7 +12,7 @@ from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads.domain.entries import HumanStepInput, HumanStepRequestedPayload
 from dmw.threads.domain.turn_entries import Annotation, AnnotationSet
 from dmw.threads.services.output_checks.human import check_human_output
-from dmw.threads.services.thread_actions.conversation import _check_response
+from dmw.threads.services.thread_actions.human_responses import check_response
 from tests.threads.services.turns.test_fork_point_binding import STEP, _instance_data
 
 if TYPE_CHECKING:
@@ -41,14 +41,14 @@ def test_review_freezes_the_named_inputs_model_and_source_versions() -> None:
     reviewed = _instance_data("Ada")
     reviewed = reviewed.model_copy(update={"model": reviewed.model.replace("b" * 40, "c" * 40)})
     request = _request(reviewed)
-    _check_response(request, comment=None, choice=None, result=reviewed)
+    check_response(request, comment=None, choice=None, result=reviewed)
     for edited in (
         _instance_data("Ada"),
         reviewed.model_copy(update={"documents": (reviewed.document,)}),
         reviewed.model_copy(update={"document": reviewed.document.replace("a" * 40, "d" * 40)}),
     ):
         with pytest.raises(DmwError) as refused:
-            _check_response(request, comment=None, choice=None, result=edited)
+            check_response(request, comment=None, choice=None, result=edited)
         assert refused.value.code is ErrorCode.OUTPUT_INVALID
         assert "versions" in str(refused.value.details["problems"])
 
@@ -56,7 +56,7 @@ def test_review_freezes_the_named_inputs_model_and_source_versions() -> None:
 def test_a_review_with_no_structured_input_cannot_admit_an_arbitrary_result() -> None:
     """Spec: human-checks requires a frozen reviewed result, even with other valued inputs."""
     with pytest.raises(DmwError) as refused:
-        _check_response(_request(None), comment=None, choice=None, result=_instance_data("Ada"))
+        check_response(_request(None), comment=None, choice=None, result=_instance_data("Ada"))
     assert refused.value.code is ErrorCode.OUTPUT_INVALID
     assert "no structured result" in str(refused.value.details["problems"])
 
