@@ -161,8 +161,8 @@ class GtaGateway:
         timeout_seconds: float | None = None,
     ) -> dict[str, JsonValue]:
         """One request; starts the sidecar if needed. `on_sent` runs once the request is
-        written: from then on GTA may reach the provider. A request that times out or is
-        cancelled is cancelled in GTA too, so its loop stops spending. Raises
+        written, before it is drained: from then on GTA may reach the provider. A request
+        that times out or is cancelled is cancelled in GTA too, so its loop stops spending. Raises
         `GtaCallError` for GTA's errors and `DmwError(DEPENDENCY_UNAVAILABLE)` when GTA
         cannot run."""
         self._in_flight += 1
@@ -179,9 +179,11 @@ class GtaGateway:
             if on_notification is not None:
                 running.listeners[request_id] = on_notification
             try:
-                await self._write(running, {"id": request_id, "method": method, "params": params})
-                if on_sent is not None:
-                    on_sent()
+                await self._write(
+                    running,
+                    {"id": request_id, "method": method, "params": params},
+                    written=on_sent,
+                )
                 return await asyncio.wait_for(future, timeout=timeout_seconds)
             except (asyncio.CancelledError, TimeoutError):
                 with contextlib.suppress(DmwError, OSError):
@@ -323,11 +325,18 @@ class GtaGateway:
         return self._next_id
 
     @staticmethod
-    async def _write(running: _Running, message: dict[str, JsonValue]) -> None:
+    async def _write(
+        running: _Running,
+        message: dict[str, JsonValue],
+        *,
+        written: Callable[[], None] | None = None,
+    ) -> None:
         stdin = running.process.stdin
         if stdin is None or running.process.returncode is not None:
             raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The server's GTA is not running.")
         stdin.write(compact_json_text({"jsonrpc": "2.0", **message}).encode() + b"\n")
+        if written is not None:
+            written()
         await stdin.drain()
 
     @staticmethod

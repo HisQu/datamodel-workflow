@@ -232,12 +232,12 @@ def settled_usage(
     reported: list[tuple[int | None, int | None]],
     *,
     contact: ProviderContact,
-    reserved_calls: int,
     unknown_tokens_per_call: int,
 ) -> tuple[int, int]:
     """The calls and tokens a turn is charged. A turn that may have reached the provider
     but reports no call, because it timed out, was cancelled or lost GTA, is ambiguous
-    paid contact: each reserved call is charged as a call of unknown usage, never 0."""
+    paid contact: charged as one call of unknown usage, never 0. How many calls such a
+    turn is charged, up to its reservation, awaits Johannes's decision."""
     if contact is ProviderContact.POSSIBLE and not reported:
-        reported = [(None, None)] * reserved_calls
+        reported = [(None, None)]
     return len(reported), charged_tokens(reported, unknown_tokens_per_call)

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 import pytest
 import pytest_asyncio
 
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.secret_vault import KeyVault, StoredSealed
@@ -58,7 +59,10 @@ GUEST = str(generate_uuid7())
 class FakeGateway:
     def __init__(self) -> None:
         self.calls: list[str] = []
+        self.unstartable = False
+        """GTA does not start: the request is never sent."""
         self.times_out = False
+        """The request is sent, and the turn's time runs out before GTA answers."""
 
     async def call(
         self,
@@ -70,6 +74,8 @@ class FakeGateway:
     ) -> JsonValue:
         self.calls.append(method)
         del params
+        if self.unstartable:
+            raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The server's GTA could not start.")
         if on_sent is not None:
             on_sent()
         if self.times_out:
@@ -316,23 +322,31 @@ async def test_a_budget_too_small_for_a_turn_stops_it_and_a_turn_is_charged_afte
     assert bench.gateway.calls == ["completion.tool_loop"]
 
 
-async def test_a_turn_that_times_out_once_gta_has_it_is_charged_as_unknown_never_0(
+@pytest.mark.parametrize(
+    ("failure", "contact", "charged_usage"),
+    [
+        # It may have reached the provider, which may charge: never 0 (provider-loops PL-01).
+        pytest.param("times_out", "possible", (1, 1000), id="timed out once GTA had it"),
+        pytest.param("unstartable", "none", (0, 0), id="GTA never started"),
+    ],
+)
+async def test_a_turn_gta_does_not_answer_ends_and_is_charged_by_its_contact(
     connection: DatabaseConnection,
+    failure: str,
+    contact: str,
+    charged_usage: tuple[int, int],
 ) -> None:
-    """A turn that timed out may have reached the provider, which may charge: every
-    reserved call is charged at the unknown-usage estimate, never 0 (provider-loops PL-01)."""
     bench = await _bench(connection, TurnParties(causer=GUEST, host=HOST, thread_host_pays=False))
     own = await bench.grant(GUEST)
-    bench.gateway.times_out = True
+    setattr(bench.gateway, failure, True)
 
-    finished = (await bench.run()).sent[-1][1]
+    channel = await bench.run()
 
+    assert channel.types() == ["turn.accepted", "turn.finished"]
+    finished = channel.sent[-1][1]
     assert finished["outcome"] == "failed"
-    assert finished["provider_contact"] == "possible"
+    assert finished["provider_contact"] == contact
     charged = await bench.grants.find(own)
     assert charged is not None
-    assert (charged.usage.used_calls, charged.usage.used_tokens) == (
-        ROUNDS + 1,
-        (ROUNDS + 1) * 1000,
-    )
+    assert (charged.usage.used_calls, charged.usage.used_tokens) == charged_usage
     assert charged.usage.reserved_calls == 0

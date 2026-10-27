@@ -163,7 +163,6 @@ class ServerTurnRunner:
             calls, tokens = settled_usage(
                 [(usage.input_tokens, usage.output_tokens) for usage in execution.usage],
                 contact=execution.provider_contact,
-                reserved_calls=reserved,
                 unknown_tokens_per_call=self._policy.unknown_usage_tokens_per_call,
             )
             await self._grants.settle(
@@ -255,6 +254,10 @@ class ServerTurnRunner:
             )
         except TimeoutError:
             run.fail(DmwError(ErrorCode.TURN_TIMED_OUT, "The turn ran past its time limit."))
+            return
+        except DmwError as error:
+            # GTA could not start (no contact), or exited with the request (contact possible).
+            run.fail(error)
             return
         except GtaCallError as error:
             run.record_usage(error.data.get("loop_usage"))
