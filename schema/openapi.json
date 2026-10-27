@@ -15975,6 +15975,21 @@
         "title": "UpdateRequestState",
         "type": "string"
       },
+      "UploadSourceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {"title": "Connection Id", "type": "string"},
+          "source": {"$ref": "#/components/schemas/RepositoryBody"},
+          "workflow": {
+            "description": "The import Workflow every upload runs, '<item>@<blob>'.",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": ["source", "connection_id", "workflow"],
+        "title": "UploadSourceBody",
+        "type": "object"
+      },
       "UsageBody": {
         "additionalProperties": false,
         "properties": {
@@ -24417,6 +24432,88 @@
       }
     },
     "/api/corpora/{corpus_id}/source-imports": {
+      "get": {
+        "operationId": "read_upload_source_api_corpora__corpus_id__source_imports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corpus_id",
+            "required": true,
+            "schema": {"title": "Corpus Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {"$ref": "#/components/schemas/UploadSourceBody"},
+                    {"type": "null"}
+                  ],
+                  "title": "Response Read Upload Source Api Corpora  Corpus Id  Source Imports Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The corpus's upload source and the Workflow its uploads run; null before one",
+        "tags": ["source imports"]
+      },
       "post": {
         "operationId": "upload_documents_api_corpora__corpus_id__source_imports_post",
         "parameters": [

@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { builtInToolName } from "../../../api/content/processDefinitions";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -8,16 +9,26 @@ import Field from "../../../ui/forms/Field";
 import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import { FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import HelpArticleLink from "../../help/HelpArticleLink";
-import { readImportTools, type ImportWorkflowChoice } from "./importSetup";
+import { loadProcess } from "../../workflows/data/processCatalogue";
+import { projectProcessReader } from "../../workflows/data/projectProcessReader";
+import { importToolsOf, type ImportWorkflowChoice } from "./importSetup";
 
 /**
  * The import Workflow the form runs (F16): which one, the tool it runs by name, and a way
  * to open that tool. Its page shows how it works and offers "Ask the agent" for a new
  * version. Nothing shows while there is none to choose; the reason stands by the button.
  */
-export default function ImportWorkflowField({ choice }: { choice: ImportWorkflowChoice }) {
+export default function ImportWorkflowField({ projectId, choice, pinned = null }: { projectId: string; choice: ImportWorkflowChoice; pinned?: string | null }) {
   const { t } = useTranslation();
   const { loaded, candidates, workflow } = choice;
+  if (pinned !== null) {
+    // The corpus's uploads run the Workflow its first upload pinned: shown, not chosen.
+    return (
+      <Field label={t("sources.import.workflow")} hint={t("sources.import.workflowPinned")} actions={<HelpArticleLink article="importCorpus" />}>
+        {() => <ImportTools key={pinned} projectId={projectId} workflow={pinned} showName />}
+      </Field>
+    );
+  }
   if (loaded.state.status !== "loaded") return <LoadStatus state={loaded.state} loadingLabel={t("common.loading")} onRetry={loaded.reload} />;
   if (workflow === null) return null;
   return (
@@ -31,24 +42,28 @@ export default function ImportWorkflowField({ choice }: { choice: ImportWorkflow
           ) : (
             <p id={control.id} className="app-title font-medium">{workflow.name}</p>
           )}
-          <ImportTools key={workflow.reference} workflow={workflow.reference} />
+          <ImportTools key={workflow.reference} projectId={projectId} workflow={workflow.reference} />
         </div>
       )}
     </Field>
   );
 }
 
-function ImportTools({ workflow }: { workflow: string }) {
+function ImportTools({ projectId, workflow, showName = false }: { projectId: string; workflow: string; showName?: boolean }) {
   const { t } = useTranslation();
-  const load = useCallback((signal: AbortSignal) => readImportTools(workflow, signal), [workflow]);
+  const load = useCallback(async (signal: AbortSignal) => {
+    const loaded = await loadProcess(workflow, projectProcessReader(projectId, signal));
+    return { name: loaded.workflow.name, tools: importToolsOf(loaded.workflow, loaded.catalogue) };
+  }, [projectId, workflow]);
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   return (
     <ul className="space-y-1">
-      {state.value.map((tool) => (
-        <li key={tool.reference ?? tool.name} className="flex flex-wrap items-center gap-2">
+      {showName ? <li className="app-title font-medium">{state.value.name}</li> : null}
+      {state.value.tools.map((tool) => (
+        <li key={tool.reference} className="flex flex-wrap items-center gap-2">
           <span className={FORM_HELP_TEXT_CLASS}>{t("sources.import.tool", { name: tool.name })}</span>
-          {tool.reference === null ? null : (
+          {builtInToolName(tool.reference) !== null ? null : (
             <Link to={appPaths.item(tool.reference)} target="_blank" rel="noreferrer" className={buttonClassName("secondary", "xs")} title={t("sources.import.openToolHint")}>
               {t("sources.import.openTool")}
             </Link>

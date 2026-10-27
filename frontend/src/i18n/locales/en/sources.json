@@ -137,7 +137,8 @@
     "title": "Import documents",
     "tool": "Tool: {{name}}",
     "workflow": "Import Workflow",
-    "workflowHint": "Runs in a Thread: you check what it found there, and a curator merges the result."
+    "workflowHint": "Runs in a Thread: you check what it found there, and a curator merges the result.",
+    "workflowPinned": "Uploads into this corpus run the Workflow its first upload chose, in a Thread."
   },
   "index": {
     "intro": "Pick a document to read it or start a Thread on it.",

@@ -7,6 +7,7 @@ import ChoiceCard from "../../../ui/forms/ChoiceCard";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { requestSourceUpdate } from "../connections/sourceConnectionsApi";
 import { openTargetCorpus } from "./corpusImport";
 import CorpusTargetFields from "./CorpusTargetFields";
 import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
@@ -53,6 +54,8 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
         let firstFetch: "fetched" | "unchanged" | "failed";
         try {
           firstFetch = await fetchSourceMirror(source.sourceId);
+          // "On request" waits for someone to ask: connecting and running the import is asking, for this first commit.
+          if (firstFetch === "fetched" && policy === "on_demand") await requestSourceUpdate(source);
         } catch {
           firstFetch = "failed";
         }
@@ -72,7 +75,7 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
           {(control) => <input {...control} required className={FORM_CONTROL_CLASS} placeholder="https://example.org/team/letters.git" value={remote} onChange={(event) => { setRemote(event.target.value); }} />}
         </Field>
         <CorpusTargetFields {...corpus.fields} jsonLines={false} />
-        <ImportWorkflowField choice={update} />
+        <ImportWorkflowField projectId={projectId} choice={update} />
         <FieldGroup legend={t("sources.import.cloud.policy")} className="grid gap-2 sm:grid-cols-2">
           {POLICIES.map((option) => (
             <ChoiceCard key={option} name="cloud-policy" checked={policy === option} onChoose={() => { setPolicy(option); }}

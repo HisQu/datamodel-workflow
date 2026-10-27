@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as corporaApi from "../../../api/content/corporaApi";
 import * as hostingApi from "../../../api/content/hostingApi";
 import * as workflowsApi from "../../../api/content/workflowsApi";
+import * as connectionsApi from "../connections/sourceConnectionsApi";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
 import CloudImportForm from "./CloudImportForm";
@@ -27,14 +28,15 @@ vi.mock("../../../api/content/workflowsApi", () => ({
     { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true },
   ] })),
 }));
-vi.mock("../../../api/content/processItemsApi", () => ({
-  readProcessItem: vi.fn((reference: string) => Promise.resolve(
-    reference === "ingest@pinned"
-      ? { kind: "workflow", workflow: { reference, name: "Ingest text documents", description: "", exports: {}, steps: [{ kind: "step", key: "convert", role: "main", step: "convert@pinned", start: "automatic", inputBindings: {} }] } }
-      : reference === "convert@pinned"
-        ? { kind: "step", step: { reference, name: "Convert the documents", kind: "tool", tool: "converter@pinned" } }
-        : { kind: "tool", tool: { reference, name: "convert_text_documents", outputs: {}, modelUse: null } },
-  )),
+vi.mock("../../workflows/data/processCatalogue", () => ({
+  loadProcess: vi.fn((reference: string) => Promise.resolve({
+    workflow: { reference, name: reference === "ingest@pinned" ? "Ingest text documents" : "Ingest letters", description: "", exports: {}, steps: [{ kind: "step", key: "convert", role: "main", step: "convert@pinned", start: "automatic", inputBindings: {} }] },
+    catalogue: {
+      workflows: new Map(), artifacts: new Map(), namedItems: new Map(), itemCounts: null, declaredProducers: new Map(),
+      steps: new Map([["convert@pinned", { reference: "convert@pinned", name: "Convert the documents", kind: "tool", tool: "converter@pinned" }]]),
+      tools: new Map([["converter@pinned", { reference: "converter@pinned", name: "convert_text_documents", outputs: {}, modelUse: null }]]),
+    },
+  })),
 }));
 vi.mock("../connections/sourceConnectionsApi", () => ({
   listSourceConnections: vi.fn(() => Promise.resolve([{
@@ -42,8 +44,10 @@ vi.mock("../connections/sourceConnectionsApi", () => ({
       requests: [{ newCommit: "c".repeat(40), state: "started", thread: "thread-1" }] },
     thread: { state: "live", connectorOnline: true },
   }])),
+  requestSourceUpdate: vi.fn(() => Promise.resolve()),
 }));
 vi.mock("../../../api/content/hostingApi", () => ({
+  readUploadWorkflow: vi.fn(() => Promise.resolve(null)),
   uploadDocuments: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: true, commit: "c".repeat(40), fileCount: 2 })),
   importFromCloud: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "letters", connectionId: "connection" })),
   fetchSourceMirror: vi.fn(() => Promise.resolve("fetched")),
@@ -138,6 +142,17 @@ describe("Lokal", () => {
     expect([...document.body.querySelectorAll("a")].find((link) => link.textContent === "Open the Thread")?.getAttribute("href")).toContain("thread-1");
   });
 
+  // Spec: F16: the form shows the Workflow that runs; a corpus's later uploads run the one its first upload pinned.
+  it("shows the Workflow a corpus's uploads run, not a choice the upload would ignore", async () => {
+    vi.mocked(hostingApi.readUploadWorkflow).mockResolvedValueOnce("letters@pinned");
+    await render(createElement(LocalImportForm, { projectId: "project", onImported: vi.fn() }));
+    await act(async () => { await Promise.resolve(); });
+
+    expect(document.body.textContent).toContain("Ingest letters");
+    expect(document.body.textContent).toContain("Uploads into this corpus run the Workflow its first upload chose");
+    expect(document.body.querySelector("select option[value='ingest@pinned']")).toBeNull();
+  });
+
   // Spec: the 27 Oct defect: a project without content has no import Workflow, and the form says so beside the button.
   it("says why it can't import documents into a project without content", async () => {
     vi.mocked(workflowsApi.listWorkflows).mockRejectedValueOnce(new UiErrorException({
@@ -177,6 +192,20 @@ describe("Cloud", () => {
     });
     expect(hostingApi.fetchSourceMirror).toHaveBeenCalledWith("source");
     expect(document.body.textContent).toContain("“letters” now updates “Fictional plays”.");
+    expect(connectionsApi.requestSourceUpdate).not.toHaveBeenCalled();
+  });
+
+  // Spec: F16: "Connect and run the import" runs it, also when later commits wait to be asked for.
+  it("asks for the first import of an On request connection", async () => {
+    await render(createElement(CloudImportForm, { projectId: "project", onImported: vi.fn() }));
+    await type("Repository address", "https://example.invalid/team/letters.git");
+    const onRequest = [...document.body.querySelectorAll("input[type=radio]")].find((input) => input.closest("label")?.textContent.includes("On request"));
+    if (!(onRequest instanceof HTMLInputElement)) throw new Error("Missing On request");
+    await act(async () => { onRequest.click(); await Promise.resolve(); });
+
+    await click("Connect and run the import");
+
+    expect(connectionsApi.requestSourceUpdate).toHaveBeenCalledWith(expect.objectContaining({ sourceId: "source", connectionId: "connection" }));
   });
 });
 

@@ -4,6 +4,9 @@ awaiting acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update T
 - `POST /projects/{id}/source-imports`: Cloud. The hosted source, its mirror and its
   connection to the corpus, created together; needs `manage_curators`, as each of the three
   did on its own.
+- `GET /corpora/{id}/source-imports`: the corpus's upload source and the import Workflow
+  its connection pins, which every later upload runs; null before the first upload. The
+  import dialog shows it (F16); needs `read_project`.
 - `POST /corpora/{id}/source-imports`: Local. An uncompressed tar of the uploaded files
   becomes the next commit of the corpus's upload source; needs `propose_change`, and
   `manage_curators` for the first upload, which creates that source and its connection.
@@ -20,7 +23,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
 from dmw.api.request_body import bounded_import_body
-from dmw.api.routes.content.dependencies import CONTENT_WRITE_RESPONSES, Caller
+from dmw.api.routes.content.dependencies import (
+    CONTENT_READ_RESPONSES,
+    CONTENT_WRITE_RESPONSES,
+    Caller,
+)
 from dmw.api.routes.content.git_host.hosting_bodies import RepositoryBody
 from dmw.content.public.git_host import (
     CloudImport,
@@ -62,6 +69,10 @@ class ImportedSourceBody(_Body):
         )
 
 
+class UploadSourceBody(ImportedSourceBody):
+    workflow: str = Field(description="The import Workflow every upload runs, '<item>@<blob>'.")
+
+
 class SourceUploadBody(ImportedSourceBody):
     created_source: bool = Field(description="Whether this upload created the upload source.")
     commit: str | None = Field(description="The new commit; null if nothing changed.")
@@ -92,6 +103,23 @@ async def import_from_cloud(
         actor=caller.principal.user_id,
     )
     return ImportedSourceBody.of(imported)
+
+
+@source_imports_router.get(
+    "/corpora/{corpus_id}/source-imports",
+    summary="The corpus's upload source and the Workflow its uploads run; null before one",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_upload_source(corpus_id: str, caller: Caller) -> UploadSourceBody | None:
+    corpus = CollectionId.parse(corpus_id)
+    record = await caller.content.corpora.corpus(corpus)
+    await caller.require(Action.READ_PROJECT, record.project_id)
+    imported = await caller.content.source_imports.upload_source(corpus)
+    if imported is None:
+        return None
+    return UploadSourceBody(
+        **ImportedSourceBody.of(imported).model_dump(), workflow=imported.connection.workflow
+    )
 
 
 @source_imports_router.post(

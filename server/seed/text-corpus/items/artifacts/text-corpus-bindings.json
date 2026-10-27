@@ -3,7 +3,7 @@
     "libraries": {},
     "module": "project",
     "roles": {"segmentation_rules": "01a157fb-c0ac-7c30-995f-0ec72669a809"},
-    "workflows": ["01a157fb-c0b0-7afd-aa12-18cf720cf698"]
+    "workflows": ["01a17af9-081d-72ed-bd7f-bcf87be71537"]
   },
   "derived_from": [],
   "description": "Binds the role the DMW library's text import reads to this project's own segmentation rules.",

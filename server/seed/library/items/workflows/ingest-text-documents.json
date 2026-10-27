@@ -5,7 +5,7 @@
     "import": {"from_step": "convert_documents", "part": "result"}
   },
   "format": "dmw-workflow/2",
-  "item_id": "01a157fb-c0b0-7afd-aa12-18cf720cf698",
+  "item_id": "01a17af9-081d-72ed-bd7f-bcf87be71537",
   "name": "Ingest text documents",
   "steps": [
     {
@@ -13,7 +13,7 @@
       "key": "convert_documents",
       "role": "main",
       "start": "automatic",
-      "step": "01a157fb-c0ae-75ed-b243-b96c14f2950d@e9c06bf418820a827d155271debaf657cfad18f9"
+      "step": "01a17af9-081d-72ed-bd7f-bcf9ff84c070@54aa94b598a0f3bbee8432dcadd03861ac3fff16"
     },
     {
       "input_bindings": {
@@ -23,7 +23,7 @@
       "key": "check_findings",
       "role": "main",
       "start": "automatic",
-      "step": "01a157fb-c0af-763c-8399-0ffd2dad57e7@5d061a6f59b972b49ae1ade36ea9494d9ad3a6ab"
+      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@471cb8ddbf9f6c83210dc3ea3c122fcabf7cd4df"
     }
   ],
   "structure": {"kind": "sequence"}

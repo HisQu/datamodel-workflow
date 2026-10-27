@@ -32,6 +32,7 @@ from dmw.api.routes.accounts.dependencies import (
 from dmw.api.routes.accounts.permission_history import PersonBody, display_names, person_body
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ResponseBody
+from dmw.content.public.process import MAXIMUM_LIBRARIES
 from dmw.kernel.config import ChangeKind, SelfMerge
 from dmw.kernel.ids import ProjectId, UserId
 
@@ -39,8 +40,6 @@ settings_router = APIRouter(tags=["projects"])
 
 DEFAULT_HISTORY_LIMIT: Final = 50
 MAXIMUM_HISTORY_LIMIT: Final = 500
-MAXIMUM_NEW_PROJECT_LIBRARIES: Final = 20
-"""As many as one project's bindings pin."""
 
 _INVALID_CHANGE: Final = problem_response_documentation(
     "`invalid_value`: the values already in force, or no reason."
@@ -118,7 +117,7 @@ class InstallationSettingsValuesBody(RequestBody):
     new_projects: ProjectRulesBody
     new_project_libraries: list[str] = Field(
         default_factory=list,
-        max_length=MAXIMUM_NEW_PROJECT_LIBRARIES,
+        max_length=MAXIMUM_LIBRARIES,
         description="The libraries every new project pins at its creation (built provisionally). "
         "Send them back unchanged to keep them.",
     )

@@ -14,7 +14,7 @@ import CorpusTargetFields from "./CorpusTargetFields";
 import ImportResultSummary from "./ImportResultSummary";
 import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
-import { useCorpusTarget, useImportWorkflow, workflowBlocker } from "./importSetup";
+import { useCorpusTarget, useImportWorkflow, useUploadWorkflow, workflowBlocker } from "./importSetup";
 import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
 import { uploadArchive } from "./uploadArchive";
 
@@ -24,14 +24,15 @@ type Outcome = { readonly kind: "jsonLines"; readonly result: CorpusImportOutcom
 
 /**
  * Lokal (web-app.md WA-9, F16): a file or a folder from this PC. Documents are uploaded and
- * run through the chosen import Workflow in a Thread; the first upload creates the corpus's
- * upload source with it, and later uploads run the Workflow it was created with. One JSON
+ * run through the import Workflow in a Thread. The first upload into a corpus chooses it and
+ * creates the corpus's upload source; later uploads run that one, which the form shows. One JSON
  * Lines file is imported directly, with the segmentation given here.
  */
 export default function LocalImportForm({ projectId, onImported }: { projectId: string; onImported: () => void }) {
   const { t } = useTranslation();
   const corpus = useCorpusTarget(projectId, "fromInput");
   const update = useImportWorkflow(projectId);
+  const pinned = useUploadWorkflow(corpus.existingCorpusId);
   const [picked, setPicked] = useState<PickedFiles | null>(null);
   const [mode, setMode] = useState<ImportMode>("upsert");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -74,7 +75,7 @@ export default function LocalImportForm({ projectId, onImported }: { projectId: 
       }
     });
   };
-  const blocker: ImportBlocker | null = picked === null ? "chooseFiles" : (jsonLines ? null : workflowBlocker(update)) ?? (corpus.nameMissing ? "nameCorpus" : null);
+  const blocker: ImportBlocker | null = picked === null ? "chooseFiles" : (jsonLines ? null : workflowBlocker(update, pinned.state)) ?? (corpus.nameMissing ? "nameCorpus" : null);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -92,7 +93,7 @@ export default function LocalImportForm({ projectId, onImported }: { projectId: 
               </select>
             )}
           </Field>
-        ) : <ImportWorkflowField choice={update} />}
+        ) : <ImportWorkflowField projectId={projectId} choice={update} pinned={pinned.state.status === "loaded" ? pinned.state.value : null} />}
       </fieldset>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       {outcome?.kind === "jsonLines" ? <ImportResultSummary outcome={outcome.result} /> : outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} />}

@@ -1539,7 +1539,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The corpus's upload source and the Workflow its uploads run; null before one */
+        get: operations["read_upload_source_api_corpora__corpus_id__source_imports_get"];
         put?: never;
         /** Upload local documents as the next commit of the corpus's upload source */
         post: operations["upload_documents_api_corpora__corpus_id__source_imports_post"];
@@ -13140,6 +13141,17 @@ export interface components {
          * @enum {string}
          */
         UpdateRequestState: "pending" | "started" | "proposed" | "failed";
+        /** UploadSourceBody */
+        UploadSourceBody: {
+            /** Connection Id */
+            connection_id: string;
+            source: components["schemas"]["RepositoryBody"];
+            /**
+             * Workflow
+             * @description The import Workflow every upload runs, '<item>@<blob>'.
+             */
+            workflow: string;
+        };
         /** UsageBody */
         UsageBody: {
             /** Cost */
@@ -21175,6 +21187,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeedSourceResultBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_upload_source_api_corpora__corpus_id__source_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corpus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadSourceBody"] | null;
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Validation Error */

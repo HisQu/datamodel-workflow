@@ -49,6 +49,16 @@ export function importFromCloud(projectId: string, input: CloudImportInput): Pro
   });
 }
 
+/** The import Workflow every upload into the corpus runs, pinned by its first upload; `null` before one. */
+export function readUploadWorkflow(corpusId: string, signal?: AbortSignal): Promise<string | null> {
+  return requestJson({
+    method: "GET",
+    path: `/corpora/${encodeURIComponent(corpusId)}/source-imports`,
+    signal,
+    decodeResponse: (value) => (value === null ? null : readString(readObject(value, "upload source"), "workflow")),
+  });
+}
+
 /** `workflow` is needed only when this upload creates the corpus's upload source. */
 export function uploadDocuments(corpusId: string, archive: Blob, workflow: string | null): Promise<SourceUpload> {
   return requestJson({

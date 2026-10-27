@@ -14,7 +14,12 @@ from dmw.content.process.batch_artifacts import (
     BatchSource,
     BatchUnit,
 )
-from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind, ProjectBindings
+from dmw.content.process.bindings import (
+    BINDINGS_SCHEMA,
+    MAXIMUM_LIBRARIES,
+    ModuleKind,
+    ProjectBindings,
+)
 from dmw.content.process.capability_overrides import (
     CapabilityOverrideEntry,
     CapabilityOverridesContent,
@@ -162,6 +167,7 @@ __all__ = [
     "BINDINGS_SCHEMA",
     "FORK_POINT_STEP",
     "KEY_SEPARATOR",
+    "MAXIMUM_LIBRARIES",
     "OUTPUT_DESTINATIONS",
     "PROPOSED_CHANGE_SET_PART",
     "SELECTOR_MODELS",
