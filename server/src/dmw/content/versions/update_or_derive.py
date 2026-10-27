@@ -37,26 +37,29 @@ class UpdateUnavailable(StrEnum):
 class WorkflowEditChoice:
     default: WorkflowEdit
     current: SemanticVersion | None
-    """The label the run uses: "derived from <W> 1.2.0"; None if it has none."""
+    """The label of the version the run uses: "derived from <W> 1.2.0"; None if it has none."""
     updated: SemanticVersion | None
-    """"Update <W> to 1.3.0"; None where the current version has no label."""
+    """"Update <W> to 1.3.0": the Workflow's newest label, bumped; None if it has none."""
     update_unavailable: UpdateUnavailable | None
 
 
 def workflow_edit_choice(
     current: SemanticVersion | None,
+    newest: SemanticVersion | None,
     bump: VersionBump,
     *,
     own: bool,
     curates: bool,
 ) -> WorkflowEditChoice:
-    """The two named actions and which one is the default. `own`: the Workflow is the
-    project's own, not a pinned library's; `curates`: the person curates it."""
+    """The two named actions and which one is the default. `current` labels the version the
+    run uses; `newest` is the Workflow's label on the main branch now, which an update bumps.
+    `own`: the Workflow is the project's own, not a pinned library's; `curates`: the person
+    curates it."""
     keeps_purpose = bump is not VersionBump.MAJOR
     default = WorkflowEdit.UPDATE if own and curates and keeps_purpose else WorkflowEdit.DERIVE
     return WorkflowEditChoice(
         default=default,
         current=current,
-        updated=current.after(bump) if current is not None else None,
+        updated=newest.after(bump) if newest is not None else None,
         update_unavailable=None if own else UpdateUnavailable.LIBRARY,
     )

@@ -159,7 +159,8 @@ class LabelIndex:
             labelled_at=step.committed_at,
         )
         self.items.setdefault(item.item_id, []).append(label)
-        self.by_blob[item.item_id, item.blob] = label
+        # A version keeps the label it got first, even when an item returns to it.
+        self.by_blob.setdefault((item.item_id, item.blob), label)
         self.present.add(item.item_id)
 
     def _label_whole(

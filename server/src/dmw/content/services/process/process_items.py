@@ -44,7 +44,7 @@ from dmw.content.services.process.project_libraries import (
     searched_modules,
     searched_modules_with,
 )
-from dmw.content.services.process.run_versions import flatten_in, run_versions
+from dmw.content.services.process.run_versions import flatten_in, run_reads, run_versions
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
 from dmw.content.services.process.workflow_listing import (
     WorkflowListing,
@@ -218,6 +218,20 @@ class ProcessItemService(ItemResolution):
             modules = searched_modules(self._context, version)
             flat = flatten_in(modules, workflow, self._context.item_files)
             return run_versions(flat, modules, self._context.item_files)
+
+        return await in_worker_thread(collect)
+
+    async def run_reads(
+        self, workflow: VersionRef, version: CollectionVersionRef
+    ) -> frozenset[ItemId]:
+        """Every item a run of the Workflow at content version `version` reads: through its
+        pins, and through floating `item` selectors (`run_versions.run_reads`)."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
+
+        def collect() -> frozenset[ItemId]:
+            modules = searched_modules(self._context, version)
+            flat = flatten_in(modules, workflow, self._context.item_files)
+            return run_reads(flat, modules, self._context.item_files)
 
         return await in_worker_thread(collect)
 

@@ -257,7 +257,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     discussions = DiscussionService(context)
     process_items = ProcessItemService(context, project_content, project_libraries)
     review_requests = ReviewRequestService(context, change_sets=change_sets)
-    version_labels = VersionLabelService(context)
+    version_labels = VersionLabelService(context, process_items)
     reviews = ReviewService(
         context,
         change_sets=change_sets,

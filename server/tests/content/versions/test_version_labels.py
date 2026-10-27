@@ -20,7 +20,11 @@ from dmw.content.public.versions import ChangeReason, SemanticVersion, VersionBu
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import VersionRef
-from tests.content.fictional_definitions import ANNOTATION_PROMPT, propose_annotation_workflow
+from tests.content.fictional_definitions import (
+    ANNOTATION_PROMPT,
+    LABELS,
+    propose_annotation_workflow,
+)
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
@@ -173,11 +177,24 @@ async def test_content_versions_list_only_changes_the_workflow_reads(
     )
     await _merge(content_module, unrelated)
     await _merge(content_module, await _reword(content_module, project, prompt))
+    (label_list,) = (
+        item.item_id for item in first.diff.items if item.kind is ProjectItemKind.LABEL_LIST
+    )
+    fewer_labels = LABELS.model_copy(update={"labels": LABELS.labels[:1]})
+    floating = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Persons only",
+        edits=[ReplaceItem(item_id=label_list, content=fewer_labels)],
+        actor=CURATOR,
+        admit_pins=admit_any_pins,
+    )
+    await _merge(content_module, floating)
 
     latest = await content_module.project_content.latest_version(project)
     listed = await content_module.version_labels.content_versions(latest, workflow, limit=50)
     lines = [label.change_line for label in listed]
     assert "Shorter instructions" in lines
+    assert "Persons only" in lines, "the annotation step reads the label list by floating ID"
     assert "A question nobody's Workflow reads" not in lines
     assert str(listed[-1].version) == "1.0.0"
     assert listed[0].version > SemanticVersion(1, 0, 0)

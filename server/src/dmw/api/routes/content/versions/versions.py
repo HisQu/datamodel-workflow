@@ -161,8 +161,10 @@ async def read_workflow_edit_choice(
     record = await caller.content.project_content.collection_of_item(workflow_reference.item_id)
     location = ItemLocation(kind=ProjectItemKind.WORKFLOW, item_id=workflow_reference.item_id)
     label = await versions.label_of(workflow_reference)
+    newest = (await versions.index(record.collection_id)).current(workflow_reference.item_id)
     choice = workflow_edit_choice(
         label.version if label is not None else None,
+        newest.version if newest is not None else None,
         proposal.bump,
         own=record.project_id == project,
         curates=bool(await caller.coverage_of(project, [location])),

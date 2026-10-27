@@ -40,11 +40,11 @@ from dmw.kernel.ids import ChangeSetId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
-    from dmw.content.process.discovery.index import ProcessIndex
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.reviews.model import ReleaseNote
     from dmw.content.services.context import ContentContext
+    from dmw.content.services.process.process_items import ProcessItemService
     from dmw.content.versioning.ports import CommitSummary, VersionStore
     from dmw.content.versions.label_history import LabelIndex, VersionLabel
     from dmw.content.versions.semantic_versions import SemanticVersion
@@ -97,10 +97,11 @@ class _RawStep:
 
 @final
 class VersionLabelService:
-    __slots__ = ("_context",)
+    __slots__ = ("_context", "_process_items")
 
-    def __init__(self, context: ContentContext) -> None:
+    def __init__(self, context: ContentContext, process_items: ProcessItemService) -> None:
         self._context = context
+        self._process_items = process_items
 
     async def index(self, collection_id: CollectionId) -> LabelIndex:
         """The collection's labels up to its main head, caught up first."""
@@ -234,23 +235,15 @@ class VersionLabelService:
         return tuple(reversed(touching[-page_size:]))
 
     async def _reads(self, version: CollectionVersionRef, workflow: VersionRef) -> frozenset[str]:
+        """What a run of the Workflow at `version` reads (the process service owns that), the
+        items behind the project's roles, and the bindings themselves."""
+        reads = {str(item_id) for item_id in await self._process_items.run_reads(workflow, version)}
         context = self._context
-
-        def read() -> frozenset[str]:
-            process_index = context.process_indexes.at(
-                version,
-                context.open_store(version.collection_id),
-                context.item_files,
-                context.step_catalogue,
-            )
-            found = bindings_at(context, version)
-            reads = _closure(process_index, str(workflow.item_id))
-            if found is None:
-                return reads
-            roles = frozenset(str(item_id) for item_id in found.bindings.roles.values())
-            return reads | roles | {str(found.reference.item_id)}
-
-        return await in_worker_thread(read)
+        found = await in_worker_thread(lambda: bindings_at(context, version))
+        if found is not None:
+            reads.update(str(item_id) for item_id in found.bindings.roles.values())
+            reads.add(str(found.reference.item_id))
+        return frozenset(reads)
 
     async def _step(self, raw: _RawStep) -> HistoryStep:
         change_line = _first_line(raw.summary.message)
@@ -403,21 +396,3 @@ def _changed_items(index: LabelIndex) -> dict[GitObjectId, frozenset[str]]:
 
 def _first_line(message: str) -> str:
     return next((line.strip() for line in message.splitlines() if line.strip()), "")
-
-
-def _closure(index: ProcessIndex, start: str) -> frozenset[str]:
-    """Every item ID the start item reaches through the references it makes (PG-5)."""
-    forward: dict[str, set[str]] = {}
-    for target, usages in index.usages.items():
-        target_id = target.split("@", 1)[0]
-        for usage in usages:
-            forward.setdefault(str(usage.item.reference.item_id), set()).add(target_id)
-    seen = {start}
-    frontier = [start]
-    while frontier:
-        current = frontier.pop()
-        for following in forward.get(current, ()):
-            if following not in seen:
-                seen.add(following)
-                frontier.append(following)
-    return frozenset(seen)
