@@ -18,14 +18,10 @@ describe("tool call display preferences", () => {
     expect((await store("detailed")).getToolCallDisplay()).toBe("detailed");
     expect((await store("unknown")).getToolCallDisplay()).toBe("condensed");
   });
-  it("persists the profile choice and keeps a thread override in memory", async () => {
+  it("persists the profile choice", async () => {
     const preferences = await store();
     preferences.setToolCallDisplay("hidden");
     expect(preferences.setItem).toHaveBeenCalledWith(preferences.TOOL_CALL_DISPLAY_STORAGE_KEY, "hidden");
-    preferences.setToolCallDisplay("detailed", "fictional-thread");
-    preferences.setToolCallDisplay("condensed");
-    expect(preferences.getToolCallDisplay("fictional-thread")).toBe("detailed");
-    expect(preferences.getToolCallDisplay("another-thread")).toBe("condensed");
-    expect(preferences.setItem).toHaveBeenCalledTimes(2);
+    expect(preferences.getToolCallDisplay()).toBe("hidden");
   });
 });

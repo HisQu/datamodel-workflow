@@ -9,7 +9,12 @@ import type { StepProgressState } from "../../../../api/threads/threadDecoders";
  */
 export type CurrentStepState = "needsInput" | "ready" | "waitingForYou" | "running" | "failed";
 
-export const CURRENT_STEP_STATES: readonly CurrentStepState[] = ["needsInput", "ready", "waitingForYou", "running", "failed"];
+/**
+ * The states the current step names in a chip (F56). Ready says itself by Run, and Needs
+ * input by its question, so neither competes with the Thread's "Input" (F54).
+ */
+export const LABELLED_STEP_STATES = ["waitingForYou", "running", "failed"] as const satisfies readonly CurrentStepState[];
+export type LabelledStepState = (typeof LABELLED_STEP_STATES)[number];
 
 export interface CurrentStep {
   readonly stepKey: string;

@@ -1,3 +1,4 @@
+import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { ThreadState } from "../../../api/threads/threadDecoders";
 
 /**
@@ -11,7 +12,20 @@ import type { ThreadState } from "../../../api/threads/threadDecoders";
 export type ThreadPrimaryAction = { readonly kind: "reopen" };
 
 /** Actions of the "More" menu, in the order shown. */
-export type ThreadMenuAction = "goOffline" | "handOff" | "saveAsWorkflow" | "runOnManyDocuments" | "close" | "reopen";
+export type ThreadMenuAction =
+  | "leaveWorkflow"
+  | "resumeWorkflow"
+  | "answerEveryMessage"
+  | "answerWhenAddressed"
+  | "goOffline"
+  | "handOff"
+  | "saveAsWorkflow"
+  | "runOnManyDocuments"
+  | "close"
+  | "reopen";
+
+/** Where the Thread is with its Workflow: none, following it, left it, or done with it. */
+export type WorkflowPresence = "none" | "active" | "left" | "completed";
 
 export interface ThreadActionFacts {
   readonly state: ThreadState;
@@ -22,6 +36,8 @@ export interface ThreadActionFacts {
   readonly maySaveAsWorkflow: boolean;
   /** The host can run this Thread's setup on many documents (UC-8). */
   readonly mayRunOnManyDocuments: boolean;
+  readonly workflow: WorkflowPresence;
+  readonly answeringPolicy: ThreadSettings["answering_policy"];
 }
 
 export interface ThreadActionLayout {
@@ -45,7 +61,12 @@ function primaryAction(facts: ThreadActionFacts): ThreadPrimaryAction | null {
 function menuActions(facts: ThreadActionFacts): ThreadMenuAction[] {
   const host = facts.viewerIsHost;
   const open = facts.state !== "closed";
+  // Leaving the Workflow and when the agent answers are the host's settings of the Thread (F56).
   const actions: [ThreadMenuAction, boolean][] = [
+    ["leaveWorkflow", host && open && facts.workflow === "active"],
+    ["resumeWorkflow", host && open && facts.workflow === "left"],
+    ["answerEveryMessage", host && open && facts.answeringPolicy === "addressed_or_step_due"],
+    ["answerWhenAddressed", host && open && facts.answeringPolicy === "every_message"],
     ["goOffline", host && facts.state === "live"],
     ["handOff", host && open],
     ["saveAsWorkflow", facts.maySaveAsWorkflow],

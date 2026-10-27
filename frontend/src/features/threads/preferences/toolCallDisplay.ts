@@ -12,21 +12,17 @@ export function parseToolCallDisplay(value: string | null): ToolCallDisplay {
 }
 
 let profileDisplay: ToolCallDisplay | undefined;
-const overrides = new Map<string, ToolCallDisplay>();
 const listeners = new Set<() => void>();
 const notify = () => { for (const listener of listeners) listener(); };
 
-export function getToolCallDisplay(threadId?: string): ToolCallDisplay {
-  return (threadId === undefined ? undefined : overrides.get(threadId)) ?? profileDisplay ?? parseToolCallDisplay(readStoredString(TOOL_CALL_DISPLAY_STORAGE_KEY));
+export function getToolCallDisplay(): ToolCallDisplay {
+  return profileDisplay ?? parseToolCallDisplay(readStoredString(TOOL_CALL_DISPLAY_STORAGE_KEY));
 }
 
-export function setToolCallDisplay(display: ToolCallDisplay, threadId?: string): void {
-  if (threadId === undefined) {
-    profileDisplay = display;
-    writeStoredString(TOOL_CALL_DISPLAY_STORAGE_KEY, display);
-  } else {
-    overrides.set(threadId, display);
-  }
+/** Set in Personal preferences only (F56): a Thread's header no longer changes it. */
+export function setToolCallDisplay(display: ToolCallDisplay): void {
+  profileDisplay = display;
+  writeStoredString(TOOL_CALL_DISPLAY_STORAGE_KEY, display);
   notify();
 }
 
@@ -42,7 +38,7 @@ function subscribe(listener: () => void): () => void {
   return () => { listeners.delete(listener); window.removeEventListener("storage", onStorage); };
 }
 
-/** All Thread views update together; a Thread override lasts only for this page. */
-export function useToolCallDisplay(threadId?: string): ToolCallDisplay {
-  return useSyncExternalStore(subscribe, () => getToolCallDisplay(threadId), () => DEFAULT_TOOL_CALL_DISPLAY);
+/** All Thread views update together. */
+export function useToolCallDisplay(): ToolCallDisplay {
+  return useSyncExternalStore(subscribe, getToolCallDisplay, () => DEFAULT_TOOL_CALL_DISPLAY);
 }

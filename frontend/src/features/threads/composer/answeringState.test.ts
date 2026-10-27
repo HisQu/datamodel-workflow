@@ -9,19 +9,17 @@ const LIVE_AND_IDLE: ComposerFacts = {
   routeChosen: true,
   answeringPolicy: "addressed_or_step_due",
   openTurnState: undefined,
-  draftAddressesAgent: true,
+  toAgent: true,
 };
 
 const outlook = (changes: Partial<ComposerFacts>) => describeComposer({ ...LIVE_AND_IDLE, ...changes });
 
 describe("composer answering state", () => {
-  it("says the agent answers an addressed message in a live, idle Thread", () => {
-    expect(outlook({})).toEqual({ availability: { canWrite: true }, agentOutlook: "answersNow", agentBusy: false });
-  });
-
-  it("costs no model call for talk between people under the default policy", () => {
-    expect(outlook({ draftAddressesAgent: false }).agentOutlook).toBe("notAddressed");
-    expect(outlook({ draftAddressesAgent: false, answeringPolicy: "every_message" }).agentOutlook).toBe("answersNow");
+  it("needs no word when the agent takes a message to it at once, or the message is to people (F56)", () => {
+    expect(outlook({})).toEqual({ availability: { canWrite: true }, agentOutlook: null, agentBusy: false });
+    expect(outlook({ toAgent: false }).agentOutlook).toBeNull();
+    // Under "every message" a message to people still reaches the agent, so what delays it is said.
+    expect(outlook({ toAgent: false, answeringPolicy: "every_message", connectorOnline: false }).agentOutlook).toBe("waitsForHost");
   });
 
   it("queues a message while the agent works", () => {
@@ -32,7 +30,7 @@ describe("composer answering state", () => {
 
   it("treats a finished turn as no open turn", () => {
     expect(isTurnOpen("completed")).toBe(false);
-    expect(outlook({ openTurnState: "failed" })).toMatchObject({ agentOutlook: "answersNow", agentBusy: false });
+    expect(outlook({ openTurnState: "failed" })).toMatchObject({ agentOutlook: null, agentBusy: false });
   });
 
   it("waits for the host's connector when the Thread is not live on one", () => {

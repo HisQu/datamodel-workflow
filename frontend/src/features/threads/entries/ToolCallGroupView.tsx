@@ -21,7 +21,7 @@ interface ToolCallGroupViewProps {
  * only the count; Detailed opens everything. The agent's answer stays outside the block.
  */
 export default function ToolCallGroupView(props: ToolCallGroupViewProps) {
-  const display = useToolCallDisplay(props.threadId);
+  const display = useToolCallDisplay();
   // A new mode starts from its own defaults; within a mode the reader's toggles hold.
   return <GroupContents key={display} {...props} display={display} />;
 }

@@ -19,9 +19,22 @@ vi.mock("../../../search", () => ({
 // Module B answers for the draft (ADR-0032 D7): this test's server takes the picked reference as given.
 const draftPlan = vi.fn<(values: Readonly<Record<string, unknown>>) => StepPlan | null>(() => null);
 vi.mock("./useDraftStepPlan", () => ({ useDraftStepPlan: (_thread: string, _step: string | null, values: Readonly<Record<string, unknown>>) => draftPlan(values) }));
-vi.mock("../../prepare", () => ({ useThreadPreparation: () => ({ prepare: vi.fn() }), useHerePath: () => "/threads/thread-1", editIntent: vi.fn() }));
+const prepare = vi.fn();
+vi.mock("../../prepare", () => ({
+  useThreadPreparation: () => ({ prepare }),
+  useHerePath: () => "/threads/thread-1",
+  editIntent: (projectId: string, item: unknown) => ({ kind: "edit", projectId, item }),
+  // The start's entry field; picking here makes the entry the Thread's subject.
+  DocumentSetField: ({ onChange }: { onChange: (entries: { document: string; label: string }[]) => void }) =>
+    createElement("button", { type: "button", onClick: () => { onChange([{ document: "letter-7@v1", label: "Letter 7" }]); } }, "pick-an-entry"),
+  entryReference: (entry: { document: string }) => entry.document,
+}));
+const changeThreadSettings = vi.fn((..._args: unknown[]) => Promise.resolve());
+vi.mock("../../data/settingsChanges", () => ({ changeThreadSettings: (...args: unknown[]) => changeThreadSettings(...args) }));
 
 const ITEM_VERSION = { type: "https://w3id.org/hisqu/dmw/process#ItemVersion", many: false, segmentType: null, holds: [] };
+const DOCUMENT = { type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] };
+const TEXT = { type: "https://w3id.org/hisqu/dmw/process#Text", many: false, segmentType: null, holds: [] };
 const GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
 const overview = {
@@ -30,9 +43,12 @@ const overview = {
   workflowCompleted: false,
   state: "live",
   projectId: "fictional-project",
-  bindings: { subject: "letter-1@v1" },
+  bindings: { subject: "letter-1@v1", corpus_version: `corpus-1@${"c".repeat(40)}` },
+  settings: { answering_policy: "addressed_or_step_due" },
+  lastEntryNumber: 12,
 } as unknown as ThreadOverview;
 const context = {
+  threadId: "thread-1",
   overview,
   viewerIsHost: true,
   mayWrite: true,
@@ -53,6 +69,10 @@ async function show(focus: Partial<StepFocusView>): Promise<void> {
 }
 
 const labels = () => [...container.querySelectorAll("button")].map((button) => button.textContent);
+const button = (label: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
+const click = async (label: string) => {
+  await act(async () => { button(label)?.click(); await Promise.resolve(); });
+};
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -67,29 +87,60 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("offers a failed step's recovery in its place, and tries again only when asked", async () => {
+it("offers a failed step's recovery under Change step, and tries again only when asked", async () => {
   await show({ current: { stepKey: "extract", position: 1, state: "failed" } });
   expect(container.textContent).toContain("threads.current.states.failed");
-  expect(labels()).toEqual(expect.arrayContaining(["threads.current.tryAgain", "threads.current.skip", "threads.current.editAndTryAgain", "threads.current.recoveryStep"]));
+  expect(labels()).toEqual(["threads.current.position", "threads.current.tryAgain", "threads.current.change"]);
+  await click("threads.current.change");
+  expect(labels()).toEqual(expect.arrayContaining(["threads.current.skip", "threads.current.editAndTryAgain", "threads.current.recoveryStep", "threads.current.newStep"]));
   expect(runner.run).not.toHaveBeenCalled();
-  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "threads.current.tryAgain")?.click(); await Promise.resolve(); });
+  await click("threads.current.tryAgain");
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", {});
 });
 
-it("keeps Run disabled while a step needs input, and never says Due", async () => {
-  await show({ current: { stepKey: "extract", position: 1, state: "needsInput" } });
-  const run = [...container.querySelectorAll("button")].find((button) => button.textContent === "threads.current.run");
-  expect(run?.disabled).toBe(true);
-  expect(container.textContent).toContain("threads.current.states.needsInput");
+it("asks for a missing input instead of naming a state, so nothing competes with the Thread's Input (F54, F56)", async () => {
+  const notes: PlannedInput = { name: "notes", label: "Interview notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false };
+  const plan: StepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "notes", accepts: [TEXT] }], inputs: [notes], asked: [], prompt: null };
+  await show({ current: { stepKey: "extract", position: 1, state: "needsInput" }, plans: new Map([["extract", plan]]) });
+  expect(button("threads.current.run")?.disabled).toBe(true);
+  expect(container.querySelector('input[aria-label="Interview notes"]')).not.toBeNull();
+  expect(container.textContent).not.toContain("threads.current.states.");
+  // The question is the reason: it is not said twice.
+  expect(container.textContent).not.toContain("threads.plan.reasons");
   expect(container.textContent).not.toMatch(/due/i);
 });
 
-it("asks Update or Derive in the step's place when the step is to be edited (F33)", async () => {
-  await show({ current: { stepKey: "extract", position: 1, state: "ready" }, steps: new Map([["extract", { inWorkflow: "workflow@1", stepKey: "extract", step: null } as never]]) });
+it("folds what the plan fills under Filled automatically, the prompt first (F56)", async () => {
+  const outline: PlannedInput = { name: "outline", label: "Outline", description: "", accepts: [TEXT], required: true, source: "workflow_default", value: "Three points.", default: "Three points.", wiredFrom: null, takesValue: true, takesItem: false };
+  const plan: StepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [outline], asked: [], prompt: "Summarise {outline}." };
+  await show({ current: { stepKey: "extract", position: 1, state: "ready" }, plans: new Map([["extract", plan]]) });
+  const fold = container.querySelector("details");
+  expect(fold?.querySelector("summary")?.textContent).toBe("threads.current.filled");
+  expect(fold?.textContent).toContain("Summarise {outline}.");
+  expect((fold?.querySelector('input[aria-label="Outline"]') as HTMLInputElement | null)?.value).toBe("Three points.");
+  expect(button("threads.current.run")?.disabled).toBe(false);
+});
+
+it("asks Which entry? when the Thread works on none, and makes the picked one its subject (F56)", async () => {
+  const units: PlannedInput = { name: "units", label: "Units", description: "", accepts: [DOCUMENT], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: false, takesItem: false };
+  const plan: StepPlan = { stepKey: "extract", name: "Extract", stepKind: "tool", ready: false, waitsFor: [], reasons: [{ code: "missing_context", input: "units", accepts: [DOCUMENT] }], inputs: [units], asked: [], prompt: null };
+  await show({ current: { stepKey: "extract", position: 1, state: "needsInput" }, plans: new Map([["extract", plan]]) });
+  expect(container.textContent).toContain("threads.current.entry.question");
+  expect(container.textContent).not.toContain("threads.plan.reasons");
+  await click("pick-an-entry");
+  expect(changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 12, overview.settings, { ...overview.bindings, subject: "letter-7@v1" });
+});
+
+it("asks Update or Derive when the step is to be edited, and swapping opens a Thread, never the editor (F33, F56)", async () => {
+  await show({ current: { stepKey: "extract", position: 1, state: "ready" }, steps: new Map([["extract", { inWorkflow: "workflow@1", inWorkflowName: "Fictional Workflow", stepKey: "extract", step: null } as never]]) });
   expect(container.textContent).not.toContain("update-or-derive");
-  await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "threads.current.edit")?.click(); await Promise.resolve(); });
+  await click("threads.current.change");
+  await click("threads.current.edit");
   expect(container.textContent).toContain("threads.current.editQuestion");
   expect(container.textContent).toContain("update-or-derive");
+  await click("threads.current.change");
+  await click("threads.current.swap");
+  expect(prepare).toHaveBeenCalledExactlyOnceWith({ kind: "edit", projectId: "fictional-project", item: { itemKind: "workflow", name: "Fictional Workflow", reference: "workflow@1" } });
 });
 
 it("lets a run's chosen item fill a required item input, so Run waits no longer and sends it (F38)", async () => {
@@ -97,7 +148,6 @@ it("lets a run's chosen item fill a required item input, so Run waits no longer 
   const plan: StepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", accepts: [ITEM_VERSION] }], inputs: [guide], asked: [], prompt: null };
   draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
   await show({ current: { stepKey: "extract", position: 1, state: "needsInput" }, plans: new Map([["extract", plan]]) });
-  const button = (label: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
   expect(button("threads.current.run")?.disabled).toBe(true);
   await act(async () => { button("pick-an-item")?.click(); await Promise.resolve(); });
   expect(draftPlan).toHaveBeenLastCalledWith({ guide: GUIDE });

@@ -7,12 +7,12 @@
     "reopen": "Wieder öffnen"
   },
   "answering": {
-    "failed": "Nicht geändert",
-    "label": "Agent antwortet",
+    "everyMessage": "Agent antwortet auf jede Nachricht",
     "policies": {
       "addressed_or_step_due": "wenn angesprochen",
       "every_message": "auf jede Nachricht"
-    }
+    },
+    "whenAddressed": "Agent antwortet nur auf Nachrichten an ihn"
   },
   "composer": {
     "add": "Einfügen…",
@@ -25,13 +25,11 @@
     },
     "label": "Nachricht",
     "outlook": {
-      "answersNow": "Der Agent wird antworten.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
       "needsRoute": "Der Host hat noch keinen Agenten gewählt.",
-      "notAddressed": "Der Agent liest das nicht. Schreiben Sie {{mention}}, um ihn zu fragen.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
     },
-    "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ schlägt Personen, Dokumente, Artefakte, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",
+    "placeholder": "Nachricht schreiben. @ schlägt Personen, Dokumente, Artefakte, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",
     "queue": "Für den Agenten einreihen",
     "send": "Senden",
     "suggestions": {
@@ -47,9 +45,18 @@
       },
       "label": "Vorschläge",
       "someFailed": "Einige Vorschläge konnten nicht geladen werden."
+    },
+    "to": {
+      "agent": "Agent",
+      "everyMessage": "Der Agent antwortet in diesem Thread auf jede Nachricht; ändern Sie das unter „Mehr“.",
+      "label": "Nachricht an",
+      "mentioned": "Die Nachricht nennt {{mention}}, also geht sie an den Agenten.",
+      "people": "Menschen"
     }
   },
   "current": {
+    "cancelEdit": "Abbrechen",
+    "change": "Schritt ändern",
     "defaults": {
       "apply": {
         "attempt": "Für diesen Versuch behalten",
@@ -78,15 +85,17 @@
         }
       }
     },
-    "earlier_one": "{{count}} früherer Schritt",
-    "earlier_other": "{{count}} frühere Schritte",
     "edit": "Diesen Schritt bearbeiten…",
     "editAndTryAgain": "Bearbeiten und erneut versuchen…",
     "editQuestion": "Ein geänderter Schritt ergibt eine neue Workflow-Version. Diesen Workflow aktualisieren oder einen neuen davon ableiten?",
+    "entry": {
+      "hostChooses": "Der Host wählt den Eintrag.",
+      "noCorpus": "Dieser Thread hat kein Korpus, aus dem Sie einen Eintrag wählen könnten.",
+      "question": "Welcher Eintrag?"
+    },
     "failed": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Nichts wird von selbst wiederholt.",
     "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfen Sie also den Verlauf, bevor Sie es erneut versuchen.",
-    "goLiveToRun": "Schalten Sie den Thread auf Ihrem Connector live, um seine Schritte auszuführen.",
-    "hostRuns": "Nur der Host führt die Schritte dieses Threads aus. Forken Sie ihn, um sie selbst auszuführen.",
+    "filled": "Automatisch ausgefüllt ({{count}})",
     "inputs": {
       "changed": "Für diesen Lauf geändert",
       "choose": "Auswählen…",
@@ -101,17 +110,10 @@
     "newStep": "Neuer Schritt…",
     "position": "Schritt {{position}} von {{total}} · {{workflow}}",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden…",
-    "run": "„{{step}}“ ausführen",
-    "runAgainFromHere": "Ab hier erneut ausführen",
-    "running": "Läuft gerade. Die Ausgabe erscheint oben, sobald sie kommt; Abbrechen steht beim Nachrichtenfeld.",
+    "run": "Ausführen",
+    "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
     "skip": "Überspringen",
-    "states": {
-      "failed": "Fehlgeschlagen",
-      "needsInput": "Braucht Eingaben",
-      "ready": "Bereit",
-      "running": "Läuft",
-      "waitingForYou": "Eingabe"
-    },
+    "states": {"failed": "Fehlgeschlagen", "running": "Läuft", "waitingForYou": "Eingabe"},
     "swap": "Gegen einen anderen Schritt tauschen…",
     "tryAgain": "Erneut versuchen",
     "upcoming": {
@@ -680,14 +682,10 @@
     "summary": "Werkzeug {{tool}}: {{outcome}}, {{milliseconds}} ms"
   },
   "toolCalls": {
-    "condensed": "Kompakt",
     "count_one": "{{count}} Werkzeugaufruf",
     "count_other": "{{count}} Werkzeugaufrufe",
-    "detailed": "Ausführlich",
     "failed_one": "{{count}} fehlgeschlagen",
     "failed_other": "{{count}} fehlgeschlagen",
-    "hidden": "Ausgeblendet",
-    "label": "Werkzeugaufrufe",
     "worked_one": "{{duration}} gearbeitet · {{count}} Werkzeugaufruf",
     "worked_other": "{{duration}} gearbeitet · {{count}} Werkzeugaufrufe"
   },

@@ -8,8 +8,8 @@ import { useThreadContext } from "../threadPageContext";
 import type { UpcomingStep } from "./stepFocus";
 import AppButton from "../../../../ui/buttons/AppButton";
 
-/** Upcoming steps shown before "Show all". */
-const SHOWN = 3;
+/** Upcoming steps shown before "Show all": the next one, as the slim step view keeps it (F56). */
+const SHOWN = 1;
 
 /**
  * The steps after the current one, as quiet rows under the message box (F33, R-11): each
