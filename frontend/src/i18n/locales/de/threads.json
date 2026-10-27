@@ -486,6 +486,9 @@
     "notYetBody": "Diese Art Arbeit startet noch auf ihrer eigenen Seite. Sie zieht bald in die Thread-Ansicht um.",
     "notYetTitle": "Hier noch nicht vorbereitet",
     "run": {
+      "chooseAnother": "Anderen Workflow wählen …",
+      "chosenMissingBody": "Wählen Sie unten einen Workflow oder unter „Versionen“ eine andere Inhaltsversion.",
+      "chosenMissingTitle": "Dieser Inhaltsversion fehlt der gewählte Workflow",
       "contentVersion": "Inhaltsversion",
       "contentVersionHint": "Die Version der Workflows, Prompts und des Datenmodells, mit der der Thread läuft. Standard ist die neueste.",
       "corpus": "Korpus: {{corpus}} in der neuesten Version.",
