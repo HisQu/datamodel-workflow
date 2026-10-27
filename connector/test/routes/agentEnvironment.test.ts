@@ -52,6 +52,8 @@ describe("the environment an agent gets (security review M-6)", () => {
       LANG: "de_DE.UTF-8",
       https_proxy: "http://proxy.example.invalid:3128",
       CLAUDE_CODE_GIT_BASH_PATH: "C:/Program Files/Git/bin/bash.exe",
+      // A carried adapter is the connector started again: it keeps the connector's data folder.
+      DMW_CONNECTOR_DATA_DIRECTORY: "unused",
     });
   });
 

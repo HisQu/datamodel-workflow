@@ -160,8 +160,23 @@ pub fn stop_then(app: &AppHandle, then: impl FnOnce(&AppHandle) + Send + 'static
     });
 }
 
+/// Before an update: the connector takes no new turn, finishes the running ones and stops; it
+/// alone knows when that is. Then `then` runs. Nothing is killed: a turn may take a while.
+pub fn stop_when_idle_then(app: &AppHandle, then: impl FnOnce(&AppHandle) + Send + 'static) {
+    let asked = send(app, r#"{"request":"stop_when_idle"}"#);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let connector = app.state::<Connector>();
+        while asked && connector.is_running() {
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        then(&app);
+    });
+}
+
+/// "Pause", or "Start the connector" when it is paused or stopped.
 pub fn toggle_pause(app: &AppHandle) {
-    if app.state::<Connector>().state() == TrayState::Paused {
+    if matches!(app.state::<Connector>().state(), TrayState::Paused | TrayState::Stopped { .. }) {
         start(app);
     } else {
         apply(app, TrayEvent::PauseRequested);

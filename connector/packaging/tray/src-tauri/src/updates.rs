@@ -13,8 +13,8 @@
 //!   built in (`DMW_UPDATER_PUBLIC_KEY`). A build without one checks nothing. The server can't
 //!   forge an update, only withhold one.
 //! - A newer release downloads in the background and waits; it installs when the person chooses
-//!   Install, and only between turns. Installing by itself at idle is a setting that stays off
-//!   until Johannes approves it.
+//!   Install, after the connector finished its turns and stopped (its own `stop_when_idle`).
+//!   Installing without the click is a setting that stays off until Johannes approves it.
 //! - Recovery: when a new version's connector keeps failing before it ever ran, the tray offers
 //!   the last version that ran, as a signed release from `/connectors/releases/versions/<v>/`.
 //!
@@ -100,19 +100,24 @@ fn apply(app: &AppHandle, event: UpdateEvent) -> UpdateState {
     next
 }
 
-/// Called with every tray state: records a version that ran, counts failures, and lets an
-/// update that waits for idle install once no turn runs.
+/// Called with every tray state: records the version that ran and the server it ran with (the
+/// recovery route needs both when a later version fails before it reports anything), and counts
+/// failures.
 pub fn on_tray_state(app: &AppHandle, state: &TrayState) {
     let updates = app.state::<Updates>();
     match state {
         TrayState::Running(status) if matches!(status.summary.level, Level::Ready | Level::NeedsYou) => {
             updates.connector_failures.store(0, Ordering::SeqCst);
             let version = current_version(app);
-            if crate::settings::load(app).last_working_version.as_deref() != Some(version.as_str()) {
-                crate::settings::change(app, |settings| settings.last_working_version = Some(version));
-            }
-            if matches!(updates.state(), UpdateState::WaitingForIdle { .. }) {
-                apply(app, UpdateEvent::TurnsRunning(status.turns_running));
+            let settings = crate::settings::load(app);
+            if settings.last_working_version.as_deref() != Some(version.as_str()) || (status.server.is_some() && settings.last_server != status.server) {
+                let server = status.server.clone();
+                crate::settings::change(app, |settings| {
+                    settings.last_working_version = Some(version);
+                    if server.is_some() {
+                        settings.last_server = server;
+                    }
+                });
             }
         }
         TrayState::Stopped { summary, .. } if summary.level == Level::Error => {
@@ -225,17 +230,17 @@ async fn stage(app: &AppHandle, update: Update, asked: bool) {
     }
 }
 
-/// The person chose Install: now if no turn runs, else when the current turns end.
+/// The person chose Install.
 pub fn choose_install(app: &AppHandle) {
-    let turns_running = app.state::<Connector>().state().status().map_or(0, |status| status.turns_running);
-    apply(app, UpdateEvent::InstallChosen { turns_running });
+    apply(app, UpdateEvent::InstallChosen);
 }
 
-/// Stops the connector (its executable is replaced), installs the staged release and restarts.
+/// Lets the connector finish its turns and stop (its executable is replaced), then installs the
+/// staged release and restarts.
 fn install(app: &AppHandle) {
     let Some((update, bytes)) = app.state::<Updates>().staged.lock().unwrap().take() else { return };
-    crate::tray::notify(app, "Updating DMW Connector", &format!("Version {} installs now; the connector restarts by itself.", update.version));
-    crate::connector::stop_then(app, move |app| {
+    crate::tray::notify(app, "Updating DMW Connector", &format!("Version {} installs once the current turns end; the connector restarts by itself.", update.version));
+    crate::connector::stop_when_idle_then(app, move |app| {
         if let Err(error) = update.install(bytes) {
             crate::trace(&format!("update install failed: {error}"));
             apply(app, UpdateEvent::Failed { reason: error.to_string() });
@@ -250,7 +255,8 @@ fn install(app: &AppHandle) {
 pub fn recover(app: &AppHandle, version: String) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let server = app.state::<Connector>().state().status().and_then(|status| status.server.clone());
+        // The failing version may never have reported its server: the last one that ran did.
+        let server = app.state::<Connector>().state().status().and_then(|status| status.server.clone()).or_else(|| crate::settings::load(&app).last_server);
         let Some(url) = server.as_deref().and_then(|server| version_manifest_url(server, &version)) else {
             return crate::tray::notify(&app, "DMW Connector", "The tray doesn't know the server to fetch the earlier version from.");
         };

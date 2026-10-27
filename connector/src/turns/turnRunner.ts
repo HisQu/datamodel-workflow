@@ -69,6 +69,8 @@ interface RunningTurn {
 export class TurnRunner {
   private readonly running = new Map<string, RunningTurn>();
   private readonly finished = new Set<Promise<void>>();
+  /** Set by `drain`: no new turn is accepted. */
+  private draining = false;
 
   constructor(private readonly dependencies: TurnRunnerDependencies) {}
 
@@ -80,7 +82,10 @@ export class TurnRunner {
       outbound.send(buildConnectorMessage("turn.status", { turn_id: turn.turn_id, state: known.state }, message.message_id));
       return;
     }
-    const admission = this.admit(turn);
+    // While draining, a new turn is busy: the server keeps it queued and offers it again (T-5).
+    const admission: TurnAdmission = this.draining
+      ? { kind: "reject", code: "connector_busy", detail: "The connector is stopping for an update.", retriable: true }
+      : this.admit(turn);
     if (admission.kind === "reject") {
       this.dependencies.logger.log("info", "turn_rejected", { turn_id: turn.turn_id, code: admission.code });
       outbound.send(
@@ -151,6 +156,15 @@ export class TurnRunner {
 
   freeTurnSlots(): number {
     return Math.max(0, this.dependencies.configuration.limits.maximum_concurrent_turns - this.running.size);
+  }
+
+  /**
+   * Accepts no new turn from now on, and resolves once every running turn has finished and
+   * journaled its result: then the connector can stop without cancelling one (an update).
+   */
+  async drain(): Promise<void> {
+    this.draining = true;
+    while (this.finished.size > 0) await Promise.all([...this.finished]);
   }
 
   /** Stops every running turn and waits until each has journaled its result. */

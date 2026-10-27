@@ -2,8 +2,9 @@
 //! §3, §5 item 4), and when it checks next. Pure: `updates.rs` does the network and installing.
 //!
 //! Flow: a check finds a newer signed release, it downloads in the background (staged), the
-//! person chooses "Install", and it installs once no turn runs. Installing at idle without the
-//! person's click stays off until Johannes approves that policy (`install_when_idle`).
+//! person chooses "Install", and the connector stops once its turns ended (`stop_when_idle`, the
+//! connector's own decision), then it installs. Installing without the person's click stays off
+//! until Johannes approves that policy (`install_when_idle`).
 
 use std::time::Duration;
 
@@ -16,8 +17,7 @@ pub enum UpdateState {
     Downloading { version: String },
     /// Downloaded and verified; waits for the person.
     Staged { version: String },
-    /// The person chose Install while a turn ran: it installs when none runs.
-    WaitingForIdle { version: String },
+    /// Chosen: the connector finishes its turns and stops, then the release installs.
     Installing { version: String },
     /// The last check or download failed; the next one comes after a backoff.
     Failed { reason: String },
@@ -29,9 +29,7 @@ pub enum UpdateEvent {
     Found { version: String },
     Downloaded { version: String },
     Failed { reason: String },
-    InstallChosen { turns_running: u32 },
-    /// The connector reported its turns; an install waiting for idle may start.
-    TurnsRunning(u32),
+    InstallChosen,
 }
 
 impl UpdateState {
@@ -39,26 +37,25 @@ impl UpdateState {
         use UpdateState::*;
         match (self, event) {
             // A staged or chosen update stays while later checks run: they only ask for newer ones.
-            (Staged { .. } | WaitingForIdle { .. } | Installing { .. }, UpdateEvent::CheckStarted | UpdateEvent::NothingNewer) => self.clone(),
+            (Staged { .. } | Installing { .. }, UpdateEvent::CheckStarted | UpdateEvent::NothingNewer) => self.clone(),
+            // A failed install says so; anything else leaves an install that runs alone.
+            (Installing { .. }, UpdateEvent::Failed { reason }) => Failed { reason },
             (Installing { .. }, _) => self.clone(),
             (_, UpdateEvent::CheckStarted) => Checking,
             (_, UpdateEvent::NothingNewer) => UpToDate,
             (_, UpdateEvent::Found { version }) => Downloading { version },
             (_, UpdateEvent::Downloaded { version }) => Staged { version },
-            (Staged { .. } | WaitingForIdle { .. }, UpdateEvent::Failed { .. }) => self.clone(),
+            (Staged { .. }, UpdateEvent::Failed { .. }) => self.clone(),
             (_, UpdateEvent::Failed { reason }) => Failed { reason },
-            (Staged { version } | WaitingForIdle { version }, UpdateEvent::InstallChosen { turns_running }) => {
-                if turns_running == 0 { Installing { version: version.clone() } } else { WaitingForIdle { version: version.clone() } }
-            }
-            (WaitingForIdle { version }, UpdateEvent::TurnsRunning(0)) => Installing { version: version.clone() },
-            (state, UpdateEvent::InstallChosen { .. } | UpdateEvent::TurnsRunning(_)) => state.clone(),
+            (Staged { version }, UpdateEvent::InstallChosen) => Installing { version: version.clone() },
+            (state, UpdateEvent::InstallChosen) => state.clone(),
         }
     }
 
     /// The version already downloaded, which a check need not offer again.
     pub fn staged_version(&self) -> Option<&str> {
         match self {
-            UpdateState::Staged { version } | UpdateState::WaitingForIdle { version } | UpdateState::Installing { version } => Some(version),
+            UpdateState::Staged { version } | UpdateState::Installing { version } => Some(version),
             _ => None,
         }
     }
@@ -71,8 +68,7 @@ impl UpdateState {
             UpdateState::UpToDate => "Updates: up to date".into(),
             UpdateState::Downloading { version } => format!("Updates: downloading {version}…"),
             UpdateState::Staged { version } => format!("Install update {version} and restart"),
-            UpdateState::WaitingForIdle { version } => format!("Update {version} installs when the current turn ends"),
-            UpdateState::Installing { version } => format!("Installing {version}…"),
+            UpdateState::Installing { version } => format!("Update {version} installs once the current turns end…"),
             UpdateState::Failed { .. } => "Updates: the last check failed; trying again later".into(),
         }
     }
@@ -110,19 +106,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_found_release_is_staged_and_installs_only_when_chosen_and_idle() {
+    fn a_found_release_is_staged_and_installs_only_when_chosen() {
         let staged = UpdateState::Idle
             .next(UpdateEvent::CheckStarted)
             .next(UpdateEvent::Found { version: "0.2.0".into() })
             .next(UpdateEvent::Downloaded { version: "0.2.0".into() });
         assert_eq!(staged, UpdateState::Staged { version: "0.2.0".into() });
-        // Later checks and turns leave it staged: nothing installs without the person.
-        assert_eq!(staged.next(UpdateEvent::CheckStarted).next(UpdateEvent::NothingNewer).next(UpdateEvent::TurnsRunning(0)), staged);
-        let waiting = staged.next(UpdateEvent::InstallChosen { turns_running: 2 });
-        assert_eq!(waiting, UpdateState::WaitingForIdle { version: "0.2.0".into() });
-        assert_eq!(waiting.next(UpdateEvent::TurnsRunning(1)), waiting);
-        assert_eq!(waiting.next(UpdateEvent::TurnsRunning(0)), UpdateState::Installing { version: "0.2.0".into() });
-        assert_eq!(staged.next(UpdateEvent::InstallChosen { turns_running: 0 }), UpdateState::Installing { version: "0.2.0".into() });
+        // Later checks leave it staged: nothing installs without the person.
+        assert_eq!(staged.next(UpdateEvent::CheckStarted).next(UpdateEvent::NothingNewer), staged);
+        let installing = staged.next(UpdateEvent::InstallChosen);
+        assert_eq!(installing, UpdateState::Installing { version: "0.2.0".into() });
+        assert_eq!(installing.next(UpdateEvent::CheckStarted), installing);
+        assert!(matches!(installing.next(UpdateEvent::Failed { reason: "disk full".into() }), UpdateState::Failed { .. }));
     }
 
     #[test]
@@ -130,7 +125,7 @@ mod tests {
         let staged = UpdateState::Staged { version: "0.2.0".into() };
         assert_eq!(staged.next(UpdateEvent::Failed { reason: "offline".into() }), staged);
         assert!(matches!(UpdateState::Checking.next(UpdateEvent::Failed { reason: "offline".into() }), UpdateState::Failed { .. }));
-        assert_eq!(UpdateState::Idle.next(UpdateEvent::InstallChosen { turns_running: 0 }), UpdateState::Idle);
+        assert_eq!(UpdateState::Idle.next(UpdateEvent::InstallChosen), UpdateState::Idle);
     }
 
     #[test]

@@ -23,8 +23,17 @@ const stopExplanations: Readonly<Record<HubStopReason, string>> = {
 /** `dmw-connector run`: serve turns until stopped (Ctrl+C, or the tray with `--tray`). */
 export async function runCommand(flags: CommonFlags & { readonly tray?: boolean | undefined }): Promise<number> {
   const stop = new AbortController();
-  const tray = flags.tray === true ? new TrayChannel(() => { stop.abort(); }) : null;
   // With the tray, stdout is its channel: lines meant for a terminal go nowhere (plan CI-4.7).
+  const tray = flags.tray === true ? new TrayChannel(() => { stop.abort(); }) : null;
+  try {
+    return await runWith(flags, tray, stop);
+  } finally {
+    // Whatever ended the run, stdin no longer keeps the process alive.
+    tray?.close();
+  }
+}
+
+async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: AbortController): Promise<number> {
   const say = tray === null ? printLine : (): void => undefined;
   let prepared: PreparedRun;
   try {

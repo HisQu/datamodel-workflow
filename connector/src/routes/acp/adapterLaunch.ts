@@ -7,6 +7,7 @@ import codexAdapterManifest from "@agentclientprotocol/codex-acp/package.json" w
 import { agentProgramPath } from "../../agentPrograms/agentPrograms.js";
 import { agentProgramOf, claudeAdapter, codexAdapter } from "../../config/agentCatalogue.js";
 import type { AgentConfiguration } from "../../config/generated/connectorConfiguration.js";
+import { dataDirectoryVariable } from "../../config/paths.js";
 import type { AgentSetupKind } from "../../protocol/messages.js";
 import { resolveCommand } from "../../childProcess/commandResolution.js";
 import { childEnvironment, environmentValue, setEnvironmentValue } from "../../childProcess/environment.js";
@@ -127,6 +128,9 @@ export function adapterEnvironment(
   if (program !== null && program.pathVariable !== null && programPath !== null && environmentValue(added, program.pathVariable) === undefined) {
     setEnvironmentValue(added, program.pathVariable, programPath);
   }
+  // A carried adapter is the connector started again: it unpacks its bundled files into this
+  // connector's data folder, a test's or another installation's too, never the default one.
+  if (isCarriedAdapter(agent.adapter ?? "")) setEnvironmentValue(added, dataDirectoryVariable, dataDirectory);
   const alsoPassed = [...(passedToAdapter[agent.adapter ?? ""] ?? []), ...(variable === undefined ? [] : [variable]), ...(agent.env_passthrough ?? [])];
   return childEnvironment({ kind: "agent", alsoPassed }, added, connectorEnvironment);
 }

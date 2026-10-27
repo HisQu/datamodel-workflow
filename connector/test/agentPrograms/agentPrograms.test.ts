@@ -7,7 +7,8 @@ import { agentProgramLine, checkAgentProgram, managedProgramsFolder, programFing
 import { agentProgramOf, claudeAdapter, type AgentProgram } from "../../src/config/agentCatalogue.js";
 import type { AgentConfiguration } from "../../src/config/generated/connectorConfiguration.js";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
-import { resolveAdapter } from "../../src/routes/acp/adapterLaunch.js";
+import { dataDirectoryVariable } from "../../src/config/paths.js";
+import { adapterEnvironment, resolveAdapter } from "../../src/routes/acp/adapterLaunch.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 
 /** An installed package's manifest; some packages export no `./package.json` to resolve. */
@@ -71,6 +72,12 @@ describe("the person's own agent programs (O-3)", () => {
     expect(programFingerprint(atUser, {})).not.toBe(before);
     fs.rmSync(userProgram);
     expect(programFingerprint(atUser, {})).toMatch(/^unreadable /);
+  });
+
+  it("hands a carried adapter the connector's own data folder, so a test connector's adapters unpack there", () => {
+    const dataDirectory = temporaryDirectory("adapter-data-folder");
+    const environment = adapterEnvironment("claude-code", { ...claudeAgent, env: { CLAUDE_CODE_EXECUTABLE: process.execPath } }, dataDirectory, "dmw_only", {});
+    expect(environment[dataDirectoryVariable]).toBe(dataDirectory);
   });
 
   it("starts a carried adapter as the connector itself, and refuses one it does not carry", () => {

@@ -52,6 +52,7 @@ describe("the connector's status for the tray (F50, CI-4.4)", () => {
     expect(parseTrayRequest(`{"request":"open_page","section":"agents"}`)).toEqual({ request: "open_page", section: "agents" });
     expect(parseTrayRequest(`{"request":"open_page","section":"elsewhere"}`)).toBeNull();
     expect(parseTrayRequest(`{"request":"stop"}`)).toEqual({ request: "stop" });
+    expect(parseTrayRequest(`{"request":"stop_when_idle"}`)).toEqual({ request: "stop_when_idle" });
     expect(parseTrayRequest("not json")).toBeNull();
   });
 });

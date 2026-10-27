@@ -22,6 +22,8 @@ pub struct TraySettings {
     pub install_when_idle: bool,
     /// The last version whose connector ran; the recovery route offers it (`update_state.rs`).
     pub last_working_version: Option<String>,
+    /// The server that version ran with: where the recovery route fetches it from.
+    pub last_server: Option<String>,
     /// The person chose "Start at sign-in" on or off; until then the first run turns it on (F47).
     pub start_at_sign_in_chosen: bool,
 }
@@ -32,6 +34,7 @@ impl Default for TraySettings {
             update_check_interval_seconds: DEFAULT_CHECK_INTERVAL.as_secs(),
             install_when_idle: false,
             last_working_version: None,
+            last_server: None,
             start_at_sign_in_chosen: false,
         }
     }

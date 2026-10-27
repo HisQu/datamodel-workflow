@@ -64,6 +64,8 @@ export interface ConnectorRuntimeInput {
 export interface RuntimeControls {
   openPage(section: PageSection): PageOpening;
   checkAgents(): void;
+  /** Takes no new turn, then stops once the running ones finished: no turn is cancelled (an update). */
+  stopWhenIdle(): void;
 }
 
 export interface TrayLink {
@@ -292,6 +294,10 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     input.tray?.attach({
       openPage: (section) => page.openSignedIn(section),
       checkAgents: () => { agentControl?.checkAgain(); },
+      stopWhenIdle: () => {
+        logger.log("info", "connector_stopping_when_idle", { running_turns: turnRunner.runningTurns().length });
+        void turnRunner.drain().then(() => { hub.stop("shutdown"); });
+      },
     });
 
     stopSignal.addEventListener("abort", () => { hub.stop("shutdown"); }, { once: true });

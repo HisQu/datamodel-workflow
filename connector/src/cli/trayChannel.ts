@@ -10,17 +10,28 @@ import type { ConnectorStatus } from "../runtime/runtimeStatus.js";
  * nothing another program on the PC can reach.
  * - stdout: one JSON object per line, `{"kind":"status","status":…}` and
  *   `{"kind":"reply","request":…,"outcome":…}`. Nothing else is written there.
- * - stdin: one request per line: `{"request":"stop"}`, `{"request":"open_page","section":"agents"}`,
+ * - stdin: one request per line: `{"request":"stop"}`, `{"request":"stop_when_idle"}` (before an
+ *   update: no turn is cancelled), `{"request":"open_page","section":"agents"}`,
  *   `{"request":"check_agents"}`. Its end stops the connector too, so a tray that quits or
  *   crashes never leaves it running.
  */
 export class TrayChannel implements TrayLink {
   private controls: RuntimeControls | null = null;
+  /** A page asked for before the connector could open it, such as the link that started the tray. */
+  private pendingPage: PageSection | null = null;
+  private readonly lines: readline.Interface;
 
   constructor(private readonly stop: () => void) {
-    const lines = readline.createInterface({ input: process.stdin });
-    lines.on("line", (line) => { this.handle(line); });
-    lines.on("close", () => { this.stop(); });
+    this.lines = readline.createInterface({ input: process.stdin });
+    this.lines.on("line", (line) => { this.handle(line); });
+    this.lines.on("close", () => { this.stop(); });
+  }
+
+  /** Stops reading stdin, so a connector that is done exits. */
+  close(): void {
+    this.lines.removeAllListeners("close");
+    this.lines.close();
+    process.stdin.unref();
   }
 
   publish(status: ConnectorStatus): void {
@@ -29,6 +40,11 @@ export class TrayChannel implements TrayLink {
 
   attach(controls: RuntimeControls): void {
     this.controls = controls;
+    if (this.pendingPage !== null) {
+      const section = this.pendingPage;
+      this.pendingPage = null;
+      this.write({ kind: "reply", request: "open_page", outcome: controls.openPage(section) });
+    }
   }
 
   private handle(line: string): void {
@@ -41,12 +57,18 @@ export class TrayChannel implements TrayLink {
       case "stop":
         this.stop();
         return;
+      case "stop_when_idle":
+        if (this.controls === null) this.stop();
+        else this.controls.stopWhenIdle();
+        return;
       case "check_agents":
         this.controls?.checkAgents();
         this.write({ kind: "reply", request: request.request, outcome: this.controls === null ? "not_running" : "started" });
         return;
       case "open_page":
-        this.write({ kind: "reply", request: request.request, outcome: this.controls?.openPage(request.section) ?? "not_running" });
+        // Asked while the connector still starts: opened once it can.
+        if (this.controls === null) this.pendingPage = request.section;
+        else this.write({ kind: "reply", request: request.request, outcome: this.controls.openPage(request.section) });
         return;
     }
   }
@@ -58,6 +80,7 @@ export class TrayChannel implements TrayLink {
 
 export type TrayRequest =
   | { readonly request: "stop" }
+  | { readonly request: "stop_when_idle" }
   | { readonly request: "check_agents" }
   | { readonly request: "open_page"; readonly section: PageSection };
 
@@ -74,6 +97,8 @@ export function parseTrayRequest(line: string): TrayRequest | null {
   switch (fields["request"]) {
     case "stop":
       return { request: "stop" };
+    case "stop_when_idle":
+      return { request: "stop_when_idle" };
     case "check_agents":
       return { request: "check_agents" };
     case "open_page":
