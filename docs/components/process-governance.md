@@ -817,7 +817,8 @@ setting `new_project_libraries`.
   only `dmw.entry_point` imports seeding. The load runs in the background; a failure is
   logged and tried again at the next start.
 - **Every project has it.** A new project starts pinning it, with a copy of each starter
-  (`services/process/project_starts.py`, `start`). After each load, every project without
+  (`services/process/project_starts.py`, `start`), once this start's load has finished
+  (`PublishedDmwLibrary`); one made while it loads gets it in the reconciliation after it. After each load, every project without
   the pin gets it: an empty one starts the same way; one with items gets one commit on `main`
   by the installation that adds the pin to its bindings (`pin`). Module B's edit planning
   refuses an edit that drops it (`required_libraries`, `DEFINITION_INVALID`, rule

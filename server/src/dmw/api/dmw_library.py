@@ -6,7 +6,8 @@ project "DMW" and admits the pins as the installation; module B writes them.
   so the server serves from the start: it finds or adopts the DMW project, has the shipped
   library loaded into it through the API, then reconciles every project
   (`keep_every_project_pinning`).
-- `start_new_project` gives a project just created the library, with its starters.
+- `start_new_project` gives a project just created the library, with its starters, once
+  this start's load has published it (`PublishedDmwLibrary`): never a version still loading.
 - `RequiredDmwLibrary` tells module B which library no project may unpin.
 """
 
@@ -67,6 +68,18 @@ class RequiredDmwLibrary:
         return frozenset() if project is None else frozenset({project})
 
 
+@final
+class PublishedDmwLibrary:
+    """The DMW library new projects pin: set when this start's load has finished, so no
+    project pins a version still loading; projects made meanwhile get it in the
+    reconciliation that follows (ADR-0037 D2). Unset while the server ships no library."""
+
+    __slots__ = ("project",)
+
+    def __init__(self) -> None:
+        self.project: ProjectId | None = None
+
+
 @asynccontextmanager
 async def installing_dmw_library(
     application: ASGIApp, resources: ApplicationResources, seed: DmwLibrarySeed | None
@@ -75,7 +88,8 @@ async def installing_dmw_library(
     if it ships one. On exit, a load still running stops at its next request and is
     awaited."""
     state = {APPLICATION_RESOURCES_STATE_KEY: resources}
-    if seed is None:
+    published = resources.dmw_library
+    if seed is None or published is None:
         yield state
         return
     stop = threading.Event()
@@ -87,6 +101,7 @@ async def installing_dmw_library(
             content=resources.content,
             seed=seed,
             stop=stop,
+            published=published,
         )
     )
     try:
@@ -104,10 +119,12 @@ async def install_dmw_library(  # noqa: PLR0913 - the application and the module
     content: ContentModule,
     seed: DmwLibrarySeed,
     stop: threading.Event,
+    published: PublishedDmwLibrary,
 ) -> None:
-    """Ensure the DMW library at the version this release ships, then the pin in every
-    project. A failure is logged and left for the next start; the server keeps serving.
-    `stop` ends the load at its next request, when the server shuts down."""
+    """Ensure the DMW library at the version this release ships, publish it for new
+    projects, then the pin in every project. A failure is logged and left for the next
+    start; the server keeps serving. `stop` ends the load at its next request, when the
+    server shuts down."""
     try:
         await accounts.ensure_storage_ready()
         holder = await content.project_content.find_project_of_item(seed.declaring_item)
@@ -121,17 +138,10 @@ async def install_dmw_library(  # noqa: PLR0913 - the application and the module
         finally:
             await accounts.installation.close_session(started.session)
         if not stop.is_set():
-            await keep_every_project_pinning(accounts, content)
+            published.project = project
+            await keep_every_project_pinning(accounts, content, project)
     except Exception:
         _logger.exception("The DMW library could not be installed; the next start tries again")
-
-
-async def dmw_library(accounts: AccountsModule, content: ContentModule) -> ProjectId | None:
-    """The DMW project, once it holds the library."""
-    project = await accounts.installation.dmw_project()
-    if project is None or await content.project_content.find_project_content(project) is None:
-        return None
-    return project
 
 
 async def installation_admission(accounts: AccountsModule, project_id: ProjectId) -> PinAdmission:
@@ -146,12 +156,13 @@ async def installation_admission(accounts: AccountsModule, project_id: ProjectId
 
 
 async def start_new_project(
-    accounts: AccountsModule, content: ContentModule, project_id: ProjectId, creator: UserId
+    resources: ApplicationResources, project_id: ProjectId, creator: UserId
 ) -> None:
     """A project just created starts pinning the DMW library, with its starters, on its
-    creator's behalf. Before the installation's first load finishes there is none yet; the
-    load pins it then. A failure leaves the project without content, as before, logged."""
-    library = await dmw_library(accounts, content)
+    creator's behalf. While this start's load runs there is none to pin; the reconciliation
+    after it pins it then. A failure leaves the project without content, logged."""
+    accounts, content = resources.accounts, resources.content
+    library = None if resources.dmw_library is None else resources.dmw_library.project
     if library is None or library == project_id:
         return
     try:
@@ -168,14 +179,13 @@ async def start_new_project(
         )
 
 
-async def keep_every_project_pinning(accounts: AccountsModule, content: ContentModule) -> None:
+async def keep_every_project_pinning(
+    accounts: AccountsModule, content: ContentModule, library: ProjectId
+) -> None:
     """Every project pins the DMW library (D2): one without it gets it now, by the
     installation; one that pins an older version is offered the latest as a change set for
     its curators to review (D3), once per version. A project that fails is logged and
     tried again at the next start."""
-    library = await dmw_library(accounts, content)
-    if library is None:
-        return
     installation = await accounts.installation.principal()
     for project in await accounts.projects.list_visible(installation):
         if project.id == library:

@@ -7,8 +7,11 @@ projects and people only."""
 from __future__ import annotations
 
 import json
+import re
+import shutil
 import time
 from functools import partial
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -36,7 +39,6 @@ from tests.support import at, each
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
     from pydantic import JsonValue
 
@@ -48,14 +50,20 @@ _BINDINGS_ID: Final = "019a0000-0000-7000-8000-0000000000b1"
 _RULES_ID: Final = "019a0000-0000-7000-8000-0000000000b2"
 _INSTALLED_WITHIN_SECONDS: Final = 60.0
 _RULES: Final[dict[str, JsonValue]] = {"split": "paragraphs"}
+_TOOL: Final = Path(__file__).resolve().parents[2] / "seed/library/items/tools/merge-rankings.py"
+_TOOL_ID: Final = re.findall(r'^# item_id = "([^"]+)"$', _TOOL.read_text(), re.MULTILINE)[0]
+_TOOL_NAME: Final = re.findall(r'^# name = "([^"]+)"$', _TOOL.read_text(), re.MULTILINE)[0]
 
 
 def test_every_start_installs_it_and_every_new_project_pins_it(tmp_path: Path) -> None:
     settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
     try:
         with _installing(settings, tmp_path) as client:
-            _, administrator, _, member = _project_with_reader(client)
-            library = _wait_for(lambda: _dmw_project(client, administrator))
+            first, administrator, _, member = _project_with_reader(client)
+            # Published once loaded: a project made meanwhile gets it in the reconciliation.
+            _wait_for(partial(_pins, client, administrator, first))
+            library = _dmw_project(client, administrator)
+            assert library is not None
             assert library["name"] == "DMW"
 
             # A member who cannot read the DMW project creates a project: it pins it anyway.
@@ -97,15 +105,17 @@ def test_every_start_installs_it_and_every_new_project_pins_it(tmp_path: Path) -
 
 def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: Path) -> None:
     settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
-    seed = _library_seed(tmp_path)
+    loaded = _library_seed(tmp_path / "loaded", with_tool=True)
+    shipped = _library_seed(tmp_path / "shipped")
     try:
-        # Before ADR-0037: a person loads the library; a project pins it; it moves on.
+        # Before ADR-0037: a person loads the library, with a tool; a project pins it; it
+        # moves on. The release ships it without the tool, which it retires.
         with TestClient(application.create_app(settings)) as client:
             _, administrator, administrator_id, _ = _project_with_reader(client)
             api = DmwApiClient(TestClientTransport(client))
             user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
             library_id = seed_processes(
-                api, read_process_seed(seed), project_name="DMW library", user=user
+                api, read_process_seed(loaded), project_name="DMW library", user=user
             ).project_id
             pinning = _project(client, administrator, "Fictional pinning")
             pinned = _latest(client, administrator, library_id)
@@ -123,7 +133,7 @@ def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: P
             _merged(client, administrator, without, administrator_id, [_prompt("Fictional note")])
 
         for _ in range(2):  # a second start offers nothing twice
-            with _installing(settings, tmp_path, seed) as client:
+            with _installing(settings, tmp_path, shipped) as client:
                 administrator = _log_in_headers(client)
                 offers = _wait_for(partial(_open_offers, client, administrator, pinning))
                 assert len(offers) == 1
@@ -135,6 +145,9 @@ def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: P
                     "Ada Fictional",
                     "DMW",
                 }
+                # Its own load merges the retired tool's removal, though two members now
+                # hold the project (four eyes are for people).
+                assert _TOOL_NAME not in _items(client, administrator, library_id)
                 # The offer is reviewed: until it is merged the project keeps its pin.
                 kept = _items(client, administrator, pinning)["Project bindings"]
                 assert at(_item_file(client, administrator, kept), "content", "libraries") == {
@@ -154,11 +167,18 @@ def _installing(settings: DmwSettings, directory: Path, seed: Path | None = None
     return TestClient(application.create_app(settings, dmw_library=InProcessDmwLibrary(library)))
 
 
-def _library_seed(directory: Path) -> Path:
-    """A fictional library: its bindings declare it, with one starter."""
+def _library_seed(directory: Path, *, with_tool: bool = False) -> Path:
+    """A fictional library: its bindings declare it, with one starter; with a tool from
+    the shipped library, or retiring that tool."""
     seed = directory / "fictional-library"
     artifacts = seed / "items" / "artifacts"
     artifacts.mkdir(parents=True, exist_ok=True)
+    if with_tool:
+        (seed / "items" / "tools").mkdir()
+        shutil.copyfile(_TOOL, seed / "items" / "tools" / _TOOL.name)
+    else:
+        retired = {"retired": [{"kind": "tool", "item_id": _TOOL_ID}]}
+        (seed / "seed.json").write_bytes(readable_json_bytes(retired))
     files = {
         "library-bindings.json": {
             "content": {
@@ -207,6 +227,17 @@ def _dmw_project(client: TestClient, headers: dict[str, str]) -> dict[str, JsonV
             content = client.get(f"/api/projects/{project['id']}/content", headers=headers)
             return project if content.status_code == 200 else None
     return None
+
+
+def _pins(client: TestClient, headers: dict[str, str], project_id: str) -> object | None:
+    """The libraries the project's bindings pin, once it has bindings."""
+    listing = client.get(f"/api/projects/{project_id}/content/items", headers=headers)
+    if listing.status_code != 200:
+        return None
+    items = {str(at(item, "name")): item for item in each(listing.json(), "items")}
+    if "Project bindings" not in items:
+        return None
+    return at(_item_file(client, headers, items["Project bindings"]), "content", "libraries")
 
 
 def _open_offers(

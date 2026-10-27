@@ -42,6 +42,12 @@ converter shipped to every project.
   checks, change sets and merges as any other client's. A run that finds everything in place
   adds nothing. A release with a changed seed merges the difference: that merge publishes the
   new version.
+- **Four eyes are for people** (built provisionally, awaiting acceptance: it decides who may
+  merge). The installation merges its own load without a second reviewer, because what it
+  ships was reviewed where DMW is built. It counts as no member when the executable merge
+  rule asks whether a project has another person to review. Without this, an adopted
+  library project, with its person and the installation, could not take a release that
+  changes a tool.
 - **The composition root runs it.** `dmw.entry_point` hands the job to the application. It is
   the only module besides tests that may import `dmw.seeding` (import contract
   `nothing-imports-seeding`). Seeding stays an API client (`seeding-is-an-api-client`).
@@ -51,7 +57,9 @@ converter shipped to every project.
 ### D2 · Every project always has it
 
 - **At creation,** a new project pins the DMW library at its latest version, with a copy of each
-  starter, as before (ADR-0021, F16). The installation admits the pin.
+  starter, as before (ADR-0021, F16). The installation admits the pin. Only a version this
+  start finished loading is offered: while the load runs, a new project starts empty and
+  gets the pin in the reconciliation that follows.
 - **At every server start,** each project that doesn't pin the DMW library gets it
   automatically. A project without items starts as a new one does. A project with items gets
   one commit on `main` by the installation, which adds the pin to its bindings. That commit

@@ -71,9 +71,7 @@ async def create_project(
     project = await accounts.projects.create(principal, body.project_name())
     await workspace_notifier_of(request).project_created(project.id, principal.user_id)
     if body.start_with_dmw_library:
-        await start_new_project(
-            accounts, resources_of(request).content, project.id, principal.user_id
-        )
+        await start_new_project(resources_of(request), project.id, principal.user_id)
     return ProjectBody.of(project)
 
 

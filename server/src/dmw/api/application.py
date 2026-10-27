@@ -16,7 +16,11 @@ from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
 from dmw.api.companion_proposals import CompanionProposals, run_companion_deliveries
 from dmw.api.companion_revocations import run_companion_revocation_retries
 from dmw.api.content_ports import AccountsProjectCurators, AccountsUpstreamCredentials
-from dmw.api.dmw_library import RequiredDmwLibrary, installing_dmw_library
+from dmw.api.dmw_library import (
+    PublishedDmwLibrary,
+    RequiredDmwLibrary,
+    installing_dmw_library,
+)
 from dmw.api.git_access import AccountsGitAccess
 from dmw.api.health import health_router
 from dmw.api.knowledge_impact import KnowledgeImpact
@@ -269,6 +273,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 git_access=git_access,
                 workspace_notifier=workspace_notifier,
                 companion_proposals=companion_proposals,
+                dmw_library=PublishedDmwLibrary(),
             )
             try:
                 # The DMW library stops loading first, while every module still serves it.
