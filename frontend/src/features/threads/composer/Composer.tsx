@@ -10,11 +10,12 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { changeThreadSettings } from "../data/settingsChanges";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeComposer, type ComposerFacts } from "./answeringState";
-import { addressesAgent, insertMention, matchingCandidates, mentionQueryAt, mentionsOf, mentionText, type MemberCandidate, type MentionCandidate } from "./mentions";
+import ComposerSuggestionList from "./ComposerSuggestionList";
+import { addressesAgent, mentionsOf, type MemberCandidate } from "./mentions";
 import TurnControls from "./TurnControls";
+import { useComposerSuggestions } from "./useComposerSuggestions";
 import Field from "../../../ui/forms/Field";
-import SuggestionList from "../../../ui/forms/SuggestionList";
-import { nextSuggestionIndex } from "../../../ui/forms/suggestionNavigation";
+import { suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 
 interface ComposerProps {
   /** Everything about the Thread except the draft. */
@@ -27,25 +28,41 @@ interface ComposerProps {
 
 /**
  * Write in the Thread (FR-THREAD-3): Markdown, agent (Q-64) and `@member` mentions, and entry
- * references. It says before sending whether the agent will answer, and keeps a message
- * queued for the agent's next turn while it works (T-6). Enter sends; Shift+Enter breaks.
+ * references; `@` and `/` suggest what to insert (F21, `suggestions.ts`). It says before
+ * sending whether the agent will answer, and keeps a message queued for the agent's next
+ * turn while it works (T-6). Enter sends; Shift+Enter breaks.
  */
 export default function Composer({ facts, members, lastEntryNumber, onFork }: ComposerProps) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
-  const { agentMention } = overview;
+  const { agentMention, projectId } = overview;
   const textArea = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [caret, setCaret] = useState(0);
   const [picked, setPicked] = useState<MemberCandidate[]>([]);
-  const [activeSuggestion, setActiveSuggestion] = useState(0);
   const [clientMessageId, setClientMessageId] = useState(newClientKey);
   const { state: sending, submit } = useSubmission();
   const outlook = describeComposer({ ...facts, draftAddressesAgent: addressesAgent(text, agentMention) });
 
-  const mentionListId = `composer-${threadId}-mentions`;
-  const query = mentionQueryAt(text, caret);
-  const suggestions = query === null ? [] : matchingCandidates(query.query, members, agentMention);
+  const suggestionListId = `composer-${threadId}-suggestions`;
+  const { suggestions, activeIndex, someFailed, choose, handleKey } = useComposerSuggestions({
+    text,
+    caret,
+    projectId,
+    agentMention,
+    members,
+    onInsert: (inserted, suggestion) => {
+      setText(inserted.text);
+      setCaret(inserted.caret);
+      if (suggestion.kind === "member") {
+        setPicked((current) => [...current, suggestion.member]);
+      }
+      requestAnimationFrame(() => {
+        textArea.current?.focus();
+        textArea.current?.setSelectionRange(inserted.caret, inserted.caret);
+      });
+    },
+  });
 
   if (!outlook.availability.canWrite) {
     return (
@@ -56,21 +73,6 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
       </div>
     );
   }
-
-  const choose = (candidate: MentionCandidate) => {
-    if (query === null) return;
-    const next = insertMention(text, query, caret, candidate);
-    setText(next.text);
-    setCaret(next.caret);
-    setActiveSuggestion(0);
-    if (candidate.kind === "user") {
-      setPicked((current) => [...current, { userId: candidate.userId, displayName: candidate.displayName }]);
-    }
-    requestAnimationFrame(() => {
-      textArea.current?.focus();
-      textArea.current?.setSelectionRange(next.caret, next.caret);
-    });
-  };
 
   const send = () => {
     const message = text.trim();
@@ -85,20 +87,10 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    const next = nextSuggestionIndex(event.key, activeSuggestion, suggestions.length);
-    if (next !== null) {
-      event.preventDefault();
-      setActiveSuggestion(next);
-      return;
-    }
+    if (handleKey(event)) return;
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      const candidate = suggestions[Math.min(activeSuggestion, suggestions.length - 1)];
-      if (candidate === undefined) {
-        send();
-      } else {
-        choose(candidate);
-      }
+      send();
     }
   };
 
@@ -106,25 +98,7 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
     <div className="app-surface space-y-2 rounded border p-3">
       {outlook.agentBusy ? <TurnControls /> : null}
       <div className="relative">
-        {suggestions.length > 0 ? (
-          <SuggestionList
-            id={mentionListId}
-            label={t("threads.composer.mentions")}
-            items={suggestions}
-            activeIndex={activeSuggestion}
-            itemKey={(candidate) => (candidate.kind === "agent" ? "agent" : candidate.userId)}
-            renderItem={(candidate) => (
-              <>
-                <span className="font-medium">{mentionText(candidate)}</span>
-                <span className="app-text-muted ml-2 text-xs">
-                  {candidate.kind === "agent" ? t("threads.composer.agentCandidate") : t("threads.composer.memberCandidate")}
-                </span>
-              </>
-            )}
-            onChoose={choose}
-            placement="above"
-          />
-        ) : null}
+        <ComposerSuggestionList id={suggestionListId} suggestions={suggestions} activeIndex={activeIndex} onChoose={choose} />
         <Field id={`composer-${threadId}`} labelHidden label={t("threads.composer.label")}>
           {(control) => (
             <textarea
@@ -132,6 +106,9 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
               ref={textArea}
               rows={3}
               className={`${FORM_CONTROL_CLASS} resize-y`}
+              aria-autocomplete="list"
+              aria-controls={suggestions.length > 0 ? suggestionListId : undefined}
+              aria-activedescendant={suggestions.length > 0 ? suggestionOptionId(suggestionListId, activeIndex) : undefined}
               value={text}
               placeholder={t("threads.composer.placeholder", { mention: agentMention })}
               onChange={(event) => {
@@ -145,6 +122,7 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
             />
           )}
         </Field>
+        {someFailed ? <p className="app-text-muted mt-1 text-xs">{t("threads.composer.suggestions.someFailed")}</p> : null}
       </div>
       {sending.status === "failed" ? <ErrorNotice error={sending.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
