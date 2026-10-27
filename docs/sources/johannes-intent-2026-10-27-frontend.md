@@ -960,3 +960,41 @@ On "F69: remove "Go offline" and "Agent answers every message"; merge "Close" in
 > yes
 >
 > what else is still open?
+
+## Viewing the vocabulary, "LLM route", memories, @ and people in Threads (V4, V7, F70)
+
+On "My first idea for clearer names: StepDefinition, WorkflowStep and usesDefinition. … The review
+checks all names against the standards first":
+
+> Can you add a short description for each of these to the vocabulary? Can i just view the turtle file please of the vocabulary and ontology for this whole workflow please?
+> -> i want to inspect that its sound to the standards of what the FCO and stuff from daniel already set
+
+On "LLM route":
+
+> Yes thats better, we need o check if any other ambigues models came back and make some sort of added note to our own DMW lord command setup if possible that model needs to be non ambiguasly distingished for LLM or Datamodel or other models that may be used
+
+On "Memories. The vocabulary has only a reserved, empty Memory class today. In the app, memories
+are kept and reviewed by Workflows (F23), and "memory" is a data kind.":
+
+> Do we still have them? Are they build on skills? How are the vocabulary terms here set up, and do the follow industry standards?
+
+On "The run export picture (V6): a Thread is one overall activity that follows its plan, made of
+many step executions. You haven't confirmed that yet.":
+
+> What kinda of picture is that and what export?
+
+On "@":
+
+> used for agent oor people seems weird i would have assumed that we had @ as a shortcut for documents artifacts and tools and memories, if memories aren ot just one of the other kinds already (are memories not just some kind of skill?
+
+On "Do people still appear in a Thread at all? For example, as the person who confirmed a review
+step, with their avatar, but without free chat. I'd recommend exactly that.":
+
+> Yes we can do that, i am just unsure if that is done by @ pinging them
+>
+> What would be industry standard here?
+> And more importantly, consistant with the rest of the system design we have with the DMW
+
+On "May I send them now?" (F62 to F72):
+
+> When we finished with the vocabulary review

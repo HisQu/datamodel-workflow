@@ -1763,6 +1763,16 @@ don't chat in Threads; curating and reviewing happen through their Workflows.
 messages only people read, and how shared Threads (Take over, F55) show other people's work, were
 designed for people writing in Threads.
 
+**Added (28 Oct).** People do appear in a Thread, for example as the person who confirmed a review
+step, with their avatar, but without free chat. He doubts "@" is how they're reached, and asks
+for the industry standard and what is consistent with DMW's design. His expectation for "@": a
+shortcut for documents, artifacts, tools and memories. [His words](sources/johannes-intent-2026-10-27-frontend.md#viewing-the-vocabulary-llm-route-memories-and-people-in-threads-v4-v7-f70)
+**Proposal (not yet accepted):** "@" inserts context only (documents, artifacts, tools, memories);
+"/" inserts skills and prompts. People are reached through the Workflow, not by mention: a person
+step is assigned to its curators or a group (F18), shows in their "Input" list (F54), and the
+Thread shows who answered it, with their avatar. That is how GitHub review requests, BPMN user
+tasks with assignees and Camunda's task lists work.
+
 **Passed on.** No.
 
 ## F71 · User settings as short option cards
@@ -1968,4 +1978,17 @@ and the R7/R8/R9 syntheses beside it.
   `Memory` class; the review proposes their terms (F23: memory as a data kind).
 - **V8, complete coverage (28 Oct).** "Can we fix and extend the vocabulary now to be compelte for
   all thigns we have in the DMW that need it?" Part of the review.
+- **V4 addition (28 Oct).** Every term gets a short description. "LLM route" replaces "model execution
+  route" for `ModelRoute` (his "Yes thats better"). He wants to check the vocabulary against the
+  conventions of Daniel's FCO and FCX. Measured: of 94 declared terms, 27 carry `rdfs:label` and 53
+  `rdfs:comment`, none a formal definition; the ontology header has no title, licence, publisher or
+  preferred prefix, and the version is "dmw-process@2", where FCX 0.3.0 carries bilingual titles,
+  CC BY 4.0, publisher, `vann` prefix, `owl:imports`, a semver `owl:versionIRI`, and definitions and
+  examples as `obo:IAO_0000115`/`IAO_0000112` in en and de. Passed to the review as a requirement.
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#viewing-the-vocabulary-llm-route-memories-and-people-in-threads-v4-v7-f70)
+- **"Model" disambiguated (28 Oct).** He asked for a check of other ambiguous uses of "model" and a
+  note in DMW's Lords Command setup that "model" always says LLM, data model or the other kind.
+  Passed to the orchestrator, 28 Oct (not an F-item). [His words](sources/johannes-intent-2026-10-27-frontend.md#viewing-the-vocabulary-llm-route-memories-and-people-in-threads-v4-v7-f70)
+- **F62 to F72 wait** until the vocabulary review is finished ("When we finished with the vocabulary
+  review"). [His words](sources/johannes-intent-2026-10-27-frontend.md#viewing-the-vocabulary-llm-route-memories-and-people-in-threads-v4-v7-f70)
 
