@@ -78,6 +78,7 @@
     },
     "loading": "Was die Schritte lesen, wird ermittelt…",
     "names": {
+      "accepted_instance_data": "Die angenommenen Instanzdaten des Projekts",
       "competency_questions": "Kompetenzfragen",
       "few_shot_examples": "Few-shot-Beispiele",
       "ontology_terms": "Ontologiebegriffe",
@@ -116,6 +117,7 @@
       "corpus": "Korpus",
       "earlier_step": "Früherer Schritt",
       "examples": "Beispiele",
+      "knowledge_data": "Wissensdaten",
       "label_list": "Labelliste",
       "model": "Datenmodell",
       "process_items": "Prozesselemente",

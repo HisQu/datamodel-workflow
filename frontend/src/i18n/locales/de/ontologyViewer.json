@@ -117,6 +117,21 @@
   },
   "range": "Werte (Range)",
   "raw": "Turtle (Rohtext)",
+  "regests": {
+    "emptyBody": "Für diese Modellversion wurde noch keine Seite erzeugt. „Erzeugen…“ führt den Workflow, der die Regesten erzeugt, in einem Thread aus; der Connector seines Hosts braucht im Arbeitsordner einen Klon von HisQu/Ontology-Development am festgelegten Commit.",
+    "emptyTitle": "Noch keine Regestenseite",
+    "frameTitle": "Seite des Regestenbetrachters: {{title}}",
+    "intro": "Daniels Regestenbetrachter über die angenommenen Instanzdaten des Projekts, mit den Termen dieser Modellversion. Ein Termlink öffnet den Term im Reiter Modell.",
+    "loading": "Die neueste Seite wird geladen…",
+    "noWorkflowBody": "Das Projekt hat keinen Workflow, der eine HTML-Seite erzeugt. „Render the regests“ aus der DMW-Bibliothek ist einer.",
+    "noWorkflowTitle": "Kein Workflow erzeugt die Regesten",
+    "openThread": "Seinen Thread öffnen",
+    "prototype": "Prototyp",
+    "render": "Erzeugen…",
+    "rendered": "Erzeugt {{when}}: {{title}}",
+    "sparse": "Die Seite kann dünn ausfallen. Der Betrachter erwartet die Faktoid-Struktur von FCO, die Ergebnisse des RG sind aber in DMWs Form lokaler Entitäten erfasst (K-9); ein Adapter von dieser Form zu FCO ist ein späterer Schritt.",
+    "title": "Regesten zu {{version}}"
+  },
   "relationProperty": "Relation: {{name}}",
   "relationSource": "von",
   "relationTarget": "zu",
@@ -151,6 +166,7 @@
     "instances": "Instanzen",
     "label": "Teile des Datenmodells",
     "model": "Modell",
+    "regests": "Regesten (Prototyp)",
     "releases": "Veröffentlichungen"
   },
   "termKinds": {

@@ -67,6 +67,8 @@ export const ROUTE_PATTERNS = {
   extraction: "/data-model/instances/:threadId/:entry",
   ontologyChecks: "/data-model/checks",
   ontologyChecksVersion: "/data-model/checks/:ontologyVersion",
+  regests: "/data-model/regests",
+  regestsVersion: "/data-model/regests/:ontologyVersion",
   releases: "/data-model/releases",
   release: "/data-model/releases/:datasetId",
   /** Addresses from before the section was renamed, `/ontology` itself included; they
@@ -181,6 +183,9 @@ export const appPaths = {
   /** The checks of the latest model version, or of the version with this commit (FR-MODEL-4). */
   ontologyChecks: (version: string | null = null) =>
     version === null ? ROUTE_PATTERNS.ontologyChecks : `${ROUTE_PATTERNS.ontologyChecks}/${encodePathSegment(version)}`,
+  /** The newest regest page rendered at the latest model version, or at this commit (F11, a prototype). */
+  regests: (version: string | null = null) =>
+    version === null ? ROUTE_PATTERNS.regests : `${ROUTE_PATTERNS.regests}/${encodePathSegment(version)}`,
   /** The memory catalogue of the chosen project, on one of its state tabs (`?state=proposed`). */
   memories: (state: MemoryState = DEFAULT_MEMORY_VIEW) =>
     state === DEFAULT_MEMORY_VIEW ? ROUTE_PATTERNS.memories : `${ROUTE_PATTERNS.memories}?${new URLSearchParams({ [MEMORY_STATE_PARAMETER]: state }).toString()}`,

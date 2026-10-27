@@ -649,6 +649,7 @@
       "choice": "Choice",
       "corpus_import": "Corpus import",
       "derived": "Derived data",
+      "html_page": "HTML page",
       "instance_data": "Instance data",
       "item": "Item",
       "item_refs": "Item references",

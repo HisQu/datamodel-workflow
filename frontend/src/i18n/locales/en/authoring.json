@@ -269,6 +269,7 @@
     "json": "Selector of {{name}} as JSON",
     "jsonInvalid": "Not a valid selector yet; the last valid one is kept.",
     "kinds": {
+      "accepted_instance_data": "Accepted instance data",
       "competency_questions": "Competency questions",
       "earlier_results": "Earlier parts (reference context)",
       "few_shot_examples": "Few-shot examples",
