@@ -1,8 +1,9 @@
 """Projects: create, list and read. The creator becomes the first project administrator
-and, where the installation says so, curator of every item kind (`creator_curates`).
+and, where the installation says so, curator of every item kind (`creator_curates`); the
+project's first rules are the installation's defaults (ST-1).
 
-Administrators create projects without a limit; members as `[accounts.member_permissions]`
-allows (J-1).
+Administrators create projects without a limit; members as the installation's settings
+allow (J-1, ST-1).
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.accounts.domain.installation_settings import InstallationSettingName
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.projects import CurationScope, Membership, Project, ProjectRole
 from dmw.accounts.domain.users import AccountRole
@@ -27,7 +29,9 @@ if TYPE_CHECKING:
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.curators import CuratorService
+    from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.project_settings import ProjectSettingsService
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -38,19 +42,18 @@ class ProjectOverview:
     permitted_actions: frozenset[Action]
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ProjectCreationPolicy:
-    """What creating a project allows and grants, from `[accounts.member_permissions]`."""
-
-    member_project_limit: int | None
-    """How many projects one member may create; None: no limit. Administrators have none."""
-    creator_curated_kinds: frozenset[ItemKindName]
-    """The item kinds whose kind-wide curator the creator becomes; empty to grant none."""
-
-
 @final
 class ProjectService:
-    __slots__ = ("_access", "_clock", "_curators", "_history", "_policy", "_storage")
+    __slots__ = (
+        "_access",
+        "_clock",
+        "_curatable_kinds",
+        "_curators",
+        "_history",
+        "_installed",
+        "_rules",
+        "_storage",
+    )
 
     def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
@@ -60,17 +63,23 @@ class ProjectService:
         clock: Clock,
         history: PermissionHistoryService,
         curators: CuratorService,
-        policy: ProjectCreationPolicy,
+        installed: InstalledSettings,
+        rules: ProjectSettingsService,
+        curatable_kinds: frozenset[ItemKindName],
     ) -> None:
         self._storage = storage
         self._access = access
         self._clock = clock
         self._history = history
         self._curators = curators
-        self._policy = policy
+        self._installed = installed
+        self._rules = rules
+        # The kinds module B's and D's items have; A never interprets them.
+        self._curatable_kinds = curatable_kinds
 
     async def create(self, principal: Principal, name: ProjectName) -> Project:
-        await self._require_project_creation(principal)
+        installation = await self._installed.current()
+        await self._require_project_creation(principal, installation.member_project_limit)
         now = self._clock.now()
         project = Project(
             id=ProjectId.generate(), name=name, created_by=principal.user_id, created_at=now
@@ -94,33 +103,38 @@ class ProjectService:
             ProjectRole.PROJECT_ADMINISTRATOR,
             actor=principal.user_id,
         )
-        # As a repository owner merges on GitHub: the creator approves their own changes.
-        for item_kind in sorted(self._policy.creator_curated_kinds, key=lambda kind: kind.name):
-            await self._curators.grant(
-                project.id,
-                principal.user_id,
-                CurationScope(item_kind, None),
-                actor=principal.user_id,
-            )
+        await self._rules.record_new_project(project.id, actor=principal.user_id)
+        # So that every kind has a curator from the start; the merge rules say whether the
+        # creator may merge their own changes (ADR-0028-D7).
+        if installation.creator_curates:
+            for item_kind in sorted(self._curatable_kinds, key=lambda kind: kind.name):
+                await self._curators.grant(
+                    project.id,
+                    principal.user_id,
+                    CurationScope(item_kind, None),
+                    actor=principal.user_id,
+                )
         return project
 
-    async def _require_project_creation(self, principal: Principal) -> None:
+    async def _require_project_creation(self, principal: Principal, limit: int | None) -> None:
         """Raise unless the principal may create one more project. The limit is checked,
         then written: two creations at once can pass it by one (no transactions)."""
         if not await self._access.can(principal, Action.CREATE_PROJECT, InstallationResource()):
             raise DmwError(
                 ErrorCode.PROJECT_CREATION_NOT_ALLOWED,
                 "This installation does not let members create projects.",
-                details={"setting": "accounts.member_permissions.create_projects"},
+                details={"setting": InstallationSettingName.MEMBERS_CREATE_PROJECTS.value},
             )
-        limit = self._policy.member_project_limit
         if limit is None or principal.account_role is AccountRole.ADMINISTRATOR:
             return
         if await self._storage.projects.count_created_by(principal.user_id) >= limit:
             raise DmwError(
                 ErrorCode.PROJECT_LIMIT_REACHED,
                 f"A member may create at most {limit} projects.",
-                details={"setting": "accounts.member_permissions.project_limit", "limit": limit},
+                details={
+                    "setting": InstallationSettingName.MEMBER_PROJECT_LIMIT.value,
+                    "limit": limit,
+                },
             )
 
     async def list_visible(self, principal: Principal) -> list[Project]:

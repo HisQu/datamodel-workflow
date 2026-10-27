@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from dmw.content.services.process.process_items import ProcessItemService
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import CollectionId
+    from dmw.kernel.refs import CollectionVersionRef
 
 
 class RunScope(StrEnum):
@@ -141,11 +142,11 @@ class ProcessLifecycleService:
         return await self.require_runnable(pins, scope=RunScope.RUNNING_WORK)
 
     async def require_workflow_startable(
-        self, workflow: VersionRef, *, scope: RunScope
+        self, workflow: VersionRef, version: CollectionVersionRef, *, scope: RunScope
     ) -> tuple[PinnedState, ...]:
-        """Work on a Workflow version: it, its sub-workflows, and every step with what it
-        pins."""
-        flat = await self._process_items.flatten_workflow(workflow)
+        """Work on a Workflow version at content version `version`: it, its sub-workflows,
+        and every step with what it pins."""
+        flat = await self._process_items.flatten_workflow(workflow, version)
         pins: list[tuple[ProjectItemKind, VersionRef]] = [(ProjectItemKind.WORKFLOW, workflow)]
         pins.extend((ProjectItemKind.WORKFLOW, sub) for sub in flat.sub_workflows.values())
         for step in flat.steps:

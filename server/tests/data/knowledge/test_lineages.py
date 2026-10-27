@@ -35,6 +35,7 @@ from tests.content.mongo_support import (
     mongo_test_settings,
 )
 from tests.data.knowledge import fictional_facts as fictional
+from tests.data.knowledge.curation_support import new_dataset, next_version
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -201,7 +202,8 @@ async def test_release_refuses_multiple_accepted_revisions_per_lineage(
     knowledge: KnowledgeData,
 ) -> None:
     # Spec: ADR-0025 §4: a new release holds at most one accepted revision per lineage.
-    dataset = await knowledge.datasets.create(
+    dataset = await new_dataset(
+        knowledge,
         ProjectId.parse(fictional.PROJECT),
         DatasetMetadata(title="Fictional release", description="", licence="CC0", keywords=()),
         CURATOR,
@@ -227,8 +229,8 @@ async def test_release_refuses_multiple_accepted_revisions_per_lineage(
         )
 
     with pytest.raises(DmwError) as error:
-        await knowledge.datasets.create_version(
-            dataset_id, members=members, expected_latest_version=0, actor=CURATOR
+        await next_version(
+            knowledge, dataset_id, members=members, expected_latest_version=0, actor=CURATOR
         )
 
     assert error.value.code is ErrorCode.DATASET_MEMBER_INVALID
@@ -246,14 +248,15 @@ async def test_release_allows_head_or_older_revision_and_preserves_existing_vers
     first = _first()
     await knowledge.extractions.record(first)
     await _accept(knowledge, first)
-    dataset = await knowledge.datasets.create(
+    dataset = await new_dataset(
+        knowledge,
         ProjectId.parse(fictional.PROJECT),
         DatasetMetadata(title="Fictional release", description="", licence="CC0", keywords=()),
         CURATOR,
     )
     dataset_id = DatasetId.parse(dataset.dataset_id)
-    original = await knowledge.datasets.create_version(
-        dataset_id, members=[first.key], expected_latest_version=0, actor=CURATOR
+    original = await next_version(
+        knowledge, dataset_id, members=[first.key], expected_latest_version=0, actor=CURATOR
     )
     package = await knowledge.datasets.package(original, PackageFormat.N_QUADS)
     head = _correction(11, first, "Adelheid", minutes=1)
@@ -261,8 +264,12 @@ async def test_release_allows_head_or_older_revision_and_preserves_existing_vers
     await _accept(knowledge, head)
 
     for number, selected in enumerate((head, first), start=2):
-        version = await knowledge.datasets.create_version(
-            dataset_id, members=[selected.key], expected_latest_version=number - 1, actor=CURATOR
+        version = await next_version(
+            knowledge,
+            dataset_id,
+            members=[selected.key],
+            expected_latest_version=number - 1,
+            actor=CURATOR,
         )
         assert [member.extraction for member in version.release.members] == [str(selected.key)]
 
@@ -300,13 +307,15 @@ async def test_release_refuses_original_and_carried_revision(
     await knowledge.extractions.decide(
         revision.key, kind=CurationDecisionKind.ACCEPT, comment="", curator=CURATOR
     )
-    dataset = await knowledge.datasets.create(
+    dataset = await new_dataset(
+        knowledge,
         ProjectId.parse(fictional.PROJECT),
         DatasetMetadata(title="Fictional release", description="", licence="CC0", keywords=()),
         CURATOR,
     )
     with pytest.raises(DmwError) as error:
-        await knowledge.datasets.create_version(
+        await next_version(
+            knowledge,
             DatasetId.parse(dataset.dataset_id),
             members=[first.key, revision.key],
             expected_latest_version=0,

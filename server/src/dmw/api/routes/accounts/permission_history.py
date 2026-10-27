@@ -1,10 +1,11 @@
-"""Which project permissions existed when (Q-67): the history of grants and revocations,
-and who held which role and curation at a given time. For project administrators and
-administrators (`manage_members`).
+"""Which project permissions existed when (Q-67): the history of grants, revocations and
+rule changes (ST-1), and who held which role and curation at a given time. For project
+administrators and administrators (`manage_members`).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Annotated, Final
 
@@ -18,6 +19,7 @@ from dmw.accounts import (
     PermissionEvent,
     ProjectPermissions,
     ProjectRole,
+    ProjectRuleName,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
@@ -47,7 +49,7 @@ class PersonBody(ResponseBody):
 class PermissionEventBody(ResponseBody):
     id: str
     change: PermissionChange
-    user: PersonBody
+    user: PersonBody | None = Field(description="None for a rule change.")
     role: ProjectRole | None
     assignment_id: str | None
     item_kind: str | None
@@ -55,6 +57,12 @@ class PermissionEventBody(ResponseBody):
     actor: PersonBody | None = Field(description="None for an event rebuilt from old records.")
     at: datetime
     reconstructed: bool
+    changed_rules: list[ProjectRuleName] | None = Field(
+        description="For a rule record: the rules it set or changed."
+    )
+    reason: str | None = Field(
+        description="Why the rules were changed; empty for a project's first rules."
+    )
 
 
 class HeldRoleBody(ResponseBody):
@@ -92,9 +100,9 @@ async def list_permission_history(
     events = await accounts.permission_history.history(
         principal, ProjectId.parse(project_id), limit=limit
     )
-    names = await _names(
+    names = await display_names(
         accounts,
-        [event.user_id for event in events]
+        [event.user_id for event in events if event.user_id is not None]
         + [event.actor for event in events if event.actor is not None],
     )
     return [_event_body(event, names) for event in events]
@@ -131,20 +139,20 @@ async def _permissions_body(
         if item_kind is not None and item_id is not None
         else None
     )
-    names = await _names(
+    names = await display_names(
         accounts,
         [*permissions.roles, *(held.user_id for held in permissions.curations)],
     )
     return ProjectPermissionsBody(
         at=permissions.at,
         roles=[
-            HeldRoleBody(user=_person(user_id, names), role=role)
+            HeldRoleBody(user=person_body(user_id, names), role=role)
             for user_id, role in permissions.roles.items()
         ],
         curations=[
             HeldCurationBody(
                 assignment_id=str(held.assignment_id),
-                user=_person(held.user_id, names),
+                user=person_body(held.user_id, names),
                 item_kind=held.scope.item_kind.name,
                 item_id=str(held.scope.item_id) if held.scope.item_id is not None else None,
             )
@@ -153,25 +161,27 @@ async def _permissions_body(
         item_curators=(
             None
             if item_curators is None
-            else [_person(user_id, names) for user_id in sorted(item_curators, key=str)]
+            else [person_body(user_id, names) for user_id in sorted(item_curators, key=str)]
         ),
     )
 
 
-async def _names(accounts: AccountsModule, user_ids: list[UserId]) -> dict[UserId, str]:
+async def display_names(accounts: AccountsModule, user_ids: Iterable[UserId]) -> dict[UserId, str]:
+    """The current display names of these users, for `person_body`."""
     return await accounts.users.display_names(set(user_ids))
 
 
-def _person(user_id: UserId, names: dict[UserId, str]) -> PersonBody:
+def person_body(user_id: UserId, names: dict[UserId, str]) -> PersonBody:
     return PersonBody(user_id=str(user_id), display_name=names.get(user_id))
 
 
 def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionEventBody:
     curation = event.curation
+    settings = event.settings
     return PermissionEventBody(
         id=str(event.id),
         change=event.change,
-        user=_person(event.user_id, names),
+        user=person_body(event.user_id, names) if event.user_id is not None else None,
         role=event.membership.role if event.membership is not None else None,
         assignment_id=str(curation.assignment_id) if curation is not None else None,
         item_kind=curation.scope.item_kind.name if curation is not None else None,
@@ -180,7 +190,9 @@ def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionE
             if curation is not None and curation.scope.item_id is not None
             else None
         ),
-        actor=_person(event.actor, names) if event.actor is not None else None,
+        actor=person_body(event.actor, names) if event.actor is not None else None,
         at=event.at,
         reconstructed=event.reconstructed,
+        changed_rules=sorted(settings.changed) if settings is not None else None,
+        reason=settings.reason if settings is not None else None,
     )

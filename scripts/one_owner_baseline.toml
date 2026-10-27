@@ -1,0 +1,8 @@
+# Sites of the one-owner rules (scripts/check_one_owner.py) when the check was added.
+# A listed file may not gain sites. This list only shrinks; each entry says why it is here.
+
+[[sites]]
+rule = "sparql-guard"
+path = "tools/researchspace-config/dmw_researchspace/rewrite.py"
+count = 1
+reason = "Not a guard: rewrites ResearchSpace's Blazegraph full-text SERVICE call into a local pattern before the query reaches QLever. Another runtime and another job; stays."

@@ -50,7 +50,6 @@ from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload, 
 from dmw.threads.persistence.imports import stored_import
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.services.thread_log.log import EntryDraft
-from dmw.threads.services.turns.outlines import current_workflow
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -250,7 +249,7 @@ class ThreadImports:
                 and payload.output.change_set_id not in own_change_sets
             ):
                 raise refusal(RecordingRefusal.CHANGE_SET_NOT_MAPPED, str(entry.number))
-        outline = await self._context.outlines.outline(current_workflow(entries))
+        outline = await self._context.outlines.path_outline(entries)
         view = fold_path(entries, outline, first_own_number=1)
         if view.state is ThreadState.LIVE or view.open_turn is not None:
             raise refusal(RecordingRefusal.NOT_SAVED)

@@ -26,17 +26,20 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.bindings import project_bindings_of
+from dmw.content.process.bindings import UnavailableLibrary, project_bindings_of
 from dmw.content.process.capability_overrides import (
     CapabilityOverridesContent,
     override_problems,
 )
 from dmw.content.process.definition_context import (
+    UNRESOLVED_REFERENCE,
     DefinitionContext,
     DefinitionProblem,
     ResolvedItem,
     pinned,
     requirement_path_problems,
+    resolve_pinned,
+    unresolved_message,
 )
 from dmw.content.process.definition_files import lifecycle_field
 from dmw.content.process.definition_values import FloatingItemSelector, PinnedItemSelector
@@ -84,6 +87,7 @@ if TYPE_CHECKING:
     from dmw.content.process.selectors import Selector
 
 __all__ = [
+    "UNRESOLVED_REFERENCE",
     "DefinitionContext",
     "DefinitionProblem",
     "EditedDefinition",
@@ -91,6 +95,7 @@ __all__ = [
     "definition_problems",
     "invalid_definitions",
     "require_valid_definitions",
+    "resolve_pinned",
 ]
 
 
@@ -282,12 +287,8 @@ def _selector_problems(
     for item_path, item_selector, kind in named:
         if isinstance(item_selector, PinnedItemSelector):
             resolved = context.resolve(item_selector.reference)
-            if resolved is None:
-                problems.append(
-                    DefinitionProblem(
-                        item_path, "No item version in this repository has this reference."
-                    )
-                )
+            if resolved is None or isinstance(resolved, UnavailableLibrary):
+                problems.append(DefinitionProblem(item_path, unresolved_message(resolved)))
             elif kind is not None and resolved.kind is not kind:
                 problems.append(
                     DefinitionProblem(

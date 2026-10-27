@@ -13,6 +13,9 @@ from dmw.accounts import Action
 from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
     ForkBody,
+    ForkPointBody,
+    ForkPreviewBody,
+    ForkRequestBody,
     HumanInputBody,
     PostMessageBody,
     RequestTurnBody,
@@ -101,6 +104,21 @@ async def read_entries(
 
 
 @threads_router.get(
+    "/threads/{thread_id}/fork-point",
+    summary="The bindings and Workflow at an entry, which a fork there inherits",
+    responses=THREAD_RESPONSES,
+)
+async def read_fork_point(
+    thread_id: str, caller: Caller, at_entry: Annotated[int, Query(ge=1)]
+) -> ForkPointBody:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    point = await caller.threads.starts.fork_point(thread.thread_id, at_entry)
+    return ForkPointBody(
+        at_entry=at_entry, bindings=point.view.bindings, workflow=point.view.workflow
+    )
+
+
+@threads_router.get(
     "/threads/{thread_id}/forks",
     summary="The Threads forked from this one",
     responses=THREAD_RESPONSES,
@@ -134,17 +152,32 @@ async def search_threads(
 )
 async def fork_thread(thread_id: str, body: ForkBody, caller: Caller) -> ThreadBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.PROPOSE_CHANGE)
+    request = body.request()
     loaded = await caller.threads.starts.fork(
         thread.thread_id,
-        at_entry=body.at_entry,
+        at_entry=request.at_entry,
         title=body.title,
-        bindings=body.bindings,
-        workflow=VersionRef.parse(body.workflow) if body.workflow is not None else None,
-        continue_with_step=body.continue_with_step,
+        bindings=request.bindings,
+        workflow=request.workflow,
+        continue_with_step=request.continue_with_step,
         actor=caller.principal.user_id,
         client_key=body.client_request_id,
+        corpus_version=request.corpus_version,
     )
     return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+
+
+@threads_router.post(
+    "/threads/{thread_id}/fork-preview",
+    summary="What a fork would keep and run, from the fork's own plan; writes nothing",
+    responses=THREAD_RESPONSES,
+)
+async def preview_fork(thread_id: str, body: ForkRequestBody, caller: Caller) -> ForkPreviewBody:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    preview = await caller.threads.starts.preview_fork(
+        thread.thread_id, body.request(), caller.principal.user_id
+    )
+    return ForkPreviewBody.of(preview)
 
 
 @threads_router.post(

@@ -15,7 +15,7 @@ import HostOfferPanel from "../hosting/HostOfferPanel";
 import { useThreadLiveClient, useLiveThread } from "../live/threadLiveContext";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 import { lastNumberOf } from "../live/threadLog";
-import { threadDisplayStatus, threadStatusFacts } from "../status/threadStatus";
+import { supersededRequests, threadDisplayStatus, threadStatusFacts } from "../status/threadStatus";
 import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type ThreadContextValue } from "./threadPageContext";
@@ -83,6 +83,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, beside, ove
     }
   }, [client, threadId, highlightedEntry, base, loadingEarlier, live]);
 
+  const superseded = useMemo(() => supersededRequests(entries), [entries]);
   const context: ThreadContextValue = {
     threadId,
     overview,
@@ -92,6 +93,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, beside, ove
     highlightedEntry,
     onForkAt: mayFork ? setForkAt : null,
     openHumanStepEntry: facts.openHumanStepEntry,
+    supersededRequests: superseded,
     mayWrite,
     openTurn,
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
@@ -134,7 +136,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, beside, ove
           />
         </div>
       </div>
-      {forkAt === null ? null : <ForkDialog threadId={threadId} threadTitle={overview.title} projectId={overview.projectId} current={{ bindings: overview.bindings, workflow: overview.workflow }} atEntry={forkAt} onClose={() => { setForkAt(null); }} />}
+      {forkAt === null ? null : <ForkDialog threadId={threadId} threadTitle={overview.title} projectId={overview.projectId} atEntry={forkAt} onClose={() => { setForkAt(null); }} />}
     </ThreadContext.Provider>
   );
 }

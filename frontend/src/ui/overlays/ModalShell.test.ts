@@ -97,6 +97,16 @@ describe("ModalShell", () => {
     expect(document.activeElement).toBe(byId("opener"));
   });
 
+  it("still closes on Escape after the focused control was disabled and focus fell to the page", async () => {
+    await render();
+    await act0(() => { byId("opener")?.click(); });
+    byId("last-button")?.focus();
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+    await key(document.body, { key: "Escape" });
+    expect(dialogs()).toHaveLength(0);
+  });
+
   it("keeps Tab inside the dialog", async () => {
     await render();
     await act0(() => { byId("opener")?.click(); });

@@ -27,9 +27,11 @@ as the functionality still works and the result is cleaner.
 
 - **Checks start as ratchets.** <!-- rule:ratchet-baselines --> A new check lists today's
   violations in a baseline next to it, each with a reason. The baseline only shrinks.
-- **Reuse components, don't rebuild them.** <!-- rule:reuse-components --> Independent
-  projects stay their own repos; DMW pins them and improves them through pull requests
-  there. Before copying or rebuilding one, present the options to Johannes.
+- **Reuse components, don't rebuild them.** <!-- rule:reuse-components --> Large, maintained
+  projects with a use of their own elsewhere stay their own repos; DMW pins them and improves
+  them through pull requests there. Small code only DMW needs moves under DMW, into the
+  module that owns its job, and its copies go (2026-10-26). Before copying, moving or
+  rebuilding one, present the options to Johannes.
   <!-- DMW: GTA's provider work was ported into the connector without asking (2026-10-20). -->
 - **Discover, don't hardcode.** <!-- rule:discover-provider-facts --> Provider and model
   facts come from the providers at run time, never from constants in code.

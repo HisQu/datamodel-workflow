@@ -18,10 +18,14 @@ from dmw.threads.domain.lifecycles import (
     ThreadEvent,
     ThreadState,
 )
-from dmw.threads.domain.turn_entries import ToolValueOutput
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
+from dmw.threads.domain.turn_entries import ToolValueOutput, TurnRequestedPayload
 from dmw.threads.protocol.turns import ProviderContact
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import OpenHumanStep, OpenTurn
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import RecordedProblem, StructuredOutput
@@ -44,6 +48,21 @@ def session_was_gone(provider_contact: ProviderContact, problem: RecordedProblem
         provider_contact is ProviderContact.NONE
         and problem is not None
         and problem.code == ErrorCode.AGENT_SESSION_UNAVAILABLE.identifier
+    )
+
+
+def superseded_request(payload: object) -> int | None:
+    """The human step request a rerun request withdraws, if it withdraws one (RF-03)."""
+    if isinstance(payload, TurnRequestedPayload | ToolTurnRequestedPayload):
+        return payload.supersedes
+    return None
+
+
+def superseded_requests(path: Sequence[ThreadEntry]) -> frozenset[int]:
+    """Every human step request a rerun on `path` withdrew: an answer to one is history
+    and settles nothing (RF-03)."""
+    return frozenset(
+        withdrawn for entry in path if (withdrawn := superseded_request(entry.payload)) is not None
     )
 
 
@@ -75,7 +94,6 @@ class FoldHeader:
     bindings: ThreadBindings
     workflow: str | None
     workflow_active: bool
-    workflow_completed: bool = False
     last_number: int = 0
     open_turn: OpenTurn | None = None
     open_human_step: OpenHumanStep | None = None

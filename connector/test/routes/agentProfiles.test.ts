@@ -89,17 +89,17 @@ describe("which setup a turn runs with (agent-profiles.md AP-1, AP-6)", () => {
 
   it("starts a DMW-only turn of a user-profile agent in DMW's own folder", () => {
     const data = temporaryDirectory("dmw-only");
-    const environment = adapterEnvironment("codex", agent("codex"), data, { CODEX_HOME: "/fictional/home/.codex" }, "dmw_only");
+    const environment = adapterEnvironment("codex", agent("codex"), data, "dmw_only", { CODEX_HOME: "/fictional/home/.codex" });
     expect(environment["CODEX_HOME"]).toBe(agentProfileDirectory(data, "codex"));
-    expect(adapterEnvironment("codex", agent("codex"), data, { CODEX_HOME: "/fictional/home/.codex" })["CODEX_HOME"]).toBe("/fictional/home/.codex");
+    expect(adapterEnvironment("codex", agent("codex"), data, "extend", { CODEX_HOME: "/fictional/home/.codex" })["CODEX_HOME"]).toBe("/fictional/home/.codex");
   });
 
   it("switches Claude Code's auto memory off in every DMW turn unless the user opted in for their own setup (AP-4)", () => {
     const data = temporaryDirectory("claude-memory");
-    expect(adapterEnvironment("claude", agent("claude"), data, {})[claudeAutoMemoryOffVariable]).toBe("1");
-    expect(adapterEnvironment("claude-dedicated", agent("claude-dedicated"), data, {})[claudeAutoMemoryOffVariable]).toBe("1");
-    expect(adapterEnvironment("claude-memory", agent("claude-memory"), data, {})[claudeAutoMemoryOffVariable]).toBeUndefined();
-    expect(adapterEnvironment("claude-memory", agent("claude-memory"), data, {}, "dmw_only")[claudeAutoMemoryOffVariable]).toBe("1");
+    expect(adapterEnvironment("claude", agent("claude"), data, "extend", {})[claudeAutoMemoryOffVariable]).toBe("1");
+    expect(adapterEnvironment("claude-dedicated", agent("claude-dedicated"), data, "extend", {})[claudeAutoMemoryOffVariable]).toBe("1");
+    expect(adapterEnvironment("claude-memory", agent("claude-memory"), data, "extend", {})[claudeAutoMemoryOffVariable]).toBeUndefined();
+    expect(adapterEnvironment("claude-memory", agent("claude-memory"), data, "dmw_only", {})[claudeAutoMemoryOffVariable]).toBe("1");
   });
 });
 

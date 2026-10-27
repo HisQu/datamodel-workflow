@@ -6,8 +6,22 @@ from urllib.parse import quote
 from dmw_researchspace.labels import Labels
 from dmw_researchspace.release_scope import ReleaseScope
 
-FINDER = "http://www.researchspace.org/resource/dmw/Finder"
-FINDER_LINK = f'<a href="/resource/?uri={quote(FINDER, safe="")}">Search resources</a>'
+APP_BASE = "http://www.researchspace.org/resource/dmw/"
+"""Where generated pages, forms and configurations live; a project's are under
+`projects/<key>/`, so several projects share one ResearchSpace (K-13)."""
+FINDER = APP_BASE + "Finder"
+
+
+def app_base(project_key: str | None) -> str:
+    if project_key is None:
+        return APP_BASE
+    if not project_key or not all(c.isascii() and (c.isalnum() or c in "-_") for c in project_key):
+        raise ValueError("A project key holds only ASCII letters, digits, '-' and '_'")
+    return f"{APP_BASE}projects/{project_key}/"
+
+
+def finder_link(base: str = APP_BASE) -> str:
+    return f'<a href="/resource/?uri={quote(base + "Finder", safe="")}">Search resources</a>'
 
 
 def finder_page(labels: Labels, scope: ReleaseScope) -> str:

@@ -1,0 +1,143 @@
+"""F4 over HTTP (content.md D-18): the workspace comes with the project; Cloud creates the
+source, its mirror and its connection together or not at all; local uploads become commits
+of the corpus's upload source, whose first upload needs `manage_curators`."""
+
+from __future__ import annotations
+
+import io
+import tarfile
+from typing import TYPE_CHECKING
+
+import pytest
+
+from tests.content.fictional_corpora import REGISTER_SEGMENTATION
+from tests.source_control.live_git import (
+    commit_file,
+    live_server,
+    new_local_repository,
+    second_user,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from tests.source_control.live_git import LiveServer
+
+pytestmark = pytest.mark.mongo_integration
+
+WORKFLOW = "01a15e50-0000-7000-8000-000000000009@" + "a" * 40
+TAR = {"content-type": "application/x-tar"}
+
+
+def _tar(files: dict[str, bytes]) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w", format=tarfile.PAX_FORMAT) as archive:
+        for name, content in files.items():
+            member = tarfile.TarInfo(name)
+            member.size = len(content)
+            archive.addfile(member, io.BytesIO(content))
+    return buffer.getvalue()
+
+
+def _corpus(live: LiveServer) -> str:
+    created = live.api.post(
+        f"/api/projects/{live.project_id}/corpora",
+        headers=live.administrator,
+        json={
+            "name": "Fictional register",
+            "segmentation": REGISTER_SEGMENTATION.model_dump(mode="json"),
+        },
+    )
+    assert created.status_code == 201, created.text
+    return str(created.json()["corpus_id"])
+
+
+def _sources(live: LiveServer) -> list[dict[str, object]]:
+    listed = live.api.get(f"/api/projects/{live.project_id}/sources", headers=live.administrator)
+    assert listed.status_code == 200, listed.text
+    return list(listed.json())
+
+
+def test_a_new_project_has_its_workspace_without_asking(tmp_path: Path) -> None:
+    # Spec: content.md D-18, "The workspace comes with the project (SC-2)".
+    with live_server(tmp_path) as live:
+        read = live.api.get(
+            f"/api/projects/{live.project_id}/workspace", headers=live.administrator
+        )
+
+        assert read.status_code == 200, read.text
+        assert read.json()["mounts"] == []
+
+
+def test_a_cloud_import_is_one_call_and_a_refused_one_creates_nothing(tmp_path: Path) -> None:
+    # Spec: content.md D-18, "Cloud: one operation, all or none".
+    with live_server(tmp_path, "\n[content.hosting]\nallow_local_mirrors = true\n") as live:
+        corpus = _corpus(live)
+        upstream = new_local_repository(tmp_path / "upstream")
+        commit_file(upstream, "register.txt", b"Fabelbach, first entry.")
+        path = f"/api/projects/{live.project_id}/source-imports"
+        body = {"remote": str(upstream), "corpus_id": corpus, "workflow": WORKFLOW}
+
+        refused = live.api.post(
+            path, headers=live.administrator, json={**body, "workflow": "no version"}
+        )
+        assert refused.status_code == 422, refused.text
+        assert _sources(live) == []
+
+        created = live.api.post(path, headers=live.administrator, json=body)
+        assert created.status_code == 201, created.text
+        source = created.json()["source"]["repository_id"]
+        assert [item["repository_id"] for item in _sources(live)] == [source]
+        connections = live.api.get(
+            f"/api/sources/{source}/connections", headers=live.administrator
+        ).json()
+        assert [(c["corpus_id"], c["policy"], c["branch"]) for c in connections] == [
+            (corpus, "automatic", "main")
+        ]
+        fetched = live.api.post(f"/api/sources/{source}/mirror/fetch", headers=live.administrator)
+        assert fetched.status_code == 200, fetched.text
+        assert fetched.json()["status"] == "fetched"
+
+
+def test_an_upload_creates_the_upload_source_once_and_needs_curators_for_that(
+    tmp_path: Path,
+) -> None:
+    # Spec: content.md D-18, "Local: documents".
+    with live_server(tmp_path) as live:
+        corpus = _corpus(live)
+        path = f"/api/corpora/{corpus}/source-imports"
+        files = _tar({"Briefe/Größe 1.txt": b"eins\n", "Briefe/zwei.md": b"# zwei\n"})
+        contributor = second_user(live)
+        added = live.api.post(
+            f"/api/projects/{live.project_id}/members",
+            headers=live.administrator,
+            json={"email": "cai.fictional@example.invalid", "role": "contributor"},
+        )
+        assert added.status_code == 201, added.text
+
+        first_by_contributor = live.api.post(
+            path, params={"workflow": WORKFLOW}, headers={**contributor, **TAR}, content=files
+        )
+        assert first_by_contributor.status_code == 403, first_by_contributor.text
+        without_workflow = live.api.post(path, headers={**live.administrator, **TAR}, content=files)
+        assert without_workflow.status_code == 422, without_workflow.text
+        assert _sources(live) == []
+
+        first = live.api.post(
+            path,
+            params={"workflow": WORKFLOW},
+            headers={**live.administrator, **TAR},
+            content=files,
+        )
+        assert first.status_code == 200, first.text
+        assert (first.json()["created_source"], first.json()["file_count"]) == (True, 2)
+        assert first.json()["commit"] is not None
+        again = live.api.post(path, headers={**contributor, **TAR}, content=files)
+        assert again.status_code == 200, again.text
+        assert (again.json()["created_source"], again.json()["commit"]) == (False, None)
+        changed = live.api.post(
+            path, headers={**contributor, **TAR}, content=_tar({"Briefe/zwei.md": b"# neu\n"})
+        )
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["commit"] not in {None, first.json()["commit"]}
+        assert len(_sources(live)) == 1

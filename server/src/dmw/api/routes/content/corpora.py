@@ -13,7 +13,7 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
-from dmw.api.request_body import bounded_body
+from dmw.api.request_body import bounded_import_body
 from dmw.api.routes.content.bodies import (
     CorpusBody,
     CorpusCreationBody,
@@ -30,7 +30,6 @@ from dmw.api.routes.content.dependencies import (
     ContentCaller,
 )
 from dmw.content.public.corpus import CorpusImportRequest
-from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
@@ -133,7 +132,7 @@ async def import_json_lines(
 ) -> CorpusImportResultBody:
     corpus = await _permitted_import(corpus_id, caller)
     corpora = caller.content.corpora
-    body = await _bounded_body(request, corpora.maximum_import_bytes)
+    body = await bounded_import_body(request, corpora.maximum_import_bytes)
     result = await corpora.import_documents(
         corpus_id=corpus,
         request=CorpusImportRequest(
@@ -209,15 +208,3 @@ async def _permitted_import(corpus_id: str, caller: ContentCaller) -> Collection
 
 def _optional_commit(text: str | None) -> GitObjectId | None:
     return GitObjectId.parse(text) if text is not None else None
-
-
-async def _bounded_body(request: Request, maximum_bytes: int) -> bytes:
-    """The request body, read only up to the limit, so an oversized import costs no memory."""
-    body = await bounded_body(request, maximum_bytes)
-    if body is None:
-        raise DmwError(
-            ErrorCode.CONTENT_LIMIT_EXCEEDED,
-            f"The import exceeds the limit content.maximum_import_bytes = {maximum_bytes}.",
-            details={"setting": "content.maximum_import_bytes", "limit": maximum_bytes},
-        )
-    return body

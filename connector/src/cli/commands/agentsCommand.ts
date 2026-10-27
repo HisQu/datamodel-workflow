@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import os from "node:os";
 
+import { setEnvironmentValue } from "../../childProcess/environment.js";
 import { AcpAgentConnection } from "../../routes/acp/acpAgentConnection.js";
 import { adapterEnvironment, adapterLaunch, effectiveAgentSetup, resolveAdapter } from "../../routes/acp/adapterLaunch.js";
 import { connectorVersion } from "../../config/connectorVersion.js";
@@ -21,7 +22,7 @@ export async function agentsCommand(action: string | undefined, agentId: string 
   const adapter = resolveAdapter(agent);
   if (adapter.kind === "not_installed") throw new UsageError(adapter.reason);
   const setup = effectiveAgentSetup(agent, flags.dmwOnly === true ? "dmw_only" : "extend");
-  const environment = adapterEnvironment(agentId, agent, context.paths.dataDirectory, process.env, setup);
+  const environment = adapterEnvironment(agentId, agent, context.paths.dataDirectory, setup);
 
   const connection = await AcpAgentConnection.start(
     adapterLaunch(adapter.launchCommand, os.homedir(), environment),
@@ -35,7 +36,8 @@ export async function agentsCommand(action: string | undefined, agentId: string 
     printLine(`${agentId} announces no terminal login. Its login methods: ${methods.map((method) => method.name).join(", ") || "none"}.`);
     return 1;
   }
-  const loginEnvironment = { ...environment, ...(terminalLogin.env ?? {}) };
+  const loginEnvironment = { ...environment };
+  for (const [name, value] of Object.entries(terminalLogin.env ?? {})) setEnvironmentValue(loginEnvironment, name, value);
   const launch = adapterLaunch([...adapter.launchCommand, ...(terminalLogin.args ?? [])], os.homedir(), loginEnvironment);
   printLine(`Starting the login of ${agentId} (${setup === "extend" ? "your own setup" : "DMW's own folder"}).`);
   const login = spawn(launch.command, [...launch.args], {

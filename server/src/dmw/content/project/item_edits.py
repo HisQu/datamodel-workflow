@@ -15,9 +15,8 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING
 
-from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.bindings import ModuleKind
+from dmw.content.process.bindings import module_of
 from dmw.content.process.definition_files import (
     PROCESS_CONTENT_TYPES,
     is_definition_file,
@@ -25,12 +24,15 @@ from dmw.content.process.definition_files import (
 )
 from dmw.content.process.definition_rules import (
     DefinitionContext,
+    DefinitionProblem,
     EditedDefinition,
-    ResolvedItem,
+    invalid_definitions,
     require_valid_definitions,
+    resolve_pinned,
 )
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.vocabulary_types import class_parents
+from dmw.content.project.bindings_edits import SECOND_BINDINGS, bindings_after
 from dmw.content.project.edit_operations import (
     CreateItem,
     PatchRdfItem,
@@ -47,7 +49,9 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
+    from dmw.content.process.bindings import BindingsAt, ProjectBindings
     from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.process.definition_context import BlobReader
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.vocabulary_types import ClassParents
     from dmw.content.project.edit_operations import ItemEdit
@@ -77,13 +81,16 @@ class ItemEditContext:
 
     stored_file_at: Callable[[RepositoryPath], StoredFile | None]
     read_blob: Callable[[GitObjectId], bytes | None]
+    pinned_blob_reader: Callable[[ProjectBindings | None], BlobReader]
+    """For the bindings the project has once the edits apply, a reader of the blobs pinned
+    references name where a run finds them: the repository, then those libraries (PG-5)."""
     blob_id_of: Callable[[bytes], GitObjectId]
     codec: ItemFileCodec
     catalogue: StepCatalogue
     new_item_id: Callable[[], ItemId]
     maximum_edits_per_commit: int
-    module: ModuleKind = ModuleKind.PROJECT
-    """The project's module kind after the edits: its bindings' (PG-5)."""
+    stored_bindings: BindingsAt | None = None
+    """The bindings artifact in the tree the edits apply to (PG-5)."""
     ontology_modules: Callable[[], Mapping[ItemId, bytes]] = no_ontology_modules
     """The ontology module files the edits apply to, by item, read only when a definition
     has `types` (P-18)."""
@@ -167,15 +174,25 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
                 plan.removed += 1
                 if kind is ProjectItemKind.ONTOLOGY_MODULE:
                     plan.modules[item_id] = None
+    after = bindings_after(context.stored_bindings, edits)
+    if after.second:
+        raise invalid_definitions(
+            [DefinitionProblem(f"edits.{index}.content", SECOND_BINDINGS) for index in after.second]
+        )
+    read_pinned_blob = context.pinned_blob_reader(after.bindings)
     require_valid_definitions(
         plan.definitions,
         DefinitionContext(
-            resolve=lambda reference: _resolved_item(context, plan, reference),
+            resolve=lambda reference: resolve_pinned(
+                lambda blob: plan.written.get(blob) or read_pinned_blob(blob),
+                context.codec,
+                reference,
+            ),
             item_exists=lambda kind, item_id: _item_exists(context, plan, kind, item_id),
             catalogue=context.catalogue,
             maximum_workflow_depth=context.codec.definition_limits.maximum_workflow_depth,
             vocabulary=context.codec.capability_vocabulary,
-            module=context.module,
+            module=module_of(after.bindings),
             model_classes=cache(lambda: _model_classes(context, plan)),
         ),
     )
@@ -328,20 +345,3 @@ def _required(context: ItemEditContext, blob: GitObjectId) -> bytes:
             details={"blob": str(blob)},
         )
     return content
-
-
-def _resolved_item(
-    context: ItemEditContext, plan: _Plan, reference: VersionRef
-) -> ResolvedItem | None:
-    """The item a pinned reference names: written by this commit, or in the repository."""
-    content = plan.written.get(reference.version) or context.read_blob(reference.version)
-    if content is None:
-        return None
-    try:
-        version = context.codec.item_version(reference, content)
-    except DmwError as error:
-        if error.code is ErrorCode.STORED_CONTENT_INVALID:
-            return None
-        raise
-    definition = version.content if isinstance(version, ProcessItemVersion) else None
-    return ResolvedItem(kind=version.kind, definition=definition)

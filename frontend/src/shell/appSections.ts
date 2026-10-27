@@ -20,12 +20,13 @@ export const APP_SECTIONS: readonly AppSection[] = [
   { id: "sources", path: ROUTE_PATTERNS.sources, labelKey: "sections.sources", sidebar: true },
   { id: "ontology", path: ROUTE_PATTERNS.ontology, labelKey: "sections.ontology", sidebar: true },
   { id: "reviews", path: ROUTE_PATTERNS.reviews, labelKey: "sections.reviews", sidebar: true },
-  { id: "data", path: ROUTE_PATTERNS.data, labelKey: "sections.data", sidebar: true },
+  // Releases are listed on the Ontology page (F2); Data is the extraction results alone.
+  { id: "data", path: ROUTE_PATTERNS.data, labelKey: "sections.data", sidebar: false },
   { id: "memories", path: ROUTE_PATTERNS.memories, labelKey: "sections.memories", sidebar: false },
 ];
 
 /** The sections whose pages sit beside a sidebar. */
-export type SidebarSectionId = Extract<AppSectionId, "threads" | "workflows" | "sources" | "ontology" | "reviews" | "data">;
+export type SidebarSectionId = Extract<AppSectionId, "threads" | "workflows" | "sources" | "ontology" | "reviews">;
 
 /** The section of a path if it has a sidebar, else `null`. */
 export function sidebarSectionOfPath(pathname: string): SidebarSectionId | null {

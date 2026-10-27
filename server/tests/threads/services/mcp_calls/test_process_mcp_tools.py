@@ -51,7 +51,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ItemId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
-from tests.support import at, each
+from tests.support import FakeAccess, at, each
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, lookup_skill, use, workflow
 
@@ -173,6 +173,7 @@ async def _context(world: World) -> tuple[ToolContext, LoadedThread, str]:
         loaded=reloaded,
         active=active,
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
+        access=FakeAccess(),
         settings=world.threads.settings.mcp_endpoint,
     )
     return context, loaded, skill

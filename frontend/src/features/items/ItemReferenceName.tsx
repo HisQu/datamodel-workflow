@@ -9,12 +9,15 @@ import { shortReference } from "../../shared/references/shortReferences";
  * A pinned item version as people read it: the item's name and its short version
  * (authoring-ui.md AU-8: "pinned references shown by item name and short version"),
  * linking to the item page. Names are read once per reference and kept for the session;
- * one that cannot be read shows the reference itself.
+ * one that cannot be read shows the reference itself, or `fallback` where one is given.
+ * Without `showVersion` only the name shows; the full reference stays in the tooltip.
  */
 
 interface ItemReferenceNameProps {
   reference: string;
   link?: boolean;
+  showVersion?: boolean;
+  fallback?: string;
   /**
    * The item's name when the caller reads the item itself: `null` while it does, or if it
    * could not. Left out, the name is looked up here.
@@ -22,7 +25,13 @@ interface ItemReferenceNameProps {
   knownName?: string | null;
 }
 
-export default function ItemReferenceName({ reference, link = true, knownName }: ItemReferenceNameProps) {
+export default function ItemReferenceName({
+  reference,
+  link = true,
+  showVersion = true,
+  fallback,
+  knownName,
+}: ItemReferenceNameProps) {
   const cache = useItemNames();
   const [resolved, setResolved] = useState<{ cache: ItemNameCache; reference: string; name: string | null } | null>(null);
   const name = knownName !== undefined ? knownName : resolved?.cache === cache && resolved.reference === reference ? resolved.name : null;
@@ -42,8 +51,8 @@ export default function ItemReferenceName({ reference, link = true, knownName }:
   }, [cache, knownName, reference]);
   const text = (
     <>
-      {name ?? <span className="font-mono">{shortReference("itemId", reference)}…</span>}
-      <span className="app-text-muted font-mono"> @{shortReference("version", reference)}</span>
+      {name ?? fallback ?? <span className="font-mono">{shortReference("itemId", reference)}…</span>}
+      {showVersion ? <span className="app-text-muted font-mono"> @{shortReference("version", reference)}</span> : null}
     </>
   );
   return link ? (

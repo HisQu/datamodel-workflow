@@ -114,9 +114,9 @@ seed-mvp2 email project="reports" *flags:
 seed-mvp2-prepared email project="reports" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports --with-prepared {{flags}}
 
-# Build the text converter's wheel and copy your folder of text documents into the connector's workspace.
-text-corpus-prepare folder:
-    {{script}} scripts/text_corpus_prepare.py "{{join(invocation_directory_native(), folder)}}"
+# Build the text converter's wheel for the connector; the documents are uploaded in the web app (Dokumente, Importieren).
+text-corpus-prepare:
+    {{script}} scripts/text_corpus_prepare.py
 
 # Load the text-corpus starter (Ingest text documents, segmentation rules, Annotate a document) into a project; asks for the password.
 seed-text-corpus email project="texts" *flags:
@@ -223,7 +223,7 @@ nrese-down:
 check: check-except-server-tests check-server-tests
 
 # Every check of `just check` but the server tests; `just gate` runs those once, against its databases.
-check-except-server-tests: check-core-boundary check-agents-size check-python-size check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
+check-except-server-tests: check-core-boundary check-agents-size check-python-size check-one-owner check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
@@ -273,6 +273,10 @@ check-agents-size:
 # Fail if a Python file passes 500 lines or a file over the limit grows (scripts/python_size_baseline.toml lists today's).
 check-python-size:
     python scripts/check_python_size.py
+
+# Fail if a rule with one owner is written again: a child environment outside the connector's childProcess/, or a second SPARQL SERVICE guard (scripts/one_owner_baseline.toml lists today's).
+check-one-owner:
+    python scripts/check_one_owner.py
 
 # Fail if a tracked JSON file is not in the readable layout (Q-133; exclusions with reasons in scripts/json_layout.toml). `--fix` rewrites them.
 check-json-layout *options:

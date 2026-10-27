@@ -6,10 +6,8 @@ import { newClientKey, startThread } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
-import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { formatCollectionVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
-import { shortReference } from "../../../shared/references/shortReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
@@ -23,6 +21,7 @@ import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { useCorpusSelection } from "../../sources/corpus/corpusSelectionContext";
 import { notifyThreadListChanged } from "../data/threadListEvents";
+import { versionLabel } from "../data/versionLabels";
 import { BESIDE_SOURCE_QUERY } from "../beside/besidePanes";
 import EntriesSection from "./EntriesSection";
 import { entryBindings } from "./entrySelection";
@@ -90,8 +89,7 @@ function StartThreadForm({ projectId, subject, workflow, onClose, entries, onEnt
           <select {...control} className={FORM_SELECT_CLASS} value={commit} onChange={(event) => { setChosenCommit(event.target.value); }}>
             {versions.value.map((version, index) => (
               <option key={version.commit} value={version.commit}>
-                {index === 0 ? `${t("threads.start.newest")} · ` : ""}
-                {version.message === "" ? shortReference("gitObject", version.commit) : version.message} · {formatDateTime(version.committedAt, i18n.resolvedLanguage)}
+                {versionLabel(version, index === 0 ? [t("threads.start.newest")] : [], i18n.resolvedLanguage)}
               </option>
             ))}
           </select>

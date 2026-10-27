@@ -92,14 +92,19 @@ def _carry(world: CaptureWorld, source: ResultKey | None = None) -> ExtractionFa
     assert api.client.portal is not None
     facts = api.client.portal.call(carry)
     versions = f"/api/datasets/{at(world.version, 'release', 'dataset_id')}/versions"
-    world.version = _ok(
+    _ok(
         api.client.post(
-            versions,
+            f"/api/projects/{api.project_id}/releases",
             headers=api.headers,
-            json={"members": [str(facts.key)], "expected_latest_version": 1},
+            json={
+                "metadata": {"title": "Fictional captures", "licence": "CC-BY-4.0"},
+                "members": [str(facts.key)],
+                "expected_latest_version": 1,
+            },
         ),
         201,
     )
+    world.version = _ok(api.client.get(f"{versions}/2", headers=api.headers))
     world.receipt = _ok(
         api.client.post(f"{versions}/2/exports", headers=api.headers, json={"target_id": TARGET}),
         201,

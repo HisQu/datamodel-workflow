@@ -76,7 +76,7 @@ def test_a_connector_gets_the_workspace_saves_to_its_branch_and_hears_of_source_
         admin_token = live.issue_token()
         upstream = new_local_repository(tmp_path / "upstream")
         first = _push_source(live.remote(source, admin_token), upstream, "entries.txt", b"A\n")
-        workspace = live.api.put(
+        workspace = live.api.get(
             f"/api/projects/{live.project_id}/workspace", headers=live.administrator
         ).json()
         workspace_id = workspace["repository"]["repository_id"]

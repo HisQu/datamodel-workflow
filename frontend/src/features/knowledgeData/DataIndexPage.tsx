@@ -1,20 +1,17 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
-import { createDataset } from "../../api/knowledgeData/knowledgeDataApi";
+import { Link } from "react-router";
 import type { CurationState } from "../../api/knowledgeData/knowledgeDataDecoders";
 import { CURATION_STATES } from "../../api/knowledgeData/knowledgeDataDecoders";
 import { appPaths } from "../../shared/routing/appPaths";
-import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
-import AppButton from "../../ui/buttons/AppButton";
-import DatasetMetadataForm from "./datasets/DatasetMetadataForm";
+import { useProjects } from "../../projects/projectContext";
 import ExtractionList from "./extractions/ExtractionList";
 import SegmentedControl from "../../ui/navigation/SegmentedControl";
 
 /**
  * `/data`: the project's extraction results, which come from Thread outputs and wait for a
- * curator, and a new dataset. The datasets themselves, licensed and versioned releases of
- * accepted results, are listed in the sidebar.
+ * curator. Accepted results are released from the Ontology page (K-12, F2): there is no
+ * "new dataset" here, since the first release creates it.
  */
 export default function DataIndexPage() {
   const { t } = useTranslation();
@@ -28,7 +25,8 @@ export default function DataIndexPage() {
         </>
       ) : (
         <>
-          <NewDataset projectId={projectId} />
+          <h2 className="app-title text-xl font-bold">{t("sections.data")}</h2>
+          <p className="app-text-muted text-sm">{t("data.index.intro")}</p>
           <Extractions projectId={projectId} />
         </>
       )}
@@ -36,38 +34,6 @@ export default function DataIndexPage() {
   );
 }
 
-
-/** The page title with "New dataset", and its form while open. */
-function NewDataset({ projectId }: { projectId: string }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const projects = useProjects();
-  const [creating, setCreating] = useState(false);
-  return (
-    <>
-      <div className="flex items-center gap-2">
-        <h2 className="app-title flex-1 text-xl font-bold">{t("sections.data")}</h2>
-        {chosenProjectPermits(projects, "propose_change") ? (
-          <AppButton variant="secondary" size="sm" onClick={() => { setCreating(!creating); }}>
-            {creating ? t("common.cancel") : t("data.index.newDataset")}
-          </AppButton>
-        ) : null}
-      </div>
-      <p className="app-text-muted text-sm">{t("data.index.intro")}</p>
-      {creating ? (
-        <div className="app-card p-3">
-          <DatasetMetadataForm
-            submitLabel={t("data.index.createDataset")}
-            onSubmit={async (metadata) => {
-              const created = await createDataset(projectId, metadata);
-              void navigate(appPaths.dataset(created.datasetId));
-            }}
-          />
-        </div>
-      ) : null}
-    </>
-  );
-}
 
 function Extractions({ projectId }: { projectId: string }) {
   const { t } = useTranslation();

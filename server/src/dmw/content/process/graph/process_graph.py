@@ -19,7 +19,12 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from dmw.content.process.artifacts import ArtifactContent
-from dmw.content.process.bindings import ModuleKind, ProjectBindings, project_bindings_of
+from dmw.content.process.bindings import (
+    ModuleKind,
+    ProjectBindings,
+    module_of,
+    project_bindings_of,
+)
 from dmw.content.process.graph.item_triples import item_version_quads
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.kernel.rdf import Quad, canonical_n_triples
@@ -120,8 +125,7 @@ def _own_bindings(versions: tuple[ProcessItemVersion, ...]) -> ProjectBindings |
 
 
 def _module_kind(versions: tuple[ProcessItemVersion, ...]) -> ModuleKind:
-    bindings = _own_bindings(versions)
-    return ModuleKind.PROJECT if bindings is None else bindings.module
+    return module_of(_own_bindings(versions))
 
 
 def _pinned_libraries(versions: tuple[ProcessItemVersion, ...]) -> tuple[CollectionVersionRef, ...]:

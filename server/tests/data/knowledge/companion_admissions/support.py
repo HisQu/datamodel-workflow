@@ -22,6 +22,7 @@ from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import OWL, RDF_TYPE, RDFS
 from dmw.kernel.refs import VersionRef
 from tests.data.knowledge import fictional_facts as fictional
+from tests.data.knowledge.curation_support import new_dataset, next_version
 from tests.data.knowledge.passing_release_checks import PassingReleaseChecks
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 
@@ -102,14 +103,16 @@ async def published(knowledge: KnowledgeData) -> DatasetVersion:
         await knowledge.extractions.decide(
             source.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=EDITOR
         )
-    dataset = await knowledge.datasets.create(
+    dataset = await new_dataset(
+        knowledge,
         ProjectId.parse(fictional.PROJECT),
         DatasetMetadata(
             title="Fictional companions", description="", licence="CC-BY-4.0", keywords=()
         ),
         EDITOR,
     )
-    version = await knowledge.datasets.create_version(
+    version = await next_version(
+        knowledge,
         DatasetId.parse(dataset.dataset_id),
         members=[source.source for source in sources],
         expected_latest_version=0,

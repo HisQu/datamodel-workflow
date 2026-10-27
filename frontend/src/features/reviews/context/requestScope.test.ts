@@ -33,9 +33,9 @@ describe("review requests", () => {
 
   it("names the unit's items a person curates, by kind or by item", () => {
     const assignments = [
-      { userId: "cy", itemKind: "ontology_module", itemId: null },
-      { userId: "cy", itemKind: "shapes", itemId: "other-shapes" },
-      { userId: "bo", itemKind: "shapes", itemId: "shapes" },
+      { assignmentId: "a1", userId: "cy", itemKind: "ontology_module", itemId: null },
+      { assignmentId: "a2", userId: "cy", itemKind: "shapes", itemId: "other-shapes" },
+      { assignmentId: "a3", userId: "bo", itemKind: "shapes", itemId: "shapes" },
     ];
 
     expect(curatedItemIds(assignments, "cy", ABBEY.items)).toEqual(["core"]);

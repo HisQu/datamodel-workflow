@@ -623,11 +623,12 @@ DMW is not tied to annual reports or the RG: any folder of TXT, Markdown, HTML, 
 PDF files becomes a corpus, cut by segmentation rules kept as a reviewed artifact.
 
 ```sh
-just text-corpus-prepare <folder>     # build the converter's wheel, copy the folder into the workspace
+just text-corpus-prepare              # build the converter's wheel for the connector
 just seed-text-corpus <your email>    # project "texts": empty corpus, "Ingest text documents", rules
 ```
 
-Then run "Ingest text documents" in the web app. Walkthrough, rules for other structures
+Then, on Dokumente, choose **Importieren**, **Lokal** and your folder: it is uploaded, and
+"Ingest text documents" converts it in a Thread. Walkthrough, rules for other structures
 and the proof run on six plays: [docs/demo/mvp2/own-corpus.md](docs/demo/mvp2/own-corpus.md).
 The converter: [tools/text-corpus/README.md](tools/text-corpus/README.md).
 

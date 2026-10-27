@@ -192,3 +192,44 @@ def test_a_readable_project_can_be_followed_on_the_browser_socket(api_world: Api
         error = receive_until(live, "error")
         assert at(error, "project_id") == "not-an-id"
         assert at(error, "thread_id") is None
+
+
+def test_the_fork_point_read_names_the_bindings_a_fork_there_inherits(
+    api_world: ApiWorld,
+) -> None:
+    """RF-04: the fork dialog reads the bindings and Workflow at the chosen entry."""
+    point = _ok(
+        api_world,
+        "GET",
+        f"/api/threads/{api_world.thread_id}/fork-point?at_entry=1",
+        api_world.headers,
+    )
+    assert point == {
+        "at_entry": 1,
+        "bindings": api_world.thread_body["bindings"],
+        "workflow": api_world.thread_body["workflow"],
+    }
+    outside = api_world.client.get(
+        f"/api/threads/{api_world.thread_id}/fork-point?at_entry=999", headers=api_world.headers
+    )
+    assert outside.status_code == 409
+    assert outside.json()["code"] == "invalid_fork_point"
+
+
+def test_the_fork_preview_shows_the_fork_and_writes_nothing(api_world: ApiWorld) -> None:
+    """D37: the dialog's preview comes from the fork's own plan, through a route that
+    writes nothing."""
+    thread = f"/api/threads/{api_world.thread_id}"
+    before = _ok(api_world, "GET", thread, api_world.headers)
+    preview = _ok(
+        api_world, "POST", f"{thread}/fork-preview", api_world.headers, json={"at_entry": 1}
+    )
+    assert isinstance(preview, dict)
+    assert preview["at_entry"] == 1
+    assert preview["bindings"] == api_world.thread_body["bindings"]
+    assert isinstance(preview["steps"], list)
+    assert preview["kept_input_changes"] == []
+    after = _ok(api_world, "GET", thread, api_world.headers)
+    assert isinstance(before, dict)
+    assert isinstance(after, dict)
+    assert after["last_entry_number"] == before["last_entry_number"]

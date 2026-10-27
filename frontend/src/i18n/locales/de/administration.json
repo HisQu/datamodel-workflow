@@ -1,0 +1,30 @@
+{
+  "installation": {
+    "changed": "Geändert: {{names}}",
+    "creatorCurates": "Wer ein Projekt anlegt, kuratiert jede Art von Element",
+    "firstStart": "Beim ersten Start aus der Konfigurationsdatei übernommen",
+    "hint": "Was Mitglieder über ihre Projektrollen hinaus dürfen, und mit welchen Regeln neue Projekte beginnen. Jedes Projekt wählt dann innerhalb davon. Jede Änderung braucht eine Begründung.",
+    "history": "Änderungen",
+    "memberProjectLimit": "Projekte, die ein Mitglied anlegen darf",
+    "memberProjectLimitHint": "Leer: unbegrenzt. Für Administratorinnen und Administratoren gilt keine Grenze.",
+    "membersCreateProjects": "Mitglieder dürfen Projekte anlegen",
+    "names": {
+      "creator_curates": "Ersteller kuratiert",
+      "member_project_limit": "Projektgrenze",
+      "members_create_projects": "Mitglieder legen Projekte an",
+      "new_projects": "Regeln für neue Projekte"
+    },
+    "newProjects": "Neue Projekte beginnen mit",
+    "newProjectsHint": "Jedes Projekt kann seine Regeln danach selbst ändern. Eine Änderung hier lässt bestehende Projekte, wie sie sind.",
+    "none": "Die Installation hat noch keine Einstellungen.",
+    "title": "Einstellungen der Installation"
+  },
+  "onlyAdministrators": "Nur Administratorinnen und Administratoren verwalten die Installation.",
+  "pages": {
+    "accounts": "Konten",
+    "installation": "Installation",
+    "researchSpace": "ResearchSpace",
+    "serverKeys": "Server-Schlüssel"
+  },
+  "title": "Administration"
+}

@@ -35,9 +35,11 @@ from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepInput,
     HumanStepRequestedPayload,
+    KeptInputChange,
     MessagePayload,
     ProblemConcern,
     ProblemPayload,
+    RetainedStep,
     SettingsChangedPayload,
     ThreadEntry,
     ThreadStartedPayload,
@@ -167,7 +169,17 @@ class LogBuilder:
         )
         return self
 
-    def forked(self, parent: str, *, by: UserId = HOST) -> LogBuilder:
+    def forked(
+        self,
+        parent: str,
+        *,
+        by: UserId = HOST,
+        workflow: VersionRef = WORKFLOW,
+        bindings: ThreadBindings = BINDINGS,
+        retained: tuple[RetainedStep, ...] | None = None,
+        continue_with: str | None = None,
+        kept_input_changes: tuple[KeptInputChange, ...] = (),
+    ) -> LogBuilder:
         self._add(
             ForkOriginPayload(
                 kind="fork_origin",
@@ -175,10 +187,12 @@ class LogBuilder:
                 title="A fictional fork",
                 parent=parent,
                 by=str(by),
-                bindings=BINDINGS,
-                workflow=str(WORKFLOW),
+                bindings=bindings,
+                workflow=str(workflow),
                 settings=settings(),
-                continue_with_step=None,
+                continue_with_step=continue_with,
+                retained_steps=retained,
+                kept_input_changes=kept_input_changes,
                 offer_entry=None,
             ),
             user_author(by),
@@ -219,7 +233,9 @@ class LogBuilder:
         covers: tuple[int, ...] = (),
         required: bool = False,
         destination: AnnotationDestination | None = None,
+        supersedes: int | None = None,
     ) -> int:
+        """With `supersedes`, a rerun that withdraws that waiting human step request."""
         blocks = (InputBlock(purpose=InputPurpose.TURN_NOTE, text="A fictional note."),)
         return self._add(
             TurnRequestedPayload(
@@ -262,6 +278,7 @@ class LogBuilder:
                     destination=destination,
                 ),
                 requested_by=None,
+                supersedes=supersedes,
             ),
             SYSTEM_AUTHOR,
         )
@@ -398,6 +415,18 @@ class LogBuilder:
                 bindings=BINDINGS,
                 previous_entry=self.first + len(self.entries) - 1,
             )
+        )
+
+    def completed(self) -> int:
+        """The runner's record that every step is done or skipped."""
+        return self._add(
+            WorkflowEventPayload(
+                kind="workflow_event",
+                event=WorkflowEventKind.COMPLETED,
+                step_key=None,
+                workflow=None,
+            ),
+            SYSTEM_AUTHOR,
         )
 
     def skipped(self, step_key: str) -> int:

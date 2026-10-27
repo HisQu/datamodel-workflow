@@ -64,7 +64,7 @@ async def read_review(change_set_id: str, caller: Caller) -> ReviewViewBody:
         change_set,
         caller_covered=await caller.coverage_of(project_id, touched),
         caller=caller.principal.user_id,
-        project_is_shared=await caller.project_is_shared(project_id),
+        second_reviewer_required=await caller.second_reviewer_required(project_id),
     )
     return ReviewViewBody.of(view, historical_review=await _imported_review(change_set, caller))
 
@@ -86,7 +86,7 @@ async def decide(change_set_id: str, body: DecisionRequestBody, caller: Caller) 
         comment=body.comment,
         actor=caller.principal.user_id,
         reviewer_grants=await caller.curation_grants_for(project_id, tuple(covered)),
-        project_is_shared=await caller.project_is_shared(project_id),
+        second_reviewer_required=await caller.second_reviewer_required(project_id),
     )
     return ReviewViewBody.of(view)
 
@@ -115,7 +115,7 @@ async def merge(change_set_id: str, body: MergeRequestBody, caller: Caller) -> R
         reason=body.reason,
         actor=caller.principal.user_id,
         reviewer_grants=await caller.curation_grants_for(project_id, tuple(covered)),
-        project_is_shared=await caller.project_is_shared(project_id),
+        second_reviewer_required=await caller.second_reviewer_required(project_id),
         release=body.release(),
     )
     return ReviewViewBody.of(view)
@@ -152,7 +152,7 @@ async def list_reviews(
         caller=caller.principal.user_id,
         coverage_of=caller.coverage_of,
         limit=limit,
-        project_is_shared=await caller.project_is_shared(project),
+        second_reviewer_required=await caller.second_reviewer_required(project),
     )
     return [ReviewListEntryBody.of(entry, project) for entry in entries]
 

@@ -50,6 +50,8 @@ WORKSPACE_DIRECTORY: Final = LOCAL_DIRECTORY / "workspace"
 WHEELS_DIRECTORY: Final = LOCAL_DIRECTORY / "wheels"
 """First-party wheels the connector's Python tool runtime may install, such as the converter."""
 CONNECTOR_TEMPLATE_FILE: Final = REPOSITORY_ROOT / "scripts" / "templates" / "connector.local.toml"
+SERVER_TEMPLATE_FILE: Final = REPOSITORY_ROOT / "scripts" / "templates" / "server.toml"
+RESEARCHSPACE_TOOL_DIRECTORY: Final = REPOSITORY_ROOT / "tools" / "researchspace-config"
 ORIGIN_PLACEHOLDER: Final = "{origin}"
 CONNECTOR_CONFIGURATION_SCHEMA: Final = (
     REPOSITORY_ROOT / "connector" / "schema" / "connector-config.schema.json"
@@ -316,50 +318,33 @@ def _server_configuration(
     ports: LocalPorts, setup_token: str, credentialed_mongo_url: str | None = None
 ) -> str:
     origin = f"http://127.0.0.1:{ports.web}"
-    data = DATA_DIRECTORY.as_posix()
-    mongo_url = credentialed_mongo_url or f"mongodb://127.0.0.1:{ports.mongo}"
-    return f"""\
-# DMW server, local development (README.md, Path A). Written by `just configure-local`.
-# Git ignores this folder. Every setting: server/src/dmw/kernel/configuration_defaults.toml.
+    replacements = {
+        "{server_port}": str(ports.server),
+        "{mongo_url}": credentialed_mongo_url or f"mongodb://127.0.0.1:{ports.mongo}",
+        "{database_name}": DATABASE_NAME,
+        "{setup_token}": setup_token,
+        "{session_cookie_name}": _session_cookie_name(origin),
+        "{data_directory}": DATA_DIRECTORY.as_posix(),
+        ORIGIN_PLACEHOLDER: origin,
+    }
+    return _filled(SERVER_TEMPLATE_FILE, replacements) + _researchspace_table()
 
-[server]
-port = {ports.server}
-# The interactive API docs at /api/docs, for local use only.
-api_documentation = true
-# The web app's dev server forwards the API from here; it names the browser's address.
-trusted_proxy_addresses = ["127.0.0.1"]
 
-[mongo]
-# A URL with a user is kept when this file is written again.
-connection_url = "{mongo_url}"
-database_name = "{DATABASE_NAME}"
+def _researchspace_table() -> str:
+    """This checkout's ResearchSpace configuration tool (knowledge-data.md K-13): the
+    platform ships none, so a checkout without it gets no ResearchSpace."""
+    if not RESEARCHSPACE_TOOL_DIRECTORY.is_dir():
+        return ""
+    tool = RESEARCHSPACE_TOOL_DIRECTORY.as_posix()
+    command = json.dumps(["uv", "run", "--no-sync", "--directory", tool, "python", "-m"])
+    return f"\n[data.researchspace]\ntool_command = {command}\n"
 
-[accounts]
-# Generated for this PC only. Lets the first administrator be created once.
-first_administrator_setup_token = "{setup_token}"
 
-# Plain HTTP on 127.0.0.1: the browser drops a Secure cookie there. Local use only.
-[accounts.session_cookie]
-name = "{_session_cookie_name(origin)}"
-secure = false
-
-[content]
-repositories_root_directory = "{data}/content-repositories"
-search_index_directory = "{data}/search-indexes"
-
-# The web app's dev server is the one origin of app and API.
-[threads.live_updates]
-allowed_origins = ["{origin}"]
-
-[threads.connector_hub]
-public_origin = "{origin}"
-
-[data.knowledge]
-store_directory = "{data}/knowledge-store"
-
-[data.identifiers]
-iri_base = "{origin}/id"
-"""
+def _filled(template: Path, replacements: dict[str, str]) -> str:
+    text = template.read_text(encoding="utf-8")
+    for placeholder, value in replacements.items():
+        text = text.replace(placeholder, value)
+    return text
 
 
 def _session_cookie_name(origin: str) -> str:
@@ -404,9 +389,7 @@ def connector_configuration(origin: str, claude_config_dir: str | None = None) -
         WORKSPACE_PLACEHOLDER: WORKSPACE_DIRECTORY.as_posix(),
         WHEELS_PLACEHOLDER: WHEELS_DIRECTORY.as_posix(),
     }
-    text = CONNECTOR_TEMPLATE_FILE.read_text(encoding="utf-8")
-    for placeholder, value in replacements.items():
-        text = text.replace(placeholder, value)
+    text = _filled(CONNECTOR_TEMPLATE_FILE, replacements)
     if claude_config_dir is not None:
         # An explicit existing login folder opts out of the dedicated default.
         text = text.replace(

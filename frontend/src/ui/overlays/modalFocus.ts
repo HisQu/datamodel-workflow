@@ -12,6 +12,10 @@ const openDialogs: HTMLElement[] = [];
  * The opener is read on the first render, before the dialog mounts: a control in it that
  * focuses itself on mount can't take the opener's place. If the opener is gone by the time
  * the modal closes, focus goes to the modal below, if any.
+ *
+ * When the focused control goes away or becomes disabled (a form's button while it sends),
+ * focus falls to the page's body. A key pressed then still belongs to the topmost dialog: it
+ * gets focus back and the key, so Escape and Tab keep working.
  */
 export function useModalFocus(overlay: RefObject<HTMLElement | null>, dialog: RefObject<HTMLElement | null>): void {
   const [opener] = useState(() => document.activeElement);
@@ -25,7 +29,14 @@ export function useModalFocus(overlay: RefObject<HTMLElement | null>, dialog: Re
     if (ownDialog !== null) openDialogs.push(ownDialog);
     // A control that focused itself on mount keeps its focus.
     if (ownDialog !== null && !ownDialog.contains(document.activeElement)) ownDialog.focus();
+    const strayKey = (event: globalThis.KeyboardEvent) => {
+      if (ownDialog === null || openDialogs.at(-1) !== ownDialog || event.target !== document.body) return;
+      ownDialog.focus();
+      ownDialog.dispatchEvent(new KeyboardEvent(event.type, event));
+    };
+    document.addEventListener("keydown", strayKey);
     return () => {
+      document.removeEventListener("keydown", strayKey);
       for (const element of madeInert) element.inert = false;
       const index = ownDialog === null ? -1 : openDialogs.lastIndexOf(ownDialog);
       if (index !== -1) openDialogs.splice(index, 1);

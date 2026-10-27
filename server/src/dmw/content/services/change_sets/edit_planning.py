@@ -1,0 +1,75 @@
+"""Item edits planned as tree changes on a commit of a project's content (D-11, D-12):
+pins checked first, every edit validated against the bindings the commit leaves, and no
+new item may take an ID another project's content holds (D-3)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
+from dmw.content.project.project_repository import ontology_module_files
+from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.project_libraries import read_bindings, searched_modules_with
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import CollectionVersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content.project.edit_operations import ItemEdit
+    from dmw.content.project.item_edits import PlannedItemEdits
+    from dmw.content.services.context import ContentContext
+    from dmw.content.services.process.project_libraries import ProjectLibraryService
+    from dmw.kernel.ids import CollectionId
+    from dmw.kernel.refs import GitObjectId
+
+
+async def plan_project_edits(
+    context: ContentContext,
+    libraries: ProjectLibraryService,
+    collection_id: CollectionId,
+    at_commit: GitObjectId,
+    edits: Sequence[ItemEdit],
+) -> PlannedItemEdits:
+    """The edits as tree changes on `at_commit`; raises if any edit is invalid, or
+    creates an item whose ID another project holds. Pins first: definitions may use them."""
+    await libraries.require_valid_pins(collection_id, edits)
+
+    def plan_edits() -> PlannedItemEdits:
+        store = context.open_store(collection_id)
+        own = (CollectionVersionRef(collection_id, at_commit), store)
+        edit_context = ItemEditContext(
+            stored_file_at=lambda path: store.read_file(at_commit, path),
+            read_blob=store.read_blob,
+            pinned_blob_reader=lambda after: searched_modules_with(context, own, after).read_blob,
+            blob_id_of=store.blob_id_of,
+            codec=context.item_files,
+            catalogue=context.step_catalogue,
+            new_item_id=ItemId.generate,
+            maximum_edits_per_commit=context.maximum_edits_per_commit,
+            stored_bindings=read_bindings(store, at_commit),
+            ontology_modules=lambda: ontology_module_files(store, at_commit),
+        )
+        return plan_item_edits(edits, edit_context)
+
+    plan = await in_worker_thread(plan_edits)
+    await _refuse_ids_of_other_collections(context, collection_id, plan.created_item_ids)
+    return plan
+
+
+async def _refuse_ids_of_other_collections(
+    context: ContentContext, collection_id: CollectionId, item_ids: Sequence[ItemId]
+) -> None:
+    """An item ID is unique on a server, so a bare reference finds its content (D-3).
+    Creating an item whose ID another project's content holds would make references to
+    that ID resolve in the wrong project, so it is refused."""
+    for item_id in item_ids:
+        owner = await context.records.item_locations.collection_of(item_id)
+        if owner is not None and owner != collection_id:
+            raise DmwError(
+                ErrorCode.RESOURCE_ALREADY_EXISTS,
+                f"The item ID {item_id} belongs to another project's content. Item IDs "
+                "are unique on a server; create the item with a new ID.",
+                details={"resource_kind": "item", "item_id": str(item_id)},
+            )

@@ -1,5 +1,6 @@
 import type { ReviewUnit } from "../../../api/content/curationApi";
-import type { CuratorAssignment, ReviewRequest } from "../../../api/content/reviewCollaborationApi";
+import type { ReviewRequest } from "../../../api/content/reviewCollaborationApi";
+import type { CuratorAssignment } from "../../../api/curatorsApi";
 
 /**
  * Review requests on the review page (curation-ui.md CU-10), pure: which requests concern

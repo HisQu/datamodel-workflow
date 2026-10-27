@@ -1,0 +1,94 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import MenuButton, { type MenuSection } from "./MenuButton";
+
+let container: HTMLDivElement;
+let root: Root;
+const chosen = vi.fn<(what: string) => void>();
+
+/** The project menu's shape: a titled group, rows with a gear each, and a last group. */
+const SECTIONS: readonly MenuSection[] = [
+  { id: "current", heading: "Fictional project", headingIsTitle: true, items: [{ id: "settings", label: "Settings", action: { kind: "select", onSelect: () => { chosen("settings"); } } }] },
+  {
+    id: "others",
+    heading: "Switch to",
+    items: [
+      {
+        id: "quellmar",
+        label: "Quellmar letters",
+        action: { kind: "select", onSelect: () => { chosen("quellmar"); } },
+        rowAction: { id: "quellmar-gear", label: "Settings of Quellmar letters", icon: "⚙", onSelect: () => { chosen("quellmar-gear"); } },
+      },
+    ],
+  },
+  { id: "all", items: [{ id: "help", label: "Guide", action: { kind: "open", href: "/guide/index.html" } }] },
+];
+
+beforeEach(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  chosen.mockReset();
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(async () => {
+  await act(async () => { await Promise.resolve(); root.unmount(); });
+  container.remove();
+});
+
+const render = () =>
+  act(async () => {
+    await Promise.resolve();
+    root.render(createElement(MenuButton, { sections: SECTIONS, renderTrigger: (trigger) => createElement("button", { ...trigger, type: "button" }, "Project") }));
+  });
+const trigger = () => container.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]');
+const focusedText = () => (document.activeElement as HTMLElement | null)?.getAttribute("aria-label") ?? document.activeElement?.textContent;
+const key = (target: Element | null, init: KeyboardEventInit) =>
+  act(async () => {
+    await Promise.resolve();
+    target?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+  });
+
+describe("MenuButton", () => {
+  it("opens on the arrow key and walks every item, row actions included, in order", async () => {
+    await render();
+    trigger()?.focus();
+    await key(trigger(), { key: "ArrowDown" });
+    expect(trigger()?.getAttribute("aria-expanded")).toBe("true");
+    expect(focusedText()).toBe("Settings");
+    const steps: (string | null | undefined)[] = [];
+    for (let index = 0; index < 3; index += 1) {
+      await key(document.activeElement, { key: "ArrowDown" });
+      steps.push(focusedText());
+    }
+    expect(steps).toEqual(["Quellmar letters", "Settings of Quellmar letters", "Guide"]);
+    await key(document.activeElement, { key: "ArrowDown" });
+    expect(focusedText()).toBe("Settings");
+  });
+
+  it("names its groups and gives each row action its own menu item", async () => {
+    await render();
+    await act(async () => { await Promise.resolve(); trigger()?.click(); });
+    const groups = [...container.querySelectorAll('[role="group"]')].map((group) => group.getAttribute("aria-label"));
+    expect(groups).toEqual(["Fictional project", "Switch to", null]);
+    const gear = container.querySelector('[aria-label="Settings of Quellmar letters"]');
+    expect(gear?.getAttribute("role")).toBe("menuitem");
+    expect(container.querySelector('a[role="menuitem"]')?.getAttribute("target")).toBe("_blank");
+  });
+
+  it("runs the chosen row action, closes, and returns focus to the button; Escape closes too", async () => {
+    await render();
+    await act(async () => { await Promise.resolve(); trigger()?.click(); });
+    await act(async () => { await Promise.resolve(); container.querySelector<HTMLElement>('[aria-label="Settings of Quellmar letters"]')?.click(); });
+    expect(chosen).toHaveBeenCalledWith("quellmar-gear");
+    expect(trigger()?.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger());
+
+    await key(trigger(), { key: "Enter" });
+    await key(document.activeElement, { key: "Escape" });
+    expect(container.querySelector('[role="menu"]')).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+  });
+});

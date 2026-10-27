@@ -76,7 +76,8 @@ export function listedStatusFacts(summary: ThreadSummary): ThreadStatusFacts {
 
 /**
  * The human step waiting for an answer, folded over entries in log order from what the
- * overview said: a request opens it; an answer to it, or skipping its step, closes it.
+ * overview said: a request opens it; an answer to it, skipping its step, or a rerun of an
+ * earlier step that supersedes it (RF-03) closes it.
  */
 export function openHumanStepEntry(fromOverview: number | null, entries: readonly ThreadEntry[]): number | null {
   let open = fromOverview;
@@ -88,11 +89,30 @@ export function openHumanStepEntry(fromOverview: number | null, entries: readonl
       openStepKey = payload.step_key;
     } else if (payload.kind === "human_input" && payload.answers_entry === open) {
       open = null;
+    } else if (open !== null && supersededBy(payload) === open) {
+      open = null;
     } else if (payload.kind === "workflow_event" && open !== null && (payload.event === "left" || (payload.event === "skipped" && payload.step_key === openStepKey))) {
       open = null;
     }
   }
   return open;
+}
+
+/** The human step requests among `entries` that a rerun superseded: it showed an older output (RF-03). */
+export function supersededRequests(entries: readonly ThreadEntry[]): ReadonlySet<number> {
+  const superseded = new Set<number>();
+  for (const { payload } of entries) {
+    const withdrawn = supersededBy(payload);
+    if (withdrawn !== null) {
+      superseded.add(withdrawn);
+    }
+  }
+  return superseded;
+}
+
+/** The waiting human step request a rerun's request entry withdraws, if any. */
+function supersededBy(payload: ThreadEntry["payload"]): number | null {
+  return (payload.kind === "turn_requested" || payload.kind === "tool_turn_requested") && payload.supersedes != null ? payload.supersedes : null;
 }
 
 /** Whether the latest finished turn failed and nothing was requested since. */

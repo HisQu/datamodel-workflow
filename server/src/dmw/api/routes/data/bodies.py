@@ -33,11 +33,11 @@ from dmw.kernel.rdf import term_text
 from dmw.kernel.refs import SegmentRef, VersionRef
 
 
-class _Body(BaseModel):
+class DataBody(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
-class StatementBody(_Body):
+class StatementBody(DataBody):
     """One extracted statement (an annotation) with its exact source (NFR-3)."""
 
     number: int = Field(description="Its place in the result, counting from 1.")
@@ -53,7 +53,7 @@ class StatementBody(_Body):
     note: str
 
 
-class EvidenceBody(_Body):
+class EvidenceBody(DataBody):
     segment: str
     segment_iri: str
     start: int
@@ -61,7 +61,7 @@ class EvidenceBody(_Body):
     quote: str
 
 
-class InstanceStatementBody(_Body):
+class InstanceStatementBody(DataBody):
     """One statement of instance data: what it says, and the spans that say it (K-9)."""
 
     number: int
@@ -71,7 +71,7 @@ class InstanceStatementBody(_Body):
     evidence: list[EvidenceBody]
 
 
-class ExtractionSummaryBody(_Body):
+class ExtractionSummaryBody(DataBody):
     source: str = Field(
         description="The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision."
     )
@@ -104,23 +104,23 @@ class ExtractionSummaryBody(_Body):
         )
 
 
-class ExtractionListBody(_Body):
+class ExtractionListBody(DataBody):
     items: list[ExtractionSummaryBody]
 
 
-class PendingProposalBody(_Body):
+class PendingProposalBody(DataBody):
     source: str
     by: str
     recorded_at: datetime
     newer: bool
 
 
-class LineageBody(_Body):
+class LineageBody(DataBody):
     accepted_head: str | None = None
     pending: list[PendingProposalBody] = Field(default_factory=list)
 
 
-class ExtractionBody(_Body):
+class ExtractionBody(DataBody):
     lineage: LineageBody = Field(default_factory=LineageBody)
     working_state_of: str | None = None
     superseded: list[str] = Field(default_factory=list)
@@ -218,16 +218,16 @@ def _instance_statements(
     ]
 
 
-class CurationRequestBody(_Body):
+class CurationRequestBody(DataBody):
     kind: Literal[CurationDecisionKind.ACCEPT, CurationDecisionKind.REJECT]
     comment: str = Field(default="", max_length=10_000, description="Required to reject.")
 
 
-class SparqlRequestBody(_Body):
+class SparqlRequestBody(DataBody):
     query: str = Field(min_length=1, description="A read-only SELECT or ASK query.")
 
 
-class SolutionTableBody(_Body):
+class SolutionTableBody(DataBody):
     variables: list[str]
     rows: list[list[str | None]] = Field(description="Values in N-Triples form; null if unbound.")
     truncated: bool
@@ -241,7 +241,7 @@ class SolutionTableBody(_Body):
         )
 
 
-class DatasetMetadataBody(_Body):
+class DatasetMetadataBody(DataBody):
     title: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=20_000)
     licence: str = Field(
@@ -260,7 +260,7 @@ class DatasetMetadataBody(_Body):
         )
 
 
-class DatasetVersionSummaryBody(_Body):
+class DatasetVersionSummaryBody(DataBody):
     number: int
     iri: str
     created_at: datetime
@@ -293,7 +293,7 @@ class DatasetVersionSummaryBody(_Body):
         )
 
 
-class DatasetBody(_Body):
+class DatasetBody(DataBody):
     dataset_id: str
     iri: str
     project_id: str
@@ -319,18 +319,11 @@ class DatasetBody(_Body):
         )
 
 
-class DatasetListBody(_Body):
+class DatasetListBody(DataBody):
     items: list[DatasetBody] = Field(description="Without their versions; read one for those.")
 
 
-class VersionRequestBody(_Body):
-    members: list[str] = Field(
-        min_length=1, description="Accepted extraction results, as `<thread>#<n>`."
-    )
-    expected_latest_version: int = Field(ge=0, description="0 before the first version.")
-
-
-class DatasetVersionBody(_Body):
+class DatasetVersionBody(DataBody):
     iri: str
     release: DatasetRelease
     package_digest: str
@@ -353,25 +346,15 @@ class DatasetVersionBody(_Body):
         )
 
 
-class ExportTargetBody(_Body):
-    target_id: str
-    title: str
-    kind: Literal["graph_store", "directory"]
-
-
-class ExportTargetListBody(_Body):
-    items: list[ExportTargetBody]
-
-
-class ExportRequestBody(_Body):
+class ExportRequestBody(DataBody):
     target_id: str = Field(min_length=1, max_length=63)
 
 
-class ExportListBody(_Body):
+class ExportListBody(DataBody):
     items: list[ExportRecord]
 
 
-class IriDescriptionBody(_Body):
+class IriDescriptionBody(DataBody):
     """What an IRI DMW issued names, and where its content is read (K-4)."""
 
     iri: str

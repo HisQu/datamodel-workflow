@@ -43,9 +43,21 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import UserId
     from dmw.kernel.rdf import Quad
+    from dmw.kernel.refs import GitObjectId
 
 DATASET_RESOURCE_KIND: Final = "dataset"
 VERSION_RESOURCE_KIND: Final = "dataset_version"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VersionRequest:
+    """What the next version is made of, and who asks."""
+
+    members: Sequence[ResultReference]
+    expected_latest_version: int
+    actor: UserId
+    model_version: GitObjectId | None = None
+    """A merged model version to check against; `None`: the newest."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,11 +74,12 @@ class Datasets:
     def __init__(self, context: KnowledgeContext) -> None:
         self._context = context
 
-    async def create(
+    def new_record(
         self, project_id: ProjectId, metadata: DatasetMetadata, actor: UserId
     ) -> DatasetRecord:
+        """A dataset not yet stored; `freeze` stores it with its first version (K-12)."""
         now = self._context.now()
-        record = DatasetRecord(
+        return DatasetRecord(
             dataset_id=str(DatasetId.generate()),
             project_id=str(project_id),
             metadata=metadata,
@@ -75,8 +88,6 @@ class Datasets:
             updated_at=now,
             latest_version=0,
         )
-        await self._context.records.datasets.insert(record)
-        return record
 
     async def update(self, dataset_id: DatasetId, metadata: DatasetMetadata) -> DatasetRecord:
         """New metadata for the next version; existing versions keep theirs."""
@@ -95,39 +106,43 @@ class Datasets:
 
     async def view(self, dataset_id: DatasetId) -> DatasetView:
         record = await self.record(dataset_id)
-        versions = await self._context.records.versions.list_of(dataset_id)
-        return DatasetView(record=record, versions=tuple(versions))
+        return DatasetView(record=record, versions=tuple(await self.versions_of(dataset_id)))
+
+    async def versions_of(self, dataset_id: DatasetId) -> list[DatasetVersion]:
+        """Newest first."""
+        return await self._context.records.versions.list_of(dataset_id)
 
     async def list_of_project(self, project_id: ProjectId) -> list[DatasetRecord]:
         return await self._context.records.datasets.list_of_project(project_id)
 
-    async def create_version(
-        self,
-        dataset_id: DatasetId,
-        *,
-        members: Sequence[ResultReference],
-        expected_latest_version: int,
-        actor: UserId,
+    async def freeze(
+        self, dataset: DatasetRecord, request: VersionRequest, *, stored: bool
     ) -> DatasetVersion:
         """Check these accepted results as one release, then freeze them, the dataset's
         metadata, the mapping and the IRI base into the next version, with the check report.
         `dataset_version_conflict` if another version came first; `dataset_member_invalid`
         for a member that is not an accepted result of the dataset's project or for multiple
         revisions of one lineage; `dataset_checks_failed` with the report if the release does
-        not pass its checks (D4)."""
+        not pass its checks (D4), against `request.model_version` or the newest. A record not
+        yet `stored` is stored only once its first version passed, so a refused first
+        release leaves no empty dataset behind (K-12). `Releases` is the one caller."""
         context = self._context
-        dataset = await self.record(dataset_id)
-        latest = await context.records.versions.latest_number(dataset_id)
-        if latest != expected_latest_version:
+        dataset_id = DatasetId.parse(dataset.dataset_id)
+        actor, model_version = request.actor, request.model_version
+        latest = await context.records.versions.latest_number(dataset_id) if stored else 0
+        if latest != request.expected_latest_version:
             raise _version_conflict(latest)
-        records = await self._members(dataset, members)
+        records = await self._members(dataset, request.members)
         sources = context.release_sources.attached
         release_context = ReleaseContext()
         context_quads: list[Quad] = []
         checks: ReleaseChecks | None = None
         if sources is not None:
-            content_version = await sources.latest_content_version(
-                ProjectId.parse(dataset.project_id)
+            project_id = ProjectId.parse(dataset.project_id)
+            content_version = (
+                await sources.latest_content_version(project_id)
+                if model_version is None
+                else await sources.merged_content_version(project_id, model_version)
             )
             checks = await check_release(
                 sources, content_version, records, context.iris, context.policy.report_limits
@@ -169,6 +184,8 @@ class Datasets:
             package_quads=unique,
             checks=checks,
         )
+        if not stored:
+            await context.records.datasets.insert(dataset)
         # The version's insert is the commit point (datasets_mongo.py).
         if not await context.records.versions.insert(version):
             raise _version_conflict(await context.records.versions.latest_number(dataset_id))

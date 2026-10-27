@@ -140,10 +140,11 @@ def step_2_two_pcs(state: RoundTrip) -> None:
     """Both administrator PCs receive real workspace tokens and the same note and source A."""
     assert state.upstream is not None
     state.on_demand_source_id = _mirror(state, "Fabelbach on-demand source")
-    workspace = state.client.put(
+    # The workspace came with the project (content.md D-18).
+    workspace = state.client.get(
         f"/api/projects/{state.project_id}/workspace", headers=state.administrator_headers
     )
-    assert workspace.status_code == 201, workspace.text
+    assert workspace.status_code == 200, workspace.text
     state.workspace_id = str(at(workspace.json(), "repository", "repository_id"))
     for name, source, policy in (
         ("automatic", state.source_id, "automatic"),
@@ -214,13 +215,26 @@ def accept_result(state: RoundTrip, result: Result) -> None:
 
 
 def publish_version(state: RoundTrip, number: int, members: list[Result]) -> None:
-    versions = f"/api/datasets/{state.dataset_id}/versions"
-    version = state.post(
-        versions,
-        {"members": [r.key for r in members], "expected_latest_version": number - 1},
+    """Release `members` from the Ontology page's route (K-12); the first creates the dataset."""
+    released = state.post(
+        f"/api/projects/{state.project_id}/releases",
+        {
+            "metadata": {
+                "title": "Fabelbach register people and petitions",
+                "description": "Invented acceptance data.",
+                "licence": "CC0-1.0",
+                "keywords": ["fictional", "Fabelbach"],
+            },
+            "members": [r.key for r in members],
+            "expected_latest_version": number - 1,
+        },
         status=201,
         headers=state.curator_headers,
     )
+    state.dataset_id = str(released["dataset_id"])
+    versions = f"/api/datasets/{state.dataset_id}/versions"
+    version = released["version"]
+    assert isinstance(version, dict)
     package = state.client.get(f"{versions}/{number}/package", headers=state.curator_headers)
     assert package.status_code == 200, package.text
     digest = str(version["package_digest"])
@@ -261,19 +275,6 @@ def step_3_extract_and_release(state: RoundTrip) -> None:
         result = extract(state, label, state.corpus_versions["c1"], state.documents["c1"][key])
         state.results[label] = result
         accept_result(state, result)
-    state.dataset_id = str(
-        state.post(
-            f"/api/projects/{state.project_id}/datasets",
-            {
-                "title": "Fabelbach register people and petitions",
-                "description": "Invented acceptance data.",
-                "licence": "CC0-1.0",
-                "keywords": ["fictional", "Fabelbach"],
-            },
-            headers=state.curator_headers,
-            status=201,
-        )["dataset_id"]
-    )
     publish_version(state, 1, [state.results[k] for k in ("a", "b", "c")])
 
 

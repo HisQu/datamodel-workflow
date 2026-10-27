@@ -6,7 +6,7 @@ Module B checks no permissions itself; these routes ask module A first (architec
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Annotated, Final
+from typing import Annotated, Final, Protocol
 
 from fastapi import Depends, Request
 
@@ -17,6 +17,7 @@ from dmw.accounts import (
     ItemResource,
     Principal,
     ProjectResource,
+    Resource,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
@@ -50,6 +51,24 @@ CONTENT_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 }
 
 
+class AccessCheck(Protocol):
+    """Module A's permission check, as the content admissions use it."""
+
+    async def require(self, principal: Principal, action: Action, resource: Resource) -> None:
+        """Return if permitted; otherwise raise `PERMISSION_DENIED`."""
+        ...
+
+
+async def require_readable_libraries(
+    access: AccessCheck, principal: Principal, edits: Sequence[ItemEdit]
+) -> None:
+    """Return if the principal may read every library the edits' bindings pin: pinning a
+    library takes reading it (Q-98, built provisionally); otherwise `PERMISSION_DENIED`.
+    The HTTP routes and the MCP tools that propose or commit edits both admit this way."""
+    for library in sorted(pinned_projects(edits), key=str):
+        await access.require(principal, Action.READ_PROJECT, ProjectResource(library))
+
+
 @dataclass(frozen=True, slots=True)
 class ContentCaller:
     """Who calls, what they may do, and the content module they call."""
@@ -63,11 +82,8 @@ class ContentCaller:
         await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
 
     async def require_readable_libraries(self, edits: Sequence[ItemEdit]) -> None:
-        """Return if the caller may read every library the edits' bindings pin: pinning a
-        library takes reading it (Q-98, built provisionally); otherwise
-        `PERMISSION_DENIED`."""
-        for library in sorted(pinned_projects(edits), key=str):
-            await self.require(Action.READ_PROJECT, library)
+        """`require_readable_libraries` for the caller."""
+        await require_readable_libraries(self.accounts.access, self.principal, edits)
 
     async def readable_change_set(self, change_set_id: str) -> tuple[ChangeSetId, ProjectId]:
         """The change set and its project, if the caller may read that project; otherwise
@@ -102,11 +118,13 @@ class ContentCaller:
             self.principal, Action.REVIEW_CHANGE, _corpus_resource(project_id, corpus_id)
         )
 
-    async def project_is_shared(self, project_id: ProjectId) -> bool:
-        """Whether the project has more than one member: then executable items need a
-        curator other than their author (reviews.md R-2)."""
-        members = await self.accounts.members.list_members(self.principal, project_id)
-        return len(members) > 1
+    async def second_reviewer_required(self, project_id: ProjectId) -> bool:
+        """Whether executable items need a curator other than their author (reviews.md
+        R-2): module A answers from the project's rule and its member count (ST-2). The
+        caller has checked `read_project` in the project."""
+        return await self.accounts.project_settings.executable_items_need_second_reviewer(
+            project_id
+        )
 
     async def coverage_of(
         self, project_id: ProjectId, items: Sequence[ItemLocation]

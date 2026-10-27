@@ -14,7 +14,6 @@ from dmw.api.resources import ApplicationResources
 from dmw.content.public.corpus import SegmentationConfiguration
 from dmw.content.public.git_host import MirrorIn
 from dmw.content.public.versioning import CollectionKind, canonical_json_bytes
-from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.json_forms import readable_json_bytes
@@ -33,12 +32,25 @@ from tests.seeding.in_process import (
     TestClientTransport,
     running_application,
 )
-from tests.source_control.git_harness import commit_files
+from tests.source_control.live_git import commit_file, new_local_repository
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
     from fastapi.testclient import TestClient
+
+
+@pytest.fixture
+def client(tmp_path: Path) -> Iterator[TestClient]:
+    """The seeding package's server, its sources following a local upstream."""
+    with running_application(tmp_path, local_mirrors=True) as test_client:
+        yield test_client
+
+
+def _upstream(tmp_path: Path) -> Path:
+    """The local repository a test's source follows; the seed's evidence names it."""
+    return tmp_path / "upstream"
 
 
 def _seed(tmp_path: Path, commit: str, *, all_records: bool) -> Path:
@@ -54,7 +66,7 @@ def _seed(tmp_path: Path, commit: str, *, all_records: bool) -> Path:
     )
     (directory / "corpus/documents.jsonl").write_bytes(payload)
     source = {
-        "repository": "https://example.invalid/register.git",
+        "repository": str(_upstream(tmp_path)),
         "commit": commit,
         "converter": "01a15f71-83d3-7424-aef1-aba9d04678f6@" + git_blob_id(tool.read_bytes()),
         "converter_version": "fixture-converter/1",
@@ -85,10 +97,15 @@ def _seed(tmp_path: Path, commit: str, *, all_records: bool) -> Path:
     return directory
 
 
-def _source_fixture(client: TestClient, project: str, user_id: str) -> tuple[str, str]:
+def _source_fixture(
+    client: TestClient, project: str, user_id: str, tmp_path: Path
+) -> tuple[str, str]:
+    """A hosted source that follows a local upstream: an update fetches it first (D-18)."""
     resources = client.app_state["application_resources"]
     assert isinstance(resources, ApplicationResources)
     assert client.portal is not None
+    upstream = new_local_repository(_upstream(tmp_path))
+    commit = commit_file(upstream, "entry.txt", b"Fabelbach, a fictional entry.")
 
     async def source_fixture() -> tuple[str, str]:
         host = resources.content.hosting
@@ -98,13 +115,9 @@ def _source_fixture(client: TestClient, project: str, user_id: str) -> tuple[str
             name="Fictional register",
             actor=UserId.parse(user_id),
         )
-        store = host.provider.open(record.collection_id)
-        commit = commit_files(store, None, {"entry.txt": b"Fabelbach, a fictional entry."})
-        store.update_references([ReferenceUpdate(ReferenceName("refs/heads/main"), None, commit)])
-        await host.configure_mirror(
-            record.collection_id, MirrorIn("https://example.invalid/register.git", ("main",), None)
-        )
-        return str(record.collection_id), str(commit)
+        await host.configure_mirror(record.collection_id, MirrorIn(str(upstream), ("main",), None))
+        await host.fetch_mirror(record.collection_id)
+        return str(record.collection_id), commit
 
     return client.portal.call(source_fixture)
 
@@ -120,7 +133,7 @@ def test_merged_seed_source_supplies_a_scoped_baseline_to_a_later_connection(
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     project = api.create_project("Fictional source seed").id
-    source_id, commit = _source_fixture(client, project, user.id)
+    source_id, commit = _source_fixture(client, project, user.id, tmp_path)
     seed = read_process_seed(_seed(tmp_path, commit, all_records=all_records))
     loaded = seed_processes(api, seed, project_name="Fictional source seed", user=user)
     corpus = loaded.corpus
@@ -168,8 +181,12 @@ def test_merged_seed_source_supplies_a_scoped_baseline_to_a_later_connection(
     assert isinstance(update, dict)
     requests = update["requests"]
     assert isinstance(requests, list)
-    assert isinstance(requests[0], dict)
-    assert requests[0]["old_commit"] == (commit if all_records else None)
+    if all_records:
+        # The head is imported in full: nothing is asked for (content.md D-18).
+        assert requests == []
+    else:
+        assert isinstance(requests[0], dict)
+        assert requests[0]["old_commit"] is None
     again = seed_processes(api, seed, project_name="Fictional source seed", user=user)
     assert again.corpus is not None
     assert again.corpus.corpus_version == corpus.corpus_version
@@ -211,7 +228,7 @@ def test_unmatched_or_stale_evidence_cannot_supply_a_connection_baseline(
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     project = api.create_project("Fictional source seed").id
-    source_id, commit = _source_fixture(client, project, user.id)
+    source_id, commit = _source_fixture(client, project, user.id, tmp_path)
     directory = _seed(tmp_path, commit, all_records=True)
     path = directory / "corpus/source.json"
     evidence = json.loads(path.read_bytes())
@@ -251,11 +268,13 @@ def test_source_finalization_checks_batches_under_the_same_document_limit(
 ) -> None:
     """Spec: robust seeds: the final provenance record cannot undo bounded uploading."""
     monkeypatch.setattr(process_seeding, "CORPUS_IMPORT_CHUNK_DOCUMENTS", 2)
-    with running_application(tmp_path, maximum_documents_per_import=2) as client:
+    with running_application(
+        tmp_path, maximum_documents_per_import=2, local_mirrors=True
+    ) as client:
         api = DmwApiClient(TestClientTransport(client))
         user = api.log_in(CURATOR_EMAIL, PASSWORD)
         project = api.create_project("Fictional source seed").id
-        _source, commit = _source_fixture(client, project, user.id)
+        _source, commit = _source_fixture(client, project, user.id, tmp_path)
         directory = _seed(tmp_path, commit, all_records=True)
         payload = b"".join(
             readable_json_bytes({"key": str(i), "text": "Fictional entry."}).replace(b"\n", b"")

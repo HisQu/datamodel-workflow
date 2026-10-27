@@ -1,0 +1,41 @@
+# DMW server, local development (README.md, Path A). Written by `just configure-local`
+# from scripts/templates/server.toml. Git ignores the written file. Every setting:
+# server/src/dmw/kernel/configuration_defaults.toml.
+
+[server]
+port = {server_port}
+# The interactive API docs at /api/docs, for local use only.
+api_documentation = true
+# The web app's dev server forwards the API from here; it names the browser's address.
+trusted_proxy_addresses = ["127.0.0.1"]
+
+[mongo]
+# A URL with a user is kept when this file is written again.
+connection_url = "{mongo_url}"
+database_name = "{database_name}"
+
+[accounts]
+# Generated for this PC only. Lets the first administrator be created once.
+first_administrator_setup_token = "{setup_token}"
+
+# Plain HTTP on 127.0.0.1: the browser drops a Secure cookie there. Local use only.
+[accounts.session_cookie]
+name = "{session_cookie_name}"
+secure = false
+
+[content]
+repositories_root_directory = "{data_directory}/content-repositories"
+search_index_directory = "{data_directory}/search-indexes"
+
+# The web app's dev server is the one origin of app and API.
+[threads.live_updates]
+allowed_origins = ["{origin}"]
+
+[threads.connector_hub]
+public_origin = "{origin}"
+
+[data.knowledge]
+store_directory = "{data_directory}/knowledge-store"
+
+[data.identifiers]
+iri_base = "{origin}/id"

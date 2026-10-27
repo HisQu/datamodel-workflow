@@ -4,6 +4,12 @@
   "close": "Close",
   "copyReference": {"copied": "Copied", "failed": "Couldn't copy", "label": "Copy reference"},
   "loading": "Loading…",
+  "settings": {
+    "edit": "Edit…",
+    "reason": "Reason",
+    "reasonHint": "Why this changes. Everyone who reads the history sees it.",
+    "save": "Save"
+  },
   "source": {
     "copy": "Copy",
     "layout": "Layout",

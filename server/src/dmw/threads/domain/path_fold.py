@@ -3,7 +3,7 @@ they drive (threads.md T-7)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
@@ -28,14 +28,13 @@ from dmw.threads.domain.entries import (
 )
 from dmw.threads.domain.lifecycles import (
     StepProgressEvent,
-    StepProgressState,
     ThreadEvent,
     ThreadState,
 )
+from dmw.threads.domain.path_progress import WorkflowProgress
 from dmw.threads.domain.path_rules import (
     HOSTING_EVENTS,
     FoldHeader,
-    apply_step,
     apply_thread,
     output_value_kind,
     session_was_gone,
@@ -45,7 +44,6 @@ from dmw.threads.domain.path_types import (
     OpenTurn,
     PartOutput,
     PathView,
-    StepProgress,
 )
 from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
@@ -64,7 +62,7 @@ from dmw.threads.protocol.turns import (
 )
 
 if TYPE_CHECKING:
-    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.entries import KeptInputChange, ThreadEntry
     from dmw.threads.domain.path_types import WorkflowOutline
 
 
@@ -73,7 +71,7 @@ class _Fold:
     outline: WorkflowOutline | None
     first_own_number: int
     header_or_none: FoldHeader | None = None
-    progress: dict[str, StepProgress] = field(default_factory=dict)
+    progress: WorkflowProgress = field(init=False)
     outputs: dict[tuple[str, str], PartOutput] = field(default_factory=dict)
     step_outputs: dict[str, dict[str, tuple[int, StructuredOutput]]] = field(default_factory=dict)
     """Turn ID -> part -> its latest `step_output` (entry number, output)."""
@@ -82,9 +80,17 @@ class _Fold:
     uncovered: dict[int, UncoveredMessage] = field(default_factory=dict)
     covers_of_open_turn: tuple[UncoveredMessage, ...] = ()
     blocked: set[str] = field(default_factory=set)
+    superseded: set[int] = field(default_factory=set)
+    kept_notes: dict[str, tuple[KeptInputChange, ...]] = field(default_factory=dict)
+    """Step key → the notes the path's latest fork recorded for it, until the step runs
+    again (`fork_notes`)."""
+    """Human step requests a rerun withdrew (`supersedes`)."""
     results_by_entry: dict[int, PartOutput] = field(default_factory=dict)
     """Each structured result by its output entry and, for an agent turn, by the turn's
     result entry too: what a fork at that entry binds as `@fork_point` (W-11)."""
+
+    def __post_init__(self) -> None:
+        self.progress = WorkflowProgress(outline=self.outline)
 
     @property
     def header(self) -> FoldHeader:
@@ -110,18 +116,8 @@ class _Fold:
                         text=payload.text,
                         addresses_agent=payload.addresses_agent,
                     )
-            case TurnRequestedPayload():
-                self._turn_opened(
-                    entry.number,
-                    payload.turn_id,
-                    payload.turn_kind,
-                    payload.step_key,
-                    payload.covers,
-                )
-            case ToolTurnRequestedPayload():
-                self._turn_opened(
-                    entry.number, payload.turn_id, TurnKind.STEP, payload.step_key, ()
-                )
+            case TurnRequestedPayload() | ToolTurnRequestedPayload():
+                self._turn_opened(entry.number, payload)
             case StepOutputPayload():
                 parts = self.step_outputs.setdefault(payload.turn_id, {})
                 parts[payload.part] = (entry.number, payload.output)
@@ -169,9 +165,8 @@ class _Fold:
             workflow=payload.workflow,
             workflow_active=payload.workflow is not None,
         )
-        self._reset_progress(payload.workflow)
-        if self.progress and self.outline is not None:
-            self._became_due(self.outline.steps[0].key, own=own)
+        self.progress.reset(payload.workflow)
+        self.progress.start(own=own)
 
     def _fork(self, entry: ThreadEntry, payload: ForkOriginPayload) -> None:
         header = self.header
@@ -191,6 +186,9 @@ class _Fold:
         else:
             self.outputs.pop((FORK_POINT_STEP, OutputPartName.RESULT), None)
         self.uncovered.clear()
+        self.kept_notes = {}
+        for change in payload.kept_input_changes:
+            self.kept_notes[change.step_key] = (*self.kept_notes.get(change.step_key, ()), change)
         self.blocked.clear()
         header.thread_id = entry.thread_id
         header.title = payload.title
@@ -201,18 +199,21 @@ class _Fold:
         header.bindings = payload.bindings
         header.workflow = payload.workflow
         header.workflow_active = payload.workflow is not None
-        header.workflow_completed = header.workflow_completed and same_workflow
-        if same_workflow:
-            # Keep a waiting human request answerable on this branch. Nothing new
-            # runs at a fork: progress stays, but no step starts by itself.
-            self.progress = {
-                key: replace(progress, automatic_eligible=False)
-                for key, progress in self.progress.items()
-            }
+        if payload.retained_steps is not None:
+            # The recorded continuation; the fork's completion is its own (T-10).
+            header.open_human_step = None
+            self.progress.reset(payload.workflow)
+            self.progress.retain(payload.retained_steps, payload.continue_with_step)
             return
+        if same_workflow:
+            # Keep a waiting human request answerable on this branch.
+            self.progress.nothing_starts_by_itself()
+            return
+        # A fork recorded before continuations: everything starts over, from the step named
+        # or the first without an answer.
         header.open_human_step = None
-        self._reset_progress(payload.workflow)
-        if not self.progress or self.outline is None:
+        self.progress.reset(payload.workflow)
+        if not self.progress.steps or self.outline is None:
             return
         continue_with = payload.continue_with_step or next(
             (
@@ -223,21 +224,26 @@ class _Fold:
             None,
         )
         if continue_with is not None:
-            self._became_due(continue_with, own=False)
+            self.progress.became_due(continue_with, own=False)
 
     def _turn_opened(
-        self,
-        number: int,
-        turn_id: str,
-        turn_kind: TurnKind,
-        step_key: str | None,
-        covers: tuple[int, ...],
+        self, number: int, payload: TurnRequestedPayload | ToolTurnRequestedPayload
     ) -> None:
         header = self.header
         if header.open_turn is not None:
             raise DmwError(
                 ErrorCode.THREAD_LOG_INVALID, "A turn was requested while another was open."
             )
+        if payload.supersedes is not None:
+            self._superseded(payload.supersedes)
+        turn_id, step_key = payload.turn_id, payload.step_key
+        if step_key is not None:
+            self.kept_notes.pop(step_key, None)  # its kept result is being replaced
+        turn_kind, covers = (
+            (payload.turn_kind, payload.covers)
+            if isinstance(payload, TurnRequestedPayload)
+            else (TurnKind.STEP, ())
+        )
         self.blocked.clear()
         self.covers_of_open_turn = tuple(
             self.uncovered.pop(message) for message in covers if message in self.uncovered
@@ -251,7 +257,7 @@ class _Fold:
             covers=covers,
         )
         if step_key is not None:
-            self._step_requested(step_key, StepProgressEvent.TURN_REQUESTED)
+            self.progress.requested(step_key, StepProgressEvent.TURN_REQUESTED)
 
     def _turn_closed(
         self, turn_id: str, outcome: TurnOutcome, provider_contact: ProviderContact
@@ -285,9 +291,8 @@ class _Fold:
             own
             and payload.outcome is TurnOutcome.FAILED
             and session_was_gone(payload.provider_contact, payload.problem)
-            and key in self.progress
         ):
-            self.progress[key] = replace(self.progress[key], retry_fresh=True)
+            self.progress.retry_fresh(key)
 
     def _tool_turn_finished(self, payload: ToolTurnFinishedPayload, *, own: bool) -> None:
         key = self._turn_closed(payload.turn_id, payload.outcome, payload.provider_contact)
@@ -308,19 +313,16 @@ class _Fold:
     def _step_finished(
         self, key: str, outcome: TurnOutcome, *, own: bool, output_missing: bool
     ) -> None:
-        progress = self.progress.get(key)
-        if progress is None or progress.state is not StepProgressState.IN_PROGRESS:
-            return
         match outcome:
             case TurnOutcome.COMPLETED if output_missing:
-                self._step_event(key, StepProgressEvent.OUTPUT_MISSING)
+                event = StepProgressEvent.OUTPUT_MISSING
             case TurnOutcome.COMPLETED:
-                self._step_event(key, StepProgressEvent.OUTPUT_RECORDED)
-                self._following_due(key, own=own)
+                event = StepProgressEvent.OUTPUT_RECORDED
             case TurnOutcome.FAILED:
-                self._step_event(key, StepProgressEvent.TURN_FAILED)
+                event = StepProgressEvent.TURN_FAILED
             case TurnOutcome.CANCELLED:
-                self._step_event(key, StepProgressEvent.TURN_CANCELLED)
+                event = StepProgressEvent.TURN_CANCELLED
+        self.progress.finished(key, event, own=own)
 
     def _record_agent_outputs(self, key: str, number: int, payload: TurnFinishedPayload) -> None:
         if payload.outcome is not TurnOutcome.COMPLETED:
@@ -350,9 +352,12 @@ class _Fold:
         self.header.open_human_step = OpenHumanStep(
             request_entry=entry.number, step_key=payload.step_key
         )
-        self._step_requested(payload.step_key, StepProgressEvent.HUMAN_STEP_REQUESTED)
+        self.progress.requested(payload.step_key, StepProgressEvent.HUMAN_STEP_REQUESTED)
+        self.kept_notes.pop(payload.step_key, None)
 
     def _human_input(self, entry: ThreadEntry, payload: HumanInputPayload, *, own: bool) -> None:
+        if payload.answers_entry in self.superseded:
+            return  # history only: it answers an older output (RF-03)
         header = self.header
         open_step = header.open_human_step
         if open_step is None or open_step.request_entry != payload.answers_entry:
@@ -378,9 +383,7 @@ class _Fold:
             self.outputs[(key, OutputPartName.RESULT)] = result
             self.results_by_entry[entry.number] = result
         header.open_human_step = None
-        if key in self.progress:
-            self._step_event(key, StepProgressEvent.OUTPUT_RECORDED)
-            self._following_due(key, own=own)
+        self.progress.settled(key, StepProgressEvent.OUTPUT_RECORDED, own=own)
 
     def _workflow_event(self, payload: WorkflowEventPayload, *, own: bool) -> None:
         self.blocked.clear()
@@ -391,24 +394,34 @@ class _Fold:
                 if open_step is not None and open_step.step_key == payload.step_key:
                     # Skipping a waiting human step withdraws its request (FR-WF-4).
                     header.open_human_step = None
-                if payload.step_key in self.progress:
-                    self._step_event(payload.step_key, StepProgressEvent.SKIP)
-                    self._following_due(payload.step_key, own=own)
+                self.progress.settled(payload.step_key, StepProgressEvent.SKIP, own=own)
             case WorkflowEventKind.LEFT:
                 header.workflow_active = False
             case WorkflowEventKind.RESUMED:
                 header.workflow_active = True
             case WorkflowEventKind.COMPLETED:
-                header.workflow_completed = True
+                self.progress.completed = True
             case WorkflowEventKind.STARTED:
                 header.workflow = payload.workflow
                 header.workflow_active = True
-                header.workflow_completed = False
-                self._reset_progress(payload.workflow)
-                if self.progress and self.outline is not None:
-                    self._became_due(self.outline.steps[0].key, own=own)
+                self.progress.reset(payload.workflow)
+                self.progress.start(own=own)
             case _:
                 raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A workflow event lacks its step key.")
+
+    def _superseded(self, request_entry: int) -> None:
+        """The rerun withdraws the waiting request: the step is not due until the rerun
+        finishes, and an answer to the request changes nothing (RF-03)."""
+        header = self.header
+        open_step = header.open_human_step
+        if open_step is None or open_step.request_entry != request_entry:
+            raise DmwError(
+                ErrorCode.THREAD_LOG_INVALID, "A supersession names no waiting human step."
+            )
+        header.open_human_step = None
+        self.superseded.add(open_step.request_entry)
+        if self.progress.tracks(open_step.step_key):
+            self.progress.event(open_step.step_key, StepProgressEvent.SUPERSEDED)
 
     def _hosting_changed(self, payload: HostingChangedPayload) -> None:
         header = self.header
@@ -425,53 +438,6 @@ class _Fold:
             header.attached_connector = None
         header.state = apply_thread(header.state, event)
 
-    # ------------------------------------------------------------ progress
-
-    def _reset_progress(self, workflow: str | None) -> None:
-        """Progress is tracked for the outline's Workflow only: the path's current one.
-        Ancestors may have followed another; their outputs still count by step key."""
-        self.progress = {}
-        if self.outline is None or workflow != str(self.outline.workflow):
-            return
-        self.progress = {
-            step.key: StepProgress(state=StepProgressState.NOT_DUE, automatic_eligible=False)
-            for step in self.outline.steps
-        }
-
-    def _became_due(self, key: str, *, own: bool) -> None:
-        progress = self.progress.get(key)
-        if progress is None or progress.state is not StepProgressState.NOT_DUE:
-            return
-        self.progress[key] = StepProgress(
-            state=apply_step(progress.state, StepProgressEvent.BECAME_DUE),
-            automatic_eligible=own,
-        )
-
-    def _following_due(self, key: str, *, own: bool) -> None:
-        if self.outline is None:
-            return
-        following = self.outline.following(key)
-        if following is not None:
-            self._became_due(following.key, own=own)
-
-    def _step_requested(self, key: str, requested: StepProgressEvent) -> None:
-        progress = self.progress.get(key)
-        if progress is None or progress.state is StepProgressState.NOT_DUE:
-            return  # an ad-hoc run of a step that is not due: no Workflow progress
-        event = requested if progress.state is StepProgressState.DUE else StepProgressEvent.RERUN
-        self._step_event(key, event)
-
-    def _step_event(self, key: str, event: StepProgressEvent) -> None:
-        progress = self.progress.get(key)
-        if progress is None:
-            raise DmwError(
-                ErrorCode.THREAD_LOG_INVALID,
-                f"The path names step key '{key}', which its Workflow lacks.",
-            )
-        self.progress[key] = StepProgress(
-            state=apply_step(progress.state, event), automatic_eligible=False
-        )
-
     def result(self) -> PathView:
         header = self.header
         return PathView(
@@ -487,12 +453,16 @@ class _Fold:
             bindings=header.bindings,
             workflow=header.workflow,
             workflow_active=header.workflow_active,
-            workflow_completed=header.workflow_completed,
+            workflow_completed=self.progress.completed,
             open_turn=header.open_turn,
             open_human_step=header.open_human_step,
             last_turn_outcome=header.last_turn_outcome,
             uncovered_messages=tuple(self.uncovered[number] for number in sorted(self.uncovered)),
-            step_progress=MappingProxyType(dict(self.progress)),
+            step_progress=self.progress.view(),
             outputs=MappingProxyType(dict(self.outputs)),
             blocked_candidates=frozenset(self.blocked),
+            superseded_requests=frozenset(self.superseded),
+            kept_input_changes=tuple(
+                change for changes in self.kept_notes.values() for change in changes
+            ),
         )

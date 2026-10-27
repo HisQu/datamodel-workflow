@@ -13,6 +13,7 @@ from dmw.content.domain.segmentation import SegmentationLimits
 from dmw.content.git_host.host import GitRepositoryHost
 from dmw.content.git_host.ref_events import RefEventLogs
 from dmw.content.git_host.source_connections import SourceConnectionService
+from dmw.content.git_host.source_imports import SourceImports
 from dmw.content.git_host.source_versions import SourceVersionReads
 from dmw.content.git_host.workspaces import WorkspaceService
 from dmw.content.persistence.mongo import MongoContentRecords
@@ -119,9 +120,11 @@ class ContentModule:
     impact: ImpactReportService
     """What rests on the documents a corpus change set changes (M3-3, Q-115 (b))."""
     source_connections: SourceConnectionService
+    """Corpora following hosted sources, and the update requests (M3-1, provisional)."""
+    source_imports: SourceImports
+    """Cloud and local imports: a source with its mirror and connection, all or none (D-18)."""
     source_versions: SourceVersionReads
     """Exact reads of a hosted source at one commit, for `source_version` tool inputs."""
-    """Corpora following hosted sources, and the update requests (M3-1, provisional)."""
     workspaces: WorkspaceService
     """The project workspace and the sources mounted in it (M3-11, provisional)."""
     hosting: GitRepositoryHost
@@ -228,9 +231,6 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         possible_duplicate_similarity=settings.possible_duplicate_similarity,
         maximum_comment_characters=settings.maximum_comment_characters,
         maximum_listed_discussion_entries=settings.maximum_listed_discussion_entries,
-        executable_items_require_second_reviewer=(
-            settings.reviews.executable_items_require_second_reviewer
-        ),
         candidates=settings.candidates,
         instance_iris=InstanceIris(iri_base),
         project_curators=project_curators,
@@ -322,6 +322,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         capability_vocabulary=context.item_files.capability_vocabulary,
         impact=impact,
         source_connections=source_connections,
+        source_imports=SourceImports(hosting, source_connections),
         source_versions=SourceVersionReads(
             hosting, maximum_selected_bytes=settings.hosting.maximum_source_version_bytes
         ),

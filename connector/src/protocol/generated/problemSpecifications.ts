@@ -72,6 +72,18 @@ export const problemCodeSpecifications = {
   "rate_limited": {"status": 429, "title": "Rate limited"},
   "rdf_syntax_invalid": {"status": 422, "title": "Invalid RDF"},
   "request_validation_failed": {"status": 422, "title": "Request validation failed"},
+  "researchspace_configuration_failed": {
+    "status": 422,
+    "title": "ResearchSpace configuration failed"
+  },
+  "researchspace_interrupted": {"status": 500, "title": "ResearchSpace publication interrupted"},
+  "researchspace_not_configured": {"status": 409, "title": "No ResearchSpace configured"},
+  "researchspace_not_enabled": {
+    "status": 409,
+    "title": "Project does not publish to ResearchSpace"
+  },
+  "researchspace_projects_conflict": {"status": 409, "title": "ResearchSpace pages conflict"},
+  "researchspace_unavailable": {"status": 502, "title": "ResearchSpace unavailable"},
   "resource_already_exists": {"status": 409, "title": "Resource already exists"},
   "resource_not_found": {"status": 404, "title": "Resource not found"},
   "review_acknowledgement_required": {"status": 409, "title": "Review acknowledgement required"},

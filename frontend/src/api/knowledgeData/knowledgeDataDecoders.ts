@@ -6,7 +6,6 @@ import {
   readArray,
   readBoolean,
   readInteger,
-  readNullableInteger,
   readNullableString,
   readObject,
   readOneOf,
@@ -17,21 +16,18 @@ import {
 /**
  * Knowledge data as the server sends it (`server/src/dmw/api/routes/data/bodies.py`,
  * `docs/components/knowledge-data.md`): extraction results with every recorded fact of
- * their provenance, datasets, their immutable versions, and exports.
+ * their provenance, datasets and their immutable versions.
  */
 
 export type CurationState = ApiSchema<"CurationState">;
 export type CurationDecisionKind = ApiSchema<"CurationDecisionKind">;
-export type ExportState = ApiSchema<"ExportState">;
 export type PackageFormat = ApiSchema<"PackageFormat">;
 export type GenerationKind = ExtractionSummary["generation"];
 
 export const CURATION_STATES = enumMembers<CurationState>({ proposed: true, accepted: true, rejected: true, superseded: true, withdrawn: true });
-export const EXPORT_STATES = enumMembers<ExportState>({ requested: true, running: true, succeeded: true, failed: true });
 export const PACKAGE_FORMATS = enumMembers<PackageFormat>({ nquads: true, trig: true });
 const DECISION_KINDS = enumMembers<CurationDecisionKind>({ accept: true, reject: true, supersede: true, withdraw: true });
 const GENERATION_KINDS: readonly GenerationKind[] = ["agent_turn", "human_review", "carried_forward"];
-const TARGET_KINDS: readonly ExportTarget["kind"][] = ["graph_store", "directory"];
 const RESULT_KINDS: readonly ExtractionSummary["kind"][] = ["annotations", "instance_data"];
 const ROUTE_KINDS: readonly RecordedRoute["kind"][] = ["agent", "api_key"];
 
@@ -221,23 +217,6 @@ export interface DatasetVersion {
   readonly checks: ReleaseChecks | null;
 }
 
-export interface ExportTarget {
-  readonly targetId: string;
-  readonly title: string;
-  readonly kind: "graph_store" | "directory";
-}
-
-export interface ExportRecord {
-  readonly exportId: string;
-  readonly targetId: string;
-  readonly state: ExportState;
-  readonly requestedBy: string;
-  readonly requestedAt: string;
-  readonly finishedAt: string | null;
-  readonly graphs: readonly { readonly graph: string; readonly triples: number; readonly status: number | null }[];
-  readonly problem: { readonly code: string; readonly detail: string } | null;
-}
-
 export function readExtractionSummary(value: unknown): ExtractionSummary {
   const body = readObject(value, "extraction summary");
   return {
@@ -410,20 +389,22 @@ export function readDataset(value: unknown): Dataset {
     createdBy: readString(body, "created_by"),
     createdAt: readString(body, "created_at"),
     latestVersion: readInteger(body, "latest_version"),
-    versions: readArray(body["versions"], "dataset versions", (item) => {
-      const version = readObject(item, "dataset version summary");
-      return {
-        number: readInteger(version, "number"),
-        iri: readString(version, "iri"),
-        createdAt: readString(version, "created_at"),
-        createdBy: readString(version, "created_by"),
-        members: readInteger(version, "members"),
-        packageDigest: readString(version, "package_digest"),
-        packageQuads: readInteger(version, "package_quads"),
-        checksStatus: version["checks_status"] == null ? null : readOneOf(version, "checks_status", CHECK_STATUSES),
-        checkedAgainst: readNullableString(version, "checked_against"),
-      };
-    }),
+    versions: readArray(body["versions"], "dataset versions", readDatasetVersionSummary),
+  };
+}
+
+export function readDatasetVersionSummary(value: unknown): DatasetVersionSummary {
+  const version = readObject(value, "dataset version summary");
+  return {
+    number: readInteger(version, "number"),
+    iri: readString(version, "iri"),
+    createdAt: readString(version, "created_at"),
+    createdBy: readString(version, "created_by"),
+    members: readInteger(version, "members"),
+    packageDigest: readString(version, "package_digest"),
+    packageQuads: readInteger(version, "package_quads"),
+    checksStatus: version["checks_status"] == null ? null : readOneOf(version, "checks_status", CHECK_STATUSES),
+    checkedAgainst: readNullableString(version, "checked_against"),
   };
 }
 
@@ -446,32 +427,5 @@ export function readDatasetVersion(value: unknown): DatasetVersion {
     packageDigest: readString(body, "package_digest"),
     packageQuads: readInteger(body, "package_quads"),
     checks: body["checks"] == null ? null : readReleaseChecks(body["checks"]),
-  };
-}
-
-export function readExportTarget(value: unknown): ExportTarget {
-  const body = readObject(value, "export target");
-  return {
-    targetId: readString(body, "target_id"),
-    title: readString(body, "title"),
-    kind: readOneOf(body, "kind", TARGET_KINDS),
-  };
-}
-
-export function readExportRecord(value: unknown): ExportRecord {
-  const body = readObject(value, "export");
-  const problem = body["problem"] === null ? null : readObject(body["problem"], "export problem");
-  return {
-    exportId: readString(body, "export_id"),
-    targetId: readString(body, "target_id"),
-    state: readOneOf(body, "state", EXPORT_STATES),
-    requestedBy: readString(body, "requested_by"),
-    requestedAt: readString(body, "requested_at"),
-    finishedAt: readNullableString(body, "finished_at"),
-    graphs: readArray(body["graphs"], "export graphs", (item) => {
-      const graph = readObject(item, "export graph");
-      return { graph: readString(graph, "graph"), triples: readInteger(graph, "triples"), status: readNullableInteger(graph, "status") };
-    }),
-    problem: problem === null ? null : { code: readString(problem, "code"), detail: readString(problem, "detail") },
   };
 }

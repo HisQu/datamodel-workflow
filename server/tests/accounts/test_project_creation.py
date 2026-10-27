@@ -101,8 +101,9 @@ async def test_the_creator_curates_every_item_kind_and_approves_own_changes(
         history = await accounts.permission_history.history(acting, project.id, limit=100)
         assert [(event.change, event.user_id) for event in history] == [
             (PermissionChange.MEMBERSHIP_GRANTED, creator.id),
+            (PermissionChange.PROJECT_SETTINGS_CHANGED, None),  # first rules, from defaults
             *[(PermissionChange.CURATION_GRANTED, creator.id)] * len(TEST_CURATABLE_ITEM_KINDS),
-        ], "each grant is in the permission history (Q-67)"
+        ], "each grant and the first rules are in the permission history (Q-67, ST-1)"
         assert history[0].membership == MembershipGrant(role=ProjectRole.PROJECT_ADMINISTRATOR)
         own_workflow = ItemResource(project.id, ItemKindName("workflow"), ItemId.generate())
         assert await accounts.access.can(acting, Action.REVIEW_CHANGE, own_workflow)

@@ -22,6 +22,8 @@ export interface ThreadContextValue {
   readonly onForkAt: ((entryNumber: number) => void) | null;
   /** The human step waiting for an answer. */
   readonly openHumanStepEntry: number | null;
+  /** Human step requests a newer output superseded: asked again, answers settle nothing. */
+  readonly supersededRequests: ReadonlySet<number>;
   /** Whether the viewer may append now (T-8). */
   readonly mayWrite: boolean;
   readonly openTurn: OpenTurnView | null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDocumentAddress } from "../references/contentReferences";
-import { appPaths, entryNumberOfFragment, segmentPathOfFragment } from "./appPaths";
+import { appPaths, documentsPathOfLegacy, entryNumberOfFragment, segmentPathOfFragment } from "./appPaths";
 
 // Fictional identifiers in the server's forms: a UUIDv7 item ID and a Git blob ID.
 const DOCUMENT_ID = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a";
@@ -10,20 +10,34 @@ describe("document paths", () => {
   it("builds a path that reads back to the same address", () => {
     const address = { documentId: DOCUMENT_ID, version: BLOB_ID };
     const path = appPaths.sourceDocument(address);
-    expect(path).toBe(`/sources/${DOCUMENT_ID}@${BLOB_ID}`);
-    const segment = decodeURIComponent(path.slice("/sources/".length));
+    expect(path).toBe(`/documents/${DOCUMENT_ID}@${BLOB_ID}`);
+    const segment = decodeURIComponent(path.slice("/documents/".length));
     expect(parseDocumentAddress(segment)).toEqual(address);
   });
 
   it("puts a segment in the fragment, so the address reads as the segment reference", () => {
     const path = appPaths.sourceDocument({ documentId: DOCUMENT_ID, version: BLOB_ID }, "subentry.2/sentence.1");
-    expect(path).toBe(`/sources/${DOCUMENT_ID}@${BLOB_ID}#subentry.2/sentence.1`);
+    expect(path).toBe(`/documents/${DOCUMENT_ID}@${BLOB_ID}#subentry.2/sentence.1`);
     expect(segmentPathOfFragment("#subentry.2/sentence.1")).toBe("subentry.2/sentence.1");
     expect(segmentPathOfFragment("")).toBeNull();
   });
 
   it("percent-encodes characters that would break the path", () => {
-    expect(appPaths.sourceDocument({ documentId: "a/b c", version: null })).toBe("/sources/a%2Fb%20c");
+    expect(appPaths.sourceDocument({ documentId: "a/b c", version: null })).toBe("/documents/a%2Fb%20c");
+  });
+});
+
+describe("addresses from before the Documents rename (WA-7)", () => {
+  it("keep the rest of the path, the query and the fragment", () => {
+    expect(documentsPathOfLegacy("/sources", "", "")).toBe("/documents");
+    expect(documentsPathOfLegacy("/sources/import", "?corpus=c", "")).toBe("/documents/import?corpus=c");
+    expect(documentsPathOfLegacy(`/sources/${DOCUMENT_ID}@${BLOB_ID}`, "", "#subentry.2")).toBe(`/documents/${DOCUMENT_ID}@${BLOB_ID}#subentry.2`);
+  });
+});
+
+describe("project settings paths", () => {
+  it("put the project in the path", () => {
+    expect(appPaths.projectSettings("a project")).toBe("/projects/a%20project/settings");
   });
 });
 

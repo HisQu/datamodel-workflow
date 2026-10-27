@@ -2,11 +2,11 @@ import fs from "node:fs";
 
 import type { GtaConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { Logger } from "../logging/logger.js";
+import { childEnvironment } from "../childProcess/environment.js";
 import { killProcessTree, spawnProcessTree, waitForExit, type PipedChildProcess } from "../childProcess/processTree.js";
 import { backoffDelayMilliseconds } from "../timing/backoff.js";
 import { withTimeout } from "../timing/timeouts.js";
 import { StateMachine } from "../stateMachine/stateMachine.js";
-import { pythonProcessEnvironment } from "../tools/python/pythonEnvironments.js";
 import {
   gtaContractVersion,
   type GtaCompletionEvent,
@@ -241,7 +241,7 @@ export class GtaSidecar {
         command: installation.interpreter,
         args: ["-I", "-m", "gta", "serve", "--stdio", "--cache-dir", this.dependencies.cacheDirectory],
         cwd: this.dependencies.cacheDirectory,
-        environment: pythonProcessEnvironment(),
+        environment: childEnvironment({ kind: "gta_sidecar" }),
       });
       const started = child;
       const connection = new JsonRpcConnection(started.stdin, started.stdout, logger);

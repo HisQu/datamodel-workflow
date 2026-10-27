@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
-import { jsonBody, requestJson } from "./http/httpClient";
+import { jsonBody, requestJson, requestWithoutContent } from "./http/httpClient";
 import { readArray, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { readPermittedActions, type PermittedAction } from "./permittedActions";
 
@@ -85,6 +85,17 @@ export function listProjectMembers(projectId: string, signal?: AbortSignal): Pro
 export function addProjectMember(projectId: string, email: string, role: ProjectRole): Promise<ProjectMember> {
   const body = { email, role } satisfies ApiSchema<"MemberAdditionBody">;
   return requestJson({ method: "POST", path: membersPath(projectId), body: jsonBody(body), decodeResponse: decodeMember });
+}
+
+/** Changes a member's role; the server keeps at least one project administrator. */
+export function changeMemberRole(projectId: string, userId: string, role: ProjectRole): Promise<ProjectMember> {
+  const body = { role } satisfies ApiSchema<"MemberRoleBody">;
+  return requestJson({ method: "PUT", path: `${membersPath(projectId)}/${encodeURIComponent(userId)}`, body: jsonBody(body), decodeResponse: decodeMember });
+}
+
+/** Removes a member and their curator assignments. */
+export function removeProjectMember(projectId: string, userId: string): Promise<void> {
+  return requestWithoutContent({ method: "DELETE", path: `${membersPath(projectId)}/${encodeURIComponent(userId)}` });
 }
 
 function membersPath(projectId: string): `/${string}` {

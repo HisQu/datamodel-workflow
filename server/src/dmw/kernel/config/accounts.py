@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Final, Self
+from typing import Final, Literal, Self
 
 from pydantic import Field, PositiveInt, SecretStr, field_validator, model_validator
 
@@ -123,8 +123,9 @@ _UNLIMITED: Final = "unlimited"
 
 
 class MemberPermissionSettings(SettingsSection):
-    """What the installation lets every member do beyond their project roles (J-1).
-    Administrators may do all of it, without a limit."""
+    """What the installation lets every member do beyond their project roles (J-1), at the
+    first start. Administrators then change it in the installation settings (accounts.md
+    ST-1); administrators may do all of it, without a limit."""
 
     create_projects: bool
     project_limit: PositiveInt | None
@@ -136,6 +137,55 @@ class MemberPermissionSettings(SettingsSection):
     @classmethod
     def _unlimited_is_none(cls, project_limit: object) -> object:
         return None if project_limit == _UNLIMITED else project_limit
+
+
+class ChangeKind(StrEnum):
+    """The kinds of change module B tells apart for merging (ADR-0028-D2)."""
+
+    EDITORIAL = "editorial"
+    PROCESS = "process"
+    DATA_MODEL = "data_model"
+    EXECUTABLE = "executable"
+    GOVERNANCE = "governance"
+    CORPUS = "corpus"
+    KNOWLEDGE_DATA = "knowledge_data"
+
+
+class SelfMerge(StrEnum):
+    """Whether an author's own curator coverage counts for a merge (ADR-0028-D3)."""
+
+    ALLOWED = "allowed"
+    ONLY_WITHOUT_OTHER_CURATOR = "only_without_other_curator"
+    ONLY_WHEN_ALONE = "only_when_alone"
+    """While the author is the project's only member."""
+    NEVER = "never"
+
+
+class MergeRuleSettings(SettingsSection):
+    """One kind of change: the value for authors of each project role. Readers author
+    nothing, so they have none (ADR-0028-D3)."""
+
+    contributor: SelfMerge
+    project_administrator: SelfMerge
+
+
+class ProjectDefaultSettings(SettingsSection):
+    """The rules a new project starts with, at the first start (accounts.md ST-1).
+    Administrators then change these defaults in the installation settings."""
+
+    new_member_role: Literal["reader", "contributor", "project_administrator"]
+    personal_skills_in_shared_threads: bool
+    """J-2: a Thread's host may use their personal skills in a shared Thread."""
+    publish_to_researchspace: bool
+    """F5: releases may go to the installation's ResearchSpace (knowledge-data.md K-13)."""
+    merge_rules: dict[ChangeKind, MergeRuleSettings]
+
+    @model_validator(mode="after")
+    def _every_kind_has_a_rule(self) -> Self:
+        if set(self.merge_rules) != set(ChangeKind):
+            message = "merge_rules needs exactly one entry per kind of change"
+            raise ValueError(message)
+        return self
 
 
 class CompanionAppSettings(SettingsSection):
@@ -194,6 +244,7 @@ class AccountsSettings(SettingsSection):
     request_throttling: RequestThrottlingSettings
     login_throttling: LoginThrottlingSettings
     member_permissions: MemberPermissionSettings
+    project_defaults: ProjectDefaultSettings
     companion_identity: CompanionIdentitySettings
 
     @field_validator("first_administrator_setup_token", mode="after")

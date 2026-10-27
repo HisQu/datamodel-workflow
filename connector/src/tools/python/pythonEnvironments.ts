@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { childEnvironment } from "../../childProcess/environment.js";
 import { canonicalJsonText } from "../../protocol/canonicalJson.js";
 import type { Logger } from "../../logging/logger.js";
 import type { PythonRuntimeConfiguration } from "../../config/generated/connectorConfiguration.js";
@@ -74,22 +75,6 @@ export interface PythonEnvironment {
 
 const readyFileName = "ready.json";
 const lockFileName = "requirements.lock";
-/** What uv and the connector's own Python processes need: paths, home, proxies. No keys, no credentials. */
-const passedToPython = ["PATH", "PATHEXT", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "TMPDIR", "XDG_CACHE_HOME", "XDG_DATA_HOME", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy", "SSL_CERT_FILE", "SSL_CERT_DIR"];
-/** Added only when uv installs the connector's own Git-pinned GTA: the SSH agent for Git. */
-const passedForGitInstalls = ["SSH_AUTH_SOCK", "GIT_SSH", "GIT_SSH_COMMAND"];
-
-/**
- * The connector's environment reduced to `passedToPython`, for uv and for the Python
- * processes the connector itself starts (GTA); `with_ssh` adds `passedForGitInstalls`, for
- * uv installing the connector's own Git-pinned environments. Tools get an empty one instead.
- */
-export function pythonProcessEnvironment(gitCredentials: "none" | "with_ssh" = "none", connectorEnvironment: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  const names = gitCredentials === "with_ssh" ? [...passedToPython, ...passedForGitInstalls] : passedToPython;
-  const environment: NodeJS.ProcessEnv = {};
-  for (const name of names) if (connectorEnvironment[name] !== undefined) environment[name] = connectorEnvironment[name];
-  return environment;
-}
 
 /**
  * A tool's environment that uv refused to install for a reason the tool's author can fix.
@@ -189,9 +174,11 @@ export class PythonEnvironments {
   }
 
   private uv(args: readonly string[], signal: AbortSignal): Promise<void> {
-    const gitCredentials = this.options.purpose === "connector" ? "with_ssh" : "none";
-    const environment: NodeJS.ProcessEnv = { ...pythonProcessEnvironment(gitCredentials), UV_NO_PROGRESS: "1" };
-    if (this.options.uvCacheDirectory !== null) environment["UV_CACHE_DIR"] = this.options.uvCacheDirectory;
+    // Only the connector's own Git-pinned environments get the SSH agent; tools never do.
+    const environment = childEnvironment(
+      { kind: "uv", gitOverSsh: this.options.purpose === "connector" },
+      { UV_NO_PROGRESS: "1", ...(this.options.uvCacheDirectory === null ? {} : { UV_CACHE_DIR: this.options.uvCacheDirectory }) },
+    );
     return new Promise((resolve, reject) => {
       execFile(this.options.uv, [...args], { env: environment, signal, timeout: this.options.installTimeoutMilliseconds, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, _stdout, stderr) => {
         if (error === null) {

@@ -9,11 +9,13 @@ import {
   readString,
   type JsonObject,
 } from "./http/jsonDecoding";
+import { decodePerson, type HistoryPerson } from "./people";
+import { PROJECT_RULE_NAMES, type ProjectRuleName } from "./settingsApi";
 import type { ProjectRole } from "./projectsApi";
 
 /**
  * Which project permissions existed when (Q-67): grants and revocations of memberships, roles
- * and curations, for project administrators. Routes:
+ * and curations, and rule changes with their reason (ST-1), for project administrators. Routes:
  * `server/src/dmw/api/routes/accounts/permission_history.py`.
  */
 
@@ -25,20 +27,16 @@ export const PERMISSION_CHANGES = enumMembers<PermissionChange>({
   membership_revoked: true,
   curation_granted: true,
   curation_revoked: true,
+  project_settings_changed: true,
 });
 
 const PROJECT_ROLES = enumMembers<ProjectRole>({ reader: true, contributor: true, project_administrator: true });
 
-export interface HistoryPerson {
-  readonly userId: string;
-  /** `null` when the account no longer exists. */
-  readonly displayName: string | null;
-}
-
 export interface PermissionEvent {
   readonly eventId: string;
   readonly change: PermissionChange;
-  readonly person: HistoryPerson;
+  /** Whose permission changed; `null` for a rule change, which concerns everyone. */
+  readonly person: HistoryPerson | null;
   readonly role: ProjectRole | null;
   readonly itemKind: string | null;
   /** `null` with an item kind: every item of that kind. */
@@ -48,6 +46,8 @@ export interface PermissionEvent {
   /** ISO 8601. */
   readonly at: string;
   readonly reconstructed: boolean;
+  /** For a rules record: the rules it set or changed, and why (empty for the first). */
+  readonly rules: { readonly changed: readonly ProjectRuleName[]; readonly reason: string } | null;
 }
 
 const HISTORY_LIMIT = 200;
@@ -64,19 +64,23 @@ export function listPermissionHistory(projectId: string, signal?: AbortSignal): 
 
 function decodeEvent(event: JsonObject): PermissionEvent {
   const role = readNullableString(event, "role");
+  const changedRules = event["changed_rules"];
   return {
     eventId: readString(event, "id"),
     change: readOneOf(event, "change", PERMISSION_CHANGES),
-    person: decodePerson(readObject(event["user"], "user")),
+    person: event["user"] === null ? null : decodePerson(readObject(event["user"], "user")),
     role: role === null ? null : readOneOf(event, "role", PROJECT_ROLES),
     itemKind: readNullableString(event, "item_kind"),
     itemId: readNullableString(event, "item_id"),
     actor: event["actor"] === null ? null : decodePerson(readObject(event["actor"], "actor")),
     at: readString(event, "at"),
     reconstructed: readBoolean(event, "reconstructed"),
+    rules:
+      changedRules === null || changedRules === undefined
+        ? null
+        : {
+            changed: readArray(changedRules, "changed rules", (name) => readOneOf({ name }, "name", PROJECT_RULE_NAMES)),
+            reason: readNullableString(event, "reason") ?? "",
+          },
   };
-}
-
-function decodePerson(person: JsonObject): HistoryPerson {
-  return { userId: readString(person, "user_id"), displayName: readNullableString(person, "display_name") };
 }

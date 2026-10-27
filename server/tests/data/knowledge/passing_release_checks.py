@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.data import ReleaseChecks
 from dmw.kernel.checks import CheckReport
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.report_limits import shipped_limits
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
 
     from dmw.data import DatasetVersion, MemberProblem
     from dmw.kernel.ids import ProjectId
+    from dmw.kernel.refs import GitObjectId
 
 PASSING_REPORT: Final = CheckReport(
     engine="fictional checks", asserted_triple_count=0, inferred_triple_count=None, results=()
@@ -27,6 +29,20 @@ class PassingReleaseChecks:
     async def latest_content_version(self, project_id: ProjectId) -> CollectionVersionRef:
         del project_id
         return CollectionVersionRef.parse(fictional.CONTENT_VERSION)
+
+    async def merged_content_version(
+        self, project_id: ProjectId, commit: GitObjectId
+    ) -> CollectionVersionRef:
+        """Only the one fictional model version is merged."""
+        del project_id
+        latest = CollectionVersionRef.parse(fictional.CONTENT_VERSION)
+        if commit != latest.commit:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "This commit is no merged model version of the project.",
+                details={"resource_kind": "project_content_version", "commit": str(commit)},
+            )
+        return latest
 
     async def check_terms(
         self, content_version: CollectionVersionRef, statements: Sequence[str]

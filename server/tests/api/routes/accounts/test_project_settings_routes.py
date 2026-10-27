@@ -1,0 +1,94 @@
+"""A project's rules and the installation's settings over HTTP (accounts.md ST-1):
+every member reads the rules, a project administrator replaces them with a reason, only
+administrators read and change the installation's settings. Fictional people only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+from fastapi.testclient import TestClient
+
+from dmw.api import application
+from tests.content.mongo_support import (
+    SIGNUP_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
+from tests.content.versioning.test_change_set_routes import _assert_problem, _project_with_reader
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+pytestmark = pytest.mark.mongo_integration
+
+
+def test_rules_and_installation_settings_change_with_a_reason(tmp_path: Path) -> None:
+    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    try:
+        with TestClient(application.create_app(settings)) as client:
+            _change_settings(client)
+    finally:
+        drop_test_database(settings)
+
+
+def _change_settings(client: TestClient) -> None:
+    project_id, administrator, administrator_id, reader = _project_with_reader(client)
+    rules_path = f"/api/projects/{project_id}/settings"
+
+    read = client.get(rules_path, headers=reader)
+    assert read.status_code == 200, read.text
+    body = read.json()
+    rules = body["rules"]
+    assert rules["merge_rules"]["executable"] == {
+        "contributor": "only_when_alone",
+        "project_administrator": "only_when_alone",
+    }
+    assert body["last_changes"]["merge_rules"]["reason"] == ""
+    assert body["installation"]["new_projects"] == rules
+    assert {"corpus", "knowledge_data", "ontology_module"} <= set(body["curatable_item_kinds"])
+
+    stricter = {
+        **rules,
+        "merge_rules": {
+            **rules["merge_rules"],
+            "executable": {"contributor": "never", "project_administrator": "never"},
+        },
+    }
+    change = {"rules": stricter, "reason": "Every tool gets a second look."}
+    _assert_problem(client.put(rules_path, headers=reader, json=change), 403, "permission_denied")
+    incomplete = {**rules, "merge_rules": {"editorial": rules["merge_rules"]["editorial"]}}
+    rejected = client.put(
+        rules_path, headers=administrator, json={"rules": incomplete, "reason": "Fewer."}
+    )
+    assert rejected.status_code == 422, rejected.text
+
+    changed = client.put(rules_path, headers=administrator, json=change)
+    assert changed.status_code == 200, changed.text
+    last = changed.json()["last_changes"]["merge_rules"]
+    assert (last["actor"]["user_id"], last["reason"]) == (
+        administrator_id,
+        "Every tool gets a second look.",
+    )
+    history = client.get(f"/api/projects/{project_id}/permission-history", headers=administrator)
+    newest = history.json()[-1]
+    assert (newest["change"], newest["user"], newest["changed_rules"]) == (
+        "project_settings_changed",
+        None,
+        ["merge_rules"],
+    )
+
+    installation_path = "/api/accounts/installation-settings"
+    _assert_problem(client.get(installation_path, headers=reader), 403, "permission_denied")
+    [first_start] = client.get(installation_path, headers=administrator).json()
+    assert first_start["actor"] is None
+    closed = {**first_start["settings"], "members_create_projects": False}
+    records = client.put(
+        installation_path,
+        headers=administrator,
+        json={"settings": closed, "reason": "Projects are set up by the office."},
+    )
+    assert records.status_code == 200, records.text
+    assert records.json()[-1]["changed"] == ["members_create_projects"]
+    refused = client.post("/api/projects", headers=reader, json={"name": "Fictional ledger"})
+    _assert_problem(refused, 403, "project_creation_not_allowed")

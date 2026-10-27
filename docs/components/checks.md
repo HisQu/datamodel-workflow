@@ -176,7 +176,7 @@ place without changing the contract.
   query naming `SERVICE` (outside strings, IRIs and comments), or using `\u` escapes that
   could hide it, is `cannot_run` (`invalid_query`) before it runs: a check never makes the
   server call out. A SHACL-SPARQL query is read the same way before any engine runs
-  (`federation.py`), because rdflib and Oxigraph both follow `SERVICE`: such shapes are
+  (`data/sparql_guard.py`, the one guard module D's SPARQL passes), because rdflib and Oxigraph both follow `SERVICE`: such shapes are
   `cannot_run` (`invalid_shapes`). Shapes run without SHACL-AF and without JavaScript.
 
 ## Testing

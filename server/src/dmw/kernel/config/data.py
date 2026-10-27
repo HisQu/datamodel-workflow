@@ -111,6 +111,65 @@ class ExportSettings(SettingsSection):
         return self
 
 
+class SuppliedShapesSettings(SettingsSection):
+    """A shapes graph a project's ResearchSpace forms use while releases carry none
+    (M3-9-G2): a Turtle or TriG file, named by a clearly labelled IRI."""
+
+    project_id: ProjectIdText
+    graph: str = Field(pattern=r"^(urn:|https?://)[^\s<>]+$")
+    file: pathlib.Path
+
+
+class ComposeRuntimeSettings(SettingsSection):
+    """The first `ResearchSpaceRuntime` adapter (K-13): what `just rs-restart` does, with the
+    server running `docker compose` itself. A stepping stone for developer PCs only: the
+    server then holds engine access, which is root-equivalent, so an installation refuses it
+    (ADR-0030, proposed); its supervisor implements the port instead."""
+
+    kind: Literal["developer_compose"]
+    compose_file: pathlib.Path
+    service: str = Field(pattern=r"^[a-z0-9][a-z0-9_.-]{0,62}$")
+    ready_url: str = Field(pattern=r"^$|^https?://[^\s]+$")
+    """Answers once ResearchSpace has started; empty: do not wait."""
+    ready_timeout_seconds: PositiveInt
+
+
+class ResearchSpaceSettings(SettingsSection):
+    """The installation's one ResearchSpace (K-13, F5)."""
+
+    export_target: str
+    """The `graph_store` export target of the store ResearchSpace reads; empty: the
+    installation has no ResearchSpace."""
+    dmw_origin: str = Field(pattern=r"^$|^https?://[a-z0-9.-]+(:[0-9]{1,5})?$")
+    """The web app's origin, for "Correct in DMW" links; empty keeps the IRI's own."""
+    label_predicates: tuple[str, ...] = Field(min_length=1)
+    ui_languages: tuple[str, ...] = Field(min_length=1)
+    configuration_directory: pathlib.Path
+    """Each project's generated folder, `projects/<project id>/`."""
+    installed_directory: pathlib.Path
+    """The folder the ResearchSpace stack mounts; the composed app is written there."""
+    tool_command: tuple[str, ...]
+    """Runs `python -m` in the environment of the installation's ResearchSpace configuration
+    tool; the module and its arguments follow. Set per installation; empty: no ResearchSpace."""
+    timeout_seconds: PositiveInt
+    """For each tool command and for applying the configuration."""
+    separately_supplied_shapes: tuple[SuppliedShapesSettings, ...]
+    runtime: ComposeRuntimeSettings
+
+    @property
+    def missing_setting(self) -> str | None:
+        """The first setting publishing to ResearchSpace still needs; `None` once it has all."""
+        if self.export_target == "":
+            return "data.researchspace.export_target"
+        if not self.tool_command:
+            return "data.researchspace.tool_command"
+        return None
+
+    @property
+    def configured(self) -> bool:
+        return self.missing_setting is None
+
+
 class CompanionAppDataSettings(SettingsSection):
     """What module D needs to turn one companion app's saves into proposals
     (companion-proposals.md CP-2). Its identity settings are under accounts."""
@@ -132,7 +191,19 @@ class DataSettings(SettingsSection):
     knowledge: KnowledgeSettings
     identifiers: IdentifierSettings
     exports: ExportSettings
+    researchspace: ResearchSpaceSettings
     companion_apps: tuple[CompanionAppDataSettings, ...]
+
+    @model_validator(mode="after")
+    def _researchspace_names_a_graph_store_target(self) -> Self:
+        name = self.researchspace.export_target
+        if name and not any(
+            target.id == name and isinstance(target, GraphStoreTargetSettings)
+            for target in self.exports.targets
+        ):
+            message = f"data.researchspace.export_target names no graph_store target: {name}"
+            raise ValueError(message)
+        return self
 
     @model_validator(mode="after")
     def _companion_apps_name_export_targets(self) -> Self:

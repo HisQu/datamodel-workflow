@@ -28,21 +28,14 @@
   "dataset": {
     "copyDigest": "Copy the package digest",
     "copyIri": "Copy the dataset's IRI",
-    "createVersion_one": "Create version {{number}} with {{count}} result",
-    "createVersion_other": "Create version {{number}} with {{count}} results",
     "earlierRevision": "Earlier revision; not selected by default.",
-    "edit": "Edit",
-    "export": "Export",
     "fields": {
       "description": "Description",
-      "keywords": "Keywords",
-      "keywordsHelp": "Separated by commas.",
       "licence": "Licence",
       "licenceHelp": "An SPDX identifier, such as CC-BY-4.0, or the address of a licence.",
       "title": "Title"
     },
     "metadata": "Metadata",
-    "newVersion": "New version",
     "noAccepted": "No accepted results yet. Accept results first.",
     "noVersions": "No version yet.",
     "oneRevision": "Selecting a revision replaces the selected revision of that lineage.",
@@ -53,36 +46,15 @@
       "notFound": "{{extraction}}: not a result of this project."
     },
     "replaces": "Replaces earlier result: {{sources}}",
-    "save": "Save for the next version",
-    "version": "Version {{number}}",
     "versionFacts_one": "{{count}} result, by {{name}}, {{time}}",
     "versionFacts_other": "{{count}} results, by {{name}}, {{time}}",
     "versions": "Versions",
     "versionsImmutable": "A version never changes: it downloads as the same bytes every time."
   },
   "export": {
-    "download": "Download",
     "formats": {"nquads": "N-Quads", "trig": "TriG"},
-    "history": "Earlier exports",
-    "historyRow": "{{target}}: {{state}}, {{time}}",
-    "kinds": {"directory": "files", "graph_store": "Graph Store"},
-    "noTargets": "No export target is configured on this server.",
-    "none": "Not exported yet.",
-    "push": "Send to a target",
-    "pushAction": "Export",
     "quads_one": "{{count}} quad",
-    "quads_other": "{{count}} quads",
-    "stateWithGraphs_one": "{{state}}: {{count}} graph",
-    "stateWithGraphs_other": "{{state}}: {{count}} graphs",
-    "states": {
-      "failed": "Failed",
-      "requested": "Requested",
-      "running": "Running",
-      "succeeded": "Exported"
-    },
-    "subtitle": "With every statement's provenance",
-    "target": "Target",
-    "title": "Export version {{number}}"
+    "quads_other": "{{count}} quads"
   },
   "extraction": {
     "copyIri": "Copy the result's IRI",
@@ -105,22 +77,16 @@
   },
   "index": {
     "all": "All",
-    "createDataset": "Create dataset",
-    "datasets": "Datasets",
     "extractions": "Extraction results",
-    "findDocument": "Run an extraction Workflow on a document in Sources.",
+    "findDocument": "Run an extraction Workflow on a document in Documents.",
     "intro": "Results that Threads extracted from documents.",
-    "newDataset": "New dataset",
-    "noDatasets": "No dataset yet.",
     "noExtractions": "No results here yet.",
     "statementsBy_one": "{{count}} statement, {{generation}}",
     "statementsBy_other": "{{count}} statements, {{generation}}",
     "statementsResults_one": "{{count}} result",
     "statementsResults_other": "{{count}} results",
     "statements_one": "{{count}} statement",
-    "statements_other": "{{count}} statements",
-    "versionsWithLicence_one": "{{count}} version, {{licence}}",
-    "versionsWithLicence_other": "{{count}} versions, {{licence}}"
+    "statements_other": "{{count}} statements"
   },
   "lineage": {
     "closed": "Closed proposals:",
@@ -167,13 +133,47 @@
     },
     "title": "Provenance of statement {{number}}"
   },
+  "release": {
+    "back": "Back",
+    "button": "Release…",
+    "download": "Download",
+    "downloadAlways": "Every release can also be downloaded as a file (N-Quads or TriG), the same bytes every time.",
+    "made": "Release {{number}} of “{{title}}” is made.",
+    "metadataFirst": "This is the project's first release: it creates the release series. Give it a title and a licence.",
+    "metadataFromLast": "Taken from the last release; changes apply from this release on.",
+    "metadataInDialog": "Title, licence and description are set in the release dialog on the Ontology page.",
+    "modelVersion": "Data model version",
+    "modelVersionHint": "The release is checked against this version as a whole: each result's terms, then the shapes and the consistency of the merged results. A release that fails is not made.",
+    "newestVersion": "{{name}} ({{time}}, newest)",
+    "next": "Next",
+    "noModelVersion": "This project has no data model version yet. A release is checked against one.",
+    "noResearchSpace": "ResearchSpace is not configured on this installation.",
+    "none": "No release yet.",
+    "notToResearchSpace": "Not published to ResearchSpace.",
+    "number": "Release {{number}}",
+    "numberWithTitle": "Release {{number}} · {{title}}",
+    "olderVersion": "{{name}} ({{time}})",
+    "open": "Open the release",
+    "projectOff": "This project does not publish to ResearchSpace. A project administrator can switch it on in the project's settings.",
+    "publishing": "Publishing to ResearchSpace: exporting, preparing its pages and reloading it. This can take a few minutes.",
+    "release_one": "Release {{count}} result",
+    "release_other": "Release {{count}} results",
+    "releasing": "Checking and freezing the release…",
+    "results": "Accepted results",
+    "sidebarTitle": "Releases",
+    "stepNames": {"metadata": "Metadata", "what": "What", "where": "Where"},
+    "steps": "Steps of the release",
+    "subtitle": "Freeze accepted results as a checked, licensed release that never changes",
+    "title": "Release",
+    "toResearchSpace": "Publish to ResearchSpace",
+    "toResearchSpaceHint": "ResearchSpace then shows this release's data with its pages and search, in the project's own graphs and pages.",
+    "versions": "Versions"
+  },
   "releaseChecks": {
-    "against": "Every member was checked against the project's newest model version when the checks started, snapshot",
+    "against": "Every member was checked against the data model version chosen for the release, snapshot",
     "attributionPartial": "The engine listed only some of the shapes findings, so members are named only from the listed ones. A member none of them involves is \"not determined\", not a pass.",
-    "beforeCreate": "Creating a version checks the selected results as one release against the project's newest model version: each result's terms, then the shapes and the consistency of the merged results. A release that fails is not created.",
     "downloadUnchecked": "Unchecked: this version was made before release checks. The package is unchanged, but it was never checked as a whole.",
     "engine": "Checked by {{engine}}.",
-    "exportRefused": "This version was not checked as a whole, so it cannot be sent to a target. Downloads stay available.",
     "hide": "Hide the release checks",
     "members": "Each member: the model's terms, and the shapes violations it is involved in",
     "merged": "The merged release: consistency",
@@ -193,9 +193,36 @@
       "not_determined": "Not determined",
       "pass": "Pass"
     },
-    "unchecked": "Not checked as a whole: made before release checks. It stays valid and downloads as before, but cannot be sent to a target. Create a new version of the same results to check them.",
+    "unchecked": "Not checked as a whole: made before release checks. It stays valid and downloads as before, but cannot be published to ResearchSpace. Release the same results again to check them.",
     "uncheckedFormat": "{{format}} (unchecked)",
     "unlisted": "Reasons not listed: the report lists them for the first failing members only."
+  },
+  "researchSpace": {
+    "administration": {
+      "connected": "Connected",
+      "connection": "Connection",
+      "hint": "This installation's one ResearchSpace. Its connection is set in the server's configuration ([data.researchspace]); each project switches publishing on in its rules.",
+      "running": "State",
+      "title": "ResearchSpace"
+    },
+    "label": "ResearchSpace",
+    "notPublished": "Not published",
+    "publish": "Publish to ResearchSpace",
+    "publishing": "Publishing…",
+    "replaced": "Replaced",
+    "runtime": {
+      "running": "ResearchSpace is running",
+      "stopped": "ResearchSpace is stopped",
+      "unreachable": "ResearchSpace does not answer"
+    },
+    "states": {
+      "applying": "Reloading",
+      "configuring": "Preparing pages",
+      "exporting": "Exporting",
+      "failed": "Failed",
+      "published": "In ResearchSpace",
+      "requested": "Requested"
+    }
   },
   "states": {
     "accepted": "Accepted",

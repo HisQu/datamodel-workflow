@@ -1,5 +1,6 @@
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
+import { readArray, readBoolean, readInteger, readObject, readString } from "../http/jsonDecoding";
+import { readCollectionVersionSummary, type CollectionVersionSummary } from "./contentDecoders";
 
 /**
  * The project's model versions and the Workflow library at each (module B,
@@ -7,15 +8,8 @@ import { readArray, readInteger, readNullableString, readObject, readString } fr
  * Thread started from it always runs the same steps (FR-WF-2, FR-WF-6).
  */
 
-export interface ContentVersion {
-  /** `CollectionVersionRef` `<project content id>@<commit>`: a Thread's `content_version`. */
-  readonly reference: string;
-  readonly commit: string;
-  readonly message: string;
-  /** ISO 8601. */
-  readonly committedAt: string;
-  readonly author: string | null;
-}
+/** A model version; its `reference` is a Thread's `content_version`. */
+export type ContentVersion = CollectionVersionSummary;
 
 export interface WorkflowListing {
   /** The model version listed. */
@@ -29,6 +23,8 @@ export interface WorkflowSummary {
   readonly name: string;
   readonly description: string;
   readonly stepCount: number;
+  /** A step reads the bound source version: the Workflow can update a corpus from a hosted source. */
+  readonly readsSourceVersion: boolean;
 }
 
 /** The project's model versions, newest first. */
@@ -37,17 +33,7 @@ export function listContentVersions(projectId: string, signal?: AbortSignal): Pr
     method: "GET",
     path: `/projects/${encodeURIComponent(projectId)}/content/versions`,
     signal,
-    decodeResponse: (body) =>
-      readArray(body, "model versions", (item) => {
-        const version = readObject(item, "model version");
-        return {
-          reference: readString(version, "reference"),
-          commit: readString(version, "commit"),
-          message: readString(version, "message"),
-          committedAt: readString(version, "committed_at"),
-          author: readNullableString(version, "author"),
-        };
-      }),
+    decodeResponse: (body) => readArray(body, "model versions", (item) => readCollectionVersionSummary(item, "model version")),
   });
 }
 
@@ -80,6 +66,7 @@ export function listWorkflows(projectId: string, commit: string | null, signal?:
             name: readString(workflow, "name"),
             description: readString(workflow, "description"),
             stepCount: readInteger(workflow, "step_count"),
+            readsSourceVersion: readBoolean(workflow, "reads_source_version"),
           };
         }),
       };

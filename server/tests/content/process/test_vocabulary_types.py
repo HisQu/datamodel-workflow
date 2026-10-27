@@ -16,6 +16,7 @@ from dmw.content.process.definition_files import (
     serialise_definition,
 )
 from dmw.content.process.definition_rules import (
+    UNRESOLVED_REFERENCE,
     DefinitionContext,
     ResolvedItem,
     definition_problems,
@@ -189,6 +190,6 @@ def test_a_workflow_source_is_another_workflows_exact_version() -> None:
     problems = _problems(_workflow(derived_from=sources), item_id=own)
     assert problems == {
         "content.derived_from.1": "The reference names a prompt, not a workflow.",
-        "content.derived_from.2": "No item version in this repository has this reference.",
+        "content.derived_from.2": UNRESOLVED_REFERENCE,
         "content.derived_from.3": "A Workflow is not derived from itself.",
     }

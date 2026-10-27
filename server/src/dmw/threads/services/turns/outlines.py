@@ -1,6 +1,8 @@
 """Workflow outlines for the runner, read from module B and kept, because a Workflow
 version never changes (workflows.md W-5). Sub-workflows are flattened at this point, so
-the runner sees one sequence with keys `<outer>.<inner>` (processes.md P-13)."""
+the runner sees one sequence with keys `<outer>.<inner>` (processes.md P-13). Its pins
+resolve at the Thread's bound content version, as its selectors do (PG-5), so an outline
+is kept per Workflow and content version."""
 
 from __future__ import annotations
 
@@ -16,9 +18,10 @@ from dmw.content.public.process import (
     ToolStepDefinition,
     WorkspaceFileResponse,
 )
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
+    SettingsChangedPayload,
     ThreadStartedPayload,
     WorkflowEventKind,
     WorkflowEventPayload,
@@ -49,27 +52,49 @@ def current_workflow(entries: Sequence[ThreadEntry]) -> str | None:
     return workflow
 
 
+def current_content_version(entries: Sequence[ThreadEntry]) -> str | None:
+    """The content version the path is bound to now: set at start or fork, or by the
+    host's last settings change."""
+    version: str | None = None
+    for entry in entries:
+        payload = entry.payload
+        if isinstance(payload, ThreadStartedPayload | ForkOriginPayload | SettingsChangedPayload):
+            version = payload.bindings.content_version
+    return version
+
+
 @final
 class OutlineReader:
     __slots__ = ("_cache", "_content")
 
     def __init__(self, content: ContentModule) -> None:
         self._content = content
-        self._cache: OrderedDict[str, WorkflowOutline] = OrderedDict()
+        self._cache: OrderedDict[tuple[str, str], WorkflowOutline] = OrderedDict()
 
-    async def outline(self, workflow: str | None) -> WorkflowOutline | None:
+    async def path_outline(self, entries: Sequence[ThreadEntry]) -> WorkflowOutline | None:
+        """The outline of the Workflow the path follows, at the content version it is
+        bound to."""
+        workflow = current_workflow(entries)
+        version = current_content_version(entries)
+        return None if version is None else await self.outline(workflow, version)
+
+    async def outline(self, workflow: str | None, content_version: str) -> WorkflowOutline | None:
+        """The Workflow's outline, its pins resolved at `content_version`."""
         if workflow is None:
             return None
-        cached = self._cache.get(workflow)
+        key = (workflow, content_version)
+        cached = self._cache.get(key)
         if cached is not None:
-            self._cache.move_to_end(workflow)
+            self._cache.move_to_end(key)
             return cached
         reference = VersionRef.parse(workflow)
-        flat = await self._content.process_items.flatten_workflow(reference)
+        flat = await self._content.process_items.flatten_workflow(
+            reference, CollectionVersionRef.parse(content_version)
+        )
         outline = WorkflowOutline(
             workflow=reference, steps=tuple(_outline_step(step) for step in flat.steps)
         )
-        self._cache[workflow] = outline
+        self._cache[key] = outline
         while len(self._cache) > CACHED_OUTLINES:
             self._cache.popitem(last=False)
         return outline

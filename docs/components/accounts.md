@@ -57,7 +57,9 @@ which connector belongs to whom, and whether a connector or scoped token authent
 
 | Action | Resource | Allowed for |
 |---|---|---|
-| `create_project` | installation | administrators; members if `[accounts.member_permissions] create_projects` (default: yes) |
+| `create_project` | installation | administrators; members if the installation's settings allow it (ST-1; first start: yes) |
+| `manage_installation` | installation | administrators: change the installation's settings (ST-1) |
+| `manage_project_settings` | project | project administrators; administrators: change the project's rules (ST-1) |
 | `manage_accounts` | installation | administrators |
 | `read_project` | project | members; administrators |
 | `comment` | project | members |
@@ -276,9 +278,7 @@ Section `[accounts]` in `kernel/configuration_defaults.toml`; all values from th
 | `request_throttling.window_minutes` · `requests_per_email` · `requests_per_client_address` | 15 · 3 · 20 | per email and per client address, over every mail-sending request |
 | `login_throttling.window_minutes` · `free_failures_per_email` · `free_failures_per_client_address` | 15 · 5 · 20 | failed logins allowed before backoff; counts are forgotten a window after the last failure |
 | `login_throttling.initial_backoff_seconds` · `maximum_backoff_seconds` | 15 · 900 | the first lock, doubling with each further failure up to the maximum |
-| `member_permissions.create_projects` | `true` | members may create projects (J-1); administrators always may |
-| `member_permissions.project_limit` | `"unlimited"` | `"unlimited"` or ≥ 1: how many projects one member may create; administrators have no limit |
-| `member_permissions.creator_curates` | `true` | a project's creator, administrator or member, also curates every item kind in it |
+| `member_permissions.*` · `project_defaults.*` | `create_projects = true`, `project_limit = "unlimited"`, `creator_curates = true`; ADR-0028's merge rules, `new_member_role = "contributor"`, personal skills allowed | read once, at the first start; then Administration (ST-1) |
 
 Connector pairing and authentication read `[threads.connector_hub]` (`public_origin`,
 `device_authorization_lifetime_seconds`, `device_authorization_poll_interval_seconds`,
@@ -359,10 +359,10 @@ Johannes decided on 2026-10-20 that members create projects, configurable, by de
 without a limit ([skills.md, J-1](skills.md#decided-by-johannes-2026-10-20)). Built on the
 existing permission check, not beside it:
 
-- **Setting:** `[accounts.member_permissions]` in `kernel/configuration_defaults.toml`:
-  `create_projects` (J-1's permission `create_projects`) and `project_limit`. Account
-  roles are fixed, so the setting is per installation and binds members; administrators
-  always create projects, without a limit.
+- **Setting:** the installation's settings (ST-1): `members_create_projects` (J-1's
+  permission `create_projects`) and `member_project_limit`, seeded at the first start from
+  `[accounts.member_permissions]`. Account roles are fixed, so the setting is per
+  installation and binds members; administrators always create projects, without a limit.
 - **Check:** `MemberPermissions` (domain) carries `create_projects`. `can` takes it as
   its last argument and grants members the installation action `create_project` when it
   is on. `ProjectService.create` refuses with `project_creation_not_allowed` (403) when
@@ -381,7 +381,7 @@ existing permission check, not beside it:
   implicit curators (Q-29). For tools, module B adds four eyes once the project has a
   second member: the author's own curation no longer approves their tool
   ([reviews.md R-2](reviews.md#r-2--merge-needs-every-touched-items-curator),
-  `[content.reviews]`). The API reads the member count for it (`list_members`). Module
+  the project rule of [ST-2](#st-2--what-is-applied-today-and-the-seams)). Module
   B owns the kinds (`CURATABLE_ITEM_KINDS`: every
   project item kind and `corpus`); the server hands them to A when it builds it, so A
   still imports only the kernel.
@@ -440,6 +440,80 @@ Memberships and assignments older than the history are reconstructed once, marke
 `reconstructed`. A review decision stores `reviewer_grants`, the IDs of the reviewer's
 covering assignments, so it says what they held then. Routes:
 `/api/projects/{id}/permission-history` and `/api/projects/{id}/permissions?at=`.
+
+## Settings: installation, project, personal (F10, 2026-10-26)
+
+Johannes, 26 Oct: permissions belong with the project's settings; he expects a
+state-of-the-art permission screen and a way to set defaults. Decided the same evening, as
+GitHub and GitLab do it: the installation sets defaults and limits, and each project
+chooses within them ([F10](../decisions-frontend.md#f10--permissions-on-screen),
+[his words](../sources/johannes-intent-2026-10-26-frontend.md#passing-on-the-download-and-the-permission-split-f2-f10)).
+ADR-0028 (accepted, D24) places the merge rules in A with history and a reason per change.
+
+| Level | Who sets it | What |
+|---|---|---|
+| Installation | administrators, Administration (web-app.md WA-8) | accounts and sign-up approval; who may create projects and how many; whether a creator curates; server keys; ResearchSpace (K-13); the rules new projects start with |
+| Project | project administrators, the project's settings (WA-5) | members and roles; curators per item kind; the role new members join with; merge rules per kind of change; personal skills in shared Threads; publishing to ResearchSpace (K-13); write-back (F8, not yet) |
+| Personal | each user, on their own PC | which tools may run there (D7, D38) and the connector's permission profile; the profile only points there |
+
+### ST-1 · Settings are records with a reason
+
+- A owns both levels. Each change is an immutable record in the permission history (Q-67)
+  holding the **whole set afterwards**, the names that changed, the actor, the time and a
+  **required reason** (1 to 500 characters, `checked_reason`). The newest record up to a
+  time is in force, so the history answers what held then. A change that changes nothing
+  is refused (`invalid_value`).
+- **Installation** (`installation_settings_changed`): `members_create_projects`,
+  `member_project_limit` (none: no limit), `creator_curates`, and `new_projects`, the rules
+  a new project starts with. The configuration file (`[accounts.member_permissions]`,
+  `[accounts.project_defaults]`) only seeds the **first record, at the first start**;
+  afterwards it is not read. Action `manage_installation`, administrators only.
+- **Project** (`project_settings_changed`): `new_member_role` (preselected in the add and
+  invite forms), `merge_rules` (ADR-0028-D3: kind of change × the author's role →
+  `allowed`, `only_without_other_curator`, `only_when_alone`, `never`; the shipped defaults
+  are ADR-0028's), `personal_skills_in_shared_threads` (J-2, default allowed) and
+  `publish_to_researchspace` (F5, default off; module D reads it through its port and
+  applies it, knowledge-data.md K-13). A change publishes `ProjectRulesChanged`. A new
+  project's **first record copies the installation's `new_projects`** at creation, so a later
+  change to the defaults leaves existing projects alone. Projects older than rules get that
+  record once at start-up (no actor). Action `manage_project_settings`, project
+  administrators and account administrators.
+- Routes: `GET`/`PUT /api/projects/{id}/settings` (the rules, who changed each last, and the
+  installation's settings read-only; `PUT` with `rules` and `reason`), and `GET`/`PUT
+  /api/accounts/installation-settings` (the records, newest last; `PUT` with `settings` and
+  `reason`).
+
+### ST-2 · What is applied today, and the seams
+
+- **Who may create projects and how many** are read from the newest installation record
+  for every check (`AccessControl` asks only for installation questions;
+  `ProjectService.create` for the limit and `creator_curates`).
+- **Merge rules.** Until ADR-0026 slice 2 classifies every change (ADR-0028-D2), only the
+  `executable` row is applied: four eyes on tools and skills with code (reviews.md R-2). A
+  answers `executable_items_need_second_reviewer(project)` from that row, its stricter value
+  of the two roles, with `only_without_other_curator` read as `only_when_alone`; the API
+  hands B that one fact. This replaces the installation's former
+  `[content.reviews] executable_items_require_second_reviewer`. **Seam:** slice 2 asks A
+  for the project's `merge_rules` and the author's role per touched item, and the fact
+  goes.
+- **Personal skills in shared Threads** is stored and shown; SK-4 reads it once personal
+  skills exist.
+- **Publishing to ResearchSpace** is module D's setting (K-13, package `fe-release`), shown in
+  the project's Rules section. **Open:** ADR-0028's rule says one owner for project
+  settings; whether D's switch moves into A's records is for the orchestrator to decide.
+- **Write-back** (F8) is listed, greyed out, until F6's outside connection exists; nothing
+  is stored for it.
+
+### ST-3 · The permission history, readable
+
+- Item kinds show their translated names, never their internal keys; a single-item scope
+  says "one item of the kind …", never the item's ID. Rule records say which rules changed
+  and why; a project's first record says it came from the installation's defaults.
+- **One line for one act.** The history keeps one event per curator assignment, because
+  `permissions_at` and later revocations need each one. The web app shows consecutive
+  kind-wide `curation_granted` events for the same person by the same actor within a minute
+  as one line, "became curator of every item of 14 kinds", with the kinds beneath, for old
+  records as well as new ones.
 
 ## Carry-over
 
