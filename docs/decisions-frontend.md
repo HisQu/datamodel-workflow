@@ -1311,4 +1311,20 @@ The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (
     memory, whose review step waits, linked both ways with the Thread and step it came from.
     Open for the morning: whether the keep part should instead run inside the originating Thread
     ("attached to any step, any thread anywhere").
+- **F11, where Daniel's regest viewer runs (asked by the release-workflow helper).**
+  - **Answered:** option A. A library Workflow, "Render the regests", has one tool step on the
+    host's connector. It checks the pinned `HisQu/Ontology-Development` script (commit and
+    SHA-256) and renders the model version's ontology and the accepted instance data into an HTML
+    page. The Regests (prototype) tab on the Data model page shows the newest render in a
+    sandboxed iframe, with term links back to the page. "Render…" opens the Thread view. The
+    script is pinned, not copied, and upstream stays unchanged (`Viewer.term_link` subclassed).
+  - **From his words:** "we can pin", "lives with the ontology view and output view panels", "for
+    the ABox review part" (`sources/johannes-intent-2026-10-26.md:547-555`); "The regest tab may
+    use daniels script however we like" (`:596`); a prototype under the Data model page (F11); work
+    runs as a Workflow in a Thread (F16, F34).
+  - **Not chosen:** the server running the script (breaks ADR-0015's rule that item tools run on
+    connectors), or a page only per release (no live view during ABox review).
+  - **Interpretation:** a sparse page is acceptable for the prototype while RG's results use K-9's
+    local-entity form, provided the tab says so plainly. The K-9 to FCO factoid adapter is the next
+    step. He may ask Daniel to collaborate on the integration.
 
