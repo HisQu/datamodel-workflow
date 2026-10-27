@@ -20,6 +20,7 @@ from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepRequestedPayload,
     MessagePayload,
+    OutcomeNoticePayload,
     ProblemPayload,
     SettingsChangedPayload,
     ThreadStartedPayload,
@@ -86,6 +87,7 @@ class _Fold:
     """Step key → the notes the path's latest fork recorded for it, until the step runs
     again (`fork_notes`)."""
     """Human step requests a rerun withdrew (`supersedes`)."""
+    latest_outcome: OutcomeNoticePayload | None = None
     results_by_entry: dict[int, PartOutput] = field(default_factory=dict)
     """Each structured result by its output entry and, for an agent turn, by the turn's
     result entry too: what a fork at that entry binds as `@fork_point` (W-11)."""
@@ -147,6 +149,8 @@ class _Fold:
             case ProblemPayload():
                 if payload.concerns.candidate is not None:
                     self.blocked.add(payload.concerns.candidate)
+            case OutcomeNoticePayload():
+                self.latest_outcome = payload
             case _:
                 pass
         self.header.last_number = entry.number
@@ -475,4 +479,5 @@ class _Fold:
             kept_input_changes=tuple(
                 change for changes in self.kept_notes.values() for change in changes
             ),
+            latest_outcome=self.latest_outcome,
         )

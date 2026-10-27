@@ -23,6 +23,7 @@ from dmw.threads import (
     Mention,
     MergeAcknowledgementAnswer,
     OpenHostOffer,
+    OutcomeNoticePayload,
     ReleaseAnswer,
     ReviewAnswer,
     SearchHit,
@@ -291,6 +292,9 @@ class ThreadBody(_Body):
     kept_input_changes: list[KeptInputChange] = Field(default_factory=list)
     """Steps the Thread kept at its fork that read an item which has a newer version now,
     until they run again: a quiet note on the kept result."""
+    latest_outcome: OutcomeNoticePayload | None = None
+    """What became of the latest change set the Thread proposed or reviews: sent back,
+    scrapped or merged (ADR-0026-D4)."""
 
     @classmethod
     def of(cls, overview: ThreadOverview) -> Self:
@@ -331,6 +335,7 @@ class ThreadBody(_Body):
             agent_mention=overview.agent_mention,
             imported_example=overview.imported_example,
             kept_input_changes=list(view.kept_input_changes),
+            latest_outcome=view.latest_outcome,
         )
 
 

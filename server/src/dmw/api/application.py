@@ -162,6 +162,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 step_catalogue=ThreadsStepCatalogue(),
                 iri_base=settings.data.identifiers.iri_base,
                 project_curators=AccountsProjectCurators(accounts),
+                events=events,
             )
             # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
             data.knowledge.release_sources.attach(ContentReleaseSources(content))

@@ -56,6 +56,10 @@ from dmw.content.persistence.review_requests_mongo import (
     REVIEW_REQUESTS_COLLECTION_NAME,
     MongoReviewRequestRecords,
 )
+from dmw.content.persistence.review_subjects_mongo import (
+    REVIEW_SUBJECTS_COLLECTION_NAME,
+    MongoReviewSubjectRecords,
+)
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -82,6 +86,7 @@ class MongoContentRecords:
         "review_decisions",
         "review_marks",
         "review_requests",
+        "review_subjects",
         "term_candidates",
     )
 
@@ -99,6 +104,7 @@ class MongoContentRecords:
         candidates_collection = connection.document_collection(TERM_CANDIDATES_COLLECTION_NAME)
         marks_collection = connection.document_collection(REVIEW_MARKS_COLLECTION_NAME)
         requests_collection = connection.document_collection(REVIEW_REQUESTS_COLLECTION_NAME)
+        subjects_collection = connection.document_collection(REVIEW_SUBJECTS_COLLECTION_NAME)
         self._collections: Final = (
             (collections_collection, MongoCollectionRecords.INDEXES),
             (change_sets_collection, MongoChangeSetRecords.INDEXES),
@@ -111,6 +117,7 @@ class MongoContentRecords:
             (candidates_collection, MongoTermCandidateRecords.INDEXES),
             (marks_collection, MongoReviewMarkRecords.INDEXES),
             (requests_collection, MongoReviewRequestRecords.INDEXES),
+            (subjects_collection, MongoReviewSubjectRecords.INDEXES),
         )
         self.collections: Final = MongoCollectionRecords(collections_collection)
         self.item_locations: Final = MongoItemLocations(
@@ -126,6 +133,7 @@ class MongoContentRecords:
         self.term_candidates: Final = MongoTermCandidateRecords(candidates_collection)
         self.review_marks: Final = MongoReviewMarkRecords(marks_collection)
         self.review_requests: Final = MongoReviewRequestRecords(requests_collection)
+        self.review_subjects: Final = MongoReviewSubjectRecords(subjects_collection)
         self._ready: Final = asyncio.Event()
         self._ready_lock: Final = asyncio.Lock()
 

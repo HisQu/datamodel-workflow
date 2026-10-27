@@ -21,6 +21,7 @@ from dmw.content.public.reviews import (
     ReviewDecisionKind,
     VersionBump,
 )
+from dmw.content.public.versioning import ChangeSetEvent
 from dmw.data import ResultKeyText
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
@@ -74,6 +75,7 @@ class EntryKind(StrEnum):
     HOSTING_CHANGED = "hosting_changed"
     FORK_OFFERED = "fork_offered"
     PROBLEM = "problem"
+    OUTCOME_NOTICE = "outcome_notice"
 
 
 # ---------------------------------------------------------------- authors
@@ -387,6 +389,20 @@ class ProblemPayload(ThreadsModel):
     concerns: ProblemConcern
 
 
+class OutcomeNoticePayload(ThreadsModel):
+    """What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent
+    back, scrapped or merged, by whom and why, as module B recorded it. Written once per
+    outcome; the Thread's header shows the latest."""
+
+    kind: Literal["outcome_notice"]
+    change_set_id: str
+    outcome: ChangeSetEvent
+    by: UserIdText
+    reason: str
+    merged_head: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    """For a merge: the change set head that was merged."""
+
+
 type EntryPayload = Annotated[
     ThreadStartedPayload
     | ForkOriginPayload
@@ -404,7 +420,8 @@ type EntryPayload = Annotated[
     | HostChangedPayload
     | HostingChangedPayload
     | ForkOfferedPayload
-    | ProblemPayload,
+    | ProblemPayload
+    | OutcomeNoticePayload,
     Field(discriminator="kind"),
 ]
 

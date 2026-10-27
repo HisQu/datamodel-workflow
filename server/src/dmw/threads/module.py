@@ -12,7 +12,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from dmw.kernel.events import ConnectorRevoked
+from dmw.kernel.events import ChangeSetOutcomeRecorded, ConnectorRevoked
 from dmw.threads.batches import BatchRuns, build_batch_runs
 from dmw.threads.capabilities.overrides import load_installation_rules
 from dmw.threads.capabilities.route_check import CapabilityChecker
@@ -49,6 +49,7 @@ from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetRevi
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
 from dmw.threads.services.thread_actions.offers import Offers
+from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
 from dmw.threads.services.thread_actions.source_updates import SourceUpdates
 from dmw.threads.services.thread_actions.thread_control import Hosting
 from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
@@ -130,6 +131,8 @@ class ThreadsModule:
     batches: BatchRuns
     """One Workflow over many documents, one child Thread each (FR-WF-5)."""
     memories: ThreadMemories
+    review_outcomes: ReviewOutcomes
+    """What became of the change sets Threads proposed or review (ADR-0026-D4)."""
     source_updates: SourceUpdates
     """Corpora that follow hosted sources are updated by Workflows (M3-1)."""
     """Notes and verbatim passages kept at hand (memory.md)."""
@@ -156,6 +159,7 @@ class ThreadsModule:
             elif turn.runs_on_server and turn.state is TurnState.DISPATCHED:
                 await self.runner.recover_server_turn(turn)
         for thread in await storage.threads.list_not_closed():
+            await self.review_outcomes.reconcile(thread.thread_id)
             await self.runner.advance(thread.thread_id)
         await self.batches.scheduler.sweep()
 
@@ -384,6 +388,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         ThreadEntryAppended,
         ContentAnnotationProposals(context, grouping=batches.chunks).on_entry_appended,
     )
+    review_outcomes = ReviewOutcomes(context)
+    events.subscribe(ChangeSetOutcomeRecorded, review_outcomes.on_outcome_recorded)
     events.subscribe(ThreadEntryAppended, batches.scheduler.on_entry_appended)
     return ThreadsModule(
         settings=settings,
@@ -424,6 +430,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         knowledge_handoff=knowledge_handoff,
         batches=batches,
         memories=memories,
+        review_outcomes=review_outcomes,
         source_updates=SourceUpdates(
             content=content, starts=starts, hosting=hosting, runner=runner, presence=presence
         ),

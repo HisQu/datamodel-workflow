@@ -12,14 +12,19 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.reviews import ReviewDecisionKind
-from dmw.content.public.versioning import ChangeSetState
+from dmw.content.public.versioning import ChangeSetEvent, ChangeSetState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads import ReviewAnswer
-from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
+from dmw.threads.domain.entries import (
+    HumanInputPayload,
+    HumanStepRequestedPayload,
+    OutcomeNoticePayload,
+)
 from dmw.threads.domain.lifecycles import StepProgressState, TurnState
 from dmw.threads.domain.turn_entries import ChangeSetResult
+from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
 from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
 from tests.support import at
 from tests.threads.hub_support import connected
@@ -285,3 +290,81 @@ async def test_a_merge_the_server_stopped_during_merges_once_at_startup(
     assert after.view.step_progress["merge"].state is StepProgressState.DONE
     review = await world.content.reviews.review_view(change_set_id, caller_covered=frozenset())
     assert [d.kind for d in review.decisions].count(ReviewDecisionKind.MERGE) == 1
+
+
+async def _notices(world: World, loaded: LoadedThread) -> list[OutcomeNoticePayload]:
+    entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
+    return [e.payload for e in entries if isinstance(e.payload, OutcomeNoticePayload)]
+
+
+async def test_the_thread_learns_the_merge_once_and_a_fork_cannot_answer(world: World) -> None:
+    """ADR-0026-D3 and D4: the Thread that proposed and reviews the change set gets one
+    notice of the merge; a fork of it shows the review read-only."""
+    loaded, request, change_set = await _review_waiting(world, then_merge=True)
+    curator = UserId.generate()
+    world.curation.curators.add(curator)
+    fork = await world.threads.starts.fork(
+        loaded.thread.thread_id,
+        at_entry=request,
+        title="A fictional fork",
+        bindings=None,
+        workflow=None,
+        continue_with_step=None,
+        actor=world.host,
+        client_key="fork",
+    )
+    forked = await world.threads.runner.load(fork.thread.thread_id)
+    waiting = forked.view.open_human_step
+    assert waiting is not None, "the fork shows the review too"
+    with pytest.raises(DmwError) as refused:
+        await _answer(
+            world,
+            forked,
+            waiting.request_entry,
+            ReviewDecisionKind.APPROVE,
+            change_set.head,
+            by=curator,
+        )
+    assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+    assert refused.value.details["review_thread_id"] == str(loaded.thread.thread_id)
+
+    await _approve_and_ask_to_merge(world, loaded, request, change_set)
+
+    (notice,) = await _notices(world, loaded)
+    assert notice.outcome is ChangeSetEvent.MERGE
+    assert notice.merged_head == change_set.head
+    after = await world.threads.runner.load(loaded.thread.thread_id)
+    assert after.view.latest_outcome == notice
+    assert await _notices(world, fork) == [], "a fork is no origin and no review Thread"
+
+
+async def test_a_notice_lost_at_a_stop_is_written_at_startup(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-0026-D4: events are the fast path; B stays the truth, and startup reconciles."""
+
+    async def lost(outcomes: ReviewOutcomes, event: object) -> None:
+        del outcomes, event
+
+    loaded, request, change_set = await _review_waiting(world)
+    curator = UserId.generate()
+    world.curation.curators.add(curator)
+    with monkeypatch.context() as patch:
+        patch.setattr(ReviewOutcomes, "on_outcome_recorded", lost)
+        await _answer(
+            world,
+            loaded,
+            request,
+            ReviewDecisionKind.SCRAP,
+            change_set.head,
+            by=curator,
+            comment="Superseded by a fictional rewrite.",
+        )
+    assert await _notices(world, loaded) == []
+
+    await world.restarted().recover()
+    await world.restarted().recover()
+
+    (notice,) = await _notices(world, loaded)
+    assert notice.outcome is ChangeSetEvent.SCRAP
+    assert notice.reason == "Superseded by a fictional rewrite."

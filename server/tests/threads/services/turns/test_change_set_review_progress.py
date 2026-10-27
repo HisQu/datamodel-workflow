@@ -11,7 +11,9 @@ from typing import Final
 
 from dmw.content.public.process import OutputPartName, StepStart
 from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.content.public.versioning import ChangeSetEvent
 from dmw.kernel.ids import ChangeSetId, TurnId, UserId
+from dmw.threads.domain.entries import SYSTEM_AUTHOR, OutcomeNoticePayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_types import WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
@@ -99,4 +101,32 @@ def test_a_scrap_settles_the_review_and_nothing_after_it_runs() -> None:
     assert _states(log)["review"] is StepProgressState.DONE
     assert _states(log)["merge"] is StepProgressState.NOT_DUE
     assert isinstance(decide(view, REVIEW_OUTLINE), NoDecision)
+    assert not view.workflow_completed
+
+
+def test_the_latest_outcome_notice_is_the_threads_outcome() -> None:
+    """ADR-0026-D4: the header shows the latest outcome, apart from completion."""
+    log, request = _waiting_review()
+    log.curator_answered(
+        request, ReviewDecisionKind.REQUEST_CHANGES, CHANGE_SET, send_back_to="propose"
+    )
+    for outcome in (ChangeSetEvent.SEND_BACK, ChangeSetEvent.MERGE):
+        log.entries.append(
+            log.entries[-1].model_copy(
+                update={
+                    "number": log.entries[-1].number + 1,
+                    "author": SYSTEM_AUTHOR,
+                    "payload": OutcomeNoticePayload(
+                        kind="outcome_notice",
+                        change_set_id=CHANGE_SET.change_set_id,
+                        outcome=outcome,
+                        by=str(SECOND_CURATOR),
+                        reason="Fictional reason.",
+                    ),
+                }
+            )
+        )
+    view = fold_path(log.entries, REVIEW_OUTLINE, first_own_number=1)
+    assert view.latest_outcome is not None
+    assert view.latest_outcome.outcome is ChangeSetEvent.MERGE
     assert not view.workflow_completed

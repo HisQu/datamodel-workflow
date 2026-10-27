@@ -215,6 +215,11 @@
       "title": "CapabilitySource",
       "type": "string"
     },
+    "ChangeSetEvent": {
+      "enum": ["send_back", "resubmit", "merge", "scrap", "reopen"],
+      "title": "ChangeSetEvent",
+      "type": "string"
+    },
     "ChangeSetResult": {
       "additionalProperties": false,
       "properties": {
@@ -380,7 +385,8 @@
         {"$ref": "#/$defs/HostChangedPayload"},
         {"$ref": "#/$defs/HostingChangedPayload"},
         {"$ref": "#/$defs/ForkOfferedPayload"},
-        {"$ref": "#/$defs/ProblemPayload"}
+        {"$ref": "#/$defs/ProblemPayload"},
+        {"$ref": "#/$defs/OutcomeNoticePayload"}
       ]
     },
     "ExpectedOutput": {
@@ -963,6 +969,29 @@
       },
       "required": ["turn_id", "state", "turn_kind", "step_key"],
       "title": "OpenTurnState",
+      "type": "object"
+    },
+    "OutcomeNoticePayload": {
+      "additionalProperties": false,
+      "description": "What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent\nback, scrapped or merged, by whom and why, as module B recorded it. Written once per\noutcome; the Thread's header shows the latest.",
+      "properties": {
+        "by": {"title": "By", "type": "string"},
+        "change_set_id": {"title": "Change Set Id", "type": "string"},
+        "kind": {"const": "outcome_notice", "title": "Kind", "type": "string"},
+        "merged_head": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For a merge: the change set head that was merged.",
+          "title": "Merged Head"
+        },
+        "outcome": {"$ref": "#/$defs/ChangeSetEvent"},
+        "reason": {"title": "Reason", "type": "string"}
+      },
+      "required": ["kind", "change_set_id", "outcome", "by", "reason"],
+      "title": "OutcomeNoticePayload",
       "type": "object"
     },
     "OutputKind": {

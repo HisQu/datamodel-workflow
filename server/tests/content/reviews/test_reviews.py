@@ -18,13 +18,15 @@ from dmw.content.public.reviews import AcknowledgementRequest, ConflictLevel, Re
 from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import UserId
+from dmw.kernel.events import ChangeSetOutcomeRecorded
+from dmw.kernel.ids import ThreadId, UserId
 from tests.content.conflicts.test_conflict_check import CORE, MONK_QUERY, _core, _merged_base
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
+    from dmw.kernel.events import EventBus
 
 PROPOSER: Final = UserId.generate()
 MODEL_CURATOR: Final = UserId.generate()
@@ -361,3 +363,41 @@ async def test_a_commit_after_the_head_check_is_never_scrapped_or_sent_back(
     after = await content_module.project_change_sets.change_set_view(change_set)
     assert after.record.state is ChangeSetState.OPEN
     assert after.diff.head == newer_head
+
+
+@pytest.mark.asyncio
+async def test_outcomes_are_published_and_a_review_subject_is_claimed_once(
+    content_module: ContentModule, content_events: EventBus
+) -> None:
+    """ADR-0026-D3 and D4: module B tells others of a merge, not of an approval; the first
+    review step to claim a change set keeps it."""
+    published: list[ChangeSetOutcomeRecorded] = []
+
+    async def record(event: ChangeSetOutcomeRecorded) -> None:
+        published.append(event)
+
+    reviews = content_module.reviews
+    view, module, question = await _renaming_change_set(content_module)
+    content_events.subscribe(ChangeSetOutcomeRecorded, record)
+    change_set = view.record.change_set_id
+    head = view.diff.head
+    first, second = ThreadId.generate(), ThreadId.generate()
+    subjects = content_module.review_subjects
+    claimed = await subjects.claim(change_set, thread_id=first, step_key="review")
+    assert (await subjects.claim(change_set, thread_id=second, step_key="review")) == claimed
+    assert claimed.is_step(first, "review")
+
+    await reviews.decide(
+        change_set,
+        kind=ReviewDecisionKind.APPROVE,
+        reviewed_head=head,
+        covered_items=frozenset({question}),
+        comment="",
+        actor=QUESTION_CURATOR,
+    )
+    assert published == []
+    await content_module.change_sets.merge_change_set(
+        change_set, reviewed_head=head, actor=MODEL_CURATOR, reason="Fictional merge."
+    )
+    assert [event.change_set_id for event in published] == [change_set]
+    del module

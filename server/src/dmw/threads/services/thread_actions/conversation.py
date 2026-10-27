@@ -34,13 +34,13 @@ from dmw.threads.protocol.turns import (
     TurnOutcome,
 )
 from dmw.threads.services.output_checks.human import check_human_output
-from dmw.threads.services.thread_actions.change_set_reviews import REVIEW_CHANGE_SET_RESPONSE
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.review_subjects import REVIEW_CHANGE_SET_RESPONSE
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

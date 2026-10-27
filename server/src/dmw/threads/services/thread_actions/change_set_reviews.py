@@ -14,7 +14,7 @@ A curator answers whether or not the host is online: a review waits durably (ADR
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, final
 
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -30,6 +30,7 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.review_subjects import REVIEW_CHANGE_SET_RESPONSE
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId, UserId
@@ -38,8 +39,6 @@ if TYPE_CHECKING:
     from dmw.threads.ports import ChangeSetCuration
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
-
-REVIEW_CHANGE_SET_RESPONSE: Final = "review_change_set"
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,9 +88,19 @@ class ChangeSetReviewAnswers:
                     details={"entry_number": answers_entry},
                 )
             _check_merge_parts(answer)
+            change_set_id = ChangeSetId.parse(change_set.change_set_id)
+            subject = await context.content.review_subjects.claim(
+                change_set_id, thread_id=thread_id, step_key=request.step_key
+            )
+            if not subject.is_step(thread_id, request.step_key):
+                raise DmwError(
+                    ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "This change set is reviewed in another Thread; here it is read-only.",
+                    details={"review_thread_id": str(subject.thread_id)},
+                )
             for text in (answer.comment, *_merge_notes(answer)):
                 context.screening.reject_secrets(text, field="answer")
-            await self._decide(loaded, ChangeSetId.parse(change_set.change_set_id), answer, actor)
+            await self._decide(loaded, change_set_id, answer, actor)
             appended = await context.log.append(
                 loaded.thread,
                 EntryDraft(

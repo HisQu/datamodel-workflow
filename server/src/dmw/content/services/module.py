@@ -52,6 +52,7 @@ from dmw.content.services.reviews.review_inbox import ReviewInboxService
 from dmw.content.services.reviews.review_marks import ReviewMarkService
 from dmw.content.services.reviews.review_presence import ReviewPresenceService
 from dmw.content.services.reviews.review_requests import ReviewRequestService
+from dmw.content.services.reviews.review_subjects import ReviewSubjectService
 from dmw.content.services.reviews.reviews import ReviewService
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
@@ -68,6 +69,7 @@ if TYPE_CHECKING:
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import ConflictRuleSettings, ContentSettings
+    from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 _MONGO_DATETIME_MICROSECONDS_PER_MILLISECOND = 1000
@@ -112,6 +114,8 @@ class ContentModule:
     """Review units and per-unit marks (curation-ui.md CU-2, CU-5)."""
     review_requests: ReviewRequestService
     """Asking a named person to look at a change set (curation-ui.md CU-10)."""
+    review_subjects: ReviewSubjectService
+    """Which Thread step decides each change set (ADR-0026-D3)."""
     review_inbox: ReviewInboxService
     """What waits for a person in review (curation-ui.md CU-10, Q-124)."""
     review_presence: ReviewPresenceService
@@ -143,6 +147,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     step_catalogue: StepCatalogue,
     iri_base: str,
     project_curators: ProjectCurators,
+    events: EventBus | None = None,
 ) -> ContentModule:
     """The module over pygit2 repositories, MongoDB records and SQLite search indexes,
     checking change sets with `check_engine` (module D's) and definitions against
@@ -168,6 +173,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
         iri_base=iri_base,
         project_curators=project_curators,
         now=_utc_now,
+        events=events,
     )
 
 
@@ -183,6 +189,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     project_curators: ProjectCurators,
     now: Callable[[], datetime],
     ref_event_logs: RefEventLogs | None = None,
+    events: EventBus | None = None,
 ) -> ContentModule:
     """The module over any adapters, for tests and other compositions. `ref_event_logs`
     are the ones the provider's stores write to; without them the host rebuilds events
@@ -238,6 +245,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         instance_iris=InstanceIris(iri_base),
         project_curators=project_curators,
         now=now,
+        events=events,
     )
     change_sets = ChangeSetService(context)
     project_content = ProjectContentService(context)
@@ -313,6 +321,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         candidates=candidates,
         review_marks=review_marks,
         review_requests=review_requests,
+        review_subjects=ReviewSubjectService(context),
         review_inbox=ReviewInboxService(
             context,
             reviews=reviews,

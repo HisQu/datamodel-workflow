@@ -1,0 +1,112 @@
+"""How a Thread learns what became of its change sets (ADR-0026-D4).
+
+Module B publishes `ChangeSetOutcomeRecorded` when a change set is sent back, scrapped or
+merged, by any path. Each Thread named as the change set's origin, and its review Thread,
+gets one `outcome_notice` per outcome, read from B's history, which stays the truth: the
+notice is keyed by the change set and the outcome's place in that history, so the event
+and the startup reconciliation write it once between them. A stop between B's write and
+the notice loses nothing.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content.public.versioning import ChangeSetEvent
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ChangeSetId
+from dmw.threads.domain.entries import SYSTEM_AUTHOR, HumanInputPayload, OutcomeNoticePayload
+from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
+from dmw.threads.services.thread_log.log import EntryDraft
+
+if TYPE_CHECKING:
+    from dmw.kernel.events import ChangeSetOutcomeRecorded
+    from dmw.kernel.ids import ThreadId
+    from dmw.threads.services.dependencies import ServiceContext
+
+OUTCOME_KEY_PREFIX: Final = "outcome:"
+_OUTCOMES: Final = frozenset({ChangeSetEvent.SEND_BACK, ChangeSetEvent.SCRAP, ChangeSetEvent.MERGE})
+
+
+@final
+class ReviewOutcomes:
+    __slots__ = ("_context",)
+
+    def __init__(self, context: ServiceContext) -> None:
+        self._context = context
+
+    async def on_outcome_recorded(self, event: ChangeSetOutcomeRecorded) -> None:
+        await self.note(event.change_set_id)
+
+    async def note(self, change_set_id: ChangeSetId) -> None:
+        """Write the change set's outcomes into its origin Threads and its review Thread,
+        each once."""
+        content = self._context.content
+        try:
+            record, collection = await content.project_change_sets.project_change_set(change_set_id)
+        except DmwError as error:
+            if error.code is ErrorCode.RESOURCE_NOT_FOUND:
+                return  # a corpus change set: its outcomes are slice 3d's
+            raise
+        outcomes = [
+            (position, entry)
+            for position, entry in enumerate(record.history)
+            if entry.event in _OUTCOMES
+        ]
+        if not outcomes:
+            return
+        threads: dict[ThreadId, None] = {}
+        if record.origin is not None:
+            threads.update(dict.fromkeys(ref.thread_id for ref in record.origin.thread_entries))
+        subject = await content.review_subjects.find(change_set_id)
+        if subject is not None:
+            threads[subject.thread_id] = None
+        storage, log = self._context.storage, self._context.log
+        for thread_id in threads:
+            thread = await storage.threads.find(thread_id)
+            if thread is None or thread.project_id != collection.project_id:
+                continue
+            for position, entry in outcomes:
+                await log.append(
+                    thread,
+                    EntryDraft(
+                        author=SYSTEM_AUTHOR,
+                        payload=OutcomeNoticePayload(
+                            kind="outcome_notice",
+                            change_set_id=str(change_set_id),
+                            outcome=entry.event,
+                            by=str(entry.actor),
+                            reason=entry.reason,
+                            merged_head=(
+                                str(record.merge.change_set_head)
+                                if entry.event is ChangeSetEvent.MERGE and record.merge is not None
+                                else None
+                            ),
+                        ),
+                        idempotency_key=f"{OUTCOME_KEY_PREFIX}{change_set_id}:{position}",
+                    ),
+                    expected_last=None,
+                )
+
+    async def reconcile(self, thread_id: ThreadId) -> None:
+        """At startup: the outcomes of every change set the Thread's own entries proposed
+        or reviewed, in case a stop came between module B's write and the notice."""
+        thread = await self._context.storage.threads.find(thread_id)
+        if thread is None:
+            return
+        change_sets: dict[str, None] = {}
+        for entry in await self._context.log.read_path(thread):
+            if entry.number < thread.first_own_number:
+                continue
+            payload = entry.payload
+            output = (
+                payload.output
+                if isinstance(payload, StepOutputPayload)
+                else payload.result
+                if isinstance(payload, HumanInputPayload)
+                else None
+            )
+            if isinstance(output, ChangeSetResult):
+                change_sets[output.change_set_id] = None
+        for change_set_id in change_sets:
+            await self.note(ChangeSetId.parse(change_set_id))

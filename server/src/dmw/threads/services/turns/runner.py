@@ -53,6 +53,7 @@ from dmw.threads.protocol.turns import (
 )
 from dmw.threads.services.thread_log.locks import KeyedLocks
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.review_subjects import claim_review_subject
 from dmw.threads.services.turns.runner_parts import LoadedThread
 from dmw.threads.services.turns.sessions import (
     choose_session,
@@ -374,17 +375,16 @@ class Runner:
                     value=structured,
                 )
             )
-        return EntryDraft(
-            author=SYSTEM_AUTHOR,
-            payload=HumanStepRequestedPayload(
-                kind="human_step_requested",
-                step_key=step_key,
-                step=str(outline_step.step),
-                instructions=definition.instructions,
-                inputs=tuple(inputs),
-                response=definition.response.model_dump(mode="json"),
-            ),
+        payload = HumanStepRequestedPayload(
+            kind="human_step_requested",
+            step_key=step_key,
+            step=str(outline_step.step),
+            instructions=definition.instructions,
+            inputs=tuple(inputs),
+            response=definition.response.model_dump(mode="json"),
         )
+        await claim_review_subject(self._parts.content, loaded.thread.thread_id, payload)
+        return EntryDraft(author=SYSTEM_AUTHOR, payload=payload)
 
     async def _or_problem(
         self, preparing: Awaitable[EntryDraft], candidate: str, step_key: str | None

@@ -11,7 +11,7 @@ Review decisions call the transitions here (reviews.md R-1).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import (
     CHANGE_SET_STATE_MACHINE,
@@ -41,6 +41,7 @@ from dmw.content.versioning.repository_layout import (
     change_set_branch_reference,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.ids import ChangeSetId
 
 if TYPE_CHECKING:
@@ -256,7 +257,19 @@ class ChangeSetService:
         )
         updated = record.after(entry, merge=merge)
         await self._context.records.change_sets.replace(updated)
+        events = self._context.events
+        if event in _OUTCOMES and events is not None:
+            collection = await self._context.collection(record.collection_id)
+            await events.publish(
+                ChangeSetOutcomeRecorded(
+                    change_set_id=record.change_set_id, project_id=collection.project_id
+                )
+            )
         return updated
+
+
+_OUTCOMES: Final = frozenset({ChangeSetEvent.SEND_BACK, ChangeSetEvent.SCRAP, ChangeSetEvent.MERGE})
+"""The transitions that are a review's outcome (ADR-0026-D4)."""
 
 
 def _branch_closed_as_scrapped(store: VersionStore, change_set_id: ChangeSetId) -> bool:

@@ -380,6 +380,7 @@ async def build_world(
 ) -> World:
     check_engine = build_check_engine(settings.data.checks)
     check_engine.start()
+    events = EventBus()
     # Stop the engine if setup fails: callers start their teardown only after this returns.
     try:
         content = build_content_module_from_parts(
@@ -392,6 +393,7 @@ async def build_world(
             iri_base=settings.data.identifiers.iri_base,
             project_curators=FixedProjectCurators(),
             now=lambda: datetime.now(UTC),
+            events=events,
         )
         project_id = ProjectId.generate()
         host = UserId.generate()
@@ -448,7 +450,6 @@ async def build_world(
         content_version = CollectionVersionRef(
             collection_id=view.record.collection_id, commit=view.diff.head
         )
-        events = EventBus()
         clock = FakeClock()
         identity = FakeIdentity()
         tokens = FakeTokens()

@@ -4684,6 +4684,7 @@
             "human_input": "#/components/schemas/HumanInputPayload",
             "human_step_requested": "#/components/schemas/HumanStepRequestedPayload",
             "message": "#/components/schemas/MessagePayload",
+            "outcome_notice": "#/components/schemas/OutcomeNoticePayload",
             "problem": "#/components/schemas/ProblemPayload",
             "settings_changed": "#/components/schemas/SettingsChangedPayload",
             "step_output": "#/components/schemas/StepOutputPayload",
@@ -4714,7 +4715,8 @@
           {"$ref": "#/components/schemas/HostChangedPayload"},
           {"$ref": "#/components/schemas/HostingChangedPayload"},
           {"$ref": "#/components/schemas/ForkOfferedPayload"},
-          {"$ref": "#/components/schemas/ProblemPayload"}
+          {"$ref": "#/components/schemas/ProblemPayload"},
+          {"$ref": "#/components/schemas/OutcomeNoticePayload"}
         ]
       },
       "EnumParameter": {
@@ -9131,6 +9133,28 @@
         "enum": ["person", "agent"],
         "title": "OriginKind",
         "type": "string"
+      },
+      "OutcomeNoticePayload": {
+        "additionalProperties": false,
+        "description": "What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent\nback, scrapped or merged, by whom and why, as module B recorded it. Written once per\noutcome; the Thread's header shows the latest.",
+        "properties": {
+          "by": {"title": "By", "type": "string"},
+          "change_set_id": {"title": "Change Set Id", "type": "string"},
+          "kind": {"const": "outcome_notice", "title": "Kind", "type": "string"},
+          "merged_head": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a merge: the change set head that was merged.",
+            "title": "Merged Head"
+          },
+          "outcome": {"$ref": "#/components/schemas/ChangeSetEvent"},
+          "reason": {"title": "Reason", "type": "string"}
+        },
+        "required": ["kind", "change_set_id", "outcome", "by", "reason"],
+        "title": "OutcomeNoticePayload",
+        "type": "object"
       },
       "OutputContract": {
         "discriminator": {
@@ -14217,6 +14241,12 @@
             "type": "array"
           },
           "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
+          "latest_outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/OutcomeNoticePayload"},
+              {"type": "null"}
+            ]
+          },
           "open_human_step_entry": {
             "anyOf": [
               {"type": "integer"},
