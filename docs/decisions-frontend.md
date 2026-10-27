@@ -357,3 +357,36 @@ sets defaults and limits, and each project chooses within them.
   connector's permission profile.
 
 Passed on 26 Oct, late evening ([his words](sources/johannes-intent-2026-10-26-frontend.md#passing-on-the-download-and-the-permission-split-f2-f10)).
+
+## F11 · No Data tab: the data lives under the Ontology page
+
+**At stake.** After batch 3 the top bar still has **Data** (`frontend/src/shell/appSections.ts:24`).
+F2 only moved releasing and exporting to the Ontology page; the Data page kept the
+extracted facts and their states (`features/knowledgeData/DataIndexPage.tsx:44-47`), the
+ABox, provenance and datasets (`features/knowledgeData/abox/`, `provenance/`, `datasets/`).
+
+**Decision (27 Oct).** No separate Data screen. The data created lives in the ontology, so
+the Ontology page holds it as sub-screens, designed the intuitive, industry-standard way, and
+that is also where Daniel's regest viewer is incorporated, first as a prototype. Export lives
+under the Ontology page and also under the project settings.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#adding-members-publishing-importing-rg-and-the-data-tab-f11)
+
+**Not decided yet:** which sub-screens the Ontology page gets, and what the export in the
+project settings offers.
+
+**Passed on.** No.
+
+## Defects found while testing (27 Oct), to pass on with the next batch
+
+- **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
+  answers 404 "The project has no content yet; it starts with the first change set". The
+  import dialog shows that error only inside the collapsed **Advanced**
+  (`features/sources/import/UpdateWorkflowField.tsx:12`), so **Connect and import** is grey
+  with no visible reason (`CloudImportForm.tsx:98`). The same gate blocks Local for text
+  documents (`LocalImportForm.tsx:38`). A new project also has no update Workflow such as
+  "Ingest text documents", so it can't import text documents at all.
+- **Cloud, a private repository:** the mirror reads only public `https://` addresses
+  (`sources.import.cloud.remoteHint`). `HisQu/RG_data` is not readable anonymously, so its
+  first fetch would fail.
+- **Last project administrator:** the role dropdown and **Remove** look usable; the refusal
+  only comes from the server (`server/src/dmw/accounts/services/members.py:129-140`).
