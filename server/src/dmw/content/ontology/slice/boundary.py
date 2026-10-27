@@ -44,8 +44,9 @@ class Boundary:
     members: dict[str, Member] = field(default_factory=dict)
 
     def add(self, iri: str, tier: Tier, reason: Reason) -> None:
-        if iri not in self.graph.terms:
-            return  # a parent or end the model names but does not declare (prov:Entity)
+        term = self.graph.terms.get(iri)
+        if term is None or term.deprecated:
+            return  # undeclared (prov:Entity) or retired: never offered
         member = self.members.setdefault(iri, Member(tier))
         if member.tier is Tier.STUB:
             member.tier = tier

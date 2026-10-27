@@ -3,6 +3,8 @@ adds."""
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from dmw.content.ontology.slice.model import (
     AnnotationEvidence,
     ExampleEvidence,
@@ -104,6 +106,7 @@ def test_a_retired_term_is_never_offered() -> None:
     assert f"{EX}FormerAbbot" not in selected.iris()
     assert f"{EX}FormerAbbot" not in {c.iri for c in selected.candidates}
     assert f"{EX}Monastery" in selected.iris()
+    assert _tiers(selected.terms)[f"{EX}Abbot"] is Tier.ANCHOR  # "abb." inside it still counts
 
 
 def test_review_round_one_regressions() -> None:
@@ -135,3 +138,19 @@ def test_review_round_one_regressions() -> None:
     )
     assert "ex:Cleric" in belongs
     assert "ex:Monastery" in belongs
+
+
+def test_retired_terms_stay_out_of_the_boundary_and_the_cards() -> None:
+    """Sol round 2, N1: a retired parent, property or end is never offered."""
+    model = register_model()
+    retired = {f"{EX}Cleric", f"{EX}livesIn", f"{EX}Diocese"}
+    model = type(model)(
+        modules=model.modules,
+        triples=model.triples,
+        terms={i: replace(t, deprecated=i in retired) for i, t in model.terms.items()},
+    )
+    index = slice_index(model, PROPERTIES)
+    selected = select_ontology_slice(index, SliceRequest(UNITS))
+    assert not retired & set(selected.iris())
+    text = slice_text(selected, index.names, index.graph, version=None)
+    assert "ex:Cleric" not in text

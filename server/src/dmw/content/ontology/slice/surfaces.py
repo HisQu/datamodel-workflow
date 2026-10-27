@@ -139,8 +139,9 @@ def surface_index(model: ModelGraph, triggers: tuple[str, ...]) -> SurfaceIndex:
             or not isinstance(triple.subject, Iri)
             or not isinstance(triple.object, Literal)
             or triple.subject.value not in model.terms
+            or model.terms[triple.subject.value].deprecated
         ):
-            continue
+            continue  # retired terms are never offered, so they claim no span either
         folded = _normalised(triple.object.lexical_form, fold=True)[0]
         short = _letters(folded) <= SHORT_FORM_LETTERS
         normalised = _normalised(triple.object.lexical_form, fold=not short)[0]

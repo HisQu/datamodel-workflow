@@ -84,17 +84,22 @@ def card(
             text = text[:DEFINITION_CHARACTERS].rstrip() + "…"
         lines.append(f"  def: {text}")
     facts = [
-        f"{name} {', '.join(names(i) for i in iris)}"
+        f"{name} {', '.join(names(i) for i in iris if not _retired(graph, i))}"
         for name, iris in (
             ("parents", term.parents),
             ("domain", _ends(graph, term.iri, Relation.DOMAIN)),
             ("range", _ends(graph, term.iri, Relation.RANGE)),
         )
-        if iris
+        if any(not _retired(graph, i) for i in iris)
     ]
     if facts:
         lines.append("  " + "; ".join(facts))
     return "\n".join(lines)
+
+
+def _retired(graph: SchemaGraph, iri: str) -> bool:
+    term = graph.terms.get(iri)
+    return term is not None and term.deprecated
 
 
 def _ends(graph: SchemaGraph, iri: str, relation: Relation) -> tuple[str, ...]:

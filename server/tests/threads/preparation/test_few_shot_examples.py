@@ -13,7 +13,7 @@ import pytest
 
 from dmw.content.process.tools import parse_tool
 from dmw.content.public.process import PromptContent, StepContent
-from dmw.content.public.project import FewShotExampleContent
+from dmw.content.public.project import FewShotExampleContent, OntologyModuleContent
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
@@ -139,6 +139,15 @@ async def test_tagged_examples_are_ranked_and_the_ranking_fills_the_prompt(
     first = await proposal.add(_example("First", ("modelling",), notes="Mind the date."))
     second = await proposal.add(_example("Second", ("modelling", "people")))
     await proposal.add(_example("Untagged", ("annotation",)))
+    await proposal.add(_example("Retired", ("modelling",)))  # uses a retired term: left out
+    await proposal.add(
+        OntologyModuleContent(
+            kind="ontology_module",
+            name="Few-shot terms",
+            turtle="@prefix owl: <http://www.w3.org/2002/07/owl#> . "
+            "<http://example.invalid/few-shot#Retired> a owl:Class ; owl:deprecated true .",
+        )
+    )
     tool = await proposal.add(_ranking_tool())
     rank = await proposal.add(
         tool_step(

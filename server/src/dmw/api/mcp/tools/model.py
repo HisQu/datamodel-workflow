@@ -36,6 +36,7 @@ class TermCard(McpToolSchema):
     labels: list[str]
     definition: str | None
     module: str
+    deprecated: bool
 
 
 def _card(term: OntologyTerm) -> TermCard:
@@ -48,6 +49,7 @@ def _card(term: OntologyTerm) -> TermCard:
         ],
         definition=term.definition,
         module=str(term.module),
+        deprecated=term.deprecated,
     )
 
 

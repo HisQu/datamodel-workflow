@@ -167,7 +167,13 @@ class FewShotExampleReader:
                 if item.kind is not ProjectItemKind.FEW_SHOT_EXAMPLE or len(found) >= maximum:
                     continue
                 opened = await project_content.open_item(item.reference)
-                if isinstance(opened, FewShotExampleVersion) and wanted <= set(opened.content.tags):
+                if (
+                    isinstance(opened, FewShotExampleVersion)
+                    and wanted <= set(opened.content.tags)
+                    and not await self._content.ontology.retired_terms_in(
+                        version, opened.content.output_turtle
+                    )  # one that uses a retired term is not eligible (V-7, Q-OS-5 d)
+                ):
                     found.append(item.reference)
             offset += len(page.items)
             if not page.items or offset >= page.total_item_count:
