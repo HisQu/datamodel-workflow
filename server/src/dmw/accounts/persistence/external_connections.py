@@ -35,7 +35,7 @@ from dmw.accounts.external_connections.model import (
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.kernel.secret_vault import StoredSealed
+from dmw.kernel.secret_vault.stored import StoredSealed
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.documents import Document, DocumentCollection
@@ -115,9 +115,11 @@ class _AttemptDocument(StoredDocument):
 
 def _tokens_document(tokens: SealedTokens) -> _TokensDocument:
     return _TokensDocument(
-        access_token=tokens.access_token,
+        access_token=StoredSealed.of(tokens.access_token),
         access_expires_at=tokens.access_expires_at,
-        refresh_token=tokens.refresh_token,
+        refresh_token=None
+        if tokens.refresh_token is None
+        else StoredSealed.of(tokens.refresh_token),
         refresh_expires_at=tokens.refresh_expires_at,
     )
 
@@ -144,9 +146,9 @@ def _connection_from(document: Document) -> StoredConnection:
         None
         if tokens is None
         else SealedTokens(
-            access_token=tokens.access_token,
+            access_token=tokens.access_token.sealed(),
             access_expires_at=tokens.access_expires_at,
-            refresh_token=tokens.refresh_token,
+            refresh_token=None if tokens.refresh_token is None else tokens.refresh_token.sealed(),
             refresh_expires_at=tokens.refresh_expires_at,
         ),
     )
@@ -340,7 +342,7 @@ class MongoExternalConnectionRecords:
             id=attempt.digest,
             actor=attempt.actor.value,
             provider_kind=attempt.provider_kind,
-            code_verifier=attempt.code_verifier,
+            code_verifier=StoredSealed.of(attempt.code_verifier),
             return_to=attempt.return_to,
             expires_at=attempt.expires_at,
             consumed=False,
@@ -359,7 +361,7 @@ class MongoExternalConnectionRecords:
             digest=stored.id,
             actor=UserId(stored.actor),
             provider_kind=stored.provider_kind,
-            code_verifier=stored.code_verifier,
+            code_verifier=stored.code_verifier.sealed(),
             return_to=stored.return_to,
             expires_at=stored.expires_at,
         )

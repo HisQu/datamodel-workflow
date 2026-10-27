@@ -229,9 +229,7 @@ class ServerTurnRunner:
             run.fail(DmwError(ErrorCode.AGENT_UNAVAILABLE, "The server key was revoked."))
             return
         credentials: dict[str, JsonValue] = {
-            "api_key": self._vault.open(
-                key.sealed.sealed(), server_key_associated_data(str(key.key_id))
-            )
+            "api_key": self._vault.open(key.sealed, server_key_associated_data(str(key.key_id)))
         }
         try:
             result = await self._gateway.call(

@@ -12,7 +12,7 @@ from datetime import datetime
 
 from pydantic import JsonValue
 
-from dmw.kernel.secret_vault import StoredSealed
+from dmw.kernel.secret_vault import SealedSecret
 from dmw.threads.domain.values import ThreadsModel
 from dmw.threads.server_keys.grants import (
     Budget,
@@ -51,7 +51,7 @@ class ServerKey(ThreadsModel):
     hint: str
     """The key's last four characters, as providers' consoles show them."""
     key_fingerprint: str
-    sealed: StoredSealed | None
+    sealed: SealedSecret | None
     """`None` once revoked: the ciphertext is gone."""
     state: KeyState
     added_by: uuid.UUID
@@ -97,7 +97,7 @@ class ServerKeyGrant(ThreadsModel):
     expires_at: datetime | None
     connector_id: uuid.UUID | None
     """The user's server host; `None` for the pool, which hosts nothing."""
-    device_key: StoredSealed | None
+    device_key: SealedSecret | None
     device_public_key: str | None
     usage: GrantUsage
     issued_by: uuid.UUID

@@ -190,9 +190,7 @@ class ServerKeyHosts:
         assert grant.device_key is not None  # noqa: S101
         assert grant.device_public_key is not None  # noqa: S101
         connector_id = ConnectorId(grant.connector_id)
-        private = vault.open(
-            grant.device_key.sealed(), device_key_associated_data(str(connector_id))
-        )
+        private = vault.open(grant.device_key, device_key_associated_data(str(connector_id)))
         return ServerHost(
             connector_id=connector_id,
             device_key=DeviceKey(private=private, public=grant.device_public_key),

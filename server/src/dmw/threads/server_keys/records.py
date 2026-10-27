@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
+from dmw.kernel.secret_vault.stored import StoredSealed
 from dmw.threads.server_keys.grants import (
     GRANT_STATE_MACHINE,
     KEY_STATE_MACHINE,
@@ -41,9 +42,16 @@ _OPEN_STATES: Final = [GrantState.ACTIVE.value, GrantState.SUSPENDED.value]
 GRANTS_COLLECTION_NAME: Final = "threads_server_key_grants"
 
 
+_SEALED_FIELD: Final = {ServerKey: "sealed", ServerKeyGrant: "device_key"}
+"""Each record's one sealed secret, stored as base64 (`StoredSealed`)."""
+
+
 def _document(record: ServerKey | ServerKeyGrant, id_field: str) -> Document:
     """The record as stored: its ID as `_id`, first, then its other fields."""
     fields = record.model_dump(mode="python")
+    sealed_field = _SEALED_FIELD[type(record)]
+    sealed = getattr(record, sealed_field)
+    fields[sealed_field] = None if sealed is None else StoredSealed.of(sealed).to_document()
     return {"_id": fields.pop(id_field), **fields}
 
 
@@ -52,6 +60,10 @@ def _read[RecordT: (ServerKey, ServerKeyGrant)](
 ) -> RecordT:
     fields = dict(document)
     fields[id_field] = fields.pop("_id")
+    sealed_field = _SEALED_FIELD[model]
+    stored = fields.get(sealed_field)
+    if isinstance(stored, dict):
+        fields[sealed_field] = StoredSealed.from_document(stored).sealed()
     try:
         return model.model_validate(fields)
     except ValidationError as error:

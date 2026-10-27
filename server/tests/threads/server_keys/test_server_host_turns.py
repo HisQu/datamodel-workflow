@@ -19,7 +19,7 @@ import pytest_asyncio
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from dmw.kernel.secret_vault import KeyVault, StoredSealed
+from dmw.kernel.secret_vault import KeyVault, SealedSecret
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.turns import InputBlock, InputPurpose, TurnStart
 from dmw.threads.server_keys.grants import GrantKind, GrantState, KeyState, TurnParties
@@ -138,7 +138,7 @@ class Bench:
                 budget_tokens=None,
                 expires_at=None,
                 connector_id=generate_uuid7() if user_id is not None else None,
-                device_key=StoredSealed(kek_id="x", nonce="", ciphertext="")
+                device_key=SealedSecret(kek_id="x", nonce=b"", ciphertext=b"")
                 if user_id is not None
                 else None,
                 device_public_key=base64.urlsafe_b64encode(os.urandom(32)).decode()
@@ -184,9 +184,7 @@ async def _bench(
             facts=[],
             hint="0000",
             key_fingerprint="sha256:fictional",
-            sealed=StoredSealed.of(
-                vault.seal("sk-fictional-0000", server_key_associated_data(str(key_id)))
-            ),
+            sealed=vault.seal("sk-fictional-0000", server_key_associated_data(str(key_id))),
             state=KeyState.ACTIVE,
             added_by=generate_uuid7(),
             added_at=NOW,

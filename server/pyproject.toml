@@ -359,15 +359,17 @@ id = "storage-behind-record-ports"
 name = "Only persistence adapters and composition roots use the Mongo driver or the kernel's Mongo helpers"
 type = "forbidden"
 source_modules = ["dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.seeding"]
-forbidden_modules = ["pymongo", "bson", "dmw.kernel.persistence"]
+forbidden_modules = ["pymongo", "bson", "dmw.kernel.persistence", "dmw.kernel.secret_vault.stored"]
 allow_indirect_imports = true
 # Adapters and composition roots stay allowed. The rest is a ratchet baseline
 # (AGENTS.md, ratchet-baselines): it only shrinks.
 ignore_imports = [
     # Persistence adapters.
     "dmw.**.persistence.** -> dmw.kernel.persistence.**",
+    "dmw.**.persistence.** -> dmw.kernel.secret_vault.stored",
     "dmw.content.search.mongo_corpus_search -> dmw.kernel.persistence.**",
     "dmw.threads.server_keys.records -> dmw.kernel.persistence.**",
+    "dmw.threads.server_keys.records -> dmw.kernel.secret_vault.stored",
     # Composition roots: they build the adapters from the connection.
     "dmw.accounts.services.module -> dmw.kernel.persistence.ports",
     "dmw.content.services.module -> dmw.kernel.persistence.ports",

@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from pydantic import SecretStr
 
     from dmw.kernel.ids import ProjectId, UserId
-    from dmw.kernel.secret_vault import StoredSealed
+    from dmw.kernel.secret_vault import SealedSecret
 
 
 @final
@@ -225,9 +225,9 @@ class RepositoryLease:
 class SealedTokens:
     """A connection's tokens, sealed by the server's vault; never in plain text."""
 
-    access_token: StoredSealed
+    access_token: SealedSecret
     access_expires_at: datetime | None
-    refresh_token: StoredSealed | None
+    refresh_token: SealedSecret | None
     refresh_expires_at: datetime | None
 
 
@@ -246,6 +246,6 @@ class ConnectAttempt:
     digest: str
     actor: UserId
     provider_kind: str
-    code_verifier: StoredSealed
+    code_verifier: SealedSecret
     return_to: str
     expires_at: datetime

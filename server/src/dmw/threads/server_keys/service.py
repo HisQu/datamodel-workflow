@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, generate_uuid7
-from dmw.kernel.secret_vault import StoredSealed
 from dmw.threads.protocol.capabilities import ApiKind
 from dmw.threads.server_keys.device_keys import DeviceKey
 from dmw.threads.server_keys.grants import (
@@ -46,6 +45,7 @@ if TYPE_CHECKING:
     from pydantic import SecretStr
 
     from dmw.kernel.ids import UserId
+    from dmw.kernel.secret_vault import SealedSecret
 
 SERVER_HOST_LABEL: Final = "DMW server"
 
@@ -160,7 +160,7 @@ class ServerKeys(ServerKeyHosts):
             facts=facts,
             hint=secret[-4:],
             key_fingerprint=fingerprint,
-            sealed=StoredSealed.of(vault.seal(secret, server_key_associated_data(str(key_id)))),
+            sealed=vault.seal(secret, server_key_associated_data(str(key_id))),
             state=KeyState.ACTIVE,
             added_by=added_by.value,
             added_at=now,
@@ -230,7 +230,7 @@ class ServerKeys(ServerKeyHosts):
             )
         terms = self._with_trial_defaults(kind, terms)
         connector_id: ConnectorId | None = None
-        sealed_device: StoredSealed | None = None
+        sealed_device: SealedSecret | None = None
         public_key: str | None = None
         if user_id is not None:
             device_key = DeviceKey.generate()
@@ -240,8 +240,8 @@ class ServerKeys(ServerKeyHosts):
                 label=SERVER_HOST_LABEL,
                 version=self._version,
             )
-            sealed_device = StoredSealed.of(
-                vault.seal(device_key.private, device_key_associated_data(str(connector_id)))
+            sealed_device = vault.seal(
+                device_key.private, device_key_associated_data(str(connector_id))
             )
             public_key = device_key.public
         now = self._now()
