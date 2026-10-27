@@ -1291,4 +1291,13 @@ The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (
   - **Interpretation:** a prompt change is proposed as minor, with a hint at merge to choose major
     if it changes what the step does. It is never a patch, since ADR-0028's editorial kind covers
     only names, descriptions, labels and comments.
+- **F13, "Report a problem…" (asked by the P1 builder).**
+  - **Answered:** (b), not a modal. It becomes a route the workspace opens beside the current
+    page (`/report-a-problem?reference=<id>`), from the "?" menu and from an error's reference
+    link, so the error stays visible while you describe it.
+  - **From his words:** the entry point in the "?" menu and from the error box (F13), and "We can
+    get rid of as many popups as possible that block the usage of the rest of the app" (F34).
+  - **Interpretation:** a title-and-description form is not one of the short decisions he keeps
+    as modals. Because of "I would like not more pages", it appears in no section bar or
+    navigation list; it is only opened from "?" and from the reference.
 
