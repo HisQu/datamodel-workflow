@@ -40,6 +40,7 @@ export default function InputCard({ title, facts, need = null, description, onEd
         {edit === null || onEdit === null ? null : <EditItemButton item={edit} title={edit.name} onEdit={onEdit} />}
       </div>
       {meta === null ? null : <CardMetaLine text={meta} />}
+      {facts.shownAs === undefined || facts.shownAs === null ? null : <CardMetaLine text={facts.shownAs} />}
       {children}
     </li>
   );

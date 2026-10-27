@@ -18,6 +18,8 @@ function input(changes: Partial<PlannedInput>): PlannedInput {
     wiredFrom: null,
     takesValue: true,
     takesItem: false,
+    lineages: [],
+    itemKinds: [],
     ...changes,
   };
 }
