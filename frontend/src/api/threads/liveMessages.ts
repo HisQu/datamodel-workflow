@@ -37,6 +37,7 @@ export type {
   MessageDeltaEvent,
   MessagePayload,
   OpenTurnState,
+  OutcomeNoticePayload,
   PlanEntry,
   PlanEvent,
   ProblemPayload,

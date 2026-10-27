@@ -190,6 +190,10 @@ export function humanResponseFact(response: HumanStepDefinition["response"], t: 
       return t("workflows.node.facts.workspaceFile", { suffixes: response.suffixes.join(", ") });
     case "text":
       return t("workflows.node.facts.answer");
+    case "propose_change":
+      return t("workflows.node.facts.proposeChange");
+    case "review_change_set":
+      return t("workflows.node.facts.reviewChangeSet");
   }
 }
 

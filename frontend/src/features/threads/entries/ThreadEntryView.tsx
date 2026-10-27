@@ -12,6 +12,7 @@ import {
   ForkOriginBody,
   HostChangedBody,
   HostingChangedBody,
+  OutcomeNoticeBody,
   ProblemBody,
   SettingsChangedBody,
   ThreadStartedBody,
@@ -138,6 +139,12 @@ export default function ThreadEntryView({ entry, turnStep, reviewed }: ThreadEnt
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="line">
           <WorkflowEventBody payload={payload} />
+        </EntryFrame>
+      );
+    case "outcome_notice":
+      return (
+        <EntryFrame entry={entry} authorLabel={author} layout="line">
+          <OutcomeNoticeBody payload={payload} />
         </EntryFrame>
       );
     case "host_changed":

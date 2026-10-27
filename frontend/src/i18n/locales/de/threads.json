@@ -162,6 +162,13 @@
       "reopened_by_host": "vom Host wieder geöffnet"
     },
     "noRoute": "keinen Agenten",
+    "outcome": {
+      "merge": "{{by}} hat den Änderungssatz übernommen.",
+      "reopen": "{{by}} hat den Änderungssatz wieder geöffnet.",
+      "resubmit": "{{by}} hat den Änderungssatz erneut eingereicht.",
+      "scrap": "{{by}} hat den Änderungssatz verworfen.",
+      "send_back": "{{by}} hat den Änderungssatz zurückgegeben."
+    },
     "problem": "Problem",
     "problemConcerns": "Betrifft {{concern}}",
     "settingsChanged": "Einstellungen geändert: antwortet {{policy}}, läuft über {{route}}, Profil {{profile}}.",

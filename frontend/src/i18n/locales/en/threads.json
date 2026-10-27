@@ -151,6 +151,13 @@
       "reopened_by_host": "reopened by the host"
     },
     "noRoute": "no agent",
+    "outcome": {
+      "merge": "{{by}} merged the change set.",
+      "reopen": "{{by}} reopened the change set.",
+      "resubmit": "{{by}} resubmitted the change set.",
+      "scrap": "{{by}} scrapped the change set.",
+      "send_back": "{{by}} sent the change set back."
+    },
     "problem": "Problem",
     "problemConcerns": "Concerns {{concern}}",
     "settingsChanged": "settings changed: answers {{policy}}, runs on {{route}}, profile {{profile}}.",

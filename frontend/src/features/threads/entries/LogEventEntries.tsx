@@ -6,6 +6,7 @@ import type {
   ForkOriginPayload,
   HostChangedPayload,
   HostingChangedPayload,
+  OutcomeNoticePayload,
   ProblemPayload,
   SettingsChangedPayload,
   ThreadBindings,
@@ -89,6 +90,13 @@ export function HostChangedBody({ payload }: { payload: HostChangedPayload }) {
   const { t } = useTranslation();
   const { nameOf } = useThreadContext();
   return <>{t("threads.events.hostChanged", { from: nameOf(payload.from_user), to: nameOf(payload.to_user) })}</>;
+}
+
+/** What became of a change set this Thread proposed or reviews (ADR-0026 slice 2c). */
+export function OutcomeNoticeBody({ payload }: { payload: OutcomeNoticePayload }) {
+  const { t } = useTranslation();
+  const { nameOf } = useThreadContext();
+  return <>{t(`threads.events.outcome.${payload.outcome}`, { by: nameOf(payload.by) })}</>;
 }
 
 export function HostingChangedBody({ payload }: { payload: HostingChangedPayload }) {
