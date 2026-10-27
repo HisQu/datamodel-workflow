@@ -393,7 +393,12 @@ type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["sqlite3"]
 allow_indirect_imports = true
-ignore_imports = ["dmw.content.search.sqlite_corpus_search -> sqlite3", "dmw.threads.frozen_scopes.manifests -> sqlite3"]
+ignore_imports = [
+    "dmw.content.search.sqlite_files -> sqlite3",
+    "dmw.content.search.sqlite_corpus_search -> sqlite3",
+    "dmw.content.search.sqlite_entry_index -> sqlite3",
+    "dmw.threads.frozen_scopes.manifests -> sqlite3",
+]
 
 [[tool.importlinter.contracts]]
 id = "re2-behind-boundary-patterns"

@@ -550,7 +550,9 @@ Each segment's own text (what no child covers) is indexed once. User input never
 engine as its own syntax. The indexes hold nothing that is not in the repositories. Entry
 keys and titles (`CorpusEntryIndex`, for pickers) stay in the SQLite file in both modes.
 
-**Memory: Johannes's override.** The default runs `mongot`, a Java process of about 0.9 GiB.
+**Memory: Johannes's override.** The default runs `mongot`, a Java process. The bench saw about
+0.9 GiB without a limit; Java sizes its heap from the container's limit, and every DMW stack
+sets 1 GiB, under which it measured 212 to 452 MiB (README, requirements). Plan 1 GiB.
 That goes against NFR-10 and `rule:native-low-memory`; Johannes chose it for this one
 component: "we use simeons version as default with options to add to the command to get the
 light version instead" ([F31](../decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form),

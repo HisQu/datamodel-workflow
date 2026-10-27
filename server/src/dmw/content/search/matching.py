@@ -72,6 +72,11 @@ def text_matches(query: SearchQuery, texts: Sequence[str]) -> bool:
     )
 
 
+def distinct_terms(query: SearchQuery) -> int:
+    """How many terms the query has once folded: `Alpha alpha` has one."""
+    return len({_prepared(term) for term in query.terms})
+
+
 def matched_terms(query: SearchQuery, text: str) -> int:
     """How many of the query's distinct terms occur in `text`."""
     return len(_terms_found(query, [text]))

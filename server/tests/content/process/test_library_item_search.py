@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.process.discovery.library_search import search_items
-from dmw.content.process.discovery.ranking import DiscoverableItem
+from dmw.content.process.discovery.ranking import DiscoverableItem, rank_items
 from dmw.content.public.process import ArtifactContent, ArtifactMediaType
 from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.content.search.query import parse_search_query
@@ -63,6 +63,12 @@ def test_items_match_by_name_description_or_body_in_the_one_syntax() -> None:
     ]
     assert search_items(_query("cahncry~1"), "", items, limit=10) == ()
     assert search_items(_query("chancery harbour"), "", items, limit=10) == ()
+    # One scoring owner: a repeated word counts once, as in the similarity ranking.
+    (repeated,) = search_items(
+        _query("Glossary glossary"), "Glossary glossary", [glossary], limit=1
+    )
+    (similar,) = rank_items("Glossary glossary", [glossary], limit=1)
+    assert repeated.score == similar.score
 
 
 @pytest.mark.asyncio

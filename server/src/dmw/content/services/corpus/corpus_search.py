@@ -10,7 +10,7 @@ the caller's: the API checks them on each corpus's project.
 from __future__ import annotations
 
 from functools import partial
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from dmw.content.corpus.corpus_repository import indexed_documents, read_document_version
 from dmw.content.domain.collections import CollectionKind
@@ -29,8 +29,6 @@ if TYPE_CHECKING:
     from dmw.content.search.query import SearchQuery
     from dmw.content.services.context import ContentContext
     from dmw.kernel.refs import CollectionVersionRef
-
-MAXIMUM_SEARCHED_CORPORA: Final = 50
 
 
 class CorpusSearchService:
@@ -54,10 +52,10 @@ class CorpusSearchService:
         segment where it matches most and a snippet with the matches in `[` `]`."""
         parsed = self._checked_query(query)
         versions = tuple(dict.fromkeys(corpus_versions))
-        if not 1 <= len(versions) <= MAXIMUM_SEARCHED_CORPORA:
+        if not versions:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
-                f"A search reads 1 to {MAXIMUM_SEARCHED_CORPORA} corpora.",
+                "A search reads at least one corpus.",
                 details={"field": "corpora"},
             )
         page_size = self._context.checked_page_size(limit)

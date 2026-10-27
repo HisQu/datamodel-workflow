@@ -204,7 +204,7 @@ maximum_tool_file_bytes = 262144
 # Longest skill description; the Agent Skills format allows 1024 (P-8).
 maximum_skill_description_characters = 200
 # The engine of the corpus search (content.md D-16): "mongodb_search", MongoDB Search served
-# by mongot beside mongod (about 0.9 GiB more memory, and Java), or "sqlite_fts5", light
+# by mongot beside mongod (Java; plan 1 GiB more memory), or "sqlite_fts5", light
 # mode without fuzzy matching. The start commands' `--light` option sets "sqlite_fts5".
 search_engine = "mongodb_search"
 # SQLite files, one per corpus: light mode's full-text index and, in both modes, the entry

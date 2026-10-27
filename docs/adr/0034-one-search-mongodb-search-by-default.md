@@ -19,9 +19,9 @@ v1's regest search (Simeon, `legacy/dmw/datamodel-workflow` at `7d072dff`, and
 `HisQu/MongoDBAPI` `feature/regest_search`) parses phrases, `AND`, `OR` and fuzzy `~n` and runs
 on MongoDB Search, where AND spans a document's subentries. The benchmark
 (`.local/search-bench/report.md`) measured RG: SQLite takes about 40 MiB but its common words
-were slow (p95 723 ms); MongoDB Search answered every probe in under 15 ms, fuzzy included, but
-`mongot`, a Java process, takes about 0.9 GiB more. `$text` has no fuzzy matching and no
-general AND.
+were slow (p95 723 ms); MongoDB Search answered every probe in under 15 ms, fuzzy included,
+but `mongot`, a Java process, took about 0.9 GiB more without a memory limit. `$text` has no
+fuzzy matching and no general AND.
 
 Johannes chose: "we use simeons version as default with options to add to the command to get
 the light version instead", and "We can later switch the search out but i want to let simeon
@@ -39,9 +39,10 @@ handle it he is the expert"
    beside `mongod`) or `sqlite_fts5` (light mode). The start commands' `--light` option sets
    it; nothing else chooses the engine. The entry index of keys and titles stays SQLite in both.
 3. **D3 · An override of the native, memory-light rule for this one component.** The default
-   stack runs `mongot` (Java, about 0.9 GiB): Johannes's explicit choice. Light mode keeps the
-   native path, without fuzzy words; the API and the UI say so. A broader light mode for the
-   rest of DMW is later.
+   stack runs `mongot` (Java; 212 to 452 MiB measured under the 1 GiB limit every stack
+   sets, so plan 1 GiB): Johannes's explicit choice. Light mode keeps the native path,
+   without fuzzy words; the API and the UI say so. A broader light mode for the rest of DMW
+   is later.
 4. **D4 · Several corpora.** MongoDB Search ranks them in one index (one BM25). Light mode
    ranks each corpus's file, then merges by reciprocal rank (k = 60), since BM25 scores of
    different files are not comparable.

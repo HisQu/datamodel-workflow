@@ -2,6 +2,7 @@
 
 Every engine indexes these pieces, so all of a document's text is searchable once, and a
 hit names the deepest segment that holds it (`None` for text only the document holds).
+A segment's text on either side of a child is two pieces, so no phrase joins across it.
 """
 
 from __future__ import annotations
@@ -27,8 +28,8 @@ class SegmentText:
 
 
 def own_segment_texts(document: CorpusDocument) -> Iterator[SegmentText]:
-    """Each segment's own text, depth first in text order; segments without any are left
-    out."""
+    """Each segment's own pieces of text, then its children's, depth first; empty pieces
+    are left out."""
     return _own_texts(document, document.root_segment, ())
 
 
@@ -41,8 +42,10 @@ def _own_texts(
         pieces.append(document.text[position : child.start])
         position = child.end
     pieces.append(document.text[position : segment.end])
-    own_text = " ".join(piece.strip() for piece in pieces if piece.strip())
-    if own_text:
-        yield SegmentText(own_text, SegmentPath(path) if path else None, segment.segment_type)
+    for piece in pieces:
+        if piece.strip():
+            yield SegmentText(
+                piece.strip(), SegmentPath(path) if path else None, segment.segment_type
+            )
     for child in segment.children:
         yield from _own_texts(document, child, (*path, child.step))
