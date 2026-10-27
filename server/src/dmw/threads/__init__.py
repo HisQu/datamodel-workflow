@@ -70,6 +70,7 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
     TurnState,
 )
+from dmw.threads.domain.placements import PlacementEvent, PlacementState, ThreadPlacement
 from dmw.threads.domain.recordings import ImportedExample, RecordedThread
 from dmw.threads.domain.settings import AnsweringPolicy, ThreadBindings, ThreadSettings
 from dmw.threads.domain.turn_entries import (
@@ -275,6 +276,8 @@ __all__ = [
     "OutcomeNoticePayload",
     "ParticipantDirectory",
     "PauseReason",
+    "PlacementEvent",
+    "PlacementState",
     "ProjectMemoryPolicy",
     "ReceivedFrame",
     "RecordedThread",
@@ -319,6 +322,7 @@ __all__ = [
     "ThreadListing",
     "ThreadMemories",
     "ThreadOverview",
+    "ThreadPlacement",
     "ThreadRecord",
     "ThreadSettings",
     "ThreadState",

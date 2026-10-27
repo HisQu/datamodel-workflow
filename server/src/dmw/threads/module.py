@@ -49,6 +49,7 @@ from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetRevi
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
 from dmw.threads.services.thread_actions.offers import Offers
+from dmw.threads.services.thread_actions.placements import ThreadPlacements
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
 from dmw.threads.services.thread_actions.source_updates import SourceUpdates
 from dmw.threads.services.thread_actions.thread_control import Hosting
@@ -112,6 +113,8 @@ class ThreadsModule:
     hosting: Hosting
     offers: Offers
     reads: ThreadReads
+    placements: ThreadPlacements
+    """Where each person keeps a Thread in their list: settled or snoozed (F44)."""
     route_options: RouteOptions
     tool_support: ToolSupport
     connector_hub: ConnectorHub
@@ -409,6 +412,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         hosting=hosting,
         offers=Offers(context, starts),
         reads=reads,
+        placements=ThreadPlacements(context),
         route_options=RouteOptions(context, capabilities),
         tool_support=ToolSupport(
             context,

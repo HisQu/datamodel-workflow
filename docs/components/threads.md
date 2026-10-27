@@ -708,6 +708,30 @@ open, or differs, it is listed here.
 - **Agent mention (Q-64).** `GET /threads/{t}` names `agent_mention`.
 - **Connectors (Q-57, Q-65).** See [connector-protocol.md](connector-protocol.md#as-built-in-m3-server).
 
+## As built: settling and snoozing Threads (F44, 2026-10-27)
+
+As in T3 Code, a person can settle (archive) a Thread or snooze it until a chosen time; a
+snoozed Thread wakes with a "Woke" badge. The placement is the person's own: the Thread, its
+log and the other participants' lists don't change.
+
+- **State machine.** `thread_placement` (`threads/domain/placements.py`): `active` →
+  `settle` → `settled` → `unsettle` → `active`; `active` or `snoozed` → `snooze` (a time after
+  now) → `snoozed`; `snoozed` → `wake` → `active`; `snoozed` → `settle` → `settled`. Other moves
+  are `illegal_state_transition`; a missing or past time is `invalid_value`.
+- **Storage.** `threads_placements` holds one record per person and Thread while it is settled
+  or snoozed, with `snoozed_at` and `snoozed_until`; an active Thread has none.
+- **Routes.** `GET /projects/{p}/thread-placements` lists the caller's settled and snoozed
+  Threads; `POST /threads/{t}/placement` takes `event` and, for `snooze`, `snoozed_until`. Both
+  need `read_project`.
+- **Woke** is read where the list folds each row's status, in the web app
+  (`features/threads/list/inboxPlacement.ts`): the snooze's time has come, or the Thread asks
+  for input or failed after `snoozed_at`; finished work keeps it snoozed. Opening a woke Thread
+  from the list wakes it, which ends the badge. Snoozed and settled Threads sit in their own
+  sections under the list.
+- **Snooze choices** follow T3 Code: in 1 hour, in 3 hours, this evening at 18:00 while that is
+  over an hour away, tomorrow at 9:00, next Monday at 9:00 unless that is tomorrow, or a time of
+  one's own.
+
 ## As built: segment subjects (2026-10-20)
 
 A Thread may bind a document `VersionRef` or a `SegmentRef`. Starting, forking and

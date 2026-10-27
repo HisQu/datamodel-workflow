@@ -10165,6 +10165,22 @@
         "title": "PinnedItemSelector",
         "type": "object"
       },
+      "PlaceThreadBody": {
+        "additionalProperties": false,
+        "properties": {
+          "event": {"$ref": "#/components/schemas/PlacementEvent"},
+          "snoozed_until": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Snoozed Until"
+          }
+        },
+        "required": ["event"],
+        "title": "PlaceThreadBody",
+        "type": "object"
+      },
       "PlaceholderSource": {
         "discriminator": {
           "mapping": {
@@ -10236,6 +10252,16 @@
         ],
         "title": "PlaceholderUse",
         "type": "object"
+      },
+      "PlacementEvent": {
+        "enum": ["settle", "unsettle", "snooze", "wake"],
+        "title": "PlacementEvent",
+        "type": "string"
+      },
+      "PlacementState": {
+        "enum": ["active", "settled", "snoozed"],
+        "title": "PlacementState",
+        "type": "string"
       },
       "PlanBatchBody": {
         "additionalProperties": false,
@@ -15514,6 +15540,37 @@
           "workflow_step_failed"
         ],
         "title": "ThreadListing",
+        "type": "object"
+      },
+      "ThreadPlacementBody": {
+        "additionalProperties": false,
+        "properties": {
+          "settled_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Settled At"
+          },
+          "snoozed_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Snoozed At"
+          },
+          "snoozed_until": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Snoozed Until"
+          },
+          "state": {"$ref": "#/components/schemas/PlacementState"},
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "state", "settled_at", "snoozed_at", "snoozed_until"],
+        "title": "ThreadPlacementBody",
         "type": "object"
       },
       "ThreadSettings": {
@@ -35505,6 +35562,79 @@
         "tags": ["git host"]
       }
     },
+    "/api/projects/{project_id}/thread-placements": {
+      "get": {
+        "operationId": "list_thread_placements_api_projects__project_id__thread_placements_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/ThreadPlacementBody"},
+                  "title": "Response List Thread Placements Api Projects  Project Id  Thread Placements Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The Threads you settled or snoozed in this project; the others are active",
+        "tags": ["threads"]
+      }
+    },
     "/api/projects/{project_id}/threads": {
       "get": {
         "operationId": "list_threads_api_projects__project_id__threads_get",
@@ -39055,6 +39185,102 @@
           }
         },
         "summary": "Post a message; the agent answers when the policy says so",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/placement": {
+      "post": {
+        "operationId": "place_thread_api_threads__thread_id__placement_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PlaceThreadBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ThreadPlacementBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Settle, un-settle, snooze or wake a Thread in your own list",
         "tags": ["threads"]
       }
     },

@@ -24,7 +24,7 @@ it("shows the pinned segment subject independently of the Thread title", async (
       lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", openTurn: null, openHumanStepEntry: null,
       lastTurnFailed: false, workflowStepFailed: false, subject: "play@old-blob#act.1/scene.2",
     },
-    hostName: "Ada", selected: false,
+    hostName: "Ada", selected: false, place: "active", snoozedUntil: null, onPlace: () => undefined,
   }))));
   expect(markup).toContain("Review");
   expect(markup).toContain("The Tempest");
