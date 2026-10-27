@@ -866,3 +866,28 @@ The assessment itself: `../reports/DMW component architecture assessment.md` (su
 On the assessment's "how you could have saved time" table (GTA for provider loops, the official MCP SDK, generated API clients and validators, INCEpTION conditionally, Protégé and ROBOT, sssom-py and ro-crate-py):
 
 > All of these seem valid points to me, and especially the split brain stuff that we wanted to avoid come up a lot, we might want to do a full pass with a lot of SOL agents for all the components to elevate what can be trimmed down and made more component agnostic and overall performant and less duplicated and better System Design perspective made for industry standard software
+
+
+## His questions on the assessment's decisions (27 Oct, evening)
+
+> Not sure what that means elaborate, i asked for ROBOT to be a tool we can use and we evaluated that earlier right? Did we assess its better to just redo the parts we need ourselves? How much did that cost us really?
+> -> and Protege File editing: For Protege i would mostly be interested in their syntax validation for reading files, but file editing is not actually something that is supported in Protege right? It only has the UI viewpoint? Or what is meant here
+> -> i would say using protege can be a thing that people can do alongside the DMW but its a different way of doing thigns and if we built things in protege we would be kinda limited to what they offer for api and such, i am unsure if integrating into protege makes a lot of sense but we should integrate with protege if possible. Which i think is currently a bit manual
+>
+> we already agreed on scrapping adding Inception it was super inefficient and had a huge RAM profile
+>
+> I would have hoped thats already there, that is needed for being v1 feature parity right? -> please check what we are missing there   (on imports, full OWL consistency, uncertainty and alternative readings)
+>
+> elaborate on that please   (on redirects and rights profiles)
+>
+> What does that mean?   (on MongoDB's licence and "all FOSS")
+>
+> Does that tie in with how we handle skills as data, and also bind well with the provider connectors etc? Can we improve our stack here? Why didn't we decide for that in the first place?!   (on the MCP SDK and GTA)
+>
+> can you elaborate too what that woudl imply, what is actionable here   (on the finite next steps)
+>
+> What would i have to say   (on "why so long")
+>
+> Yes :)   (on what isn't DMW's to decide alone)
+>
+> Ok after this list what remains in open questions then
