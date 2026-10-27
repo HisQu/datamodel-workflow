@@ -70,7 +70,9 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   const step = current === null ? undefined : focus.steps.get(current.stepKey);
   const summary = step?.step ?? null;
   const inputs = step === undefined ? [] : inputsOfStep(step, { threadHasSubject: overview.bindings.subject !== null, progressOf: (key) => progress[key] });
-  const missing = missingInputs(inputs);
+  // An input given a value for this run no longer waits; a step waits until such values cover all it lacks.
+  const missing = missingInputs(inputs).filter((input) => runValues[input.name] === undefined);
+  const waitsForInput = current?.state === "needsInput" && (missing.length > 0 || Object.keys(runValues).length === 0);
   const busy = runner.state.status === "submitting" || openTurn !== null;
   const mayRun = mayWrite && overview.state === "live";
   const changedValues = Object.keys(runValues).length > 0;
@@ -151,13 +153,13 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
           {current.state === "running" ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.running")}</p> : null}
           {current.state === "failed" ? <p className="text-sm">{t(summary?.kind === "agent" ? "threads.current.failedAgent" : "threads.current.failed")}</p> : null}
           {current.state === "running" || current.state === "waitingForYou" ? null : (
-            // A tool step's settings can't be changed for a run yet: module B's step run takes values for
-            // an agent step's slots and refuses them for tool steps (ADR-0032 D7, `not_taken_by_this_step`);
-            // tool parameters by value are its follow-up. Then: summary?.kind === "tool" && mayRun ? runValues : null.
-            <StepInputsList inputs={inputs} runValues={null} onRunValuesChange={(values) => { setDraft({ forStep: current.stepKey, values }); }} />
+            // Module B's step run takes values for an agent step's slots and refuses them for tool steps
+            // (ADR-0032 D7, `not_taken_by_this_step`); tool parameters by value are its follow-up. Then the
+            // tool step's settings become editable here too.
+            <StepInputsList inputs={inputs} runValues={summary?.kind === "agent" && mayRun ? runValues : null} onRunValuesChange={(values) => { setDraft({ forStep: current.stepKey, values }); }} />
           )}
           {changedValues ? <DefaultScopeChoice onNewStepVersion={editStep} /> : null}
-          {current.state === "needsInput" ? (
+          {waitsForInput ? (
             <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.needs", { inputs: missing.map((input) => input.name).join(", ") })}</p>
           ) : null}
           {(current.state === "ready" || current.state === "needsInput" || current.state === "failed") && !mayRun ? (
@@ -168,7 +170,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
               {current.state === "failed" ? (
                 <AppButton variant="primary" size="sm" disabled={busy || !mayRun} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
               ) : (
-                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput"} onClick={() => { run(current.stepKey); }}>
+                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || waitsForInput} onClick={() => { run(current.stepKey); }}>
                   {t("threads.current.run", { step: stepName(current.stepKey) })}
                 </AppButton>
               )}

@@ -39,6 +39,7 @@ function shownName(suggestion: Suggestion): string {
     case "skill":
       return suggestionText(suggestion);
     case "document":
+    case "artifact":
     case "tool":
     case "memory":
     case "prompt":

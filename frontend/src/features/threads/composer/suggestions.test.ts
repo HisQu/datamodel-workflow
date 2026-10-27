@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { mentionsOf } from "./mentions";
-import { insertSuggestion, matchSuggestions, MAXIMUM_SUGGESTIONS_PER_KIND, suggestionQueryAt, suggestionText, type NamedSuggestion, type SuggestionSources } from "./suggestions";
+import { insertReferenceAt, insertSuggestion, matchSuggestions, MAXIMUM_SUGGESTIONS_PER_KIND, suggestionQueryAt, suggestionText, type NamedSuggestion, type SuggestionSources } from "./suggestions";
 
 const ADA = { userId: "0192f0c6-0000-7000-8000-0000000000a1", displayName: "Ada Fictional" };
 const BORIS = { userId: "0192f0c6-0000-7000-8000-0000000000b2", displayName: "Boris Imaginary" };
 const VERSION = "0123456789abcdef0123456789abcdef01234567";
 const DOCUMENT: NamedSuggestion = { kind: "document", reference: `0192f0c6-2222-7000-8000-000000000001@${VERSION}`, name: "3/57" };
+const ARTIFACT: NamedSuggestion = { kind: "artifact", reference: `0192f0c6-7777-7000-8000-000000000001@${VERSION}`, name: "Abbey glossary" };
 const TOOL: NamedSuggestion = { kind: "tool", reference: `0192f0c6-3333-7000-8000-000000000001@${VERSION}`, name: "render_guideline" };
 const MEMORY: NamedSuggestion = { kind: "memory", reference: "0192f0c6-4444-7000-8000-000000000001", name: "Guideline names the register" };
 const SKILL: NamedSuggestion = { kind: "skill", reference: `0192f0c6-5555-7000-8000-000000000001@${VERSION}`, name: "annotate-segments" };
@@ -14,7 +15,7 @@ const PROMPT: NamedSuggestion = { kind: "prompt", reference: `0192f0c6-6666-7000
 const SOURCES: SuggestionSources = {
   agentMention: "@agent",
   members: [ADA, BORIS],
-  catalogue: [TOOL, MEMORY, SKILL, PROMPT],
+  catalogue: [ARTIFACT, TOOL, MEMORY, SKILL, PROMPT],
   documents: [DOCUMENT],
 };
 
@@ -33,12 +34,13 @@ describe("composer suggestions", () => {
     expect(suggestionQueryAt("@ada said hi", 12)).toBeNull();
   });
 
-  it("offers people, the agent, documents, tools and memories after @, in that order", () => {
+  it("offers people, the agent, documents, artifacts, tools and memories after @, in that order", () => {
     expect(suggestionsFor("@")).toEqual([
       { kind: "agent", mention: "@agent" },
       { kind: "member", member: ADA },
       { kind: "member", member: BORIS },
       DOCUMENT,
+      ARTIFACT,
       TOOL,
       MEMORY,
     ]);
@@ -92,5 +94,10 @@ describe("composer suggestions", () => {
     const query = suggestionQueryAt(text, 3);
     if (query === null) throw new Error("expected a query");
     expect(insertSuggestion(text, query, 3, SKILL)).toEqual({ text: "/annotate-segments ", caret: 19 });
+  });
+
+  it("puts a reference picked with Add… at the caret as its own word", () => {
+    expect(insertReferenceAt("Use  please", 4, ARTIFACT.reference)).toEqual({ text: `Use ${ARTIFACT.reference}  please`, caret: 4 + ARTIFACT.reference.length + 1 });
+    expect(insertReferenceAt("Use", 3, ARTIFACT.reference)).toEqual({ text: `Use ${ARTIFACT.reference} `, caret: 3 + ARTIFACT.reference.length + 2 });
   });
 });

@@ -14,8 +14,14 @@ import ComposerSuggestionList from "./ComposerSuggestionList";
 import { addressesAgent, mentionsOf, type MemberCandidate } from "./mentions";
 import TurnControls from "./TurnControls";
 import { useComposerSuggestions } from "./useComposerSuggestions";
+import { insertReferenceAt } from "./suggestions";
+import { LibraryPicker } from "../../search";
+import type { ItemKind } from "../../../api/content/reviewDecoders";
 import Field from "../../../ui/forms/Field";
 import { suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
+
+/** What Add… finds: the library items `@` inserts by reference. */
+const ADDABLE_KINDS: readonly ItemKind[] = ["artifact", "tool"];
 
 interface ComposerProps {
   /** Everything about the Thread except the draft. */
@@ -28,7 +34,8 @@ interface ComposerProps {
 
 /**
  * Write in the Thread (FR-THREAD-3): Markdown, agent (Q-64) and `@member` mentions, and entry
- * references; `@` and `/` suggest what to insert (F21, `suggestions.ts`). It says before
+ * references; `@` and `/` suggest what to insert (F21, `suggestions.ts`), and Add… finds an
+ * artifact or tool with the library search and inserts it at the caret (F38). It says before
  * sending whether the agent will answer, and keeps a message queued for the agent's next
  * turn while it works (T-6). Enter sends; Shift+Enter breaks.
  */
@@ -44,6 +51,12 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
   const { state: sending, submit } = useSubmission();
   const outlook = describeComposer({ ...facts, draftAddressesAgent: addressesAgent(text, agentMention) });
 
+  const placeCaret = (next: number) => {
+    requestAnimationFrame(() => {
+      textArea.current?.focus();
+      textArea.current?.setSelectionRange(next, next);
+    });
+  };
   const suggestionListId = `composer-${threadId}-suggestions`;
   const { suggestions, activeIndex, someFailed, choose, handleKey } = useComposerSuggestions({
     text,
@@ -57,10 +70,7 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
       if (suggestion.kind === "member") {
         setPicked((current) => [...current, suggestion.member]);
       }
-      requestAnimationFrame(() => {
-        textArea.current?.focus();
-        textArea.current?.setSelectionRange(inserted.caret, inserted.caret);
-      });
+      placeCaret(inserted.caret);
     },
   });
 
@@ -129,6 +139,19 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
         <p className="app-text-muted min-w-0 flex-1 text-xs" aria-live="polite">
           {outlook.agentOutlook === null ? null : t(`threads.composer.outlook.${outlook.agentOutlook}`, { mention: agentMention })}
         </p>
+        <LibraryPicker
+          projectId={projectId}
+          kinds={ADDABLE_KINDS}
+          buttonLabel={t("threads.composer.add")}
+          searchLabel={t("threads.composer.addSearch")}
+          align="right"
+          onPick={(item) => {
+            const inserted = insertReferenceAt(text, caret, item.reference);
+            setText(inserted.text);
+            setCaret(inserted.caret);
+            placeCaret(inserted.caret);
+          }}
+        />
         {facts.viewerIsHost ? <AnsweringPolicyControl lastEntryNumber={lastEntryNumber} /> : null}
         <AppButton variant="primary" size="sm" onClick={send} disabled={text.trim() === "" || sending.status === "submitting"}>
           <PaperAirplaneIcon className="h-4 w-4" aria-hidden="true" />

@@ -1,5 +1,5 @@
-"""The library search (F38): process items in DMW's one search syntax, artifacts by their
-content and content type. All items are fictional."""
+"""The library search (F38): items in DMW's one search syntax, artifacts by their content
+and content type; the process items unless other kinds are named. All items are fictional."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pytest
 from dmw.content.process.discovery.library_search import search_items
 from dmw.content.process.discovery.ranking import DiscoverableItem, rank_items
 from dmw.content.public.process import ArtifactContent, ArtifactMediaType
-from dmw.content.public.project import CreateItem, ProjectItemKind
+from dmw.content.public.project import CompetencyQuestionContent, CreateItem, ProjectItemKind
 from dmw.content.search.query import parse_search_query
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -93,6 +93,16 @@ async def test_the_library_search_filters_by_kind_and_content_type(
         edits=[
             artifact("Harbour guide", "markdown", "Quays of the invented harbour."),
             artifact("Harbour terms", "fictional-glossary", "Quay: a fictional landing."),
+            CreateItem(
+                CompetencyQuestionContent(
+                    kind="competency_question",
+                    question="Which harbours does the fictional register list?",
+                    sparql="SELECT ?harbour WHERE { ?harbour a <urn:fictional:Harbour> }",
+                    example_answer=None,
+                    expected_result=None,
+                    tags=(),
+                )
+            ),
         ],
         actor=UserId.generate(),
         admit_pins=admit_any_pins,
@@ -114,6 +124,11 @@ async def test_the_library_search_filters_by_kind_and_content_type(
         ("Harbour terms", "fictional-glossary"),
     ]
     assert [hit.item.name for hit in typed] == ["Harbour guide"]
+    # An item selector may read any kind, so a kind named is searched though not a process item.
+    questions = await discovery.search(version, "", kinds=[ProjectItemKind.COMPETENCY_QUESTION])
+    assert [hit.item.kind for hit in questions] == [ProjectItemKind.COMPETENCY_QUESTION]
+    unnamed = await discovery.search(version, "harbours")
+    assert ProjectItemKind.COMPETENCY_QUESTION not in {hit.item.kind for hit in unnamed}
     with pytest.raises(DmwError) as no_word:
         await discovery.search(version, '""')
     assert no_word.value.code is ErrorCode.INVALID_VALUE

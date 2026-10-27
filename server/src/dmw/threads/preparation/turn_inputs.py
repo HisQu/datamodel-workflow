@@ -12,9 +12,11 @@ from dmw.content.public.process import (
     ChangeSetOutput,
     InstanceDataOutput,
     LiteralText,
+    PinnedItemSelector,
     ValueKind,
     step_declarations,
     step_values,
+    value_fits,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
@@ -35,7 +37,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import AgentStepDefinition, PromptTemplate
+    from dmw.content.public.process import AgentStepDefinition, InputDeclaration, PromptTemplate
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import StructuredOutput, TurnSkill
@@ -210,10 +212,11 @@ async def fitted_values(
         outline.step(plan.step_key) if outline is not None and plan.step_key is not None else None
     )
     wired = frozenset(outline_step.input_bindings) if outline_step is not None else frozenset()
+    inputs = step_declarations(step, None).inputs
     fitted = step_values(
         step,
-        step_declarations(step, None).inputs,
-        plan.input_values,
+        inputs,
+        await _items_read(content, view, inputs, plan.input_values),
         filled_otherwise=wired | frozenset(plan.input_entries),
         workflow_defaults=await _workflow_defaults(content, view, plan),
     )
@@ -236,6 +239,46 @@ async def fitted_values(
             },
         )
     return fitted.values
+
+
+async def _items_read(
+    content: ContentModule,
+    view: PathView,
+    inputs: tuple[InputDeclaration, ...],
+    values: Mapping[str, JsonValue],
+) -> Mapping[str, JsonValue]:
+    """This run's values, each version reference given for an `item` input it does not
+    fit as it stands read as the item itself, `{ref, kind, content}` (F38: the web app's
+    picker sends the reference, and the server, not the client, reads what it names). A
+    value that fits as given, such as text for an input that also takes text, stays. The
+    item must be in the Thread's content version or a library it pins
+    (`RESOURCE_NOT_FOUND` otherwise); any other value stays as given, for `step_values`
+    to check."""
+    item_inputs = {entry.name: entry for entry in inputs if ValueKind.ITEM in entry.kinds}
+    version = CollectionVersionRef.parse(view.bindings.content_version)
+    read: dict[str, JsonValue] = dict(values)
+    for name, value in values.items():
+        declaration = item_inputs.get(name)
+        if declaration is None or value_fits(declaration, value):
+            continue
+        reference = _version_reference(value)
+        if reference is None:
+            continue
+        await content.process_items.find_item(version, reference.item_id)
+        item = await content.process_items.item_value(
+            version, PinnedItemSelector(version=str(reference))
+        )
+        read[name] = item.model_dump(mode="json")
+    return read
+
+
+def _version_reference(value: JsonValue) -> VersionRef | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return VersionRef.parse(value)
+    except DmwError:
+        return None
 
 
 async def _workflow_defaults(

@@ -49,6 +49,13 @@
       "other": "Kürzung {{method}}@{{version}}."
     },
     "contextWindow": "Braucht einen Kontext von {{count}} Tokens.",
+    "find": {
+      "button": "Artefakt finden…",
+      "search": "Artefakte durchsuchen",
+      "unused": "Kein Schritt dieses Workflows liest oder schreibt es.",
+      "usedBy_one": "Genutzt von Schritt {{steps}}.",
+      "usedBy_other": "Genutzt von den Schritten {{steps}}."
+    },
     "from": "aus {{step}}.{{part}}",
     "grantedWithSkills": "mit Skills",
     "intro": "Je Schritt: was er liest und schreibt, wie, und was in den Kontext eines Agenten gelangt. Größen gelten für die neueste Inhaltsversion; Tokens sind geschätzt, mit 4 Zeichen je Token.",

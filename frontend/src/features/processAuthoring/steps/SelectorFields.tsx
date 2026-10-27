@@ -2,11 +2,13 @@ import { useId, useState } from "react";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { useTranslation } from "react-i18next";
 import type { ApiSchema } from "../../../api/apiSchema";
-import type { ListedProjectItem } from "../../../api/content/authoring/processAuthoringApi";
 import { decodeSelector, type ItemSelector, type Selector } from "../../../api/content/authoring/selectorDecoders";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
-import { itemsOfKind, listedItem, type AuthoringOptions } from "../draft/authoringOptions";
+import { itemIdOf } from "../../../api/content/processDefinitions";
+import { ITEM_KINDS, type ItemKind } from "../../../api/content/reviewDecoders";
+import { LibraryPicker } from "../../search";
+import { listedItem, type AuthoringOptions } from "../draft/authoringOptions";
 import { itemSelectorOf, selectedItemId } from "./selectorChoices";
 import { CONTROL_ROW_CLASS, WIDE_CONTROL_ROW_CLASS } from "../shared/authoringStyles";
 import OptionLabel from "../../../ui/forms/OptionLabel";
@@ -21,11 +23,11 @@ export default function SelectorFields({ selector, options, onChange, label }: {
   switch (selector.kind) {
     case "earlier_results": return null;
     case "item":
-      return <ItemChoice label={t("authoring.selector.item", { name: label })} selector={selector.item} items={options.items} options={options} onChange={(item) => { onChange({ ...selector, item }); }} />;
+      return <ItemChoice label={t("authoring.selector.item", { name: label })} selector={selector.item} kinds={ITEM_KINDS} options={options} onChange={(item) => { onChange({ ...selector, item }); }} />;
     case "label_list":
       return (
         <div className="flex flex-wrap items-center gap-3">
-          <ItemChoice label={t("authoring.selector.labelList", { name: label })} selector={selector.label_list} items={itemsOfKind(options, "label_list")} options={options} onChange={(item) => { onChange({ ...selector, label_list: item }); }} />
+          <ItemChoice label={t("authoring.selector.labelList", { name: label })} selector={selector.label_list} kinds={LABEL_LISTS} options={options} onChange={(item) => { onChange({ ...selector, label_list: item }); }} />
           <OptionLabel>
             <input type="checkbox" checked={selector.include_guidelines} onChange={(event) => { onChange({ ...selector, include_guidelines: event.target.checked }); }} />
             {t("authoring.selector.includeGuidelines")}
@@ -122,34 +124,29 @@ function SubjectTextFields({ selector, onChange, label }: { selector: ApiSchema<
   );
 }
 
-/** An item to read, floating (the Thread's content version decides) or pinned to its version at `main`. */
-export function ItemChoice({ label, selector, items, options, onChange }: { label: string; selector: ItemSelector; items: readonly ListedProjectItem[]; options: AuthoringOptions; onChange: (next: ItemSelector) => void }) {
+const LABEL_LISTS: readonly ItemKind[] = ["label_list"];
+
+/**
+ * An item to read, floating (the Thread's content version decides) or pinned to its version at
+ * `main`, chosen with the library picker (F38): DMW's search syntax and a filter by kind or
+ * artifact type, over the project's items at `main` as the form's list has them.
+ */
+export function ItemChoice({ label, selector, kinds, options, onChange }: { label: string; selector: ItemSelector; kinds: readonly ItemKind[]; options: AuthoringOptions; onChange: (next: ItemSelector) => void }) {
   const { t } = useTranslation();
   const itemId = selectedItemId(selector);
   const pinned = "version" in selector;
   const listed = listedItem(options, itemId);
-  const offered = listed === undefined || items.some((item) => item.itemId === itemId) ? items : [...items, listed];
+  const chosenText = itemId === "" ? t("authoring.selector.chooseItem") : listed?.name ?? t("authoring.selector.notAtMain", { item: shortReference("itemId", itemId) });
   return (
     <span className={CONTROL_ROW_CLASS}>
-      <select
-        className={`${FORM_SELECT_CLASS} w-auto max-w-xs`}
-        aria-label={label}
-        value={itemId}
-        onChange={(event) => {
-          const next = options.items.find((item) => item.itemId === event.target.value);
-          onChange(itemSelectorOf(event.target.value, pinned && next !== undefined ? next.reference : null));
-        }}
-      >
-        {itemId === "" ? <option value="">{t("authoring.selector.chooseItem")}</option> : null}
-        {groupedByKind(offered).map(([kind, group]) => (
-          <optgroup key={kind} label={t(`reviews.kinds.${kind}`)}>
-            {group.map((item) => (
-              <option key={item.itemId} value={item.itemId}>{item.name}</option>
-            ))}
-          </optgroup>
-        ))}
-        {listed === undefined && itemId !== "" ? <option value={itemId}>{t("authoring.selector.notAtMain", { item: shortReference("itemId", itemId) })}</option> : null}
-      </select>
+      <LibraryPicker
+        projectId={options.projectId}
+        kinds={kinds}
+        buttonLabel={chosenText}
+        buttonAccessibleName={`${label}: ${chosenText}`}
+        searchLabel={t("authoring.selector.findItem")}
+        onPick={(item) => { onChange(itemSelectorOf(itemIdOf(item.reference), pinned ? item.reference : null)); }}
+      />
       <OptionLabel>
         <input
           type="checkbox"
@@ -164,15 +161,6 @@ export function ItemChoice({ label, selector, items, options, onChange }: { labe
       <span className="app-help-text">{pinned ? t("authoring.selector.pinnedHint") : t("authoring.selector.floatingHint")}</span>
     </span>
   );
-}
-
-/** Artifacts first, as most selectors read them; then the other kinds, each by name. */
-function groupedByKind(items: readonly ListedProjectItem[]): readonly (readonly [ListedProjectItem["kind"], readonly ListedProjectItem[]])[] {
-  const groups = new Map<ListedProjectItem["kind"], ListedProjectItem[]>();
-  for (const item of [...items].sort((left, right) => left.name.localeCompare(right.name))) {
-    groups.set(item.kind, [...(groups.get(item.kind) ?? []), item]);
-  }
-  return [...groups].sort(([left], [right]) => Number(right === "artifact") - Number(left === "artifact"));
 }
 
 /** Selectors without a form of their own: their JSON, checked as a selector on every change. */

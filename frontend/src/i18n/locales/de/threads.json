@@ -17,6 +17,8 @@
     }
   },
   "composer": {
+    "add": "Einfügen…",
+    "addSearch": "Artefakt oder Werkzeug zum Einfügen finden",
     "cancelTurn": "Abbrechen",
     "cancelling": "Wird abgebrochen …",
     "cannotWrite": {
@@ -31,12 +33,13 @@
       "notAddressed": "Nur Menschen lesen das.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
     },
-    "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ schlägt Personen, Dokumente, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",
+    "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ schlägt Personen, Dokumente, Artefakte, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",
     "queue": "Für den Agenten einreihen",
     "send": "Senden",
     "suggestions": {
       "kinds": {
         "agent": "Agent",
+        "artifact": "Artefakt",
         "document": "Dokument",
         "member": "Mitglied",
         "memory": "Erinnerung",
@@ -88,6 +91,9 @@
     "hostRuns": "Nur der Host führt die Schritte dieses Threads aus. Verzweige ihn, um sie selbst auszuführen.",
     "inputs": {
       "changed": "Für diesen Lauf geändert",
+      "choose": "Auswählen…",
+      "chooseFor": "Element für {{name}} auswählen",
+      "chooseSearch": "Element in der Bibliothek finden",
       "optional": "optional",
       "or": " oder ",
       "required": "erforderlich",

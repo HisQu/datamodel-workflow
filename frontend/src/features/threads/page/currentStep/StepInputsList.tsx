@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ITEM_KINDS } from "../../../../api/content/reviewDecoders";
+import { LibraryPicker } from "../../../search";
 import Chip from "../../../../ui/feedback/Chip";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../../ui/styles/formStyles";
 import { useThreadContext } from "../threadPageContext";
 import type { InputSource, StepInput } from "./stepInputs";
 
-/** A run's own value for a scalar step setting (ADR-0032 D4: "Changed for this run"). */
+/** A run's own value for a scalar step setting or an item input (ADR-0032 D4: "Changed for this run"). */
 export type RunValues = Readonly<Record<string, string | number | boolean>>;
 
 interface StepInputsListProps {
@@ -16,12 +19,18 @@ interface StepInputsListProps {
 
 /**
  * The current step's inputs (F33, R-5): each with its label, kinds, whether it is required,
- * and where its value comes from. A scalar step setting can be changed for this run; the
- * change shows as such and resets. Input values on step runs are ADR-0032's, built
- * provisionally, awaiting acceptance.
+ * and where its value comes from. A scalar step setting can be changed for this run, and an
+ * item input nothing fills takes an item chosen with the library picker (F38), of any kind,
+ * as a slot names its value kind, not the item's; the server reads the item the reference
+ * names (`fitted_values`). The change
+ * shows as such and resets. Input values on step runs are ADR-0032's, built provisionally,
+ * awaiting acceptance.
  */
 export default function StepInputsList({ inputs, runValues, onRunValuesChange }: StepInputsListProps) {
   const { t } = useTranslation();
+  const { overview } = useThreadContext();
+  // The names of the items chosen here, by reference: a run value holds only the reference.
+  const [chosenNames, setChosenNames] = useState<Readonly<Record<string, string>>>({});
   if (inputs.length === 0) {
     return null;
   }
@@ -47,6 +56,19 @@ export default function StepInputsList({ inputs, runValues, onRunValuesChange }:
                   name={input.name}
                   value={changed ?? input.source.value}
                   onChange={(value) => { onRunValuesChange({ ...runValues, [input.name]: value }); }}
+                />
+              ) : null}
+              {runValues !== null && takesItem(input) ? (
+                <LibraryPicker
+                  projectId={overview.projectId}
+                  kinds={ITEM_KINDS}
+                  buttonLabel={typeof changed === "string" ? (chosenNames[changed] ?? changed) : t("threads.current.inputs.choose")}
+                  buttonAccessibleName={t("threads.current.inputs.chooseFor", { name: input.name })}
+                  searchLabel={t("threads.current.inputs.chooseSearch")}
+                  onPick={(item) => {
+                    setChosenNames({ ...chosenNames, [item.reference]: item.name });
+                    onRunValuesChange({ ...runValues, [input.name]: item.reference });
+                  }}
                 />
               ) : null}
               {changed === undefined ? (
@@ -93,6 +115,12 @@ function SourceLabel({ source }: { source: InputSource }) {
     case "notSet":
       return <span className="app-text-muted">{t("threads.current.sources.notSet")}</span>;
   }
+}
+
+
+/** An input that takes one library item and that nothing else fills (ADR-0032 D1 `item`). */
+function takesItem(input: StepInput): boolean {
+  return input.kinds.includes("item") && (input.source.kind === "missing" || input.source.kind === "notSet");
 }
 
 function isScalar(value: unknown): value is string | number | boolean {

@@ -9,7 +9,7 @@ import { useCorpusSelection } from "../../sources/corpus/corpusSelectionContext"
 import { MAXIMUM_SUGGESTIONS_PER_KIND, type NamedSuggestion, type SuggestionQuery } from "./suggestions";
 
 export interface LoadedSuggestions {
-  /** Tools, skills and prompts of the project's latest content, and its active memories. */
+  /** Artifacts, tools, skills and prompts of the project's latest content, and its active memories. */
   readonly catalogue: readonly NamedSuggestion[];
   /** Documents of the chosen corpus that the server matched to the `@` query. */
   readonly documents: readonly NamedSuggestion[];
@@ -17,8 +17,8 @@ export interface LoadedSuggestions {
   readonly someFailed: boolean;
 }
 
-type CatalogueKind = "tool" | "skill" | "prompt";
-const CATALOGUE_KINDS: ReadonlySet<string> = new Set<CatalogueKind>(["tool", "skill", "prompt"]);
+type CatalogueKind = "artifact" | "tool" | "skill" | "prompt";
+const CATALOGUE_KINDS: ReadonlySet<string> = new Set<CatalogueKind>(["artifact", "tool", "skill", "prompt"]);
 const isCatalogueKind = (kind: string): kind is CatalogueKind => CATALOGUE_KINDS.has(kind);
 const NOTHING = (): Promise<readonly NamedSuggestion[]> => Promise.resolve([]);
 
