@@ -891,3 +891,31 @@ On the assessment's "how you could have saved time" table (GTA for provider loop
 > Yes :)   (on what isn't DMW's to decide alone)
 >
 > Ok after this list what remains in open questions then
+
+
+## Follow-ups on the open list (27 Oct, evening)
+
+> What do you think, is this practical in the world of our agentic work flows? I don't think its realistic that Protege itself is getting used much anymore to be honest, just for viewing the ontology and seeing its protege views... what is your take? Round trips are they worth it?
+>
+> The gaps need to be tho from a perspective of our new design spec too! We wanted to strip some obsolete stuff
+>
+> We have to take into account consistency across the whole ontology stack where we import external ones just like v1 right? or what do you mean mostly here, the publishing, can i do that soon? What is your take on the vocabulary questions we had, sorry i might have missed the first report
+>
+> How much is MongoDB actually crucial, is it a problem going forward, waht would it take to swap out, like what's the debt there so that i can understand transfer costs. (and if there is somethign even better for our usecases out there with less memory and perforamnce problems and better overall useability for all our usecases, maybe even nrese directly?)
+>
+> We should assess what it takes to now correct that so that we can decide when to do that   (on the MCP SDK and GTA)
+>
+> When do we do that?   (on the inventory, the ledger and the scenario)
+>
+> His argument was, that there are good process flow technologies with a good vocab out there why i didnt just reuse them?
+>
+> 1. yes start after the next batch!
+> 2. can you elaborate that vocab rework first with me please
+> 3. i am unsure what that means, does it follow v1 guidance? elaborate, try to use industry standard and references of what we already have where possible
+> 4. yes, i mean just give me a simple update button like t3 code, just liek that i asked for that maybe just look it up how that works! OR check industry standard design for these thigns
+> 5. not sure what the decision here is for me elaboriate
+> 6. also here i think i reviewed some revisions of 0032 but please elaborate exactly what you mean
+>
+> Can you check if we not already had that covered with v1, so i don'T redo thigns we had already   (on the GitHub App and the signing key)
+>
+> ok   (on keeping the old demo Threads settled)
