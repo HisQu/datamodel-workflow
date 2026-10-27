@@ -13,8 +13,8 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()] }));
 vi.mock("../../../versions/workflowEdit/WorkflowEditButtons", () => ({ default: () => "update-or-derive" }));
 vi.mock("../../../search", () => ({
-  LibraryPicker: ({ onPick }: { onPick: (item: { reference: string; name: string }) => void }) =>
-    createElement("button", { type: "button", onClick: () => { onPick({ reference: GUIDE, name: "Fictional guide" }); } }, "pick-an-item"),
+  LibraryPicker: ({ onPick, buttonLabel }: { onPick: (item: { reference: string; name: string }) => void; buttonLabel: string }) =>
+    createElement("button", { type: "button", "data-label": buttonLabel, onClick: () => { onPick({ reference: GUIDE, name: "Fictional guide" }); } }, "pick-an-item"),
 }));
 // Module B answers for the draft (ADR-0032 D7): this test's server takes the picked reference as given.
 const draftPlan = vi.fn<(values: Readonly<Record<string, unknown>>) => StepPlan | null>(() => null);
@@ -171,6 +171,8 @@ it("shows a prefilled item by its class, version and origin, with Edit opening i
   expect(card?.textContent).not.toContain("ItemVersion");
   expect(card?.textContent).toContain("workflows.inputCard.version");
   expect(card?.textContent).toContain("workflows.node.madeByHand");
+  // The picker names the item it holds, not "Choose".
+  expect(button("pick-an-item")?.dataset["label"]).toBe("Fictional guide");
   await click("workflows.inputCard.edit");
   expect(prepare).toHaveBeenCalledExactlyOnceWith({ kind: "edit", projectId: "fictional-project", item: { itemKind: "artifact", name: "Fictional guide", reference: GUIDE } });
 });

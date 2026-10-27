@@ -91,7 +91,8 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
               <LibraryPicker
                 projectId={pickIn}
                 kinds={ITEM_KINDS}
-                buttonLabel={typeof given === "string" ? (item?.name ?? given) : t("threads.current.inputs.choose")}
+                // The item it holds, picked here or prefilled, by name.
+                buttonLabel={reference === null ? t("threads.current.inputs.choose") : (item?.name ?? reference)}
                 buttonAccessibleName={t("threads.current.inputs.chooseFor", { name: input.label })}
                 searchLabel={t("threads.current.inputs.chooseSearch")}
                 onPick={(picked) => {
