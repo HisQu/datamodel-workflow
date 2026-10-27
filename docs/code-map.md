@@ -221,6 +221,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `kernel-layers` | layers | Shared kernel: modules import only layers below them, down to errors and digests |
 | `http-framework-only-in-api` | forbidden | FastAPI, Starlette and uvicorn are used only by the API and the entry point |
 | `mongodb-driver-behind-persistence-port` | forbidden | The MongoDB driver is used only behind the persistence port |
+| `storage-behind-record-ports` | forbidden | Only persistence adapters and composition roots use the Mongo driver or the kernel's Mongo helpers |
 | `argon2-behind-password-hasher-port` | forbidden | argon2-cffi is used only by the accounts password hasher adapter |
 | `cryptography-behind-signature-verifier` | forbidden | cryptography is used only by the accounts signature verifier adapter |
 | `oauth-libraries-behind-external-connections` | forbidden | Authlib and joserfc are used only by external connections' OAuth mechanics and the GitHub App's JWT |
