@@ -17,7 +17,7 @@ from tests.api.routes.threads.test_threads_routes import (
     _tool,
     api_world,
 )
-from tests.api.threads_setup import _new, connected_connector, message
+from tests.api.threads_setup import _new, accept_turn, connected_connector
 from tests.threads.fictional_threads import one_step_workflow
 from tests.threads.services.mcp_calls.test_change_set_mcp_tools import _modelling_step
 
@@ -104,15 +104,7 @@ def test_rdf_parser_diagnostic_is_in_the_durable_tool_call(api_world: ApiWorld) 
         start = _started_turn(world, connector)
         mcp = start["mcp"]
         assert isinstance(mcp, dict)
-        connector.send_text(
-            message(
-                "turn.accepted",
-                {
-                    "turn_id": start["turn_id"],
-                    "attempt": start["attempt"],
-                },
-            )
-        )
+        accept_turn(connector, start)
         result = _tool(
             world,
             str(mcp["token"]),

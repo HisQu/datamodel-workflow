@@ -146,6 +146,16 @@ def receive_until(session: WebSocketTestSession, message_type: str) -> dict[str,
             return received
 
 
+def accept_turn(session: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
+    """Accept a started turn, and return once the server has stored the acceptance, so the
+    turn's agent may call DMW's tools. `turn.accepted` has no answer, but the hub handles a
+    connection's frames in order: the heartbeat sent after it is answered only then."""
+    turn_id = start["turn_id"]
+    session.send_text(message("turn.accepted", {"turn_id": turn_id, "attempt": start["attempt"]}))
+    session.send_text(message("heartbeat", {"running_turn_ids": [turn_id], "free_turn_slots": 0}))
+    receive_until(session, "heartbeat.ack")
+
+
 def build_api_world(
     client: TestClient,
     *,

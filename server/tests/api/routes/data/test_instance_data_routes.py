@@ -19,6 +19,7 @@ from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
     SERVER_ORIGIN,
     ApiWorld,
+    accept_turn,
     build_api_world,
     connected_connector,
     message,
@@ -112,9 +113,7 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
     with connected_connector(world) as connector:
         start = _started_turn(world, connector)
         token = str(at(start, "mcp", "token"))
-        connector.send_text(
-            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
-        )
+        accept_turn(connector, start)
         refused = _tool(
             world,
             token,

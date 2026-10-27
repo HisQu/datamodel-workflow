@@ -17,6 +17,7 @@ from tests.api.threads_setup import (
     ENTRY,
     SERVER_ORIGIN,
     ApiWorld,
+    accept_turn,
     build_api_world,
     connected_connector,
     message,
@@ -137,9 +138,7 @@ def test_start_thread_on_segment_and_reject_missing_path(api_world: ApiWorld) ->
     with connected_connector(world) as connector:
         start = _started_turn(world, connector)
         token = str(at(start, "mcp", "token"))
-        connector.send_text(
-            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
-        )
+        accept_turn(connector, start)
         outside = _tool(
             world,
             token,
@@ -209,9 +208,7 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
         early = _tool(world, token, "read_source_text", {"reference": "1/1"})
         assert _problem_code(early) == "no_active_turn"
 
-        connector.send_text(
-            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
-        )
+        accept_turn(connector, start)
         not_allowed = _tool(world, token, "search_corpus", {"query": "Sonstwo"})
         assert _problem_code(not_allowed) == "tool_not_allowed"
         unknown = _rpc(world, token, "tools/call", {"name": "delete_everything", "arguments": {}})

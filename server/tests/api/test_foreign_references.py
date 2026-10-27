@@ -18,9 +18,9 @@ from tests.api.threads_setup import (
     SERVER_ORIGIN,
     ApiWorld,
     _new,
+    accept_turn,
     build_api_world,
     connected_connector,
-    message,
 )
 from tests.content.mongo_support import (
     THREADS_TEST_DATABASE_PREFIX,
@@ -285,9 +285,7 @@ def test_mcp_tools_refuse_another_projects_documents_and_segments(api_world: Api
         mcp = start["mcp"]
         assert isinstance(mcp, dict)
         token = str(mcp["token"])
-        connector.send_text(
-            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
-        )
+        accept_turn(connector, start)
 
         for reference in (b["document"], b["segment"]):
             read = _tool(world, token, "read_source_text", {"reference": reference})
