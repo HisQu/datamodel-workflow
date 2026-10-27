@@ -79,6 +79,17 @@ describe("Documents sidebar with several corpora", () => {
     expect(loadedCorpora()).toEqual(["letters"]);
   });
 
+  // Spec: F41: previous, random and next sit at the very top of the sidebar, once, for the corpus worked in.
+  it("puts one set of previous, random and next above everything else, for the corpus worked in", async () => {
+    window.localStorage.setItem("dmw.selectedCorpus.project", "plays");
+    await render();
+    const sidebar = host.firstElementChild;
+    const randomButtons = [...host.querySelectorAll("button")].filter((button) => button.textContent === "Random");
+    expect(randomButtons).toHaveLength(1);
+    expect(sidebar?.firstElementChild?.contains(randomButtons[0] ?? null)).toBe(true);
+    expect(loadedCorpora().filter((corpus) => corpus === "plays")).toHaveLength(1);
+  });
+
   // Spec: F20 with WA-10's split view, whose panes are separate windows sharing one stored choice.
   it("keeps the other pane's choice when this one hides a corpus", async () => {
     await render();
