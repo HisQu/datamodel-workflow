@@ -41,7 +41,9 @@ if TYPE_CHECKING:
     from dmw.accounts.external_connections.model import (
         AuthorizedAccount,
         ProviderOff,
+        RepositoryFacts,
         RepositoryLocator,
+        TokenSet,
     )
     from dmw.accounts.external_connections.provider_port import ExternalProvider
     from dmw.accounts.external_connections.records import (
@@ -278,16 +280,22 @@ class ExternalConnectionService:
                 f"This address is not a repository on {provider_display_name(provider.kind)}.",
                 details={"field": "remote", "rule": "provider_repository"},
             )
-        tokens = await credentials.fresh(stored, provider)
-        facts = await credentials.inspect(stored, provider, repository, tokens)
-        if facts is None:
-            raise DmwError(
-                ErrorCode.PERMISSION_DENIED,
-                "Your connection cannot see this repository; install DMW's App on it.",
-                details={"provider": provider.kind, "rule": "visible"},
-            )
-        # Fails now, not at the first fetch, if the App is not installed on it.
-        await provider.repository_access(repository, facts.repository_id)
+
+        async def visible_and_installed(
+            current: StoredConnection, tokens: TokenSet
+        ) -> tuple[ExternalConnection, RepositoryFacts]:
+            facts = await credentials.inspect(current, provider, repository, tokens)
+            if facts is None:
+                raise DmwError(
+                    ErrorCode.PERMISSION_DENIED,
+                    "Your connection cannot see this repository; install DMW's App on it.",
+                    details={"provider": provider.kind, "rule": "visible"},
+                )
+            # Fails now, not at the first fetch, if the App is not installed on it.
+            await provider.repository_access(repository, facts.repository_id)
+            return current.connection, facts
+
+        seen, facts = await credentials.use(connection.id, provider, visible_and_installed)
         binding = RepositoryBinding(
             id=RepositoryBindingId.generate(),
             connection_id=connection.id,
@@ -299,7 +307,7 @@ class ExternalConnectionService:
             state=BindingState.ACTIVE,
         )
         # Stored only if no revocation or account switch came between the checks and now.
-        await credentials.insert_binding(connection, binding)
+        await credentials.insert_binding(seen, binding)
         return binding.id
 
     async def release_binding(self, binding_id: RepositoryBindingId) -> None:
@@ -344,8 +352,11 @@ class ExternalConnectionService:
             return None, None
         try:
             credentials = self._require_credentials(provider.kind)
-            tokens = await credentials.fresh(stored, provider)
-            facts = await credentials.inspect(stored, provider, repository, tokens)
+            facts = await credentials.use(
+                stored.connection.id,
+                provider,
+                lambda current, tokens: credentials.inspect(current, provider, repository, tokens),
+            )
         except DmwError as error:
             if error.code is not ErrorCode.PERMISSION_DENIED:
                 raise

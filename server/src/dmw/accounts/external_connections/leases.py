@@ -33,6 +33,7 @@ if TYPE_CHECKING:
         RepositoryBinding,
         RepositoryBindingId,
         RepositoryLocator,
+        TokenSet,
     )
     from dmw.accounts.external_connections.provider_port import ExternalProvider
     from dmw.accounts.external_connections.records import (
@@ -93,12 +94,19 @@ class RepositoryLeases:
         repository = provider.locate(remote)
         if repository is None or not _same_repository(repository, binding.repository):
             raise access_refused(provider.kind, "repository")
-        tokens = await credentials.fresh(stored, provider)
-        facts = await credentials.inspect(stored, provider, repository, tokens)
-        if facts is None or facts.repository_id != binding.repository_id:
-            raise access_refused(provider.kind, "upstream_access")
-        access = await provider.repository_access(repository, binding.repository_id)
-        return RepositoryLease(binding.id, stored.connection.generation, remote, access)
+
+        async def granted(current: StoredConnection, tokens: TokenSet) -> RepositoryLease:
+            # Under the connection's lock: nothing revokes it or its bindings meanwhile.
+            still = await self._records.binding(binding.id)
+            if still is None or still.state is not BindingState.ACTIVE:
+                raise access_refused(provider.kind, "binding")
+            facts = await credentials.inspect(current, provider, repository, tokens)
+            if facts is None or facts.repository_id != binding.repository_id:
+                raise access_refused(provider.kind, "upstream_access")
+            access = await provider.repository_access(repository, binding.repository_id)
+            return RepositoryLease(binding.id, current.connection.generation, remote, access)
+
+        return await credentials.use(stored.connection.id, provider, granted)
 
     @asynccontextmanager
     async def publishing(self, lease: RepositoryLease) -> AsyncIterator[bool]:

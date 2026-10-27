@@ -29,6 +29,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.secret_vault import StoredSealed
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from dmw.accounts.external_connections.model import (
         AuthorizedAccount,
         ExternalConnection,
@@ -100,7 +102,8 @@ class ConnectionCredentials:
         )
 
     def open(self, stored: StoredConnection) -> TokenSet | None:
-        """The tokens; `None` for a revoked connection, which keeps none."""
+        """The tokens, sealed or not; `None` once a revocation's answer is recorded. A revoked
+        connection keeps them only until then, and `use` refuses them meanwhile."""
         if stored.tokens is None:
             return None
         connection_id = stored.connection.id
@@ -121,25 +124,25 @@ class ConnectionCredentials:
         )
 
     def lock(self, connection_id: ExternalConnectionId) -> asyncio.Lock:
-        """The one lock of a connection: held to refresh it, revoke it, switch its upstream
-        account, bind a repository through it, and while a mirror checks its lease one last
-        time and publishes. What runs under it runs to its end even if cancelled."""
+        """The one lock of a connection: held to use or refresh its tokens, revoke it, switch
+        its upstream account, bind a repository through it, and while a mirror checks its
+        lease one last time and publishes. What runs under it runs to its end even if
+        cancelled."""
         return self._locks.setdefault(connection_id, asyncio.Lock())
 
-    async def fresh(self, stored: StoredConnection, provider: ExternalProvider) -> TokenSet:
-        """Usable tokens of an active connection, refreshed first when due. Raises
-        `access_refused` when the connection is not active or the provider refuses."""
-        tokens = self._usable(stored, provider)
-        if not tokens.access_due(self._clock.now(), REFRESH_MARGIN):
-            return tokens
-        if not provider.capabilities.refresh:
-            raise access_refused(provider.kind, "expired")
-        async with self.lock(stored.connection.id):
-            # A provider rotates the pair on refresh: once asked, the new pair is stored
-            # even if the caller is cancelled, or it would be lost for good.
-            return await finish_despite_cancellation(
-                self._refreshed(stored.connection.id, provider)
-            )
+    async def use[ResultT](
+        self,
+        connection_id: ExternalConnectionId,
+        provider: ExternalProvider,
+        work: Callable[[StoredConnection, TokenSet], Awaitable[ResultT]],
+    ) -> ResultT:
+        """The only way a connection's tokens are used (ADR-0035 D8): `work` runs with the
+        current tokens as one operation under the connection's lock, to its end even if
+        cancelled. The connection is read again and must be active, its tokens are refreshed
+        first when due (a provider rotates the pair, so the new one must be stored), and no
+        revocation, account switch or other refresh lands while `work` uses them."""
+        async with self.lock(connection_id):
+            return await finish_despite_cancellation(self._used(connection_id, provider, work))
 
     async def inspect(
         self,
@@ -240,27 +243,39 @@ class ConnectionCredentials:
         if provider is not None:
             await provider.release_access(frozenset(binding.repository_id for binding in bindings))
 
-    async def _refreshed(
-        self, connection_id: ExternalConnectionId, provider: ExternalProvider
-    ) -> TokenSet:
+    async def _used[ResultT](
+        self,
+        connection_id: ExternalConnectionId,
+        provider: ExternalProvider,
+        work: Callable[[StoredConnection, TokenSet], Awaitable[ResultT]],
+    ) -> ResultT:
         current = await self._records.connection(connection_id)
         if current is None:
             raise access_refused(provider.kind, "connection")
         tokens = self._usable(current, provider)
-        if not tokens.access_due(self._clock.now(), REFRESH_MARGIN):
-            return tokens  # refreshed by another caller while this one waited
+        if tokens.access_due(self._clock.now(), REFRESH_MARGIN):
+            current, tokens = await self._refreshed(current, tokens, provider)
+        return await work(current, tokens)
+
+    async def _refreshed(
+        self, current: StoredConnection, tokens: TokenSet, provider: ExternalProvider
+    ) -> tuple[StoredConnection, TokenSet]:
+        if not provider.capabilities.refresh:
+            raise access_refused(provider.kind, "expired")
         try:
             refreshed = await provider.refresh(tokens)
         except GrantRefusedError:
             await self.refuse(current.connection)
             raise access_refused(provider.kind, "needs_reconnect") from None
         written = await self._records.replace_tokens(
-            current.connection, self.seal(connection_id, refreshed), now=self._clock.now()
+            current.connection,
+            self.seal(current.connection.id, refreshed),
+            now=self._clock.now(),
         )
         if written is None:
             # Changed by a refusal meanwhile (the only write outside the lock).
             raise access_refused(provider.kind, "changed")
-        return refreshed
+        return written, refreshed
 
     async def _disconnected(
         self, connection_id: ExternalConnectionId, provider: ExternalProvider | None

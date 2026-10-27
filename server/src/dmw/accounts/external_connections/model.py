@@ -46,7 +46,8 @@ class ExternalConnectionState(StrEnum):
     NEEDS_RECONNECT = "needs_reconnect"
     """The provider refused a refresh; the person connects again."""
     REVOKED = "revoked"
-    """Disconnected: no tokens are kept and every binding has stopped."""
+    """Disconnected: every use is refused and every binding has stopped; the sealed tokens
+    stay only until the provider has answered the withdrawal."""
 
 
 class ExternalConnectionEvent(StrEnum):

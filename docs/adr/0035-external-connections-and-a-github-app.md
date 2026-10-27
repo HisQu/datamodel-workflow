@@ -93,8 +93,10 @@ revoked first (every use is refused from then on) and every binding stops; then 
 is withdrawn at GitHub (`DELETE /applications/{client_id}/grant`) with the current tokens,
 and only then are they deleted and GitHub's answer recorded. A disconnect that stopped
 half-way finishes when asked again; a missing answer is reported as failed, never as done.
-A refresh writes the new token pair with a compare-and-swap on the connection's revision;
-a revoked connection is never brought back by a racing refresh.
+A person's tokens are used only under the connection's lock, after reading it again
+(`ConnectionCredentials.use`), so nothing that read the connection before a disconnect
+uses them after it. A refresh writes the new token pair with a compare-and-swap on the
+connection's revision; a revoked connection is never brought back by a racing refresh.
 
 **D9 · Off without configuration.** Without the App ID, client ID, both secret files or the
 vault, the feature says "GitHub connection not configured". Public Cloud imports work as

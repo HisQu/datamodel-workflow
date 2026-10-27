@@ -213,6 +213,11 @@ class _HeldRefresh:
         del repository_ids
 
 
+async def _tokens_of(stored: StoredConnection, tokens: TokenSet) -> TokenSet:
+    del stored
+    return tokens
+
+
 def _binding(connection: ExternalConnection, clock: ControlledClock) -> RepositoryBinding:
     return RepositoryBinding(
         id=RepositoryBindingId.generate(),
@@ -247,7 +252,9 @@ async def test_a_cancelled_refresh_still_stores_the_pair_the_provider_rotated(
     assert due is not None
     provider = _HeldRefresh()
 
-    caller = asyncio.create_task(credentials.fresh(due, provider))  # type: ignore[arg-type]
+    caller = asyncio.create_task(
+        credentials.use(due.connection.id, provider, _tokens_of)  # type: ignore[arg-type]
+    )
     await provider.started.wait()
     caller.cancel()
     provider.release.set()
@@ -327,7 +334,9 @@ async def test_a_disconnect_after_a_refresh_withdraws_the_pair_the_refresh_wrote
     stored = await _due(records, credentials, clock)
     provider = _HeldRefresh()
 
-    refresh = asyncio.create_task(credentials.fresh(stored, provider))  # type: ignore[arg-type]
+    refresh = asyncio.create_task(
+        credentials.use(stored.connection.id, provider, _tokens_of)  # type: ignore[arg-type]
+    )
     await provider.started.wait()
     disconnect = asyncio.create_task(credentials.disconnect(stored.connection.id, provider))  # type: ignore[arg-type]
     await asyncio.sleep(0.05)
@@ -381,3 +390,32 @@ async def test_a_disconnect_that_stopped_half_way_is_finished_when_asked_again(
 
     assert await credentials.disconnect(connection.id, provider) is RemoteRevocation.REVOKED  # type: ignore[arg-type]
     assert provider.revoked == ["ghu_fictional_first"]
+
+
+@pytest.mark.asyncio
+async def test_no_use_of_the_tokens_starts_once_a_disconnect_has_begun(
+    records: ExternalConnectionRecords, clock: ControlledClock
+) -> None:
+    # A use that read the connection while it was active waits for the disconnect, then
+    # finds it revoked: its work never runs, though the tokens are not due.
+    credentials = _credentials(records, clock)
+    connection = await _connected(records, credentials, clock)
+    provider = _HeldRefresh(revoke_release=asyncio.Event())
+    used: list[str] = []
+
+    async def work(stored: StoredConnection, tokens: TokenSet) -> None:
+        del stored
+        used.append(tokens.access_token.get_secret_value())
+
+    disconnect = asyncio.create_task(credentials.disconnect(connection.id, provider))  # type: ignore[arg-type]
+    await provider.revoke_started.wait()
+    use = asyncio.create_task(credentials.use(connection.id, provider, work))  # type: ignore[arg-type]
+    await asyncio.sleep(0.05)
+    assert provider.revoke_release is not None
+    provider.revoke_release.set()
+    await disconnect
+
+    with pytest.raises(DmwError) as refused:
+        await use
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    assert used == []
