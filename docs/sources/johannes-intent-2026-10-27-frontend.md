@@ -1,0 +1,133 @@
+# Johannes's intent, 27 Oct 2026: frontend (verbatim)
+
+His words from the frontend companion thread, unedited. The decisions drawn from them are in
+[decisions-frontend.md](../decisions-frontend.md) as `F1`, `F2` …. The earlier ones are in
+[johannes-intent-2026-10-26-frontend.md](johannes-intent-2026-10-26-frontend.md).
+
+## Back on the updated demo
+
+> ok we are back, so guide me
+>
+> Is it ok for me to work through the guide at first? What should i know for when i use the app now
+
+## The last project administrator
+
+With a screenshot of RG_test's settings, Members and roles:
+
+> would i be able to revoke admin permissions and therfore remove the last admin here?
+
+## Adding members, publishing, importing RG, and the Data tab (F11)
+
+With a screenshot of "Add someone who has an account":
+
+> this would seem like i need to have a list of people i can choose from tha already have an account or a search at least? Or is that off for privacy reasons, i would udnerstand that.
+
+With a screenshot of the Rules section, "Publish releases to ResearchSpace" ticked and the
+reason "i am the main admin i need to be able to publish lol":
+
+> is this an edit that should be done? Or is that amissing deafult for an admin?=
+>
+> (the research space tickbox ticked)
+
+With a screenshot of Import documents, Local:
+
+> can i connect the RG data through a workflow process step actually of an inbuild workflow? If i am unsure about what excactly to paste here?
+
+> Also one of my decisions seems to not have worked. We still have a 'Data' tab on the top, when i already stated that it is not something i would expect. The Data we create is something that lives in the ontology right? So the ontology view would in my eyes need to contain the sub menu options or sub screens basically intuitive Design, industry standard way of incorporating Daniels Regest viewer. We can make a prototype version of that, but we shouldn't have another data screen, and certainly the export button would also live under the ontology, and also under the project settings
+
+With a screenshot of Import documents, Cloud, `https://github.com/hisqu/rg_data`, corpus "RG",
+"Connect and import" greyed out:
+
+> Now when i do that add in, how would it have permissions to pull from github, how is the background set up, should i hit connect and import? And why is it greyed out, for me there is too much technical stuff visible here that migth be useful if i am technically good at that but i migth need just a thread to import and do it with an agent as an alternative if its so complicated, else maybe a Help center article should be in the index of help opages on how to import a corpus.
+>
+> Also what is the field Corpus New corpus ... for. i don'T havea choice there, for now it seems pointless
+
+## Greying out the last administrator's controls (F12)
+
+On "should the settings page do the same? For the last project administrator, **Remove** and
+the other roles would be greyed out, with the hint "Make someone else project administrator
+first"":
+
+> Yes i d expect taht
+
+## Help menu, avatars, adding members, publishing, tools, segmentation (F13 to F16)
+
+He repeated his answer to F12:
+
+> Yes i d expect that
+
+With a screenshot of the Cloud import's Advanced section showing the error box "Not found …
+If you report this, quote the reference 01a17aab-…":
+
+> Also there is no link, and i am confused about this badge at the bottom, i would have hoped that we can maybe move the write issue link directly under the question mark submenu on the top right, and move the questionmark submenu left of Profile. Have the Profile be an Icon with your avatar that gets random generated upon account creation, and you can change the avatar by uploading a picture up to 2 MB and choosing (like on other apps) the part of the picture to display for the avatar.
+> -> the random generated avatar (something with curvy shapes that are a little bit like patterns for github but more with wave functions, similar to what zebratlas has but the resulting patterns a bit more viriaty, can get a bit more fun with it) s based on the seed of your username+id so it becomes unique and is a fallback while the image isn't loaded. And we can use that avatar in threads for showing what messages were made by the user on the right, kinda like other chat services do
+> -> it makes especially sense for shared threads.
+> -> see that this is not too much of a heavy implementation just some touch ups
+
+On "The usual design (GitHub, GitLab, Linear, Notion) is **one field** … I recommend merging
+the two cards into that one field":
+
+> ok then keep it, thats fine! i agree
+
+On "That's an edit you're meant to make, not a missing default. Publishing is off for every
+project until a project administrator switches it on":
+
+> Ok but isn't that a setting per user? Maybe i am missing something
+
+On "RG_test has no content yet … RG_test has no import Workflow such as "Ingest text
+documents", so it couldn't import anyway":
+
+> Ok so we need to build that first? Or can we have access to the default tool library the DMW offers, i would have hoped there being a default tool the DMW offers with it being delivered out of the box, what is the way to do this. Like i would expect a small tool library out of the box and a shop to get tools from that people can publish tools to. Not sure how we release it properly... What is industry lstandard and would be easy and properly implementation on that?
+
+On "So don't press it. You don't need it for RG … Use RG to explore and texts to try
+importing":
+
+> Ok i will try that!
+
+On "The "Corpus: New corpus…" field. You're right, it's pointless while the project has no
+corpus":
+
+> Ok but where would i select the workflow step, like how is this menu here connected to choosing the workflow step for importing? I see these 3 schema buttons and a schema window, is that owned here, or part of the import script? It seems ab it confusing to me
+
+On "One question: should the import dialog work like this?":
+
+> did my intent i described above answer those questions or are any open? after next discussion and you notign down my findigns and intent, i ll move to the RG project and try out more to find more stuff in the frontend to get corrected with the next batch taht we ll send
+
+## Import as a Workflow run, a release permission, no Library page, groups (F14 to F18)
+
+> i would actually like to continue on the Import Documents form next time we try this demo in the morning after all stuff is done, so i would like the things being done so far that i can actually do that next time ;) (and give another feedback round if the design is still not up to standards)
+
+On "F14, avatars. Profile becomes your avatar icon":
+
+> Yes and the profiles menu can be opened and closed by clicking on it, check what's industry standard here with a sol subagent and maybe give some inspiration for that for the profile menu over all, it could use a touch up
+>
+> (i ll review it next time)
+
+On "Who may make a release is per person. Anyone allowed to propose changes may, so
+contributors and administrators":
+
+> Would be good to have an extra permission gate for the release gate
+
+On "for text documents and Cloud, drop the box and show "Split by: Segmentation rules
+(change)", linking to the item the Workflow reads. Keep the box only for `.jsonl`":
+
+> I would rather have the concrete workflow script displayed, like the tool name displayed and that being linked to the tool on another button so you can inspect how it works, or create a new version with a prepared type of process step for creating tools in the DMW, that would make it feel way more in line of how the DMW is supposed to work
+> -> it makes also this submenu overall much leaner and you can just choose the import tool and the connect and import would be a run workflow button starting a thread and just already teaching you that this is a workflow instance getting run and you can review it afterwards. It makes it so much more consistant
+
+On "Open: whether the agent-led import comes now or later, and point 1, which depends on
+your question about tools":
+
+> Hope thats cleared up now :)
+> Else ask and elaborate pending questions once more
+
+On "A Library page lists this installation's library projects and their releases. Anyone can
+pin one, and a team publishes by making its project a library":
+
+> I would like not more pages, we have so many pages. The Documents page needs to have some sort of way to distinguish between libraries.
+
+> Are we clear here so i can move tothe RG project to test further, are my decisiosn recorded and intent also kept verbatim where it needs to be clear?
+
+With a screenshot of RG's Members and roles (Cora, project administrator, every kind of item;
+Hanna, contributor, Skill and Tool):
+
+> Fodun one more thing, it would be nice to have groups: Like permission groups users can fall into that can be set up so you don'T have to individually assign perms for everysingle user
