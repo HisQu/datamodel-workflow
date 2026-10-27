@@ -460,14 +460,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your view settings */
+        /** Your own settings */
         get: operations["read_preferences_api_accounts_users_me_preferences_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Change some of your view settings */
+        /** Change some of your own settings */
         patch: operations["change_preferences_api_accounts_users_me_preferences_patch"];
         trace?: never;
     };
@@ -2872,7 +2872,7 @@ export interface paths {
         /** The memory catalogue: project memories and your personal ones, newest change first */
         get: operations["list_memories_api_projects__project_id__memories_get"];
         put?: never;
-        /** Keep a memory: a title, an optional note and the exact passages it rests on */
+        /** Keep a memory outside a Thread (API clients): it gets its own small Thread */
         post: operations["keep_memory_api_projects__project_id__memories_post"];
         delete?: never;
         options?: never;
@@ -2904,14 +2904,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** One memory with its passages: a project one for every reader, a personal one for its owner */
+        get: operations["read_memory_api_projects__project_id__memories__memory_id__get"];
         put?: never;
         post?: never;
         /** Delete a memory now; its Thread passages stay */
         delete: operations["delete_memory_api_projects__project_id__memories__memory_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Edit a memory's title and note, from its Thread or a Workflow view */
+        patch: operations["edit_memory_api_projects__project_id__memories__memory_id__patch"];
         trace?: never;
     };
     "/api/projects/{project_id}/memories/{memory_id}/{action}": {
@@ -2938,7 +2940,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What becomes of a memory an agent saves, per scope */
+        /** What becomes of a project memory an agent saves in this project */
         get: operations["read_memory_policy_api_projects__project_id__memory_policy_get"];
         /** Set the project's agent memory policy (project administrators) */
         put: operations["set_memory_policy_api_projects__project_id__memory_policy_put"];
@@ -4044,7 +4046,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "review_change" | "read_repository" | "push_repository" | "make_release" | "manage_server_keys";
+        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -4148,8 +4150,9 @@ export interface components {
         };
         /**
          * AgentMemoryPolicy
-         * @description What becomes of a memory an agent saves, per project and scope (MEM-2).
-         *     Built provisionally, awaiting acceptance.
+         * @description What becomes of a memory an agent saves (MEM-2): for project scope the project's
+         *     setting, for personal scope the host's own (ADR-0031 D5). Built provisionally,
+         *     awaiting acceptance.
          * @enum {string}
          */
         AgentMemoryPolicy: "keep" | "confirm" | "off";
@@ -6894,6 +6897,16 @@ export interface components {
              */
             version: 1;
         };
+        /**
+         * EditMemoryBody
+         * @description New wording for a memory, from its Thread or the Workflow view that uses it.
+         */
+        EditMemoryBody: {
+            /** Note */
+            note?: string | null;
+            /** Title */
+            title: string;
+        };
         /** EmailLinkConfirmationBody */
         EmailLinkConfirmationBody: {
             /**
@@ -8033,6 +8046,7 @@ export interface components {
             client_request_id: string;
             /** Comment */
             comment?: string | null;
+            memory?: components["schemas"]["KeepMemoryBody"] | null;
             result?: components["schemas"]["StructuredOutput"] | null;
             review?: components["schemas"]["ReviewAnswerBody"] | null;
             /** Workspace File */
@@ -8047,6 +8061,13 @@ export interface components {
             /** Comment */
             comment: string | null;
             /**
+             * Ends Workflow
+             * @description The answer finished the run: every later step is skipped and the Workflow completes.
+             *     A memory kept at once needs no review (ADR-0031 D5, built provisionally).
+             * @default false
+             */
+            ends_workflow: boolean;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -8059,7 +8080,7 @@ export interface components {
             /** @description For `review_change_set`: the curator's decision; absent for every other response. */
             review?: components["schemas"]["ChangeSetReviewAnswer"] | null;
         };
-        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"] | components["schemas"]["ReviewChangeSetResponse"] | components["schemas"]["ProposeChangeResponse"];
+        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"] | components["schemas"]["ReviewChangeSetResponse"] | components["schemas"]["ProposeChangeResponse"] | components["schemas"]["KeepMemoryResponse"] | components["schemas"]["ReviewMemoryResponse"];
         /** HumanStepDefinition */
         HumanStepDefinition: {
             /** Declared Inputs */
@@ -9023,6 +9044,23 @@ export interface components {
             title: string;
         };
         /**
+         * KeepMemoryResponse
+         * @description The participant keeps the passages the step's inputs name as a memory, with a title,
+         *     an optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,
+         *     awaiting acceptance). Module C creates it through its memories service; the part
+         *     `result` names the memory. A memory active at once ends the Workflow; a proposed one
+         *     waits for the review step after it.
+         */
+        KeepMemoryResponse: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "keep_memory";
+            /** Origin */
+            origin?: string | null;
+        };
+        /**
          * KeptInputChange
          * @description A step the fork keeps read an item that has another version at the fork's content
          *     version (`threads.fork_notes`): a quiet note, never a reason to run the step again.
@@ -9357,8 +9395,17 @@ export interface components {
          * @enum {string}
          */
         MemoryAction: "confirm" | "discard" | "keep" | "retire" | "restore";
+        /** MemoryAttachmentBody */
+        MemoryAttachmentBody: {
+            /** Step Key */
+            step_key: string | null;
+            /** Thread Id */
+            thread_id: string;
+        };
         /** MemoryBody */
         MemoryBody: {
+            /** @description Where it was kept from: a Thread, and its step if one. List a Thread's memories with `?attached_to=<thread id>`. */
+            attached_to: components["schemas"]["MemoryAttachmentBody"] | null;
             /** Confirmed By */
             confirmed_by: string | null;
             /**
@@ -9366,6 +9413,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Kept In
+             * @description The memory's own small Thread, a run of "Keep a memory" (ADR-0031 D5); none for memories kept before it existed.
+             */
+            kept_in: string | null;
             /** Last Used At */
             last_used_at: string | null;
             /** May Change */
@@ -9413,14 +9465,12 @@ export interface components {
         };
         /** MemoryPolicyBody */
         MemoryPolicyBody: {
-            personal: components["schemas"]["AgentMemoryPolicy"];
             project: components["schemas"]["AgentMemoryPolicy"];
         };
         /** MemoryPolicyViewBody */
         MemoryPolicyViewBody: {
             /** May Change */
             may_change: boolean;
-            personal: components["schemas"]["AgentMemoryPolicy"];
             project: components["schemas"]["AgentMemoryPolicy"];
         };
         /**
@@ -10063,6 +10113,13 @@ export interface components {
             /** Skills */
             skills: components["schemas"]["PersonalSkill"][];
         };
+        /**
+         * PersonalMemoryPolicy
+         * @description What becomes of a memory the person's agent saves in personal scope (memory.md
+         *     MEM-2). Module C reads it for each such save.
+         * @enum {string}
+         */
+        PersonalMemoryPolicy: "keep" | "confirm" | "off";
         /** PersonalPlugin */
         PersonalPlugin: {
             /** Loaded */
@@ -10630,12 +10687,27 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "memory_keep_roles" | "memory_edit_roles" | "memory_approve_roles";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
          */
         ProjectRulesBody: {
+            /**
+             * Memory Approve Roles
+             * @description The project roles that may confirm or discard proposed project memories (built provisionally).
+             */
+            memory_approve_roles: components["schemas"]["ProjectRole"][];
+            /**
+             * Memory Edit Roles
+             * @description The project roles that may edit, retire, restore and delete any project memory; its owner always may (built provisionally).
+             */
+            memory_edit_roles: components["schemas"]["ProjectRole"][];
+            /**
+             * Memory Keep Roles
+             * @description The project roles that may keep project memories (ADR-0031 D5, built provisionally).
+             */
+            memory_keep_roles: components["schemas"]["ProjectRole"][];
             /**
              * Merge Rules
              * @description One rule per kind of change (ADR-0028).
@@ -11687,6 +11759,21 @@ export interface components {
             /** Unit Key */
             unit_key: string;
             verdict: components["schemas"]["MarkVerdict"];
+        };
+        /**
+         * ReviewMemoryResponse
+         * @description A participant who may approve confirms or discards the proposed memory the input
+         *     `input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or
+         *     `discard`, applied through module C's memories service.
+         */
+        ReviewMemoryResponse: {
+            /** Input */
+            input: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "review_memory";
         };
         /**
          * ReviewOutputResponse
@@ -14488,6 +14575,8 @@ export interface components {
         };
         /** UserPreferencesBody */
         UserPreferencesBody: {
+            /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
+            personal_memory_policy: components["schemas"]["PersonalMemoryPolicy"];
             workflow_graph_density: components["schemas"]["WorkflowGraphDensity"];
         };
         /**
@@ -14495,6 +14584,7 @@ export interface components {
          * @description The settings to change; a setting left out stays as it is.
          */
         UserPreferencesChangeBody: {
+            personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
             workflow_graph_density?: components["schemas"]["WorkflowGraphDensity"] | null;
         };
         /** ValidationError */
@@ -14652,6 +14742,7 @@ export interface components {
             kind: "workflow";
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
+            purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /** Steps */
             steps: components["schemas"]["WorkflowStep"][];
             structure: components["schemas"]["SequenceStructure"];
@@ -14748,6 +14839,8 @@ export interface components {
              * @description Its exports.
              */
             outputs: components["schemas"]["DeclaredOutputBody"][];
+            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory` or `review_memories` (ADR-0031 D3, built provisionally); none for every other Workflow. */
+            purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
              * @description A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.
@@ -14781,6 +14874,14 @@ export interface components {
              */
             start: "automatic" | "on_request";
         };
+        /**
+         * WorkflowPurpose
+         * @description The job a shipped Workflow does, so the web app finds it without knowing its name or
+         *     ID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these
+         *     Workflows explicitly; built provisionally, awaiting acceptance).
+         * @enum {string}
+         */
+        WorkflowPurpose: "edit_item" | "keep_memory" | "review_memories";
         /**
          * WorkflowRole
          * @enum {string}
@@ -30129,6 +30230,8 @@ export interface operations {
             query?: {
                 state?: components["schemas"]["MemoryState"][] | null;
                 scope?: components["schemas"]["MemoryScope"] | null;
+                /** @description Only the memories kept from this Thread, with their own Threads. */
+                attached_to?: string | null;
             };
             header?: never;
             path: {
@@ -30386,6 +30489,78 @@ export interface operations {
             };
         };
     };
+    read_memory_api_projects__project_id__memories__memory_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                memory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     delete_memory_api_projects__project_id__memories__memory_id__delete: {
         parameters: {
             query?: never;
@@ -30404,6 +30579,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    edit_memory_api_projects__project_id__memories__memory_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                memory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditMemoryBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryBody"];
+                };
             };
             /** @description No valid session: `authentication_required`. */
             401: {

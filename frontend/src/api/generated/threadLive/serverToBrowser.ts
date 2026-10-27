@@ -719,6 +719,11 @@ export type StepKey4 = string;
 export type AnswersEntry = number;
 export type Choice = string | null;
 export type Comment = string | null;
+/**
+ * The answer finished the run: every later step is skipped and the Workflow completes.
+ * A memory kept at once needs no review (ADR-0031 D5, built provisionally).
+ */
+export type EndsWorkflow = boolean;
 export type Kind20 = "human_input";
 export type CheckRunId = string | null;
 export type ConflictCheckId = string | null;
@@ -1690,6 +1695,7 @@ export interface HumanInputPayload {
   answers_entry: AnswersEntry;
   choice: Choice;
   comment: Comment;
+  ends_workflow?: EndsWorkflow;
   kind: Kind20;
   /**
    * For `review_output`: the confirmed or edited result. For `review_change_set`: the
