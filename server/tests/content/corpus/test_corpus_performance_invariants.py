@@ -25,14 +25,11 @@ from dmw.content.corpus.import_planning import (
 from dmw.content.corpus.review_indexes import CorpusReviewIndexes, comparison_index
 from dmw.content.corpus.serialisation import CorpusManifest, serialise_manifest
 from dmw.content.corpus.tree_layout import CORPUS_MANIFEST_PATH, document_path
-from dmw.content.versioning import pygit2_store
+from dmw.content.versioning import pygit2_store, pygit2_tree_writes
 from dmw.content.versioning.blob_pack import write_blob_packs
 from dmw.content.versioning.ports import CommitDescription, NewCommit, RepositoryPath, WriteFile
-from dmw.content.versioning.pygit2_store import (
-    PACKED_WRITE_MINIMUM,
-    CommitterIdentity,
-    Pygit2VersionStoreProvider,
-)
+from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
+from dmw.content.versioning.pygit2_tree_writes import PACKED_WRITE_MINIMUM
 from dmw.content.versioning.repository_layout import repository_directory
 from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef
@@ -95,7 +92,7 @@ def test_packed_and_loose_writes_make_the_same_trees_and_commits(
     monkeypatch.setattr(pygit2_store, "datetime", _FrozenClock)
     commits: list[str] = []
     for directory, minimum in (("packed", PACKED_WRITE_MINIMUM), ("loose", len(files) + 1)):
-        monkeypatch.setattr(pygit2_store, "PACKED_WRITE_MINIMUM", minimum)
+        monkeypatch.setattr(pygit2_tree_writes, "PACKED_WRITE_MINIMUM", minimum)
         store = version_store_provider(tmp_path / directory).create(COLLECTION)
         commits.append(str(store.write_commit(NewCommit((), None, files, DESCRIPTION))))
     assert commits[0] == commits[1]

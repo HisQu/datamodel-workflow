@@ -19,11 +19,6 @@ lines = 529
 reason = "Over the limit when the ratchet was added; split by batch phase when next changed."
 
 [[files]]
-path = "server/src/dmw/content/versioning/pygit2_store.py"
-lines = 514
-reason = "The pygit2 adapter in one file; split reading from writing when next changed."
-
-[[files]]
 path = "tools/researchspace-config/stack/store.py"
 lines = 512
 reason = "Over the limit when the ratchet was added; split when next changed."

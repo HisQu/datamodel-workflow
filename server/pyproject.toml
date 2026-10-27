@@ -383,6 +383,7 @@ forbidden_modules = ["pygit2"]
 allow_indirect_imports = true
 ignore_imports = [
     "dmw.content.versioning.pygit2_store -> pygit2",
+    "dmw.content.versioning.pygit2_tree_writes -> pygit2",
     "dmw.content.git_host.mirror -> pygit2",
 ]
 
