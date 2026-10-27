@@ -567,6 +567,8 @@ directly is recorded with its provenance like every other change, and runs throu
 step that is set up automatically, so every review lives in a Thread and the Reviews page can
 go. [His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
 
+**Decided (27 Oct).** Ontology is renamed "Data model" ("Datenmodell" in German). [His words](sources/johannes-intent-2026-10-27-frontend.md#data-model-the-current-step-as-the-place-to-edit-editing-or-deriving-a-workflow-f19-f33)
+
 **Passed on.** No.
 
 ## F20 · Several corpora on the Documents page
@@ -962,6 +964,35 @@ Observable, JSON Schema forms).
   opening it calls no model. Modals stay for short consequential confirmations.
 - **Build order:** 1 focus and notation; 2 prepared inputs and inline start (server contract);
   3 change and recover; 4 defaults and release labels.
+
+**Decided (27 Oct).** The researched layout is accepted, with one change: the step's controls sit in
+the place of the current step, not after the message box. There you can edit the step in place,
+swap it for another step with the same input and output, or with just the same input, from an
+expanded list, or create a new step with that input. Changing a step this way can split off a new
+Workflow derived from the old one. Prompt edits: option a, recorded. Whether a change edits the
+existing Workflow or creates a new one must always be clear. [His words](sources/johannes-intent-2026-10-27-frontend.md#data-model-the-current-step-as-the-place-to-edit-editing-or-deriving-a-workflow-f19-f33)
+
+**What the backbone supports (27 Oct).**
+- **Edit the Workflow:** a changed step makes a new step version and a new version of the Workflow
+  that pins it, in one reviewed change set (`docs/components/workflows.md` W-5). Threads keep the
+  version they started with. Built.
+- **Continue the run with the changed Workflow:** a fork with another Workflow version keeps the
+  unchanged steps before the first changed one and continues there (`threads.md` T-10 and "As
+  built: fork continuation and reruns", 26 Oct). Built.
+- **Split off a derived Workflow:** P-16 (`processes.md`, his request of 21 Oct) designs it: a new
+  Workflow with `derived_from` naming the exact source version, sharing the pinned steps with no
+  copies, `dmwp:derivedFrom` in the process vocabulary, and "Derived from" links both ways. Only
+  proposed: today `derived_from` holds a Thread entry only (`core-skills.md:194`); the format,
+  vocabulary export and reverse lookup are follow-ups.
+- **Offer steps by matching input and output:** needs the typed inputs and outputs of F28. Not built.
+- DMW's rule so far: reuse unchanged is a pin, a copy only on purpose with `derived_from`
+  (`process-governance.md:297`).
+
+**Proposal (not yet accepted).** Editing a step in a run asks one question with two named actions:
+"Update ‹Workflow› to 1.3.0" (a new version of the same Workflow, for everyone after review; the
+default when you curate it and its purpose stays) or "Save as a new Workflow derived from
+‹Workflow› 1.2.0" (its own name, starting at 1.0.0; the default for a library Workflow you don't
+curate, or when the method changes). Either way the current run continues as a branch.
 
 **Passed on.** No.
 

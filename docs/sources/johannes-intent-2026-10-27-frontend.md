@@ -417,3 +417,20 @@ you back to the Documents overview, right above the previous, random and next bu
 record that?":
 
 > Not sure if we have enough space for that, and if that actualyl helps for the apps navigation workflow, i ll consider it later not accepted for now, let's leave the breadcrump out
+
+## Data model, the current step as the place to edit, editing or deriving a Workflow (F19, F33)
+
+On "Renaming Ontology (F19): … Should it be "Data model", "Datenmodell" in German? I recommend
+yes.":
+
+> Yes
+
+On "The running-Workflow view (F33). The research proposes this layout, top to bottom":
+
+> yes to that as well but for after the message box or in place of current step better actually, not after, we need to be able to edit the step there in place or change it out for another step with the same input/output or even just the same input from an expanded list, or create a new step with that input (we would tehrefore split off the workflow into a new workflow thats derived from the old one when creating or changing that step differently, is that possible already with our backbone?)
+
+On "Editing a step's prompt during a run (F33): Option a (recommended): your edit is saved as a new
+step version, which is reviewed where review is required, and the run continues with it as a
+branch, so provenance stays exact.":
+
+> Ofc we need to make sure its recorded but we can eitehr edit an existing workflow or split off the workflow if we want an entirely new one. It needs to be clear what actually is the case here if we edit the workflow or we create a new one, what wudl fit best with the DMWs so far philosphy and what does the backbone support and be expanded to best
