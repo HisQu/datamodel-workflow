@@ -32,6 +32,7 @@ from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResour
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.companion_apps import companion_apps_router
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
+from dmw.api.routes.connectors.releases import connector_releases_router
 from dmw.api.routes.connectors.source_inputs import source_input_router
 from dmw.api.routes.connectors.tool_uploads import tool_upload_router
 from dmw.api.routes.content import CONTENT_ROUTERS
@@ -304,6 +305,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
         *CONTENT_ROUTERS,
         *PROCESS_AUTHORING_ROUTERS,
         *CONNECTORS_ROUTERS,
+        # The connector's release channel (O-5): the tray's update manifest and the downloads.
+        connector_releases_router(settings.threads.connector_hub),
         *THREADS_ROUTERS,
         *DATA_ROUTERS,
         *SERVER_KEYS_ROUTERS,

@@ -24,6 +24,9 @@ class ConnectorHubSettings(SettingsSection):
     device_authorization_lifetime_seconds: int = Field(ge=60, le=3600)
     device_authorization_poll_interval_seconds: PositiveInt
     maximum_connectors_per_user: PositiveInt
+    release_folder: str
+    """The connector's release channel (O-5): the folder the release job's releases are put
+    in; empty offers none. See dmw.threads.connector_hub.release_channel."""
 
 
 class McpEndpointSettings(SettingsSection):
