@@ -324,6 +324,20 @@ check-web:
 check-connector:
     npm --prefix connector run check
 
+# Tests and lints of the connector's tray (Rust, ADR-0036); a stand-in connector executable takes the real one's place.
+check-tray:
+    node connector/packaging/tray/scripts/stand-in-connector.mjs
+    cargo test --manifest-path connector/packaging/tray/src-tauri/Cargo.toml
+    cargo clippy --manifest-path connector/packaging/tray/src-tauri/Cargo.toml --all-targets -- -D warnings
+
+# The release signing, end to end: a throwaway key in a temporary folder, deleted on exit, signs a stand-in installer that is checked as the tray's updater checks it (O-5).
+test-tray-update-signing:
+    bash connector/packaging/tray/scripts/test-update-signing.sh
+
+# Build the connector as one executable (connector/dist-sea/); the release job builds the tray and installer around it (docs/connector-release.md).
+package-connector:
+    npm --prefix connector run package
+
 # Lint, types and tests of the reviewed tools in tools/.
 check-tools:
     uv run --directory tools/researchspace-config ruff check
