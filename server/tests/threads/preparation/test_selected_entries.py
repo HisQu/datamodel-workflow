@@ -90,7 +90,9 @@ async def test_selection_validates_renders_both_entries_and_survives_a_fork(worl
     assert "[subentry.2] 2. Asks for a dispensation" in rendered.levels[0]
     assert "Asks for protection" not in rendered.levels[0]
     assert rendered.references_read == bindings.selection
-    units = await SelectorValueReader(world.content).render(selector, bindings, subject)
+    units = await SelectorValueReader(world.content).render(
+        selector, bindings, subject, project_id=world.project_id
+    )
     assert isinstance(units.value, list)
     assert len(units.value) == 2
     fallback = await reader.render(selector, world.bindings, await reader.subject(world.bindings))

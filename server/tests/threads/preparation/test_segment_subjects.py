@@ -82,7 +82,9 @@ async def test_segment_subject_renders_only_its_pinned_text_and_records_provenan
         )
         rendered = subject_text(subject.document, subject.segment, subject.path, selector)
         assert rendered == f"[subentry.1] {subject.text}"
-        value = await SelectorValueReader(world.content).render(selector, bindings, subject)
+        value = await SelectorValueReader(world.content).render(
+            selector, bindings, subject, project_id=world.project_id
+        )
         assert isinstance(value.value, list)
         assert len(value.value) == 1
         assert isinstance(value.value[0], dict)

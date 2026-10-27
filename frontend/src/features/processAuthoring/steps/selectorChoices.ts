@@ -27,6 +27,7 @@ export function newSelector(choice: Pick<SelectorVersion, "kind" | "version">, f
   switch (kind) {
     case "source_version": return { kind, version: 1, paths: [] };
     case "earlier_results": return { kind, version: 1 };
+    case "accepted_instance_data": return { kind, version: 1 };
     case "source_scope": return { kind, version: 1, scope: { corpus: "bound" } };
     case "item":
       return { kind, version, item: { item: firstItem ?? "" } };

@@ -78,6 +78,7 @@
     },
     "loading": "Reading what the steps read…",
     "names": {
+      "accepted_instance_data": "The project's accepted instance data",
       "competency_questions": "Competency questions",
       "few_shot_examples": "Few-shot examples",
       "ontology_terms": "Ontology terms",
@@ -116,6 +117,7 @@
       "corpus": "Corpus",
       "earlier_step": "Earlier step",
       "examples": "Examples",
+      "knowledge_data": "Knowledge data",
       "label_list": "Label list",
       "model": "Data model",
       "process_items": "Process items",

@@ -81,6 +81,17 @@
         "title": "AcceptHostOfferBody",
         "type": "object"
       },
+      "AcceptedInstanceDataSelector": {
+        "additionalProperties": false,
+        "description": "The project's accepted instance data as it is when the step runs: of each lineage\nits accepted head, as canonical N-Triples `text`, for a tool input. The results read\nare recorded, so the run names exactly what it rendered.",
+        "properties": {
+          "kind": {"const": "accepted_instance_data", "title": "Kind", "type": "string"},
+          "version": {"const": 1, "title": "Version", "type": "integer"}
+        },
+        "required": ["kind", "version"],
+        "title": "AcceptedInstanceDataSelector",
+        "type": "object"
+      },
       "AcceptedInvitationBody": {
         "additionalProperties": false,
         "properties": {
@@ -6745,6 +6756,39 @@
         ],
         "title": "HostingReason",
         "type": "string"
+      },
+      "HtmlPageBody": {
+        "additionalProperties": false,
+        "properties": {
+          "content_version": {"title": "Content Version", "type": "string"},
+          "entry_number": {"title": "Entry Number", "type": "integer"},
+          "output": {"title": "Output", "type": "string"},
+          "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
+          "sha256": {"title": "Sha256", "type": "string"},
+          "size_bytes": {"title": "Size Bytes", "type": "integer"},
+          "thread_id": {"title": "Thread Id", "type": "string"},
+          "title": {"title": "Title", "type": "string"},
+          "workflow": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow"
+          }
+        },
+        "required": [
+          "thread_id",
+          "entry_number",
+          "output",
+          "title",
+          "content_version",
+          "workflow",
+          "sha256",
+          "size_bytes",
+          "recorded_at"
+        ],
+        "title": "HtmlPageBody",
+        "type": "object"
       },
       "HumanGeneration": {
         "additionalProperties": false,
@@ -13537,6 +13581,7 @@
       "Selector": {
         "discriminator": {
           "mapping": {
+            "accepted_instance_data": "#/components/schemas/AcceptedInstanceDataSelector",
             "competency_questions": "#/components/schemas/CompetencyQuestionsSelector",
             "earlier_results": "#/components/schemas/EarlierResultsSelector",
             "few_shot_examples": "#/components/schemas/FewShotExamplesSelector",
@@ -13558,7 +13603,8 @@
           {"$ref": "#/components/schemas/FewShotExamplesSelector"},
           {"$ref": "#/components/schemas/SourceScopeSelector"},
           {"$ref": "#/components/schemas/SourceVersionSelector"},
-          {"$ref": "#/components/schemas/EarlierResultsSelector"}
+          {"$ref": "#/components/schemas/EarlierResultsSelector"},
+          {"$ref": "#/components/schemas/AcceptedInstanceDataSelector"}
         ]
       },
       "SelectorKind": {
@@ -13571,7 +13617,8 @@
           "few_shot_examples",
           "source_scope",
           "source_version",
-          "earlier_results"
+          "earlier_results",
+          "accepted_instance_data"
         ],
         "title": "SelectorKind",
         "type": "string"
@@ -17634,7 +17681,8 @@
           "corpus_import",
           "source_version",
           "release_request",
-          "release"
+          "release",
+          "html_page"
         ],
         "title": "ValueKind",
         "type": "string"
@@ -32896,6 +32944,97 @@
         "tags": ["projects"]
       }
     },
+    "/api/projects/{project_id}/html-pages": {
+      "get": {
+        "operationId": "list_html_pages_api_projects__project_id__html_pages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "content_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 200, "minLength": 3, "type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Content Version"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {"default": 20, "minimum": 1, "title": "Limit", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/HtmlPageBody"},
+                  "title": "Response List Html Pages Api Projects  Project Id  Html Pages Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The HTML pages the project's tool turns rendered, newest first",
+        "tags": ["threads"]
+      }
+    },
     "/api/projects/{project_id}/issues": {
       "get": {
         "operationId": "list_issues_api_projects__project_id__issues_get",
@@ -38102,6 +38241,79 @@
           }
         },
         "summary": "A page of the Thread's path after an entry number",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/entries/{entry_number}/html-page": {
+      "get": {
+        "operationId": "read_html_page_api_threads__thread_id__entries__entry_number__html_page_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "entry_number",
+            "required": true,
+            "schema": {"title": "Entry Number", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {}
+            },
+            "description": "The page."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The HTML page an output entry names, to be shown in a sandboxed frame",
         "tags": ["threads"]
       }
     },

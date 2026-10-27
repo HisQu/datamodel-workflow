@@ -42,6 +42,17 @@ def accepted_head(records: Sequence[ExtractionRecord]) -> ExtractionRecord | Non
     )
 
 
+def accepted_heads(records: Sequence[ExtractionRecord]) -> list[ExtractionRecord]:
+    """Of each lineage among `records`, its accepted head, ordered by result key."""
+    lineages: dict[str, list[ExtractionRecord]] = {}
+    for record in records:
+        lineages.setdefault(lineage_of(record.facts) or str(record.facts.source), []).append(record)
+    heads = [accepted_head(members) for members in lineages.values()]
+    return sorted(
+        (head for head in heads if head is not None), key=lambda head: str(head.facts.key)
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class StaleCorrection:
     """Why a candidate cannot be accepted now, with the results a curator needs to see."""

@@ -186,6 +186,8 @@ function selectorRead(selector: Selector, context: DetailContext, t: TFunction):
       return { what: t("workflows.context.names.source_scope"), note: "", showName: true };
     case "source_version":
       return { what: t("workflows.context.names.source_version"), note: selector.paths.join(", "), showName: true };
+    case "accepted_instance_data":
+      return { what: t("workflows.context.names.accepted_instance_data"), note: "", showName: true };
   }
 }
 
