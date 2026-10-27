@@ -24,6 +24,7 @@ from .common import (
     LOCAL_FOLDER,
     MEMORY_LIMIT,
     MONGOD_MEMORY_LIMIT,
+    MONGOD_WIRED_TIGER_CACHE_GB,
     OPT_IN_EXCLUSIONS,
     OUTCOME_REPORT,
     ROOT,
@@ -332,7 +333,8 @@ def plan(  # noqa: PLR0913
         f"disposable MongoDB {mongo_image} as {stack.mongo} on a port Docker picks, a "
         f"single-node replica set, with mongot {mongot_image} as {stack.mongot} beside it on "
         f"network {stack.network} (MongoDB Search); data and index in memory "
-        f"(mongod {MONGOD_MEMORY_LIMIT} with a {mongo_search.IN_MEMORY_OPLOG[1]} MB oplog, mongot "
+        f"(mongod {MONGOD_MEMORY_LIMIT} with a {mongo_search.IN_MEMORY_OPLOG[1]} MB oplog and a "
+        f"{MONGOD_WIRED_TIGER_CACHE_GB} GB WiredTiger cache, mongot "
         f"{MEMORY_LIMIT}; {CPU_LIMIT} cpus each)"
     )
     if with_exchange:
