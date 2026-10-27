@@ -168,8 +168,13 @@ function decodeHumanStep(step: JsonObject): HumanStepDefinition {
     decoded = { kind };
   } else if (kind === "release_part") {
     decoded = { kind, part: readOneOf(response, "part", RELEASE_PARTS), input: readNullableString(response, "input") };
+  } else if (kind === "keep_memory") {
+    const origin = response["origin"];
+    decoded = origin === null || origin === undefined ? { kind } : { kind, origin: readString(response, "origin") };
+  } else if (kind === "review_memory") {
+    decoded = { kind, input: readString(response, "input") };
   } else {
-    throw new JsonContractError('Expected "response.kind" to be text, choice, review_output, workspace_file, review_change_set, propose_change or release_part.');
+    throw new JsonContractError('Expected "response.kind" to be text, choice, review_output, workspace_file, review_change_set, propose_change, release_part, keep_memory or review_memory.');
   }
   return {
     kind: "human",
