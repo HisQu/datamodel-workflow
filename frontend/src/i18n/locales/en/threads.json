@@ -459,7 +459,7 @@
       "hint": "Start fresh below, or continue one of these, or branch from one of its steps. A branch is a new Thread; the earlier run stays as it is.",
       "open": "Open",
       "title": "Earlier runs on this document",
-      "version": "Workflow {{version}}"
+      "workflow": "Workflow"
     },
     "fork": {
       "atEntry": "Entry #{{entry}}, as it is",

@@ -470,7 +470,7 @@
       "hint": "Starte unten neu, oder setze einen davon fort, oder verzweige von einem seiner Schritte. Eine Verzweigung ist ein neuer Thread; der frühere Lauf bleibt, wie er ist.",
       "open": "Öffnen",
       "title": "Frühere Läufe auf diesem Dokument",
-      "version": "Workflow {{version}}"
+      "workflow": "Workflow"
     },
     "fork": {
       "atEntry": "Eintrag #{{entry}}, wie er ist",

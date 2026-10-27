@@ -9,6 +9,8 @@ import { expandableNodeIds, workflowGraph, type GraphNode, type StepGraphNode } 
  */
 export type StepInWorkflow = StepGraphNode & {
   readonly progressKey: string;
+  /** The name of the Workflow version that pins it (`inWorkflow`); `null` while it can't be read. */
+  readonly inWorkflowName: string | null;
   /**
    * Each input slot's producer as the graph resolves it, through sub-workflow exports too:
    * the step by progress key (`fromStep`) and its own output part.
@@ -33,7 +35,7 @@ export function stepsInWorkflow(process: LoadedProcess): ReadonlyMap<string, Ste
   }
   return new Map(
     graph.nodes.flatMap((node): [string, StepInWorkflow][] =>
-      node.kind === "step" && node.progressKey !== null ? [[node.progressKey, { ...node, progressKey: node.progressKey, producers: producers.get(node.id) ?? {} }]] : [],
+      node.kind === "step" && node.progressKey !== null ? [[node.progressKey, { ...node, progressKey: node.progressKey, inWorkflowName: process.catalogue.workflows.get(node.inWorkflow)?.name ?? null, producers: producers.get(node.id) ?? {} }]] : [],
     ),
   );
 }
