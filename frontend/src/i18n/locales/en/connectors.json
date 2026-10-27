@@ -174,9 +174,7 @@
       "administrator": "Set threads.connector_hub.public_origin to this server's public address, then restart the server. Connectors pair with that address.",
       "member": "Waiting for your administrator to set the server address."
     },
-    "start": {
-      "body": "Start the connector and keep it running while you work in Threads:"
-    },
+    "start": {"body": "Start the connector and keep it running while you work in Threads:"},
     "status": {
       "current": "current step",
       "done": "done",
