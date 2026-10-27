@@ -2,12 +2,20 @@
 import { act, createElement, Fragment } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ErrorNotice from "../../errors/ErrorNotice";
 import type { UiError } from "../../errors/uiError";
 import i18n from "../../i18n";
 import HelpMenu from "../help/HelpMenu";
+import IssueReportPage from "./IssueReportPage";
 import IssueReportProvider from "./IssueReportProvider";
+
+const workspaceOpen = vi.hoisted(() => vi.fn());
+const paneQuery = vi.hoisted(() => ({ current: new URLSearchParams() }));
+vi.mock("../../shell/workspace", () => ({
+  useWorkspace: () => ({ open: workspaceOpen }),
+  usePaneQuery: () => [paneQuery.current, vi.fn()],
+}));
 
 const FAILED_REQUEST: UiError = {
   kind: "problem",
@@ -23,6 +31,7 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+  workspaceOpen.mockClear();
 });
 afterEach(async () => {
   await act(async () => { await Promise.resolve(); root.unmount(); });
@@ -39,22 +48,28 @@ const render = (withProvider: boolean) =>
   });
 const click = (element: Element | undefined) => act(async () => { await Promise.resolve(); (element as HTMLElement | undefined)?.click(); });
 const byText = (selector: string, text: string) => [...document.querySelectorAll(selector)].find((element) => element.textContent === text);
-const dialog = () => document.querySelector('[role="dialog"]');
-const description = () => dialog()?.querySelector("textarea")?.value;
-
 describe("Report a problem (F13)", () => {
-  it("is offered in the help menu and opens an empty report", async () => {
+  it("is offered in the help menu and opens an empty report beside the page, not in a modal", async () => {
     await render(true);
     await click(document.querySelector('[aria-haspopup="menu"]') ?? undefined);
     await click(byText('[role="menuitem"]', "Report a problem…"));
-    expect(dialog()?.textContent).toContain("Report a problem");
-    expect(description()).toBe("");
+    expect(workspaceOpen).toHaveBeenCalledWith("/report-a-problem", { placement: "beside" });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("opens from an error's reference with the reference filled in", async () => {
+  it("opens from an error's reference with the reference in the route", async () => {
     await render(true);
     await click(byText("button", "Report this problem"));
-    expect(description()).toContain("01fictional-request");
+    expect(workspaceOpen).toHaveBeenCalledWith("/report-a-problem?reference=01fictional-request", { placement: "beside" });
+  });
+
+  it("starts the description with the reference the route carries", async () => {
+    paneQuery.current = new URLSearchParams({ reference: "01fictional-request" });
+    await act(async () => {
+      await Promise.resolve();
+      root.render(createElement(RouterProvider, { router: createMemoryRouter([{ path: "/", element: createElement(IssueReportPage) }]) }));
+    });
+    expect(document.querySelector("textarea")?.value).toContain("01fictional-request");
   });
 
   it("asks to quote the reference where no report can be sent", async () => {

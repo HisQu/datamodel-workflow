@@ -390,6 +390,11 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
 - **Modals that stay** are short decisions: confirming a destructive action, an unsaved draft,
   attaching a connector, handing off, WA-10's split question, and New project (name only,
   WA-5). Full-size readers of a text (`SourceView`, `SourceDiff`) start no work.
+- **Report a problem** (F13) is no modal. It opens beside the page it is about, through WA-10,
+  at `/report-a-problem`, with an error's reference in `?reference=`, so the error stays in view.
+  No section bar or navigation lists it; the **?** menu and an error's reference link open it.
+  This is DMW Grilling's interpretation of his words ("get rid of as many popups as possible"),
+  recorded under F13 for his review.
 
 ### WA-12 · Import runs as a prepared Thread
 
@@ -418,37 +423,15 @@ with a reason. A listed file may not gain sites, and the list only shrinks
 | Rule | A site is | Owners (allowed) | Fix named in the error |
 |---|---|---|---|
 | `pane-layout` | an import of `ResizableSplitPane` under `frontend/src/` | `shell/`, `ui/layout/`; named local inspectors: `features/ontology/viewer/OntologyViewer.tsx` | "Open the route beside with `workspace.split.open(route)` (WA-10). A local inspector needs an owner entry with its reason." |
-| `beside-state` | the string `beside` used as a query key or storage scope (`"beside"`, `'beside'`, `beside=`), or any file under a folder named `beside/` | `shell/workspace/legacyLinks.ts` | "Layout belongs to the workspace owner (WA-10); old links are translated in legacyLinks.ts." |
-| `split-address` | the string `split` used as a query key | `shell/workspace/` (today `shell/splitView/`) | "Use `usePaneQuery()`; only the workspace owner writes `split`." |
+| `beside-state` | `beside` as a query key, a URL parameter (`?beside=`, `&beside=`), or a storage key or scope, an import from a folder named `beside/`, or any file in one; not another option's value, such as WA-10's `placement: "beside"` | `shell/workspace/legacyLinks.ts` | "Layout belongs to the workspace owner (WA-10); old links are translated in legacyLinks.ts." |
+| `split-address` | the string `split` used as a query key | `shell/workspace/` | "Use `usePaneQuery()`; only the workspace owner writes `split`." |
 | `work-start-modal` | an import of `ModalShell` | `ui/overlays/`, `shell/workspace/`; short decisions and readers: `UnsavedDraftGuard`, `AttachConnectorDialog`, `HandOffDialog`, `NewProjectDialog`, `ui/content/source/SourceView`, `SourceDiff` | "Work starts in the Thread view: `threads.prepare(intent)` (WA-11). A short decision needs an owner entry with its reason." |
 | `thread-start` | a call of `startThread(`, `forkThread(` or the batch start | `features/threads/prepare/` | "Start work through `threads.prepare(intent)` (WA-11)." |
 
-**Starting baseline** (from `wt/integrate-4` before batch 4's frontend merge; the builder
-recounts at their base commit, where `ImportDialog` and its new files may add rows):
-
-| Rule | File | Sites | Reason, and the package that removes it |
-|---|---|---:|---|
-| `pane-layout` | `features/sources/document/DocumentAtVersion.tsx` | 1 | SB-01, the document's private split; P1 |
-| `pane-layout` | `features/threads/page/ThreadPage.tsx` | 1 | SB-02, the Thread's private split; P1 |
-| `beside-state` | `features/sources/document/DocumentAtVersion.tsx` | 3 | SB-01, SB-03; P1 |
-| `beside-state` | `features/threads/beside/besidePanes.ts`, `SubjectDocumentPane.tsx` | 3 + folder | SB-03, the private link protocol; P1 |
-| `beside-state` | `features/threads/page/ThreadPage.tsx` | 2 | SB-02; P1 |
-| `beside-state` | `features/ontology/OntologyBrowser.tsx` | 1 | SB-04, the ontology's second address; P8 after P1 |
-| `work-start-modal` | `features/threads/start/StartThreadDialog.tsx` | 1 | SB-08; P2 |
-| `work-start-modal` | `features/processAuthoring/agent/AskTheAgentDialog.tsx` | 1 | SB-10 to SB-12; P2 |
-| `work-start-modal` | `features/threads/hosting/ForkDialog.tsx` | 1 | SB-22; P2 |
-| `work-start-modal` | `features/batches/StartBatchDialog.tsx` | 1 | SB-21, waits for the orchestrator Workflow |
-| `work-start-modal` | `features/sources/import/ImportDialog.tsx` | 1 | SB-15, F16's dialog; P7 |
-| `work-start-modal` | `features/memories/keep/KeepMemoryDialog.tsx` | 1 | SB-18; P3 |
-| `work-start-modal` | `features/ontology/proposals/ProposeTermEditDialog.tsx` | 1 | SB-17; P3 |
-| `work-start-modal` | `features/workflows/edit/WorkflowEditor.tsx` | 1 | SB-12, the step form in a modal; P4 |
-| `work-start-modal` | `features/workflowSaving/SaveAsWorkflowDialog.tsx` | 1 | a change set made in a modal (ADR-0031 D3); P3 |
-| `work-start-modal` | `features/processAuthoring/similar/UseInWorkflow.tsx` | 1 | F36: a step is added from the Workflow view; P3, with P4's step list |
-| `work-start-modal` | `features/knowledgeData/releases/ReleaseDialog.tsx` | 1 | ADR-0026 D6: a release starts a Thread; P3 |
-| `work-start-modal` | `projects/settings/members/CurationDialog.tsx` | 1 | a settings form, not work, but it blocks the app ("get rid of as many popups as possible"); inline in the members table; P9 |
-| `thread-start` | `features/threads/start/StartThreadDialog.tsx` | 1 | SB-13; P2 |
-| `thread-start` | `features/processAuthoring/agent/AskTheAgentDialog.tsx` | 1 | SB-13; P2 |
-| `thread-start` | `features/threads/hosting/ForkDialog.tsx` | 1 | SB-22; P2 |
+**Baseline.** Today's sites are in `scripts/one_owner_baseline.toml`, one row per file and rule, each
+with its count, its reason and the package that removes it. That file is the only list: this
+section doesn't copy it. P0 counted the rows at `efc2c245`; each package deletes its own rows when it
+removes the sites, and the check fails on a row that is clean.
 
 **Behaviour checks,** at their owners:
 - opening beside from either pane replaces the other pane, and no third route appears;

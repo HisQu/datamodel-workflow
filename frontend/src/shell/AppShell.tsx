@@ -40,10 +40,8 @@ export default function AppShell() {
         <SourceDocumentProvider>
           <CorpusSelectionProvider>
             <ThreadLiveProvider>
-              <IssueReportProvider>
-                {/* One guard for unsaved drafts over the pages and the top bar: leaving through the account menu asks too. */}
-                <UnsavedDraftGuard>{IN_SIDE_PANE ? <SidePaneLayout /> : <MainLayout />}</UnsavedDraftGuard>
-              </IssueReportProvider>
+              {/* One guard for unsaved drafts over the pages and the top bar: leaving through the account menu asks too. */}
+              <UnsavedDraftGuard>{IN_SIDE_PANE ? <SidePaneLayout /> : <MainLayout />}</UnsavedDraftGuard>
             </ThreadLiveProvider>
           </CorpusSelectionProvider>
         </SourceDocumentProvider>
@@ -66,32 +64,34 @@ function MainLayout() {
 
   return (
     <WorkspaceContext.Provider value={owner.binding}>
-      <div className="app-shell flex h-screen flex-col overflow-hidden">
-        <TopBar owner={owner} />
-        <div className="min-h-0 flex-1">
-          <ResizableSplitPane
-            storageKey="dmw.split.app"
-            ariaLabel={t("shell.split.resize")}
-            defaultLeftWidth={55}
-            minLeftWidth={25}
-            maxLeftWidth={75}
-            minLeftPaneSize="320px"
-            className="h-full"
-            leftPaneClassName={classNames("min-h-0", narrowHides("main") && "hidden", outlined("main") && "app-pane-active")}
-            rightPaneClassName={classNames("app-side-page-pane min-h-0 border-l", narrowHides("side") && "hidden", outlined("side") && "app-pane-active")}
-            rightShown={splitOpen}
-            left={
-              <PaneLayout
-                inSidePane={false}
-                sidebarAllowed={sidebarLayout === "eachPane" || !splitOpen || active === "main"}
-                onActivate={activateMain}
-              />
-            }
-            right={<SidePaneFrame frame={frame} frameRef={owner.frameRef} />}
-          />
+      <IssueReportProvider>
+        <div className="app-shell flex h-screen flex-col overflow-hidden">
+          <TopBar owner={owner} />
+          <div className="min-h-0 flex-1">
+            <ResizableSplitPane
+              storageKey="dmw.split.app"
+              ariaLabel={t("shell.split.resize")}
+              defaultLeftWidth={55}
+              minLeftWidth={25}
+              maxLeftWidth={75}
+              minLeftPaneSize="320px"
+              className="h-full"
+              leftPaneClassName={classNames("min-h-0", narrowHides("main") && "hidden", outlined("main") && "app-pane-active")}
+              rightPaneClassName={classNames("app-side-page-pane min-h-0 border-l", narrowHides("side") && "hidden", outlined("side") && "app-pane-active")}
+              rightShown={splitOpen}
+              left={
+                <PaneLayout
+                  inSidePane={false}
+                  sidebarAllowed={sidebarLayout === "eachPane" || !splitOpen || active === "main"}
+                  onActivate={activateMain}
+                />
+              }
+              right={<SidePaneFrame frame={frame} frameRef={owner.frameRef} />}
+            />
+          </div>
         </div>
-      </div>
-      {owner.question === null ? null : <OpenInSplitQuestion answer={owner.answer} />}
+        {owner.question === null ? null : <OpenInSplitQuestion answer={owner.answer} />}
+      </IssueReportProvider>
     </WorkspaceContext.Provider>
   );
 }
@@ -103,9 +103,11 @@ function SidePaneLayout() {
   const active = bridge.settings?.active ?? false;
   return (
     <WorkspaceContext.Provider value={bridge.binding}>
-      <div className="app-shell h-screen overflow-hidden">
-        <PaneLayout inSidePane sidebarAllowed={sidebarLayout === "eachPane" || active} onActivate={null} />
-      </div>
+      <IssueReportProvider>
+        <div className="app-shell h-screen overflow-hidden">
+          <PaneLayout inSidePane sidebarAllowed={sidebarLayout === "eachPane" || active} onActivate={null} />
+        </div>
+      </IssueReportProvider>
     </WorkspaceContext.Provider>
   );
 }

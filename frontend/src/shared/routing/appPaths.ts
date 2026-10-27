@@ -81,6 +81,8 @@ export const ROUTE_PATTERNS = {
   itemEdit: "/items/:itemReference/edit",
   data: "/data",
   extraction: "/data/extractions/:threadId/:entry",
+  /** "Report a problem" (F13): opened beside the page it is about, never listed in a navigation. */
+  issueReport: "/report-a-problem",
 } as const;
 
 /** Where the app opens after sign-in, and for `/` once signed in. */
@@ -94,6 +96,9 @@ export const WORKFLOW_ADD_PARAMETER = "add";
 
 /** A step of the Workflow whose form the editor opens: a graph card's "Edit…". */
 export const WORKFLOW_EDIT_STEP_PARAMETER = "step";
+
+/** The request reference a problem report starts from. */
+export const ISSUE_REPORT_REFERENCE_PARAMETER = "reference";
 
 /** The query parameter of the pairing page that carries the user code. */
 export const PAIRING_USER_CODE_PARAMETER = "user_code";
@@ -205,6 +210,11 @@ export const appPaths = {
   release: (datasetId: string, number?: number) =>
     `${ROUTE_PATTERNS.ontology}/releases/${encodePathSegment(datasetId)}${number === undefined ? "" : `#version-${String(number)}`}`,
   /** An extraction result, named by the Thread entry that holds its output. */
+  /** "Report a problem", with the reference of the error it is about. */
+  issueReport: (reference: string | null) =>
+    reference === null
+      ? ROUTE_PATTERNS.issueReport
+      : `${ROUTE_PATTERNS.issueReport}?${new URLSearchParams({ [ISSUE_REPORT_REFERENCE_PARAMETER]: reference }).toString()}`,
   extraction: (threadId: string, entry: number) =>
     `${ROUTE_PATTERNS.data}/extractions/${encodePathSegment(threadId)}/${String(entry)}`,
 } as const;

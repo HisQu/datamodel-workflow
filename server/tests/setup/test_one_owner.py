@@ -112,7 +112,7 @@ _WORKSPACE_WITNESSES: Final = {
     "split-address": (
         {"features/sources/document/paneQuery.ts": _SPLIT_KEY},
         {
-            "shell/splitView/splitAddress.ts": _SPLIT_KEY,
+            "shell/workspace/workspaceAddress.ts": _SPLIT_KEY,
             "shell/AppShell.tsx": "          split={splitControls}\n",
             "features/sources/document/DocumentAtVersion.tsx": (
                 '      storageKey={beside === "thread" ? "dmw.split.documentThread" : null}\n'
