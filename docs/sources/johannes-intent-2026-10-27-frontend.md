@@ -347,3 +347,9 @@ With a screenshot of the arrow from step 2's "annotations" output landing on a d
 >
 > I think that are enough tasks for now and the night, and you can hand off those things after i've answered all remaining pending questions you come up with for me on those notes
 > Make sure your notes are comprehensive so nothing gets lost! (no arbitrary limit for characters!)
+
+With a screenshot of step 2 "Annotate the entry for modelling" opened on the graph card (Does,
+Prompt, Reads, Gives, Agent; buttons Open the step, Edit…, Ask the agent):
+
+> here for example also redundant fucntionality, edit, and open the step shoudl be one and the same, when you open the step it is editable by default, thats the edit a step thread view right?
+> -> step view in the wworkflow panel makes no sense now that we know they aren't safed individually or used individualyl anyways, and you can browse the step library anywys directly in the workflow view to see hat steps you can add
