@@ -803,3 +803,8 @@ Clarifying what haiu was:
 On how to work on it:
 
 > you can tell your agent that works on this to use a lot of sol subagents to review the code here, as its very much a lot, it could be bloated with many thigns that might not actually be relevant for solving the actual task, and theefore we need a more slim and clever state of the art design. It  would be advicesed to give me also two research prompts for that to find literature and existing designs first that me might be able to incorporate or mimmik for solving this part of the task
+
+
+On how sophisticated it must be:
+
+> We need it to be at least sophisticated we canÄT got for a simple word search, its a very difficult sub problem, like graph rag but needs to run efficient and actually relate to our explicit field and domain and be symbol backbone for the pipline
