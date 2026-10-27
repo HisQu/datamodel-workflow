@@ -74,6 +74,16 @@ KEY_STATE_MACHINE: Final = StateMachine(
 )
 
 
+class Reservation(StrEnum):
+    """What reserving a turn's calls on a grant came to."""
+
+    RESERVED = "reserved"
+    OVER_BUDGET = "over_budget"
+    """The grant's budget, as read, does not allow the calls, or other turns took them."""
+    TERMS_CHANGED = "terms_changed"
+    """The grant changed since it was read: its terms must be checked again."""
+
+
 class Refusal(StrEnum):
     """Why a turn on a server key was refused before any provider contact."""
 

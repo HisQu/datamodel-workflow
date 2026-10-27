@@ -14,7 +14,7 @@ import pytest
 import pytest_asyncio
 
 from dmw.kernel.ids import generate_uuid7
-from dmw.threads.server_keys.grants import GrantKind, GrantState, KeyState
+from dmw.threads.server_keys.grants import Budget, GrantKind, GrantState, KeyState, Reservation
 from dmw.threads.server_keys.model import GrantUsage, ServerKey, ServerKeyGrant
 from dmw.threads.server_keys.records import MongoGrantRecords, MongoServerKeyRecords
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
@@ -76,7 +76,7 @@ def _key(route_id: str) -> ServerKey:
     )
 
 
-def _grant(user_id: uuid.UUID, *, budget_calls: int | None) -> ServerKeyGrant:
+def _grant(user_id: uuid.UUID, *, budget_calls: int | None, period: str = PERIOD) -> ServerKeyGrant:
     return ServerKeyGrant(
         grant_id=generate_uuid7(),
         user_id=user_id,
@@ -89,7 +89,7 @@ def _grant(user_id: uuid.UUID, *, budget_calls: int | None) -> ServerKeyGrant:
         connector_id=None,
         device_key=None,
         device_public_key=None,
-        usage=GrantUsage(period=PERIOD, used_calls=0, used_tokens=0, reserved_calls=0),
+        usage=GrantUsage(period=period, used_calls=0, used_tokens=0, reserved_calls=0),
         issued_by=generate_uuid7(),
         issued_at=NOW,
         updated_at=NOW,
@@ -129,7 +129,29 @@ async def test_of_two_turns_wanting_the_last_calls_one_gets_them(stores: _Stores
         stores.grants.reserve(grant, PERIOD, 2), stores.grants.reserve(grant, PERIOD, 2)
     )
 
-    assert sorted(reserved) == [False, True]
+    assert sorted(reserved) == [Reservation.OVER_BUDGET, Reservation.RESERVED]
     stored = await stores.grants.find(grant.grant_id)
     assert stored is not None
     assert stored.usage.reserved_calls == 2
+
+
+@pytest.mark.parametrize("read_in", ["2026-10", "2026-09"], ids=["same period", "new period"])
+async def test_a_reservation_on_terms_read_before_they_changed_reserves_nothing(
+    stores: _Stores, read_in: str
+) -> None:
+    """Admission checked the grant as read; once its terms change, the reservation must be
+    made on the new ones."""
+    read = _grant(generate_uuid7(), budget_calls=10, period=read_in)
+    await stores.grants.insert(read)
+    changed = await stores.grants.change_terms(
+        read, routes=None, budget=Budget(calls=0, tokens=None), expires_at=None, now=NOW
+    )
+    assert changed is not None
+
+    reservation = await stores.grants.reserve(read, PERIOD, 2)
+
+    assert reservation is Reservation.TERMS_CHANGED
+    stored = await stores.grants.find(read.grant_id)
+    assert stored is not None
+    assert (stored.budget_calls, stored.usage.reserved_calls) == (0, 0)
+    assert await stores.grants.reserve(stored, PERIOD, 2) is Reservation.OVER_BUDGET

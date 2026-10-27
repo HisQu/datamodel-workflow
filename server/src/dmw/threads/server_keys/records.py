@@ -25,6 +25,7 @@ from dmw.threads.server_keys.grants import (
     GrantState,
     KeyEvent,
     KeyState,
+    Reservation,
     reservation_fits,
 )
 from dmw.threads.server_keys.model import ServerKey, ServerKeyGrant
@@ -239,9 +240,9 @@ class MongoGrantRecords:
         )
         return _grant(found) if found is not None else None
 
-    async def reserve(self, grant: ServerKeyGrant, period: str, calls: int) -> bool:
-        """Reserve `calls` within the budget, in one conditional update; a new period
-        starts its counters first. False when the budget does not allow it."""
+    async def reserve(self, grant: ServerKeyGrant, period: str, calls: int) -> Reservation:
+        """Reserve `calls` within the budget, in one conditional update on the revision read;
+        a new period starts its counters first."""
         if grant.usage.period != period:
             await self._collection.update_one(
                 {"_id": grant.grant_id, "usage.period": grant.usage.period},
@@ -255,12 +256,16 @@ class MongoGrantRecords:
                 },
             )
             current = await self.find(grant.grant_id)
-            if current is None:
-                return False
+            if current is None or current.revision != grant.revision:
+                return Reservation.TERMS_CHANGED
             grant = current
         if not reservation_fits(grant.budget(), grant.usage.usage(), calls):
-            return False
-        query: dict[str, object] = {"_id": grant.grant_id, "usage.period": period}
+            return Reservation.OVER_BUDGET
+        query: dict[str, object] = {
+            "_id": grant.grant_id,
+            "revision": grant.revision,
+            "usage.period": period,
+        }
         conditions: list[object] = []
         if grant.budget_calls is not None:
             conditions.append(
@@ -275,7 +280,12 @@ class MongoGrantRecords:
             conditions.append({"$lt": ["$usage.used_tokens", grant.budget_tokens]})
         if conditions:
             query["$expr"] = {"$and": conditions}
-        return await self._collection.update_one(query, {"$inc": {"usage.reserved_calls": calls}})
+        if await self._collection.update_one(query, {"$inc": {"usage.reserved_calls": calls}}):
+            return Reservation.RESERVED
+        current = await self.find(grant.grant_id)
+        if current is None or current.revision != grant.revision:
+            return Reservation.TERMS_CHANGED
+        return Reservation.OVER_BUDGET
 
     async def settle(
         self, grant_id: uuid.UUID, *, reserved_calls: int, settlement: Settlement

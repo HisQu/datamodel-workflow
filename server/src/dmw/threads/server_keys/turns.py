@@ -35,6 +35,7 @@ from dmw.threads.protocol.turns import (
 from dmw.threads.server_keys.grants import (
     GrantTerms,
     Refusal,
+    Reservation,
     TurnParties,
     budget_period,
     payer_candidates,
@@ -56,6 +57,9 @@ if TYPE_CHECKING:
     from dmw.threads.server_keys.gta_client import GtaGateway
     from dmw.threads.server_keys.model import ServerKey, ServerKeyGrant
     from dmw.threads.server_keys.ports import GrantRecords, ServerKeyRecords
+
+_ADMISSION_READS: Final = 2
+"""A grant changed while a turn was admitted: its terms are read and checked once more."""
 
 STOP_REASONS: Final = {
     "end_turn": StopReason.END_TURN,
@@ -184,26 +188,34 @@ class ServerTurnRunner:
         if key is None:
             return Refusal.KEY_REVOKED
         parties = await self._parties(turn)
-        now = self._now()
-        candidates = payer_candidates(
-            parties,
-            key.terms(),
-            now,
-            own=await self._grant_of(parties.causer),
-            host=await self._grant_of(parties.host),
-            pool=_with_terms(await self._grants.open_pool()),
-        )
-        if isinstance(candidates, Refusal):
-            return candidates
         calls = turn.limits.maximum_tool_rounds + 1
-        for kind, grant in candidates:
-            if await self._grants.reserve(grant, budget_period(grant.kind, now), calls):
-                payer = UsagePayer(
-                    kind=kind,
-                    user_id=str(grant.user_id) if grant.user_id is not None else None,
-                    grant_id=str(grant.grant_id),
+        for _ in range(_ADMISSION_READS):
+            now = self._now()
+            candidates = payer_candidates(
+                parties,
+                key.terms(),
+                now,
+                own=await self._grant_of(parties.causer),
+                host=await self._grant_of(parties.host),
+                pool=_with_terms(await self._grants.open_pool()),
+            )
+            if isinstance(candidates, Refusal):
+                return candidates
+            changed = False
+            for kind, grant in candidates:
+                reservation = await self._grants.reserve(
+                    grant, budget_period(grant.kind, now), calls
                 )
-                return key, payer
+                if reservation is Reservation.RESERVED:
+                    payer = UsagePayer(
+                        kind=kind,
+                        user_id=str(grant.user_id) if grant.user_id is not None else None,
+                        grant_id=str(grant.grant_id),
+                    )
+                    return key, payer
+                changed = changed or reservation is Reservation.TERMS_CHANGED
+            if not changed:
+                break
         return Refusal.BUDGET_EXHAUSTED
 
     async def _grant_of(self, user_id: str) -> tuple[ServerKeyGrant, GrantTerms] | None:

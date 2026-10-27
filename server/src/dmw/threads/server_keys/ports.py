@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.ids import ConnectorId, UserId
-    from dmw.threads.server_keys.grants import Budget, GrantEvent, Settlement
+    from dmw.threads.server_keys.grants import Budget, GrantEvent, Reservation, Settlement
     from dmw.threads.server_keys.model import ServerKey, ServerKeyGrant
 
 
@@ -88,10 +88,11 @@ class GrantRecords(Protocol):
         """New terms on the revision read; `None` if it changed since."""
         ...
 
-    async def reserve(self, grant: ServerKeyGrant, period: str, calls: int) -> bool:
-        """Reserve `calls` within the budget, in one conditional update; a new period
-        starts its counters first. False when the budget does not allow it: of two turns
-        wanting the last calls, one gets them."""
+    async def reserve(self, grant: ServerKeyGrant, period: str, calls: int) -> Reservation:
+        """Reserve `calls` within the budget, in one conditional update; a new period starts
+        its counters first. Only on the revision read, whose terms the caller checked:
+        `TERMS_CHANGED` once the grant changed, also across a new period. Of two turns
+        wanting the last calls, one gets them, the other `OVER_BUDGET`."""
         ...
 
     async def settle(
