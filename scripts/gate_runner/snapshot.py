@@ -10,7 +10,7 @@ import shutil
 import sys
 import tarfile
 from pathlib import Path
-from typing import TYPE_CHECKING, BinaryIO
+from typing import TYPE_CHECKING, BinaryIO, Final
 
 from .common import GateError, run, snapshot_slot, tool
 
@@ -55,6 +55,15 @@ def try_lock(path: Path) -> BinaryIO | None:
     return handle
 
 
+# Vitest's file-system module cache keys a module by its own text, so a module whose
+# `import.meta.glob` finds files the snapshot added is served with the old list (help pages
+# missing, 27 Oct). Each gate starts it empty instead of carrying it over with the packages.
+UNKEPT_CACHES: Final = (
+    Path("connector/node_modules/.vitest-cache"),
+    Path("frontend/node_modules/.vitest-cache"),
+)
+
+
 def preserved_folders(root: Path) -> list[Path]:
     """Installed packages worth keeping between snapshots, relative to `root`."""
     found = [Path("server/.venv"), Path("connector/node_modules"), Path("frontend/node_modules")]
@@ -85,6 +94,8 @@ def refresh_snapshot(snapshot: Path, kept: Path, archive: subprocess.Popen[bytes
             remove_tree(target)
         shutil.move(kept / relative, target)
     remove_tree(kept)
+    for cache in UNKEPT_CACHES:
+        remove_tree(snapshot / cache)
 
 
 def remove_tree(path: Path) -> None:

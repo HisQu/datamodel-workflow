@@ -249,6 +249,7 @@ def test_a_new_snapshot_replaces_the_files_and_keeps_the_installed_packages(
     (snapshot / "server" / ".venv" / "installed").write_text("env", encoding="utf-8")
     (snapshot / "frontend" / "node_modules").mkdir(parents=True)
     (snapshot / "frontend" / "node_modules" / "left-pad").write_text("pkg", encoding="utf-8")
+    (snapshot / "frontend" / "node_modules" / ".vitest-cache").mkdir()
     (snapshot / "server" / "old_module.py").write_text("stale", encoding="utf-8")
     archive = FakeArchive({"server/new_module.py": "fresh", "justfile": "check:"})
 
@@ -258,6 +259,7 @@ def test_a_new_snapshot_replaces_the_files_and_keeps_the_installed_packages(
     assert not (snapshot / "server" / "old_module.py").exists()
     assert (snapshot / "server" / ".venv" / "installed").read_text(encoding="utf-8") == "env"
     assert (snapshot / "frontend" / "node_modules" / "left-pad").is_file()
+    assert not (snapshot / "frontend" / "node_modules" / ".vitest-cache").exists()
     assert not kept.exists()
 
 
