@@ -41,7 +41,7 @@ from dmw.threads.server_keys.grants import (
     settled_usage,
 )
 from dmw.threads.server_keys.gta_client import GtaCallError
-from dmw.threads.server_keys.records import server_key_associated_data
+from dmw.threads.server_keys.model import server_key_associated_data
 from dmw.threads.server_keys.report import GTA_PROVIDERS, route_host
 from dmw.threads.server_keys.turn_execution import TurnChannel, _Execution
 
@@ -54,12 +54,8 @@ if TYPE_CHECKING:
     from dmw.kernel.secret_vault import KeyVault
     from dmw.threads.protocol.turns import TurnStart
     from dmw.threads.server_keys.gta_client import GtaGateway
-    from dmw.threads.server_keys.records import (
-        GrantRecords,
-        ServerKeyRecords,
-        StoredGrant,
-        StoredServerKey,
-    )
+    from dmw.threads.server_keys.model import ServerKey, ServerKeyGrant
+    from dmw.threads.server_keys.ports import GrantRecords, ServerKeyRecords
 
 STOP_REASONS: Final = {
     "end_turn": StopReason.END_TURN,
@@ -177,9 +173,7 @@ class ServerTurnRunner:
             ),
         )
 
-    async def _admit(
-        self, turn: TurnStart
-    ) -> tuple[StoredServerKey, UsagePayer] | Refusal | DmwError:
+    async def _admit(self, turn: TurnStart) -> tuple[ServerKey, UsagePayer] | Refusal | DmwError:
         """The key the turn runs on and who pays, with the calls reserved on the paying
         grant; or why the turn may not start."""
         if turn_input_digest(turn.input) != turn.input_digest:
@@ -212,10 +206,10 @@ class ServerTurnRunner:
                 return key, payer
         return Refusal.BUDGET_EXHAUSTED
 
-    async def _grant_of(self, user_id: str) -> tuple[StoredGrant, GrantTerms] | None:
+    async def _grant_of(self, user_id: str) -> tuple[ServerKeyGrant, GrantTerms] | None:
         return _with_terms(await self._grants.open_of_user(uuid.UUID(user_id)))
 
-    async def _execute(self, turn: TurnStart, key: StoredServerKey, run: _Execution) -> None:
+    async def _execute(self, turn: TurnStart, key: ServerKey, run: _Execution) -> None:
         session = self._session_of(turn, key.route_id)
         if session is None:
             run.fail(DmwError(ErrorCode.AGENT_SESSION_UNAVAILABLE, "The session ended."))
@@ -298,7 +292,7 @@ class ServerTurnRunner:
         return session
 
 
-def _with_terms(grant: StoredGrant | None) -> tuple[StoredGrant, GrantTerms] | None:
+def _with_terms(grant: ServerKeyGrant | None) -> tuple[ServerKeyGrant, GrantTerms] | None:
     return (grant, grant.terms()) if grant is not None else None
 
 

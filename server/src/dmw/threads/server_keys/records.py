@@ -9,15 +9,12 @@ so two turns cannot both take the last calls.
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
 
-from pydantic import Field, JsonValue
+from pydantic import ValidationError
 
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
-from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.kernel.secret_vault import StoredSealed
 from dmw.threads.server_keys.grants import (
     GRANT_STATE_MACHINE,
     KEY_STATE_MACHINE,
@@ -25,16 +22,17 @@ from dmw.threads.server_keys.grants import (
     GrantEvent,
     GrantKind,
     GrantState,
-    GrantTerms,
     KeyEvent,
     KeyState,
-    KeyTerms,
-    Usage,
     reservation_fits,
 )
+from dmw.threads.server_keys.model import ServerKey, ServerKeyGrant
 
 if TYPE_CHECKING:
-    from dmw.kernel.persistence.documents import DocumentCollection
+    import uuid
+    from datetime import datetime
+
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.server_keys.grants import Settlement
 
@@ -43,100 +41,38 @@ _OPEN_STATES: Final = [GrantState.ACTIVE.value, GrantState.SUSPENDED.value]
 GRANTS_COLLECTION_NAME: Final = "threads_server_key_grants"
 
 
-def server_key_associated_data(key_id: str) -> str:
-    """Binds an API key's ciphertext to its server key record."""
-    return f"dmw-server-key/1|{key_id}"
+def _document(record: ServerKey | ServerKeyGrant, id_field: str) -> Document:
+    """The record as stored: its ID as `_id`, first, then its other fields."""
+    fields = record.model_dump(mode="python")
+    return {"_id": fields.pop(id_field), **fields}
 
 
-def device_key_associated_data(connector_id: str) -> str:
-    """Binds a server host's device key to its connector."""
-    return f"dmw-server-host/1|{connector_id}"
+def _read[RecordT: (ServerKey, ServerKeyGrant)](
+    model: type[RecordT], id_field: str, document: Document
+) -> RecordT:
+    fields = dict(document)
+    fields[id_field] = fields.pop("_id")
+    try:
+        return model.model_validate(fields)
+    except ValidationError as error:
+        raise DmwError(
+            ErrorCode.INTERNAL_ERROR,
+            f"A stored {model.__name__} does not match its schema.",
+            details={"schema": model.__name__},
+            cause=error,
+        ) from error
 
 
-class StoredServerKey(StoredDocument):
-    key_id: uuid.UUID = Field(alias="_id")
-    route_id: str
-    api: str
-    """`openai`, `anthropic`, `gemini` or `openai_compatible` (the connector's `ApiKind`)."""
-    base_url: str | None
-    trial_allowed: bool
-    host_pays_allowed: bool = False
-    """The provider's terms allow a Thread's host to pay for others' turns on this key."""
-    models: list[dict[str, JsonValue]]
-    """`OfferedModel`s as GTA listed them when the key was added."""
-    facts: list[dict[str, JsonValue]]
-    """`CapabilityFact`s of the route and its models, from GTA's listing."""
-    hint: str
-    """The key's last four characters, as providers' consoles show them."""
-    key_fingerprint: str
-    sealed: StoredSealed | None
-    """`None` once revoked: the ciphertext is gone."""
-    state: KeyState
-    added_by: uuid.UUID
-    added_at: datetime
-    revoked_at: datetime | None
-
-    def terms(self) -> KeyTerms:
-        return KeyTerms(
-            route_id=self.route_id,
-            state=self.state,
-            trial_allowed=self.trial_allowed,
-            host_pays_allowed=self.host_pays_allowed,
-        )
+def _key(document: Document) -> ServerKey:
+    return _read(ServerKey, "key_id", document)
 
 
-class StoredUsage(StoredDocument):
-    period: str
-    used_calls: int
-    used_tokens: int
-    reserved_calls: int
-    unknown_calls: int = 0
-    """Of `used_calls`, those charged at a turn's reservation because its usage is unknown
-    (Q-50), not reported; late usage can lower them (provider-loops PL-01)."""
-
-    def usage(self) -> Usage:
-        return Usage(
-            period=self.period,
-            used_calls=self.used_calls,
-            used_tokens=self.used_tokens,
-            reserved_calls=self.reserved_calls,
-        )
-
-
-class StoredGrant(StoredDocument):
-    grant_id: uuid.UUID = Field(alias="_id")
-    user_id: uuid.UUID | None
-    """`None` for the pool."""
-    kind: GrantKind
-    state: GrantState
-    routes: list[str] | None
-    budget_calls: int | None
-    budget_tokens: int | None
-    expires_at: datetime | None
-    connector_id: uuid.UUID | None
-    """The user's server host; `None` for the pool, which hosts nothing."""
-    device_key: StoredSealed | None
-    device_public_key: str | None
-    usage: StoredUsage
-    issued_by: uuid.UUID
-    issued_at: datetime
-    updated_at: datetime
-    revision: int
-
-    def terms(self) -> GrantTerms:
-        return GrantTerms(
-            kind=self.kind,
-            state=self.state,
-            routes=frozenset(self.routes) if self.routes is not None else None,
-            expires_at=self.expires_at,
-        )
-
-    def budget(self) -> Budget:
-        return Budget(calls=self.budget_calls, tokens=self.budget_tokens)
+def _grant(document: Document) -> ServerKeyGrant:
+    return _read(ServerKeyGrant, "grant_id", document)
 
 
 @final
-class ServerKeyRecords:
+class MongoServerKeyRecords:
     __slots__ = ("_collection",)
 
     def __init__(self, connection: DatabaseConnection) -> None:
@@ -154,34 +90,34 @@ class ServerKeyRecords:
             ]
         )
 
-    async def insert(self, key: StoredServerKey) -> InsertOutcome:
-        return await self._collection.insert_one(key.to_document())
+    async def insert(self, key: ServerKey) -> bool:
+        return await self._collection.insert_one(_document(key, "key_id")) is InsertOutcome.INSERTED
 
-    async def find(self, key_id: uuid.UUID) -> StoredServerKey | None:
+    async def find(self, key_id: uuid.UUID) -> ServerKey | None:
         found = await self._collection.find_one({"_id": key_id})
-        return StoredServerKey.from_document(found) if found is not None else None
+        return _key(found) if found is not None else None
 
-    async def active_by_route(self, route_id: str) -> StoredServerKey | None:
+    async def active_by_route(self, route_id: str) -> ServerKey | None:
         found = await self._collection.find_one(
             {"route_id": route_id, "state": KeyState.ACTIVE.value}
         )
-        return StoredServerKey.from_document(found) if found is not None else None
+        return _key(found) if found is not None else None
 
-    async def list_all(self) -> list[StoredServerKey]:
+    async def list_all(self) -> list[ServerKey]:
         found = await self._collection.find_many(
             {}, sort=(("added_at", SortDirection.DESCENDING),), limit=None
         )
-        return [StoredServerKey.from_document(document) for document in found]
+        return [_key(document) for document in found]
 
     async def change_flags(
-        self, key: StoredServerKey, *, trial_allowed: bool, host_pays_allowed: bool
+        self, key: ServerKey, *, trial_allowed: bool, host_pays_allowed: bool
     ) -> bool:
         return await self._collection.update_one(
             {"_id": key.key_id, "state": KeyState.ACTIVE.value},
             {"$set": {"trial_allowed": trial_allowed, "host_pays_allowed": host_pays_allowed}},
         )
 
-    async def revoke(self, key: StoredServerKey, now: datetime) -> bool:
+    async def revoke(self, key: ServerKey, now: datetime) -> bool:
         """Revoke and delete the ciphertext at once (PR-2)."""
         target = KEY_STATE_MACHINE.apply(key.state, KeyEvent.REVOKE)
         return await self._collection.update_one(
@@ -191,7 +127,7 @@ class ServerKeyRecords:
 
 
 @final
-class GrantRecords:
+class MongoGrantRecords:
     __slots__ = ("_collection",)
 
     def __init__(self, connection: DatabaseConnection) -> None:
@@ -216,63 +152,66 @@ class GrantRecords:
             ]
         )
 
-    async def insert(self, grant: StoredGrant) -> InsertOutcome:
-        return await self._collection.insert_one(grant.to_document())
+    async def insert(self, grant: ServerKeyGrant) -> bool:
+        return (
+            await self._collection.insert_one(_document(grant, "grant_id"))
+            is InsertOutcome.INSERTED
+        )
 
-    async def find(self, grant_id: uuid.UUID) -> StoredGrant | None:
+    async def find(self, grant_id: uuid.UUID) -> ServerKeyGrant | None:
         found = await self._collection.find_one({"_id": grant_id})
-        return StoredGrant.from_document(found) if found is not None else None
+        return _grant(found) if found is not None else None
 
-    async def open_of_user(self, user_id: uuid.UUID) -> StoredGrant | None:
+    async def open_of_user(self, user_id: uuid.UUID) -> ServerKeyGrant | None:
         """The user's grant that is not revoked, if any."""
         found = await self._collection.find_one(
             {"user_id": user_id, "state": {"$in": _OPEN_STATES}}
         )
-        return StoredGrant.from_document(found) if found is not None else None
+        return _grant(found) if found is not None else None
 
-    async def open_pool(self) -> StoredGrant | None:
+    async def open_pool(self) -> ServerKeyGrant | None:
         found = await self._collection.find_one(
             {"kind": GrantKind.POOL.value, "state": {"$in": _OPEN_STATES}}
         )
-        return StoredGrant.from_document(found) if found is not None else None
+        return _grant(found) if found is not None else None
 
-    async def of_connector(self, connector_id: uuid.UUID) -> StoredGrant | None:
+    async def of_connector(self, connector_id: uuid.UUID) -> ServerKeyGrant | None:
         found = await self._collection.find_one({"connector_id": connector_id})
-        return StoredGrant.from_document(found) if found is not None else None
+        return _grant(found) if found is not None else None
 
-    async def list_all(self) -> list[StoredGrant]:
+    async def list_all(self) -> list[ServerKeyGrant]:
         found = await self._collection.find_many(
             {}, sort=(("issued_at", SortDirection.DESCENDING),), limit=None
         )
-        return [StoredGrant.from_document(document) for document in found]
+        return [_grant(document) for document in found]
 
-    async def list_open(self) -> list[StoredGrant]:
+    async def list_open(self) -> list[ServerKeyGrant]:
         found = await self._collection.find_many(
             {"state": {"$ne": GrantState.REVOKED.value}},
             sort=(("issued_at", SortDirection.ASCENDING),),
             limit=None,
         )
-        return [StoredGrant.from_document(document) for document in found]
+        return [_grant(document) for document in found]
 
     async def transition(
-        self, grant: StoredGrant, event: GrantEvent, now: datetime
-    ) -> StoredGrant | None:
+        self, grant: ServerKeyGrant, event: GrantEvent, now: datetime
+    ) -> ServerKeyGrant | None:
         target = GRANT_STATE_MACHINE.apply(grant.state, event)
         found = await self._collection.find_one_and_update(
             {"_id": grant.grant_id, "revision": grant.revision},
             {"$set": {"state": target.value, "updated_at": now}, "$inc": {"revision": 1}},
         )
-        return StoredGrant.from_document(found) if found is not None else None
+        return _grant(found) if found is not None else None
 
     async def change_terms(
         self,
-        grant: StoredGrant,
+        grant: ServerKeyGrant,
         *,
         routes: list[str] | None,
         budget: Budget,
         expires_at: datetime | None,
         now: datetime,
-    ) -> StoredGrant | None:
+    ) -> ServerKeyGrant | None:
         found = await self._collection.find_one_and_update(
             {"_id": grant.grant_id, "revision": grant.revision},
             {
@@ -286,9 +225,9 @@ class GrantRecords:
                 "$inc": {"revision": 1},
             },
         )
-        return StoredGrant.from_document(found) if found is not None else None
+        return _grant(found) if found is not None else None
 
-    async def reserve(self, grant: StoredGrant, period: str, calls: int) -> bool:
+    async def reserve(self, grant: ServerKeyGrant, period: str, calls: int) -> bool:
         """Reserve `calls` within the budget, in one conditional update; a new period
         starts its counters first. False when the budget does not allow it."""
         if grant.usage.period != period:

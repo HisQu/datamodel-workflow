@@ -16,8 +16,8 @@ from dmw.threads import (
     GrantState,
     GrantTermsRequest,
     KeyState,
-    StoredGrant,
-    StoredServerKey,
+    ServerKey,
+    ServerKeyGrant,
 )
 
 RouteName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")]
@@ -61,7 +61,7 @@ class ServerKeyBody(_Body):
     revoked_at: datetime | None
 
     @classmethod
-    def of(cls, key: StoredServerKey) -> Self:
+    def of(cls, key: ServerKey) -> Self:
         return cls(
             key_id=str(key.key_id),
             route_id=key.route_id,
@@ -123,7 +123,7 @@ class GrantBody(_Body):
     issued_at: datetime
 
     @classmethod
-    def of(cls, grant: StoredGrant, *, user_name: str | None, online: bool) -> Self:
+    def of(cls, grant: ServerKeyGrant, *, user_name: str | None, online: bool) -> Self:
         return cls(
             grant_id=str(grant.grant_id),
             user_id=str(grant.user_id) if grant.user_id is not None else None,

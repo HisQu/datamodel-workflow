@@ -16,14 +16,12 @@ from dmw.threads.protocol.capabilities import ApiKind
 from dmw.threads.server_keys.device_keys import DeviceKey
 from dmw.threads.server_keys.grants import GrantState, KeyState, offered_routes
 from dmw.threads.server_keys.gta_client import GtaGateway, GtaRoute
-from dmw.threads.server_keys.parties import turn_parties
-from dmw.threads.server_keys.records import (
-    GrantRecords,
-    ServerKeyRecords,
-    StoredGrant,
-    StoredServerKey,
+from dmw.threads.server_keys.model import (
+    ServerKey,
+    ServerKeyGrant,
     device_key_associated_data,
 )
+from dmw.threads.server_keys.parties import turn_parties
 from dmw.threads.server_keys.report import GTA_PROVIDERS, capability_report
 from dmw.threads.server_keys.server_host import ServerHost
 from dmw.threads.server_keys.turns import ServerTurnRunner, TurnPolicy
@@ -34,13 +32,12 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.config import ServerKeysSettings
-    from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.kernel.secret_vault import KeyVault, VaultOpening
     from dmw.threads.module import ThreadsModule
     from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.protocol.turns import TurnStart
     from dmw.threads.server_keys.grants import TurnParties
-    from dmw.threads.server_keys.ports import ServerHostAccounts
+    from dmw.threads.server_keys.ports import GrantRecords, ServerHostAccounts, ServerKeyRecords
 
 _logger: Final = logging.getLogger(__name__)
 SYNC_INTERVAL_SECONDS: Final = 30.0
@@ -68,7 +65,8 @@ class ServerKeyHosts:
 
     def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
-        connection: DatabaseConnection,
+        keys: ServerKeyRecords,
+        grants: GrantRecords,
         settings: ServerKeysSettings,
         *,
         vault: VaultOpening,
@@ -82,10 +80,10 @@ class ServerKeyHosts:
         self._accounts = accounts
         self._version = server_version
         self._now = now
-        self._keys = ServerKeyRecords(connection)
-        self._grants = GrantRecords(connection)
-        self._active_keys: dict[str, StoredServerKey] = {}
-        self._open_grants: dict[uuid.UUID, StoredGrant] = {}
+        self._keys = keys
+        self._grants = grants
+        self._active_keys: dict[str, ServerKey] = {}
+        self._open_grants: dict[uuid.UUID, ServerKeyGrant] = {}
         self._candidates: dict[str, GtaRoute] = {}
         self._hosts: dict[uuid.UUID, ServerHost] = {}
         self._vault, self._off_reason = vault.vault, vault.off_reason
@@ -185,7 +183,7 @@ class ServerKeyHosts:
         self._hosts.clear()
         await self._gateway.close()
 
-    def _new_host(self, grant: StoredGrant) -> ServerHost:
+    def _new_host(self, grant: ServerKeyGrant) -> ServerHost:
         vault, runner = self._require()
         # Every grant of a user has a host; the pool, which has none, is skipped above.
         assert grant.connector_id is not None  # noqa: S101

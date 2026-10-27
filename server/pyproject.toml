@@ -374,13 +374,9 @@ ignore_imports = [
     "dmw.data.module -> dmw.kernel.persistence.ports",
     "dmw.data.knowledge.module -> dmw.kernel.persistence.ports",
     "dmw.threads.module -> dmw.kernel.persistence.ports",
+    "dmw.threads.server_keys.module -> dmw.kernel.persistence.ports",
     "dmw.threads.batches -> dmw.kernel.persistence.ports",
     "dmw.threads.memories -> dmw.kernel.persistence.ports",
-    # MONGO-02: A's repositories return the kernel's InsertOutcome; the next slice names it.
-    # MONGO-04: server keys return InsertOutcome, and their hosts service builds its own
-    # records from the connection; the next slice injects named ones.
-    "dmw.threads.server_keys.service -> dmw.kernel.persistence.documents",
-    "dmw.threads.server_keys.hosts -> dmw.kernel.persistence.ports",
     # MONGO-03: C's log, Thread and import records return InsertOutcome; phase 1 reshapes C.
     "dmw.threads.services.thread_actions.imports -> dmw.kernel.persistence.documents",
     "dmw.threads.services.thread_actions.thread_starts -> dmw.kernel.persistence.documents",

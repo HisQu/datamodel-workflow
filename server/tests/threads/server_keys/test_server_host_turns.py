@@ -23,14 +23,13 @@ from dmw.kernel.secret_vault import KeyVault, StoredSealed
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.turns import InputBlock, InputPurpose, TurnStart
 from dmw.threads.server_keys.grants import GrantKind, GrantState, KeyState, TurnParties
-from dmw.threads.server_keys.records import (
-    GrantRecords,
-    ServerKeyRecords,
-    StoredGrant,
-    StoredServerKey,
-    StoredUsage,
+from dmw.threads.server_keys.model import (
+    GrantUsage,
+    ServerKey,
+    ServerKeyGrant,
     server_key_associated_data,
 )
+from dmw.threads.server_keys.records import MongoGrantRecords, MongoServerKeyRecords
 from dmw.threads.server_keys.turns import ServerTurnRunner, TurnPolicy
 from tests.content.mongo_support import (
     mongo_test_settings,
@@ -101,7 +100,7 @@ class RecordingChannel:
 class Bench:
     connection: DatabaseConnection
     vault: KeyVault
-    grants: GrantRecords
+    grants: MongoGrantRecords
     gateway: FakeGateway
     parties: TurnParties
 
@@ -113,7 +112,7 @@ class Bench:
         return ServerTurnRunner(
             gateway=self.gateway,  # type: ignore[arg-type]
             vault=self.vault,
-            keys=ServerKeyRecords(self.connection),
+            keys=MongoServerKeyRecords(self.connection),
             grants=self.grants,
             parties=parties,
             policy=TurnPolicy(mcp_url=None, unknown_usage_tokens_per_call=1000),
@@ -129,7 +128,7 @@ class Bench:
     ) -> uuid.UUID:
         grant_id = generate_uuid7()
         await self.grants.insert(
-            StoredGrant(
+            ServerKeyGrant(
                 grant_id=grant_id,
                 user_id=uuid.UUID(user_id) if user_id is not None else None,
                 kind=GrantKind.STANDARD if user_id is not None else GrantKind.POOL,
@@ -145,7 +144,7 @@ class Bench:
                 device_public_key=base64.urlsafe_b64encode(os.urandom(32)).decode()
                 if user_id is not None
                 else None,
-                usage=StoredUsage(period="2026-10", used_calls=0, used_tokens=0, reserved_calls=0),
+                usage=GrantUsage(period="2026-10", used_calls=0, used_tokens=0, reserved_calls=0),
                 issued_by=generate_uuid7(),
                 issued_at=NOW,
                 updated_at=NOW,
@@ -169,12 +168,12 @@ async def _bench(
     connection: DatabaseConnection, parties: TurnParties, *, host_pays_allowed: bool = False
 ) -> Bench:
     vault = KeyVault(os.urandom(32))
-    keys, grants = ServerKeyRecords(connection), GrantRecords(connection)
+    keys, grants = MongoServerKeyRecords(connection), MongoGrantRecords(connection)
     await keys.ensure_indexes()
     await grants.ensure_indexes()
     key_id = generate_uuid7()
     await keys.insert(
-        StoredServerKey(
+        ServerKey(
             key_id=key_id,
             route_id=ROUTE,
             api="openai_compatible",
