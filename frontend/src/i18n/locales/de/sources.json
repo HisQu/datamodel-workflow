@@ -55,8 +55,8 @@
       "enterRemote": "Geben Sie zuerst die Adresse des Repositorys an.",
       "installApp": "Installieren Sie zuerst DMWs App im Repository.",
       "nameCorpus": "Geben Sie dem Korpus zuerst einen Namen.",
-      "noContentYet": "Dieses Projekt hat noch keine Inhalte und daher keinen Import-Workflow. Fügen Sie die DMW-Bibliothek hinzu, damit es so beginnt wie neue Projekte, mit „Ingest text documents“.",
-      "noImportWorkflow": "Dieses Projekt hat keinen Import-Workflow. Neue Projekte bekommen „Ingest text documents“ aus der DMW-Bibliothek; hefte die Bibliothek in den Bindungen dieses Projekts an, um ihn hier zu haben. Eine JSON-Lines-Datei braucht keinen.",
+      "noContentYet": "Dieses Projekt hat noch keine Inhalte und daher keinen Import-Workflow. DMW gibt jedem Projekt die DMW-Bibliothek mit „Ingest text documents“; der Server fügt sie beim nächsten Start hinzu.",
+      "noImportWorkflow": "Dieses Projekt führt keinen Import-Workflow aus. Jedes Projekt heftet die DMW-Bibliothek an, die „Ingest text documents“ mitbringt; ein Projekt, das ihn ersetzt hat, führt seinen eigenen aus. Eine JSON-Lines-Datei braucht keinen.",
       "workflowsFailed": "Die Import-Workflows ließen sich nicht lesen; siehe die Meldung oben.",
       "workflowsLoading": "Der Import-Workflow wird gesucht …"
     },
@@ -99,7 +99,6 @@
     "corpusName": "Name des Korpus",
     "files": "Datei oder Ordner",
     "filesHint": "Eine JSON-Lines-Datei oder Textdokumente: TXT, Markdown, HTML, DOCX, PDF.",
-    "gainLibraries": "DMW-Bibliothek hinzufügen",
     "importing": "Wird importiert…",
     "intro": "Von diesem PC oder aus einem Git-Repository, dem DMW folgt.",
     "kind": "Woher",

@@ -7808,8 +7808,7 @@
           "members_create_projects",
           "member_project_limit",
           "creator_curates",
-          "new_projects",
-          "new_project_libraries"
+          "new_projects"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -7860,13 +7859,6 @@
             "title": "Member Project Limit"
           },
           "members_create_projects": {"title": "Members Create Projects", "type": "boolean"},
-          "new_project_libraries": {
-            "description": "The libraries every new project pins at its creation (built provisionally). Send them back unchanged to keep them.",
-            "items": {"type": "string"},
-            "maxItems": 20,
-            "title": "New Project Libraries",
-            "type": "array"
-          },
           "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"}
         },
         "required": [
@@ -11307,9 +11299,14 @@
           "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
           "created_by": {"title": "Created By", "type": "string"},
           "id": {"title": "Id", "type": "string"},
+          "installation_owned": {
+            "description": "The installation's own project, \"DMW\", which holds the DMW library every project pins (ADR-0037).",
+            "title": "Installation Owned",
+            "type": "boolean"
+          },
           "name": {"title": "Name", "type": "string"}
         },
-        "required": ["id", "name", "created_by", "created_at"],
+        "required": ["id", "name", "created_by", "created_at", "installation_owned"],
         "title": "ProjectBody",
         "type": "object"
       },
@@ -11332,10 +11329,10 @@
         "additionalProperties": false,
         "properties": {
           "name": {"title": "Name", "type": "string"},
-          "pin_new_project_libraries": {
+          "start_with_dmw_library": {
             "default": true,
-            "description": "Whether the project starts with the installation's libraries for new projects pinned (built provisionally). A seed that brings its own bindings says false.",
-            "title": "Pin New Project Libraries",
+            "description": "Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings says false: they pin the DMW library, or the server pins it into the project at its next start.",
+            "title": "Start With Dmw Library",
             "type": "boolean"
           }
         },
@@ -31581,104 +31578,6 @@
         },
         "summary": "Search the library's items in DMW's search syntax, by kind and content type",
         "tags": ["process authoring"]
-      }
-    },
-    "/api/projects/{project_id}/content/new-project-libraries": {
-      "post": {
-        "description": "An older project without content, such as one made before new projects pinned the\nDMW library, starts the way a new project does (F16): the same pins, admitted as the\nadministrator's who chose them, and the same starters. Needs `propose_change`, as\nopening a project's content does.",
-        "operationId": "gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProjectContentBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: corpus, version or document."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "A project without content gains the installation's libraries for new projects, as a new project does (built provisionally)",
-        "tags": ["project content"]
       }
     },
     "/api/projects/{project_id}/content/ontology/checks": {

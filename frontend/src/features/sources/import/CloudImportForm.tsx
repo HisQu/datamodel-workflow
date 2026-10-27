@@ -11,7 +11,6 @@ import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formSt
 import { requestSourceUpdate } from "../connections/sourceConnectionsApi";
 import { openTargetCorpus } from "./corpusImport";
 import CorpusTargetFields from "./CorpusTargetFields";
-import GainLibrariesButton from "./GainLibrariesButton";
 import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
 import { importConnection, repositoryBlocker, useRepositoryStep } from "./privateRepository";
@@ -113,7 +112,7 @@ export default function CloudImportForm({ projectId, corpusId, onStarted }: Impo
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       {outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} onStarted={onStarted} />}
       <ImportSubmit label={t("sources.import.cloud.submit")} blocker={blocker} submitting={state.status === "submitting"}
-        resolve={blocker === "noContentYet" ? <GainLibrariesButton projectId={projectId} onGained={update.loaded.reload} /> : <RepositoryStepResolve step={repository} onCheckAgain={() => { checking.submit(async () => { await repository.check(remote.trim(), { fresh: true }); }); }} />} />
+        resolve={<RepositoryStepResolve step={repository} onCheckAgain={() => { checking.submit(async () => { await repository.check(remote.trim(), { fresh: true }); }); }} />} />
     </form>
   );
 }

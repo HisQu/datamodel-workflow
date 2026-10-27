@@ -23,6 +23,15 @@ class AccountRole(StrEnum):
     MEMBER = "member"
 
 
+class AccountKind(StrEnum):
+    """Who an account is. `installation`: the installation itself, which owns the DMW project
+    and its library (ADR-0037 D1). It has no password, shows in no user list and is never
+    disabled; it authenticates only in process."""
+
+    PERSON = "person"
+    INSTALLATION = "installation"
+
+
 class AccountState(StrEnum):
     PENDING_VERIFICATION = "pending_verification"
     """Registered by its owner; the email is not proven yet."""
@@ -107,6 +116,7 @@ class User:
     credential_generation: int = INITIAL_CREDENTIAL_GENERATION
     """Counts the credentials set so far: a claim or a reset each add one, in the same
     write. Email links carry the count they were issued at and prove nothing after it."""
+    kind: AccountKind = AccountKind.PERSON
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

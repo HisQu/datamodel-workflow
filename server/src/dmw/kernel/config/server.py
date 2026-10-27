@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import pathlib
 from enum import StrEnum
 from typing import Final
 
@@ -22,6 +23,9 @@ class ServerSettings(SettingsSection):
     """Proxies whose `X-Forwarded-For` names the client address (uvicorn's
     `forwarded_allow_ips`): addresses or networks; none by default. `*` trusts every peer,
     so any client can name any address; the server warns at startup."""
+    dmw_library_seed_directory: pathlib.Path
+    """The DMW library this release ships, which every start installs (ADR-0037 D1).
+    Relative to the server's working directory."""
 
     @property
     def loopback_only(self) -> bool:

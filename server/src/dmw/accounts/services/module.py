@@ -30,6 +30,7 @@ from dmw.accounts.services.email_links import EmailTokenIssuer, WebAppLinks
 from dmw.accounts.services.first_administrator import FirstAdministratorService
 from dmw.accounts.services.group_access import GroupAccess
 from dmw.accounts.services.groups import GroupService
+from dmw.accounts.services.installation import InstallationService
 from dmw.accounts.services.installation_settings import (
     InstallationSettingsService,
     InstalledSettings,
@@ -93,6 +94,8 @@ class AccountsModule:
     avatars: AvatarService
     """People's pictures (F14)."""
     projects: ProjectService
+    installation: InstallationService
+    """The installation's own account and its project "DMW" (ADR-0037 D1, D5)."""
     members: MemberService
     curators: CuratorService
     groups: GroupService
@@ -245,6 +248,17 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         else None
     )
     preparation = _OneTimePreparation(storage, history, installed, project_settings)
+    projects = ProjectService(
+        storage=storage,
+        access=access,
+        clock=clock,
+        history=history,
+        curators=curators,
+        installed=installed,
+        rules=project_settings,
+        group_access=group_access,
+        curatable_kinds=curatable_item_kinds,
+    )
     connector_pairing = ConnectorPairingService(
         storage=storage,
         signatures=signatures,
@@ -290,16 +304,9 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         preferences=UserPreferencesService(users=storage.users),
         connector_setup_guide=ConnectorSetupGuideService(users=storage.users, clock=clock),
         avatars=AvatarService(avatars=storage.avatars, clock=clock),
-        projects=ProjectService(
-            storage=storage,
-            access=access,
-            clock=clock,
-            history=history,
-            curators=curators,
-            installed=installed,
-            rules=project_settings,
-            group_access=group_access,
-            curatable_kinds=curatable_item_kinds,
+        projects=projects,
+        installation=InstallationService(
+            storage=storage, sessions=sessions, projects=projects, history=history, clock=clock
         ),
         members=MemberService(
             storage=storage,
@@ -316,7 +323,6 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             installed=installed,
             events=storage.permission_events,
             access=access,
-            projects=storage.projects,
         ),
         registration=registration,
         password_resets=PasswordResetService(

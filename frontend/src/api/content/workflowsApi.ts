@@ -60,18 +60,6 @@ export function openProjectContent(projectId: string): Promise<string> {
   });
 }
 
-/**
- * A project without content gains the installation's libraries for new projects, as a new
- * project does (F16, built provisionally); returns its first model version.
- */
-export function gainNewProjectLibraries(projectId: string): Promise<string> {
-  return requestJson({
-    method: "POST",
-    path: `/projects/${encodeURIComponent(projectId)}/content/new-project-libraries`,
-    decodeResponse: (body) => readString(readObject(body, "project content"), "latest_version"),
-  });
-}
-
 /** The Workflows of one model version (its commit), or of the latest with `null`. */
 export function listWorkflows(projectId: string, commit: string | null, signal?: AbortSignal): Promise<WorkflowListing> {
   return requestJson({

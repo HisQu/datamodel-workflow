@@ -27,6 +27,9 @@ class Project:
     name: ProjectName
     created_by: UserId
     created_at: datetime
+    installation_owned: bool = False
+    """The installation's own project, "DMW", which holds the DMW library every project
+    pins (ADR-0037 D5). At most one project is."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

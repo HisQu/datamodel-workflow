@@ -215,9 +215,9 @@ forbidden_modules = ["dmw.accounts", "dmw.threads", "dmw.data", "dmw.api", "dmw.
 
 [[tool.importlinter.contracts]]
 id = "nothing-imports-seeding"
-name = "No module, the API or the entry point imports seeding"
+name = "No module and not the API imports seeding; only the entry point hands the DMW library to the application (ADR-0037)"
 type = "forbidden"
-source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point"]
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api"]
 forbidden_modules = ["dmw.seeding"]
 
 [[tool.importlinter.contracts]]

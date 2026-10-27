@@ -12,7 +12,7 @@ from dmw.content.services.change_sets.instance_data import (
     InstanceProblem,
 )
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
-from dmw.content.services.context import ProjectCurators
+from dmw.content.services.context import ProjectCurators, RequiredLibraries
 from dmw.content.services.corpus.corpora import CorpusOverview, CorpusService, LatestDocumentVersion
 from dmw.content.services.corpus.corpus_change_set_reads import (
     CorpusDocumentChange,
@@ -153,6 +153,7 @@ __all__ = [
     "ReferenceConceptResult",
     "ReferenceSearchResult",
     "ReferenceVocabularyService",
+    "RequiredLibraries",
     "ReviewHistoryService",
     "ReviewMarkService",
     "ReviewService",

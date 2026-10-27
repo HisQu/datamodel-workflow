@@ -28,6 +28,8 @@ class AuthenticationMethod(StrEnum):
     """How the user proved who they are. OIDC joins after the MVP (FR-ACCESS-2)."""
 
     PASSWORD = "password"  # noqa: S105 - a method name, not a password
+    INSTALLATION = "installation"
+    """The installation's own account, in the server's process (ADR-0037 D1)."""
 
 
 @dataclass(frozen=True, slots=True)

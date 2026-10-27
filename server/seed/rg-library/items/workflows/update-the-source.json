@@ -6,7 +6,7 @@
     "proposal": {"from_step": "convert", "part": "result"}
   },
   "format": "dmw-workflow/2",
-  "item_id": "01a15f71-83d3-7424-aef1-ababa09ee2cc",
+  "item_id": "01a17e05-1203-77a8-9c68-728782c41f6d",
   "name": "Update the source",
   "steps": [
     {
@@ -14,7 +14,7 @@
       "key": "convert",
       "role": "main",
       "start": "automatic",
-      "step": "01a15f71-83d3-7424-aef1-abaa15105f26@11c17223f9ba978e353faa625500d347449da65e"
+      "step": "01a17e05-107e-7148-812b-cfa57951ced0@47e52d1fddea4ba2a55b8590d3e744b464a8dc16"
     }
   ],
   "structure": {"kind": "sequence"}

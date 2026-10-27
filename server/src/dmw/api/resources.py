@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts import AccountsModule
     from dmw.api.companion_proposals import CompanionProposals
+    from dmw.api.dmw_library import PublishedDmwLibrary
     from dmw.api.git_access import AccountsGitAccess
     from dmw.api.threads_ports import AccountsSessionTokens
     from dmw.api.workspace_notifier import WorkspaceNotifier
@@ -43,6 +44,8 @@ class ApplicationResources:
     """Tells connectors about hosted workspaces (M3-11); `None` where there is none."""
     companion_proposals: CompanionProposals | None = None
     """Companion saves as proposals (companion-proposals.md); `None` where there is none."""
+    dmw_library: PublishedDmwLibrary | None = None
+    """The DMW library new projects pin, once loaded (ADR-0037); `None` where there is none."""
 
 
 def application_resources(request: Request) -> ApplicationResources:

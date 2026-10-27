@@ -5,7 +5,7 @@
     "page": {"from_step": "render", "part": "page"}
   },
   "format": "dmw-workflow/2",
-  "item_id": "01a17ce3-fdc6-7bf9-b147-62bde778d45c",
+  "item_id": "01a17e05-15ef-720c-a5f8-015f9240d418",
   "name": "Render the regests",
   "steps": [
     {
@@ -13,7 +13,7 @@
       "key": "render",
       "role": "main",
       "start": "automatic",
-      "step": "01a17ce3-fdc6-7780-9127-71635816de2f@c31aaad66156d9cdffef08b52e3d1a7401e33180"
+      "step": "01a17e05-1489-7423-9af4-b66ced44ced2@ebe6010b2a09ff32b503d11846edef953b248037"
     }
   ],
   "structure": {"kind": "sequence"}

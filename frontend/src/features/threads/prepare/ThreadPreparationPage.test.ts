@@ -145,3 +145,10 @@ it("edits by hand in a Thread of the listed \"Edit an item\", from the listing i
   expect(workspace.open).toHaveBeenCalledExactlyOnceWith("/threads/thread-2");
 });
 
+
+it("offers no bare form for an edit by hand when \"Edit an item\" is not listed (ADR-0037 D6, E-1)", async () => {
+  vi.mocked(listWorkflows).mockResolvedValueOnce({ version: "project@model", workflows: [] });
+  await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
+  expect([...container.querySelectorAll("label")].some((label) => label.textContent.includes("threads.prepare.author.byHand"))).toBe(false);
+  expect(workspace.open).not.toHaveBeenCalled();
+});

@@ -20,6 +20,9 @@ api_documentation = false
 # None by default. `just configure-local` trusts the web app's dev server (127.0.0.1);
 # compose.yaml trusts the web container's fixed address only.
 trusted_proxy_addresses = []
+# The DMW library this release ships: every start installs it into the installation's
+# project "DMW" and keeps it pinned in every project (ADR-0037).
+dmw_library_seed_directory = "seed/library"
 
 [mongo]
 # May contain credentials; it is never logged.

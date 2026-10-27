@@ -144,7 +144,7 @@ def export_items(  # noqa: PLR0913 - the source, the selection, then where and h
 ) -> ExportReport:
     """Write the selected items of the project's model version (the latest if `version` is
     `None`) into `seed_directory`, with their provenance, and their history if asked."""
-    project_id = api.project_named(project_name).id
+    project_id = api.library_named(project_name).id
     latest = CollectionVersionRef.parse(api.project_content(project_id).latest_version)
     commit = version or str(latest.commit)
     entries = {entry.item_id: entry for entry in api.items(project_id, commit)}

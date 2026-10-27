@@ -204,7 +204,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `threads-imports-content-data-and-kernel` | forbidden | Threads (C) import only project content, knowledge data and the kernel |
 | `api-imported-only-by-entry-point` | forbidden | Only the entry point imports the API |
 | `seeding-is-an-api-client` | forbidden | Seeding talks to the server over HTTP: it imports only project content and the kernel |
-| `nothing-imports-seeding` | forbidden | No module, the API or the entry point imports seeding |
+| `nothing-imports-seeding` | forbidden | No module and not the API imports seeding; only the entry point hands the DMW library to the application (ADR-0037) |
 | `accounts-internals-private` | protected | Accounts and projects (A): other code imports only the package itself, never its submodules |
 | `content-internals-private` | protected | Project content (B): other code imports only the package and its public sub-modules in dmw.content.public (Q-132) |
 | `content-public-only-outside` | protected | Project content (B) never imports its own public sub-modules, so they add no import cycles (Q-132) |

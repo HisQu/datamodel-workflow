@@ -10,6 +10,8 @@ libraries a proposal pins and checking those pins all read it from here:
   at most one).
 - `pins_written(stored, edits)`: the libraries the edits pin anew or at another version
   than the stored bindings do; pinning those is what module A admits (JD-2).
+- `pins_dropped(stored, edits)`: the libraries the stored bindings pin and the bindings
+  after the edits no longer do; no edit may drop a required one (ADR-0037 D2).
 
 Pure.
 """
@@ -87,6 +89,16 @@ def bindings_after(stored: BindingsAt | None, edits: Sequence[ItemEdit]) -> Bind
         return BindingsAfter(next((bindings for _, bindings in held.values()), None), ())
     second = tuple(index for index, _ in held.values() if index is not None)
     return BindingsAfter(None, second)
+
+
+def pins_dropped(stored: BindingsAt | None, edits: Sequence[ItemEdit]) -> frozenset[ProjectId]:
+    """The libraries `stored` pins that the bindings once `edits` apply do not; all of them
+    if the edits remove the bindings artifact."""
+    if stored is None:
+        return frozenset()
+    after = bindings_after(stored, edits).bindings
+    kept = frozenset() if after is None else frozenset(after.library_versions)
+    return frozenset(stored.bindings.library_versions) - kept
 
 
 def pins_written(stored: ProjectBindings | None, edits: Sequence[ItemEdit]) -> frozenset[ProjectId]:

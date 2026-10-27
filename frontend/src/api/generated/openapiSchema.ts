@@ -2438,29 +2438,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/projects/{project_id}/content/new-project-libraries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * A project without content gains the installation's libraries for new projects, as a new project does (built provisionally)
-         * @description An older project without content, such as one made before new projects pinned the
-         *     DMW library, starts the way a new project does (F16): the same pins, admitted as the
-         *     administrator's who chose them, and the same starters. Needs `propose_change`, as
-         *     opening a project's content does.
-         */
-        post: operations["gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/projects/{project_id}/content/ontology/checks": {
         parameters: {
             query?: never;
@@ -8868,7 +8845,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "new_project_libraries";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -8901,11 +8878,6 @@ export interface components {
             member_project_limit: number | null;
             /** Members Create Projects */
             members_create_projects: boolean;
-            /**
-             * New Project Libraries
-             * @description The libraries every new project pins at its creation (built provisionally). Send them back unchanged to keep them.
-             */
-            new_project_libraries?: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
         };
         /**
@@ -10993,6 +10965,11 @@ export interface components {
             created_by: string;
             /** Id */
             id: string;
+            /**
+             * Installation Owned
+             * @description The installation's own project, "DMW", which holds the DMW library every project pins (ADR-0037).
+             */
+            installation_owned: boolean;
             /** Name */
             name: string;
         };
@@ -11013,11 +10990,11 @@ export interface components {
             /** Name */
             name: string;
             /**
-             * Pin New Project Libraries
-             * @description Whether the project starts with the installation's libraries for new projects pinned (built provisionally). A seed that brings its own bindings says false.
+             * Start With Dmw Library
+             * @description Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings says false: they pin the DMW library, or the server pins it into the project at its next start.
              * @default true
              */
-            pin_new_project_libraries: boolean;
+            start_with_dmw_library: boolean;
         };
         /** ProjectGroupBody */
         ProjectGroupBody: {
@@ -28054,108 +28031,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectContentBody"];
-                };
-            };
-            /** @description `invalid_identifier` or `invalid_version_reference`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: corpus, version or document. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `content_limit_exceeded`. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */
