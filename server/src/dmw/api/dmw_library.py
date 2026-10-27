@@ -200,13 +200,17 @@ async def keep_every_project_pinning(
             continue
         try:
             admission = await installation_admission(accounts, project.id)
+            if project.starts_with_dmw_library and (
+                await content.project_starts.start(
+                    project.id, library, actor=project.created_by, admit_pins=admission
+                )
+                is not None
+            ):
+                continue
+            # A start finds items its creator added meanwhile: then it is offered, as any.
             if await content.project_starts.holds_items(project.id):
                 await _offer_the_latest(
                     content, project.id, library, installation.user_id, admission
-                )
-            elif project.starts_with_dmw_library:
-                await content.project_starts.start(
-                    project.id, library, actor=project.created_by, admit_pins=admission
                 )
         except DmwError as error:
             _logger.warning(
