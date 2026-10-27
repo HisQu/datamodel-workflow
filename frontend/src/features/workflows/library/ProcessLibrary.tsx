@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -6,6 +6,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
+import { ArtifactResultList, ArtifactSearchControls, LibraryHitDetail, useArtifactSearch } from "../../search";
 import { useLibraryItems, type LibraryItem } from "./libraryItems";
 import { LIBRARY_TAB_KINDS, LIBRARY_TAB_PARAMETER, LIBRARY_TABS, libraryTabOf, type LibraryTab } from "./libraryTabs";
 import WorkflowLibrary from "./WorkflowLibrary";
@@ -106,6 +107,8 @@ function ItemList({ projectId, tab, compact }: { projectId: string; tab: Exclude
   const { t } = useTranslation();
   const filterId = useId();
   const [filter, setFilter] = useState("");
+  // F38: artifacts are searched and filtered by type with DMW's one search, not by name.
+  const artifactSearch = useArtifactSearch(projectId, tab === "artifacts");
   const { state, reload } = useLibraryItems(projectId);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("authoring.library.loading")} onRetry={reload} compact={compact} />;
   const words = filter.trim().toLowerCase();
@@ -113,7 +116,7 @@ function ItemList({ projectId, tab, compact }: { projectId: string; tab: Exclude
   const shown = ofKind.filter((item) => words === "" || item.name.toLowerCase().includes(words)).sort((left, right) => left.name.localeCompare(right.name));
   return (
     <>
-      {ofKind.length > 0 ? (
+      {tab === "artifacts" ? <ArtifactSearchControls search={artifactSearch} /> : ofKind.length > 0 ? (
         <>
           <Field id={filterId} labelHidden label={t("authoring.library.filter")}>
             {(control) => (
@@ -122,7 +125,15 @@ function ItemList({ projectId, tab, compact }: { projectId: string; tab: Exclude
           </Field>
         </>
       ) : null}
-      {shown.length === 0 ? (
+      {tab === "artifacts" && artifactSearch.results.status !== "unfiltered" ? (
+        <ArtifactResultList
+          results={artifactSearch.results}
+          onRetry={artifactSearch.reload}
+          compact={compact}
+          hidesProposed={ofKind.some((item) => item.proposedIn !== null)}
+          renderRow={(item) => <ItemRow key={item.reference} item={{ ...item, proposedIn: null }} detail={<LibraryHitDetail item={item} />} compact={compact} />}
+        />
+      ) : shown.length === 0 ? (
         <EmptyState>{ofKind.length === 0 ? t("authoring.library.empty") : t("authoring.library.noMatch")}</EmptyState>
       ) : (
         <ul className={compact ? "space-y-1" : "space-y-2"}>
@@ -133,7 +144,7 @@ function ItemList({ projectId, tab, compact }: { projectId: string; tab: Exclude
   );
 }
 
-function ItemRow({ item, compact }: { item: LibraryItem; compact: boolean }) {
+function ItemRow({ item, detail, compact }: { item: Pick<LibraryItem, "name" | "reference" | "proposedIn">; detail?: ReactNode; compact: boolean }) {
   const { t } = useTranslation();
   const { itemReference } = useParams();
   const current = itemReference === item.reference;
@@ -149,6 +160,7 @@ function ItemRow({ item, compact }: { item: LibraryItem; compact: boolean }) {
           {item.proposedIn === null ? null : <Chip size="compact" className="shrink-0">{t("authoring.library.proposed")}</Chip>}
         </span>
         {item.proposedIn === null ? null : <span className="app-text-muted block truncate text-xs">{t("authoring.library.proposedIn", { title: item.proposedIn.title })}</span>}
+        {detail}
       </Link>
     </li>
   );

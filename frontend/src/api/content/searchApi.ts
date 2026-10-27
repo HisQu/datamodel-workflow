@@ -1,0 +1,159 @@
+import { formatCollectionVersionRef, parseCollectionVersionRef, parseContentAddress, type CollectionVersionRef, type DocumentVersionRef } from "../../shared/references/contentReferences";
+import type { ApiSchema } from "../apiSchema";
+import { requestJson, withQuery } from "../http/httpClient";
+import { JsonContractError, readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { readCollectionVersionRef, readDocumentVersionRef, readStringList } from "./contentDecoders";
+import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
+
+/**
+ * DMW's one search (`docs/components/content.md` D-16, "As built: one search"): the project's
+ * corpora in one query, and the library's items in the same syntax (F20, F31, F38). Matches
+ * in a snippet are marked with `[` `]`.
+ */
+
+/** The engine this installation runs and what queries may use beyond words, phrases, AND, OR. */
+export interface SearchEngine {
+  readonly engine: ApiSchema<"SearchEngineBody">["engine"];
+  readonly features: readonly string[];
+}
+
+/** The engine feature for `word~1` and `word~2`. */
+export const FUZZY_FEATURE = "fuzzy";
+
+/** Which corpora a search covers. Empty lists search all of the project's corpora. */
+export interface CorpusSearchScope {
+  /** Corpus IDs, each searched at its latest version. */
+  readonly corpusIds: readonly string[];
+  /** Exact corpus versions. */
+  readonly versions: readonly CollectionVersionRef[];
+}
+
+export const ALL_CORPORA: CorpusSearchScope = { corpusIds: [], versions: [] };
+
+export interface CorpusSearchRequest {
+  readonly query: string;
+  readonly scope: CorpusSearchScope;
+  /** Only segments of this type; `null` for every segment. */
+  readonly segmentType: string | null;
+  readonly limit: number;
+}
+
+/** One document found, with the segment where it matches most, if the engine names one. */
+export interface CorpusSearchHit {
+  readonly corpusVersion: CollectionVersionRef;
+  readonly document: DocumentVersionRef;
+  readonly segmentPath: string | null;
+  readonly documentKey: string;
+  readonly snippet: string;
+}
+
+export interface CorpusSearchResult {
+  readonly corpusVersions: readonly CollectionVersionRef[];
+  readonly engine: SearchEngine;
+  readonly hits: readonly CorpusSearchHit[];
+}
+
+export interface LibrarySearchRequest {
+  /** Blank lists the items of the kinds and content types named, by name. */
+  readonly query: string;
+  readonly kinds: readonly ItemKind[];
+  /** Artifact content types; empty for every type. */
+  readonly contentTypes: readonly string[];
+  readonly limit: number;
+}
+
+/** A library item at the project's latest `main`. */
+export interface LibrarySearchItem {
+  readonly kind: ItemKind;
+  readonly reference: string;
+  readonly name: string;
+  /** An artifact's content type, such as `markdown`; `null` for other kinds. */
+  readonly contentType: string | null;
+  /** The body around its first match; `null` for a blank query or a match in the name only. */
+  readonly snippet: string | null;
+}
+
+/** The library search answers with at most this many items. */
+export const LIBRARY_SEARCH_LIMIT = 100;
+
+export function readSearchEngine(signal?: AbortSignal): Promise<SearchEngine> {
+  return requestJson({
+    method: "GET",
+    path: "/content/search-engine",
+    signal,
+    decodeResponse: (body) => decodeEngine(readObject(body, "search engine")),
+  });
+}
+
+export function searchCorpora(projectId: string, request: CorpusSearchRequest, signal?: AbortSignal): Promise<CorpusSearchResult> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/search`, {
+      query: request.query,
+      corpus: request.scope.corpusIds,
+      version: request.scope.versions.map(formatCollectionVersionRef),
+      segment_type: request.segmentType,
+      limit: request.limit,
+    }),
+    signal,
+    decodeResponse: (body) => {
+      const result = readObject(body, "search result");
+      return {
+        corpusVersions: readStringList(result, "corpus_versions").map(decodeCorpusVersion),
+        engine: decodeEngine(readObject(result["engine"], "search engine")),
+        hits: readArray(result["hits"], "search hits", (value) => decodeHit(readObject(value, "search hit"))),
+      };
+    },
+  });
+}
+
+export function searchLibrary(projectId: string, request: LibrarySearchRequest, signal?: AbortSignal): Promise<readonly LibrarySearchItem[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/library/search`, {
+      query: request.query,
+      kinds: request.kinds,
+      schemas: request.contentTypes,
+      limit: request.limit,
+    }),
+    signal,
+    decodeResponse: (body) => readArray(readObject(body, "library search")["items"], "library items", (value) => {
+      const item = readObject(value, "library item");
+      return {
+        kind: readOneOf(item, "kind", ITEM_KINDS),
+        reference: readString(item, "reference"),
+        name: readString(item, "name"),
+        contentType: readNullableString(item, "schema"),
+        snippet: readNullableString(item, "snippet"),
+      };
+    }),
+  });
+}
+
+function decodeEngine(engine: JsonObject): SearchEngine {
+  return { engine: readString(engine, "engine"), features: readStringList(engine, "features") };
+}
+
+function decodeCorpusVersion(text: string): CollectionVersionRef {
+  const version = parseCollectionVersionRef(text);
+  if (version === null) throw new JsonContractError("Expected a corpus version reference.");
+  return version;
+}
+
+/** The path of a `<item id>@<blob id>#<segment path>` reference. */
+function decodeSegmentPath(segment: string | null): string | null {
+  if (segment === null) return null;
+  const segmentPath = parseContentAddress(segment)?.segmentPath ?? null;
+  if (segmentPath === null) throw new JsonContractError('Expected "segment" to be a segment reference.');
+  return segmentPath;
+}
+
+function decodeHit(hit: JsonObject): CorpusSearchHit {
+  return {
+    corpusVersion: readCollectionVersionRef(hit, "corpus_version"),
+    document: readDocumentVersionRef(hit, "document"),
+    segmentPath: decodeSegmentPath(readNullableString(hit, "segment")),
+    documentKey: readString(hit, "document_key"),
+    snippet: readString(hit, "snippet"),
+  };
+}
