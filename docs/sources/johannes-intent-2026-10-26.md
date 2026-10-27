@@ -851,3 +851,13 @@ On Q-OS-5, accepted examples as a signal:
 > we retired local memories a while ago? I think yesterday evening we clarified things, you might check your chat with me then on this, so we don'T set up a bunch of more opus software devs going roguee :)
 >
 > We shoudl absolutely use more opus engineers where necessary for the coding and taste requirements that came in due to my reviews ofc. But not for this now, let me know if thigns come uo, we can't afford to enshittyfy the codebase. That's why i took the breather for when i saw the RAM and CPU waste we might accumulate, the right questions to ask for the sol reviewers were absolutely in the Lords COmmand yesterday and we even made introspection rules
+
+
+## An outside assessment of the stack and the process (27 Oct, evening)
+
+> i had an outside investigator Astra thread assess the DMW software stack and the process of buildign it, so that we can have educated perspective of where we stand.
+> Especially on the questions my college raised, why this software takes so long to get right.
+>
+> you may want to take all with a grain of salt and file its findings and elvate decisions to me, like for modularity for systems and aligning better with industry standards. But w ll not bother now for the demo
+
+The assessment itself: `../reports/DMW component architecture assessment.md` (superseding synthesis), its notes in `../research_notes/DMW component architecture assessment/`, and the earlier `../reports/DMW reuse and effort assessment.md` as background.
