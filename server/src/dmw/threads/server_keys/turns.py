@@ -8,8 +8,9 @@ does on a connector (sessions are caches, T-5).
 
 The user who caused the turn pays (`payer_candidates`): their own grant, the host's where
 the key and the Thread allow it, or the pool; the first with budget left is charged what
-GTA reported, unknown token counts at the configured estimate, never 0. Every usage record
-names the payer.
+GTA reported, unknown token counts at the configured estimate, never 0; a turn that may
+have reached the provider but reported nothing stays charged at its reservation, as
+unknown (Q-50). Every usage record names the payer.
 """
 
 from __future__ import annotations
@@ -160,13 +161,14 @@ class ServerTurnRunner:
         except asyncio.CancelledError:
             execution.outcome = TurnOutcome.CANCELLED
         finally:
-            calls, tokens = settled_usage(
+            settlement = settled_usage(
                 [(usage.input_tokens, usage.output_tokens) for usage in execution.usage],
                 contact=execution.provider_contact,
+                reserved_calls=reserved,
                 unknown_tokens_per_call=self._policy.unknown_usage_tokens_per_call,
             )
             await self._grants.settle(
-                uuid.UUID(payer.grant_id), reserved_calls=reserved, calls=calls, tokens=tokens
+                uuid.UUID(payer.grant_id), reserved_calls=reserved, settlement=settlement
             )
         await channel.send(
             "turn.finished",

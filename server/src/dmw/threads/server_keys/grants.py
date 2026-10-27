@@ -228,16 +228,35 @@ def charged_tokens(
     return total
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Settlement:
+    """What a turn is charged. `unknown_calls` of its `calls` are charged without a report,
+    so later usage can lower them (provider-loops PL-01)."""
+
+    calls: int
+    tokens: int
+    unknown_calls: int
+
+
 def settled_usage(
     reported: list[tuple[int | None, int | None]],
     *,
     contact: ProviderContact,
+    reserved_calls: int,
     unknown_tokens_per_call: int,
-) -> tuple[int, int]:
-    """The calls and tokens a turn is charged. A turn that may have reached the provider
-    but reports no call, because it timed out, was cancelled or lost GTA, is ambiguous
-    paid contact: charged as one call of unknown usage, never 0. How many calls such a
-    turn is charged, up to its reservation, awaits Johannes's decision."""
+) -> Settlement:
+    """What a turn is charged: the calls GTA reported, their unknown token counts at the
+    estimate. A turn that may have reached the provider but reports no call, because it
+    timed out, was cancelled or lost GTA, stays charged at its whole reservation, as
+    unknown: GTA may have made every call it reserved (Q-50, unknown usage is never 0)."""
     if contact is ProviderContact.POSSIBLE and not reported:
-        reported = [(None, None)]
-    return len(reported), charged_tokens(reported, unknown_tokens_per_call)
+        return Settlement(
+            calls=reserved_calls,
+            tokens=reserved_calls * unknown_tokens_per_call,
+            unknown_calls=reserved_calls,
+        )
+    return Settlement(
+        calls=len(reported),
+        tokens=charged_tokens(reported, unknown_tokens_per_call),
+        unknown_calls=0,
+    )

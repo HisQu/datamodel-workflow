@@ -36,6 +36,7 @@ from dmw.threads.server_keys.grants import (
 if TYPE_CHECKING:
     from dmw.kernel.persistence.documents import DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.server_keys.grants import Settlement
 
 KEYS_COLLECTION_NAME: Final = "threads_server_keys"
 _OPEN_STATES: Final = [GrantState.ACTIVE.value, GrantState.SUSPENDED.value]
@@ -89,6 +90,9 @@ class StoredUsage(StoredDocument):
     used_calls: int
     used_tokens: int
     reserved_calls: int
+    unknown_calls: int = 0
+    """Of `used_calls`, those charged at a turn's reservation because its usage is unknown
+    (Q-50), not reported; late usage can lower them (provider-loops PL-01)."""
 
     def usage(self) -> Usage:
         return Usage(
@@ -295,6 +299,7 @@ class GrantRecords:
                         "usage.period": period,
                         "usage.used_calls": 0,
                         "usage.used_tokens": 0,
+                        "usage.unknown_calls": 0,
                     }
                 },
             )
@@ -322,16 +327,17 @@ class GrantRecords:
         return await self._collection.update_one(query, {"$inc": {"usage.reserved_calls": calls}})
 
     async def settle(
-        self, grant_id: uuid.UUID, *, reserved_calls: int, calls: int, tokens: int
+        self, grant_id: uuid.UUID, *, reserved_calls: int, settlement: Settlement
     ) -> None:
-        """Release a turn's reservation and count what it used."""
+        """Release a turn's reservation and count what it is charged."""
         await self._collection.update_one(
             {"_id": grant_id},
             {
                 "$inc": {
                     "usage.reserved_calls": -reserved_calls,
-                    "usage.used_calls": calls,
-                    "usage.used_tokens": tokens,
+                    "usage.used_calls": settlement.calls,
+                    "usage.used_tokens": settlement.tokens,
+                    "usage.unknown_calls": settlement.unknown_calls,
                 }
             },
         )

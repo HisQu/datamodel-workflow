@@ -325,16 +325,22 @@ async def test_a_budget_too_small_for_a_turn_stops_it_and_a_turn_is_charged_afte
 @pytest.mark.parametrize(
     ("failure", "contact", "charged_usage"),
     [
-        # It may have reached the provider, which may charge: never 0 (provider-loops PL-01).
-        pytest.param("times_out", "possible", (1, 1000), id="timed out once GTA had it"),
-        pytest.param("unstartable", "none", (0, 0), id="GTA never started"),
+        # It may have reached the provider with every call it reserved: it stays charged at
+        # its reservation, as unknown, never 0 (Q-50; provider-loops PL-01).
+        pytest.param(
+            "times_out",
+            "possible",
+            (ROUNDS + 1, (ROUNDS + 1) * 1000, ROUNDS + 1),
+            id="timed out once GTA had it",
+        ),
+        pytest.param("unstartable", "none", (0, 0, 0), id="GTA never started"),
     ],
 )
 async def test_a_turn_gta_does_not_answer_ends_and_is_charged_by_its_contact(
     connection: DatabaseConnection,
     failure: str,
     contact: str,
-    charged_usage: tuple[int, int],
+    charged_usage: tuple[int, int, int],
 ) -> None:
     bench = await _bench(connection, TurnParties(causer=GUEST, host=HOST, thread_host_pays=False))
     own = await bench.grant(GUEST)
@@ -348,5 +354,6 @@ async def test_a_turn_gta_does_not_answer_ends_and_is_charged_by_its_contact(
     assert finished["provider_contact"] == contact
     charged = await bench.grants.find(own)
     assert charged is not None
-    assert (charged.usage.used_calls, charged.usage.used_tokens) == charged_usage
-    assert charged.usage.reserved_calls == 0
+    usage = charged.usage
+    assert (usage.used_calls, usage.used_tokens, usage.unknown_calls) == charged_usage
+    assert usage.reserved_calls == 0
