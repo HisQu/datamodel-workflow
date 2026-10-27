@@ -5,7 +5,7 @@ each note's front matter. Don't edit it by hand: change the note or the corpus l
 
 Status: `studied` (named sections read, relevant claims checked) ; `read` ; `skimmed` (name the sections actually inspected) ; `unread`. Relevance: `core` ; `useful` ; `background`.
 
-**Totals:** 677 skimmed, 64 unread; 741 sources.
+**Totals:** 722 skimmed, 67 unread; 789 sources.
 
 ## Ontology and knowledge graphs
 
@@ -679,6 +679,45 @@ Status: `studied` (named sections read, relevant claims checked) ; `read` ; `ski
 | [[zhong2026skilllearnbench]] SkillLearnBench: Benchmarking Continual Learning Methods for Agent Skill Generation on Real-World Tasks | 2026 | skimmed | useful | - | - |
 | [[zhou2026skillgenbench]] SkillGenBench: Benchmarking Skill Generation Pipelines for LLM Agents | 2026 | skimmed | useful | - | - |
 
+## audit-consumer-terms
+
+| Source | Year | Status | Relevance | Text | DMW |
+|---|---|---|---|---|---|
+| [[ar1-anthropic-legal]] Legal and compliance - Claude Code Docs | ? | skimmed | useful | - | - |
+| [[ar1-antigravity-auth]] Authenticate / Google Antigravity Docs | ? | skimmed | useful | - | - |
+| [[ar1-antigravity-changelog]] Changelog / Google Antigravity Docs | ? | skimmed | useful | - | - |
+| [[ar1-antigravity-enterprise]] Enterprise / Google Antigravity Docs | ? | skimmed | useful | - | - |
+| [[ar1-antigravity-faq]] FAQ / Google Antigravity Docs | ? | skimmed | useful | - | - |
+| [[ar1-antigravity-headless]] Headless mode - Antigravity CLI / Google Antigravity Docs | ? | skimmed | useful | - | - |
+| [[ar1-antigravity-mcp]] MCP / Google Antigravity Docs | ? | skimmed | useful | - | - |
+| [[ar1-antigravity-plans]] Plans / Google Antigravity Docs | ? | skimmed | useful | - | - |
+| [[ar1-antigravity-sdk]] Antigravity SDK overview / Google Antigravity Docs | ? | skimmed | useful | - | - |
+| [[ar1-antigravity-sdk-mcp]] MCP - Antigravity SDK / Google Antigravity Docs | ? | skimmed | useful | - | - |
+| [[ar1-antigravity-start]] Get started / Google Antigravity Docs | ? | skimmed | useful | - | - |
+| [[ar1-antigravity-zed]] Zed - IDE Extensions / Google Antigravity Docs | ? | skimmed | useful | - | - |
+| [[ar1-claude-data-usage]] Data usage - Claude Code Docs | ? | skimmed | useful | - | - |
+| [[ar1-cli-acp]] ACP Mode | ? | skimmed | useful | - | - |
+| [[ar1-cli-auth]] Gemini CLI authentication setup / Gemini CLI | ? | skimmed | useful | - | - |
+| [[ar1-cli-reference]] Gemini CLI command reference | ? | skimmed | useful | - | - |
+| [[ar1-cli-terms]] Gemini CLI: License, Terms of Service, and Privacy Notices / Gemini CLI | ? | skimmed | useful | - | - |
+| [[ar1-codex-access-tokens]] Access tokens / ChatGPT Learn | ? | skimmed | useful | - | - |
+| [[ar1-codex-auth]] Authentication / ChatGPT Learn | ? | skimmed | useful | - | - |
+| [[ar1-codex-ci]] Maintain Codex account auth in CI/CD (advanced) / ChatGPT Learn | ? | skimmed | useful | - | - |
+| [[ar1-codex-mcp-removal]] Codex MCP server removal / ChatGPT Learn | ? | skimmed | useful | - | - |
+| [[ar1-codex-sdk]] Codex SDK / ChatGPT Learn | ? | skimmed | useful | - | - |
+| [[ar1-google-one-terms]] Google One - Terms of Service | ? | skimmed | useful | - | - |
+| [[ar1-gwdg-privacy]] Datenschutzhinweis :: Documentation for HPC | ? | skimmed | useful | - | - |
+| [[ar1-kisski-faq]] KISSKI - FAQs zu den angebotenen Leistungen | ? | skimmed | useful | - | - |
+| [[ar1-kisski-service]] KISSKI - 2-02-Llm-Service | ? | skimmed | useful | - | - |
+| [[ar1-openai-services]] OpenAI Services Agreement / OpenAI | ? | skimmed | useful | - | - |
+| [[ar1-siwc]] Overview – Sign in with ChatGPT / OpenAI Developers | ? | skimmed | useful | - | - |
+| [[ar1-siwc-errors]] Errors and recovery – Sign in with ChatGPT / OpenAI Developers | ? | skimmed | useful | - | - |
+| [[ar1-kisski-terms]] Allgemeine Geschäftsbedingungen zur Nutzung von KISSKI in Ergänzung zur Plattform Academic Cloud (Version 2, 03.04.2024) | 2024 | skimmed | useful | - | - |
+| [[ar1-cli-zed-blog]] Beyond the terminal: Gemini CLI comes to Zed - Google Developers Blog | 2025 | skimmed | useful | - | - |
+| [[ar1-gemini-api-terms]] Gemini API Additional Terms of Service / Google AI for Developers | 2026 | skimmed | useful | - | - |
+| [[ar1-google-terms-de]] Google Terms of Service – Privacy & Terms – Google | 2026 | skimmed | useful | - | - |
+| [[ar1-openai-eu-terms]] Europe Terms of Use / OpenAI | 2026 | skimmed | useful | - | - |
+
 ## capabilities
 
 | Source | Year | Status | Relevance | Text | DMW |
@@ -720,6 +759,25 @@ Status: `studied` (named sections read, relevant claims checked) ; `read` ; `ski
 | [[sigtyp2024historicalevaluation]] Shared Task on Word Embedding Evaluation for Ancient and Historical Languages | 2024 | skimmed | useful | - | "V-3", "D-2", "D-6" |
 | [[rocek2026intertextuality]] Intertextuality as a Retrieval Task: Benchmarking Text Reuse in Classical and Medieval Latin | 2026 | skimmed | useful | - | "V-3", "D-2", "D-6" |
 | [[tei2026abbreviations]] TEI P5: choice, abbr and expan | 2026 | skimmed | core | - | "V-3", "D-2", "D-6" |
+
+## ontology-workflow-evaluation
+
+| Source | Year | Status | Relevance | Text | DMW |
+|---|---|---|---|---|---|
+| [[ar2-olala]] OLaLa: Ontology Matching with Large Language Models | 2023 | skimmed | useful | - | - |
+| [[ar2-text2kg]] Text2KGBench: A Benchmark for Ontology-Driven Knowledge Graph Generation from Text | 2023 | skimmed | useful | - | - |
+| [[ar2-benchmark]] A Comprehensive Benchmark for Evaluating LLM-Generated Ontologies | 2024 | skimmed | useful | - | - |
+| [[ar2-challenge2024]] LLMs4OL 2024 Overview: The 1st Large Language Models for Ontology Learning Challenge | 2024 | skimmed | useful | - | - |
+| [[ar2-dragon]] Dynamic Retrieval Augmented Generation of Ontologies using Artificial Intelligence (DRAGON-AI) | 2024 | skimmed | useful | - | - |
+| [[ar2-agenda]] Accelerating knowledge graph and ontology engineering with large language models | 2025 | unread | useful | - | - |
+| [[ar2-generation]] Ontology Generation Using Large Language Models | 2025 | skimmed | useful | - | - |
+| [[ar2-ontochat]] OntoChat: A Framework for Conversational Ontology Engineering Using Language Models | 2025 | skimmed | useful | - | - |
+| [[ar2-ontogenix]] OntoGenix: Leveraging Large Language Models for enhanced ontology engineering from datasets | 2025 | skimmed | useful | - | - |
+| [[tsaneva2025kgvalidation]] Knowledge graph validation by integrating LLMs and human-in-the-loop | 2025 | skimmed | core | - | - |
+| [[ar2-factors]] Ontology Population Using LLMs: Which Factors Matter? | 2026 | skimmed | useful | - | - |
+| [[ar2-review]] Large Language Models for Ontology Engineering: A Systematic Literature Review | 2026 | unread | useful | - | - |
+| [[tsaneva2026restrictions]] Knowledge Engineering With Large Language Models: A Capability Assessment in Evaluating Ontology Property Restrictions | 2026 | skimmed | core | - | - |
+| [[yang2027trustworthy]] Toward trustworthy LLM-based scientific information extraction: An ontology-guided, validation-aware workflow and a single-domain case study | 2027 | unread | core | - | - |
 
 ## sessions
 

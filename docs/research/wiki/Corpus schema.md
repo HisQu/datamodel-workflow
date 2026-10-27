@@ -35,3 +35,7 @@ The completed audits, original reports, research index and implications remain t
 ## AR-1/AR-2 supplement
 
 The 2026-10-20 intake adds 45 canonical records (LIT-894–LIT-938), with six existing records reused across seven source rows. The current inventory is 790 LIT IDs and 786 records; preceding counts above describe the earlier integration. New attributions contain source IDs, public access attempts and bounded outcomes. Recovered supplementary routes do not resolve the originals' opaque citation markers. Two blocked publisher bodies remain unread. See [[Audit consumer terms and ontology evaluation]].
+
+## Daniel Motz intake (2026-10-27)
+
+Later current inventory: the [Daniel Motz intake](../literature/daniel-motz-2026-10-27-intake.md) adds LIT-939–LIT-941 on 2026-10-27, for 793 LIT IDs and 789 canonical records. Its metadata uses `provenance` and a linked intake/access ledger rather than inventing a report attribution. Exact primary-source locators and dated outcomes live in `claims`. Discovery-only abstract provenance stays under `enrichment.openalex`; it does not establish primary reading. An `oa_url` can point to an inspected earlier manuscript, with `version`, `read` and `evidence_scope` explicitly distinguishing it from the published DOI identity. Temporary downloads outside the repo expire after commit; no dangling local PDF/fulltext path is recorded.

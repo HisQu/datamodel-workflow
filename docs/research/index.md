@@ -1,5 +1,7 @@
 # Evidence guides DMW's next design choices
 
+Latest intake: [three papers shared by Daniel Motz, checked 2026-10-27](literature/daniel-motz-2026-10-27-intake.md), with [IMP-190–IMP-193](implications-for-dmw.md#daniel-motz-2026-10-27). Current inventory: **793 LIT IDs, highest LIT-941; 789 canonical records; 728 verified identities and 61 unresolved/provisional; 722 skimmed and 67 unread; 166 primary-paper component keys**. Yang's primary text remains unread (discovery abstract only); the two Tsaneva records have bounded full-text skims. Earlier dates and counts below describe their original audit scopes.
+
 The literature supports DMW's direction: exact versioned evidence, small ontology reads, local execution, separate skills and tools, and capabilities recorded with their sources. It does **not** establish a winning historical-language encoder, a universally best index, a safe cross-platform runtime stack, lossless compaction or promised savings for DMW. Preserve the existing v1 sentence-transformers flow first. Use the research to frame measured alternatives and explicit design questions for Johannes. The complete recommendation comparison and ranked priorities are in [Implications for DMW](implications-for-dmw.md).
 
 ## Read this knowledge base by purpose

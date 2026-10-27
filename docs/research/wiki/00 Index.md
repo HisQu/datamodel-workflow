@@ -1,5 +1,17 @@
 # DMW research wiki
 
+## Current inventory — Daniel Motz intake (2026-10-27)
+
+**793 allocated LIT IDs, highest LIT-941; 789 canonical catalog/metadata/source-note records; 728 verified identities and 61 unresolved/provisional; 722 skimmed and 67 unread, zero read/studied; 166 distinct primary-paper component keys**. Separately recorded theses are unchanged. Earlier counts below remain historical.
+
+- [[yang2027trustworthy|LIT-939 — Validation-aware scientific extraction]]: identity verified through Crossref and Elsevier; abstract-only via OpenAlex, primary numerical claims unchecked and primary reading unread. February 2027 issue assignment, despite the 2026 DOI.
+- [[tsaneva2026restrictions|LIT-940 — Ontology property-restriction evaluation]]: SAGE identity verified; selected full-text sections of the open journal manuscript skimmed. Final SAGE body blocked.
+- [[tsaneva2025kgvalidation|LIT-941 — LLM and human KG validation]]: DOI and institutional VoR verified; selected methods/results/limitations skimmed through the public PDF reader.
+
+See the [intake and access ledger](../literature/daniel-motz-2026-10-27-intake.md), [IMP-190–IMP-193](../implications-for-dmw.md#daniel-motz-2026-10-27), [[Papers by area]], [[LIT aliases]], [[Primary paper components]] and [[Corpus validation]].
+
+## Historical integration scopes
+
 Pre-intake corpus through LIT-893: **745 allocated LIT IDs, highest ID LIT-893; 741 canonical records/metadata/source notes; 152 scholarly paper components and two separately recorded theses**. ID gaps remain intentional. Identity states: **680 verified, 61 unresolved/provisional**. Reading: **677 skimmed, 64 unread, zero read/studied**. See [[Agent skills and process learning]], [[Papers by area]], [[LIT aliases]], [[Primary paper components]] and [[Corpus validation]].
 
 The four new R1/R2 audits add 253 canonical records/IDs (LIT-641–LIT-893); 54 of 307 manifest rows reuse canonical sources. Six preceding-baseline records gain separately attributed evidence. All original metadata fields, existing IDs and source-note bytes remain intact. The four supplying models are unspecified. No primary reading, retrieval, experiments or project decisions were performed by catalogue integration.

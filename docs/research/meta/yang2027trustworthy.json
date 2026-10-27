@@ -1,0 +1,111 @@
+{
+  "key": "yang2027trustworthy",
+  "title": "Toward trustworthy LLM-based scientific information extraction: An ontology-guided, validation-aware workflow and a single-domain case study",
+  "authors": [
+    "Shuai Yang",
+    "Yundong Xu",
+    "Chaoju Jia",
+    "Yimeng Wang"
+  ],
+  "year": 2027,
+  "venue": "Information Processing & Management 64(2), 105179",
+  "doi": "10.1016/j.ipm.2026.105179",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-939"
+  ],
+  "url": "https://www.sciencedirect.com/science/article/pii/S0306457326005698",
+  "pdf": "https://www.sciencedirect.com/science/article/pii/S0306457326005698/pdf",
+  "pdf_is_oa": true,
+  "source_urls": [
+    "https://www.sciencedirect.com/science/article/pii/S0306457326005698"
+  ],
+  "verified_urls": [
+    "https://api.crossref.org/works/10.1016/j.ipm.2026.105179",
+    "https://api.elsevier.com/content/article/PII:S0306457326005698?httpAccept=text/xml"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "unread",
+  "relevance": "core",
+  "fullcitation": "Shuai Yang; Yundong Xu; Chaoju Jia; Yimeng Wang. 2027. Toward trustworthy LLM-based scientific information extraction: An ontology-guided, validation-aware workflow and a single-domain case study. Information Processing & Management 64(2), 105179. https://doi.org/10.1016/j.ipm.2026.105179. Checked 2026-10-27.",
+  "summary": "The abstract describes a yeast metabolic-engineering extraction workflow combining evidence targeting, context expansion, adversarial checking and ontology validation. It reports a 183-record expert reference from 15 articles and improved extraction over prompting baselines. This intake inspected only an OpenAlex-recovered abstract and primary bibliographic metadata; methods, tables and numerical claims were not checked against primary text.",
+  "claims": [
+    {
+      "claim_id": "DM-939-C1",
+      "claim": "The workflow combines section-aware targeting, context expansion, Seed-of-Doubt checking and ontology-guided semantic validation.",
+      "primary_source_locator": "OpenAlex exact-DOI abstract; primary methods unavailable",
+      "checked_date": "2026-10-27",
+      "outcome": "not checked",
+      "finding": "Matches Daniel's supplied description and the recovered abstract, but no primary methods were available."
+    },
+    {
+      "claim_id": "DM-939-C2",
+      "claim": "Extraction F1 is reported as 0.96, versus 0.80 zero-shot and 0.89 self-refinement.",
+      "primary_source_locator": "Recovered abstract only; underlying methods/results tables unavailable",
+      "checked_date": "2026-10-27",
+      "outcome": "not checked",
+      "finding": "Abstract reports 183 expert records from 15 articles, with article-clustered 95% bootstrap CI [0.93, 0.99]. Exact model, hardware, annotation procedure, workload details and table evidence were not inspected. No DMW gain or cross-domain generalization is established."
+    }
+  ],
+  "version": "Published article identity; February 2027 issue assignment",
+  "date_status": "Crossref assigns February 2027, volume 64 issue 2; Elsevier coredata agrees. The DOI contains 2026. Crossref records a CC BY-NC VoR license start of 2026-09-21, which is not treated as a verified online-publication date.",
+  "read": {
+    "status": "unread",
+    "sections": [
+      "Crossref DOI record and Elsevier coredata metadata",
+      "Abstract reconstructed from the exact-DOI OpenAlex record (discovery evidence only)"
+    ],
+    "limit": "Abstract-only discovery access; no primary abstract or article body retrieved. Primary-source reading remains unread under README conventions."
+  },
+  "evidence_scope": "Abstract-only discovery access; no primary abstract or article body retrieved. Primary-source reading remains unread under README conventions.",
+  "dmw": [
+    "IMP-191"
+  ],
+  "provenance": {
+    "shared_by": "Daniel Motz (HisQu)",
+    "authorization": "Johannes, 2026-10-27: \"I would say you can at least ingest the papers that Daniel shared\"",
+    "audit_file": "literature/daniel-motz-2026-10-27-intake.md"
+  },
+  "audit": {
+    "audit_file": "literature/daniel-motz-2026-10-27-intake.md",
+    "summary_markdown": "The abstract describes a yeast metabolic-engineering extraction workflow combining evidence targeting, context expansion, adversarial checking and ontology validation. It reports a 183-record expert reference from 15 articles and improved extraction over prompting baselines. This intake inspected only an OpenAlex-recovered abstract and primary bibliographic metadata; methods, tables and numerical claims were not checked against primary text.",
+    "claims_markdown": "**not checked** DM-939-C1: Matches Daniel's supplied description and the recovered abstract, but no primary methods were available.\n**not checked** DM-939-C2: Abstract reports 183 expert records from 15 articles, with article-clustered 95% bootstrap CI [0.93, 0.99]. Exact model, hardware, annotation procedure, workload details and table evidence were not inspected. No DMW gain or cross-domain generalization is established."
+  },
+  "primary_papers": [
+    {
+      "key": "yang2027trustworthy",
+      "title": "Toward trustworthy LLM-based scientific information extraction: An ontology-guided, validation-aware workflow and a single-domain case study",
+      "authors": [
+        "Shuai Yang",
+        "Yundong Xu",
+        "Chaoju Jia",
+        "Yimeng Wang"
+      ],
+      "year": 2027,
+      "identifiers": [
+        "doi:10.1016/j.ipm.2026.105179"
+      ],
+      "urls": [
+        "https://www.sciencedirect.com/science/article/pii/S0306457326005698"
+      ],
+      "reading_scope": [
+        "Crossref DOI record and Elsevier coredata metadata",
+        "Abstract reconstructed from the exact-DOI OpenAlex record (discovery evidence only)"
+      ],
+      "identity_verified": true
+    }
+  ],
+  "enrichment": {
+    "openalex": {
+      "url": "https://api.openalex.org/works/https://doi.org/10.1016/j.ipm.2026.105179",
+      "checked_date": "2026-10-27",
+      "match_status": "exact DOI",
+      "reading_limit": "Discovery abstract only; does not establish primary-text claim support.",
+      "abstract_available": true,
+      "access_result": "Abstract inspected from exact-DOI discovery record; raw response retained only in expiring scratch."
+    }
+  }
+}

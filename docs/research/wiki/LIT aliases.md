@@ -799,3 +799,11 @@ Every allocated ID maps to one canonical source note. ID gaps are preserved.
 - LIT-936 — [[ar2-agenda]]
 - LIT-937 — [[ar2-benchmark]]
 - LIT-938 — [[ar2-text2kg]]
+
+## Daniel Motz intake (2026-10-27)
+
+Current total: 793 allocated LIT IDs across 789 canonical records; highest LIT-941. Historical scopes above are preserved.
+
+- LIT-939 — [[yang2027trustworthy]]
+- LIT-940 — [[tsaneva2026restrictions]]
+- LIT-941 — [[tsaneva2025kgvalidation]]

@@ -1,0 +1,115 @@
+{
+  "key": "tsaneva2026restrictions",
+  "title": "Knowledge Engineering With Large Language Models: A Capability Assessment in Evaluating Ontology Property Restrictions",
+  "authors": [
+    "Stefani Tsaneva",
+    "Guntur Budi Herwanto",
+    "Majlinda Llugiqi",
+    "Marta Sabou"
+  ],
+  "year": 2026,
+  "venue": "Semantic Web 17(6), article 22104968261499449",
+  "doi": "10.1177/22104968261499449",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-940"
+  ],
+  "url": "https://journals.sagepub.com/doi/10.1177/22104968261499449",
+  "oa_url": "https://www.semantic-web-journal.net/system/files/swj4073.pdf",
+  "source_urls": [
+    "https://journals.sagepub.com/doi/10.1177/22104968261499449",
+    "https://www.semantic-web-journal.net/system/files/swj4073.pdf"
+  ],
+  "verified_urls": [
+    "https://api.crossref.org/works/10.1177/22104968261499449",
+    "https://www.semantic-web-journal.net/node/4073",
+    "https://www.semantic-web-journal.net/system/files/swj4073.pdf"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "fullcitation": "Stefani Tsaneva; Guntur Budi Herwanto; Majlinda Llugiqi; Marta Sabou. 2026. Knowledge Engineering With Large Language Models: A Capability Assessment in Evaluating Ontology Property Restrictions. Semantic Web 17(6), article 22104968261499449. https://doi.org/10.1177/22104968261499449. Checked 2026-10-27.",
+  "summary": "An expert-annotated benchmark tests detection, classification, explanation and generation/correction of OWL property restrictions against stated modeling intent. Results vary by subtask, and even the strongest tested models make substantial mistakes. The inspected evidence is the publicly hosted journal manuscript, not the blocked SAGE version of record.",
+  "claims": [
+    {
+      "claim_id": "DM-940-C1",
+      "claim": "Four distinct property-restriction evaluation tasks are benchmarked against modeling intent.",
+      "primary_source_locator": "swj4073 §§3–5, especially §4.2 and Table 2",
+      "checked_date": "2026-10-27",
+      "outcome": "supported",
+      "finding": "A 585-ontology collection yields 31 selected ontologies, 96 intent/axiom pairs, 14 pilot exclusions and 82 evaluation axioms. Classification and explanation use 29 issue cases; detection and generation use 82 axioms."
+    },
+    {
+      "claim_id": "DM-940-C2",
+      "claim": "Different tested models lead different tasks; candidate detection is not reliable autonomous review.",
+      "primary_source_locator": "swj4073 §6.1 Table 3, §6.2 Table 4, §§6.3–6.4 Figures 7–8, §8",
+      "checked_date": "2026-10-27",
+      "outcome": "qualified",
+      "finding": "DeepSeek V3 detection F1 65.71%; GPT-4o classification weighted F1 68.03%; Claude Sonnet explanation score 91.95% of the custom rubric and generation accuracy 79.27%. These are different endpoints and denominators, not a common accuracy ranking. Table 3 was visually inspected. Final SAGE tables were unavailable."
+    },
+    {
+      "claim_id": "DM-940-C3",
+      "claim": "Passing syntax or logical consistency checks does not establish agreement with intended meaning.",
+      "primary_source_locator": "swj4073 introduction example, §5.2 syntax-validation procedure and §6.4",
+      "checked_date": "2026-10-27",
+      "outcome": "supported",
+      "finding": "RDFLib parsing and up to three refinement attempts precede expert semantic assessment. Generated axioms can remain over-restrictive or omit intended restrictions. This is not an empirical SHACL evaluation."
+    }
+  ],
+  "version": "Public journal manuscript swj4073, linked from accepted submission node 4073 (2026-04-27)",
+  "date_status": "Crossref: online publication 2026-10-23; print issue November 2026, volume 17 issue 6. The inspected manuscript is an earlier journal-hosted version; final-version equivalence is not claimed.",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "swj4073 manuscript: abstract, introduction, §§3–6, §8 limitations, Appendix B",
+      "Table 2 setup; Tables 3–4; Figures 7–8 and accompanying results prose",
+      "Table 3 PDF page 16 visually checked"
+    ],
+    "limit": "Selected full-text sections of the 32-page journal manuscript swj4073; not a complete read/study, and not a verification of the final SAGE text."
+  },
+  "evidence_scope": "Selected full-text sections of the 32-page journal manuscript swj4073; not a complete read/study, and not a verification of the final SAGE text.",
+  "dmw": [
+    "IMP-190",
+    "IMP-193"
+  ],
+  "provenance": {
+    "shared_by": "Daniel Motz (HisQu)",
+    "authorization": "Johannes, 2026-10-27: \"I would say you can at least ingest the papers that Daniel shared\"",
+    "audit_file": "literature/daniel-motz-2026-10-27-intake.md"
+  },
+  "audit": {
+    "audit_file": "literature/daniel-motz-2026-10-27-intake.md",
+    "summary_markdown": "An expert-annotated benchmark tests detection, classification, explanation and generation/correction of OWL property restrictions against stated modeling intent. Results vary by subtask, and even the strongest tested models make substantial mistakes. The inspected evidence is the publicly hosted journal manuscript, not the blocked SAGE version of record.",
+    "claims_markdown": "**supported** DM-940-C1: A 585-ontology collection yields 31 selected ontologies, 96 intent/axiom pairs, 14 pilot exclusions and 82 evaluation axioms. Classification and explanation use 29 issue cases; detection and generation use 82 axioms.\n**qualified** DM-940-C2: DeepSeek V3 detection F1 65.71%; GPT-4o classification weighted F1 68.03%; Claude Sonnet explanation score 91.95% of the custom rubric and generation accuracy 79.27%. These are different endpoints and denominators, not a common accuracy ranking. Table 3 was visually inspected. Final SAGE tables were unavailable.\n**supported** DM-940-C3: RDFLib parsing and up to three refinement attempts precede expert semantic assessment. Generated axioms can remain over-restrictive or omit intended restrictions. This is not an empirical SHACL evaluation."
+  },
+  "primary_papers": [
+    {
+      "key": "tsaneva2026restrictions",
+      "title": "Knowledge Engineering With Large Language Models: A Capability Assessment in Evaluating Ontology Property Restrictions",
+      "authors": [
+        "Stefani Tsaneva",
+        "Guntur Budi Herwanto",
+        "Majlinda Llugiqi",
+        "Marta Sabou"
+      ],
+      "year": 2026,
+      "identifiers": [
+        "doi:10.1177/22104968261499449"
+      ],
+      "urls": [
+        "https://journals.sagepub.com/doi/10.1177/22104968261499449",
+        "https://www.semantic-web-journal.net/system/files/swj4073.pdf"
+      ],
+      "reading_scope": [
+        "swj4073 manuscript: abstract, introduction, §§3–6, §8 limitations, Appendix B",
+        "Table 2 setup; Tables 3–4; Figures 7–8 and accompanying results prose",
+        "Table 3 PDF page 16 visually checked"
+      ],
+      "identity_verified": true
+    }
+  ],
+  "enrichment": {}
+}

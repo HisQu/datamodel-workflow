@@ -175,3 +175,13 @@ New scholarly identities (identity does not imply body access):
 - LIT-935 — Large Language Models for Ontology Engineering: A Systematic Literature Review
 - LIT-936 — Accelerating knowledge graph and ontology engineering with large language models
 - LIT-937 — A Comprehensive Benchmark for Evaluating LLM-Generated Ontologies
+
+## Daniel Motz intake (2026-10-27)
+
+Current metadata contains **166 distinct identified primary-paper component keys**, including three new DOI identities below. The immediate baseline contains 163 keys: the historical 152 plus the 11 AR-1/AR-2 components, including Text2KGBench (`ar2-text2kg`), which was omitted from the preceding displayed list. The separately recorded theses remain unchanged. Identity and component membership do not imply primary body access.
+
+| Component | Scholarly work | Source record / alias | DOI identity |
+|---|---|---|---|
+| `yang2027trustworthy` | Toward trustworthy LLM-based scientific information extraction | [[yang2027trustworthy|LIT-939]] | doi:10.1016/j.ipm.2026.105179 |
+| `tsaneva2026restrictions` | Knowledge Engineering With Large Language Models: A Capability Assessment in Evaluating Ontology Property Restrictions | [[tsaneva2026restrictions|LIT-940]] | doi:10.1177/22104968261499449 |
+| `tsaneva2025kgvalidation` | Knowledge graph validation by integrating LLMs and human-in-the-loop | [[tsaneva2025kgvalidation|LIT-941]] | doi:10.1016/j.ipm.2025.104145 |

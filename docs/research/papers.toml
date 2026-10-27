@@ -11727,3 +11727,55 @@ verified_urls = ["https://github.com/cenguix/Text2KGBench"]
 checked_date = "2026-10-20"
 identity_verified = true
 year = 2023
+
+[[paper]]
+key = "yang2027trustworthy"
+title = "Toward trustworthy LLM-based scientific information extraction: An ontology-guided, validation-aware workflow and a single-domain case study"
+authors = ["Shuai Yang", "Yundong Xu", "Chaoju Jia", "Yimeng Wang"]
+year = 2027
+venue = "Information Processing & Management 64(2), 105179"
+doi = "10.1016/j.ipm.2026.105179"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-939"]
+url = "https://www.sciencedirect.com/science/article/pii/S0306457326005698"
+pdf = "https://www.sciencedirect.com/science/article/pii/S0306457326005698/pdf"
+pdf_is_oa = true
+source_urls = ["https://www.sciencedirect.com/science/article/pii/S0306457326005698"]
+verified_urls = ["https://api.crossref.org/works/10.1016/j.ipm.2026.105179", "https://api.elsevier.com/content/article/PII:S0306457326005698?httpAccept=text/xml"]
+checked_date = "2026-10-27"
+identity_verified = true
+
+[[paper]]
+key = "tsaneva2026restrictions"
+title = "Knowledge Engineering With Large Language Models: A Capability Assessment in Evaluating Ontology Property Restrictions"
+authors = ["Stefani Tsaneva", "Guntur Budi Herwanto", "Majlinda Llugiqi", "Marta Sabou"]
+year = 2026
+venue = "Semantic Web 17(6), article 22104968261499449"
+doi = "10.1177/22104968261499449"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-940"]
+url = "https://journals.sagepub.com/doi/10.1177/22104968261499449"
+oa_url = "https://www.semantic-web-journal.net/system/files/swj4073.pdf"
+source_urls = ["https://journals.sagepub.com/doi/10.1177/22104968261499449", "https://www.semantic-web-journal.net/system/files/swj4073.pdf"]
+verified_urls = ["https://api.crossref.org/works/10.1177/22104968261499449", "https://www.semantic-web-journal.net/node/4073", "https://www.semantic-web-journal.net/system/files/swj4073.pdf"]
+checked_date = "2026-10-27"
+identity_verified = true
+
+[[paper]]
+key = "tsaneva2025kgvalidation"
+title = "Knowledge graph validation by integrating LLMs and human-in-the-loop"
+authors = ["Stefani Tsaneva", "Danilo Dessì", "Francesco Osborne", "Marta Sabou"]
+year = 2025
+venue = "Information Processing & Management 62(5), 104145"
+doi = "10.1016/j.ipm.2025.104145"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-941"]
+url = "https://doi.org/10.1016/j.ipm.2025.104145"
+oa_url = "https://oro.open.ac.uk/103792/1/103792.pdf"
+source_urls = ["https://www.boa.unimib.it/retrieve/b33d79d4-138c-4b90-9445-f2fa655929e5/Tsaneva-2025-Information%20Processing%20and%20Management-VoR.pdf", "https://doi.org/10.1016/j.ipm.2025.104145", "https://oro.open.ac.uk/103792/1/103792.pdf"]
+verified_urls = ["https://api.crossref.org/works/10.1016/j.ipm.2025.104145", "https://oro.open.ac.uk/103792/1/103792.pdf"]
+checked_date = "2026-10-27"
+identity_verified = true

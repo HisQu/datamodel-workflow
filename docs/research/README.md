@@ -2,6 +2,8 @@
 
 This folder keeps supplied research reports, verified authored literature/claim audits, a curated source catalog and source notes. Source claims are evidence to check; they do not decide DMW requirements or architecture.
 
+Current inventory after the [Daniel Motz intake (2026-10-27)](literature/daniel-motz-2026-10-27-intake.md): **793 allocated LIT IDs, highest LIT-941; 789 canonical catalog/metadata/source-note records; 728 verified identities and 61 unresolved/provisional; 722 skimmed and 67 unread, zero read/studied**. The metadata identifies **166 distinct primary-paper component keys**, with the separately recorded theses unchanged. The three additions are LIT-939–LIT-941. Yang's primary body is unavailable: only a discovery-provider abstract was inspected, so its primary-reading status remains unread. Two Tsaneva papers have bounded full-text skims, one of an earlier manuscript. Counts below describe historical integration scopes.
+
 ## Layout
 
 ```text
@@ -25,7 +27,7 @@ research/
 
 `2026-10-20` is a supplied source label. Capture and verification metadata use the actual date; the five Gemini captures were fetched on 2026-10-19 UTC. See the [capture map and limitations](2026-10-20-gemini/README.md).
 
-The full corpus has **745 allocated LIT IDs, with highest ID LIT-893**, and **741 canonical catalog/metadata/source-note records**. ID gaps are preserved; the highest ID is not the ID count. There are **152 distinct identified primary research-paper components**, plus two separately recorded theses. Canonical identity states are 680 verified and 61 unresolved/provisional. Reading status is 677 skimmed and 64 unread; zero read/studied. These scopes come from completed audits; catalogue integration performed no primary-source reading or fresh network verification. See the [wiki index](wiki/00%20Index.md), [complete alias map](wiki/LIT%20aliases.md), [paper component identities](wiki/Primary%20paper%20components.md) and [validation](wiki/Corpus%20validation.md).
+The R1/R2 integration baseline has **745 allocated LIT IDs, with highest ID LIT-893**, and **741 canonical catalog/metadata/source-note records**. ID gaps are preserved; the highest ID is not the ID count. There are **152 distinct identified primary research-paper components**, plus two separately recorded theses. Canonical identity states are 680 verified and 61 unresolved/provisional. Reading status is 677 skimmed and 64 unread; zero read/studied. These scopes come from completed audits; catalogue integration performed no primary-source reading or fresh network verification. See the [wiki index](wiki/00%20Index.md), [complete alias map](wiki/LIT%20aliases.md), [paper component identities](wiki/Primary%20paper%20components.md) and [validation](wiki/Corpus%20validation.md).
 
 Original scope remains 135 IDs/records and 32 paper components. The earlier five Gemini audits added 357 IDs and 353 canonical records, giving the preceding baseline of 492 allocated IDs, highest ID LIT-640, 488 canonical records and 98 paper components. The four new R1/R2 audits contribute 253 new canonical records/IDs, LIT-641 through LIT-893, and 54 additional scholarly components. Across 307 manifest rows, 54 rows reuse an existing or earlier allocated canonical source. Only six preceding-baseline canonical records gain separate report attributions; their original fields and all 488 preceding source notes remain unchanged.
 
