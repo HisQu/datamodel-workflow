@@ -12,6 +12,8 @@ Use this skill when a project needs a term that neither DMW's vocabularies nor i
 
 | Tool | Use it to |
 |---|---|
+| `search_dmw_vocabulary`, `read_dmw_term` | find `dmwp:` and `dmwt:` terms by label, IRI local name or definition, and read one term with its parents, children and the version read |
+| `read_data_type` | read a type as the Thread's pinned closure has it, after the search and before you propose an extension |
 | `read_process_graph` | see the `dmwp:` classes and properties in use; pass `about` with an item the new term concerns |
 | `search_ontology_terms`, `read_term_cards` | find terms of the project's ontology and pinned modules by label, synonym or IRI |
 | `read_ontology_slice` | see a candidate parent's neighbourhood (`depth` 1) |
@@ -25,7 +27,7 @@ Use this skill when a project needs a term that neither DMW's vocabularies nor i
 
 1. **List the needed terms.** For each: a label, a one-sentence definition, its kind (class, object property, datatype property or annotation property), and what will use it: which items, data, shapes or questions. A term nothing will use is not needed; drop it.
 2. **Search, and stop at the first fit.** For each term, look in this order:
-   1. DMW's vocabulary: read the process graph about an item the term concerns and note the `dmwp:` terms it uses;
+   1. DMW's vocabularies: `search_dmw_vocabulary` for the label, a synonym and the written-out abbreviation, then `read_dmw_term` on the best hits and `read_data_type` on a type you would reuse or extend, to read it as this Thread's pinned closure has it; read the process graph about an item the term concerns to see which `dmwp:` terms it uses;
    2. the project's ontology and its pinned modules: search by the label, a synonym and the written-out abbreviation; read the cards of the best hits and decide by definition, not label;
    3. the reference vocabularies: the term candidates the step gives you, if it gives them, and `search_reference_vocabularies` for the label, a synonym and the written-out abbreviation.
    A term that fits is reused. Write down why each remaining term is new.
@@ -38,7 +40,7 @@ Use this skill when a project needs a term that neither DMW's vocabularies nor i
 
 ## Limits today
 
-- DMW's vocabulary is not searchable over MCP. You see only the `dmwp:` terms the process graph uses. Use only those; never write a `dmwp:` or `dmwt:` IRI you have not read in a result.
+- `search_dmw_vocabulary` and `read_dmw_term` read the vocabulary of the server you talk to, which may be newer than the one a Thread's process graph used. Name the version `read_dmw_term` gives in your answer, and never write a `dmwp:` or `dmwt:` IRI you have not read in a result.
 - A process item cannot yet name a type from the project's vocabulary, and process checks do not read the project's modules. A process term proposed now serves the project's data, shapes and questions; say so in your answer.
 
 ## Rules

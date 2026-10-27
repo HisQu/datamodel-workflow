@@ -34,7 +34,7 @@
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@989c894e6c9c1944e9484a228277f12079005248"
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@76e0abcc633ae2aa631b53f277d41c093447056e"
     }
   ],
   "structure": {"kind": "sequence"}
