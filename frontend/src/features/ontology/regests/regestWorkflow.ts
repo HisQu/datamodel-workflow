@@ -1,5 +1,5 @@
 import { itemIdOf } from "../../../api/content/processDefinitions";
-import type { WorkflowSummary } from "../../../api/content/workflowsApi";
+import { coreTypeName, type WorkflowSummary } from "../../../api/content/workflowsApi";
 
 /**
  * Which pages are regests (F11; review R3): those the DMW library's "Render the regests"
@@ -12,5 +12,5 @@ export const REGEST_PAGE_OUTPUT = "page";
 
 /** "Render the regests" at the listed model version, or `null` if the project's library lacks it. */
 export function regestWorkflowOf(workflows: readonly WorkflowSummary[]): WorkflowSummary | null {
-  return workflows.find((workflow) => itemIdOf(workflow.reference) === REGEST_WORKFLOW_ITEM && workflow.outputKinds.includes("html_page")) ?? null;
+  return workflows.find((workflow) => itemIdOf(workflow.reference) === REGEST_WORKFLOW_ITEM && workflow.outputTypes.some((type) => coreTypeName(type) === "HtmlPage")) ?? null;
 }
