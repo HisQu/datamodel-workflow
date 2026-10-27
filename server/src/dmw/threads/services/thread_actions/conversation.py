@@ -25,7 +25,6 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.lifecycles import StepProgressState, TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
-from dmw.threads.preparation.turn_inputs import input_values_not_taken
 from dmw.threads.protocol.turns import (
     AgentSetupKind,
     ProviderContact,
@@ -59,6 +58,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import Mention, ThreadEntry
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.change_set_reviews import (
         ChangeSetReviewAnswers,
@@ -170,13 +170,18 @@ class Conversation:
                     details={"field": "step_key"},
                 )
             supersedes = _superseded_request(loaded, turn_kind, step_key)
-            human_step_key = _human_step_key(loaded, turn_kind, step_key, step)
-            if human_step_key is not None:
-                if input_values:
-                    raise input_values_not_taken(step_kind="human")
+            if _names_human_step(loaded, turn_kind, step_key, step):
                 # A human step has no turn: running it again asks the participants again
-                # (threads.md T-7, `done -> in_progress: rerun`).
-                return await self._request_human_step(loaded, human_step_key, key, actor)
+                # (threads.md T-7, `done -> in_progress: rerun`), with this run's values.
+                plan = runner.plan(
+                    loaded,
+                    turn_kind=turn_kind,
+                    step_key=step_key,
+                    covers=(),
+                    requested_by=actor,
+                    input_values=input_values,
+                )
+                return await self._request_human_step(loaded, plan, key, actor)
             plan = runner.plan(
                 loaded,
                 turn_kind=turn_kind,
@@ -215,11 +220,11 @@ class Conversation:
         return entry
 
     async def _request_human_step(
-        self, loaded: LoadedThread, step_key: str, key: str, actor: UserId
+        self, loaded: LoadedThread, plan: TurnPlan, key: str, actor: UserId
     ) -> ThreadEntry:
         require_no_open_human_step(loaded.view)
         runner = self._context.runner
-        draft = await runner.human_step_draft(loaded, step_key)
+        draft = await runner.human_step_draft(loaded, plan)
         entry = await runner.record(
             loaded,
             EntryDraft(author=user_author(actor), payload=draft.payload, idempotency_key=key),
@@ -411,11 +416,11 @@ def _superseded_request(
     return waiting.request_entry
 
 
-def _human_step_key(
+def _names_human_step(
     loaded: LoadedThread, turn_kind: TurnKind, step_key: str | None, step: VersionRef | None
-) -> str | None:
-    """The key of the Workflow's human step a step request names, if it names one."""
+) -> bool:
+    """Whether a step request names a human step of the Workflow by its key."""
     if turn_kind is not TurnKind.STEP or step_key is None or step is not None:
-        return None
+        return False
     outline_step = loaded.outline.step(step_key) if loaded.outline is not None else None
-    return step_key if outline_step is not None and outline_step.kind == "human" else None
+    return outline_step is not None and outline_step.kind == "human"

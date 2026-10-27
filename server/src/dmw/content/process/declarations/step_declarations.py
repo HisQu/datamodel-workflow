@@ -46,7 +46,12 @@ from dmw.content.process.selectors import (
     SubjectTextSelector,
 )
 from dmw.content.process.step_inputs import InputSource, SelectorSource
-from dmw.content.process.steps import AgentStepDefinition, ChangeSetOutput, OutputPartName
+from dmw.content.process.steps import (
+    AgentStepDefinition,
+    ChangeSetOutput,
+    HumanStepDefinition,
+    OutputPartName,
+)
 from dmw.content.process.tool_steps import (
     CorpusProposalTarget,
     ProposalTarget,
@@ -136,7 +141,10 @@ def input_target(definition: StepDefinition, declaration: InputDeclaration) -> I
 
 def value_inputs(definition: StepDefinition) -> frozenset[str]:
     """The slots a step run's value can fill: those a placeholder or a tool input reads
-    (W-4). A slot only a few-shot ranking reads takes an entry, not a value."""
+    (W-4), and every slot of a human step, which shows each to its participants. A slot
+    only a few-shot ranking reads takes an entry, not a value."""
+    if isinstance(definition, HumanStepDefinition):
+        return frozenset(definition.inputs)
     return frozenset(
         source.input for source in _sources(definition) if isinstance(source, InputSource)
     )
