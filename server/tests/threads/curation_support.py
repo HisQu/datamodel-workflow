@@ -1,0 +1,37 @@
+"""Module A's curation answers for module C's tests (ADR-0026-D7). Fictional users only."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads import CuratorStanding
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content.public.project import ItemLocation
+    from dmw.content.public.reviews import ReviewDecisionKind
+    from dmw.kernel.ids import ProjectId, UserId
+
+
+@dataclass
+class FakeCuration:
+    """Module A's curation answers: each curator here curates every touched item."""
+
+    curators: set[UserId] = field(default_factory=set)
+
+    async def standing(
+        self,
+        project_id: ProjectId,
+        actor: UserId,
+        touched: Sequence[ItemLocation],
+        decision: ReviewDecisionKind,
+    ) -> CuratorStanding:
+        del project_id, decision
+        if actor not in self.curators:
+            raise DmwError(ErrorCode.PERMISSION_DENIED, "Not a fictional curator.")
+        return CuratorStanding(
+            covered_items=frozenset(touched), grants=(), second_reviewer_required=False
+        )

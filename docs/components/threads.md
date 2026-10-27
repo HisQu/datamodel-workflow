@@ -1091,3 +1091,43 @@ Code: `threads/domain/fork_continuation.py` (the rule), `threads/domain/path_pro
    is outside this package, so the behaviour here is unchanged.
 3. **Review branches (the Sol review's design limit 2).** Refused for now (above); a rule
    for which branch proposes, or how branches converge, is Johannes's.
+
+## As built: change-set reviews in Threads (ADR-0026 slice 2, P3, 2026-10-27)
+
+Built on `wt/p3-work-in-threads`. ADR-0026 is accepted; the parts from ADR-0031 are built
+provisionally, awaiting acceptance.
+
+- **Curators answer a review step.** A human step with the response `review_change_set`
+  reviews the change set its input names. Each curator answers on the head they saw:
+  approve, request changes, scrap or merge (`human-inputs` with `review`). Module A's
+  coverage comes through the port `ChangeSetCuration`, whose adapter uses the review
+  routes' own rule. Module B records the decision first; the answer entry follows, on a
+  freshly read head where the request still waits. An approval leaves the step waiting for
+  the other curators. A merge is admitted by B's `merge_admission`, the same rules as the
+  merge, and settles the step. A send-back makes the step that produced the change set due
+  again, on request, and hands its comment to that step's next turn. A scrap settles the
+  step; nothing after it becomes due. Curators answer while the Thread is saved.
+- **The merge is a step.** `builtin:merge_change_set@1` merges, through
+  `ReviewService.merge`, the change set its input names, as the curator whose merge answer
+  that input was read from, after A answers their coverage again. Its output is the head B
+  merged. After a stop, a built-in turn is finished from the outputs it recorded, run again
+  when its effect's owner reconciles it (the checks, the merge), or recorded as
+  `turn_interrupted`.
+- **One review subject.** Module B records which Thread step decides each change set; the
+  first review step requested for it claims it. Answers and merges from any other Thread,
+  a fork included, are refused with the review Thread named. Reviews and inbox rows name
+  it (ADR-0031 D4).
+- **Outcomes.** B publishes `ChangeSetOutcomeRecorded` for a send-back, a scrap or a merge.
+  Each origin Thread and the review Thread gets one `outcome_notice` entry per outcome,
+  read from B's history; startup reconciles open Threads. The Thread shows its
+  `latest_outcome`; "completed" keeps its execution meaning.
+- **Routes as adapters.** Where a review subject exists, the decide and merge routes answer
+  through that step. Change sets made outside any Workflow are still decided directly until
+  ensured review Threads exist.
+- **Edit steps** (ADR-0031 D2). A human step with the response `propose_change` takes the
+  change set the person saved in today's form: the Thread's project content, open, at its
+  head, written by them and reviewed in no other Thread. The review tail decides it.
+
+Not yet: ensured review Threads (ADR-0032 D3's start inputs), the library Workflows with the
+review tail and "Edit an item" (slice 2f), the write-route ratchet (D6), the self-merge
+policy (2e), and memories as Workflows (ADR-0031 D5).

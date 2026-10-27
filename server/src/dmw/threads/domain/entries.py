@@ -13,7 +13,17 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field, JsonValue, StringConstraints
 
+from dmw.content.public.project import CheckRunId
+from dmw.content.public.reviews import (
+    AcknowledgementRequest,
+    ConflictCheckId,
+    ReleaseNote,
+    ReviewDecisionKind,
+    VersionBump,
+)
+from dmw.content.public.versioning import ChangeSetEvent
 from dmw.data import ResultKeyText
+from dmw.kernel.ids import ItemId
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
 from dmw.threads.domain.tool_turn_entries import (
@@ -66,6 +76,7 @@ class EntryKind(StrEnum):
     HOSTING_CHANGED = "hosting_changed"
     FORK_OFFERED = "fork_offered"
     PROBLEM = "problem"
+    OUTCOME_NOTICE = "outcome_notice"
 
 
 # ---------------------------------------------------------------- authors
@@ -225,13 +236,90 @@ class HumanStepRequestedPayload(ThreadsModel):
         return next((item for item in self.inputs if item.slot == slot), None)
 
 
+class MergeAcknowledgementAnswer(ThreadsModel):
+    """What the curator asking to merge saw and accepts as open (reviews.md R-3)."""
+
+    check_run_id: str | None
+    conflict_check_id: str | None
+    note: Annotated[str, StringConstraints(min_length=1)]
+
+    def request(self) -> AcknowledgementRequest:
+        """As module B takes it."""
+        return AcknowledgementRequest(
+            check_run_id=CheckRunId.parse(self.check_run_id) if self.check_run_id else None,
+            conflict_check_id=(
+                ConflictCheckId.parse(self.conflict_check_id) if self.conflict_check_id else None
+            ),
+            note=self.note,
+        )
+
+
+class ReleaseAnswer(ThreadsModel):
+    """The changelog line and the size of the change a merge records (v1's publish dialog)."""
+
+    note: str
+    version_bump: VersionBump | None
+    item_bumps: dict[str, VersionBump] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
+    """By item ID, the bump the curator confirmed for a modified item (ADR-0033 D3)."""
+
+    @classmethod
+    def of(cls, release: ReleaseNote) -> ReleaseAnswer:
+        """As module B gave it."""
+        return cls(
+            note=release.note,
+            version_bump=release.version_bump,
+            item_bumps={str(item_id): bump for item_id, bump in release.item_bumps.items()},
+        )
+
+    def release_note(self) -> ReleaseNote:
+        """As module B takes it."""
+        return ReleaseNote(
+            note=self.note.strip(),
+            version_bump=self.version_bump,
+            item_bumps={ItemId.parse(item_id): bump for item_id, bump in self.item_bumps.items()},
+        )
+
+
+class ChangeSetReviewAnswer(ThreadsModel):
+    """A curator's answer to a `review_change_set` step (ADR-0026-D2), recorded after
+    module B recorded the decision. The answer's `result` is the change set at the head it
+    was made on. An approval leaves the step waiting for the other curators; a merge, a
+    send-back or a scrap settles it."""
+
+    decision: ReviewDecisionKind
+    send_back_to: StepKey | None = Field(default=None, exclude_if=lambda value: value is None)
+    """For a send-back: the step whose output was reviewed; it becomes due again, on request."""
+    acknowledgement: MergeAcknowledgementAnswer | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """For a merge: what the curator acknowledged; the merge step passes it to module B."""
+    release: ReleaseAnswer | None = Field(default=None, exclude_if=lambda value: value is None)
+    """For a merge: its release note, if the curator wrote one."""
+
+    @property
+    def settles_step(self) -> bool:
+        return self.decision is not ReviewDecisionKind.APPROVE
+
+
 class HumanInputPayload(ThreadsModel):
     kind: Literal["human_input"]
     answers_entry: EntryNumber
     comment: str | None
     choice: KeyName | None
     result: StructuredOutput | None
-    """For `review_output`: the confirmed or edited result."""
+    """For `review_output`: the confirmed or edited result. For `review_change_set`: the
+    change set at the reviewed head."""
+    review: ChangeSetReviewAnswer | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """For `review_change_set`: the curator's decision; absent for every other response."""
+
+    @property
+    def chosen(self) -> str | None:
+        """The option chosen, or a curator's decision."""
+        return self.review.decision.value if self.review is not None else self.choice
 
 
 # ---------------------------------------------------------------- host and settings
@@ -319,6 +407,20 @@ class ProblemPayload(ThreadsModel):
     concerns: ProblemConcern
 
 
+class OutcomeNoticePayload(ThreadsModel):
+    """What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent
+    back, scrapped or merged, by whom and why, as module B recorded it. Written once per
+    outcome; the Thread's header shows the latest."""
+
+    kind: Literal["outcome_notice"]
+    change_set_id: str
+    outcome: ChangeSetEvent
+    by: UserIdText
+    reason: str
+    merged_head: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    """For a merge: the change set head that was merged."""
+
+
 type EntryPayload = Annotated[
     ThreadStartedPayload
     | ForkOriginPayload
@@ -336,7 +438,8 @@ type EntryPayload = Annotated[
     | HostChangedPayload
     | HostingChangedPayload
     | ForkOfferedPayload
-    | ProblemPayload,
+    | ProblemPayload
+    | OutcomeNoticePayload,
     Field(discriminator="kind"),
 ]
 

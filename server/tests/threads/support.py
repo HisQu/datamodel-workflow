@@ -16,14 +16,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content import build_content_module_from_parts, light_search_adapters
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.public.project import CreateItem, ProjectItemKind
-from dmw.data import (
-    CurationState,
-    ExtractionFacts,
-    ExtractionRecord,
-    GraphDigests,
-    RecordedExtraction,
-    build_check_engine,
-)
+from dmw.data import build_check_engine
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import EventBus
 from dmw.kernel.ids import (
@@ -58,6 +51,7 @@ from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTAT
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.support import FixedProjectCurators, version_store_provider
 from tests.support import FakeLibraryPins, admit_any_pins
+from tests.threads.curation_support import FakeCuration
 from tests.threads.fictional_threads import (
     AGENT_ID,
     ANNOTATION_PROMPT,
@@ -66,6 +60,7 @@ from tests.threads.fictional_threads import (
     annotation_step,
     one_step_workflow,
 )
+from tests.threads.knowledge_support import FakeKnowledgeIntake
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
@@ -74,7 +69,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
-    from dmw.data import EmbeddedCheckEngine, ResultReference
+    from dmw.data import EmbeddedCheckEngine
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads import ThreadsModule
@@ -195,41 +190,6 @@ class FakeParticipants:
         return f"Fictional library {str(project_id)[-4:]}"
 
 
-@dataclass
-class FakeKnowledgeIntake:
-    """Module D's extraction results: notes the facts module C hands over (K-2)."""
-
-    recorded: list[ExtractionFacts] = field(default_factory=list)
-
-    async def record(self, facts: ExtractionFacts) -> RecordedExtraction:
-        self.recorded.append(facts)
-        return RecordedExtraction(
-            record=ExtractionRecord(
-                facts=facts,
-                state=CurationState.PROPOSED,
-                digests=GraphDigests(
-                    mapping_version="dmw-provenance@1",
-                    assertion="sha256:" + "0" * 64,
-                    provenance="sha256:" + "0" * 64,
-                    quads=0,
-                ),
-                recorded_at=facts.recorded_at,
-                decisions=(),
-            ),
-            created=True,
-        )
-
-    async def view(self, source: ResultReference) -> ExtractionRecord:
-        for facts in self.recorded:
-            if str(facts.key) == str(source):
-                return (await self.record(facts)).record
-        raise DmwError(
-            ErrorCode.RESOURCE_NOT_FOUND,
-            "No extraction result.",
-            details={"resource_kind": "extraction"},
-        )
-
-
 class FakeConnectorSocket:
     """The hub's socket port, driven by a test: frames in through a queue, out to a list."""
 
@@ -320,6 +280,7 @@ class World:
     upload_tokens: FakeUploadTokens
     knowledge: FakeKnowledgeIntake
     pins: FakeLibraryPins
+    curation: FakeCuration
     project_id: ProjectId
     host: UserId
     connector_id: ConnectorId
@@ -345,6 +306,7 @@ class World:
             now=self.clock.now,
             server_version="0.1.0-test",
             library_pin_permission=self.pins,
+            change_set_curation=self.curation,
         )
 
     def settings(self) -> ThreadSettings:
@@ -365,6 +327,7 @@ async def build_world(
 ) -> World:
     check_engine = build_check_engine(settings.data.checks)
     check_engine.start()
+    events = EventBus()
     # Stop the engine if setup fails: callers start their teardown only after this returns.
     try:
         content = build_content_module_from_parts(
@@ -377,6 +340,7 @@ async def build_world(
             iri_base=settings.data.identifiers.iri_base,
             project_curators=FixedProjectCurators(),
             now=lambda: datetime.now(UTC),
+            events=events,
         )
         project_id = ProjectId.generate()
         host = UserId.generate()
@@ -433,13 +397,13 @@ async def build_world(
         content_version = CollectionVersionRef(
             collection_id=view.record.collection_id, commit=view.diff.head
         )
-        events = EventBus()
         clock = FakeClock()
         identity = FakeIdentity()
         tokens = FakeTokens()
         upload_tokens = FakeUploadTokens()
         knowledge = FakeKnowledgeIntake()
         pins = FakeLibraryPins()
+        curation = FakeCuration()
         connector_id = ConnectorId.generate()
         identity.connectors[connector_id] = host
         threads = build_threads_module(
@@ -455,6 +419,7 @@ async def build_world(
             now=clock.now,
             server_version="0.1.0-test",
             library_pin_permission=pins,
+            change_set_curation=curation,
         )
         await threads.ensure_storage_ready()
         return World(
@@ -467,6 +432,7 @@ async def build_world(
             upload_tokens=upload_tokens,
             knowledge=knowledge,
             pins=pins,
+            curation=curation,
             project_id=project_id,
             host=host,
             connector_id=connector_id,

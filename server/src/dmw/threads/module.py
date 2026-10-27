@@ -12,7 +12,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from dmw.kernel.events import ConnectorRevoked
+from dmw.kernel.events import ChangeSetOutcomeRecorded, ConnectorRevoked
 from dmw.threads.batches import BatchRuns, build_batch_runs
 from dmw.threads.capabilities.overrides import load_installation_rules
 from dmw.threads.capabilities.route_check import CapabilityChecker
@@ -45,9 +45,11 @@ from dmw.threads.screening import SecretScreening
 from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
 from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotationProposals
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
+from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
 from dmw.threads.services.thread_actions.offers import Offers
+from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
 from dmw.threads.services.thread_actions.source_updates import SourceUpdates
 from dmw.threads.services.thread_actions.thread_control import Hosting
 from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
@@ -77,6 +79,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
     from dmw.threads.ports import (
+        ChangeSetCuration,
         ConnectorIdentity,
         LibraryPinPermission,
         MemoryCleanupPermission,
@@ -129,6 +132,10 @@ class ThreadsModule:
     batches: BatchRuns
     """One Workflow over many documents, one child Thread each (FR-WF-5)."""
     memories: ThreadMemories
+    change_set_reviews: ChangeSetReviewAnswers
+    """Curators' answers to review steps, also for the review routes (ADR-0026-D6)."""
+    review_outcomes: ReviewOutcomes
+    """What became of the change sets Threads proposed or review (ADR-0026-D4)."""
     source_updates: SourceUpdates
     """Corpora that follow hosted sources are updated by Workflows (M3-1)."""
     """Notes and verbatim passages kept at hand (memory.md)."""
@@ -138,8 +145,9 @@ class ThreadsModule:
         await self.memories.storage.ensure_ready()
 
     async def recover(self) -> None:
-        """Complete turn records whose result entry exists, then let the runner decide
-        for every open Thread: a step due before a stop is requested once (T-11)."""
+        """Complete turn records whose result entry exists, finish built-in turns the
+        server stopped while they ran, then let the runner decide for every open Thread: a
+        step due before a stop is requested once (T-11)."""
         storage = self.storage
         await storage.ensure_ready()
         for turn in await storage.turns.list_in_states(_UNFINISHED_STATES):
@@ -151,7 +159,10 @@ class ThreadsModule:
                 payload, TurnFinishedPayload | ToolTurnFinishedPayload
             ):
                 await self.results.finish_record(turn, payload.outcome, stored.number)
+            elif turn.runs_on_server and turn.state is TurnState.DISPATCHED:
+                await self.runner.recover_server_turn(turn)
         for thread in await storage.threads.list_not_closed():
+            await self.review_outcomes.reconcile(thread.thread_id)
             await self.runner.advance(thread.thread_id)
         await self.batches.scheduler.sweep()
 
@@ -177,6 +188,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     server_version: str,
     memory_cleanup_permission: MemoryCleanupPermission | None = None,
     library_pin_permission: LibraryPinPermission | None = None,
+    change_set_curation: ChangeSetCuration | None = None,
 ) -> ThreadsModule:
     check_preamble_method(settings.default_history_preamble)
     hub_settings = settings.connector_hub
@@ -257,6 +269,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         source_inputs=source_inputs,
         content=content,
         results=tool_results,
+        log=log,
+        curation=change_set_curation,
         server_version=server_version,
         now=now,
     )
@@ -366,8 +380,11 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
     knowledge_handoff = KnowledgeHandoff(context, reads, knowledge)
     events.subscribe(ThreadEntryAppended, knowledge_handoff.on_entry_appended)
+    change_set_reviews = ChangeSetReviewAnswers(context, change_set_curation)
     conversation = Conversation(
-        context, maximum_output_items=mcp.maximum_annotations_per_submission
+        context,
+        maximum_output_items=mcp.maximum_annotations_per_submission,
+        reviews=change_set_reviews,
     )
     batches = build_batch_runs(
         connection,
@@ -381,6 +398,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         ThreadEntryAppended,
         ContentAnnotationProposals(context, grouping=batches.chunks).on_entry_appended,
     )
+    review_outcomes = ReviewOutcomes(context)
+    events.subscribe(ChangeSetOutcomeRecorded, review_outcomes.on_outcome_recorded)
     events.subscribe(ThreadEntryAppended, batches.scheduler.on_entry_appended)
     return ThreadsModule(
         settings=settings,
@@ -421,6 +440,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         knowledge_handoff=knowledge_handoff,
         batches=batches,
         memories=memories,
+        change_set_reviews=change_set_reviews,
+        review_outcomes=review_outcomes,
         source_updates=SourceUpdates(
             content=content, starts=starts, hosting=hosting, runner=runner, presence=presence
         ),

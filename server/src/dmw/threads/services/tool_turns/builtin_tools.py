@@ -9,6 +9,14 @@ module that owns the data, and records the result like a connector's.
 check run (SHACL shapes, competency questions, consistency and unsatisfiable classes,
 through D's check contract), and outputs the report as a `check_report`.
 
+`builtin:merge_change_set@1` merges what a curator asked to merge in a review step
+(`ChangeSetMerges`, ADR-0026-D2).
+
+After a stop, a turn the server was running is run again only where the effect's owner
+says whether it happened (`recover`): the checks write only their run, and module B's
+recorded merge decision is its durable intent. Any other built-in turn is recorded as
+interrupted; a person decides whether to run it again (ADR-0026-D5).
+
 The memory cleanup's four tools (`builtin:flag_unused_memories@1` and its siblings,
 memory.md MEM-6) run in the Thread's project through `MemoryCleanupTools`.
 """
@@ -24,18 +32,25 @@ from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.lifecycles import TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolRuntimeUsed, ToolTurnRequestedPayload
+from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_TOOLS
 from dmw.threads.preparation.step_catalogue.catalogue import (
     CHECK_REPORT_OUTPUT,
     CHECKED_CHANGE_SET_INPUT,
+    MERGE_CHANGE_SET,
     RUN_CHECKS,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.services.tool_turns.batch_tools import BatchTools
+from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
-from dmw.threads.services.tool_turns.tool_turn_results import ToolRunOutcome, tool_turn_request
+from dmw.threads.services.tool_turns.tool_turn_results import (
+    TOOL_OUTPUT_KEY_PREFIX,
+    ToolRunOutcome,
+    tool_turn_request,
+)
 from dmw.threads.services.turns.turn_results import EMPTY_USAGE
 
 if TYPE_CHECKING:
@@ -51,9 +66,14 @@ if TYPE_CHECKING:
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.ports import ChangeSetCuration
+    from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
 
 _logger: Final = logging.getLogger(__name__)
+
+_RECONCILED_BY_OWNER: Final = frozenset({RUN_CHECKS, MERGE_CHANGE_SET})
+"""Built-in tools safe to run again after a stop: their owner reconciles the effect."""
 
 
 @final
@@ -62,6 +82,7 @@ class BuiltinToolRunner:
         "_batch",
         "_content",
         "_memory_cleanup",
+        "_merges",
         "_now",
         "_results",
         "_server_version",
@@ -75,10 +96,13 @@ class BuiltinToolRunner:
         source_inputs: SourceInputs,
         content: ContentModule,
         results: ToolTurnResults,
+        log: ThreadLog,
+        curation: ChangeSetCuration | None,
         server_version: str,
         now: Callable[[], datetime],
     ) -> None:
         self._batch = BatchTools(content, storage, source_inputs)
+        self._merges = ChangeSetMerges(content, storage, log, curation)
         self._storage = storage
         self._content = content
         self._results = results
@@ -106,6 +130,47 @@ class BuiltinToolRunner:
             return True
         return False
 
+    async def recover(self, turn: TurnRecord) -> None:
+        """A built-in turn the server stopped while it ran (`dispatched`, no result): finished
+        from its outputs if it recorded them all, run again if it recorded none and its
+        effect's owner reconciles it, otherwise recorded as interrupted."""
+        request = await tool_turn_request(self._storage, turn)
+        recorded = await self._recorded_outputs(turn, request)
+        if recorded is not None and len(recorded) == len(request.run.outputs):
+            await self._completed(turn, recorded, started=self._now())
+            return
+        if not recorded and BuiltinToolRef.parse(request.run.tool) in _RECONCILED_BY_OWNER:
+            await self._run(turn)
+            return
+        await self._results.fail(
+            turn,
+            DmwError(
+                ErrorCode.TURN_INTERRUPTED,
+                "The server stopped while this built-in tool ran, so whether its work was "
+                "done is unknown. Check, then run the step again if it is needed.",
+            ),
+            provider_contact=ProviderContact.NONE,
+        )
+
+    async def _recorded_outputs(
+        self, turn: TurnRecord, request: ToolTurnRequestedPayload
+    ) -> dict[str, ToolValue] | None:
+        """The outputs the turn recorded before a stop, by their own keys; `None` if none."""
+        recorded: dict[str, ToolValue] = {}
+        for name in request.run.outputs:
+            stored = await self._storage.entries.find_by_key(
+                turn.thread_id, f"{TOOL_OUTPUT_KEY_PREFIX}{turn.turn_id}:{name}"
+            )
+            payload = stored.entry().payload if stored is not None else None
+            if isinstance(payload, StepOutputPayload) and isinstance(
+                payload.output, ToolValueOutput
+            ):
+                output = payload.output
+                recorded[name] = ToolValue(
+                    kind=output.value_kind, value=output.value, digest=output.digest
+                )
+        return recorded or None
+
     async def _run(self, turn: TurnRecord) -> None:
         started = self._now()
         try:
@@ -120,6 +185,11 @@ class BuiltinToolRunner:
                 turn, to_dmw_error(error), provider_contact=ProviderContact.NONE
             )
             return
+        await self._completed(turn, outputs, started=started)
+
+    async def _completed(
+        self, turn: TurnRecord, outputs: dict[str, ToolValue], *, started: datetime
+    ) -> None:
         await self._results.record(
             turn,
             ToolRunOutcome(
@@ -153,6 +223,8 @@ class BuiltinToolRunner:
             return await self._memory_cleanup.run(
                 tool, thread.project_id, request.run.parameters, actor=turn.host
             )
+        if tool == MERGE_CHANGE_SET:
+            return await self._merges.run(turn, request)
         if tool != RUN_CHECKS:
             raise DmwError(
                 ErrorCode.TOOL_RUNTIME_UNAVAILABLE,

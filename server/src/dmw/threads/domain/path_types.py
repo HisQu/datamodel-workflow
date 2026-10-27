@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal
 
 from dmw.content.public.process import OutputPartName
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
-    from dmw.threads.domain.entries import KeptInputChange
+    from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
     from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import StructuredOutput
@@ -147,4 +148,11 @@ class PathView:
     kept_input_changes: tuple[KeptInputChange, ...] = ()
     """Notes on kept steps the path's latest fork recorded, for the steps that have not run
     again since (threads.md, As built: fork continuation and reruns)."""
+    latest_outcome: OutcomeNoticePayload | None = None
+    """The latest outcome of a change set the Thread proposed or reviews (ADR-0026-D4)."""
+    sent_back_comments: Mapping[str, UncoveredMessage] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
+    """Step key → the curator's comment of a send-back to it (ADR-0026 Q6): the step's next
+    turn hands it over, whatever its session."""
     """Human step requests withdrawn because an earlier step ran again (RF-03)."""

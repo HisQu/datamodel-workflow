@@ -100,7 +100,7 @@ def _conversation_line(  # noqa: PLR0911 - one case per entry kind
         case HumanStepRequestedPayload():
             return f"#{entry.number} Step '{payload.step_key}' asks: {payload.instructions}"
         case HumanInputPayload():
-            parts = [part for part in (payload.choice, payload.comment) if part]
+            parts = [part for part in (payload.chosen, payload.comment) if part]
             if payload.result is not None:
                 parts.append(structured_output_text(payload.result))
             name = (

@@ -187,7 +187,7 @@ def entry_text(entry: ThreadEntry) -> str:
         case HumanInputPayload() if payload.result is not None:
             return structured_output_text(payload.result)
         case HumanInputPayload():
-            return payload.comment or payload.choice or ""
+            return payload.comment or payload.chosen or ""
         case _:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,

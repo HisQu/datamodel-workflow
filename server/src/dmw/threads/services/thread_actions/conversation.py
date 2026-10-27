@@ -12,9 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.process import ValueKind, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.answering import addresses_agent, pending_messages
 from dmw.threads.domain.entries import (
@@ -26,7 +24,7 @@ from dmw.threads.domain.entries import (
 )
 from dmw.threads.domain.lifecycles import StepProgressState, TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
-from dmw.threads.domain.turn_entries import ToolValueOutput, TurnRequestedPayload
+from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.preparation.turn_inputs import input_values_not_taken
 from dmw.threads.protocol.turns import (
     AgentSetupKind,
@@ -35,12 +33,21 @@ from dmw.threads.protocol.turns import (
     TurnOutcome,
 )
 from dmw.threads.services.output_checks.human import check_human_output
+from dmw.threads.services.thread_actions.human_responses import (
+    WORKSPACE_FILE_RESPONSE,
+    check_response,
+    workspace_file_result,
+)
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.review_subjects import (
+    PROPOSE_CHANGE_RESPONSE,
+    proposed_change_set,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -53,6 +60,10 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_actions.change_set_reviews import (
+        ChangeSetReviewAnswers,
+        ReviewAnswer,
+    )
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 MESSAGE_KEY_PREFIX: Final = "message:"
@@ -62,11 +73,18 @@ HUMAN_INPUT_KEY_PREFIX: Final = "human-input:"
 
 @final
 class Conversation:
-    __slots__ = ("_context", "_maximum_output_items")
+    __slots__ = ("_context", "_maximum_output_items", "_reviews")
 
-    def __init__(self, context: ServiceContext, *, maximum_output_items: int) -> None:
+    def __init__(
+        self,
+        context: ServiceContext,
+        *,
+        maximum_output_items: int,
+        reviews: ChangeSetReviewAnswers,
+    ) -> None:
         self._context = context
         self._maximum_output_items = maximum_output_items
+        self._reviews = reviews
 
     async def append_message(
         self,
@@ -260,9 +278,25 @@ class Conversation:
         client_key: str,
         actor: UserId,
         workspace_file: str | None = None,
+        review: ReviewAnswer | None = None,
     ) -> ThreadEntry:
+        """`review` answers a `review_change_set` step, with module B's decision rules."""
         context = self._context
         key = f"{HUMAN_INPUT_KEY_PREFIX}{client_key}"
+        if review is not None:
+            if choice is not None or result is not None or workspace_file is not None:
+                raise DmwError(
+                    ErrorCode.OUTPUT_INVALID,
+                    "A change set review is answered with a decision and a comment only.",
+                    details={"field": "review"},
+                )
+            return await self._reviews.answer(
+                thread_id,
+                answers_entry=answers_entry,
+                answer=review,
+                idempotency_key=key,
+                actor=actor,
+            )
         existing = await context.storage.entries.find_by_key(thread_id, key)
         if existing is not None:
             return existing.entry()
@@ -288,15 +322,20 @@ class Conversation:
                 details={"entry_number": answers_entry},
             )
         if request.payload.response.get("kind") == WORKSPACE_FILE_RESPONSE:
-            result = _workspace_file_result(request.payload, workspace_file, result)
+            result = workspace_file_result(request.payload, workspace_file, result)
         elif workspace_file is not None:
             raise DmwError(
                 ErrorCode.OUTPUT_INVALID,
                 "Only a step that asks for a workspace file takes one.",
                 details={"field": "workspace_file"},
             )
-        _check_response(request.payload, comment=comment, choice=choice, result=result)
-        if result is not None:
+        check_response(request.payload, comment=comment, choice=choice, result=result)
+        if request.payload.response.get("kind") == PROPOSE_CHANGE_RESPONSE:
+            thread = loaded.thread
+            result = await proposed_change_set(
+                context.content, thread.thread_id, thread.project_id, actor, result
+            )
+        elif result is not None:
             result = await check_human_output(
                 context.content, result, maximum_items=self._maximum_output_items
             )
@@ -380,88 +419,3 @@ def _human_step_key(
         return None
     outline_step = loaded.outline.step(step_key) if loaded.outline is not None else None
     return step_key if outline_step is not None and outline_step.kind == "human" else None
-
-
-WORKSPACE_FILE_RESPONSE: Final = "workspace_file"
-
-
-def _workspace_file_result(
-    request: HumanStepRequestedPayload, path: str | None, result: StructuredOutput | None
-) -> ToolValueOutput:
-    """The `workspace_file` value of an answer: the path, checked against the step's
-    suffixes; the file itself is read on the host's PC by the tool step that uses it."""
-    suffixes = request.response.get("suffixes")
-    allowed = (
-        tuple(suffix for suffix in suffixes if isinstance(suffix, str))
-        if isinstance(suffixes, list)
-        else ()
-    )
-    value: JsonValue = {"path": path}
-    problems: list[JsonValue] = []
-    if result is not None:
-        problems.append("A workspace file is named by its path, not by a result.")
-    if path is None:
-        problems.append("Name the file by its path in your workspace.")
-    else:
-        problems.extend(value_problems(ValueKind.WORKSPACE_FILE, value))
-        if allowed and not path.lower().endswith(allowed):
-            problems.append(f"The file must end with {' or '.join(allowed)}.")
-    if problems:
-        raise DmwError(
-            ErrorCode.OUTPUT_INVALID,
-            " ".join(str(problem) for problem in problems),
-            details={"problems": problems},
-        )
-    return ToolValueOutput(
-        output_kind="value",
-        value_kind=ValueKind.WORKSPACE_FILE,
-        value=value,
-        digest=jcs_digest(value),
-    )
-
-
-def _check_response(
-    request: HumanStepRequestedPayload,
-    *,
-    comment: str | None,
-    choice: str | None,
-    result: StructuredOutput | None,
-) -> None:
-    """The answer fits the step's response definition (W-11)."""
-    response = request.response
-    kind = response.get("kind")
-    problems: list[str] = []
-    if kind == "text" and not (comment and comment.strip()):
-        problems.append("A text response needs a comment.")
-    if kind == "choice":
-        options = response.get("options")
-        keys = (
-            {option.get("key") for option in options if isinstance(option, dict)}
-            if isinstance(options, list)
-            else set()
-        )
-        if choice not in keys:
-            problems.append("The choice is none of the step's options.")
-    if kind == "review_output":
-        reviewed_input = request.reviewed_input()
-        reviewed = reviewed_input.value if reviewed_input is not None else None
-        if result is None:
-            problems.append("A review answer confirms or edits the reviewed result.")
-        elif reviewed is None:
-            problems.append("The review input has no structured result to confirm or edit.")
-        elif (
-            result.output_kind != reviewed.output_kind
-            or getattr(result, "document", None) != getattr(reviewed, "document", None)
-            or getattr(result, "label_list", None) != getattr(reviewed, "label_list", None)
-            or getattr(result, "model", None) != getattr(reviewed, "model", None)
-            or getattr(result, "documents", None) != getattr(reviewed, "documents", None)
-        ):
-            problems.append("The edited result must keep the reviewed result's kind and versions.")
-        if response.get("comment") == "required" and not (comment and comment.strip()):
-            problems.append("This review needs a comment.")
-    if problems:
-        raise DmwError(
-            ErrorCode.OUTPUT_INVALID,
-            " ".join(problems),
-            details={"problems": list(problems)},
-        )

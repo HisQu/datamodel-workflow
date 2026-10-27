@@ -89,6 +89,7 @@ def test_the_step_catalogue_lists_what_steps_may_name(client: TestClient) -> Non
     builtin = {tool["reference"]: tool for tool in body["builtin_tools"]}
     assert set(builtin) == {
         "builtin:run_checks@1",
+        "builtin:merge_change_set@1",
         "builtin:flag_unused_memories@1",
         "builtin:retire_stale_memories@1",
         "builtin:expire_memory_proposals@1",

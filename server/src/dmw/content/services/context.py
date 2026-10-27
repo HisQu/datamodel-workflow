@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import CandidateSettings
+    from dmw.kernel.events import EventBus
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.kernel.instance_iris import InstanceIris
 
@@ -87,6 +88,8 @@ class ContentContext:
     process_graphs: ProcessGraphCache = field(default_factory=ProcessGraphCache)
     version_labels: VersionLabelIndexes = field(default_factory=VersionLabelIndexes)
     """Semantic version labels, derived (ADR-0033, built provisionally)."""
+    events: EventBus | None = None
+    """Where module B tells others what it recorded (ADR-0026-D4); none in some tests."""
 
     async def collection(
         self, collection_id: CollectionId, kind: CollectionKind | None = None

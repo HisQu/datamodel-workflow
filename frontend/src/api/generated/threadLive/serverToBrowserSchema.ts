@@ -217,6 +217,11 @@ export const serverToBrowserSchema: object = {
       "title": "CapabilitySource",
       "type": "string"
     },
+    "ChangeSetEvent": {
+      "enum": ["send_back", "resubmit", "merge", "scrap", "reopen"],
+      "title": "ChangeSetEvent",
+      "type": "string"
+    },
     "ChangeSetResult": {
       "additionalProperties": false,
       "properties": {
@@ -233,6 +238,41 @@ export const serverToBrowserSchema: object = {
       },
       "required": ["output_kind", "change_set_id", "head"],
       "title": "ChangeSetResult",
+      "type": "object"
+    },
+    "ChangeSetReviewAnswer": {
+      "additionalProperties": false,
+      "description": "A curator's answer to a `review_change_set` step (ADR-0026-D2), recorded after\nmodule B recorded the decision. The answer's `result` is the change set at the head it\nwas made on. An approval leaves the step waiting for the other curators; a merge, a\nsend-back or a scrap settles it.",
+      "properties": {
+        "acknowledgement": {
+          "anyOf": [
+            {"$ref": "#/$defs/MergeAcknowledgementAnswer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For a merge: what the curator acknowledged; the merge step passes it to module B."
+        },
+        "decision": {"$ref": "#/$defs/ReviewDecisionKind"},
+        "release": {
+          "anyOf": [
+            {"$ref": "#/$defs/ReleaseAnswer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For a merge: its release note, if the curator wrote one."
+        },
+        "send_back_to": {
+          "anyOf": [
+            {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For a send-back: the step whose output was reviewed; it becomes due again, on request.",
+          "title": "Send Back To"
+        }
+      },
+      "required": ["decision"],
+      "title": "ChangeSetReviewAnswer",
       "type": "object"
     },
     "CompactionReport": {
@@ -347,7 +387,8 @@ export const serverToBrowserSchema: object = {
         {"$ref": "#/$defs/HostChangedPayload"},
         {"$ref": "#/$defs/HostingChangedPayload"},
         {"$ref": "#/$defs/ForkOfferedPayload"},
-        {"$ref": "#/$defs/ProblemPayload"}
+        {"$ref": "#/$defs/ProblemPayload"},
+        {"$ref": "#/$defs/OutcomeNoticePayload"}
       ]
     },
     "ExpectedOutput": {
@@ -588,7 +629,15 @@ export const serverToBrowserSchema: object = {
             {"$ref": "#/$defs/StructuredOutput"},
             {"type": "null"}
           ],
-          "description": "For `review_output`: the confirmed or edited result."
+          "description": "For `review_output`: the confirmed or edited result. For `review_change_set`: the\nchange set at the reviewed head."
+        },
+        "review": {
+          "anyOf": [
+            {"$ref": "#/$defs/ChangeSetReviewAnswer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For `review_change_set`: the curator's decision; absent for every other response."
         }
       },
       "required": ["kind", "answers_entry", "comment", "choice", "result"],
@@ -845,6 +894,30 @@ export const serverToBrowserSchema: object = {
         {"$ref": "#/$defs/EntryMention"}
       ]
     },
+    "MergeAcknowledgementAnswer": {
+      "additionalProperties": false,
+      "description": "What the curator asking to merge saw and accepts as open (reviews.md R-3).",
+      "properties": {
+        "check_run_id": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Check Run Id"
+        },
+        "conflict_check_id": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Conflict Check Id"
+        },
+        "note": {"minLength": 1, "title": "Note", "type": "string"}
+      },
+      "required": ["check_run_id", "conflict_check_id", "note"],
+      "title": "MergeAcknowledgementAnswer",
+      "type": "object"
+    },
     "MessageDeltaEvent": {
       "properties": {
         "kind": {"const": "message_delta", "title": "Kind", "type": "string"},
@@ -898,6 +971,29 @@ export const serverToBrowserSchema: object = {
       },
       "required": ["turn_id", "state", "turn_kind", "step_key"],
       "title": "OpenTurnState",
+      "type": "object"
+    },
+    "OutcomeNoticePayload": {
+      "additionalProperties": false,
+      "description": "What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent\nback, scrapped or merged, by whom and why, as module B recorded it. Written once per\noutcome; the Thread's header shows the latest.",
+      "properties": {
+        "by": {"title": "By", "type": "string"},
+        "change_set_id": {"title": "Change Set Id", "type": "string"},
+        "kind": {"const": "outcome_notice", "title": "Kind", "type": "string"},
+        "merged_head": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For a merge: the change set head that was merged.",
+          "title": "Merged Head"
+        },
+        "outcome": {"$ref": "#/$defs/ChangeSetEvent"},
+        "reason": {"title": "Reason", "type": "string"}
+      },
+      "required": ["kind", "change_set_id", "outcome", "by", "reason"],
+      "title": "OutcomeNoticePayload",
       "type": "object"
     },
     "OutputKind": {
@@ -1228,6 +1324,28 @@ export const serverToBrowserSchema: object = {
       "title": "RecordedProblem",
       "type": "object"
     },
+    "ReleaseAnswer": {
+      "additionalProperties": false,
+      "description": "The changelog line and the size of the change a merge records (v1's publish dialog).",
+      "properties": {
+        "item_bumps": {
+          "additionalProperties": {"$ref": "#/$defs/VersionBump"},
+          "description": "By item ID, the bump the curator confirmed for a modified item (ADR-0033 D3).",
+          "title": "Item Bumps",
+          "type": "object"
+        },
+        "note": {"title": "Note", "type": "string"},
+        "version_bump": {
+          "anyOf": [
+            {"$ref": "#/$defs/VersionBump"},
+            {"type": "null"}
+          ]
+        }
+      },
+      "required": ["note", "version_bump"],
+      "title": "ReleaseAnswer",
+      "type": "object"
+    },
     "RequirementBasis": {
       "additionalProperties": false,
       "properties": {
@@ -1383,6 +1501,11 @@ export const serverToBrowserSchema: object = {
       "required": ["step_key", "state"],
       "title": "RetainedStep",
       "type": "object"
+    },
+    "ReviewDecisionKind": {
+      "enum": ["approve", "request_changes", "scrap", "merge"],
+      "title": "ReviewDecisionKind",
+      "type": "string"
     },
     "RouteKind": {
       "enum": ["agent", "api_key"],
@@ -3049,6 +3172,12 @@ export const serverToBrowserSchema: object = {
         "source_version"
       ],
       "title": "ValueKind",
+      "type": "string"
+    },
+    "VersionBump": {
+      "description": "How big a merged change is (semver.org), least to most.",
+      "enum": ["patch", "minor", "major"],
+      "title": "VersionBump",
       "type": "string"
     },
     "VersionsUsed": {

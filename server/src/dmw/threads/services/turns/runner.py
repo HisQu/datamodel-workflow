@@ -54,6 +54,7 @@ from dmw.threads.protocol.turns import (
 )
 from dmw.threads.services.thread_log.locks import KeyedLocks
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.turns.review_subjects import claim_review_subject
 from dmw.threads.services.turns.runner_parts import LoadedThread
 from dmw.threads.services.turns.sessions import (
     choose_session,
@@ -122,6 +123,11 @@ class Runner:
         outline = await self._parts.outlines.path_outline(path)
         view = fold_path(path, outline, first_own_number=thread.first_own_number)
         return LoadedThread(thread=thread, path=path, outline=outline, view=view)
+
+    async def recover_server_turn(self, turn: TurnRecord) -> None:
+        """At startup: a built-in turn the server stopped while it ran."""
+        if self._server_tools is not None:
+            await self._server_tools.recover(turn)
 
     async def advance(self, thread_id: ThreadId) -> None:
         """Decide and record what is due, run a due built-in tool, then dispatch. Never
@@ -374,17 +380,19 @@ class Runner:
                     value=structured,
                 )
             )
-        return EntryDraft(
-            author=SYSTEM_AUTHOR,
-            payload=HumanStepRequestedPayload(
-                kind="human_step_requested",
-                step_key=step_key,
-                step=str(outline_step.step),
-                instructions=definition.instructions,
-                inputs=tuple(inputs),
-                response=definition.response.model_dump(mode="json"),
-            ),
+        payload = HumanStepRequestedPayload(
+            kind="human_step_requested",
+            step_key=step_key,
+            step=str(outline_step.step),
+            instructions=definition.instructions,
+            inputs=tuple(inputs),
+            response=definition.response.model_dump(mode="json"),
         )
+        thread = loaded.thread
+        await claim_review_subject(
+            self._parts.content, thread.thread_id, thread.project_id, payload
+        )
+        return EntryDraft(author=SYSTEM_AUTHOR, payload=payload)
 
     async def _or_problem(
         self, preparing: Awaitable[EntryDraft], candidate: str, step_key: str | None

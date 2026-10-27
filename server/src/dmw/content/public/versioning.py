@@ -4,6 +4,7 @@ and the repository file layout (public, Q-132)."""
 from dmw.content.domain.canonical_json import canonical_json_bytes
 from dmw.content.domain.change_sets import (
     CHANGE_SET_STATE_MACHINE,
+    STATES_THAT_TAKE_COMMITS,
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
@@ -27,6 +28,7 @@ from dmw.content.versioning.ports import (
 
 __all__ = [
     "CHANGE_SET_STATE_MACHINE",
+    "STATES_THAT_TAKE_COMMITS",
     "ChangeSetEvent",
     "ChangeSetHistoryEntry",
     "ChangeSetMergeFacts",

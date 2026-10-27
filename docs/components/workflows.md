@@ -214,6 +214,8 @@ Every step output has named **parts**; later steps bind to a part (W-7).
 | human | `comment` | `text` | the participant's comment, if any |
 | human | `choice` | `choice` | for `choice` responses |
 | human | `result` | as the reviewed input | for `review_output` responses: the edited or confirmed result |
+| human | `choice`, `result` | `choice`, `change_set` | for `review_change_set` responses: the curators' settling decision, and the change set at the head it was made on (ADR-0026 slice 2a) |
+| human | `result` | `change_set` | for `propose_change` responses: the change set the person saved in the step's form (ADR-0031 D2, built provisionally) |
 
 `OutputContract` of an agent step:
 

@@ -24,7 +24,7 @@ from dmw.kernel.structured_logging import log_fields
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
-    from dmw.kernel.ids import ConnectorId, ProjectId, UserId
+    from dmw.kernel.ids import ChangeSetId, ConnectorId, ProjectId, UserId
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -50,6 +50,16 @@ class ProjectRulesChanged(DomainEvent):
 
     project_id: ProjectId
     rules: frozenset[str]
+
+
+@dataclass(frozen=True, slots=True)
+class ChangeSetOutcomeRecorded(DomainEvent):
+    """Module B recorded a change set's outcome: sent back, scrapped or merged. Module C
+    notes it in the Threads the change set came from and in its review Thread, reading the
+    outcome from B, which stays the truth (ADR-0026-D4)."""
+
+    change_set_id: ChangeSetId
+    project_id: ProjectId
 
 
 type _Dispatch = Callable[[DomainEvent], Awaitable[None]]

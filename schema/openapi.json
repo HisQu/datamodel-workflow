@@ -2351,6 +2351,38 @@
         "title": "ChangeSetResult",
         "type": "object"
       },
+      "ChangeSetReviewAnswer": {
+        "additionalProperties": false,
+        "description": "A curator's answer to a `review_change_set` step (ADR-0026-D2), recorded after\nmodule B recorded the decision. The answer's `result` is the change set at the head it\nwas made on. An approval leaves the step waiting for the other curators; a merge, a\nsend-back or a scrap settles it.",
+        "properties": {
+          "acknowledgement": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MergeAcknowledgementAnswer"},
+              {"type": "null"}
+            ],
+            "description": "For a merge: what the curator acknowledged; the merge step passes it to module B."
+          },
+          "decision": {"$ref": "#/components/schemas/ReviewDecisionKind"},
+          "release": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReleaseAnswer"},
+              {"type": "null"}
+            ],
+            "description": "For a merge: its release note, if the curator wrote one."
+          },
+          "send_back_to": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a send-back: the step whose output was reviewed; it becomes due again, on request.",
+            "title": "Send Back To"
+          }
+        },
+        "required": ["decision"],
+        "title": "ChangeSetReviewAnswer",
+        "type": "object"
+      },
       "ChangeSetState": {
         "enum": ["open", "sent_back", "merged", "scrapped"],
         "title": "ChangeSetState",
@@ -4982,6 +5014,7 @@
             "human_input": "#/components/schemas/HumanInputPayload",
             "human_step_requested": "#/components/schemas/HumanStepRequestedPayload",
             "message": "#/components/schemas/MessagePayload",
+            "outcome_notice": "#/components/schemas/OutcomeNoticePayload",
             "problem": "#/components/schemas/ProblemPayload",
             "settings_changed": "#/components/schemas/SettingsChangedPayload",
             "step_output": "#/components/schemas/StepOutputPayload",
@@ -5012,7 +5045,8 @@
           {"$ref": "#/components/schemas/HostChangedPayload"},
           {"$ref": "#/components/schemas/HostingChangedPayload"},
           {"$ref": "#/components/schemas/ForkOfferedPayload"},
-          {"$ref": "#/components/schemas/ProblemPayload"}
+          {"$ref": "#/components/schemas/ProblemPayload"},
+          {"$ref": "#/components/schemas/OutcomeNoticePayload"}
         ]
       },
       "EnumParameter": {
@@ -6770,6 +6804,12 @@
               {"type": "null"}
             ]
           },
+          "review": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReviewAnswerBody"},
+              {"type": "null"}
+            ]
+          },
           "workspace_file": {
             "anyOf": [
               {"type": "string"},
@@ -6806,7 +6846,14 @@
               {"$ref": "#/components/schemas/StructuredOutput"},
               {"type": "null"}
             ],
-            "description": "For `review_output`: the confirmed or edited result."
+            "description": "For `review_output`: the confirmed or edited result. For `review_change_set`: the\nchange set at the reviewed head."
+          },
+          "review": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ChangeSetReviewAnswer"},
+              {"type": "null"}
+            ],
+            "description": "For `review_change_set`: the curator's decision; absent for every other response."
           }
         },
         "required": ["kind", "answers_entry", "comment", "choice", "result"],
@@ -6817,6 +6864,8 @@
         "discriminator": {
           "mapping": {
             "choice": "#/components/schemas/ChoiceResponse",
+            "propose_change": "#/components/schemas/ProposeChangeResponse",
+            "review_change_set": "#/components/schemas/ReviewChangeSetResponse",
             "review_output": "#/components/schemas/ReviewOutputResponse",
             "text": "#/components/schemas/TextResponse",
             "workspace_file": "#/components/schemas/WorkspaceFileResponse"
@@ -6827,7 +6876,9 @@
           {"$ref": "#/components/schemas/TextResponse"},
           {"$ref": "#/components/schemas/ChoiceResponse"},
           {"$ref": "#/components/schemas/ReviewOutputResponse"},
-          {"$ref": "#/components/schemas/WorkspaceFileResponse"}
+          {"$ref": "#/components/schemas/WorkspaceFileResponse"},
+          {"$ref": "#/components/schemas/ReviewChangeSetResponse"},
+          {"$ref": "#/components/schemas/ProposeChangeResponse"}
         ]
       },
       "HumanStepDefinition": {
@@ -9094,6 +9145,30 @@
           {"$ref": "#/components/schemas/EntryMention"}
         ]
       },
+      "MergeAcknowledgementAnswer": {
+        "additionalProperties": false,
+        "description": "What the curator asking to merge saw and accepts as open (reviews.md R-3).",
+        "properties": {
+          "check_run_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Check Run Id"
+          },
+          "conflict_check_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Conflict Check Id"
+          },
+          "note": {"minLength": 1, "title": "Note", "type": "string"}
+        },
+        "required": ["check_run_id", "conflict_check_id", "note"],
+        "title": "MergeAcknowledgementAnswer",
+        "type": "object"
+      },
       "MergeFactsBody": {
         "additionalProperties": false,
         "properties": {
@@ -9685,6 +9760,28 @@
         "enum": ["person", "agent"],
         "title": "OriginKind",
         "type": "string"
+      },
+      "OutcomeNoticePayload": {
+        "additionalProperties": false,
+        "description": "What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent\nback, scrapped or merged, by whom and why, as module B recorded it. Written once per\noutcome; the Thread's header shows the latest.",
+        "properties": {
+          "by": {"title": "By", "type": "string"},
+          "change_set_id": {"title": "Change Set Id", "type": "string"},
+          "kind": {"const": "outcome_notice", "title": "Kind", "type": "string"},
+          "merged_head": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a merge: the change set head that was merged.",
+            "title": "Merged Head"
+          },
+          "outcome": {"$ref": "#/components/schemas/ChangeSetEvent"},
+          "reason": {"title": "Reason", "type": "string"}
+        },
+        "required": ["kind", "change_set_id", "outcome", "by", "reason"],
+        "title": "OutcomeNoticePayload",
+        "type": "object"
       },
       "OutputContract": {
         "discriminator": {
@@ -11178,6 +11275,16 @@
         "title": "ProposeCandidateBody",
         "type": "object"
       },
+      "ProposeChangeResponse": {
+        "additionalProperties": false,
+        "description": "The participant edits in the step's view, today's form or editor, and answers with\nthe change set they saved (ADR-0031 D2, built provisionally, awaiting acceptance). The\npart `result` is that change set; the review step after it decides it.",
+        "properties": {
+          "kind": {"const": "propose_change", "title": "Kind", "type": "string"}
+        },
+        "required": ["kind"],
+        "title": "ProposeChangeResponse",
+        "type": "object"
+      },
       "ProposeOutput": {
         "additionalProperties": false,
         "description": "Propose output `output` in a change set when the run completes.",
@@ -11749,6 +11856,28 @@
         },
         "required": ["self_registration", "email_delivery"],
         "title": "RegistrationStatusBody",
+        "type": "object"
+      },
+      "ReleaseAnswer": {
+        "additionalProperties": false,
+        "description": "The changelog line and the size of the change a merge records (v1's publish dialog).",
+        "properties": {
+          "item_bumps": {
+            "additionalProperties": {"$ref": "#/components/schemas/VersionBump"},
+            "description": "By item ID, the bump the curator confirmed for a modified item (ADR-0033 D3).",
+            "title": "Item Bumps",
+            "type": "object"
+          },
+          "note": {"title": "Note", "type": "string"},
+          "version_bump": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/VersionBump"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": ["note", "version_bump"],
+        "title": "ReleaseAnswer",
         "type": "object"
       },
       "ReleaseBody": {
@@ -12405,6 +12534,40 @@
         "title": "RetainedStep",
         "type": "object"
       },
+      "ReviewAnswerBody": {
+        "additionalProperties": false,
+        "description": "A curator's answer to a `review_change_set` step (ADR-0026-D2).",
+        "properties": {
+          "acknowledgement": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MergeAcknowledgementAnswer"},
+              {"type": "null"}
+            ]
+          },
+          "decision": {"$ref": "#/components/schemas/ReviewDecisionKind"},
+          "release": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReleaseAnswer"},
+              {"type": "null"}
+            ]
+          },
+          "reviewed_head": {"title": "Reviewed Head", "type": "string"}
+        },
+        "required": ["decision", "reviewed_head"],
+        "title": "ReviewAnswerBody",
+        "type": "object"
+      },
+      "ReviewChangeSetResponse": {
+        "additionalProperties": false,
+        "description": "Curators review the change set the input `input` names (ADR-0026-D2): each answers\napprove, request changes, scrap or merge on its exact head, through module B's review\nrules. The step settles on a merge, a send-back or a scrap; a send-back makes the step\nthat produced the change set due again.",
+        "properties": {
+          "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
+          "kind": {"const": "review_change_set", "title": "Kind", "type": "string"}
+        },
+        "required": ["kind", "input"],
+        "title": "ReviewChangeSetResponse",
+        "type": "object"
+      },
       "ReviewDecisionKind": {
         "enum": ["approve", "request_changes", "scrap", "merge"],
         "title": "ReviewDecisionKind",
@@ -12475,6 +12638,12 @@
               {"type": "null"}
             ],
             "title": "Last Decision At"
+          },
+          "review_subject": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReviewSubjectBody"},
+              {"type": "null"}
+            ]
           },
           "touched_count": {"title": "Touched Count", "type": "integer"},
           "uncovered_count": {"title": "Uncovered Count", "type": "integer"}
@@ -12576,6 +12745,17 @@
         "title": "ReviewRequestState",
         "type": "string"
       },
+      "ReviewSubjectBody": {
+        "additionalProperties": false,
+        "description": "The Thread step that decides the change set: its review is answered there.",
+        "properties": {
+          "step_key": {"title": "Step Key", "type": "string"},
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "step_key"],
+        "title": "ReviewSubjectBody",
+        "type": "object"
+      },
       "ReviewSummaryBody": {
         "additionalProperties": false,
         "properties": {
@@ -12676,6 +12856,12 @@
           },
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
           "review": {"$ref": "#/components/schemas/ChangeSetViewBody"},
+          "review_subject": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReviewSubjectBody"},
+              {"type": "null"}
+            ]
+          },
           "summary": {"$ref": "#/components/schemas/ReviewSummaryBody"}
         },
         "required": ["review", "conflict_check", "decisions", "summary", "open_findings"],
@@ -15139,6 +15325,12 @@
             "type": "array"
           },
           "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
+          "latest_outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/OutcomeNoticePayload"},
+              {"type": "null"}
+            ]
+          },
           "open_human_step_entry": {
             "anyOf": [
               {"type": "integer"},

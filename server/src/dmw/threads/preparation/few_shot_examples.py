@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import TypeAdapter, ValidationError
 
 from dmw.content.public.process import (
+    FewShotExamplesSelector,
     PinnedExamples,
     PinnedItemSelector,
     RankedExamples,
@@ -37,14 +38,21 @@ from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 from dmw.threads.preparation.rendering import text_unit
+from dmw.threads.preparation.turn_inputs import missing_input, slot_value
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import FewShotExamplesSelector, ItemSelector, TaggedExamples
+    from dmw.content.public.process import (
+        AgentStepDefinition,
+        ItemSelector,
+        SelectorSource,
+        TaggedExamples,
+    )
     from dmw.content.public.project import FewShotExampleContent
     from dmw.kernel.refs import CollectionVersionRef
+    from dmw.threads.preparation.turn_inputs import InputContext
 
 LISTING_PAGE_SIZE: Final = 200
 NO_EXAMPLES: Final = "(No examples.)"
@@ -58,6 +66,27 @@ class Ranking:
     kind: ValueKind
     value: JsonValue
     entry: int
+
+
+def ranking_for(
+    context: InputContext, step: AgentStepDefinition, source: SelectorSource
+) -> Ranking | None:
+    """The ranking a `few_shot_examples` selector's ranked source reads from its input
+    slot; `None` for other selectors, or when an optional slot has no output yet."""
+    selector = source.selector
+    if not isinstance(selector, FewShotExamplesSelector) or not isinstance(
+        selector.examples, RankedExamples
+    ):
+        return None
+    slot = selector.examples.input
+    bound = slot_value(context, slot)
+    if bound is None:
+        declared = step.inputs.get(slot)
+        if declared is not None and declared.required:
+            raise missing_input(slot, "A required input of the step has no output yet.")
+        return None
+    kind, value, entry = bound
+    return Ranking(kind=kind, value=value, entry=entry)
 
 
 @dataclass(frozen=True, slots=True)

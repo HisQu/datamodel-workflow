@@ -18,13 +18,15 @@ from dmw.content.public.reviews import AcknowledgementRequest, ConflictLevel, Re
 from dmw.content.public.versioning import ChangeSetState
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import UserId
+from dmw.kernel.events import ChangeSetOutcomeRecorded
+from dmw.kernel.ids import ThreadId, UserId
 from tests.content.conflicts.test_conflict_check import CORE, MONK_QUERY, _core, _merged_base
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView
+    from dmw.kernel.events import EventBus
 
 PROPOSER: Final = UserId.generate()
 MODEL_CURATOR: Final = UserId.generate()
@@ -160,6 +162,54 @@ async def test_merge_needs_every_touched_items_curator_on_the_reviewed_head(
         merge.acknowledgement.open_findings.conflict_finding_count
         == (conflict_check.outcome.counts[ConflictLevel.CONFLICT])
     )
+
+
+@pytest.mark.asyncio
+async def test_merge_admission_refuses_what_merge_refuses_and_writes_nothing(
+    content_module: ContentModule,
+) -> None:
+    """A Thread's merge answer is admitted with B's merge rules (ADR-0026-D2); the merge
+    itself runs later, in the merge step."""
+    reviews = content_module.reviews
+    view, module, question = await _renaming_change_set(content_module)
+    change_set = view.record.change_set_id
+    head = view.diff.head
+
+    def admission(acknowledgement: AcknowledgementRequest | None) -> object:
+        return reviews.merge_admission(
+            change_set,
+            reviewed_head=head,
+            covered_items=frozenset({module}),
+            acknowledgement=acknowledgement,
+            reason="Approved by both.",
+            actor=MODEL_CURATOR,
+        )
+
+    assert await _error_code(admission(None)) is ErrorCode.REVIEW_APPROVALS_MISSING
+    approved = await reviews.decide(
+        change_set,
+        kind=ReviewDecisionKind.APPROVE,
+        reviewed_head=head,
+        covered_items=frozenset({question}),
+        comment="",
+        actor=QUESTION_CURATOR,
+    )
+    assert await _error_code(admission(None)) is ErrorCode.REVIEW_ACKNOWLEDGEMENT_REQUIRED
+    conflict_check = approved.conflict_check
+    check_run = approved.change_set.check_run
+    assert conflict_check is not None
+    assert check_run is not None
+    await admission(
+        AcknowledgementRequest(
+            check_run_id=check_run.check_run_id,
+            conflict_check_id=conflict_check.conflict_check_id,
+            note="The example is updated in a follow-up change set.",
+        )
+    )  # type: ignore[misc]
+
+    after = await reviews.review_view(change_set, caller_covered=frozenset())
+    assert after.change_set.record.state is ChangeSetState.OPEN
+    assert [decision.kind for decision in after.decisions] == [ReviewDecisionKind.APPROVE]
 
 
 @pytest.mark.asyncio
@@ -313,3 +363,71 @@ async def test_a_commit_after_the_head_check_is_never_scrapped_or_sent_back(
     after = await content_module.project_change_sets.change_set_view(change_set)
     assert after.record.state is ChangeSetState.OPEN
     assert after.diff.head == newer_head
+
+
+@pytest.mark.asyncio
+async def test_outcomes_are_published_and_a_review_subject_is_claimed_once(
+    content_module: ContentModule, content_events: EventBus
+) -> None:
+    """ADR-0026-D3 and D4: module B tells others of a merge, not of an approval; the first
+    review step to claim a change set keeps it."""
+    published: list[ChangeSetOutcomeRecorded] = []
+
+    async def record(event: ChangeSetOutcomeRecorded) -> None:
+        published.append(event)
+
+    reviews = content_module.reviews
+    view, module, question = await _renaming_change_set(content_module)
+    content_events.subscribe(ChangeSetOutcomeRecorded, record)
+    change_set = view.record.change_set_id
+    head = view.diff.head
+    first, second = ThreadId.generate(), ThreadId.generate()
+    subjects = content_module.review_subjects
+    claimed = await subjects.claim(change_set, thread_id=first, step_key="review")
+    assert (await subjects.claim(change_set, thread_id=second, step_key="review")) == claimed
+    assert claimed.is_step(first, "review")
+    shown = await reviews.review_view(change_set, caller_covered=frozenset())
+    assert shown.subject == claimed, "the review page links the Thread step (ADR-0031 D4)"
+
+    await reviews.decide(
+        change_set,
+        kind=ReviewDecisionKind.APPROVE,
+        reviewed_head=head,
+        covered_items=frozenset({question}),
+        comment="",
+        actor=QUESTION_CURATOR,
+    )
+    assert published == []
+    await content_module.change_sets.merge_change_set(
+        change_set, reviewed_head=head, actor=MODEL_CURATOR, reason="Fictional merge."
+    )
+    assert [event.change_set_id for event in published] == [change_set]
+    del module
+
+
+@pytest.mark.asyncio
+async def test_a_sent_back_change_set_is_not_admitted_for_a_merge(
+    content_module: ContentModule,
+) -> None:
+    """B's state machine refuses a merge from `sent_back` before any rule or write."""
+    reviews = content_module.reviews
+    view, module, _ = await _renaming_change_set(content_module)
+    change_set = view.record.change_set_id
+    head = view.diff.head
+    await reviews.decide(
+        change_set,
+        kind=ReviewDecisionKind.REQUEST_CHANGES,
+        reviewed_head=head,
+        covered_items=frozenset({module}),
+        comment="Rename the example too.",
+        actor=MODEL_CURATOR,
+    )
+    refused = reviews.merge_admission(
+        change_set,
+        reviewed_head=head,
+        covered_items=frozenset({module}),
+        acknowledgement=None,
+        reason="Fictional.",
+        actor=MODEL_CURATOR,
+    )
+    assert await _error_code(refused) is ErrorCode.ILLEGAL_STATE_TRANSITION

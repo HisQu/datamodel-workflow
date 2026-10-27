@@ -43,6 +43,7 @@ from dmw.api.routes.threads import THREADS_ROUTERS
 from dmw.api.security_headers import SecurityHeadersMiddleware
 from dmw.api.server_keys_ports import AccountsServerHostAccounts
 from dmw.api.threads_ports import (
+    AccountsChangeSetCuration,
     AccountsConnectorIdentity,
     AccountsLibraryPinPermission,
     AccountsMemoryCleanupPermission,
@@ -161,6 +162,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 step_catalogue=ThreadsStepCatalogue(),
                 iri_base=settings.data.identifiers.iri_base,
                 project_curators=AccountsProjectCurators(accounts),
+                events=events,
             )
             # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
             data.knowledge.release_sources.attach(ContentReleaseSources(content))
@@ -187,6 +189,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 participants=AccountsParticipantDirectory(accounts),
                 memory_cleanup_permission=AccountsMemoryCleanupPermission(accounts),
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
+                change_set_curation=AccountsChangeSetCuration(accounts, content),
                 # Module C hands Thread outputs that are data to D (K-2).
                 knowledge=data.knowledge.extractions,
                 now=clock.now,

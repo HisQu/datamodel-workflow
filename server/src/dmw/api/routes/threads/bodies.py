@@ -11,7 +11,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (
     AgentSetupKind,
     ForkPreview,
@@ -20,7 +21,11 @@ from dmw.threads import (
     ImportedExample,
     KeptInputChange,
     Mention,
+    MergeAcknowledgementAnswer,
     OpenHostOffer,
+    OutcomeNoticePayload,
+    ReleaseAnswer,
+    ReviewAnswer,
     SearchHit,
     StepProgressState,
     StoredHostOffer,
@@ -82,6 +87,27 @@ class RequestTurnBody(_Body):
     agent-profiles.md AP-6)."""
 
 
+class ReviewAnswerBody(_Body):
+    """A curator's answer to a `review_change_set` step (ADR-0026-D2)."""
+
+    decision: ReviewDecisionKind
+    reviewed_head: str
+    """The head the curator saw; anything newer is stale."""
+    acknowledgement: MergeAcknowledgementAnswer | None = None
+    """For a merge: required when checks fail, did not run, or conflicts were found (R-3)."""
+    release: ReleaseAnswer | None = None
+    """For a merge: a changelog line and how big the change is."""
+
+    def answer(self, comment: str | None) -> ReviewAnswer:
+        return ReviewAnswer(
+            decision=self.decision,
+            reviewed_head=GitObjectId.parse(self.reviewed_head),
+            comment=comment or "",
+            acknowledgement=self.acknowledgement,
+            release=self.release,
+        )
+
+
 class HumanInputBody(_Body):
     answers_entry: int
     comment: str | None = None
@@ -90,6 +116,8 @@ class HumanInputBody(_Body):
     workspace_file: str | None = None
     """For a `workspace_file` response: the file's path in the host's workspace, with `/`.
     The server records it as the step's `result`."""
+    review: ReviewAnswerBody | None = None
+    """For a `review_change_set` response: the curator's decision; `comment` is its reason."""
     client_request_id: ClientKey
 
 
@@ -269,6 +297,9 @@ class ThreadBody(_Body):
     kept_input_changes: list[KeptInputChange] = Field(default_factory=list)
     """Steps the Thread kept at its fork that read an item which has a newer version now,
     until they run again: a quiet note on the kept result."""
+    latest_outcome: OutcomeNoticePayload | None = None
+    """What became of the latest change set the Thread proposed or reviews: sent back,
+    scrapped or merged (ADR-0026-D4)."""
 
     @classmethod
     def of(cls, overview: ThreadOverview) -> Self:
@@ -309,6 +340,7 @@ class ThreadBody(_Body):
             agent_mention=overview.agent_mention,
             imported_example=overview.imported_example,
             kept_input_changes=list(view.kept_input_changes),
+            latest_outcome=view.latest_outcome,
         )
 
 

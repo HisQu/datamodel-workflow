@@ -37,7 +37,8 @@ export type EntryPayload =
   | HostChangedPayload
   | HostingChangedPayload
   | ForkOfferedPayload
-  | ProblemPayload;
+  | ProblemPayload
+  | OutcomeNoticePayload;
 /**
  * The project content version; it may be a change set's head.
  */
@@ -719,6 +720,19 @@ export type AnswersEntry = number;
 export type Choice = string | null;
 export type Comment = string | null;
 export type Kind20 = "human_input";
+export type CheckRunId = string | null;
+export type ConflictCheckId = string | null;
+export type Note2 = string;
+export type ReviewDecisionKind = "approve" | "request_changes" | "scrap" | "merge";
+/**
+ * How big a merged change is (semver.org), least to most.
+ */
+export type VersionBump = "patch" | "minor" | "major";
+export type Note3 = string;
+/**
+ * For a send-back: the step whose output was reviewed; it becomes due again, on request.
+ */
+export type SendBackTo = string | null;
 export type Kind21 = "settings_changed";
 export type PreviousEntry = number;
 export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed";
@@ -752,6 +766,15 @@ export type Candidate = string | null;
 export type StepKey6 = string | null;
 export type ThreadId = string | null;
 export type Kind26 = "problem";
+export type By1 = string;
+export type ChangeSetId1 = string;
+export type Kind27 = "outcome_notice";
+/**
+ * For a merge: the change set head that was merged.
+ */
+export type MergedHead = string | null;
+export type ChangeSetEvent = "send_back" | "resubmit" | "merge" | "scrap" | "reopen";
+export type Reason = string;
 export type ThreadId1 = string;
 export type Entries = ThreadEntry[];
 export type ThreadId2 = string;
@@ -772,17 +795,17 @@ export type ThreadState = "saved" | "live" | "closed";
 export type ThreadId4 = string;
 export type Type2 = "thread_state";
 export type StepProgressState = "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
-export type Kind27 = "message_delta";
+export type Kind28 = "message_delta";
 export type MessageIndex = number;
 export type Text3 = string;
-export type Kind28 = "tool_call";
+export type Kind29 = "tool_call";
 export type Title4 = string;
 export type ToolCallId1 = string;
 export type Content = string;
 export type PlanEntryPriority = "high" | "medium" | "low";
 export type PlanEntryStatus = "pending" | "in_progress" | "completed";
 export type Entries1 = PlanEntry[];
-export type Kind29 = "plan";
+export type Kind30 = "plan";
 export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent)[];
 export type ProgressSequence = number;
 export type ThreadId5 = string;
@@ -1669,9 +1692,54 @@ export interface HumanInputPayload {
   comment: Comment;
   kind: Kind20;
   /**
-   * For `review_output`: the confirmed or edited result.
+   * For `review_output`: the confirmed or edited result. For `review_change_set`: the
+   * change set at the reviewed head.
    */
   result: StructuredOutput | null;
+  /**
+   * For `review_change_set`: the curator's decision; absent for every other response.
+   */
+  review?: ChangeSetReviewAnswer | null;
+}
+/**
+ * A curator's answer to a `review_change_set` step (ADR-0026-D2), recorded after
+ * module B recorded the decision. The answer's `result` is the change set at the head it
+ * was made on. An approval leaves the step waiting for the other curators; a merge, a
+ * send-back or a scrap settles it.
+ */
+export interface ChangeSetReviewAnswer {
+  /**
+   * For a merge: what the curator acknowledged; the merge step passes it to module B.
+   */
+  acknowledgement?: MergeAcknowledgementAnswer | null;
+  decision: ReviewDecisionKind;
+  /**
+   * For a merge: its release note, if the curator wrote one.
+   */
+  release?: ReleaseAnswer | null;
+  send_back_to?: SendBackTo;
+}
+/**
+ * What the curator asking to merge saw and accepts as open (reviews.md R-3).
+ */
+export interface MergeAcknowledgementAnswer {
+  check_run_id: CheckRunId;
+  conflict_check_id: ConflictCheckId;
+  note: Note2;
+}
+/**
+ * The changelog line and the size of the change a merge records (v1's publish dialog).
+ */
+export interface ReleaseAnswer {
+  item_bumps?: ItemBumps;
+  note: Note3;
+  version_bump: VersionBump | null;
+}
+/**
+ * By item ID, the bump the curator confirmed for a modified item (ADR-0033 D3).
+ */
+export interface ItemBumps {
+  [k: string]: VersionBump;
 }
 /**
  * The complete new settings and bindings, by the host.
@@ -1726,6 +1794,19 @@ export interface ProblemConcern {
   thread_id: ThreadId;
 }
 /**
+ * What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent
+ * back, scrapped or merged, by whom and why, as module B recorded it. Written once per
+ * outcome; the Thread's header shows the latest.
+ */
+export interface OutcomeNoticePayload {
+  by: By1;
+  change_set_id: ChangeSetId1;
+  kind: Kind27;
+  merged_head?: MergedHead;
+  outcome: ChangeSetEvent;
+  reason: Reason;
+}
+/**
  * The backlog is larger than the server sends on a socket: page over HTTP, then
  * subscribe again with the last number read.
  */
@@ -1768,12 +1849,12 @@ export interface TurnProgressMessage {
   type: Type3;
 }
 export interface MessageDeltaEvent {
-  kind: Kind27;
+  kind: Kind28;
   message_index: MessageIndex;
   text: Text3;
 }
 export interface ToolCallEvent {
-  kind: Kind28;
+  kind: Kind29;
   status: ToolCallStatus;
   title: Title4;
   tool_call_id: ToolCallId1;
@@ -1781,7 +1862,7 @@ export interface ToolCallEvent {
 }
 export interface PlanEvent {
   entries: Entries1;
-  kind: Kind29;
+  kind: Kind30;
 }
 export interface PlanEntry {
   content: Content;

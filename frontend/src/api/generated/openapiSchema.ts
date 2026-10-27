@@ -5223,6 +5223,25 @@ export interface components {
             output_kind: "change_set";
         };
         /**
+         * ChangeSetReviewAnswer
+         * @description A curator's answer to a `review_change_set` step (ADR-0026-D2), recorded after
+         *     module B recorded the decision. The answer's `result` is the change set at the head it
+         *     was made on. An approval leaves the step waiting for the other curators; a merge, a
+         *     send-back or a scrap settles it.
+         */
+        ChangeSetReviewAnswer: {
+            /** @description For a merge: what the curator acknowledged; the merge step passes it to module B. */
+            acknowledgement?: components["schemas"]["MergeAcknowledgementAnswer"] | null;
+            decision: components["schemas"]["ReviewDecisionKind"];
+            /** @description For a merge: its release note, if the curator wrote one. */
+            release?: components["schemas"]["ReleaseAnswer"] | null;
+            /**
+             * Send Back To
+             * @description For a send-back: the step whose output was reviewed; it becomes due again, on request.
+             */
+            send_back_to?: string | null;
+        };
+        /**
          * ChangeSetState
          * @enum {string}
          */
@@ -6911,7 +6930,7 @@ export interface components {
              */
             kind: "entry";
         };
-        EntryPayload: components["schemas"]["ThreadStartedPayload"] | components["schemas"]["ForkOriginPayload"] | components["schemas"]["MessagePayload"] | components["schemas"]["TurnRequestedPayload"] | components["schemas"]["ToolCallPayload"] | components["schemas"]["StepOutputPayload"] | components["schemas"]["TurnFinishedPayload"] | components["schemas"]["ToolTurnRequestedPayload"] | components["schemas"]["ToolTurnFinishedPayload"] | components["schemas"]["HumanStepRequestedPayload"] | components["schemas"]["HumanInputPayload"] | components["schemas"]["SettingsChangedPayload"] | components["schemas"]["WorkflowEventPayload"] | components["schemas"]["HostChangedPayload"] | components["schemas"]["HostingChangedPayload"] | components["schemas"]["ForkOfferedPayload"] | components["schemas"]["ProblemPayload"];
+        EntryPayload: components["schemas"]["ThreadStartedPayload"] | components["schemas"]["ForkOriginPayload"] | components["schemas"]["MessagePayload"] | components["schemas"]["TurnRequestedPayload"] | components["schemas"]["ToolCallPayload"] | components["schemas"]["StepOutputPayload"] | components["schemas"]["TurnFinishedPayload"] | components["schemas"]["ToolTurnRequestedPayload"] | components["schemas"]["ToolTurnFinishedPayload"] | components["schemas"]["HumanStepRequestedPayload"] | components["schemas"]["HumanInputPayload"] | components["schemas"]["SettingsChangedPayload"] | components["schemas"]["WorkflowEventPayload"] | components["schemas"]["HostChangedPayload"] | components["schemas"]["HostingChangedPayload"] | components["schemas"]["ForkOfferedPayload"] | components["schemas"]["ProblemPayload"] | components["schemas"]["OutcomeNoticePayload"];
         /** EnumParameter */
         EnumParameter: {
             /** Default */
@@ -8015,6 +8034,7 @@ export interface components {
             /** Comment */
             comment?: string | null;
             result?: components["schemas"]["StructuredOutput"] | null;
+            review?: components["schemas"]["ReviewAnswerBody"] | null;
             /** Workspace File */
             workspace_file?: string | null;
         };
@@ -8031,10 +8051,15 @@ export interface components {
              * @enum {string}
              */
             kind: "human_input";
-            /** @description For `review_output`: the confirmed or edited result. */
+            /**
+             * @description For `review_output`: the confirmed or edited result. For `review_change_set`: the
+             *     change set at the reviewed head.
+             */
             result: components["schemas"]["StructuredOutput"] | null;
+            /** @description For `review_change_set`: the curator's decision; absent for every other response. */
+            review?: components["schemas"]["ChangeSetReviewAnswer"] | null;
         };
-        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"];
+        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"] | components["schemas"]["ReviewChangeSetResponse"] | components["schemas"]["ProposeChangeResponse"];
         /** HumanStepDefinition */
         HumanStepDefinition: {
             /** Declared Inputs */
@@ -9439,6 +9464,18 @@ export interface components {
          */
         MemoryUse: "on" | "off";
         Mention: components["schemas"]["UserMention"] | components["schemas"]["AgentMention"] | components["schemas"]["EntryMention"];
+        /**
+         * MergeAcknowledgementAnswer
+         * @description What the curator asking to merge saw and accepts as open (reviews.md R-3).
+         */
+        MergeAcknowledgementAnswer: {
+            /** Check Run Id */
+            check_run_id: string | null;
+            /** Conflict Check Id */
+            conflict_check_id: string | null;
+            /** Note */
+            note: string;
+        };
         /** MergeFactsBody */
         MergeFactsBody: {
             /** Change Set Head */
@@ -9808,6 +9845,31 @@ export interface components {
          * @enum {string}
          */
         OriginKind: "person" | "agent";
+        /**
+         * OutcomeNoticePayload
+         * @description What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent
+         *     back, scrapped or merged, by whom and why, as module B recorded it. Written once per
+         *     outcome; the Thread's header shows the latest.
+         */
+        OutcomeNoticePayload: {
+            /** By */
+            by: string;
+            /** Change Set Id */
+            change_set_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "outcome_notice";
+            /**
+             * Merged Head
+             * @description For a merge: the change set head that was merged.
+             */
+            merged_head?: string | null;
+            outcome: components["schemas"]["ChangeSetEvent"];
+            /** Reason */
+            reason: string;
+        };
         OutputContract: components["schemas"]["TextOutput"] | components["schemas"]["AnnotationsOutput"] | components["schemas"]["InstanceDataOutput"] | components["schemas"]["ChangeSetOutput"];
         /** OutputDeclaration */
         OutputDeclaration: {
@@ -10678,6 +10740,19 @@ export interface components {
             term: string;
         };
         /**
+         * ProposeChangeResponse
+         * @description The participant edits in the step's view, today's form or editor, and answers with
+         *     the change set they saved (ADR-0031 D2, built provisionally, awaiting acceptance). The
+         *     part `result` is that change set; the review step after it decides it.
+         */
+        ProposeChangeResponse: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "propose_change";
+        };
+        /**
          * ProposeOutput
          * @description Propose output `output` in a change set when the run completes.
          */
@@ -11082,6 +11157,22 @@ export interface components {
              */
             email_delivery: boolean;
             self_registration: components["schemas"]["SelfRegistration"];
+        };
+        /**
+         * ReleaseAnswer
+         * @description The changelog line and the size of the change a merge records (v1's publish dialog).
+         */
+        ReleaseAnswer: {
+            /**
+             * Item Bumps
+             * @description By item ID, the bump the curator confirmed for a modified item (ADR-0033 D3).
+             */
+            item_bumps?: {
+                [key: string]: components["schemas"]["VersionBump"];
+            };
+            /** Note */
+            note: string;
+            version_bump: components["schemas"]["VersionBump"] | null;
         };
         /**
          * ReleaseBody
@@ -11499,6 +11590,33 @@ export interface components {
             step_key: string;
         };
         /**
+         * ReviewAnswerBody
+         * @description A curator's answer to a `review_change_set` step (ADR-0026-D2).
+         */
+        ReviewAnswerBody: {
+            acknowledgement?: components["schemas"]["MergeAcknowledgementAnswer"] | null;
+            decision: components["schemas"]["ReviewDecisionKind"];
+            release?: components["schemas"]["ReleaseAnswer"] | null;
+            /** Reviewed Head */
+            reviewed_head: string;
+        };
+        /**
+         * ReviewChangeSetResponse
+         * @description Curators review the change set the input `input` names (ADR-0026-D2): each answers
+         *     approve, request changes, scrap or merge on its exact head, through module B's review
+         *     rules. The step settles on a merge, a send-back or a scrap; a send-back makes the step
+         *     that produced the change set due again.
+         */
+        ReviewChangeSetResponse: {
+            /** Input */
+            input: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "review_change_set";
+        };
+        /**
          * ReviewDecisionKind
          * @enum {string}
          */
@@ -11537,6 +11655,7 @@ export interface components {
             head: string;
             /** Last Decision At */
             last_decision_at: string | null;
+            review_subject?: components["schemas"]["ReviewSubjectBody"] | null;
             /** Touched Count */
             touched_count: number;
             /** Uncovered Count */
@@ -11614,6 +11733,16 @@ export interface components {
          * @enum {string}
          */
         ReviewRequestState: "open" | "done" | "declined" | "withdrawn";
+        /**
+         * ReviewSubjectBody
+         * @description The Thread step that decides the change set: its review is answered there.
+         */
+        ReviewSubjectBody: {
+            /** Step Key */
+            step_key: string;
+            /** Thread Id */
+            thread_id: string;
+        };
         /** ReviewSummaryBody */
         ReviewSummaryBody: {
             /** Caller Can Merge */
@@ -11660,6 +11789,7 @@ export interface components {
             historical_review?: components["schemas"]["ImportedReviewBody"] | null;
             open_findings: components["schemas"]["OpenFindingsBody"];
             review: components["schemas"]["ChangeSetViewBody"];
+            review_subject?: components["schemas"]["ReviewSubjectBody"] | null;
             summary: components["schemas"]["ReviewSummaryBody"];
         };
         /** RewrittenItemBody */
@@ -13148,6 +13278,7 @@ export interface components {
             kept_input_changes?: components["schemas"]["KeptInputChange"][];
             /** Last Entry Number */
             last_entry_number: number;
+            latest_outcome?: components["schemas"]["OutcomeNoticePayload"] | null;
             /** Open Human Step Entry */
             open_human_step_entry: number | null;
             open_turn: components["schemas"]["OpenTurnBody"] | null;

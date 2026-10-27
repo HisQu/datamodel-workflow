@@ -12,7 +12,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.domain.change_sets import ChangeSetState
+from dmw.content.domain.change_sets import (
+    CHANGE_SET_STATE_MACHINE,
+    ChangeSetEvent,
+    ChangeSetState,
+)
 from dmw.content.project.item_kinds import ItemLocation
 from dmw.content.reviews.model import (
     ReviewDecision,
@@ -121,6 +125,7 @@ class ReviewService:
                 conflict_check,
                 open_candidate_count=await open_candidate_count(self._context, change_set_id),
             ),
+            subject=await records.review_subjects.find(change_set_id),
         )
 
     async def decide(  # noqa: PLR0913 - one decision, by keyword
@@ -203,7 +208,7 @@ class ReviewService:
                 caller=actor,
                 second_reviewer_required=second_reviewer_required,
             )
-        await self._current(change_set_id, reviewed_head)
+        record = await self._current(change_set_id, reviewed_head)
         self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
         decisions = await self._context.records.review_decisions.list_for(change_set_id)
         # A recorded merge decision is durable intent. Git and the state record can
@@ -229,23 +234,14 @@ class ReviewService:
                 caller=actor,
                 second_reviewer_required=second_reviewer_required,
             )
-        touched = await self._project_change_sets.touched_items(change_set_id)
-        restrictions = await self._restrictions(
-            change_set_id, second_reviewer_required=second_reviewer_required
-        )
-        uncovered = uncovered_items(
-            touched,
-            decisions,
-            reviewed_head,
-            merger_covered=counted_coverage(covered_items, actor, restrictions=restrictions),
-            restrictions=restrictions,
-        )
-        if uncovered:
-            raise _approvals_missing(uncovered, restrictions=restrictions)
-        await require_consistent(self._context, change_set_id, reviewed_head)
-        await self._version_labels.require_confirmable(change_set_id, reviewed_head, release)
-        acknowledged = await checked_acknowledgement(
-            self._context, change_set_id, reviewed_head, acknowledgement
+        acknowledged = await self._admitted(
+            record,
+            reviewed_head=reviewed_head,
+            covered_items=covered_items,
+            acknowledgement=acknowledgement,
+            actor=actor,
+            second_reviewer_required=second_reviewer_required,
+            release=release,
         )
         await self._record(
             change_set_id,
@@ -267,6 +263,69 @@ class ReviewService:
             caller_covered=covered_items,
             caller=actor,
             second_reviewer_required=second_reviewer_required,
+        )
+
+    async def merge_admission(  # noqa: PLR0913 - one merge request, by keyword
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        reviewed_head: GitObjectId,
+        covered_items: frozenset[ItemLocation],
+        acknowledgement: AcknowledgementRequest | None,
+        reason: str,
+        actor: UserId,
+        second_reviewer_required: bool = True,
+        release: ReleaseNote | None = None,
+    ) -> None:
+        """Raise what `merge` would refuse with, writing nothing. A curator asks to merge
+        in a Thread's review step with this; the merge step then runs `merge`, which asks
+        again (ADR-0026-D2, D7)."""
+        record = await self._current(change_set_id, reviewed_head)
+        self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
+        await self._admitted(
+            record,
+            reviewed_head=reviewed_head,
+            covered_items=covered_items,
+            acknowledgement=acknowledgement,
+            actor=actor,
+            second_reviewer_required=second_reviewer_required,
+            release=release,
+        )
+
+    async def _admitted(  # noqa: PLR0913 - one merge request, by keyword
+        self,
+        record: ChangeSetRecord,
+        *,
+        reviewed_head: GitObjectId,
+        covered_items: frozenset[ItemLocation],
+        acknowledgement: AcknowledgementRequest | None,
+        actor: UserId,
+        second_reviewer_required: bool,
+        release: ReleaseNote | None,
+    ) -> MergeAcknowledgement | None:
+        """The merge rules on `reviewed_head`: the change set may merge in its state, every
+        touched item is covered (R-2), the model is consistent (Q-40), bumps name modified
+        items only (ADR-0033), and whatever else is open is acknowledged (R-3)."""
+        CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.MERGE)
+        change_set_id = record.change_set_id
+        decisions = await self._context.records.review_decisions.list_for(change_set_id)
+        touched = await self._project_change_sets.touched_items(change_set_id)
+        restrictions = await self._restrictions(
+            change_set_id, second_reviewer_required=second_reviewer_required
+        )
+        uncovered = uncovered_items(
+            touched,
+            decisions,
+            reviewed_head,
+            merger_covered=counted_coverage(covered_items, actor, restrictions=restrictions),
+            restrictions=restrictions,
+        )
+        if uncovered:
+            raise _approvals_missing(uncovered, restrictions=restrictions)
+        await require_consistent(self._context, change_set_id, reviewed_head)
+        await self._version_labels.require_confirmable(change_set_id, reviewed_head, release)
+        return await checked_acknowledgement(
+            self._context, change_set_id, reviewed_head, acknowledgement
         )
 
     async def list_reviews(  # noqa: PLR0913 - one listing, by keyword
@@ -345,6 +404,7 @@ class ReviewService:
                 for decision in decisions
             ),
             last_decision_at=decisions[-1].at if decisions else None,
+            subject=await records.review_subjects.find(change_set_id),
         )
 
     async def _restrictions(

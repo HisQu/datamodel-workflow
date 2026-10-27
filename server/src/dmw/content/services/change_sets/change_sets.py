@@ -23,6 +23,7 @@ from dmw.content.domain.change_sets import (
     ChangeSetRecord,
     ChangeSetState,
 )
+from dmw.content.reviews.model import REVIEW_OUTCOMES
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.branch_operations import (
     close_change_set_branch_as_scrapped,
@@ -41,6 +42,7 @@ from dmw.content.versioning.repository_layout import (
     change_set_branch_reference,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.ids import ChangeSetId
 
 if TYPE_CHECKING:
@@ -256,6 +258,14 @@ class ChangeSetService:
         )
         updated = record.after(entry, merge=merge)
         await self._context.records.change_sets.replace(updated)
+        events = self._context.events
+        if event in REVIEW_OUTCOMES and events is not None:
+            collection = await self._context.collection(record.collection_id)
+            await events.publish(
+                ChangeSetOutcomeRecorded(
+                    change_set_id=record.change_set_id, project_id=collection.project_id
+                )
+            )
         return updated
 
 

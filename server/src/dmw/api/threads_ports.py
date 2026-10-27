@@ -6,15 +6,24 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts import Action, ProjectResource, SecretToken, TokenScope, TokenScopeFilter
+from dmw.api.routes.content.dependencies import ContentCaller
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
-from dmw.threads import AuthenticatedConnectorIdentity, IssuedSessionToken, ToolUploadGrant
+from dmw.threads import (
+    AuthenticatedConnectorIdentity,
+    CuratorStanding,
+    IssuedSessionToken,
+    ToolUploadGrant,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping
+    from collections.abc import Collection, Mapping, Sequence
     from datetime import timedelta
 
     from dmw.accounts import AccountsModule, ScopedTokenGrant
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ItemLocation
+    from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.kernel.ids import AgentSessionKey, ProjectId, ThreadId, UserId
 
 THREAD_AGENT_SESSION_SCOPE: Final = "thread_agent_session"
@@ -36,6 +45,36 @@ class AccountsMemoryCleanupPermission:
         principal = await self._accounts.users.active_principal(actor)
         return principal is not None and await self._accounts.access.can(
             principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
+        )
+
+
+@final
+class AccountsChangeSetCuration:
+    """The review routes' own answers (`ContentCaller`), for the acting curator while they
+    are still active: a Thread's review step decides with the same coverage as a route."""
+
+    __slots__ = ("_accounts", "_content")
+
+    def __init__(self, accounts: AccountsModule, content: ContentModule) -> None:
+        self._accounts = accounts
+        self._content = content
+
+    async def standing(
+        self,
+        project_id: ProjectId,
+        actor: UserId,
+        touched: Sequence[ItemLocation],
+        decision: ReviewDecisionKind,
+    ) -> CuratorStanding:
+        principal = await self._accounts.users.active_principal(actor)
+        if principal is None:
+            raise DmwError(ErrorCode.PERMISSION_DENIED, "The acting account is not active.")
+        caller = ContentCaller(principal=principal, accounts=self._accounts, content=self._content)
+        covered = await caller.covered_for_decision(project_id, touched, decision)
+        return CuratorStanding(
+            covered_items=covered,
+            grants=await caller.curation_grants_for(project_id, tuple(covered)),
+            second_reviewer_required=await caller.second_reviewer_required(project_id),
         )
 
 

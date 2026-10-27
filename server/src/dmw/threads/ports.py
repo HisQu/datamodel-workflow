@@ -8,8 +8,10 @@ from datetime import datetime  # noqa: TC003 - used in a runtime dataclass annot
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping
+    from collections.abc import Collection, Mapping, Sequence
 
+    from dmw.content.public.project import ItemLocation
+    from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
 
 
@@ -17,6 +19,33 @@ class MemoryCleanupPermission(Protocol):
     """Current project administrator rights for the cleanup turn's acting user."""
 
     async def may_run_cleanup(self, project_id: ProjectId, actor: UserId) -> bool: ...
+
+
+@dataclass(frozen=True, slots=True)
+class CuratorStanding:
+    """Module A's answers for one curator's decision on a change set (reviews.md R-1, R-2;
+    ADR-0026-D7), as the review routes get them."""
+
+    covered_items: frozenset[ItemLocation]
+    grants: tuple[str, ...]
+    """The curator assignments that cover them now, for the decision to keep (Q-67)."""
+    second_reviewer_required: bool
+    """Executable items need a curator other than their author (R-2)."""
+
+
+class ChangeSetCuration(Protocol):
+    """Module A's curation answers for a Thread's review step, asked afresh when a curator
+    answers and again when the merge they asked for runs."""
+
+    async def standing(
+        self,
+        project_id: ProjectId,
+        actor: UserId,
+        touched: Sequence[ItemLocation],
+        decision: ReviewDecisionKind,
+    ) -> CuratorStanding:
+        """For an active `actor`; `PERMISSION_DENIED` if they curate none of `touched`."""
+        ...
 
 
 class LibraryPinPermission(Protocol):

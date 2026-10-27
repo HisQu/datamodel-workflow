@@ -59,6 +59,7 @@ from dmw.content.reviews.history import (
 from dmw.content.reviews.inbox import InboxEntry, ReviewInbox
 from dmw.content.reviews.marks import MarkVerdict, MarkView, ReviewMark
 from dmw.content.reviews.model import (
+    REVIEW_OUTCOMES,
     AcknowledgementRequest,
     ItemCoverage,
     MergeAcknowledgement,
@@ -74,6 +75,7 @@ from dmw.content.reviews.model import (
 from dmw.content.reviews.presence import PRESENCE_LIFETIME, Presence
 from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId, ReviewRequestState
 from dmw.content.reviews.rules import merge_approvers
+from dmw.content.reviews.subjects import ReviewSubject
 from dmw.content.reviews.units import ReviewUnit, UnitChange, UnitKind
 from dmw.content.term_alignment.alignments import (
     ReferenceConcept,
@@ -87,6 +89,7 @@ from dmw.content.versions.semantic_versions import VersionBump
 
 __all__ = [
     "PRESENCE_LIFETIME",
+    "REVIEW_OUTCOMES",
     "AcknowledgementRequest",
     "ActorMapping",
     "BulkRefusal",
@@ -151,6 +154,7 @@ __all__ = [
     "ReviewRequest",
     "ReviewRequestId",
     "ReviewRequestState",
+    "ReviewSubject",
     "ReviewSummary",
     "ReviewUnit",
     "ReviewView",

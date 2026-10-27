@@ -28,7 +28,9 @@ from dmw.api.routes.accounts.dependencies import (
 from dmw.content import ContentModule
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.project import ItemLocation
+from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.content.public.services import PinAdmission
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
@@ -156,6 +158,28 @@ class ContentCaller:
             ):
                 covered.add(item)
         return frozenset(covered)
+
+    async def covered_for_decision(
+        self,
+        project_id: ProjectId,
+        touched: Sequence[ItemLocation],
+        kind: ReviewDecisionKind,
+    ) -> frozenset[ItemLocation]:
+        """The touched items the caller curates, for a review decision of `kind`;
+        `PERMISSION_DENIED` if none. Scrapping a change set that touches nothing needs
+        `propose_change` instead. The review routes and a Thread's review step both ask
+        this (ADR-0026-D7)."""
+        if not touched and kind is ReviewDecisionKind.SCRAP:
+            await self.require(Action.PROPOSE_CHANGE, project_id)
+            return frozenset()
+        covered = await self.coverage_of(project_id, touched)
+        if not covered:
+            raise DmwError(
+                ErrorCode.PERMISSION_DENIED,
+                "You may not review change here: you curate none of the items it changes.",
+                details={"action": Action.REVIEW_CHANGE.value, "resource_kind": "item"},
+            )
+        return covered
 
     async def curation_grants_for(
         self, project_id: ProjectId, items: Sequence[ItemLocation]
