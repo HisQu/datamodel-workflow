@@ -38,6 +38,8 @@ export interface ProcessReader {
   readSelectorValueKinds(): Promise<ReadonlyMap<string, ValueKind | null>>;
   /** Items of each kind in the project's latest content version; empty without a project. */
   countItemsByKind(): Promise<ReadonlyMap<string, number>>;
+  /** The readable version of each item version that has one; empty without a project. */
+  readVersions(references: readonly string[]): Promise<ReadonlyMap<string, string>>;
 }
 
 export interface LoadedProcess {
@@ -59,7 +61,14 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
   const counts = countsIfNeeded(catalogue.steps, reader);
   const declaredProducers = await findDeclaredProducers(catalogue, reader);
   const readsSelectors = [...catalogue.steps.values()].some((step) => step.selectorReads.length > 0);
-  const [tools, itemCounts, selectorValueKinds] = await Promise.all([readTools(catalogue.steps, reader), counts, readsSelectors ? orNothing(reader.readSelectorValueKinds()) : null]);
+  // The input cards show the items read by their readable version (F61, ADR-0033).
+  const read = [...[...catalogue.artifacts.values()].map((artifact) => artifact.reference), ...[...catalogue.namedItems.values()].map((item) => item.reference)];
+  const [tools, itemCounts, selectorValueKinds, versions] = await Promise.all([
+    readTools(catalogue.steps, reader),
+    counts,
+    readsSelectors ? orNothing(reader.readSelectorValueKinds()) : null,
+    read.length === 0 ? null : orNothing(reader.readVersions(read)),
+  ]);
   return {
     workflow: root.workflow,
     catalogue: {
@@ -71,6 +80,7 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
       itemCounts,
       declaredProducers,
       selectorValueKinds: selectorValueKinds ?? new Map(),
+      versions: versions ?? new Map(),
     },
   };
 }

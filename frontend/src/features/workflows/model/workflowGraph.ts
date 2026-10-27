@@ -11,13 +11,14 @@ import type {
   WorkflowStepStart,
 } from "../../../api/content/processDefinitions";
 import { nodePorts, portHandle } from "./graphPorts";
-import { addSourceNodes, type SourceBuilder, type SourceLevel } from "./graphSources";
+import { addSourceNodes, type SourceBuilder, type SourceItemKind, type SourceLevel } from "./graphSources";
 
 /**
  * The Workflow view's graph, as plain data (processes.md P-14). The main pipeline is one
- * row; input steps, sub-workflows and the sources steps read stay collapsed until the user
- * expands them, so the default view is the pipeline and each input opens to its actual
- * complexity. React Flow only draws what this returns; positions come from `graphLayout`.
+ * row of tool, agent and person steps, with sub-workflows as groups of steps on it (F61);
+ * input steps above it, and the sources steps read, are the input band. Sub-workflows and
+ * inputs stay collapsed until the user expands them, so the default view is the pipeline
+ * and each opens to its actual complexity. React Flow only draws what this returns; positions come from `graphLayout`.
  *
  * Every edge runs from a named output to a named input (`graphPorts`): one edge per input
  * an earlier step's result fills (`step_result`), one per input a source or a prepared
@@ -59,6 +60,12 @@ export interface GraphPort {
   readonly need: PortNeed | null;
   /** An edge ends or starts here. An output without one is drawn hollow. */
   readonly connected: boolean;
+  /**
+   * For an input a source fills, and a source's own output: the kind of item it reads or
+   * gives (`sourceItemKind`), worded as the source's card words its type (F61), instead of
+   * the value a selector renders.
+   */
+  readonly reads: SourceItemKind | null;
   /**
    * A binding may end or start here: a step's input slot or output part. A selector's
    * placeholder and a source's output are not bound by the Workflow.
@@ -118,7 +125,16 @@ export interface SubWorkflowGraphNode extends GraphNodeBase {
   readonly expanded: boolean;
 }
 
-export interface ArtifactGraphNode extends GraphNodeBase {
+/**
+ * What every source shows on its input card (F61): its readable version (ADR-0033), where
+ * the item has one.
+ */
+interface SourceNodeBase extends GraphNodeBase {
+  /** Such as `1.2.0`; `null` without one, or for several items. */
+  readonly version: string | null;
+}
+
+export interface ArtifactGraphNode extends SourceNodeBase {
   readonly kind: "artifact";
   /** The `targetKey` of the read: an item ID, a `VersionRef` or a role. */
   readonly item: string;
@@ -140,7 +156,7 @@ export type SelectionKind = (typeof SELECTION_KINDS)[number];
 export type SelectionSelector = Extract<Selector, { kind: SelectionKind }>;
 export type TermsSelector = Extract<Selector, { kind: "ontology_terms" }>;
 
-export interface SelectionGraphNode extends GraphNodeBase {
+export interface SelectionGraphNode extends SourceNodeBase {
   readonly kind: "selection";
   /** The first read's selector: what the source is. */
   readonly selector: SelectionSelector;
@@ -155,7 +171,7 @@ export interface SelectionGraphNode extends GraphNodeBase {
 }
 
 /** The ontology terms a step reads (`ontology_terms`), from the data model or some of its modules. */
-export interface TermsGraphNode extends GraphNodeBase {
+export interface TermsGraphNode extends SourceNodeBase {
   readonly kind: "terms";
   /** The first read's selector: which terms. */
   readonly selector: TermsSelector;
@@ -170,14 +186,21 @@ export interface TermsGraphNode extends GraphNodeBase {
 }
 
 /** An item other than an artifact that an `item` selector names, such as one a role fills. */
-export interface ItemGraphNode extends GraphNodeBase {
+export interface ItemGraphNode extends SourceNodeBase {
   readonly kind: "item";
   readonly item: NamedItem;
   readonly expandable: false;
   readonly expanded: false;
 }
 
-export type GraphNode = StepGraphNode | SubWorkflowGraphNode | ArtifactGraphNode | SelectionGraphNode | TermsGraphNode | ItemGraphNode;
+/** What the steps read from the project: the input band's cards (F61). */
+export type SourceGraphNode = ArtifactGraphNode | SelectionGraphNode | TermsGraphNode | ItemGraphNode;
+
+export type GraphNode = StepGraphNode | SubWorkflowGraphNode | SourceGraphNode;
+
+export function isSourceNode(node: GraphNode): node is SourceGraphNode {
+  return node.kind !== "step" && node.kind !== "sub_workflow";
+}
 
 /**
  * `step_result`: an earlier pipeline step's result, into the input it fills; `read`: read
@@ -292,8 +315,9 @@ export function stepKeyOf(node: GraphNode): string | null {
 
 function addLevel(builder: GraphBuilder, workflow: WorkflowDefinition, level: Level): OutputOf {
   const hasMainStep = workflow.steps.some((step) => step.role === "main");
-  // A Workflow of input steps only is drawn as its own pipeline.
-  const bandOf = (step: WorkflowDefinitionStep): GraphBand => (!hasMainStep || step.role === "main" ? "main" : "input");
+  // A Workflow of input steps only is drawn as its own pipeline. A sub-workflow is a group of
+  // steps on the main line, collapsed until opened, never an input card (F61).
+  const bandOf = (step: WorkflowDefinitionStep): GraphBand => (!hasMainStep || step.role === "main" || step.kind !== "step" ? "main" : "input");
   const outputs = new Map<string, (part: string) => OutputEnd>();
 
   workflow.steps.forEach((step, index) => {

@@ -69,8 +69,8 @@ describe("cardInteraction", () => {
     }
     own.name.select();
     expect(onSelect).toHaveBeenCalledWith("annotate");
-    // An input step binds, but stays above the pipeline.
-    expect(cardInteraction(node("prepare_subject"), "", editing(), { stepLinkInThread: null, edits: true })).toMatchObject({ connectable: true, draggable: false, marks: { selected: false, problemCount: 0, changed: false } });
+    // A sub-workflow is on the main line (F61): it binds and moves along it.
+    expect(cardInteraction(node("prepare_subject"), "", editing(), { stepLinkInThread: null, edits: true })).toMatchObject({ connectable: true, draggable: true, marks: { selected: false, problemCount: 0, changed: false } });
   });
 
   it("keeps every other card in the editor plain, so that nothing leaves it with the draft unsaved", () => {

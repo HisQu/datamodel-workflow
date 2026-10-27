@@ -5,6 +5,7 @@ import { cardGeometry } from "./cardGeometry";
 import { workflowGraph, type WorkflowGraph } from "./workflowGraph";
 
 const ARTIFACT_NODE = `artifact:${GUIDELINE_ITEM}`;
+const CORPUS_NODE = "artifact:role:corpus_description";
 const annotateAndModel = fixtureWorkflow(ANNOTATE_AND_MODEL);
 
 function boxOf(boxes: ReadonlyMap<string, NodeBox>, id: string): NodeBox {
@@ -31,12 +32,14 @@ describe("layoutWorkflowGraph", () => {
       expect(box.x).toBeGreaterThan(boxOf(boxes, PIPELINE[index] ?? "").x);
     });
     const rowTop = row[0]?.y ?? 0;
-    for (const input of ["prepare_subject", ARTIFACT_NODE]) {
+    // A sub-workflow is a group on the main line (F61); the sources are the inputs.
+    expect(boxOf(boxes, "prepare_subject").y).toBe(rowTop);
+    for (const input of [CORPUS_NODE, ARTIFACT_NODE]) {
       expect(boxOf(boxes, input).y + boxOf(boxes, input).height).toBeLessThanOrEqual(rowTop - GRAPH_LAYOUT.bandGap);
     }
   });
 
-  it("keeps the pipeline straight when an input expands, and frames the input's own steps", () => {
+  it("keeps the pipeline straight when a sub-workflow or an input expands, and frames their own steps", () => {
     const collapsed = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set()));
     const expanded = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])));
     expect(new Set(PIPELINE.map((id) => boxOf(expanded, id).y)).size).toBe(1);
@@ -48,7 +51,7 @@ describe("layoutWorkflowGraph", () => {
     expect(inner.y + inner.height).toBeLessThanOrEqual(frame.height);
   });
 
-  it("does not let input frames overlap", () => {
+  it("does not let open frames overlap", () => {
     const boxes = layout(workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE])));
     const [a, b] = [boxOf(boxes, "prepare_subject"), boxOf(boxes, ARTIFACT_NODE)];
     const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;

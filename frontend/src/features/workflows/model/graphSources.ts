@@ -15,6 +15,7 @@ import {
   type GraphEdge,
   type GraphNode,
   type SelectionSelector,
+  type SourceGraphNode,
   type TermsSelector,
 } from "./workflowGraph";
 
@@ -42,6 +43,35 @@ export interface SourceBuilder {
   readonly addEdge: (edge: Omit<GraphEdge, "id">) => void;
   /** Draws a producing Workflow inside its open artifact. */
   readonly addProducerLevel: (producer: WorkflowDefinition, level: SourceLevel) => void;
+}
+
+/**
+ * The kind of item a source holds (`ItemKind`), one or several: each kind is one class of
+ * DMW's process vocabulary (`item_classes.py`), so it is the source's type there (F61).
+ */
+export interface SourceItemKind {
+  readonly kind: string;
+  readonly many: boolean;
+}
+
+export function sourceItemKind(node: SourceGraphNode): SourceItemKind {
+  switch (node.kind) {
+    case "artifact":
+      return { kind: "artifact", many: false };
+    case "item":
+      return { kind: node.item.kind, many: false };
+    case "terms":
+      return { kind: "ontology_module", many: node.modules.length !== 1 };
+    case "selection":
+      switch (node.selector.kind) {
+        case "label_list":
+          return { kind: "label_list", many: false };
+        case "competency_questions":
+          return { kind: "competency_question", many: true };
+        case "few_shot_examples":
+          return { kind: "few_shot_example", many: true };
+      }
+  }
 }
 
 /** Starts the IDs of nodes inside an artifact's producing Workflow. */
@@ -135,23 +165,24 @@ function isSelection(selector: SelectorRead["selector"]): selector is SelectionS
 
 /** `selectors`: every read of the source at this level, in step order. */
 function addSourceNode(builder: SourceBuilder, id: string, source: Source, selectors: readonly Selector[], level: SourceLevel): void {
+  const versionOf = (reference: string | undefined) => (reference === undefined ? null : (builder.catalogue.versions.get(reference) ?? null));
   const common = { id, parentId: level.parentId, band: "input" as GraphBand, depth: level.depth, ports: [] };
   switch (source.kind) {
     case "selection": {
       const reads = selectors.filter((selector): selector is SelectionSelector => selector.kind === source.selector.kind);
-      builder.nodes.push({ ...common, kind: "selection", selector: source.selector, reads, item: source.item, count: selectionCount(source, builder.catalogue), expandable: false, expanded: false });
+      builder.nodes.push({ ...common, kind: "selection", version: versionOf(source.item?.reference), selector: source.selector, reads, item: source.item, count: selectionCount(source, builder.catalogue), expandable: false, expanded: false });
       return;
     }
     case "terms": {
       const reads = selectors.filter((selector): selector is TermsSelector => selector.kind === "ontology_terms");
-      builder.nodes.push({ ...common, kind: "terms", selector: source.selector, reads, modules: source.modules, propertiesFrom: source.propertiesFrom, expandable: false, expanded: false });
+      builder.nodes.push({ ...common, kind: "terms", version: null, selector: source.selector, reads, modules: source.modules, propertiesFrom: source.propertiesFrom, expandable: false, expanded: false });
       return;
     }
     case "item":
-      builder.nodes.push({ ...common, kind: "item", item: source.item, expandable: false, expanded: false });
+      builder.nodes.push({ ...common, kind: "item", version: versionOf(source.item.reference), item: source.item, expandable: false, expanded: false });
       return;
     case "artifact":
-      addArtifactNode(builder, common, source, level);
+      addArtifactNode(builder, { ...common, version: versionOf(source.artifact.reference) }, source, level);
   }
 }
 
@@ -167,7 +198,7 @@ function selectionCount(source: Extract<Source, { kind: "selection" }>, catalogu
   }
 }
 
-function addArtifactNode(builder: SourceBuilder, common: Pick<GraphNode, "id" | "parentId" | "band" | "depth" | "ports">, source: Extract<Source, { kind: "artifact" }>, level: SourceLevel): void {
+function addArtifactNode(builder: SourceBuilder, common: Pick<SourceGraphNode, "id" | "parentId" | "band" | "depth" | "ports" | "version">, source: Extract<Source, { kind: "artifact" }>, level: SourceLevel): void {
   const { artifact } = source;
   const { workflows, declaredProducers } = builder.catalogue;
   const made = artifact.madeBy === null ? null : (workflows.get(artifact.madeBy.workflow) ?? null);

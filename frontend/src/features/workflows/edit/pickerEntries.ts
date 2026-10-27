@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
-import { typesText } from "../graph/nodeText";
+import { typesText } from "../inputCards/typeWords";
 import type { PaletteItem } from "./paletteDrag";
 import type { PickerItems, ProposedIn } from "./pickerItems";
 

@@ -25,6 +25,7 @@ const process: LoadedProcess = {
     itemCounts: null,
     declaredProducers: new Map(),
     selectorValueKinds: new Map(),
+    versions: new Map(),
   },
 };
 

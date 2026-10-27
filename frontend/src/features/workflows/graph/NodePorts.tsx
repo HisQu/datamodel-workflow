@@ -165,10 +165,9 @@ function TopTab({ node, port, x, width, connectable }: { node: GraphNode; port: 
 
 function BottomDot({ node, port, at: point, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; connectable?: boolean }) {
   const { t } = useTranslation();
-  // A source's one output needs no name, only its type (F40); a sub-workflow's exports need both.
+  // A source's one output needs no words: its card says its type (F61); a sub-workflow's exports need their names and types.
   const named = node.kind === "step" || node.kind === "sub_workflow";
-  const { type } = portWords(node, port, t);
-  const words = named ? <PortWords node={node} port={port} /> : type === null ? null : <PortType text={type} />;
+  const words = named ? <PortWords node={node} port={port} /> : null;
   return (
     <>
       <Handle
