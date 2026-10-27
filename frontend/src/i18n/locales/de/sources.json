@@ -143,7 +143,7 @@
     "title": "Dokumente importieren",
     "tool": "Werkzeug: {{name}}",
     "workflow": "Import-Workflow",
-    "workflowHint": "Läuft in einem Thread: Dort prüfst du, was er gefunden hat, und Kuratierende übernehmen das Ergebnis.",
+    "workflowHint": "Läuft in einem Thread: Dort prüfen Sie, was er gefunden hat, und Kuratierende übernehmen das Ergebnis.",
     "workflowPinned": "Uploads in dieses Korpus führen den Workflow aus, den sein erster Upload gewählt hat, in einem Thread."
   },
   "index": {

@@ -50,7 +50,7 @@
       "labelsWithoutTerm": "Labels ohne Begriff: {{labels}}",
       "noLabel": "„{{key}}“ hat noch kein Label.",
       "title": "Hinweise",
-      "unknownLabel": "„{{key}}“: Das Label „{{label}}“ steht nicht in der Label-Liste. Als Suchbegriff behalten oder das Label im selben Änderungspaket vorschlagen."
+      "unknownLabel": "„{{key}}“: Das Label „{{label}}“ steht nicht in der Label-Liste. Als Suchbegriff behalten oder das Label im selben Änderungssatz vorschlagen."
     },
     "intro": "Ein Artefakt ist eine kuratierte, versionierte Datei, die Schritte und Skills lesen: ein Glossar, eine Checkliste, eine Richtlinie. Jede Übernahme ergibt eine neue feste Version; Threads halten fest, welche sie genutzt haben.",
     "json": "Inhalt als JSON",
@@ -75,7 +75,7 @@
     "byHand": "Von Hand gemacht: keine Quellen festgehalten.",
     "byPerson": "von einer Person gemacht",
     "byWorkflow": "gemacht vom Workflow",
-    "changeSet": "Änderungspaket",
+    "changeSet": "Änderungssatz",
     "content": "Inhalt",
     "current": "aktuelle Version",
     "diffLabel": "Änderungen gegenüber der vorigen Version",
@@ -87,7 +87,7 @@
     "madeBy": "Gemacht von",
     "madeFrom": "Gemacht aus",
     "newerExists": "neuere Version vorhanden",
-    "noMerge": "Nicht aus einem Änderungspaket übernommen (mit dem Projekt geladen).",
+    "noMerge": "Nicht aus einem Änderungssatz übernommen (mit dem Projekt geladen).",
     "noVersions": "Noch keine Version übernommen.",
     "notCurrent": "eine frühere Version",
     "openCurrent": "Aktuelle Version öffnen",
@@ -114,7 +114,7 @@
     "via": "über"
   },
   "ask": {
-    "aboutDraft": "Bitte schreib dieses Element ({{kind}}) für mich und schlage es in einem Änderungspaket vor. Mein bisheriger Entwurf („{{name}}“):\n\n```json\n{{draft}}\n```\n",
+    "aboutDraft": "Bitte schreib dieses Element ({{kind}}) für mich und schlage es in einem Änderungssatz vor. Mein bisheriger Entwurf („{{name}}“):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}: ",
     "button": "Agent fragen",
     "kinds": {
@@ -131,7 +131,7 @@
       "tool": "Werkzeug",
       "workflow": "Workflow"
     },
-    "newItem": "Bitte schreib ein neues Element ({{kind}}) für dieses Projekt und schlage es in einem Änderungspaket vor: "
+    "newItem": "Bitte schreib ein neues Element ({{kind}}) für dieses Projekt und schlage es in einem Änderungssatz vor: "
   },
   "breadcrumb": "Navigation in der Bibliothek",
   "capabilities": {
@@ -167,16 +167,16 @@
   },
   "catalogueMissing": "Der Schrittkatalog des Servers war nicht lesbar. Selektorarten, DMW-Werkzeuge und eingebaute Werkzeuge werden darum nur angeboten, soweit der Entwurf sie schon nennt.",
   "changeSet": {
-    "add": "Zum Änderungspaket hinzufügen",
-    "added": "Zum Änderungspaket hinzugefügt.",
+    "add": "Zum Änderungssatz hinzufügen",
+    "added": "Zum Änderungssatz hinzugefügt.",
     "adding": "Wird hinzugefügt…",
     "hint": "Ins Projekt wird erst geschrieben, wenn Kuratorinnen und Kuratoren das Paket übernehmen.",
     "openReview": "Prüfung öffnen",
-    "title": "Zum Änderungspaket hinzufügen"
+    "title": "Zum Änderungssatz hinzufügen"
   },
   "check": {
     "checking": "Wird geprüft…",
-    "hint": "Dieselben Prüfungen wie bei einem Commit. Ein Entwurf mit Problemen kann trotzdem in ein Änderungspaket; die Prüfung zeigt sie.",
+    "hint": "Dieselben Prüfungen wie bei einem Commit. Ein Entwurf mit Problemen kann trotzdem in einen Änderungssatz; die Prüfung zeigt sie.",
     "passes": "Keine Probleme: Der Server würde das annehmen.",
     "title": "Prüfung durch den Server"
   },
@@ -350,10 +350,10 @@
     "about": "Allgemein",
     "addTitle": "Schritt hinzufügen: {{name}}",
     "agent": {
-      "allowedKinds": "Elementarten, die das Änderungspaket enthalten darf",
+      "allowedKinds": "Elementarten, die der Änderungssatz enthalten darf",
       "compaction": "Kontextverdichtung",
       "destinations": {
-        "content_change_set": "in ein Änderungspaket (Datenmodellierung)",
+        "content_change_set": "in einen Änderungssatz (Datenmodellierung)",
         "knowledge_data": "in Wissensdaten (Extraktion)"
       },
       "existingPrompt": "Vorhandener Prompt",
@@ -361,13 +361,13 @@
       "labelListIn": "Label-Liste in",
       "loadingPrompt": "Prompt wird gelesen…",
       "newPrompt": "Neuer Prompt",
-      "newPromptHint": "Ein neuer Prompt wird mit dem Schritt im selben Änderungspaket gespeichert.",
+      "newPromptHint": "Ein neuer Prompt wird mit dem Schritt im selben Änderungssatz gespeichert.",
       "noPlaceholders": "Der Prompt hat keine Platzhalter.",
       "noSkills": "Das Projekt hat noch keine Skills.",
       "output": "Ausgabe",
       "outputHint": "Was der Schritt liefern muss.",
       "outputRequired": "Die Ausgabe ist erforderlich",
-      "outputs": {"annotations": "Annotationen", "change_set": "Änderungspaket", "text": "Text"},
+      "outputs": {"annotations": "Annotationen", "change_set": "Änderungssatz", "text": "Text"},
       "placeholders": "Platzhalter",
       "placeholdersHint": "Im Text des Prompts gefunden; jeder mit genau einer Quelle.",
       "prompt": "Prompt",
@@ -418,7 +418,7 @@
       "reviewedInput": "Geprüfte Eingabe",
       "yes": "Ja"
     },
-    "intro": "Ein Schritt ist eine versionierte Definition. Gespeichert wird erst, wenn Sie ihn einem Änderungspaket hinzufügen; Kuratorinnen und Kuratoren prüfen ihn wie jede Änderung.",
+    "intro": "Ein Schritt ist eine versionierte Definition. Gespeichert wird erst, wenn Sie ihn einem Änderungssatz hinzufügen; Kuratorinnen und Kuratoren prüfen ihn wie jede Änderung.",
     "keyNameHint": "Kleinbuchstaben, Ziffern und _, beginnend mit einem Buchstaben.",
     "kind": "Art des Schritts",
     "kindHints": {
@@ -444,7 +444,7 @@
       },
       "useDefault": "Standard des Werkzeugs"
     },
-    "placeNotice": "Ein Schritt allein läuft nicht. Setzen Sie ihn in einen Workflow (Bearbeiten im Graphen); diese Workflow-Änderung kann ins selbe Änderungspaket.",
+    "placeNotice": "Ein Schritt allein läuft nicht. Setzen Sie ihn in einen Workflow (Bearbeiten im Graphen); diese Workflow-Änderung kann in denselben Änderungssatz.",
     "required": "erforderlich",
     "requirements": {
       "add": "Anforderung hinzufügen",
@@ -484,11 +484,11 @@
     "withAgent": "Stattdessen mit dem Agenten schreiben"
   },
   "unsaved": {
-    "body": "Speichere deine Änderungen als Entwurf in einem Änderungspaket, verwirf sie oder bearbeite sie weiter.",
+    "body": "Speichere deine Änderungen als Entwurf in einem Änderungssatz, verwirf sie oder bearbeite sie weiter.",
     "drop": "Verwerfen",
     "keep": "Weiter bearbeiten",
     "save": "Als Entwurf speichern",
-    "saveFailed": "Der Entwurf konnte nicht gespeichert werden. Bearbeite ihn weiter und prüfe das Formular und Änderungspaket.",
+    "saveFailed": "Der Entwurf konnte nicht gespeichert werden. Bearbeite ihn weiter und prüfe das Formular und den Änderungssatz.",
     "title": "Ungespeicherte Änderungen"
   }
 }

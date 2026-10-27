@@ -112,7 +112,7 @@
     },
     "resources": {
       "artifact": "Artefakt",
-      "change_sets": "Änderungspakete",
+      "change_sets": "Änderungssätze",
       "corpus": "Korpus",
       "earlier_step": "Früherer Schritt",
       "examples": "Beispiele",
@@ -185,14 +185,14 @@
     "earlierResults": "frühere Ergebnisse dieses Threads",
     "edit": "Bearbeiten …",
     "editNamed": "{{name}} bearbeiten",
-    "editsProposed": "Änderungen werden als Änderungspaket zur Prüfung vorgeschlagen.",
+    "editsProposed": "Änderungen werden als Änderungssatz zur Prüfung vorgeschlagen.",
     "entry": "Der bearbeitete Eintrag",
     "fromStep": "aus Schritt {{step}}, {{part}}",
     "givesAnnotations": {
-      "content_change_set": "Annotationen, {{need}}, als Inhalts-Änderungspaket gespeichert",
+      "content_change_set": "Annotationen, {{need}}, als Inhalts-Änderungssatz gespeichert",
       "knowledge_data": "Annotationen, {{need}}, in die Wissensdaten gespeichert"
     },
-    "givesChangeSet": "ein Änderungspaket mit {{kinds}}, {{need}}",
+    "givesChangeSet": "ein Änderungssatz mit {{kinds}}, {{need}}",
     "givesInstanceData": "Instanzdaten, {{need}}",
     "givesText": "eine Antwort als Text",
     "labels": {
@@ -289,7 +289,7 @@
     },
     "problemChip_one": "{{count}} Problem",
     "problemChip_other": "{{count}} Probleme",
-    "problemsNotice": "Der Entwurf hat Probleme. Er kann trotzdem als Zwischenstand in ein Änderungspaket; die Prüfung zeigt sie.",
+    "problemsNotice": "Der Entwurf hat Probleme. Er kann trotzdem als Zwischenstand in einen Änderungssatz; die Prüfung zeigt sie.",
     "problems_one": "{{count}} Problem",
     "problems_other": "{{count}} Probleme",
     "proposed": "vorgeschlagen",
@@ -306,10 +306,10 @@
     "remove": "Entfernen",
     "removeExportNamed": "Export {{name}} entfernen",
     "repinned": "{{key}} führt jetzt die neue Schrittversion aus.",
-    "reviewNotice": "Die Prüfungen laufen auf dem Stand des Änderungspakets; Kuratorinnen und Kuratoren von Workflows entscheiden.",
+    "reviewNotice": "Die Prüfungen laufen auf dem Stand des Änderungssatzes; Kuratorinnen und Kuratoren von Workflows entscheiden.",
     "role": "Rolle",
     "roles": {"input": "Eingabe", "main": "Hauptablauf"},
-    "saved": "in einem Änderungspaket",
+    "saved": "in einem Änderungssatz",
     "selectHint": "Wählen Sie im Graphen den Namen eines Schritts, um Rolle, Start und Eingaben festzulegen. Zum Verbinden von einem Ausgang (rechts oder unten an einer Karte) zu einem Eingang (links oder oben an einer Karte) ziehen.",
     "selectNamed": "{{name}} auswählen",
     "start": "Start",
@@ -333,7 +333,7 @@
   "index": {
     "intro": "Wählen Sie in der Seitenleiste einen Workflow. Seine Ansicht zeigt die Schritte, die er ausführt; „Ressourcen und Kontext“ zeigt dort, was jeder Schritt liest, mit Links zu Prompts, Labellisten und Artefakten.",
     "new": "Etwas Neues anlegen",
-    "newHint": "Ein Schritt, Skill, Artefakt oder eine Labelliste öffnet sein Formular; ein Workflow, Prompt oder Werkzeug wird mit dem Agenten geschrieben. Jedes wird in einem Änderungspaket zur Prüfung vorgeschlagen."
+    "newHint": "Ein Schritt, Skill, Artefakt oder eine Labelliste öffnet sein Formular; ein Workflow, Prompt oder Werkzeug wird mit dem Agenten geschrieben. Jedes wird in einem Änderungssatz zur Prüfung vorgeschlagen."
   },
   "legend": {
     "help": "Was jedes Zeichen bedeutet",
@@ -391,8 +391,8 @@
       "annotationsToData": "Schreibt Annotationen in die Wissensdaten",
       "answer": "Schreibt eine Antwort",
       "builtInTool": "Eingebautes {{tool}}, {{model}}",
-      "changeSet": "Schlägt ein Änderungspaket zur Kuratierung vor",
-      "changeSetOptional": "Kann ein Änderungspaket zur Prüfung vorschlagen",
+      "changeSet": "Schlägt einen Änderungssatz zur Kuratierung vor",
+      "changeSetOptional": "Kann einen Änderungssatz zur Prüfung vorschlagen",
       "choice": "Wählt eines von: {{options}}",
       "examples": {
         "all": "alle Beispiele",
@@ -461,7 +461,7 @@
     "projectTool": "Projektwerkzeug",
     "results": {
       "annotations": "Annotationen",
-      "change_set": "Änderungspaket",
+      "change_set": "Änderungssatz",
       "choice": "Auswahl",
       "instance_data": "Instanzdaten",
       "reviewed": "geprüft",
