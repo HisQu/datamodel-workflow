@@ -815,3 +815,16 @@ On how sophisticated it must be:
 On "the memory spike … needs more careful work later":
 
 > Later. Means when? We should do some sol reviews and proposals now when we encounter the problem it holds us back too much and cpu is alsospiking all the time....
+
+
+## The ontology slice: answers and the modelling step (27 Oct, evening)
+
+On Q-OS-1, where the code lives:
+
+> In the DMW with attribution to haiu and Martin
+
+On Q-OS-2, which ontology for the demo:
+
+> i think it would be beneficial to test the methodology or improve it so it becomes even better at recall than haiu, but srue we can maybe have a simialr level too. And we should make it availalbe as a tool/skill in our library with the small description of when to use it and what it does for keeping context low and having a first good search through the ontology.
+>
+> We should also build a tool to get near by terms in the property graph or something, if there not alread exists functionlitythat the modellign agent can use, and create a modellign agent step that performs significantly better than what we had in v1. Can you propose that and maybe even build it and make it availalbe in the MDW and make it in the DMWs own framework
