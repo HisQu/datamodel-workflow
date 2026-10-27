@@ -714,3 +714,51 @@ texts):
 On the "?" help and guide:
 
 > i noticed the ? trivia wiki kinda setup to be a bit lackluster, can you cehck to use an industry standard design and apply the same theming as we have across the main site and keep the spawn synced in theme and language setting to the main site and have it basically also open the profile menu and close that or pressing question mark again to get ack to the original site. Also have a user setting if help is opened in a new tabb and accept that by default
+
+
+## His answers to the eight decisions (27 Oct, late afternoon)
+
+On making the DMW library part of DMW itself:
+
+> Yes please proposal approved
+
+On the process vocabulary and relevant papers:
+
+> For this field their might be actually significant work already and it would be good not to start all from scratch and rather do a process vovlcab rework/renaming now bot later
+> It would help ground us in the research and standards already established, can you send the researcher thread OWL-RS wiki or so a notification to craft some research prompts linking also to our vocab and see ehat we can learn for making it easier for experts to adopt and how we can ground/align/rename it to also appease upper ontologies
+
+On database transactions (ADR-0026):
+
+> Yes agree with recommended (A)
+
+On when a snoozed Thread wakes (F44):
+
+> I would check how T3 code does it and raise only to me what can't be answered on threads that way
+>
+> Working threads are not snoozeable, we don't need special cases for things that are an empty set
+
+On type tooling:
+
+> Go ahead
+
+On the connector installer (O-1 to O-5):
+
+> Tauri is the right choice yes agree on all of them and the design of try needs to not just be a circle but the logo of the DMW somehow
+> Not sure what you mean with downloads an agent, we need to just make sure the user understands to i stall codex or claude or open code
+> Maybe your design is smarter elaborate on O-3
+> And for O-4 not sure what that would do, like can't we just ship for mac? Or can we do all in the browser? Webassembly style? What would be the right move?
+> O-5 elaborate but agree and build it just wanna understand more clearly
+
+On a Workflow as an input (ADR-0032 Q3):
+
+> Ok agree we have edits for workflows being an exception? I am unsure here how would actually a workflow be an item thats edited in a thread, does that make sense? Should we model that? It would be the only exception kind of
+
+On the GitHub connection (ADR-0035):
+
+> Ok good enough for now
+> Needs a trivia entry for wiki and help purposes
+
+On DMW as its own project:
+
+> 8. Is a repeat?
+> So i take the recommendations and refer to 1. Intentagreement
