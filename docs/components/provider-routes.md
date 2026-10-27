@@ -78,7 +78,7 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
   another record fails to decrypt. v1 used the same construction
   (`connection_secrets.py:28-110`).
 - **The KEK** is 32 random bytes, base64, in a file outside MongoDB (a Docker secret or a
-  0600 file). `[server_keys] key_encryption_key_file` names the active file;
+  0600 file). `[vault] key_encryption_key_file` names the active file;
   `previous_key_encryption_key_files` lists older ones still accepted for decryption. The
   KEK ID is the first 16 hex digits of its SHA-256. A file, not an environment variable,
   because environment variables show up in process listings and `docker inspect`. The
@@ -196,11 +196,13 @@ Fetched 2026-10-21 unless stated. Johannes's legal reading is not replaced by th
 ## Configuration
 
 `[server_keys]` in `kernel/configuration_defaults.toml` (one owner, NFR-13/14):
-`key_encryption_key_file` (empty: server keys off), `previous_key_encryption_key_files`,
 `gta_command` (the command that runs GTA; `serve --stdio` is appended),
 `mcp_url` (the server's own MCP endpoint as GTA reaches it), `idle_stop_seconds` (600),
 `request_timeout_seconds`, `unknown_usage_tokens_per_call`, `[server_keys.trial]` `days`,
 `calls`, `tokens`. Keys and grants are records, not configuration.
+The KEK is the server's one vault, `[vault]` (`dmw.kernel.secret_vault`; external connections
+seal their tokens with it too, ADR-0035): `key_encryption_key_file` (empty: server keys
+off) and `previous_key_encryption_key_files`.
 
 ## Testing
 

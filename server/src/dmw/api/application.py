@@ -58,6 +58,7 @@ from dmw.data import DATA_CURATABLE_ITEM_KINDS, open_data_module
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
+from dmw.kernel.secret_vault import open_vault
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads import ServerKeys, ThreadsStepCatalogue, build_threads_module
 
@@ -143,6 +144,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
             ) as data,
         ):
             events = EventBus()
+            # One vault for every module that seals secrets (dmw.kernel.secret_vault).
+            vault = open_vault(settings.vault)
             accounts = build_accounts_module(
                 connection,
                 settings.accounts,
@@ -199,6 +202,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
             server_keys = ServerKeys(
                 connection,
                 settings.threads.server_keys,
+                vault=vault,
                 threads=threads,
                 accounts=AccountsServerHostAccounts(accounts),
                 server_version=version(DISTRIBUTION_NAME),

@@ -22,11 +22,11 @@ from dmw.threads.server_keys.records import (
     ServerKeyRecords,
     StoredGrant,
     StoredServerKey,
+    device_key_associated_data,
 )
 from dmw.threads.server_keys.report import GTA_PROVIDERS, capability_report
 from dmw.threads.server_keys.server_host import ServerHost
 from dmw.threads.server_keys.turns import ServerTurnRunner, TurnPolicy
-from dmw.threads.server_keys.vault import KeyVault, device_key_associated_data
 
 if TYPE_CHECKING:
     import uuid
@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.config import ServerKeysSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.kernel.secret_vault import KeyVault, VaultOpening
     from dmw.threads.module import ThreadsModule
     from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.protocol.turns import TurnStart
@@ -70,6 +71,7 @@ class ServerKeyHosts:
         connection: DatabaseConnection,
         settings: ServerKeysSettings,
         *,
+        vault: VaultOpening,
         threads: ThreadsModule,
         accounts: ServerHostAccounts,
         server_version: str,
@@ -86,7 +88,7 @@ class ServerKeyHosts:
         self._open_grants: dict[uuid.UUID, StoredGrant] = {}
         self._candidates: dict[str, GtaRoute] = {}
         self._hosts: dict[uuid.UUID, ServerHost] = {}
-        self._vault, self._off_reason = _open_vault(settings)
+        self._vault, self._off_reason = vault.vault, vault.off_reason
         cache = settings.gta_cache_directory or str(Path(tempfile.gettempdir()) / "dmw-server-gta")
         self._gateway = GtaGateway(
             gta_command(settings),
@@ -267,17 +269,3 @@ def gta_command(settings: ServerKeysSettings) -> tuple[str, ...]:
         settings.gta_requirement,
         "gta",
     )
-
-
-def _open_vault(settings: ServerKeysSettings) -> tuple[KeyVault | None, str | None]:
-    if not settings.key_encryption_key_file:
-        return None, "no key-encryption key file is configured"
-    try:
-        vault = KeyVault.from_files(
-            Path(settings.key_encryption_key_file),
-            [Path(path) for path in settings.previous_key_encryption_key_files],
-        )
-    except DmwError:
-        _logger.warning("Server keys are off: the key-encryption key file cannot be read")
-        return None, "the key-encryption key file cannot be read"
-    return vault, None

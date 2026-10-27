@@ -131,8 +131,9 @@ def _settings(tmp_path: Path, port: int) -> DmwSettings:
         capability_overrides_file = {compact_json_text(overrides.as_posix())}
         [threads.connector_hub]
         public_origin = "{SERVER_ORIGIN}"
-        [threads.server_keys]
+        [vault]
         key_encryption_key_file = {compact_json_text(kek.as_posix())}
+        [threads.server_keys]
         gta_cache_directory = {compact_json_text((tmp_path / "gta-cache").as_posix())}
         mcp_url = "http://127.0.0.1:{port}/api/mcp"
         idle_stop_seconds = 30

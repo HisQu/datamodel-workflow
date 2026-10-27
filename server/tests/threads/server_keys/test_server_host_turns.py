@@ -18,6 +18,7 @@ import pytest_asyncio
 
 from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
+from dmw.kernel.secret_vault import KeyVault, StoredSealed
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.turns import InputBlock, InputPurpose, TurnStart
 from dmw.threads.server_keys.grants import GrantKind, GrantState, KeyState, TurnParties
@@ -25,12 +26,11 @@ from dmw.threads.server_keys.records import (
     GrantRecords,
     ServerKeyRecords,
     StoredGrant,
-    StoredSealed,
     StoredServerKey,
     StoredUsage,
+    server_key_associated_data,
 )
 from dmw.threads.server_keys.turns import ServerTurnRunner, TurnPolicy
-from dmw.threads.server_keys.vault import KeyVault, server_key_associated_data
 from tests.content.mongo_support import (
     THREADS_TEST_DATABASE_PREFIX,
     drop_test_database,

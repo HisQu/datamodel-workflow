@@ -323,7 +323,7 @@ name = "Shared kernel: modules import only layers below them, down to errors and
 type = "layers"
 containers = ["dmw.kernel"]
 layers = [
-    "events",
+    "events | secret_vault",
     "persistence | structured_logging",
     "config",
     "instance_iris | reference_texts",
@@ -370,7 +370,7 @@ forbidden_modules = ["cryptography"]
 allow_indirect_imports = true
 ignore_imports = [
     "dmw.accounts.adapters.ed25519_signatures -> cryptography",
-    "dmw.threads.server_keys.vault -> cryptography",
+    "dmw.kernel.secret_vault.vault -> cryptography",
     "dmw.threads.server_keys.device_keys -> cryptography",
 ]
 

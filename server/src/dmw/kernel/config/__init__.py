@@ -86,6 +86,7 @@ from dmw.kernel.config.server import (
     LogLevel,
     MongoSettings,
     ServerSettings,
+    VaultSettings,
 )
 from dmw.kernel.config.threads import (
     FRAME_HEADROOM_BYTES,
@@ -173,6 +174,7 @@ __all__ = [
     "ThreadsSettings",
     "ToolRunSettings",
     "TrialGrantSettings",
+    "VaultSettings",
     "known_environment_variable_names",
     "load_settings",
     "merge_configuration_values",

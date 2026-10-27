@@ -129,13 +129,9 @@ class TrialGrantSettings(SettingsSection):
 
 
 class ServerKeysSettings(SettingsSection):
-    """Server keys and server hosts (ADR-0023, provider-routes.md, Configuration)."""
+    """Server keys and server hosts (ADR-0023, provider-routes.md, Configuration). They seal
+    their keys in the server's vault (`[vault]`); without it they are off."""
 
-    key_encryption_key_file: str
-    """The active key-encryption key: 32 random bytes, base64, in a file outside MongoDB.
-    Empty: server keys are off."""
-    previous_key_encryption_key_files: tuple[str, ...]
-    """Older key-encryption keys that still open what they sealed."""
     gta_command: tuple[str, ...]
     """A command that runs GTA, `serve --stdio` appended. Empty: the pinned GTA through
     `uv tool run --from <gta_requirement>`."""

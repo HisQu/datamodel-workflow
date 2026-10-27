@@ -387,7 +387,7 @@ Proposed. These questions concern the later savepoint implementation:
 [StoredUsers]: ../../server/src/dmw/accounts/persistence/users.py
 [CompanionLinks]: ../../server/src/dmw/accounts/domain/companion_links.py
 [Accounts]: ../components/accounts.md
-[KeyVault]: ../../server/src/dmw/threads/server_keys/vault.py
+[KeyVault]: ../../server/src/dmw/kernel/secret_vault/vault.py
 [CollectionStorage]: ../../server/src/dmw/content/persistence/collections_mongo.py
 [ChangeSetStorage]: ../../server/src/dmw/content/persistence/change_sets_mongo.py
 [Host]: ../../server/src/dmw/content/git_host/host.py
