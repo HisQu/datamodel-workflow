@@ -1,13 +1,4 @@
 {
-  "format": "dmw-slice-gold/1",
-  "source": "haiu (HisQu AI Utilities, Martin Kuric, MIT), benchmarks/testpairs/Retrieval_TestPairs-RG_Gesamtontologie-2_3.xlsx at haiu commit 8252aa70; columns Klassen_BK and Properties_BK. Entry keys and expected ontology labels only: the entry text is read from that workbook at run time and never stored here.",
-  "workbook": "Retrieval_TestPairs-RG_Gesamtontologie-2_3.xlsx",
-  "migrations": {
-    "hat Diözensanzugehörigkeit": {
-      "to": "hat Diözesanzugehörigkeit",
-      "reason": "typo in the gold cell; haiu's matcher accepted it as a fuzzy hit (score 98.18)"
-    }
-  },
   "contested": [
     {
       "entry": "RG 9/145",
@@ -32,8 +23,6 @@
   ],
   "entries": [
     {
-      "entry": "RG 1/1",
-      "subentry": 1,
       "classes": [
         "Person",
         "Vorname",
@@ -46,6 +35,7 @@
         "Papst",
         "Entsendung"
       ],
+      "entry": "RG 1/1",
       "properties": [
         "hat Vorname",
         "hat Familienname",
@@ -56,11 +46,10 @@
         "hat Entsandten",
         "hat Gegenstand",
         "hat Amt"
-      ]
+      ],
+      "subentry": 1
     },
     {
-      "entry": "RG 2/1",
-      "subentry": 1,
       "classes": [
         "Person",
         "Vorname",
@@ -77,6 +66,7 @@
         "Kuriale Überlieferungseinheit",
         "Orden"
       ],
+      "entry": "RG 2/1",
       "properties": [
         "hat Vorname",
         "hat Familienname",
@@ -90,11 +80,10 @@
         "hat Diözesanzugehörigkeit",
         "ist zentrales Ereignis in",
         "bezieht sich auf kirchliche Institution"
-      ]
+      ],
+      "subentry": 1
     },
     {
-      "entry": "RG 3/1421",
-      "subentry": 1,
       "classes": [
         "Person",
         "Vorname",
@@ -105,6 +94,7 @@
         "Quellenbeleg",
         "Kuriale Überlieferungseinheit"
       ],
+      "entry": "RG 3/1421",
       "properties": [
         "hat Vorname",
         "hat Familienname",
@@ -114,11 +104,10 @@
         "hat Fundstelle",
         "hat Datum",
         "hat kuriale Überlieferungseinheit"
-      ]
+      ],
+      "subentry": 1
     },
     {
-      "entry": "RG 4/1",
-      "subentry": 1,
       "classes": [
         "Person",
         "Vorname",
@@ -131,6 +120,7 @@
         "Fundstelle",
         "Kuriale Überlieferungseinheit"
       ],
+      "entry": "RG 4/1",
       "properties": [
         "hat Vorname",
         "hat Familienname",
@@ -142,11 +132,10 @@
         "hat kirchlichen Stand",
         "hat Diözesanzugehörigkeit",
         "hat Ablassempfänger"
-      ]
+      ],
+      "subentry": 1
     },
     {
-      "entry": "RG 5/1",
-      "subentry": 1,
       "classes": [
         "Person",
         "Annatenzahlung",
@@ -164,6 +153,7 @@
         "Kuriale Überlieferungseinheit",
         "Kanoniker"
       ],
+      "entry": "RG 5/1",
       "properties": [
         "hat Namensstatus",
         "hat Pfründenstatus",
@@ -178,11 +168,10 @@
         "hat Währung",
         "hat Geldsumme",
         "hat Zahlungsmodalität"
-      ]
+      ],
+      "subentry": 1
     },
     {
-      "entry": "RG 6/20",
-      "subentry": 1,
       "classes": [
         "Person",
         "Vorname",
@@ -196,6 +185,7 @@
         "Fundstelle",
         "Kuriale Überlieferungseinheit"
       ],
+      "entry": "RG 6/20",
       "properties": [
         "hat Vorname",
         "hat Familienname",
@@ -205,11 +195,10 @@
         "hat kuriale Überlieferungseinheit",
         "bezieht sich auf Pfründe",
         "hat Pfründenanwärter"
-      ]
+      ],
+      "subentry": 1
     },
     {
-      "entry": "RG 7/1077",
-      "subentry": 1,
       "classes": [
         "Person",
         "Vorname",
@@ -221,6 +210,7 @@
         "Päpstliche Kurie",
         "Kuriale Überlieferungseinheit"
       ],
+      "entry": "RG 7/1077",
       "properties": [
         "hat Vorname",
         "hat Familienname",
@@ -229,11 +219,10 @@
         "hat kuriale Überlieferungseinheit",
         "hat Funktion",
         "ist zentrales Ereignis in"
-      ]
+      ],
+      "subentry": 1
     },
     {
-      "entry": "RG 8/172",
-      "subentry": 1,
       "classes": [
         "Person",
         "Vorname",
@@ -243,6 +232,7 @@
         "Fundstelle",
         "Kuriale Überlieferungseinheit"
       ],
+      "entry": "RG 8/172",
       "properties": [
         "hat Vorname",
         "hat Familienname",
@@ -251,11 +241,10 @@
         "hat kuriale Überlieferungseinheit",
         "ist zentrales Ereignis in",
         "hat Bullenverleser"
-      ]
+      ],
+      "subentry": 1
     },
     {
-      "entry": "RG 9/145",
-      "subentry": 1,
       "classes": [
         "Person",
         "Vorname",
@@ -272,6 +261,7 @@
         "Fundstelle",
         "Kuriale Überlieferungseinheit"
       ],
+      "entry": "RG 9/145",
       "properties": [
         "hat Vorname",
         "hat Familienname",
@@ -286,11 +276,10 @@
         "hat Diözesanzugehörigkeit",
         "bezieht sich auf kirchliche Institution",
         "hat Beteiligten"
-      ]
+      ],
+      "subentry": 1
     },
     {
-      "entry": "RG 9/5650",
-      "subentry": 1,
       "classes": [
         "Person",
         "Vorname",
@@ -305,6 +294,7 @@
         "Fundstelle",
         "Kuriale Überlieferungseinheit"
       ],
+      "entry": "RG 9/5650",
       "properties": [
         "hat Vorname",
         "hat Familienname",
@@ -317,7 +307,17 @@
         "hat Ort",
         "hat Diözesanzugehörigkeit",
         "hat Beteiligten"
-      ]
+      ],
+      "subentry": 1
     }
-  ]
+  ],
+  "format": "dmw-slice-gold/1",
+  "migrations": {
+    "hat Diözensanzugehörigkeit": {
+      "reason": "typo in the gold cell; haiu's matcher accepted it as a fuzzy hit (score 98.18)",
+      "to": "hat Diözesanzugehörigkeit"
+    }
+  },
+  "source": "haiu (HisQu AI Utilities, Martin Kuric, MIT), benchmarks/testpairs/Retrieval_TestPairs-RG_Gesamtontologie-2_3.xlsx at haiu commit 8252aa70; columns Klassen_BK and Properties_BK. Entry keys and expected ontology labels only: the entry text is read from that workbook at run time and never stored here.",
+  "workbook": "Retrieval_TestPairs-RG_Gesamtontologie-2_3.xlsx"
 }
