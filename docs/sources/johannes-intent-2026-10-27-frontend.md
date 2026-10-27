@@ -49,3 +49,46 @@ the other roles would be greyed out, with the hint "Make someone else project ad
 first"":
 
 > Yes i d expect taht
+
+## Help menu, avatars, adding members, publishing, tools, segmentation (F13 to F16)
+
+He repeated his answer to F12:
+
+> Yes i d expect that
+
+With a screenshot of the Cloud import's Advanced section showing the error box "Not found …
+If you report this, quote the reference 01a17aab-…":
+
+> Also there is no link, and i am confused about this badge at the bottom, i would have hoped that we can maybe move the write issue link directly under the question mark submenu on the top right, and move the questionmark submenu left of Profile. Have the Profile be an Icon with your avatar that gets random generated upon account creation, and you can change the avatar by uploading a picture up to 2 MB and choosing (like on other apps) the part of the picture to display for the avatar.
+> -> the random generated avatar (something with curvy shapes that are a little bit like patterns for github but more with wave functions, similar to what zebratlas has but the resulting patterns a bit more viriaty, can get a bit more fun with it) s based on the seed of your username+id so it becomes unique and is a fallback while the image isn't loaded. And we can use that avatar in threads for showing what messages were made by the user on the right, kinda like other chat services do
+> -> it makes especially sense for shared threads.
+> -> see that this is not too much of a heavy implementation just some touch ups
+
+On "The usual design (GitHub, GitLab, Linear, Notion) is **one field** … I recommend merging
+the two cards into that one field":
+
+> ok then keep it, thats fine! i agree
+
+On "That's an edit you're meant to make, not a missing default. Publishing is off for every
+project until a project administrator switches it on":
+
+> Ok but isn't that a setting per user? Maybe i am missing something
+
+On "RG_test has no content yet … RG_test has no import Workflow such as "Ingest text
+documents", so it couldn't import anyway":
+
+> Ok so we need to build that first? Or can we have access to the default tool library the DMW offers, i would have hoped there being a default tool the DMW offers with it being delivered out of the box, what is the way to do this. Like i would expect a small tool library out of the box and a shop to get tools from that people can publish tools to. Not sure how we release it properly... What is industry lstandard and would be easy and properly implementation on that?
+
+On "So don't press it. You don't need it for RG … Use RG to explore and texts to try
+importing":
+
+> Ok i will try that!
+
+On "The "Corpus: New corpus…" field. You're right, it's pointless while the project has no
+corpus":
+
+> Ok but where would i select the workflow step, like how is this menu here connected to choosing the workflow step for importing? I see these 3 schema buttons and a schema window, is that owned here, or part of the import script? It seems ab it confusing to me
+
+On "One question: should the import dialog work like this?":
+
+> did my intent i described above answer those questions or are any open? after next discussion and you notign down my findigns and intent, i ll move to the RG project and try out more to find more stuff in the frontend to get corrected with the next batch taht we ll send

@@ -392,6 +392,82 @@ stays as the safety net.
 
 **Passed on.** No.
 
+## F13 · "Report a problem" in the help menu
+
+**At stake.** An error box ends with "If you report this, quote the reference …" but offers no
+link (`frontend/src/errors/ErrorNotice.tsx`). Reporting a problem lives on the profile page
+(`features/profile/IssueReportForm.tsx:13`). The help menu sits right of Profile.
+
+**Decision (27 Oct).** The link to report a problem moves into the help menu (the question
+mark, top right), and the help menu moves left of Profile.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#help-menu-avatars-adding-members-publishing-tools-segmentation-f13-to-f16)
+
+**Proposal (not yet accepted).** The error box's reference line becomes a link that opens
+"Report a problem" with the reference filled in, as Sentry's and GitHub's error pages do.
+
+**Passed on.** No.
+
+## F14 · Avatars: generated, uploadable, shown in Threads
+
+**Decision (27 Oct).**
+- Profile in the top bar becomes an icon with the person's avatar.
+- Each account gets a generated avatar at creation: curvy wave patterns, a little like
+  GitHub's identicons but with wave functions, like Zebratlas's and with more variety.
+  Its seed is username plus ID, so it is unique. It stays as the fallback while an
+  uploaded picture loads.
+- A person can upload a picture up to 2 MB and choose the part shown, as other apps do.
+- Threads show the avatar beside messages, the person's own on the right, as chat services
+  do; this matters most in shared Threads.
+- Light touch-ups, not a heavy implementation.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#help-menu-avatars-adding-members-publishing-tools-segmentation-f13-to-f16)
+
+**Evidence.** Zebratlas has a 72-line, dependency-free generator: three sine-wave stripes in
+a circle from an FNV-1a hash of the username
+(`C:/Users/Johannes/Documents/Zebratlas/web/lib/zebra/profile-avatar.ts`). Reusing it is
+small code DMW only needs, so under `reuse-components` it moves under DMW; the options go to
+him before it is copied. DMW has no avatars today apart from the reviews' presence bar
+(`features/reviews/context/PresenceBar.tsx`).
+
+**Passed on.** No.
+
+## F15 · Adding members: one field with suggestions
+
+**At stake.** Project settings have two cards, "Add someone who has an account" (exact email)
+and "Invite someone new to this project". No search exists, and no spec asks for one.
+
+**Decision (27 Oct).** One field, as GitHub, GitLab, Linear and Notion do it: typing a name or
+email suggests matching accounts of this installation; if none matches, the same field
+invites by email. Suggestions appear after a few characters and only to people who may add
+members, so the installation's accounts can't be listed.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#help-menu-avatars-adding-members-publishing-tools-segmentation-f13-to-f16)
+
+**Passed on.** No.
+
+## F16 · The import dialog, simpler (partly decided)
+
+**At stake.** The proposal of 27 Oct: (1) new projects start with an import Workflow;
+(2) a name field only, until the project has a corpus; (3) splitting as plain choices, JSON
+under Advanced; (4) a blocking reason shown beside the button; (5) an "Import a corpus"
+article in the help index; (6) importing with an agent, later, as its own Workflow.
+
+**His direction (27 Oct).** Too much technical detail is visible; the corpus field is
+pointless without a choice; he asks why the button is grey; he wants a help article on
+importing a corpus in the help index, and a Thread where an agent does the import as an
+alternative. That covers (2) to (5). (1) waits on the tool library question; whether (6)
+comes now or later is open.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#help-menu-avatars-adding-members-publishing-tools-segmentation-f13-to-f16) ·
+[earlier words](sources/johannes-intent-2026-10-27-frontend.md#adding-members-publishing-importing-rg-and-the-data-tab-f11)
+
+**Found while answering.** Two settings decide how documents split. The dialog's segmentation
+(`dmw-segmentation/1`, `features/sources/import/corpusImport.ts:55-77`) is stored with the
+new corpus; for text documents it must be "Segments from the converter". The converter then
+follows the project item "Segmentation rules" (`dmw-text-segmentation/1`,
+`server/seed/text-corpus/README.md`), which the update Workflow reads. The update Workflow
+is chosen under Advanced, and only shows when the project has one
+(`UpdateWorkflowField.tsx:12-13`).
+
+**Passed on.** No.
+
 ## Defects found while testing (27 Oct), to pass on with the next batch
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
