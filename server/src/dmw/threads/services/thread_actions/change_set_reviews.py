@@ -68,7 +68,7 @@ class ChangeSetReviewAnswers:
         self._context = context
         self._curation = curation
 
-    async def answer(
+    async def answer(  # noqa: PLR0913 - keyword-only facts of one answer
         self,
         thread_id: ThreadId,
         *,
@@ -76,7 +76,10 @@ class ChangeSetReviewAnswers:
         answer: ReviewAnswer,
         idempotency_key: str,
         actor: UserId,
+        change_set_id: ChangeSetId | None = None,
     ) -> ThreadEntry:
+        """With `change_set_id`, the answer is refused unless the waiting step reviews
+        exactly that change set: a rerun may have put another one before it."""
         context = self._context
         runner = context.runner
         async with runner.locks.held(thread_id):
@@ -86,11 +89,18 @@ class ChangeSetReviewAnswers:
             loaded = await runner.load(thread_id)
             request = _open_review_request(loaded, answers_entry)
             reviewed = request.reviewed_input()
-            change_set_id = await reviewed_change_set(
+            reviewed_id = await reviewed_change_set(
                 context.content,
                 loaded.thread.project_id,
                 reviewed.value if reviewed is not None else None,
             )
+            if change_set_id is not None and reviewed_id != change_set_id:
+                raise DmwError(
+                    ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "The Thread's review step now reviews another change set; open its Thread.",
+                    details={"review_thread_id": str(thread_id), "step_key": request.step_key},
+                )
+            change_set_id = reviewed_id
             _check_merge_parts(answer)
             subject = await context.content.review_subjects.claim(
                 change_set_id, thread_id=thread_id, step_key=request.step_key
@@ -164,6 +174,7 @@ class ChangeSetReviewAnswers:
             answer=answer,
             idempotency_key=f"{HUMAN_INPUT_KEY_PREFIX}{client_key}",
             actor=actor,
+            change_set_id=change_set_id,
         )
 
     async def _append_answer(

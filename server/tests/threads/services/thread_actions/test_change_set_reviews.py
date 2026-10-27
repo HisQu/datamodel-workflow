@@ -428,6 +428,24 @@ async def test_the_review_routes_answer_in_the_step_that_decides_the_change_set(
     world.curation.curators.add(curator)
     reviews = world.threads.change_set_reviews
     change_set_id = ChangeSetId.parse(change_set.change_set_id)
+    waiting = (await world.threads.runner.load(loaded.thread.thread_id)).view.open_human_step
+    assert waiting is not None
+    with pytest.raises(DmwError) as elsewhere:
+        await reviews.answer(
+            loaded.thread.thread_id,
+            answers_entry=waiting.request_entry,
+            answer=ReviewAnswer(
+                decision=ReviewDecisionKind.SCRAP,
+                reviewed_head=GitObjectId.parse(change_set.head),
+                comment="Addressed to another change set.",
+            ),
+            idempotency_key="human-input:route-other",
+            actor=curator,
+            change_set_id=ChangeSetId.generate(),
+        )
+    assert elsewhere.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION, (
+        "a route decides only the change set it names"
+    )
 
     entry = await reviews.answer_subject(
         change_set_id,

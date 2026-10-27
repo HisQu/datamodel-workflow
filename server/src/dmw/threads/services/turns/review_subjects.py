@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.versioning import ChangeSetState
+from dmw.content.public.versioning import STATES_THAT_TAKE_COMMITS
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.threads.domain.turn_entries import ChangeSetResult
@@ -74,7 +74,7 @@ async def proposed_change_set(
     head = str(await changes.displayed_head(record, collection))
     problem = (
         "The change set is closed; save the edit again."
-        if record.state in {ChangeSetState.MERGED, ChangeSetState.SCRAPPED}
+        if record.state not in STATES_THAT_TAKE_COMMITS
         else "The change set has moved on; save the edit again."
         if not isinstance(value, ChangeSetResult) or value.head != head
         else None
