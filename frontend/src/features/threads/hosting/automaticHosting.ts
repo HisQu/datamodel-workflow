@@ -1,8 +1,8 @@
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { readNullableString, readObject, readString } from "../../../api/http/jsonDecoding";
 import { decodeRoute, listRouteOptions } from "../../../api/threads/routeOptions";
-import type { ThreadOverview } from "../../../api/threads/threadDecoders";
-import { acceptHostOffer, attachConnector } from "../../../api/threads/threadHostingApi";
+import type { HostOffer, ThreadOverview } from "../../../api/threads/threadDecoders";
+import { acceptHostOffer, attachConnector, requestHostRole } from "../../../api/threads/threadHostingApi";
 import { readThread } from "../../../api/threads/threadsApi";
 import { readStoredString, writeStoredString } from "../../../shared/storage/storedString";
 import { changeThreadSettings } from "../data/settingsChanges";
@@ -27,8 +27,8 @@ import {
  * on the connector and agent you used last, or on the only ready one; with several ready
  * and none used before, or a route that lacks what the Thread's turns need, you choose. Why
  * someone else's Thread still asks: its agent would run on your PC, subscription and files
- * for everyone in it (T-8, T-9), so taking it over is your explicit step, the host's offer
- * accepted.
+ * for everyone in it (T-8, T-9), so taking it over is your explicit step: the host's offer
+ * accepted, or your request approved by the host.
  */
 
 /** The connector, route and profile the person last ran a Thread with, in this browser. */
@@ -156,4 +156,36 @@ export async function takeOverAutomatically(offerId: string, thread: ThreadOverv
   if (choice === null) return false;
   await takeOver(offerId, choice, lastEntryNumber);
   return true;
+}
+
+/** What you asked to run with, by Thread, until the host approves: then you set it as the new host. */
+const askedWith = new Map<string, HostingChoice>();
+
+/**
+ * Take over without an offer (F55): ask the host for their role, to run on `choice`. The
+ * host approves with one click (T-9); unanswered, the request expires and you may fork.
+ */
+export async function askToTakeOver(threadId: string, choice: HostingChoice): Promise<HostOffer> {
+  const request = await requestHostRole(threadId, choice.connectorId);
+  askedWith.set(threadId, choice);
+  return request;
+}
+
+/** Ask on your last-used or only ready connector; `null` when that needs your choice. */
+export async function askToTakeOverAutomatically(thread: ThreadOverview): Promise<HostOffer | null> {
+  const connectors = await listConnectors();
+  const host = chooseAutomaticHost(connectors, readLastHost());
+  const choice = host === null ? null : await automaticChoice(thread, connectors, host);
+  return choice === null ? null : askToTakeOver(thread.threadId, choice);
+}
+
+/**
+ * Once the host approved your request, you host the Thread: set the route and profile you
+ * asked with, as the hosting form would. Nothing when you asked from another page load.
+ */
+export async function settleTakenOver(thread: ThreadOverview): Promise<void> {
+  const choice = askedWith.get(thread.threadId);
+  if (choice === undefined || thread.state !== "live") return;
+  askedWith.delete(thread.threadId);
+  await applyHostingChoice(thread, choice);
 }

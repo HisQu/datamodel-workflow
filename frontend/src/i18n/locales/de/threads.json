@@ -235,21 +235,29 @@
     "withdraw": "Zurückziehen"
   },
   "header": {
+    "askAgain": "Erneut fragen",
+    "asked": "{{host}} wurde um die Übergabe gebeten.",
     "change": "Ändern",
     "chooseWhere": "Wählen, wo er läuft …",
+    "decline": "Ablehnen",
+    "forkAndRun": "Forken und selbst ausführen",
     "forkOf": "Abgezweigt aus",
     "forkOfEntry": "dem ursprünglichen Thread, bei #{{number}}",
     "forks_one": "{{count}} Abzweigung:",
     "forks_other": "{{count}} Abzweigungen:",
+    "handOver": "Übergeben",
     "importedExample": "Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}}. Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt.",
     "noConnector": "Keiner Ihrer Connectors ist online.",
+    "notHandedOver": "{{host}} hat ihn nicht übergeben.",
     "notRunning": "Läuft nicht.",
     "notRunningTheirs": "Läuft nicht: Der PC von {{host}} ist offline.",
     "referenceHint": "Diese Referenz kopieren, um den Thread in seinem jetzigen Stand zu zitieren.",
+    "requestFrom": "{{name}} möchte diesen Thread übernehmen.",
     "runOn": "Auf {{place}} ausführen",
     "runsOn": "Läuft auf: {{place}}",
     "takeOver": "Übernehmen",
     "theirPc": "PC von {{host}}",
+    "withdraw": "Zurückziehen",
     "yourPc": "Ihrem PC"
   },
   "hostOffer": {
@@ -384,6 +392,7 @@
     "badge_other": "{{count}} Host-Angebote warten",
     "expires": "Läuft ab {{expires}}",
     "hostOffer": "{{from}} bietet Ihnen die Host-Rolle in „{{title}}“ an",
+    "hostRequest": "{{from}} möchte „{{title}}“ übernehmen",
     "title": "Angebote für Sie"
   },
   "index": {
@@ -566,6 +575,11 @@
       "label": "Wartet auf Sie"
     },
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
+  },
+  "takeOver": {
+    "ask": "{{host}} fragen",
+    "explanation": "{{host}} bestätigt mit einem Klick. Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Thread.",
+    "title": "Von {{host}} übernehmen?"
   },
   "toolApproval": {
     "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben (n lehnt ab, Enter entscheidet später). Die Freigabe startet den Schritt nicht neu. Wenn ein Werkzeug mit einem Seed importiert wurde, ist sein Prüfverlauf in diesem Projekt möglicherweise nicht erfasst. Die lokale Freigabe ist weiterhin erforderlich.",

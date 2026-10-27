@@ -224,21 +224,29 @@
     "withdraw": "Withdraw"
   },
   "header": {
+    "askAgain": "Ask again",
+    "asked": "Asked {{host}} to hand it over.",
     "change": "Change",
     "chooseWhere": "Choose where it runs…",
+    "decline": "Decline",
+    "forkAndRun": "Fork and run it yourself",
     "forkOf": "Fork of",
     "forkOfEntry": "the original Thread, at #{{number}}",
     "forks_one": "{{count}} fork:",
     "forks_other": "{{count}} forks:",
+    "handOver": "Hand it over",
     "importedExample": "Example run, recorded {{date}} with {{model}}. Nothing here runs again.",
     "noConnector": "None of your connectors is online.",
+    "notHandedOver": "{{host}} didn't hand it over.",
     "notRunning": "Not running.",
     "notRunningTheirs": "Not running: {{host}}'s PC is offline.",
     "referenceHint": "Copy the reference to this Thread as it is now",
+    "requestFrom": "{{name}} asks to take over this Thread.",
     "runOn": "Run on {{place}}",
     "runsOn": "Runs on: {{place}}",
     "takeOver": "Take over",
     "theirPc": "{{host}}'s PC",
+    "withdraw": "Withdraw",
     "yourPc": "your PC"
   },
   "hostOffer": {
@@ -373,6 +381,7 @@
     "badge_other": "{{count}} host offers waiting",
     "expires": "Expires {{expires}}",
     "hostOffer": "{{from}} offers you the host role of “{{title}}”",
+    "hostRequest": "{{from}} asks to take over “{{title}}”",
     "title": "Offers for you"
   },
   "index": {
@@ -555,6 +564,11 @@
       "label": "Waiting for you"
     },
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
+  },
+  "takeOver": {
+    "ask": "Ask {{host}}",
+    "explanation": "{{host}} approves with one click. Its agent then runs on your PC and your subscription, for everyone in this Thread.",
+    "title": "Take over from {{host}}?"
   },
   "toolApproval": {
     "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve (n declines, Enter decides later). Approving does not restart the step. If a tool was imported with a seed, its review history may not be recorded in this project. Local approval is still required.",

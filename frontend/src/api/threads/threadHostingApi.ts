@@ -40,12 +40,12 @@ export function offerHostRole(threadId: string, toUser: string): Promise<HostOff
   return requestJson({ method: "POST", path: threadPath(threadId, "/host-offers"), body: jsonBody(body), decodeResponse: decodeHostOffer });
 }
 
-/** Host offers made to the signed-in user that can still be accepted, oldest first. */
+/** What waits for the signed-in user to decide: offers made to them, requests for their role; oldest first. */
 export function listIncomingHostOffers(signal?: AbortSignal): Promise<readonly IncomingHostOffer[]> {
   return requestJson({ method: "GET", path: "/host-offers", signal, decodeResponse: decodeIncomingHostOffers });
 }
 
-/** The host's own pending offers in a Thread, to withdraw one after a reload. */
+/** The caller's own open offers and requests in a Thread, to withdraw one after a reload. */
 export function listThreadHostOffers(threadId: string, signal?: AbortSignal): Promise<readonly HostOffer[]> {
   return requestJson({ method: "GET", path: threadPath(threadId, "/host-offers"), signal, decodeResponse: decodeHostOffers });
 }
@@ -64,10 +64,24 @@ export function acceptHostOffer(offerId: string, connectorId: string, expectedLa
   });
 }
 
+/** Ask the host for their role (F55, Take over), to run the Thread on one of the user's online connectors. */
+export function requestHostRole(threadId: string, connectorId: string): Promise<HostOffer> {
+  const body = { connector_id: connectorId } satisfies ApiSchema<"HostRequestBody">;
+  return requestJson({ method: "POST", path: threadPath(threadId, "/host-requests"), body: jsonBody(body), decodeResponse: decodeHostOffer });
+}
+
+/** The host approves a request for their role: the asker takes it over; conditional on the log. */
+export function approveHostRequest(offerId: string, expectedLastEntryNumber: number): Promise<ThreadOverview> {
+  const body = { expected_last_entry_number: expectedLastEntryNumber } satisfies ApiSchema<"ApproveHostRequestBody">;
+  return requestJson({ method: "POST", path: `/host-offers/${encodeURIComponent(offerId)}/approve`, body: jsonBody(body), decodeResponse: decodeThreadOverview });
+}
+
+/** Decline an offer made to the user, or a request for their role. */
 export function declineHostOffer(offerId: string): Promise<HostOffer> {
   return requestJson({ method: "POST", path: `/host-offers/${encodeURIComponent(offerId)}/decline`, decodeResponse: decodeHostOffer });
 }
 
+/** Withdraw the user's own offer or request. */
 export function withdrawHostOffer(offerId: string): Promise<HostOffer> {
   return requestJson({ method: "POST", path: `/host-offers/${encodeURIComponent(offerId)}/withdraw`, decodeResponse: decodeHostOffer });
 }

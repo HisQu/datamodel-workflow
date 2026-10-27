@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listConnectors } from "../../../api/connectorsApi";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
+import { approveHostRequest, declineHostOffer } from "../../../api/threads/threadHostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -11,22 +12,29 @@ import { notifyThreadListChanged } from "../data/threadListEvents";
 import { routeLabel } from "../entries/routeLabels";
 import { useThreadContext } from "../page/threadPageContext";
 import AttachConnectorDialog from "./AttachConnectorDialog";
-import { chooseAutomaticHost, readLastHost, runOnOwnConnector } from "./automaticHosting";
-import HostOfferPanel from "./HostOfferPanel";
-import { openHostOffers, useHostOfferInbox } from "./incomingHostOffers";
+import { chooseAutomaticHost, readLastHost, runOnOwnConnector, settleTakenOver } from "./automaticHosting";
+import HostingRow from "./HostingRow";
+import { hostOfferDecided, openHostOffers, useHostOfferInbox } from "./incomingHostOffers";
 import { onlineConnectors } from "./routeChoices";
+import TakeOver from "./TakeOver";
 
 /**
  * Where the Thread runs, in one line (F55): it replaces the "Saved" and "Live" chips and "On
  * your connector". Your own Thread: "Runs on: ‹PC› · ‹agent›" with Change; not running,
  * "Run on ‹PC› · ‹agent›" in one click, or the hosting form when there is a choice to make;
- * with no connector of yours online, Set up my PC. Someone else's Thread: whose PC it runs
- * on, and Take over when its host offers you the role (T-9).
+ * with no connector of yours online, Set up my PC; a request for your role, to approve or
+ * decline. Someone else's Thread: `TakeOver`.
  */
 export default function HostingLine({ lastEntryNumber }: { lastEntryNumber: number }) {
   const { overview, viewerIsHost } = useThreadContext();
   if (overview.state === "closed") return null;
-  return viewerIsHost ? <OwnHosting overview={overview} lastEntryNumber={lastEntryNumber} /> : <OthersHosting overview={overview} lastEntryNumber={lastEntryNumber} />;
+  if (!viewerIsHost) return <TakeOver overview={overview} lastEntryNumber={lastEntryNumber} />;
+  return (
+    <>
+      <OwnHosting overview={overview} lastEntryNumber={lastEntryNumber} />
+      <RequestsForYourRole threadId={overview.threadId} lastEntryNumber={lastEntryNumber} />
+    </>
+  );
 }
 
 /** How often a Thread that doesn't run looks for your connectors again: the setup guide's idle pace. */
@@ -56,6 +64,10 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
       window.clearInterval(timer);
     };
   }, [live, refresh]);
+  // You took it over by asking: set the route and profile you asked with, once.
+  useEffect(() => {
+    settleTakenOver(overview).catch(() => undefined);
+  }, [overview]);
   const [changing, setChanging] = useState(false);
   const { state: running, submit } = useSubmission();
   if (connectors.status !== "loaded") return null;
@@ -65,24 +77,24 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
   if (overview.state === "live") {
     const route = overview.settings.route;
     return (
-      <Line>
+      <HostingRow>
         <span>{t("threads.header.runsOn", { place: route === null ? pcOf(overview.attachedConnector) : `${pcOf(overview.attachedConnector)} · ${routeLabel(route, t)}` })}</span>
         <AppButton variant="secondary" size="xs" onClick={() => { setChanging(true); }}>{t("threads.header.change")}</AppButton>
         {dialog}
-      </Line>
+      </HostingRow>
     );
   }
   if (onlineConnectors(connectors.value).length === 0) {
     return (
-      <Line>
+      <HostingRow>
         <span>{t("threads.header.noConnector")}</span>
         <ConnectorSetupButton inline={true} />
-      </Line>
+      </HostingRow>
     );
   }
   const host = chooseAutomaticHost(connectors.value, readLastHost());
   return (
-    <Line>
+    <HostingRow>
       <span>{t("threads.header.notRunning")}</span>
       {host === null ? null : (
         <AppButton
@@ -102,35 +114,36 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
       <AppButton variant="secondary" size="xs" onClick={() => { setChanging(true); }}>{t(host === null ? "threads.header.chooseWhere" : "threads.header.change")}</AppButton>
       {running.status === "failed" ? <ErrorNotice error={running.error} compact={true} className="w-full text-xs" /> : null}
       {dialog}
-    </Line>
+    </HostingRow>
   );
 }
 
-function OthersHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; lastEntryNumber: number }) {
+/**
+ * Someone asks for your role in this Thread (F55): it would then run on their PC. One click
+ * hands it over (T-9); or decline. The requests come with the inbox (Q-60).
+ */
+function RequestsForYourRole({ threadId, lastEntryNumber }: { threadId: string; lastEntryNumber: number }) {
   const { t } = useTranslation();
-  const { nameOf } = useThreadContext();
-  const inbox = useHostOfferInbox();
-  const offer = openHostOffers(inbox).find((candidate) => candidate.threadId === overview.threadId) ?? null;
-  const [confirming, setConfirming] = useState(false);
-  const host = nameOf(overview.host);
-  const route = overview.settings.route;
-  const where =
-    overview.state === "live"
-      ? t("threads.header.runsOn", { place: route === null ? t("threads.header.theirPc", { host }) : `${t("threads.header.theirPc", { host })} · ${routeLabel(route, t)}` })
-      : t("threads.header.notRunningTheirs", { host });
-  return (
-    <>
-      <Line>
-        <span>{where}</span>
-        {offer === null || confirming ? null : (
-          <AppButton variant="primary" size="xs" onClick={() => { setConfirming(true); }}>{t("threads.header.takeOver")}</AppButton>
-        )}
-      </Line>
-      {offer !== null && confirming ? <HostOfferPanel offerId={offer.offerId} lastEntryNumber={lastEntryNumber} onClose={() => { setConfirming(false); }} /> : null}
-    </>
-  );
-}
-
-function Line({ children }: { children: ReactNode }) {
-  return <p className="app-text-muted flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">{children}</p>;
+  const requests = openHostOffers(useHostOfferInbox()).filter((offer) => offer.threadId === threadId && offer.state === "requested");
+  const { state, submit } = useSubmission();
+  const busy = state.status === "submitting";
+  const decide = (offerId: string, action: () => Promise<unknown>) => {
+    submit(async () => {
+      await action();
+      hostOfferDecided(offerId);
+      notifyThreadListChanged();
+    });
+  };
+  return requests.map((request) => (
+    <HostingRow key={request.offerId}>
+      <span className="app-text">{t("threads.header.requestFrom", { name: request.toDisplayName })}</span>
+      <AppButton variant="primary" size="xs" disabled={busy} onClick={() => { decide(request.offerId, () => approveHostRequest(request.offerId, lastEntryNumber)); }}>
+        {t("threads.header.handOver")}
+      </AppButton>
+      <AppButton variant="secondary" size="xs" disabled={busy} onClick={() => { decide(request.offerId, () => declineHostOffer(request.offerId)); }}>
+        {t("threads.header.decline")}
+      </AppButton>
+      {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="w-full text-xs" /> : null}
+    </HostingRow>
+  ));
 }

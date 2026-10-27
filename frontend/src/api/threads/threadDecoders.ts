@@ -56,6 +56,7 @@ export const STEP_PROGRESS_STATES = enumMembers<StepProgressState>({
 });
 const HOST_OFFER_STATES = enumMembers<HostOfferState>({
   pending: true,
+  requested: true,
   accepted: true,
   declined: true,
   withdrawn: true,
@@ -169,11 +170,17 @@ export interface HostOffer {
   readonly expiresAt: string;
 }
 
-/** A host offer made to the signed-in user, with what it is about (Q-60). */
+/**
+ * What waits for the signed-in user to decide, with what it is about (Q-60): an offer of the
+ * host role made to them (`pending`), or a request for their role (`requested`, F55).
+ */
 export interface IncomingHostOffer extends HostOffer {
   readonly projectId: string;
   readonly threadTitle: string;
+  /** Who gives the role: the host. */
   readonly fromDisplayName: string;
+  /** Who takes it: for a request, who asks. */
+  readonly toDisplayName: string;
 }
 
 export interface ThreadSearchHit {
@@ -280,6 +287,7 @@ export function decodeIncomingHostOffers(body: unknown): readonly IncomingHostOf
       projectId: readString(offer, "project_id"),
       threadTitle: readString(offer, "thread_title"),
       fromDisplayName: readString(offer, "from_display_name"),
+      toDisplayName: readString(offer, "to_display_name"),
     };
   });
 }
