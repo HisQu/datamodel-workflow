@@ -1,0 +1,54 @@
+{
+  "declared_inputs": [
+    {
+      "default": null,
+      "description": "JSON list of passages, as `KeepMemoryBody.sources`: `[{entry: <thread id>#<n>, quote, occurrence}]`.",
+      "destination": "keep.passages",
+      "item_kind": null,
+      "kinds": ["text"],
+      "label": "Passages",
+      "name": "passages",
+      "required": true,
+      "segment_type": null
+    },
+    {
+      "default": null,
+      "description": "The Thread it is kept from, with `/<step key>` for a step.",
+      "destination": "keep.origin",
+      "item_kind": null,
+      "kinds": ["text"],
+      "label": "Kept from",
+      "name": "origin",
+      "required": false,
+      "segment_type": null
+    }
+  ],
+  "derived_from": null,
+  "description": "A person keeps exact Thread passages as a memory; the project's memory policy decides whether a review follows (ADR-0031 D5).",
+  "exports": {
+    "memory": {"from_step": "keep", "part": "result"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a17d13-e68d-74dd-9105-661253d469cb",
+  "name": "Keep a memory",
+  "purpose": "keep_memory",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "keep",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a17d13-e087-7305-8655-07636867070f@1ae94e362092be88766c4d43eeb41833edb81bef"
+    },
+    {
+      "input_bindings": {
+        "memory": {"from_step": "keep", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0764b6c33b76@0618de75f7e3453d3b1733241317c1fe71804fa3"
+    }
+  ],
+  "structure": {"kind": "sequence"}
+}
