@@ -33959,6 +33959,20 @@
               "description": "Only the memories kept from this Thread, with their own Threads.",
               "title": "Attached To"
             }
+          },
+          {
+            "description": "Only the memory this Thread keeps: a memory's own Thread.",
+            "in": "query",
+            "name": "kept_in",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only the memory this Thread keeps: a memory's own Thread.",
+              "title": "Kept In"
+            }
           }
         ],
         "responses": {

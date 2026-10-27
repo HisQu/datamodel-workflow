@@ -5,6 +5,7 @@ the memories kept from it; edits keep MEM-5's states. Fictional data only."""
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -24,7 +25,7 @@ from dmw.threads import (
     ThreadState,
     TurnKind,
 )
-from dmw.threads.domain.entries import HumanStepRequestedPayload
+from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
 from dmw.threads.memories.services.step_answers import MemoryStepAnswers
 from tests.threads.memories.test_memories import QUOTE, _passage, _save, _thread
 from tests.threads.process_support import Proposal, use, workflow
@@ -257,6 +258,14 @@ async def test_the_project_policy_decides_whether_a_kept_memory_waits_for_review
         attached_to=direct.thread.thread_id,
     )
     assert [reading.memory.kept_in for reading in attached] == [direct.thread.thread_id]
+    (own,) = await memories.catalogue(
+        world.project_id,
+        world.host,
+        states=list(MemoryState),
+        scope=None,
+        kept_in=direct.thread.thread_id,
+    )
+    assert own.memory.kept_in == direct.thread.thread_id
 
 
 async def test_an_agents_proposal_waits_in_a_thread_of_its_own(world: World) -> None:
@@ -354,6 +363,24 @@ async def test_decisions_from_outside_settle_the_review_step_and_answers_stay_au
     settled = await world.threads.runner.load(discarded.kept_in)
     assert settled.view.open_human_step is None
     assert settled.view.workflow_completed
+    # A rerun review step is answered anew, not by the earlier decision's entry.
+    rerun = await world.threads.conversation.request_turn(
+        discarded.kept_in,
+        turn_kind=TurnKind.STEP,
+        step_key="review",
+        step=None,
+        input_entries={},
+        input_values={"memory": str(discarded.memory_id)},
+        client_key="review-rerun",
+        actor=world.host,
+    )
+    await world.threads.memory_threads.decide(discarded.memory_id, MemoryEvent.DISCARD, world.host)
+    after_rerun = await world.threads.runner.load(discarded.kept_in)
+    assert after_rerun.view.open_human_step is None
+    assert any(
+        isinstance(item.payload, HumanInputPayload) and item.payload.answers_entry == rerun.number
+        for item in after_rerun.path
+    )
 
     confirmed = await world.threads.memory_threads.ensure_keep_thread(
         await _save(world, entry, MemoryScope.PROJECT)
@@ -391,10 +418,13 @@ async def test_a_retried_keep_answer_keeps_one_memory(world: World) -> None:
     assert isinstance(request.payload, HumanStepRequestedPayload)
     answers = MemoryStepAnswers(world.threads.memories.memories, world.threads.storage)
 
-    first = await answers.keep(fresh, request.payload, _answer(entry), world.host)
+    first, racing = await asyncio.gather(
+        answers.keep(fresh, request.payload, _answer(entry), world.host),
+        answers.keep(fresh, request.payload, _answer(entry), world.host),
+    )
     again = await answers.keep(fresh, request.payload, _answer(entry), world.host)
 
-    assert first.result.value == again.result.value
+    assert first.result.value == racing.result.value == again.result.value
     kept = await world.threads.memories.memories.catalogue(
         world.project_id,
         world.host,

@@ -77,7 +77,7 @@ class MemoryThreads:
             comment=None,
             choice=event.value,
             result=None,
-            client_key=f"memory-{event.value}-{memory_id}",
+            client_key=f"memory-{event.value}-{memory_id}-{waiting[1]}",
             actor=actor,
         )
         return await self._memories.visible(memory_id, actor)

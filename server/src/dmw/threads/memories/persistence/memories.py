@@ -14,7 +14,12 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.kernel.ids import MemoryId, ProjectId, ThreadId, TurnId, UserId
-from dmw.kernel.persistence.documents import IndexDefinition, SortDirection, TextIndexDefinition
+from dmw.kernel.persistence.documents import (
+    IndexDefinition,
+    InsertOutcome,
+    SortDirection,
+    TextIndexDefinition,
+)
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.memories.domain.memory import (
@@ -202,8 +207,10 @@ class MemoryRepository:
                     partial_filter={"origin.kind": OriginKind.AGENT.value},
                 ),
                 IndexDefinition(
-                    name="kept_in_thread",
+                    name="one_memory_per_keep_thread",
                     keys=(("kept_in", SortDirection.ASCENDING),),
+                    unique=True,
+                    partial_filter={"kept_in": {"$type": "binData"}},
                 ),
                 IndexDefinition(
                     name="attached_to_thread",
@@ -213,8 +220,9 @@ class MemoryRepository:
             ]
         )
 
-    async def insert(self, memory: Memory) -> None:
-        await self._collection.insert_one(StoredMemory.of(memory).to_document())
+    async def insert(self, memory: Memory) -> InsertOutcome:
+        """`DUPLICATE_KEY` when another memory is already kept in its keep Thread."""
+        return await self._collection.insert_one(StoredMemory.of(memory).to_document())
 
     async def find(self, memory_id: MemoryId) -> Memory | None:
         found = await self._collection.find_one({"_id": memory_id.value})
@@ -228,7 +236,7 @@ class MemoryRepository:
         )
         return [_memory(document) for document in found]
 
-    async def list_visible(
+    async def list_visible(  # noqa: PLR0913 - the reader, then keyword-only filters
         self,
         project_id: ProjectId,
         reader: UserId,
@@ -236,14 +244,18 @@ class MemoryRepository:
         states: Sequence[MemoryState],
         scope: MemoryScope | None = None,
         attached_to: ThreadId | None = None,
+        kept_in: ThreadId | None = None,
     ) -> list[Memory]:
-        """Newest change first; `attached_to`, only those kept from that Thread."""
+        """Newest change first; `attached_to`, only those kept from that Thread; `kept_in`,
+        the one kept in that Thread."""
         query = visible_to(project_id, reader)
         query["state"] = {"$in": [state.value for state in states]}
         if scope is not None:
             query["scope"] = scope.value
         if attached_to is not None:
             query["attached_to.thread_id"] = attached_to.value
+        if kept_in is not None:
+            query["kept_in"] = kept_in.value
         found = await self._collection.find_many(
             query, sort=[("updated_at", SortDirection.DESCENDING)], limit=MAXIMUM_LISTED
         )

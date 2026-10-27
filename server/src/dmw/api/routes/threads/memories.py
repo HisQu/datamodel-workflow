@@ -73,7 +73,7 @@ def _body(reading: MemoryReading, caller: Caller, rights: MemoryRights) -> Memor
     summary="The memory catalogue: project memories and your personal ones, newest change first",
     responses=THREAD_RESPONSES,
 )
-async def list_memories(
+async def list_memories(  # noqa: PLR0913, PLR0917 - the route and its query filters
     project_id: str,
     caller: Caller,
     state: Annotated[list[MemoryState] | None, Query()] = None,
@@ -81,6 +81,10 @@ async def list_memories(
     attached_to: Annotated[
         str | None,
         Query(description="Only the memories kept from this Thread, with their own Threads."),
+    ] = None,
+    kept_in: Annotated[
+        str | None,
+        Query(description="Only the memory this Thread keeps: a memory's own Thread."),
     ] = None,
 ) -> list[MemoryBody]:
     project = ProjectId.parse(project_id)
@@ -92,6 +96,7 @@ async def list_memories(
         states=state or DEFAULT_STATES,
         scope=scope,
         attached_to=ThreadId.parse(attached_to) if attached_to is not None else None,
+        kept_in=ThreadId.parse(kept_in) if kept_in is not None else None,
     )
     return [_body(reading, caller, rights) for reading in readings]
 
