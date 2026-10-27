@@ -67,12 +67,6 @@ reason = "SB-22, the fork dialog. P2."
 
 [[sites]]
 rule = "work-start-modal"
-path = "frontend/src/features/threads/start/StartThreadDialog.tsx"
-count = 1
-reason = "SB-08, the start dialog. P2."
-
-[[sites]]
-rule = "work-start-modal"
 path = "frontend/src/features/workflowSaving/SaveAsWorkflowDialog.tsx"
 count = 1
 reason = "A change set made in a modal (ADR-0031 D3). P3."
@@ -114,9 +108,3 @@ rule = "thread-start"
 path = "frontend/src/features/threads/hosting/ForkDialog.tsx"
 count = 1
 reason = "SB-22, forks from its dialog. P2."
-
-[[sites]]
-rule = "thread-start"
-path = "frontend/src/features/threads/start/StartThreadDialog.tsx"
-count = 1
-reason = "SB-13, starts the Thread from its dialog. P2."

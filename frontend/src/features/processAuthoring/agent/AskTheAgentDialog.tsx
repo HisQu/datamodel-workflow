@@ -12,7 +12,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { notifyThreadListChanged } from "../../threads/data/threadListEvents";
-import { keepFirstMessage } from "../../threads/start/firstMessage";
+import { keepPreparedAnswer } from "../../threads/prepare/preparedAnswer";
 import { firstMessageOf, type AgentSubject } from "./agentSubject";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -73,7 +73,7 @@ export default function AskTheAgentDialog({ projectId, subject, onClose }: AskTh
       if (picked === null) {
         await postMessage(thread.threadId, { text, mentions: [], clientMessageId: `${clientRequestId}-message` });
       } else {
-        keepFirstMessage(thread.threadId, text);
+        keepPreparedAnswer(thread.threadId, text);
         writeStoredString(LAST_WORKFLOW_KEY, picked.reference);
       }
       notifyThreadListChanged();

@@ -1,0 +1,83 @@
+import { openProjectContent } from "../../../api/content/workflowsApi";
+import type { ThreadOverview } from "../../../api/threads/threadDecoders";
+import { forkThread, postMessage, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
+import { notifyThreadListChanged } from "../data/threadListEvents";
+import { entryBindings } from "./run/entrySelection";
+import { keepPreparedAnswer } from "./preparedAnswer";
+import type { ThreadSubject } from "./threadIntent";
+
+/**
+ * The preparation's Start, and the only code that creates Threads (WA-11, the `thread-start`
+ * check). Each command is idempotent by the preparation's request key: Start again after a
+ * failure, Back or reload returns the Thread the first request made (T-10, FR-THREAD-1).
+ */
+
+export interface RunStart {
+  readonly projectId: string;
+  readonly title: string;
+  /** A Workflow `VersionRef`, or `null` for a free Thread. */
+  readonly workflow: string | null;
+  /** The content version the Thread binds (T-3); `null` opens the project's first one. */
+  readonly contentVersion: string | null;
+  readonly corpusVersion: string | null;
+  readonly entries: readonly ThreadSubject[];
+  readonly requestKey: string;
+}
+
+export async function startRun(start: RunStart): Promise<ThreadOverview> {
+  const thread = await startThread({
+    projectId: start.projectId,
+    title: start.title,
+    workflow: start.workflow,
+    bindings: {
+      content_version: start.contentVersion ?? (await openProjectContent(start.projectId)),
+      corpus_version: start.corpusVersion,
+      ...entryBindings(start.entries),
+    },
+    clientRequestId: start.requestKey,
+  });
+  notifyThreadListChanged();
+  return thread;
+}
+
+export interface AuthoringStart {
+  readonly projectId: string;
+  readonly title: string;
+  readonly workflow: string | null;
+  readonly contentVersion: string;
+  /** The prepared first message: sent in a free Thread, the first person step's answer in a Workflow. */
+  readonly message: string;
+  readonly requestKey: string;
+}
+
+/** A Thread about an item (F37, AU-2): free, or on a Workflow whose first step asks a person. */
+export async function startAuthoring(start: AuthoringStart): Promise<ThreadOverview> {
+  const thread = await startThread({
+    projectId: start.projectId,
+    title: start.title,
+    workflow: start.workflow,
+    bindings: { content_version: start.contentVersion, corpus_version: null, subject: null },
+    clientRequestId: start.requestKey,
+  });
+  if (start.workflow === null) {
+    await postMessage(thread.threadId, { text: start.message, mentions: [], clientMessageId: `${start.requestKey}-message` });
+  } else {
+    keepPreparedAnswer(thread.threadId, start.message);
+  }
+  notifyThreadListChanged();
+  return thread;
+}
+
+export interface ForkStart extends ForkChoice {
+  readonly threadId: string;
+  readonly title: string;
+  readonly requestKey: string;
+}
+
+/** A fork (T-10): nothing runs at a fork; the new Thread is saved until its host attaches a connector. */
+export async function startFork(start: ForkStart): Promise<ThreadOverview> {
+  const { threadId, requestKey, ...request } = start;
+  const thread = await forkThread(threadId, { ...request, clientRequestId: requestKey });
+  notifyThreadListChanged();
+  return thread;
+}

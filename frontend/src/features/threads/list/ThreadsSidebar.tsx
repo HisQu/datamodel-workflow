@@ -10,7 +10,7 @@ import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
 import HostOfferInbox from "../hosting/HostOfferInbox";
-import StartThreadDialog from "../start/StartThreadDialog";
+import { useThreadPreparation } from "../prepare";
 import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
 import Field from "../../../ui/forms/Field";
@@ -32,7 +32,7 @@ export default function ThreadsSidebar() {
   const [filter, setFilter] = useState<ThreadFilter>("all");
   const [queryText, setQueryText] = useState("");
   const [query, setQuery] = useState("");
-  const [starting, setStarting] = useState(false);
+  const preparation = useThreadPreparation();
   const mayStart = chosenProjectPermits(projects, "propose_change");
 
   useEffect(() => {
@@ -56,9 +56,9 @@ export default function ThreadsSidebar() {
   return (
     <div className="space-y-3 px-3 py-4">
       {mayStart ? (
-        <AppButton variant="primary" size="sm" fullWidth={true} onClick={() => { setStarting(true); }}>
+        <AppButton variant="primary" size="sm" fullWidth={true} onClick={() => { preparation.prepare({ kind: "run", projectId, returnTo: null, workflow: null, entries: [] }); }}>
           <PlusIcon className="h-4 w-4" aria-hidden="true" />
-          {t("threads.start.open")}
+          {t("threads.prepare.run.newThread")}
         </AppButton>
       ) : null}
       <Field labelHidden label={t("threads.search.label")}>
@@ -91,7 +91,6 @@ export default function ThreadsSidebar() {
           <ProjectThreads projectId={projectId} filter={filter} currentUserId={people.currentUserId} nameOf={people.nameOf} />
         </>
       )}
-      {starting ? <StartThreadDialog subject={null} onClose={() => { setStarting(false); }} /> : null}
     </div>
   );
 }
