@@ -58,7 +58,7 @@ from dmw.threads import (
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.support import FixedProjectCurators, version_store_provider
-from tests.support import admit_any_pins
+from tests.support import FakeLibraryPins, admit_any_pins
 from tests.threads.fictional_threads import (
     AGENT_ID,
     ANNOTATION_PROMPT,
@@ -194,23 +194,6 @@ class FakeParticipants:
 
     async def project_name(self, project_id: ProjectId) -> str | None:
         return f"Fictional library {str(project_id)[-4:]}"
-
-
-@dataclass
-class FakeLibraryPins:
-    """Module A's admission of library pins (JD-2): every pin is admitted except of the
-    libraries in `refused`; `asked` keeps the project, actor and libraries of each check."""
-
-    refused: set[ProjectId] = field(default_factory=set)
-    asked: list[tuple[ProjectId, UserId, frozenset[ProjectId]]] = field(default_factory=list)
-
-    async def require_pinnable(
-        self, project_id: ProjectId, actor: UserId, libraries: Collection[ProjectId]
-    ) -> None:
-        named = frozenset(libraries)
-        self.asked.append((project_id, actor, named))
-        if named & self.refused:
-            raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not pin this library here.")
 
 
 @dataclass

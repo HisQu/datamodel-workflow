@@ -438,10 +438,9 @@ def test_model_term_changed_since_publication_records_bs_refusal(world: CaptureW
     edit = world.model_edit()
 
     async def change_main() -> None:
-        content = world.resources.content
         reference = await world.module_reference()
         subject = f"<{FICTIONAL_NAMESPACE}Person> <{RDFS['label'].value}>"
-        change = await content.project_change_sets.propose_change_set(
+        change = await world.resources.content.project_change_sets.propose_change_set(
             project_id=ProjectId.parse(world.api.project_id),
             title="Changed on main",
             edits=(
@@ -456,7 +455,7 @@ def test_model_term_changed_since_publication_records_bs_refusal(world: CaptureW
             actor=UserId.parse(world.historians[1].user_id),
             admit_pins=admit_any_pins,
         )
-        await content.change_sets.merge_change_set(
+        await world.resources.content.change_sets.merge_change_set(
             change.record.change_set_id,
             reviewed_head=change.diff.head,
             actor=UserId.parse(world.historians[1].user_id),

@@ -3,9 +3,10 @@
 A recording imported into a project that holds its versions comes back entry for entry,
 under a new Thread ID, marked as an imported example; importing it again returns the same
 Thread. A recording that names a version the project lacks, a document whose text differs,
-or a digest that does not match its value is refused before anything is written. Item IDs
-are unique on a server, so the round trip imports into the recording's own project.
-Fictional data only."""
+or a digest that does not match its value is refused before anything is written. A version
+the recorded Workflow's reviewed definitions pin comes back as its run resolved it, even
+when the project's pinned library version does not hold it. Item IDs are unique on a
+server, so the round trip imports into the recording's own project. Fictional data only."""
 
 from __future__ import annotations
 
@@ -15,14 +16,19 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.process import HumanStepDefinition, StepContent, TextResponse, ValueKind
+from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ThreadId, TurnId, UserId
+from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import ImportedExample, RecordedThread, RecordingProvenance, ThreadImportRequest
 from dmw.threads.domain.entries import ThreadEntry, user_author
 from dmw.threads.domain.recording_mapping import require_recorded_digests
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
+from tests.content.fictional_definitions import new_reference
+from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
+from tests.support import admit_any_pins
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
@@ -54,11 +60,16 @@ def world(processes_world: World) -> World:
     return processes_world
 
 
-async def _finished_thread(world: World) -> LoadedThread:
-    proposal = Proposal(world)
-    step = await proposal.add(DESCRIBE_STEP)
-    pipeline = await proposal.add(workflow([use("describe", step)]))
-    version = await proposal.merge()
+async def _finished_thread(world: World, library_workflow: str | None = None) -> LoadedThread:
+    """A finished one-step Thread: of this project's own Workflow, or of a library's."""
+    if library_workflow is None:
+        proposal = Proposal(world)
+        step = await proposal.add(DESCRIBE_STEP)
+        pipeline = await proposal.add(workflow([use("describe", step)]))
+        version = await proposal.merge()
+    else:
+        pipeline = library_workflow
+        version = await world.content.project_content.latest_version(world.project_id)
     loaded = await world.threads.starts.start(
         project_id=world.project_id,
         title="Describe a fictional change",
@@ -149,6 +160,46 @@ async def test_a_recording_comes_back_entry_for_entry_as_a_marked_example(world:
     assert isinstance(overview.imported_example, ImportedExample)
     assert overview.imported_example.model == PROVENANCE.model
     assert (await world.threads.reads.overview(recorded.thread.thread_id)).imported_example is None
+
+
+async def test_a_library_workflow_imports_with_the_versions_its_definition_pins(
+    world: World,
+) -> None:
+    """References inside reviewed definitions resolve as a run resolves them (JD-2): a
+    library Workflow that pins a step merged into the library only after the project
+    pinned it runs, and its recording imports."""
+    content = world.content
+    library = ProjectId.generate()
+    draft = await content.project_change_sets.propose_change_set(
+        project_id=library,
+        title="Fictional step",
+        edits=[CreateItem(DESCRIBE_STEP)],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    step = new_reference(draft, ProjectItemKind.STEP, "Describe the change")
+    pipeline = workflow([use("describe", step)])
+    view = await merged(
+        content, library, [CreateItem(bindings_artifact(ModuleKind.LIBRARY)), CreateItem(pipeline)]
+    )
+    flow = new_reference(view, ProjectItemKind.WORKFLOW, pipeline.name)
+    pinned = await content.project_content.latest_version(library)
+    pin = bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(pinned)})
+    await merged(content, world.project_id, [CreateItem(pin)])
+    await content.change_sets.merge_change_set(
+        draft.record.change_set_id, reviewed_head=draft.diff.head, actor=AUTHOR, reason="Later."
+    )
+    with pytest.raises(DmwError):
+        await content.collection_versions.require_in_project(
+            world.project_id, VersionRef.parse(step)
+        )
+    recorded = await _finished_thread(world, flow)
+
+    imported = await world.threads.imports.import_recording(
+        _request(world, recorded, await _recording(world, recorded))
+    )
+
+    assert imported.view.workflow_completed
 
 
 async def test_a_version_the_project_lacks_is_refused_before_anything_is_written(

@@ -12,13 +12,13 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     import io
-    from collections.abc import Iterable
+    from collections.abc import Collection, Iterable
     from pathlib import Path
 
     from pydantic import JsonValue
 
     from dmw.accounts import Principal
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ProjectId, UserId
 
 MONGO_INTEGRATION_MARKER: Final = "mongo_integration"
 
@@ -56,6 +56,23 @@ class FakePins:
         del principal
         named = frozenset(libraries)
         self.asked.append((project_id, named))
+        if named & self.refused:
+            raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not pin this library here.")
+
+
+@dataclass(frozen=True, slots=True)
+class FakeLibraryPins:
+    """`FakePins` for module C's port, which names the acting user: every pin is admitted
+    except of the libraries in `refused`; `asked` keeps project, actor and libraries."""
+
+    refused: set[ProjectId] = field(default_factory=set)
+    asked: list[tuple[ProjectId, UserId, frozenset[ProjectId]]] = field(default_factory=list)
+
+    async def require_pinnable(
+        self, project_id: ProjectId, actor: UserId, libraries: Collection[ProjectId]
+    ) -> None:
+        named = frozenset(libraries)
+        self.asked.append((project_id, actor, named))
         if named & self.refused:
             raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not pin this library here.")
 
