@@ -571,3 +571,11 @@ data:
 > Yes
 >
 > Also is the demo up?
+
+## A working demo build (27 Oct, morning)
+
+> Woild you be do kind and produce a demo of what you got so far, then continue working on the rest of the items?
+>
+> What blockers or decisions came up, where do we stand, what is the plan?
+
+> With demo i mean a build that works
