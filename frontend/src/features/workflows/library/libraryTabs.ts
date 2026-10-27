@@ -1,27 +1,11 @@
-import type { ItemKind } from "../../../api/content/reviewDecoders";
-
 /**
- * The library's tabs (authoring-ui.md AU-7): one per process item kind. The tab shown is
- * view state, `?tab=steps`; Workflows are the default.
+ * The former library's tabs (authoring-ui.md AU-7). The library page is gone (F36): the
+ * Workflows section lists Workflows only, and a Workflow's view reaches its steps and
+ * resources. Kept only for `appPaths.workflows(tab)` and the authoring pages' breadcrumb,
+ * outside this feature, until their owners drop them; `?tab=` no longer selects anything.
  */
 export type LibraryTab = "workflows" | "steps" | "prompts" | "tools" | "skills" | "artifacts" | "capabilities" | "labelLists";
 
 export const LIBRARY_TABS: readonly LibraryTab[] = ["workflows", "steps", "prompts", "tools", "skills", "artifacts", "capabilities", "labelLists"];
 
 export const LIBRARY_TAB_PARAMETER = "tab";
-
-export const LIBRARY_TAB_KINDS: Readonly<Record<LibraryTab, ItemKind>> = {
-  workflows: "workflow",
-  steps: "step",
-  prompts: "prompt",
-  tools: "tool",
-  skills: "skill",
-  artifacts: "artifact",
-  capabilities: "capability_overrides",
-  labelLists: "label_list",
-};
-
-/** The tab a query parameter asks for; Workflows for anything else. */
-export function libraryTabOf(parameter: string | null): LibraryTab {
-  return LIBRARY_TABS.find((tab) => tab === parameter) ?? "workflows";
-}

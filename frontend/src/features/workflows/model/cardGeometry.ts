@@ -37,8 +37,8 @@ export const CARD = {
   portRow: 20,
   portsBottom: 4,
   paddingBottom: 8,
-  /** Where an edge ends on a side port: just outside its dot. */
-  dotRadius: 4.5,
+  /** Where an edge ends on a side port: just outside its mark, an input's 11 px circle. */
+  dotRadius: 5.5,
   tab: {
     height: 20,
     /** How far a tab stands above the card's top edge; its edge ends at the tab's top. */
@@ -78,7 +78,7 @@ export const CARD = {
     chevron: 28,
     /** Between a row's two names. */
     rowGap: 16,
-    maxWiden: 72,
+    maxWiden: 104,
   },
 } as const;
 
@@ -138,7 +138,7 @@ export interface CardWords {
   readonly header: number;
   readonly chips: readonly number[];
   readonly chevron: boolean;
-  /** Each port's name, by port ID. */
+  /** Each port's words, purpose and type, by port ID. */
   readonly ports: ReadonlyMap<string, number>;
 }
 
@@ -164,7 +164,7 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   const bottom = node.ports.filter((port) => port.side === "bottom");
   const baseWidth = options.open ? CARD.openWidth : node.band === "main" ? CARD.mainWidth : CARD.inputWidth;
   const needs = options.words === undefined ? { width: baseWidth, headerLines: 1 as const } : wordsNeed(options.words, left, right, baseWidth + CARD.words.maxWiden);
-  const tabWidths = top.map((port) => tabWidth(port.name));
+  const tabWidths = top.map((port) => tabWidth(options.words?.ports.get(port.id) ?? port.name.length));
   const width = Math.max(baseWidth, needs.width, tabWidths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (top.length + 1));
   const body = BODY_TOP + CARD.header * needs.headerLines + CARD.titleGap + CARD.titleLine * CARD.titleLines + (lines === 0 ? 0 : CARD.factGap + CARD.factLine * lines);
   const rows = Math.max(left.length, right.length);
@@ -221,9 +221,9 @@ export function frameAnchors(node: GraphNode, width: number, height: number): Re
   return new Map(bottom.map((port, index) => [port.id, { x: (width * (index + 1)) / (bottom.length + 1), y: height }]));
 }
 
-/** A tab's width from its label, estimated generously. */
-export function tabWidth(label: string): number {
-  return Math.ceil(label.length * CARD.tab.characterWidth + CARD.tab.padding);
+/** A tab's width from its words' characters, estimated generously. */
+function tabWidth(characters: number): number {
+  return Math.ceil(characters * CARD.tab.characterWidth + CARD.tab.padding);
 }
 
 /** Tabs spread along the top edge with equal gaps, in the ports' order. */

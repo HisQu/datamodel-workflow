@@ -1,4 +1,6 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { appPaths } from "../../../shared/routing/appPaths";
 import type { ResourceKind, AccessMode } from "./resourceAccess";
 import type { ContextEntry } from "./contextEntries";
 import StepContextDetails from "./StepContextDetails";
@@ -23,7 +25,9 @@ const RESOURCES: readonly ResourceKind[] = [
 /**
  * Beside the graph: for each step of the Workflow, in run order and by the number its card
  * shows, what it reads and writes, how, and what enters an agent's context; with a legend
- * of the properties (workflows.md, As built: resources and context).
+ * of the properties (workflows.md, As built: resources and context). It is where the
+ * Workflow's steps and resources are reached from (F36, I-9): each step and each item read
+ * links to its page.
  */
 export default function ContextPanel({ entries }: { entries: readonly ContextEntry[] }) {
   const { t } = useTranslation();
@@ -39,7 +43,12 @@ export default function ContextPanel({ entries }: { entries: readonly ContextEnt
                 <span className="app-flow-number mr-1.5">{entry.number}</span>
                 <span className="app-title font-semibold">{entry.name}</span>
               </summary>
-              <div className="pt-2 pl-1">{entry.context === null ? <p className="app-text-muted text-xs">{t("workflows.context.unreadable")}</p> : <StepContextDetails context={entry.context} />}</div>
+              <div className="space-y-2 pt-2 pl-1">
+                <Link to={appPaths.item(entry.reference)} className="app-link text-xs underline" aria-label={t("workflows.context.stepPageNamed", { name: entry.name })}>
+                  {t("workflows.context.stepPage")}
+                </Link>
+                {entry.context === null ? <p className="app-text-muted text-xs">{t("workflows.context.unreadable")}</p> : <StepContextDetails context={entry.context} />}
+              </div>
             </details>
           </li>
         ))}

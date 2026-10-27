@@ -1,8 +1,10 @@
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
+import i18n from "../../../i18n";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
-import type { SelectionGraphNode } from "../model/workflowGraph";
-import { nodeText, propertyName } from "./nodeText";
+import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
+import { workflowGraph, type GraphPort, type SelectionGraphNode } from "../model/workflowGraph";
+import { nodeText, portFacts, portType, portWords, propertyName } from "./nodeText";
 
 /** Returns the key and its values, so a test sees which words were chosen. */
 const t = ((key: string, values?: Record<string, unknown>) => (values === undefined ? key : `${key}${JSON.stringify(values)}`)) as unknown as TFunction;
@@ -32,5 +34,34 @@ describe("nodeText", () => {
   it("writes an annotation property's name out", () => {
     expect(propertyName("http://example.invalid/petitions#triggerPhrase")).toBe("trigger phrase");
     expect(propertyName("http://www.w3.org/2004/02/skos/core#editorialNote")).toBe("editorial note");
+  });
+});
+
+describe("port words (F40)", () => {
+  const english = i18n.getFixedT("en");
+  const port = (overrides: Partial<GraphPort>): GraphPort => ({ id: "in:claims", direction: "input", name: "candidate_claims", side: "left", kinds: ["annotations"], need: "required", connected: true, bindable: true, ...overrides });
+  const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), fixtureCatalogue(), new Set());
+  const step = graph.nodes.find((node) => node.kind === "step");
+  if (step === undefined) {
+    throw new Error("the fixture has a step");
+  }
+
+  it("shows a port's purpose and its declared type, a union as one choice, and never a guessed type", () => {
+    expect(portWords(step, port({}), english)).toEqual({ purpose: "candidate claims", type: "Annotations" });
+    expect(portType(port({ kinds: ["text", "annotations"] }), english)).toBe("Text or Annotations");
+    expect(portType(port({ kinds: [] }), english)).toBe("Type not declared");
+  });
+
+  it("says whether the step needs an input, and never calls an output required or optional", () => {
+    expect(portFacts(port({}), english)).toBe("Required");
+    expect(portFacts(port({ need: "optional", connected: false }), english)).toBe("Optional; nothing fills it");
+    expect(portFacts(port({ direction: "output", need: null, connected: false }), english)).toBe("no later step uses it");
+  });
+
+  it("reads requiredness from the step's declared input slots", () => {
+    const inputs = graph.nodes.flatMap((node) => node.ports.filter((candidate) => candidate.direction === "input" && candidate.bindable));
+    expect(inputs.length).toBeGreaterThan(0);
+    expect(inputs.every((input) => input.need === "required" || input.need === "optional")).toBe(true);
+    expect(inputs.some((input) => input.need === "optional")).toBe(true);
   });
 });

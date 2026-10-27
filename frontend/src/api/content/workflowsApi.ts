@@ -1,5 +1,5 @@
 import { requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readInteger, readObject, readString } from "../http/jsonDecoding";
+import { JsonContractError, readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readOptionalString, readString } from "../http/jsonDecoding";
 import { readCollectionVersionSummary, type CollectionVersionSummary } from "./contentDecoders";
 
 /**
@@ -87,4 +87,96 @@ export function listWorkflows(projectId: string, commit: string | null, signal?:
       };
     },
   });
+}
+
+/** Every step a project can use at one model version: its own and those of the libraries it pins (F36). */
+export interface StepListing {
+  /** The model version listed. */
+  readonly version: string;
+  readonly steps: readonly ListedStep[];
+}
+
+export interface ListedStep {
+  /** `VersionRef` `<item id>@<version>`. */
+  readonly reference: string;
+  readonly name: string;
+  readonly description: string;
+  readonly stepKind: "agent" | "human" | "tool";
+  /** The pinned library project the step comes from; `null` for the project's own. */
+  readonly library: string | null;
+  readonly inputs: readonly ListedStepInput[];
+  readonly outputs: readonly ListedStepOutput[];
+}
+
+/** One declared input slot (W-4) and what fills it by default. */
+export interface ListedStepInput {
+  readonly name: string;
+  /** The value kinds it accepts, as the server names them. */
+  readonly kinds: readonly string[];
+  readonly required: boolean;
+  /** Its default value as JSON; `null` without one. */
+  readonly defaultValue: unknown;
+  readonly label: string;
+  readonly description: string;
+  readonly segmentType: string | null;
+  readonly itemKind: string | null;
+}
+
+export interface ListedStepOutput {
+  readonly name: string;
+  readonly kind: string;
+}
+
+const STEP_KINDS = ["agent", "human", "tool"] as const;
+
+/**
+ * The steps of one model version (its commit), or of the latest with `null`, optionally
+ * only those whose name or description matches `query`.
+ */
+export function listSteps(projectId: string, commit: string | null, query: string | null, signal?: AbortSignal): Promise<StepListing> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/steps`, { version: commit, query }),
+    signal,
+    decodeResponse: decodeStepListing,
+  });
+}
+
+export function decodeStepListing(body: unknown): StepListing {
+  const listing = readObject(body, "step listing");
+  return {
+    version: readString(listing, "version"),
+    steps: readArray(listing["steps"], "steps", (item) => {
+      const step = readObject(item, "step");
+      return {
+        reference: readString(step, "reference"),
+        name: readString(step, "name"),
+        description: readString(step, "description"),
+        stepKind: readOneOf(step, "step_kind", STEP_KINDS),
+        library: readNullableString(step, "library"),
+        inputs: readArray(step["inputs"], "step inputs", (value) => {
+          const input = readObject(value, "step input");
+          return {
+            name: readString(input, "name"),
+            kinds: readArray(input["kinds"], "accepted kinds", (kind) => {
+              if (typeof kind !== "string") {
+                throw new JsonContractError("Expected an accepted kind to be a string.");
+              }
+              return kind;
+            }),
+            required: readBoolean(input, "required"),
+            defaultValue: input["default"] ?? null,
+            label: readString(input, "label"),
+            description: readString(input, "description"),
+            segmentType: readOptionalString(input, "segment_type") ?? null,
+            itemKind: readOptionalString(input, "item_kind") ?? null,
+          };
+        }),
+        outputs: readArray(step["outputs"], "step outputs", (value) => {
+          const output = readObject(value, "step output");
+          return { name: readString(output, "name"), kind: readString(output, "kind") };
+        }),
+      };
+    }),
+  };
 }

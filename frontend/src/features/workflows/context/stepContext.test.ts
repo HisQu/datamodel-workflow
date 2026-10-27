@@ -20,6 +20,7 @@ const SOURCES: StepContextSources = {
     [DESCRIPTOR_ROLE, { name: "Reference vocabularies", facts: { bytes: 900, schema: REFERENCE_VOCABULARIES_SCHEMA, workspaceFiles: [{ name: "Fictional taxonomy", path: "fictional/taxonomy.ttl" }] } }],
   ]),
   namedItems: new Map(),
+  itemReferences: new Map(),
   vocabularies: [{ name: "Fictional taxonomy", version: "taxonomy@1", terms: 950, triples: 6400, problem: null }],
   itemCounts: new Map([
     ["few_shot_example", 5],

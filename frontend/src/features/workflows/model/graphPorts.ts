@@ -1,6 +1,6 @@
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
 import type { ProcessCatalogue, StepSummary } from "../../../api/content/processDefinitions";
-import type { GraphEdge, GraphNode, GraphPort, PortSide } from "./workflowGraph";
+import type { GraphEdge, GraphNode, GraphPort, PortNeed, PortSide } from "./workflowGraph";
 import { stepPorts } from "./workflowPorts";
 
 /**
@@ -34,7 +34,7 @@ const SHOWN_WHEN_USED: ReadonlySet<string> = new Set(["answer"]);
 interface Declared {
   readonly name: string;
   readonly kinds: readonly ValueKind[];
-  readonly required: boolean;
+  readonly need: PortNeed;
   /** A selector read: drawn only where a source node feeds it. */
   readonly read: boolean;
 }
@@ -74,12 +74,12 @@ function portsOf(node: GraphNode, incoming: readonly GraphEdge[], outgoing: read
     const id = portHandle.input(input.name);
     const edge = incoming.find((candidate) => candidate.targetPort === id);
     if (!input.read || edge !== undefined) {
-      add({ id, direction: "input", name: input.name, side: inputSide(edge), kinds: input.kinds, required: input.required, connected: edge !== undefined, bindable: !input.read });
+      add({ id, direction: "input", name: input.name, side: inputSide(edge), kinds: input.kinds, need: input.need, connected: edge !== undefined, bindable: !input.read });
     }
   }
   for (const edge of incoming) {
     if (edge.targetPort !== null) {
-      add({ id: edge.targetPort, direction: "input", name: portOfHandle(edge.targetPort, "in") ?? edge.targetPort, side: inputSide(edge), kinds: [], required: false, connected: true, bindable: edge.sourcePort !== portHandle.output(SOURCE_OUTPUT) });
+      add({ id: edge.targetPort, direction: "input", name: portOfHandle(edge.targetPort, "in") ?? edge.targetPort, side: inputSide(edge), kinds: [], need: "undeclared", connected: true, bindable: edge.sourcePort !== portHandle.output(SOURCE_OUTPUT) });
     }
   }
   const outputSide: PortSide = node.band === "main" ? "right" : "bottom";
@@ -87,12 +87,12 @@ function portsOf(node: GraphNode, incoming: readonly GraphEdge[], outgoing: read
     const id = portHandle.output(output.name);
     const connected = outgoing.some((edge) => edge.sourcePort === id);
     if (connected || allOutputs || !SHOWN_WHEN_USED.has(output.name)) {
-      add({ id, direction: "output", name: output.name, side: outputSide, kinds: output.kinds, required: false, connected, bindable: isStep });
+      add({ id, direction: "output", name: output.name, side: outputSide, kinds: output.kinds, need: null, connected, bindable: isStep });
     }
   }
   for (const edge of outgoing) {
     if (edge.sourcePort !== null) {
-      add({ id: edge.sourcePort, direction: "output", name: portOfHandle(edge.sourcePort, "out") ?? edge.sourcePort, side: outputSide, kinds: [], required: false, connected: true, bindable: isStep });
+      add({ id: edge.sourcePort, direction: "output", name: portOfHandle(edge.sourcePort, "out") ?? edge.sourcePort, side: outputSide, kinds: [], need: null, connected: true, bindable: isStep });
     }
   }
   return ports;
@@ -104,14 +104,14 @@ function portsOf(node: GraphNode, incoming: readonly GraphEdge[], outgoing: read
  * placeholder names.
  */
 function inputOrder(step: StepSummary): Declared[] {
-  const slots = Object.entries(stepPorts(step.definition, null).inputs).map(([name, slot]): Declared => ({ name, kinds: slot.accepts, required: slot.required, read: false }));
+  const slots = Object.entries(stepPorts(step.definition, null).inputs).map(([name, slot]): Declared => ({ name, kinds: slot.accepts, need: slot.required ? "required" : "optional", read: false }));
   const reads = new Set(step.selectorReads.map((read) => read.input));
   const definition = step.definition;
   const sources = definition.kind === "agent" ? definition.placeholders : definition.kind === "tool" ? definition.inputs : {};
   const ordered: Declared[] = [];
   for (const [name, source] of Object.entries(sources)) {
     const slot = source.source === "input" ? slots.find((candidate) => candidate.name === source.input) : undefined;
-    const port: Declared | undefined = slot ?? (reads.has(name) ? { name, kinds: [], required: true, read: true } : undefined);
+    const port: Declared | undefined = slot ?? (reads.has(name) ? { name, kinds: [], need: "required", read: true } : undefined);
     if (port !== undefined && !ordered.some((existing) => existing.name === port.name)) {
       ordered.push(port);
     }
@@ -129,15 +129,15 @@ function declaredOutputs(node: GraphNode, catalogue: ProcessCatalogue): Declared
       const tool = node.step.tool === null ? null : (catalogue.tools.get(node.step.tool) ?? null);
       const outputs = Object.entries(stepPorts(node.step.definition, tool === null ? null : tool.outputs).outputs);
       const isResult = ([name]: readonly [string, unknown]) => name === "result" || name === "choice";
-      return [...outputs.filter(isResult), ...outputs.filter((output) => !isResult(output))].map(([name, kinds]) => ({ name, kinds, required: false, read: false }));
+      return [...outputs.filter(isResult), ...outputs.filter((output) => !isResult(output))].map(([name, kinds]) => ({ name, kinds, need: "optional", read: false }));
     }
     case "sub_workflow":
-      return node.expanded || node.workflow === null ? [] : Object.keys(node.workflow.exports).map((name) => ({ name, kinds: [], required: false, read: false }));
+      return node.expanded || node.workflow === null ? [] : Object.keys(node.workflow.exports).map((name) => ({ name, kinds: [], need: "optional", read: false }));
     case "artifact":
     case "selection":
     case "terms":
     case "item":
-      return [{ name: SOURCE_OUTPUT, kinds: [], required: false, read: false }];
+      return [{ name: SOURCE_OUTPUT, kinds: [], need: "optional", read: false }];
   }
 }
 

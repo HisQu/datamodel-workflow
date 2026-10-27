@@ -139,7 +139,9 @@
     },
     "skills_one": "{{count}} skill, read on demand",
     "skills_other": "{{count}} skills, read on demand",
-    "toggle": "Resources and context",
+    "stepPage": "Definition des Schritts",
+    "stepPageNamed": "Schritt {{name}} öffnen",
+    "toggle": "Ressourcen und Kontext",
     "tool": {
       "builtIn": "Built-in tool {{tool}}, run by the server.",
       "item": "Tool {{tool}} in the {{runtime}} sandbox.",
@@ -212,13 +214,7 @@
     },
     "list": "{{first}} und {{last}}",
     "needs": "Braucht {{needs}}.",
-    "open": "Öffnen",
-    "openNamed": "{{name}} öffnen",
-    "openOntology": "Ontologie öffnen",
-    "openOntologyNamed": "Ontologie öffnen, die {{name}} liest",
     "openPrompt": "Prompt öffnen",
-    "openStep": "Schritt öffnen",
-    "openStepNamed": "Schritt {{name}} öffnen",
     "promptVersion": "Prompt {{version}}",
     "proposes": "schlägt „{{name}}“ zur Prüfung vor",
     "render": {"numbered_segments": "in nummerierten Segmenten", "plain": "als reiner Text"},
@@ -277,11 +273,22 @@
     "nothingToAdd": "Der Entwurf hat noch keine Änderungen.",
     "open": "Bearbeiten",
     "openSubWorkflow": "Unter-Workflow öffnen",
-    "palette": "Palette",
-    "paletteFilter": "Schritte und Workflows filtern",
     "paletteHint": "Auf die Hauptzeile oder die Eingabezone darüber ziehen, oder die Knöpfe nutzen. Ein Workflow wird zum Unter-Workflow.",
-    "paletteSteps": "Schritte",
-    "paletteWorkflows": "Workflows",
+    "picker": {
+      "empty": "Es gibt noch keine Schritte zum Hinzufügen.",
+      "gives": "Gibt",
+      "groups": {
+        "own": "Dieses Projekt",
+        "workflows": "Workflows, als Unter-Workflows"
+      },
+      "library": "Bibliothek: {{name}}",
+      "loading": "Die Schritte, die dieses Projekt nutzen kann, werden gelesen …",
+      "noMatch": "Kein Schritt passt zur Suche.",
+      "nothing": "nichts",
+      "search": "Nach Name, Eingabe- oder Ausgabetyp suchen",
+      "takes": "Nimmt",
+      "title": "Schritt hinzufügen"
+    },
     "problemChip_one": "{{count}} Problem",
     "problemChip_other": "{{count}} Probleme",
     "problemsNotice": "Der Entwurf hat Probleme. Er kann trotzdem als Zwischenstand in ein Änderungspaket; die Prüfung zeigt sie.",
@@ -325,17 +332,39 @@
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern"
   },
+  "index": {
+    "intro": "Wählen Sie in der Seitenleiste einen Workflow. Seine Ansicht zeigt die Schritte, die er ausführt; „Ressourcen und Kontext“ zeigt dort, was jeder Schritt liest, mit Links zu Prompts, Labellisten und Artefakten.",
+    "new": "Etwas Neues anlegen",
+    "newHint": "Ein Schritt, Skill, Artefakt oder eine Labelliste öffnet sein Formular; ein Workflow, Prompt oder Werkzeug wird mit dem Agenten geschrieben. Jedes wird in einem Änderungspaket zur Prüfung vorgeschlagen."
+  },
   "legend": {
-    "label": "Was die Linien bedeuten",
-    "onRequest": "Gepunktet: läuft nur, wenn es jemand startet",
-    "read": "Aus dem Projekt gelesen oder vorab vorbereitet",
-    "stepResult": "Das Ergebnis eines früheren Schritts, in die Eingabe, die es füllt",
-    "then": "Dann: läuft als Nächstes, nichts übergeben"
+    "help": "Was jedes Zeichen bedeutet",
+    "label": "Was die Zeichen bedeuten",
+    "meanings": {
+      "dataType": "Was der Anschluss nimmt oder gibt, etwa Text oder Annotationen, in Worten. „Typ nicht deklariert“ heißt: Die Definition des Schritts nennt keinen.",
+      "optional": "Der Schritt kann ohne Wert für diese Eingabe laufen.",
+      "passesResult": "Die Ausgabe eines früheren Schritts füllt diese Eingabe. Die Linie trägt einen Wert.",
+      "readsSaved": "Eine gespeicherte oder vorbereitete Eingabe aus der Reihe darüber füllt diese Eingabe. Auch das sind Daten.",
+      "required": "Ein Wert muss vorliegen, bevor der Schritt laufen kann. Ein Standardwert kann ihn liefern.",
+      "then": "Dieser Schritt folgt auf jenen. Die Linie übergibt keinen Wert.",
+      "unused": "Nichts in diesem Workflow nutzt diese Ausgabe. Die Ausgabe fehlt nicht, und der Schritt ist nicht optional.",
+      "waitsForRun": "Dieser Schritt startet erst, wenn Sie Ausführen wählen. Seine Datenlinien behalten ihren eigenen Stil."
+    },
+    "rule": "Kreise sind Anschlüsse. Pfeile zeigen die Richtung. Kreuzungen verbinden nicht. Laufzustände tragen beschriftete Abzeichen.",
+    "samples": {
+      "dataType": "Datentyp",
+      "optional": "Optionale Eingabe",
+      "passesResult": "Übergibt ein Ergebnis",
+      "readsSaved": "Liest eine gespeicherte Eingabe",
+      "required": "Erforderliche Eingabe",
+      "then": "Dann",
+      "unused": "Ausgabe später nicht genutzt",
+      "waitsForRun": "Wartet auf Ausführen"
+    }
   },
   "library": {
     "empty": "Dieses Projekt hat noch keine Workflows. Speichern Sie einen aus einem Thread oder schlagen Sie einen in einem Änderungsvorschlag vor.",
     "filter": "Workflows filtern",
-    "intro": "Ein Workflow ist ein versionierter Prozess: seine Hauptpipeline und die Eingabeschritte und Artefakte, die sie vorbereiten. Öffnen Sie einen, um zuerst die Pipeline zu sehen und dann die Eingaben aufzuklappen.",
     "loading": "Workflows werden geladen …",
     "noMatch": "Kein Workflow passt zum Filter."
   },
@@ -399,17 +428,22 @@
     "madeBy": "Erstellt von „{{workflow}}“",
     "madeByHand": "Von Hand erstellt",
     "number": "Step {{number}}",
-    "onRequest": "Auf Anforderung",
+    "onRequest": "Wartet auf Ausführen",
     "openProducer": "Workflow",
     "openProducerNamed": "Workflow öffnen, der {{name}} erstellt hat",
     "openProducerThread": "Thread",
     "openProducerThreadNamed": "Thread öffnen, der {{name}} erstellt hat",
     "port": {
       "empty": "(leer)",
-      "gives": "{{name}}: gibt {{kinds}}; {{used}}",
+      "needs": {
+        "optional": "Optional",
+        "required": "Erforderlich",
+        "undeclared": "Nicht deklariert, ob erforderlich"
+      },
       "optional": "optional",
       "required": "erforderlich",
-      "takes": "{{name}}: nimmt {{kinds}}; {{need}}",
+      "typeNotDeclared": "Typ nicht deklariert",
+      "typeUnion": "{{kinds}} oder {{last}}",
       "unfilled": "nichts füllt sie",
       "unused": "kein späterer Schritt nutzt sie",
       "used": "ein späterer Schritt nutzt sie"

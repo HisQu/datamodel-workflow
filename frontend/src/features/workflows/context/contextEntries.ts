@@ -10,6 +10,8 @@ export interface ContextEntry {
   readonly nodeId: string;
   readonly number: string;
   readonly name: string;
+  /** The step version, which the panel links to. */
+  readonly reference: string;
   readonly context: StepContext | null;
 }
 
@@ -24,7 +26,7 @@ export function contextEntries(process: LoadedProcess, loaded: ContextSources): 
   return numberedSteps(graph).map((node): ContextEntry => {
     const definition = loaded.definitions.get(node.reference);
     const context = definition === undefined ? null : stepContext(definition, bindingsOf(node, byId, process.workflow), loaded.sources);
-    return { nodeId: node.id, number: node.number ?? "", name: node.step?.name ?? node.stepKey, context };
+    return { nodeId: node.id, number: node.number ?? "", name: node.step?.name ?? node.stepKey, reference: node.reference, context };
   });
 }
 

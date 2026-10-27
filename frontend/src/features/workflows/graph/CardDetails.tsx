@@ -15,10 +15,11 @@ import { useGraphActions } from "./graphActions";
 import { ArtifactLinksOf } from "./NodeControls";
 
 /**
- * An open card's settings (P-14; design D14): readable lines in a block of fixed height
- * that scrolls inside, then what the user can do. Nothing changes the process here: Edit…
- * opens the existing form, which proposes a change set for review, and Ask the agent
- * starts the process assistant on the item.
+ * An open card's settings (P-14; design D14): what the user can do first, so Edit… is in
+ * view without scrolling (F40, R-10), then readable lines in a block of fixed height that
+ * scrolls inside. Nothing changes the process here: Edit… opens the existing form, which
+ * proposes a change set for review, and Ask the agent starts the process assistant on the
+ * item. The card's title opens what it names.
  */
 export default function CardDetails({ node, title, context, style }: { node: GraphNode; title: string; context: Omit<DetailContext, "promptSections">; style: CSSProperties }) {
   const { t } = useTranslation();
@@ -26,6 +27,7 @@ export default function CardDetails({ node, title, context, style }: { node: Gra
   const lines = cardDetails(node, { ...context, promptSections: sections }, t);
   return (
     <div className="app-flow-details nodrag nopan nowheel" style={style}>
+      <CardActions node={node} title={title} />
       <dl className="app-flow-details-lines">
         {lines.map((line) => (
           <div key={line.key} className="contents">
@@ -44,7 +46,6 @@ export default function CardDetails({ node, title, context, style }: { node: Gra
           </div>
         ))}
       </dl>
-      <CardActions node={node} title={title} />
     </div>
   );
 }
@@ -93,7 +94,10 @@ function Value({ value }: { value: DetailValue }) {
   );
 }
 
-/** Open it, edit it through its form, or ask the agent about it. */
+/**
+ * Edit it through its form, or ask the agent about it (F36: opening a step and editing it
+ * are one action). Opening it read-only is its title's link.
+ */
 function CardActions({ node, title }: { node: GraphNode; title: string }) {
   const { t } = useTranslation();
   const { askAgent } = useGraphActions();
@@ -103,12 +107,6 @@ function CardActions({ node, title }: { node: GraphNode; title: string }) {
   return (
     <div className="app-flow-details-actions">
       <div className="flex flex-wrap items-center gap-1.5">
-        {node.kind === "artifact" ? <ArtifactLinksOf node={node} title={title} /> : null}
-        {actions.open === null ? null : (
-          <Link to={actions.open.address} className={buttonClassName("secondary", "xs")} aria-label={t(actions.open.label, { name: title })}>
-            {t(actions.open.text)}
-          </Link>
-        )}
         {edit === null ? null : (
           <Link to={edit} className={buttonClassName("secondary", "xs")} aria-label={t("workflows.details.editNamed", { name: title })}>
             {t("workflows.details.edit")}
@@ -128,6 +126,7 @@ function CardActions({ node, title }: { node: GraphNode; title: string }) {
             {t("authoring.ask.button")}
           </AppButton>
         )}
+        {node.kind === "artifact" ? <ArtifactLinksOf node={node} title={title} /> : null}
       </div>
       {edit !== null ? <p className="app-text-muted text-[11px]">{t("workflows.details.editsProposed")}</p> : null}
     </div>
@@ -135,38 +134,37 @@ function CardActions({ node, title }: { node: GraphNode; title: string }) {
 }
 
 interface CardActionTargets {
-  readonly open: { readonly address: string; readonly text: string; readonly label: string } | null;
   readonly edit: string | null;
   readonly ask: AgentSubject | null;
 }
 
+/**
+ * Where Edit… goes. A step is edited from within the Workflow it is in: its form opens in
+ * the Workflow's edit mode, which pins the version it saves (F36). Until the Thread view's
+ * step editing replaces that form, this is the one place to change it.
+ */
 function actionsOf(node: GraphNode, title: string): CardActionTargets {
   const item = (itemKind: ItemKind, reference: string): AgentSubject => ({ kind: "item", itemKind, name: title, reference });
-  const open = (address: string, text = "workflows.details.open") => ({ address, text, label: `${text}Named` });
   switch (node.kind) {
     case "step":
-      return {
-        open: open(appPaths.item(node.reference), "workflows.details.openStep"),
-        edit: node.step === null ? null : appPaths.workflowEditStep(node.inWorkflow, node.stepKey),
-        ask: item("step", node.reference),
-      };
+      return { edit: node.step === null ? null : appPaths.workflowEditStep(node.inWorkflow, node.stepKey), ask: item("step", node.reference) };
     case "sub_workflow":
-      return { open: open(appPaths.workflow(node.reference)), edit: appPaths.workflowEdit(node.reference), ask: item("workflow", node.reference) };
+      return { edit: appPaths.workflowEdit(node.reference), ask: item("workflow", node.reference) };
     case "artifact":
-      return { open: open(appPaths.item(node.artifact.reference)), edit: appPaths.itemEdit(node.artifact.reference), ask: item("artifact", node.artifact.reference) };
+      return { edit: appPaths.itemEdit(node.artifact.reference), ask: item("artifact", node.artifact.reference) };
     case "selection": {
       const named = node.item;
       if (named === null) {
-        return { open: null, edit: null, ask: null };
+        return { edit: null, ask: null };
       }
       const kind = ITEM_KINDS.find((candidate) => candidate === named.kind);
-      return { open: open(appPaths.item(named.reference)), edit: named.kind === "label_list" ? appPaths.itemEdit(named.reference) : null, ask: kind === undefined ? null : item(kind, named.reference) };
+      return { edit: named.kind === "label_list" ? appPaths.itemEdit(named.reference) : null, ask: kind === undefined ? null : item(kind, named.reference) };
     }
     case "terms":
-      return { open: open(appPaths.ontology(), "workflows.details.openOntology"), edit: null, ask: null };
+      return { edit: null, ask: null };
     case "item": {
       const kind = ITEM_KINDS.find((candidate) => candidate === node.item.kind);
-      return { open: open(appPaths.item(node.item.reference)), edit: null, ask: kind === undefined ? null : item(kind, node.item.reference) };
+      return { edit: null, ask: kind === undefined ? null : item(kind, node.item.reference) };
     }
   }
 }

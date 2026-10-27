@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import { reportUiError, toUiError } from "../../../errors/uiError";
-import ErrorNotice from "../../../errors/ErrorNotice";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
@@ -18,11 +17,9 @@ import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
 import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
-import { useLibraryItems } from "../library/libraryItems";
 import { workflowChanges } from "../model/workflowChanges";
 import { isStepUse, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
 import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
-import EditPalette from "./EditPalette";
 import { editorProblems } from "./editorProblems";
 import ExportsPanel from "./ExportsPanel";
 import NodeInspector from "./NodeInspector";
@@ -31,6 +28,7 @@ import { useEditorCatalogue } from "./useEditorCatalogue";
 import WorkflowChangeList from "./WorkflowChangeList";
 import { useCarriedItem } from "./useCarriedItem";
 import { useStepHandoff } from "./useStepHandoff";
+import StepPicker from "./StepPicker";
 
 // React Flow loads with the first graph shown, not with the app.
 const EditGraph = lazy(() => import("./EditGraph"));
@@ -53,7 +51,7 @@ type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | nu
 
 /**
  * Edit mode of the Workflow view (authoring-ui.md AU-6, mockup `workflow-editor.html`): a
- * draft of the next version, changed by palette, ports and the inspector, checked by the
+ * draft of the next version, changed by the step picker, ports and the inspector, checked by the
  * server as it changes, and added to a change set like every other draft.
  */
 export default function WorkflowEditor({ projectId, base, process, options, onClose }: WorkflowEditorProps) {
@@ -69,7 +67,6 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
   const drawerCloseRef = useRef<{ requestClose: (close: () => void) => void }>(null);
   const stepCatalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
   const { catalogue, ports, pending } = useEditorCatalogue(draft, process.catalogue, stepCatalogue);
-  const library = useLibraryItems(projectId);
   const check = useDefinitionCheck(projectId, draft, base.itemId);
   const changes = useMemo(() => workflowChanges(base.content, draft), [base.content, draft]);
   const problems = useMemo(
@@ -201,14 +198,8 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
           onDropItem={add}
         />
       </Suspense>
-      <div className="grid gap-3 lg:grid-cols-[16rem_minmax(0,1fr)_minmax(0,1fr)]">
-        {library.state.status === "loaded" ? (
-          <EditPalette items={library.state.value} selfItemId={base.itemId} onAdd={add} onNewStep={() => { openStepForm(null, null); }} />
-        ) : library.state.status === "failed" ? (
-          <ErrorNotice error={library.state.error} onRetry={library.reload} compact={true} />
-        ) : (
-          <LoadingIndicator label={t("workflows.library.loading")} />
-        )}
+      <div className="grid gap-3 lg:grid-cols-[20rem_minmax(0,1fr)_minmax(0,1fr)]">
+        <StepPicker projectId={projectId} selfItemId={base.itemId} onAdd={add} onNewStep={() => { openStepForm(null, null); }} />
         {selectedKey === null ? (
           <p className="app-card app-text-muted p-3 text-xs">{t("workflows.edit.selectHint")}</p>
         ) : (

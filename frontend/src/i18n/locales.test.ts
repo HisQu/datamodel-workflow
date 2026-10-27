@@ -29,6 +29,7 @@ import { SELECTOR_KINDS } from "../api/content/authoring/selectorDecoders";
 import { ITEM_KINDS } from "../api/content/reviewDecoders";
 import { PARAMETER_PROBLEMS, STEP_FORM_KINDS } from "../features/processAuthoring/steps/stepDefinitions";
 import { LIBRARY_TABS } from "../features/workflows/library/libraryTabs";
+import { NEW_ITEMS } from "../features/workflows/library/newItems";
 import { BIND_REFUSALS } from "../features/workflows/model/workflowPorts";
 import { ENGLISH as en, ENGLISH_FILES, GERMAN as de, GERMAN_FILES } from "./localeResources";
 
@@ -143,7 +144,7 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "threads.toolTurn.reporters": ["connector", "server"],
   "reviews.item.textFields": REVIEWED_TEXT_FIELD_NAMES,
   "authoring.library.tabs": LIBRARY_TABS,
-  "authoring.library.new": LIBRARY_TABS,
+  "authoring.library.new": NEW_ITEMS.map((item) => item.key),
   "authoring.step.kinds": STEP_FORM_KINDS,
   "authoring.step.kindHints": STEP_FORM_KINDS,
   "authoring.step.parameter.problems": PARAMETER_PROBLEMS,
