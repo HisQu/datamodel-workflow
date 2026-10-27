@@ -1,0 +1,21 @@
+{
+  "description": "Merges the change set a curator asked to merge in the review step.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "change_set": {
+      "accepts": ["change_set"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "change_set": {"input": "change_set", "source": "input"}
+  },
+  "item_id": "01a17d13-e087-7305-8655-0762932aae76",
+  "kind": "tool",
+  "limits": null,
+  "name": "Merge the change",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:merge_change_set@1"
+}

@@ -44,6 +44,7 @@ from dmw.threads.services.thread_actions.memory_answers import (
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
+    require_not_closed,
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
@@ -318,7 +319,6 @@ class Conversation:
         if existing is not None:
             return existing.entry()
         loaded = await context.runner.load(thread_id)
-        require_writer(loaded.view, actor)
         open_step = loaded.view.open_human_step
         request = next((entry for entry in loaded.path if entry.number == answers_entry), None)
         # A superseded request may still get its one answer: it stays in the history and
@@ -338,6 +338,11 @@ class Conversation:
                 "This entry is no human step waiting for an answer.",
                 details={"entry_number": answers_entry},
             )
+        if request.payload.response.get("kind") == REVIEW_MEMORY_RESPONSE:
+            # The memories service decides who may approve (ADR-0031 D5), not the host.
+            require_not_closed(loaded.view)
+        else:
+            require_writer(loaded.view, actor)
         if request.payload.response.get("kind") == WORKSPACE_FILE_RESPONSE:
             result = workspace_file_result(request.payload, workspace_file, result)
         elif workspace_file is not None:

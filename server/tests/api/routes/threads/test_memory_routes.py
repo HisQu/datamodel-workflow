@@ -106,7 +106,7 @@ def test_each_person_sees_project_memories_and_only_their_own_personal_ones(
     world = api_world
     entry = _entry(world)
     shared = _ok(_keep(world, world.headers, entry, "project", "Julian dates"), 201)
-    _ok(_keep(world, world.headers, entry, "personal", "My reminder"), 201)
+    mine = _ok(_keep(world, world.headers, entry, "personal", "My reminder"), 201)
     assert at(shared, "sources", 0, "text") == QUOTE
     assert (at(shared, "state"), at(shared, "origin", "kind")) == ("active", "person")
     assert {at(memory, "title") for memory in _catalogue(world, world.headers)} == {
@@ -119,8 +119,17 @@ def test_each_person_sees_project_memories_and_only_their_own_personal_ones(
     )
     (seen,) = _catalogue(world, reader)
     assert (at(seen, "title"), at(seen, "may_change")) == ("Julian dates", False)
-    # Keeping needs `comment`, which readers hold: keeping is the confirmation (MEM-2).
-    _ok(_keep(world, reader, entry, "project", "A reader's project memory"), 201)
+    # One memory by ID, under the catalogue's rule: a personal one only for its owner.
+    memories_path = f"/api/projects/{world.project_id}/memories"
+    one = _ok(world.client.get(f"{memories_path}/{shared['memory_id']}", headers=reader))
+    assert at(one, "title") == "Julian dates"
+    assert (
+        world.client.get(f"{memories_path}/{mine['memory_id']}", headers=reader).status_code == 404
+    )
+    # Every member may keep (`memory_keep_roles`). A reader may not approve, so under the
+    # default `confirm` their project memory waits for review (ADR-0031 D5).
+    waiting = _ok(_keep(world, reader, entry, "project", "A reader's project memory"), 201)
+    assert (at(waiting, "state"), at(waiting, "may_confirm")) == ("proposed", False)
     _ok(_keep(world, reader, entry, "personal", "A reader's own reminder"), 201)
     assert len(_catalogue(world, reader)) == 3
     assert len(_catalogue(world, world.headers)) == 3, "the reader's personal memory is theirs"

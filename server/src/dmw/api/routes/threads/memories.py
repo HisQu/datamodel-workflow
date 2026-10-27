@@ -110,6 +110,19 @@ async def keep_memory(project_id: str, body: KeepMemoryBody, caller: Caller) -> 
     return _body(await memories.reading(memory), caller, await _rights(caller, project))
 
 
+@memories_router.get(
+    "/projects/{project_id}/memories/{memory_id}",
+    summary="One memory with its passages: a project one for every reader, a personal one "
+    "for its owner",
+    responses=THREAD_RESPONSES,
+)
+async def read_memory(project_id: str, memory_id: str, caller: Caller) -> MemoryBody:
+    project = ProjectId.parse(project_id)
+    memory = await _memory(caller, project, memory_id)
+    memories = caller.threads.memories.memories
+    return _body(await memories.reading(memory), caller, await _rights(caller, project))
+
+
 @memories_router.patch(
     "/projects/{project_id}/memories/{memory_id}",
     summary="Edit a memory's title and note, from its Thread or a Workflow view",

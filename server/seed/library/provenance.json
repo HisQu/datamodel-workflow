@@ -1615,6 +1615,159 @@
       },
       "name": "Update the source",
       "reference": "01a15f71-83d3-7424-aef1-ababa09ee2cc@f87eefc2cbc2d9ec07dc3d367c43a793883ae8e7"
+    },
+    "01a17d13-e087-7305-8655-0760fb18f6e8": {
+      "exported_from": {
+        "model_version": "5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+        "project": "DMW library"
+      },
+      "file": "items/steps/edit-the-item.json",
+      "introduced_in": "01a17d12-ffbc-71a4-8587-4602ae136393@5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a17d13-e096-74b0-82ac-a22ca3e8119f",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Edit the item",
+      "reference": "01a17d13-e087-7305-8655-0760fb18f6e8@2df50b6db0bf04aea215fe3a0e196c30f5218912"
+    },
+    "01a17d13-e087-7305-8655-076154dd7a86": {
+      "exported_from": {
+        "model_version": "5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+        "project": "DMW library"
+      },
+      "file": "items/steps/review-the-change.json",
+      "introduced_in": "01a17d12-ffbc-71a4-8587-4602ae136393@5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a17d13-e096-74b0-82ac-a22ca3e8119f",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Review the change",
+      "reference": "01a17d13-e087-7305-8655-076154dd7a86@cdf2f0e67c6f40645e95062372702ed39fa17fe1"
+    },
+    "01a17d13-e087-7305-8655-0762932aae76": {
+      "exported_from": {
+        "model_version": "5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+        "project": "DMW library"
+      },
+      "file": "items/steps/merge-the-change.json",
+      "introduced_in": "01a17d12-ffbc-71a4-8587-4602ae136393@5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a17d13-e096-74b0-82ac-a22ca3e8119f",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Merge the change",
+      "reference": "01a17d13-e087-7305-8655-0762932aae76@d8366454e797a7022830f8d66701a7f85cf7d2c3"
+    },
+    "01a17d13-e087-7305-8655-07636867070f": {
+      "exported_from": {
+        "model_version": "5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+        "project": "DMW library"
+      },
+      "file": "items/steps/keep-passages-as-a-memory.json",
+      "introduced_in": "01a17d12-ffbc-71a4-8587-4602ae136393@5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a17d13-e096-74b0-82ac-a22ca3e8119f",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Keep passages as a memory",
+      "reference": "01a17d13-e087-7305-8655-07636867070f@1ae94e362092be88766c4d43eeb41833edb81bef"
+    },
+    "01a17d13-e087-7305-8655-0764b6c33b76": {
+      "exported_from": {
+        "model_version": "5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+        "project": "DMW library"
+      },
+      "file": "items/steps/review-the-memory.json",
+      "introduced_in": "01a17d12-ffbc-71a4-8587-4602ae136393@5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a17d13-e096-74b0-82ac-a22ca3e8119f",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Review the memory",
+      "reference": "01a17d13-e087-7305-8655-0764b6c33b76@0618de75f7e3453d3b1733241317c1fe71804fa3"
+    },
+    "01a17d13-e087-7305-8655-07650c57db08": {
+      "exported_from": {
+        "model_version": "5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+        "project": "DMW library"
+      },
+      "file": "items/skills/memories.md",
+      "introduced_in": "01a17d12-ffbc-71a4-8587-4602ae136393@5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+      "kind": "skill",
+      "made_by": {
+        "change_set_id": "01a17d13-e096-74b0-82ac-a22ca3e8119f",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "memories",
+      "reference": "01a17d13-e087-7305-8655-07650c57db08@dbe2ed9c08c24d73255387d5fe5b2297fefa882d"
+    },
+    "01a17d13-e68d-74dd-9105-66113a0dc4c8": {
+      "exported_from": {
+        "model_version": "5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+        "project": "DMW library"
+      },
+      "file": "items/workflows/edit-an-item.json",
+      "introduced_in": "01a17d12-ffbc-71a4-8587-4602ae136393@5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a17d13-e096-74b0-82ac-a22ca3e8119f",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Edit an item",
+      "reference": "01a17d13-e68d-74dd-9105-66113a0dc4c8@a1338e48dbf8de14a38206c35da37217bb72403f"
+    },
+    "01a17d13-e68d-74dd-9105-661253d469cb": {
+      "exported_from": {
+        "model_version": "5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+        "project": "DMW library"
+      },
+      "file": "items/workflows/keep-a-memory.json",
+      "introduced_in": "01a17d12-ffbc-71a4-8587-4602ae136393@5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a17d13-e096-74b0-82ac-a22ca3e8119f",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Keep a memory",
+      "reference": "01a17d13-e68d-74dd-9105-661253d469cb@bd49c29838f29f94163fcfd1d83922ca95386aac"
+    },
+    "01a17d13-e68d-74dd-9105-661365e150cf": {
+      "exported_from": {
+        "model_version": "5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+        "project": "DMW library"
+      },
+      "file": "items/workflows/review-memories.json",
+      "introduced_in": "01a17d12-ffbc-71a4-8587-4602ae136393@5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a17d13-e096-74b0-82ac-a22ca3e8119f",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Review memories",
+      "reference": "01a17d13-e68d-74dd-9105-661365e150cf@2c6f316ed5420db180b744d831726cbd3db59444"
     }
   }
 }
