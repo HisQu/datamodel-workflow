@@ -376,6 +376,22 @@ project settings offers.
 
 **Passed on.** No.
 
+## F12 · The last project administrator's controls are greyed out
+
+**At stake.** The server refuses to demote or remove a project's last project administrator
+(`server/src/dmw/accounts/services/members.py:129-140`, tested in
+`server/tests/accounts/test_projects.py:32`). The settings page still offers the role
+dropdown and **Remove** (`frontend/src/projects/settings/members/MembersSection.tsx:107`,
+`:126`), so the refusal only shows after the attempt. GitHub and GitLab disable the option
+for the last owner and say why.
+
+**Decision (27 Oct).** For the last project administrator, **Remove** and the other roles are
+greyed out, with the hint "Make someone else project administrator first". The server check
+stays as the safety net.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#greying-out-the-last-administrators-controls-f12)
+
+**Passed on.** No.
+
 ## Defects found while testing (27 Oct), to pass on with the next batch
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
@@ -389,4 +405,4 @@ project settings offers.
   (`sources.import.cloud.remoteHint`). `HisQu/RG_data` is not readable anonymously, so its
   first fetch would fail.
 - **Last project administrator:** the role dropdown and **Remove** look usable; the refusal
-  only comes from the server (`server/src/dmw/accounts/services/members.py:129-140`).
+  only comes from the server (`server/src/dmw/accounts/services/members.py:129-140`). Decided as F12.

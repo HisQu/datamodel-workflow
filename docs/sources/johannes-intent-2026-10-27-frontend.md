@@ -41,3 +41,11 @@ With a screenshot of Import documents, Cloud, `https://github.com/hisqu/rg_data`
 > Now when i do that add in, how would it have permissions to pull from github, how is the background set up, should i hit connect and import? And why is it greyed out, for me there is too much technical stuff visible here that migth be useful if i am technically good at that but i migth need just a thread to import and do it with an agent as an alternative if its so complicated, else maybe a Help center article should be in the index of help opages on how to import a corpus.
 >
 > Also what is the field Corpus New corpus ... for. i don'T havea choice there, for now it seems pointless
+
+## Greying out the last administrator's controls (F12)
+
+On "should the settings page do the same? For the last project administrator, **Remove** and
+the other roles would be greyed out, with the hint "Make someone else project administrator
+first"":
+
+> Yes i d expect taht
