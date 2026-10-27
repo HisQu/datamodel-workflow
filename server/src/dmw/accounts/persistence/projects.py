@@ -51,6 +51,8 @@ class _ProjectDocument(StoredDocument):
     created_at: datetime
     # Added with the DMW project; older records are no installation's.
     installation_owned: bool = False
+    # Added with the creator's choice; older projects were made with the start.
+    starts_with_dmw_library: bool = True
 
 
 class _MembershipDocument(StoredDocument):
@@ -70,6 +72,7 @@ def _project_from(document: Document) -> Project:
         created_by=UserId(stored.created_by),
         created_at=stored.created_at,
         installation_owned=stored.installation_owned,
+        starts_with_dmw_library=stored.starts_with_dmw_library,
     )
 
 
@@ -97,6 +100,7 @@ class ProjectRepository:
             created_by=project.created_by.value,
             created_at=project.created_at,
             installation_owned=project.installation_owned,
+            starts_with_dmw_library=project.starts_with_dmw_library,
         )
         return await self._collection.insert_one(document.to_document())
 

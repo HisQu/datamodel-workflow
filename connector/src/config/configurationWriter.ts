@@ -11,7 +11,7 @@ export type ConfigurationChange = "changed" | "unchanged";
 
 /**
  * The one writer of `connector.toml` (F49, F57): pairing adds its server, and the PC owner
- * turns agents on and off, without editing the file by hand. It changes only the lines it
+ * turns agents on and off and chooses their program, without editing the file by hand. It changes only the lines it
  * owns, so the owner's comments and layout stay, and it writes nothing that would not load.
  */
 export class ConfigurationWriter {
@@ -32,18 +32,30 @@ export class ConfigurationWriter {
    * be on; any other agent must be in the file already.
    */
   setAgentEnabled(agentId: string, enabled: boolean): ConfigurationChange {
+    return this.setAgentKey(agentId, "enabled", enabled, (table) => table?.["enabled"] !== false);
+  }
+
+  /** Chooses the agent's program (`[agents.<id>] program`): `bundled`, the default, or `own`. */
+  setAgentProgram(agentId: string, program: "bundled" | "own"): ConfigurationChange {
+    return this.setAgentKey(agentId, "program", program, (table) => (table?.["program"] === "own" ? "own" : "bundled"));
+  }
+
+  /**
+   * Sets one key of the agent's table, whose value as the file reads it (defaults applied)
+   * `current` tells. A built-in agent needs no table; any other agent must be in the file already.
+   */
+  private setAgentKey<Value extends boolean | string>(agentId: string, key: string, value: Value, current: (table: Record<string, unknown> | undefined) => Value): ConfigurationChange {
     const text = this.read();
     const ownTable = agentTableOf(text, this.configurationFile, agentId);
     if (ownTable === undefined && !isBuiltInAgent(agentId)) {
       throw new ConfigurationError(this.configurationFile, [`no agent named ${agentId}`]);
     }
-    const isOn = ownTable?.["enabled"] !== false;
-    if (isOn === enabled) return "unchanged";
-    const edited = withEnabledLine(text, this.configurationFile, agentId, enabled, ownTable !== undefined);
+    if (current(ownTable) === value) return "unchanged";
+    const edited = withAgentLine(text, this.configurationFile, agentId, `${key} = ${stringifyToml({ value }).replace(/^value = /, "").trim()}`, ownTable !== undefined);
     // A line edit can miss: a matching line inside a multi-line string, a table written inline.
     // Only a file that says what was asked is written; anything else is left to the owner.
-    if ((agentTableOf(edited, this.configurationFile, agentId)?.["enabled"] !== false) !== enabled) {
-      throw new ConfigurationError(this.configurationFile, [`agents.${agentId} is written in a way DMW cannot change safely; set enabled there by hand`]);
+    if (current(agentTableOf(edited, this.configurationFile, agentId)) !== value) {
+      throw new ConfigurationError(this.configurationFile, [`agents.${agentId} is written in a way DMW cannot change safely; set ${key} there by hand`]);
     }
     this.write(edited);
     return "changed";
@@ -91,19 +103,19 @@ function isHeaderOf(line: string, agentId: string): boolean {
   return match !== null && (match[1] ?? match[2] ?? match[3]) === agentId;
 }
 
-/** Sets `enabled` in the agent's `[agents.<id>]` table, adding the table at the end if it has none. */
-function withEnabledLine(text: string, configurationFile: string, agentId: string, enabled: boolean, hasTable: boolean): string {
-  const setting = `enabled = ${String(enabled)}`;
+/** Sets `setting` (`key = value`) in the agent's `[agents.<id>]` table, adding the table at the end if it has none. */
+function withAgentLine(text: string, configurationFile: string, agentId: string, setting: string, hasTable: boolean): string {
+  const key = setting.slice(0, setting.indexOf(" "));
   if (!hasTable) return appendBlock(text, [`[agents.${agentId}]`, setting]);
   const lineBreak = lineBreakOf(text);
   const lines = text.split(/\r?\n/);
   const header = lines.findIndex((line) => isHeaderOf(line, agentId));
   if (header === -1) {
-    throw new ConfigurationError(configurationFile, [`agents.${agentId} is not written as its own [agents.${agentId}] table; set enabled there by hand`]);
+    throw new ConfigurationError(configurationFile, [`agents.${agentId} is not written as its own [agents.${agentId}] table; set ${key} there by hand`]);
   }
   let end = lines.findIndex((line, index) => index > header && tableHeader.test(line));
   if (end === -1) end = lines.length;
-  const existing = lines.findIndex((line, index) => index > header && index < end && /^\s*enabled\s*=/.test(line));
+  const existing = lines.findIndex((line, index) => index > header && index < end && new RegExp(`^\\s*${key}\\s*=`).test(line));
   if (existing === -1) lines.splice(header + 1, 0, setting);
   else lines[existing] = `${/^\s*/.exec(lines[existing] ?? "")?.[0] ?? ""}${setting}`;
   return lines.join(lineBreak);

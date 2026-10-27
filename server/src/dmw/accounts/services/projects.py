@@ -81,12 +81,20 @@ class ProjectService:
         # The kinds module B's and D's items have; A never interprets them.
         self._curatable_kinds = curatable_kinds
 
-    async def create(self, principal: Principal, name: ProjectName) -> Project:
+    async def create(
+        self, principal: Principal, name: ProjectName, *, starts_with_dmw_library: bool = True
+    ) -> Project:
+        """A new project, administered by its creator; `starts_with_dmw_library` records
+        whether they asked for it to start pinning the DMW library (ADR-0037 D2)."""
         installation = await self._installed.current()
         await self._require_project_creation(principal, installation.member_project_limit)
         now = self._clock.now()
         project = Project(
-            id=ProjectId.generate(), name=name, created_by=principal.user_id, created_at=now
+            id=ProjectId.generate(),
+            name=name,
+            created_by=principal.user_id,
+            created_at=now,
+            starts_with_dmw_library=starts_with_dmw_library,
         )
         if await self._storage.projects.insert(project) is InsertOutcome.DUPLICATE_KEY:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new project ID is not unique.")

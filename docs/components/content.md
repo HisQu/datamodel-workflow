@@ -1299,10 +1299,10 @@ free Thread could not start.
   `required_library`). Without module A the port names none.
 - **Project starts** (`services/process/project_starts.py`): `start` writes a new project's
   first content, its bindings pinning the library at its latest version with a copy of each
-  starter; `pin` gives a project with items the pin, one commit on `main` by the
-  installation; `pin_edit` is the one edit that pins a library at its latest version,
-  keeping the rest of the stored bindings as written. `pin` commits it; the offer of a newer
-  version proposes it as a change set keyed by version. The API composes them with module A
+  starter, and leaves a project with items alone; `pin_edit` is the one edit that pins a
+  library at its latest version, keeping the rest of the stored bindings as written. A
+  project with items is offered it as a change set keyed by version, for the first pin and
+  every newer version alike (ADR-0037 D2, D3; Johannes, 2026-10-27). The API composes them with module A
   (`api/dmw_library.py`); process-governance.md, "As built: the DMW library is part of DMW".
 - **Finding a seed's project.** `find_project_of_item` names the project whose content an
   item was committed to (D-3), by which the installation finds the library a person loaded

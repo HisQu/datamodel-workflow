@@ -43,7 +43,7 @@ export interface AgentProbeOptions {
 
 /** Starts the adapter, calls ACP `initialize` only, and stops it. */
 export async function probeAgent(agentId: string, agent: AgentConfiguration, options: AgentProbeOptions): Promise<AgentProbeResult> {
-  const adapter = resolveAdapter(agent);
+  const adapter = resolveAdapter(agent, options.dataDirectory);
   if (adapter.kind === "not_installed") return { kind: "not_installed", detail: adapter.reason, adapter: null };
   return await inProbeFolder<AgentProbeResult>(options, async (folder) => {
     let connection: AcpAgentConnection | null = null;
@@ -97,7 +97,7 @@ export type ModelRefreshResult =
  * MCP servers in an empty folder, closed again without a prompt.
  */
 export async function refreshAgentModels(agentId: string, agent: AgentConfiguration, options: AgentProbeOptions): Promise<ModelRefreshResult> {
-  const adapter = resolveAdapter(agent);
+  const adapter = resolveAdapter(agent, options.dataDirectory);
   if (adapter.kind === "not_installed") return { kind: "failed", detail: adapter.reason };
   return await inProbeFolder<ModelRefreshResult>(options, async (folder) => {
     let connection: AcpAgentConnection | null = null;

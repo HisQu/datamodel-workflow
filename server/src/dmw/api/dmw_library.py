@@ -1,5 +1,6 @@
 """The DMW library, part of DMW itself (ADR-0037): installed at every start, pinned by
-every project, newer versions offered for review. Module A names the installation and its
+every project; its first pin into a project with items and every newer version are offered
+for the project's review. Module A names the installation and its
 project "DMW" and admits the pins as the installation; module B writes them.
 
 - `installing_dmw_library` runs `install_dmw_library` once per start, in the background,
@@ -8,6 +9,8 @@ project "DMW" and admits the pins as the installation; module B writes them.
   (`keep_every_project_pinning`).
 - `start_new_project` gives a project just created the library, with its starters, once
   this start's load has published it (`PublishedDmwLibrary`): never a version still loading.
+  Only a project whose creator asked for it gets it (`Project.starts_with_dmw_library`): a
+  seed's project starts empty, for its own bindings.
 - `RequiredDmwLibrary` tells module B which library no project may unpin.
 """
 
@@ -35,7 +38,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ItemId, ProjectId, UserId
 
 _logger: Final = logging.getLogger(__name__)
-UPDATE_TITLE: Final = "Update the DMW library"
+OFFER_TITLE: Final = "Pin the DMW library"
 _UPDATE_KEY_PREFIX: Final = "dmw-library-update:"
 
 
@@ -71,8 +74,9 @@ class RequiredDmwLibrary:
 @final
 class PublishedDmwLibrary:
     """The DMW library new projects pin: set when this start's load has finished, so no
-    project pins a version still loading; projects made meanwhile get it in the
-    reconciliation that follows (ADR-0037 D2). Unset while the server ships no library."""
+    project pins a version still loading; a project made meanwhile starts in the
+    reconciliation that follows, or at a later start's (ADR-0037 D2). Unset while the server
+    ships no library."""
 
     __slots__ = ("project",)
 
@@ -158,9 +162,10 @@ async def installation_admission(accounts: AccountsModule, project_id: ProjectId
 async def start_new_project(
     resources: ApplicationResources, project_id: ProjectId, creator: UserId
 ) -> None:
-    """A project just created starts pinning the DMW library, with its starters, on its
-    creator's behalf. While this start's load runs there is none to pin; the reconciliation
-    after it pins it then. A failure leaves the project without content, logged."""
+    """A project just created, whose creator asked for it, starts pinning the DMW library,
+    with its starters, on their behalf. While this start's load runs there is none to pin:
+    the reconciliation after the load starts it. A failure leaves the project without
+    content, logged."""
     accounts, content = resources.accounts, resources.content
     library = None if resources.dmw_library is None else resources.dmw_library.project
     if library is None or library == project_id:
@@ -182,20 +187,28 @@ async def start_new_project(
 async def keep_every_project_pinning(
     accounts: AccountsModule, content: ContentModule, library: ProjectId
 ) -> None:
-    """Every project pins the DMW library (D2): one without it gets it now, by the
-    installation; one that pins an older version is offered the latest as a change set for
-    its curators to review (D3), once per version. A project that fails is logged and
-    tried again at the next start."""
+    """Every project pins the DMW library (D2). An empty one whose creator asked for it
+    (`starts_with_dmw_library`) starts from it now, on the creator's behalf. One with items,
+    whether it pins no version or an older one, is offered the latest as a change set for
+    its curators to review (D3), once per version. Nothing is written into a project without
+    its creator's ask or its review: an empty project otherwise stays as its creator made
+    it, such as a seed's, whose own bindings pin the library. A project that fails is logged
+    and tried again at the next start."""
     installation = await accounts.installation.principal()
     for project in await accounts.projects.list_visible(installation):
         if project.id == library:
             continue
         try:
             admission = await installation_admission(accounts, project.id)
-            pinned = await content.project_starts.pin(
-                project.id, library, actor=installation.user_id, admit_pins=admission
-            )
-            if pinned is None:
+            if project.starts_with_dmw_library and (
+                await content.project_starts.start(
+                    project.id, library, actor=project.created_by, admit_pins=admission
+                )
+                is not None
+            ):
+                continue
+            # A start finds items its creator added meanwhile: then it is offered, as any.
+            if await content.project_starts.holds_items(project.id):
                 await _offer_the_latest(
                     content, project.id, library, installation.user_id, admission
                 )
@@ -219,12 +232,12 @@ async def _offer_the_latest(
     latest = await content.project_content.latest_version(library)
     await content.project_change_sets.propose_change_set(
         project_id=project_id,
-        title=UPDATE_TITLE,
+        title=OFFER_TITLE,
         edits=[edit],
         actor=installation,
         description=(
-            "DMW ships a newer version of the DMW library. Merging this pins it; the "
-            "project keeps its own Workflows and bindings."
+            "This DMW release ships this version of the DMW library. Merging this pins it; "
+            "the project keeps its own Workflows and bindings."
         ),
         client_key=f"{_UPDATE_KEY_PREFIX}{latest.commit}",
         admit_pins=admission,

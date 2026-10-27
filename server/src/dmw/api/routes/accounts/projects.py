@@ -68,9 +68,11 @@ _CHANGING_RESPONSES: dict[int | str, dict[str, object]] = {
 async def create_project(
     body: ProjectCreationBody, request: Request, principal: CurrentPrincipal, accounts: Accounts
 ) -> ProjectBody:
-    project = await accounts.projects.create(principal, body.project_name())
+    project = await accounts.projects.create(
+        principal, body.project_name(), starts_with_dmw_library=body.start_with_dmw_library
+    )
     await workspace_notifier_of(request).project_created(project.id, principal.user_id)
-    if body.start_with_dmw_library:
+    if project.starts_with_dmw_library:
         await start_new_project(resources_of(request), project.id, principal.user_id)
     return ProjectBody.of(project)
 

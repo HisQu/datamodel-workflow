@@ -818,16 +818,24 @@ setting `new_project_libraries`.
   logged and tried again at the next start.
 - **Every project has it.** A new project starts pinning it, with a copy of each starter
   (`services/process/project_starts.py`, `start`), once this start's load has finished
-  (`PublishedDmwLibrary`); one made while it loads gets it in the reconciliation after it. After each load, every project without
-  the pin gets it: an empty one starts the same way; one with items gets one commit on `main`
-  by the installation that adds the pin to its bindings (`pin`). Module B's edit planning
+  (`PublishedDmwLibrary`); one made while it loads gets it in the reconciliation after it.
+  After each load, every project without the pin gets it: an empty one whose creator asked
+  for it (`Project.starts_with_dmw_library`, kept by module A) starts the same way, and
+  other empty ones, such as a seed's, are left empty (its own bindings pin the library); one
+  with items is offered it for review, as a newer version is (below; Johannes,
+  2026-10-27: nothing writes into a project's namespace without its review). Module B's edit planning
   refuses an edit that drops it (`required_libraries`, `DEFINITION_INVALID`, rule
   `required_library`; content.md). Every project may pin it, whatever `pinning_projects`
   says (JD-2). A seed's project starts empty (`start_with_dmw_library: false`), because the
   seed brings its own bindings; seeds name the library as `"DMW library"` without a folder.
-- **Updates are reviewed.** A project that pins an older version gets a change set from the
-  installation, "Update the DMW library", which replaces the pin (`pin_edit`). It is keyed by
-  version, so a restart opens none twice. Curators review and merge it as any other.
+- **Updates are reviewed.** A project with items that pins an older version, or none, gets a
+  change set from the installation, "Pin the DMW library", which replaces or adds the pin
+  (`pin_edit`). It is keyed by version, so a restart opens none twice. Curators review and
+  merge it as any other.
+- **The core is read-only** (decided by Johannes 2026-10-27). The project "DMW" changes only
+  through releases; people may only read it (accounts.md). Contributing to the core is a pull
+  request to the DMW repository's `server/seed/library`; projects extend their own
+  methodology in their own namespace (ADR-0037 D7).
 - **Only the basics.** "Update the source" and "Render the regests", with their steps and
   tools, moved to the RG library (`server/seed/rg-library`) with new item IDs. The DMW
   library seed's `retired` list removes the old ones in one merged change set; older
@@ -846,8 +854,11 @@ setting `new_project_libraries`.
   artifact, by its item ID: it records it as the DMW project, adds the installation as a
   project administrator and renames it "DMW". Commits, change sets and members stay.
 - Tests: `tests/api/test_dmw_library.py` (a fresh start installs it and a member's new
-  project pins it; no edit unpins it; an older installation adopts its library, pins it into
-  a project with items and offers the newer version once), `tests/seed/test_library_seed.py`.
+  project pins it; no edit unpins it; an older installation adopts its library, whose members
+  then only read it, and offers the newer version once to a project that pins an older one
+  and to one with items that pins none; a project seed loads into a fresh installation; a
+  project its creator asked to start starts after a restart, one made empty stays empty),
+  `tests/seed/test_library_seed.py`.
 
 ## Carry-over
 

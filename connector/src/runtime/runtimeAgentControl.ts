@@ -1,8 +1,10 @@
-import { agentProgramLine } from "../agentPrograms/agentPrograms.js";
-import type { AgentControl, AgentPageEntry } from "../approvalPage/agentControl.js";
+import { agentProgramLine, offersInstallPage, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
+import { bundledProgramOf } from "../agentPrograms/bundledPrograms.js";
+import { BundledProgramDownloads } from "../agentPrograms/programDownload.js";
+import type { AgentControl, AgentPageEntry, AgentProgramChoiceEntry } from "../approvalPage/agentControl.js";
 import type { AgentCompatibility } from "../capabilities/agentCompatibility.js";
 import type { CapabilityReporter } from "../capabilities/capabilityReporter.js";
-import { builtInAgents, isBuiltInAgent } from "../config/agentCatalogue.js";
+import { agentProgramOf, builtInAgents, isBuiltInAgent } from "../config/agentCatalogue.js";
 import { ConfigurationWriter } from "../config/configurationWriter.js";
 import { ConfigurationError, loadConfiguration, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
@@ -19,8 +21,9 @@ export interface RuntimeAgentControlInput {
 
 /**
  * The running connector's agents for the PC's own page (F49): what the reporter knows of
- * each, signing one in without a window, and turning one on or off through the one writer
- * of connector.toml. The page starts before discovery, so the reporter is attached later.
+ * each, signing one in without a window, turning one on or off and choosing its program
+ * through the one writer of connector.toml, and downloading a bundled program the owner
+ * confirmed. The page starts before discovery, so the reporter is attached later.
  *
  * A change applies at once: the running connector's configuration holds the agent as the
  * file now says, which every part reads at use (a turn's admission, the report). A session
@@ -31,8 +34,11 @@ export class RuntimeAgentControl implements AgentControl {
   /** Each login open in the browser, until it ends, the agent is turned off or the connector stops. */
   private readonly signingIn = new Map<string, { readonly cancel: AbortController; readonly ended: Promise<void> }>();
   private stopping = false;
+  private readonly downloads: BundledProgramDownloads;
 
-  constructor(private readonly input: RuntimeAgentControlInput) {}
+  constructor(private readonly input: RuntimeAgentControlInput) {
+    this.downloads = new BundledProgramDownloads({ logger: input.logger });
+  }
 
   attach(reporter: CapabilityReporter): void {
     this.reporter = reporter;
@@ -46,7 +52,7 @@ export class RuntimeAgentControl implements AgentControl {
       if (agent === undefined) {
         return {
           agent_id: agentId, title: null, state: "off", detail: null, signing_in: false, hint: null, version: null, program_line: null, install_url: null,
-          compatibility: null, compatibility_detail: null, program_path: null, ownership: null, adapter: null,
+          compatibility: null, compatibility_detail: null, program_path: null, ownership: null, adapter: null, program: null,
         };
       }
       const status = this.reporter?.agentStatus(agentId) ?? { status: "failed" as const, detail: "Still starting.", title: null };
@@ -62,12 +68,58 @@ export class RuntimeAgentControl implements AgentControl {
         hint: (status.status === "not_installed" ? agent.install_hint : agent.login_hint) ?? null,
         version: program?.kind === "found" ? program.version : null,
         program_line: programLine,
-        install_url: programLine === null ? null : (program?.program.installUrl ?? null),
+        install_url: offersInstallPage(program) ? (program?.program.installUrl ?? null) : null,
         ...compatibilityOf(this.reporter?.agentCompatibility(agentId) ?? null),
         program_path: program?.kind === "found" ? (program.identity?.realPath ?? program.path) : null,
         ownership: program?.kind === "found" ? program.ownership : null,
         adapter: this.reporter?.agentAdapter(agentId) ?? null,
+        program: this.programEntry(agentId, program),
       };
+    });
+  }
+
+  /** Both programs side by side, for an agent that has the choice. */
+  private programEntry(agentId: string, check: AgentProgramCheck | null): AgentProgramChoiceEntry | null {
+    if (check?.program.bundledPackage == null) return null;
+    const pinned = check.bundled === null ? null : bundledProgramOf(check.program, this.input.signIn.dataDirectory);
+    const download = this.downloads.status(agentId);
+    return {
+      choice: check.choice,
+      bundled: check.bundled === null || pinned === null ? null : {
+        ...check.bundled,
+        // The registry is asked only for a program this connector would download.
+        size_bytes: check.bundled.downloadable && !check.bundled.present ? this.downloads.sizeOf(pinned) : null,
+        download: download.state,
+        received_bytes: download.receivedBytes,
+        problem: download.problem,
+      },
+      own: check.installed,
+    };
+  }
+
+  setProgram(agentId: string, program: "bundled" | "own"): boolean {
+    const agent = this.input.configuration.agents[agentId];
+    if (agent === undefined || agentProgramOf(agent)?.bundledPackage == null) return false;
+    try {
+      const change = new ConfigurationWriter(this.input.configurationFile).setAgentProgram(agentId, program);
+      if (change === "changed") this.apply(agentId);
+      return true;
+    } catch (error) {
+      if (!(error instanceof ConfigurationError)) throw error;
+      this.input.logger.log("warn", "agent_program_refused", { agent_id: agentId, problem: error.message });
+      return false;
+    }
+  }
+
+  downloadProgram(agentId: string): boolean {
+    const agent = this.input.configuration.agents[agentId];
+    const check = this.reporter?.agentProgram(agentId) ?? null;
+    const reporter = this.reporter;
+    if (this.stopping || agent === undefined || reporter === null || check?.choice !== "bundled" || check.bundled?.downloadable !== true || check.bundled.present) return false;
+    const pinned = bundledProgramOf(check.program, this.input.signIn.dataDirectory);
+    if (pinned === null) return false;
+    return this.downloads.start(agentId, pinned, () => {
+      void reporter.recheckAgent(agentId).catch(() => { this.input.logger.log("error", "agent_recheck_failed", { agent_id: agentId }); });
     });
   }
 
@@ -112,12 +164,12 @@ export class RuntimeAgentControl implements AgentControl {
     void reporter.recheckAgents().catch(() => { this.input.logger.log("error", "agents_check_again_failed"); });
   }
 
-  /** Ends every login still open and waits until their processes are gone; the connector stops. */
+  /** Ends every login and download still open and waits until they are gone; the connector stops. */
   async stop(): Promise<void> {
     this.stopping = true;
     const open = [...this.signingIn.values()];
     for (const login of open) login.cancel.abort();
-    await Promise.all(open.map((login) => login.ended));
+    await Promise.all([...open.map((login) => login.ended), this.downloads.stop()]);
   }
 
   /** Every agent connector.toml names, turned off ones too, so the owner can turn them on again. */

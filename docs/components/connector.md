@@ -804,6 +804,14 @@ user: an agent is connected on its card, never by editing `connector.toml`.
   or `command` replaces the built-in agent; `enabled = false` turns an agent off, and the
   loader drops it, so nothing else in the connector sees it. This replaces CN-3's "agents are
   what connector.toml lists".
+- **The program: bundled or the person's own** (Johannes, 27 Oct: "We should give the option
+  for choice"). For Claude Code and Codex, `[agents.<id>] program` is `bundled` by default or
+  `own`, chosen on the PC's own page, which shows both side by side when the connector finds
+  the person's install. Bundled is the version the carried adapter's lockfile pins; a
+  packaged connector downloads it only when the owner presses **Download**, with its size,
+  checks it against the lockfile's sha512 and keeps it in `agent-programs/`. Own is the
+  install on `PATH` or where `env` names it, with its version. Capabilities are discovered at
+  run time either way; no version table (plan CI-13, "Agent program choice").
 - **OpenCode** runs through its own ACP mode (`opencode acp`), installed by the user.
   Checked on 27 Oct with OpenCode 1.19.4: `initialize`, a session and one turn on its free
   default model, without an account. Its dedicated profile points `XDG_DATA_HOME` (login and
@@ -812,8 +820,8 @@ user: an agent is connected on its card, never by editing `connector.toml`.
   skills from their home folder. **Open point:** its global configuration
   (`~/.config/opencode`) still loads.
 - **One writer** (`src/config/configurationWriter.ts`) changes `connector.toml`: pairing
-  adds its own `[[servers]]` (F57: no "add this by hand"), and turning an agent on or off sets
-  `enabled`. It edits only those lines, keeps the owner's comments and line ends, and writes
+  adds its own `[[servers]]` (F57: no "add this by hand"), turning an agent on or off sets
+  `enabled`, and choosing its program sets `program`. It edits only those lines, keeps the owner's comments and line ends, and writes
   nothing that would not load: it checks that the edited file says what was asked, and leaves
   a table it cannot change safely (a matching line inside a multi-line string, an inline
   table) to the owner.

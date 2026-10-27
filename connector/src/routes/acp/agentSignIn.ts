@@ -61,7 +61,7 @@ export interface SignInOptions {
  * time is up or when `signal` aborts; its processes end with it.
  */
 export async function signInAgent(agentId: string, agent: AgentConfiguration, options: SignInOptions): Promise<SignInOutcome> {
-  const adapter = resolveAdapter(agent);
+  const adapter = resolveAdapter(agent, options.dataDirectory);
   if (adapter.kind === "not_installed") return { kind: "failed", detail: adapter.reason };
   const setup = effectiveAgentSetup(agent, options.setup ?? "extend");
   const environment = adapterEnvironment(agentId, agent, options.dataDirectory, setup);

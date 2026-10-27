@@ -30,6 +30,10 @@ class Project:
     installation_owned: bool = False
     """The installation's own project, "DMW", which holds the DMW library every project
     pins (ADR-0037 D5). At most one project is."""
+    starts_with_dmw_library: bool = True
+    """Whether its creator asked for it to start pinning the DMW library (ADR-0037 D2); a
+    seed asks for an empty project, for its own bindings. Kept, so a start that ends before
+    the library has loaded still starts it at the next."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

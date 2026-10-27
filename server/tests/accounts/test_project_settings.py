@@ -1,7 +1,8 @@
 """The installation's settings and a project's rules (accounts.md ST-1, ST-2): the
 four-eyes fact from the merge rules, the first start's record from the configuration, a
-new project's first rules from the installation's defaults, changes with a reason, and
-who may pin a library into which project (JD-2). Fictional people only."""
+new project's first rules from the installation's defaults, changes with a reason, who
+may pin a library into which project (JD-2), and the installation's core "DMW", which
+only releases change (ADR-0037). Fictional people only."""
 
 from __future__ import annotations
 
@@ -11,19 +12,24 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import (
+    AccountRole,
     InstallationSettingName,
+    InvitationTerms,
+    InvitedMembership,
     MergeRule,
     PermissionChange,
     ProjectRole,
     ProjectRuleName,
     ProjectSettings,
 )
+from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.domain.project_settings import executable_items_need_second_reviewer
 from dmw.kernel.config import ChangeKind, SelfMerge
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.accounts.signup_support import signup_accounts
 from tests.accounts.support import (
     create_project,
+    email,
     invite_and_accept,
     principal_of,
     set_up_administrator,
@@ -210,3 +216,42 @@ async def test_whoever_reads_a_library_pins_it_into_the_projects_it_admits(
         assert unlisted.value.code is ErrorCode.PERMISSION_DENIED
         assert unlisted.value.details["rule"] == ProjectRuleName.PINNING_PROJECTS.value
         assert unlisted.value.details["library"] == str(library.id)
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_only_releases_change_the_installations_core(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    """ADR-0037 (Johannes, 2026-10-27): people may only read the project "DMW"; the
+    installation installs the core there without a second reviewer, and in no other
+    project."""
+    async with signup_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        admin = principal_of(administrator)
+        installation = await accounts.installation.principal()
+        core = ProjectResource(await accounts.installation.own_dmw_project(None))
+        letters = await create_project(accounts, administrator, "Fictional Letters")
+        await invite_and_accept(accounts, administrator, "cleo.contributor", project=letters)
+
+        assert await accounts.access.can(admin, Action.READ_PROJECT, core)
+        for action in (Action.PROPOSE_CHANGE, Action.MANAGE_MEMBERS, Action.COMMENT):
+            assert not await accounts.access.can(admin, action, core)
+        assert await accounts.access.can(installation, Action.PROPOSE_CHANGE, core)
+        # Not even an administrator's invitation brings a member into it.
+        with pytest.raises(DmwError) as invited:
+            await accounts.invitations.invite(
+                admin,
+                InvitationTerms(
+                    email=email("ivo.new"),
+                    account_role=AccountRole.ADMINISTRATOR,
+                    membership=InvitedMembership(core.project_id, ProjectRole.READER),
+                ),
+            )
+        assert invited.value.code is ErrorCode.PERMISSION_DENIED
+
+        rules = accounts.project_settings
+        assert not await rules.executable_items_need_second_reviewer(
+            core.project_id, installation.user_id
+        )
+        assert await rules.executable_items_need_second_reviewer(letters.id, installation.user_id)
