@@ -1634,6 +1634,105 @@ mean (with ADR-0032's revision to open, ontology-defined types).
 
 **Passed on.** Yes, 27 Oct, after lunch (decided version).
 
+## F62 · The DMW core project is protected, greyed out and for administrators
+
+**Decision (28 Oct, demo round 3).** In the project list, the DMW basis (the project "DMW", the
+read-only core of ADR-0037) is greyed out, reachable only for administrators, and marked by a
+slightly different colour or a marker that says it is protected basis tooling.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward) · [his question](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-27-oct-late-evening-the-project-list-f62-onward)
+
+**Passed on.** No.
+
+## F63 · Project-specific tooling lives in its project, not a separate library (open)
+
+**At stake.** ADR-0037 D4 moved RG's own Workflows and tools ("Update the source", "Render the
+regests") out of the DMW library into a separate project "RG library", which RG pins. He asks why
+they don't live in the RG project itself: it inherits the DMW basis, it already sorts items by
+kind, it will build its own tooling and vocabulary through the process, and further projects would
+do the same. The companion's sentence "you don't work in them, your projects only use them" was
+wrong for the RG library.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
+**Proposal (not yet accepted):** RG's own items move into the RG project; a separate library project
+exists only for items several projects share. The DMW core stays a library.
+
+**Passed on.** No.
+
+## F64 · The regest viewer belongs fully in the Documents page
+
+**Decision (28 Oct, demo round 3).** Daniel's regest viewer is incorporated fully into the Documents
+page. This moves it from F11's Regests tab on the Data model page.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
+
+**Passed on.** No.
+
+## F65 · The top bar: sections that read as one, centred
+
+**His words (28 Oct, demo round 3).** "Data model" with its space reads like two sections. He asks
+for a design that fits better, and for the sections and the split controls to sit in the middle of
+the top bar where possible.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
+**Proposal (not yet accepted):** keep "Data model" (German "Datenmodell" is one word anyway) and make
+each section a clearly bounded button in a segmented bar, so no label can read as two; centre the
+bar and the split controls in the top bar.
+
+**Passed on.** No.
+
+## F66 · The avatar without a square frame
+
+**Decision (28 Oct, demo round 3).** The profile picture in the top bar has no extra square around it.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
+
+**Passed on.** No.
+
+## F67 · The Thread view, round 3
+
+**Decisions (28 Oct, demo round 3).**
+- Remove "Shows the library at main. Proposed items appear once merged." from the Add… popover.
+- Replace "The host has not chosen an agent yet." with a button that connects or opens the connector
+  menu. The host is the person whose PC runs the Thread; when that is you, the text says so.
+- Details show no commit hashes, Python versions or similar. For a tool, show a short description of
+  what it does and a way to look at its code.
+- The Problem entry is shorter.
+- The way from a Thread to its Workflow, to edit it or save it with a changed step, must be visible.
+- Header controls on one level, without extra text beside them; nothing crucial hidden under More.
+- The first entry's Details, repeating the header's information, go.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
+
+**Defects found.**
+- Add… with the filter "Tool" in RG finds nothing. RG's tools live in the RG library and the DMW
+  core, and the library search reads the project's own content index
+  (`server/src/dmw/content/services/process/process_discovery.py:50-79`, read, not run).
+- The Thread went live on the connector "Clickpath pc1" but no agent route was chosen, so a message to
+  the agent fails ("The host has not chosen a route for this Thread yet"). F55 says your own Thread
+  uses the last-used or the only ready agent.
+- A tool step shows "Agent working: Convert the source", though no agent runs a tool step. There is no
+  sign of how long it takes.
+
+**Passed on.** No.
+
+## F68 · Threads list: smaller row buttons, and renaming
+
+**Decision (28 Oct, demo round 3).** The pin, snooze and archive buttons on a Thread row are too big
+and overlap the title; make them small and clear of the text. Threads can be renamed, so the title
+fits the work (asked already in F31; not built).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
+
+**Passed on.** No.
+
+## F69 · The More menu: Go offline, Agent answers every message, Close (open)
+
+**His words (28 Oct, demo round 3).** Explain and challenge these three.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
+**What they do today** (`docs/components/threads.md` T-8): Go offline detaches the host's connector,
+so the Thread is saved and no agent runs; Agent answers every message switches the reply mode from
+"when addressed"; Close makes the Thread read-only (forking still works).
+**Proposal (not yet accepted):** remove Go offline (it happens by itself when the PC disconnects,
+and Pause, if wanted, belongs beside "Runs on"); remove Agent answers every message (the composer's
+"Message to: People / Agent" decides per message); merge Close into settle (F44), since both put a
+Thread away.
+
+**Passed on.** No.
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
