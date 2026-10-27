@@ -27,6 +27,8 @@ vi.mock("../../../shared/state/useSubmission", () => ({ useSubmission: () => ({ 
 vi.mock("../../../api/threads/threadsApi", () => ({ newClientKey: () => "request", startThread: vi.fn().mockResolvedValue({ threadId: "thread" }) }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
 vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));
+// Versions without labels: the options keep their commit text (ADR-0033 labels are their own tests).
+vi.mock("../../versions/labels/useVersionLabels", () => ({ useVersionLabels: () => ({ status: "loading" }), labelOf: () => null }));
 vi.mock("../../../ui/buttons/AppButton", () => ({ default: ({ children, variant, onClick }: { children: ReactNode; variant: string; onClick: () => void }) => {
   if (variant === "primary") state.submitButton = onClick;
   return createElement("button", null, children);

@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.reviews.review_requests import ReviewRequestService
+    from dmw.content.services.versions.version_labels import VersionLabelService
     from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -64,7 +65,13 @@ _STATES_OF_VIEW: Final = {
 
 @final
 class ReviewService:
-    __slots__ = ("_change_sets", "_context", "_project_change_sets", "_review_requests")
+    __slots__ = (
+        "_change_sets",
+        "_context",
+        "_project_change_sets",
+        "_review_requests",
+        "_version_labels",
+    )
 
     def __init__(
         self,
@@ -73,11 +80,13 @@ class ReviewService:
         change_sets: ChangeSetService,
         project_change_sets: ProjectChangeSetService,
         review_requests: ReviewRequestService,
+        version_labels: VersionLabelService,
     ) -> None:
         self._context = context
         self._change_sets = change_sets
         self._project_change_sets = project_change_sets
         self._review_requests = review_requests
+        self._version_labels = version_labels
 
     async def review_view(
         self,
@@ -234,6 +243,7 @@ class ReviewService:
         if uncovered:
             raise _approvals_missing(uncovered, restrictions=restrictions)
         await require_consistent(self._context, change_set_id, reviewed_head)
+        await self._version_labels.require_confirmable(change_set_id, reviewed_head, release)
         acknowledged = await checked_acknowledgement(
             self._context, change_set_id, reviewed_head, acknowledgement
         )

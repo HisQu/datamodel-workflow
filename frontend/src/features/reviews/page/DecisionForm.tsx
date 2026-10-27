@@ -4,15 +4,20 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import { decideOnReview, mergeReview, resubmitChangeSet } from "../../../api/content/reviewsApi";
 import type { SubmissionHandle } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
-import { VERSION_BUMPS, actionReady, commentRequired, type DecisionAction, type DecisionInput } from "../state/decisionRules";
+import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import type { VersionPlan } from "../../../api/content/versionDecoders";
+import MergeVersionFields from "../../versions/merge/MergeVersionFields";
+import { useVersionPlan } from "../../versions/merge/useVersionPlan";
+import { confirmedBumps, NO_CHANGED_BUMPS } from "../../versions/merge/versionConfirmation";
+import { actionReady, commentRequired, type DecisionAction, type DecisionInput } from "../state/decisionRules";
 import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState";
-import { ACTION_LABEL_KEYS } from "./decisionLabels";
+import { ACTION_LABEL_KEYS, changedItemName } from "./decisionLabels";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 
 /**
  * The comment for one decision, and for a merge with open findings the acknowledgement and
- * its note, recorded with the merge (R-3). Sends exactly the head shown (R-1).
+ * its note, recorded with the merge (R-3). A merge also confirms the version labels DMW
+ * proposes, with a change line (ADR-0033 D3). Sends exactly the head shown (R-1).
  */
 export default function DecisionForm({
   action,
@@ -41,14 +46,18 @@ export default function DecisionForm({
   const [input, setInput] = useState<DecisionInput>({
     comment: action === "request_changes" ? prefill : "",
     note: "",
-    releaseNote: "",
-    versionBump: null,
+    changeLine: review.changeSet.title,
+    bumps: NO_CHANGED_BUMPS,
   });
+  const plan = useVersionPlan(action === "merge" ? review.changeSet.changeSetId : null, review.head);
   const needsNote = action === "merge" && review.openFindings.needsAcknowledgement;
   const busy = submission.state.status === "submitting";
+  // A merge waits for the plan, so the person sees what DMW proposes; without one, the proposal stands unconfirmed.
+  const planPending = action === "merge" && plan.state.status === "loading";
   const send = () => {
+    const versionPlan = plan.state.status === "loaded" ? plan.state.value : null;
     submission.submit(async () => {
-      await sendDecision(action, review, input, { resubmitReason: t("reviews.decisions.resubmitReason") });
+      await sendDecision(action, review, input, versionPlan, { resubmitReason: t("reviews.decisions.resubmitReason") });
       onSent();
     });
   };
@@ -104,40 +113,24 @@ export default function DecisionForm({
       {needsNote ? comment : null}
       {action === "approve" && unmarked > 0 ? <p className="app-status-text-warning text-sm">{t("reviews.curation.decide.unmarked", { count: unmarked })}</p> : null}
       {action === "merge" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            className={`${FORM_COMPACT_CONTROL_CLASS} min-w-0 flex-1`}
-            value={input.releaseNote}
-            maxLength={2000}
-            aria-label={t("reviews.curation.decide.releaseNote")}
-            placeholder={t("reviews.curation.decide.releaseNote")}
-            onChange={(event) => {
-              setInput({ ...input, releaseNote: event.target.value });
-            }}
-          />
-          <select
-            className={FORM_SELECT_CLASS}
-            aria-label={t("reviews.curation.decide.versionBump")}
-            value={input.versionBump ?? ""}
-            onChange={(event) => {
-              const bump = VERSION_BUMPS.find((value) => value === event.target.value) ?? null;
-              setInput({ ...input, versionBump: bump });
-            }}
-          >
-            <option value="">{t("reviews.curation.decide.noVersionBump")}</option>
-            {VERSION_BUMPS.map((bump) => (
-              <option key={bump} value={bump}>
-                {t(`reviews.curation.decide.bumps.${bump}`)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <MergeVersionFields
+          plan={plan}
+          nameOf={(itemId) => changedItemName(review, itemId)}
+          choices={input.bumps}
+          onChoicesChange={(bumps) => {
+            setInput({ ...input, bumps });
+          }}
+          changeLine={input.changeLine}
+          onChangeLineChange={(changeLine) => {
+            setInput({ ...input, changeLine });
+          }}
+        />
       ) : null}
       <div className="flex justify-end gap-2">
         <AppButton size="sm" variant="ghost" onClick={onCancel}>
           {t("common.cancel")}
         </AppButton>
-        <AppButton type="submit" size="sm" variant={action === "scrap" ? "danger" : "primary"} disabled={busy || !actionReady(action, review, state, input)}>
+        <AppButton type="submit" size="sm" variant={action === "scrap" ? "danger" : "primary"} disabled={busy || planPending || !actionReady(action, review, state, input)}>
           {t(ACTION_LABEL_KEYS[action])}
         </AppButton>
       </div>
@@ -150,6 +143,7 @@ function sendDecision(
   action: DecisionAction,
   review: Review,
   input: DecisionInput,
+  plan: VersionPlan | null,
   defaults: { readonly resubmitReason: string },
 ): Promise<unknown> {
   const changeSetId = review.changeSet.changeSetId;
@@ -163,8 +157,9 @@ function sendDecision(
         acknowledgement: review.openFindings.needsAcknowledgement
           ? { checkRunId: review.checks?.checkRunId ?? null, conflictCheckId: review.conflictCheck?.conflictCheckId ?? null, note: input.note.trim() }
           : null,
-        releaseNote: input.releaseNote.trim(),
-        versionBump: input.versionBump,
+        changeLine: input.changeLine.trim(),
+        // Only a plan for the head shown is confirmed; the server refuses a stale head anyway.
+        ...(plan !== null && plan.head === review.head ? confirmedBumps(plan, input.bumps) : { versionBump: null, itemBumps: {} }),
       });
     case "resubmit":
       return resubmitChangeSet(changeSetId, comment || defaults.resubmitReason);

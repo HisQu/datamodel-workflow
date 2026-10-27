@@ -23,6 +23,7 @@ from dmw.content.public.reviews import (
     merge_approvers,
 )
 from dmw.kernel.checks import CheckStatus
+from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -86,16 +87,32 @@ class MergeRequestBody(_Body):
     release_note: str = Field(
         default="",
         max_length=MAXIMUM_NOTE_CHARACTERS,
-        description="A changelog line for the model's history (v1's publish message).",
+        description="The change line the version labels show (ADR-0033 D3).",
     )
     version_bump: VersionBump | None = Field(
-        default=None, description="How big the change is: major, minor or patch."
+        default=None,
+        description=(
+            "How big the change is for the project content as a whole: major, minor or "
+            "patch. Without it, DMW's proposal (`version-plan`) stands."
+        ),
+    )
+    item_bumps: dict[str, VersionBump] = Field(
+        default_factory=dict,
+        description=(
+            "By item ID, the bump confirmed for each modified item (ADR-0033 D3, built "
+            "provisionally). An item left out gets DMW's proposal; only modified items may "
+            "be named."
+        ),
     )
 
     def release(self) -> ReleaseNote | None:
-        if not self.release_note.strip() and self.version_bump is None:
+        if not self.release_note.strip() and self.version_bump is None and not self.item_bumps:
             return None
-        return ReleaseNote(note=self.release_note.strip(), version_bump=self.version_bump)
+        return ReleaseNote(
+            note=self.release_note.strip(),
+            version_bump=self.version_bump,
+            item_bumps={ItemId.parse(item_id): bump for item_id, bump in self.item_bumps.items()},
+        )
 
 
 class ItemLocationBody(_Body):
@@ -162,6 +179,9 @@ class DecisionBody(_Body):
     acknowledgement: AcknowledgementRecordBody | None
     release_note: str = Field(default="", description="For a merge: its release note.")
     version_bump: VersionBump | None = None
+    item_bumps: dict[str, VersionBump] = Field(
+        default_factory=dict, description="For a merge: the bump confirmed per item."
+    )
     merge_approvers: list[str] | None = Field(
         default=None,
         description=(
@@ -186,6 +206,11 @@ class DecisionBody(_Body):
             comment=decision.comment,
             release_note=decision.release.note if decision.release is not None else "",
             version_bump=decision.release.version_bump if decision.release is not None else None,
+            item_bumps=(
+                {str(item_id): bump for item_id, bump in decision.release.item_bumps.items()}
+                if decision.release is not None
+                else {}
+            ),
             merge_approvers=(
                 [str(user) for user in merge_approvers(decision, decisions)]
                 if decision.kind is ReviewDecisionKind.MERGE

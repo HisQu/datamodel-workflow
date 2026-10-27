@@ -26,6 +26,7 @@ from dmw.api.routes.content.reviews.discussions import discussions_router
 from dmw.api.routes.content.reviews.history import history_router
 from dmw.api.routes.content.reviews.review_collaboration import review_collaboration_router
 from dmw.api.routes.content.reviews.reviews import reviews_router
+from dmw.api.routes.content.versions.versions import versions_router
 
 CONTENT_ROUTERS: Final = (
     corpora_router,
@@ -48,6 +49,7 @@ CONTENT_ROUTERS: Final = (
     content_reads_router,
     ontology_router,
     process_graphs_router,
+    versions_router,
 )
 
 __all__ = ["CONTENT_ROUTERS"]
