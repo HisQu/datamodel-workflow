@@ -24,6 +24,7 @@ from dmw.accounts import (
 if TYPE_CHECKING:
     from dmw.accounts import (
         AcceptedInvitation,
+        AccountSuggestion,
         CuratorAssignment,
         Invitation,
         IssuedInvitation,
@@ -223,6 +224,7 @@ class MemberUserBody(ResponseBody):
 class ProjectMemberBody(ResponseBody):
     user: MemberUserBody
     role: ProjectRole
+    last_project_administrator: bool
 
     @classmethod
     def of(cls, member: ProjectMember) -> ProjectMemberBody:
@@ -233,6 +235,23 @@ class ProjectMemberBody(ResponseBody):
                 display_name=str(member.user.display_name),
             ),
             role=member.role,
+            last_project_administrator=member.last_project_administrator,
+        )
+
+
+class AccountSuggestionBody(ResponseBody):
+    """An account to add: its name and a masked email, never the address itself."""
+
+    user_id: str
+    display_name: str
+    email_hint: str
+
+    @classmethod
+    def of(cls, suggestion: AccountSuggestion) -> AccountSuggestionBody:
+        return cls(
+            user_id=str(suggestion.user_id),
+            display_name=str(suggestion.display_name),
+            email_hint=suggestion.email_hint,
         )
 
 

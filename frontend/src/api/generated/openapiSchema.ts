@@ -2437,6 +2437,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/member-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accounts to add, matching what was typed (for those who may manage members)
+         * @description Active accounts that are not members yet, whose name has a word starting with the query or whose email is the whole query. Each carries only its name and a masked email. A query under three characters suggests nobody.
+         */
+        post: operations["suggest_members_api_projects__project_id__member_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/members": {
         parameters: {
             query?: never;
@@ -3541,6 +3561,18 @@ export interface components {
          * @enum {string}
          */
         AccountState: "pending_verification" | "pending_approval" | "active" | "disabled" | "rejected";
+        /**
+         * AccountSuggestionBody
+         * @description An account to add: its name and a masked email, never the address itself.
+         */
+        AccountSuggestionBody: {
+            /** Display Name */
+            display_name: string;
+            /** Email Hint */
+            email_hint: string;
+            /** User Id */
+            user_id: string;
+        };
         /** AcknowledgementBody */
         AcknowledgementBody: {
             /**
@@ -8450,11 +8482,14 @@ export interface components {
             /** Stdio */
             stdio: boolean;
         };
-        /** MemberAdditionBody */
+        /**
+         * MemberAdditionBody
+         * @description An account found through the member suggestions.
+         */
         MemberAdditionBody: {
-            /** Email */
-            email: string;
             role: components["schemas"]["ProjectRole"];
+            /** User Id */
+            user_id: string;
         };
         /** MemberCheck */
         MemberCheck: {
@@ -8502,6 +8537,15 @@ export interface components {
         /** MemberRoleBody */
         MemberRoleBody: {
             role: components["schemas"]["ProjectRole"];
+        };
+        /**
+         * MemberSuggestionQueryBody
+         * @description What was typed in the add-member field. In a body, not the URL, so names and
+         *     addresses being typed stay out of access logs.
+         */
+        MemberSuggestionQueryBody: {
+            /** Query */
+            query: string;
         };
         /** MemberUserBody */
         MemberUserBody: {
@@ -9568,6 +9612,8 @@ export interface components {
         };
         /** ProjectMemberBody */
         ProjectMemberBody: {
+            /** Last Project Administrator */
+            last_project_administrator: boolean;
             role: components["schemas"]["ProjectRole"];
             user: components["schemas"]["MemberUserBody"];
         };
@@ -26283,6 +26329,91 @@ export interface operations {
             };
             /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    suggest_members_api_projects__project_id__member_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberSuggestionQueryBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountSuggestionBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: project, account or member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `rate_limited`: wait and try again. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

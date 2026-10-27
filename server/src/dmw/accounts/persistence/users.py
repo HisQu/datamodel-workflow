@@ -30,6 +30,7 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from dmw.accounts.domain.member_suggestions import SuggestionQuery
     from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
 
 USERS_COLLECTION_NAME: Final = "accounts_users"
@@ -160,6 +161,28 @@ class UserRepository:
         )
         users = (_user_from(_UserDocument.from_document(document)) for document in documents)
         return {user.id: user for user in users}
+
+    async def find_suggestions(
+        self, query: SuggestionQuery, *, excluding: Iterable[UserId], limit: int
+    ) -> list[User]:
+        """Active accounts, by name, with a name word starting with the query or with the
+        query as their whole email (`member_suggestions`)."""
+        matches: list[Document] = [
+            {"display_name": {"$regex": query.name_word_pattern, "$options": "i"}}
+        ]
+        if (email := query.whole_email) is not None:
+            matches.append({"email": email.normalised})
+        documents = await self._collection.find_many(
+            {
+                "$or": matches,
+                "state": AccountState.ACTIVE.value,
+                "invited": {"$ne": True},
+                "_id": {"$nin": [user_id.value for user_id in excluding]},
+            },
+            sort=(("display_name", SortDirection.ASCENDING),),
+            limit=limit,
+        )
+        return [_user_from(_UserDocument.from_document(document)) for document in documents]
 
     async def list_all(self) -> list[User]:
         documents = await self._collection.find_many(

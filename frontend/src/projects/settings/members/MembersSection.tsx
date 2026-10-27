@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PermittedAction } from "../../../api/permittedActions";
 import { listCuratorAssignments, type CuratorAssignment } from "../../../api/curatorsApi";
@@ -14,15 +14,14 @@ import Section from "../../../ui/forms/Section";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { itemKindName } from "../itemKindNames";
-import AddMemberForm from "./AddMemberForm";
+import AddMemberField from "./AddMemberField";
 import CurationDialog from "./CurationDialog";
 import { curationSummary, type CurationSummary } from "./curationSummary";
-import InvitationForm from "./InvitationForm";
 
 interface MembersSectionProps {
   projectId: string;
   projectName: string;
-  /** Preselected in the add and invite forms (ST-1). */
+  /** Preselected in the field that adds and invites (ST-1). */
   newMemberRole: ProjectRole;
   curatableKinds: readonly string[];
   permitted: ReadonlySet<PermittedAction>;
@@ -31,8 +30,9 @@ interface MembersSectionProps {
 /**
  * Members, their roles and what they curate (web-app.md WA-5), as one table: GitHub's
  * "Collaborators" with GitLab's per-member role. Who may manage members changes a role in
- * place and removes a member; who may manage curators sets the kinds a member curates.
- * Everyone else reads it.
+ * place, removes a member and adds people in one field (F15); the last project administrator
+ * can neither leave nor step down, so those controls are greyed out with the reason (F12).
+ * Who may manage curators sets the kinds a member curates. Everyone else reads it.
  */
 export default function MembersSection({ projectId, projectName, newMemberRole, curatableKinds, permitted }: MembersSectionProps) {
   const { t } = useTranslation();
@@ -64,12 +64,7 @@ export default function MembersSection({ projectId, projectName, newMemberRole, 
           </tbody>
         </table>
       ) : null}
-      {mayManageMembers ? (
-        <div className="grid gap-3 md:grid-cols-2">
-          <AddMemberForm projectId={projectId} initialRole={newMemberRole} onAdded={reload} />
-          <InvitationForm projectId={projectId} initialProjectRole={newMemberRole} />
-        </div>
-      ) : null}
+      {mayManageMembers ? <AddMemberField projectId={projectId} initialRole={newMemberRole} onAdded={reload} /> : null}
     </Section>
   );
 }
@@ -85,6 +80,8 @@ interface MemberRowProps {
 
 function MemberRow({ projectId, member, assignments, curatableKinds, permitted, onChanged }: MemberRowProps) {
   const { t } = useTranslation();
+  const lastAdministratorHintId = useId();
+  const keptBy = member.lastProjectAdministrator ? lastAdministratorHintId : undefined;
   const [dialog, setDialog] = useState<"curation" | "remove" | null>(null);
   const roleChange = useSubmission();
   const changeRole = (role: ProjectRole) => {
@@ -104,15 +101,20 @@ function MemberRow({ projectId, member, assignments, curatableKinds, permitted, 
         {permitted.has("manage_members") ? (
           <Field label={t("projects.settings.members.roleOf", { name: member.displayName })} labelHidden={true}>
             {(control) => (
-              <select {...control} className={FORM_COMPACT_CONTROL_CLASS} value={member.role} disabled={roleChange.state.status === "submitting"}
+              <select {...control} aria-describedby={keptBy} className={FORM_COMPACT_CONTROL_CLASS} value={member.role} disabled={roleChange.state.status === "submitting"}
                 onChange={(event) => { changeRole(event.target.value as ProjectRole); }}>
-                {PROJECT_ROLE_CHOICES.map((role) => <option key={role} value={role}>{t(`permissionHistory.roles.${role}`)}</option>)}
+                {PROJECT_ROLE_CHOICES.map((role) => (
+                  <option key={role} value={role} disabled={member.lastProjectAdministrator && role !== member.role}>{t(`permissionHistory.roles.${role}`)}</option>
+                ))}
               </select>
             )}
           </Field>
         ) : (
           <Chip>{t(`permissionHistory.roles.${member.role}`)}</Chip>
         )}
+        {permitted.has("manage_members") && member.lastProjectAdministrator ? (
+          <p id={lastAdministratorHintId} className="app-text-muted mt-1 text-xs">{t("projects.settings.members.lastAdministrator")}</p>
+        ) : null}
         {roleChange.state.status === "failed" ? <ErrorNotice error={roleChange.state.error} /> : null}
       </td>
       <td className="py-2 pr-3">
@@ -123,7 +125,7 @@ function MemberRow({ projectId, member, assignments, curatableKinds, permitted, 
           <AppButton variant="ghost" size="sm" onClick={() => { setDialog("curation"); }}>{t("projects.settings.curation.edit")}</AppButton>
         ) : null}
         {permitted.has("manage_members") ? (
-          <AppButton variant="ghost" size="sm" onClick={() => { setDialog("remove"); }}>{t("projects.settings.members.remove")}</AppButton>
+          <AppButton variant="ghost" size="sm" disabled={member.lastProjectAdministrator} aria-describedby={keptBy} onClick={() => { setDialog("remove"); }}>{t("projects.settings.members.remove")}</AppButton>
         ) : null}
       </td>
       {dialog === "curation" ? (

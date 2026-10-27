@@ -32,7 +32,7 @@ export default function AccountsPage() {
 
   return (
     <div className="w-full max-w-2xl space-y-4">
-    <InvitationForm projectId={null} />
+    <InvitationForm />
     <div className="app-card w-full space-y-4 p-6 shadow-sm">
       <h1 className="app-title text-xl font-semibold">{t("accountApprovals.title")}</h1>
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />

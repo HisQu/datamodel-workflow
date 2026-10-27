@@ -46,6 +46,15 @@ class ProjectMember:
 
     user: User
     role: ProjectRole
+    last_project_administrator: bool
+    """The project's only project administrator: they can neither leave nor take another
+    role until someone else is one (`is_last_project_administrator`)."""
+
+
+def is_last_project_administrator(role: ProjectRole, project_administrators: int) -> bool:
+    """A member with `role` is the last one, of `project_administrators`, holding the role.
+    Every project keeps a project administrator, so this member may not leave or step down."""
+    return role is ProjectRole.PROJECT_ADMINISTRATOR and project_administrators <= 1
 
 
 @dataclass(frozen=True, slots=True)

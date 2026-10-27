@@ -1,0 +1,94 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { invite } from "../../../api/invitationsApi";
+import type * as InvitationsApi from "../../../api/invitationsApi";
+import { addProjectMember, suggestMembers, type ProjectRole } from "../../../api/projectsApi";
+import type * as ProjectsApi from "../../../api/projectsApi";
+import i18n from "../../../i18n";
+import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
+import AddMemberField from "./AddMemberField";
+
+vi.mock("../../../api/invitationsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof InvitationsApi>()),
+  invite: vi.fn(() => Promise.resolve({ invitationId: "invitation", email: "bo@example.org", expiresAt: "2026-11-02T09:00:00Z", acceptanceToken: "fictional-token" })),
+}));
+vi.mock("../../../api/projectsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof ProjectsApi>()),
+  suggestMembers: vi.fn(),
+  addProjectMember: vi.fn(() => Promise.resolve()),
+}));
+
+const LEA = { userId: "fictional-lea", displayName: "Lea Reader", emailHint: "l…@example.org" };
+let container: HTMLDivElement;
+let root: Root;
+const onAdded = vi.fn();
+const render = (role: ProjectRole) =>
+  act(async () => {
+    await Promise.resolve();
+    root.render(createElement(AddMemberField, { projectId: "project", initialRole: role, onAdded }));
+  });
+const field = () => container.querySelector<HTMLInputElement>('input[role="combobox"]');
+const typeAndPause = (text: string) =>
+  act(async () => {
+    const input = field();
+    if (input === null) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, text);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
+  });
+const submit = () => act(async () => { container.querySelector("form")?.requestSubmit(); await vi.runAllTimersAsync(); });
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(async () => {
+  await act(async () => { await Promise.resolve(); root.unmount(); });
+  container.remove();
+  vi.clearAllMocks();
+  vi.useRealTimers();
+});
+
+describe("AddMemberField", () => {
+  it("suggests a matching account once typing pauses, and adds the chosen one with the role", async () => {
+    vi.mocked(suggestMembers).mockResolvedValue([LEA]);
+    await render("contributor");
+
+    await typeAndPause("lea");
+    const options = container.querySelectorAll('[role="option"]');
+    expect([...options].map((option) => option.textContent)).toEqual(["Lea Readerl…@example.org"]);
+    await act(async () => { field()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await Promise.resolve(); });
+    expect(field()?.value).toBe("Lea Reader");
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    await submit();
+
+    expect(addProjectMember).toHaveBeenCalledWith("project", "fictional-lea", "contributor");
+    expect(invite).not.toHaveBeenCalled();
+    expect(onAdded).toHaveBeenCalledOnce();
+  });
+
+  it("invites the typed email when no account is chosen, and keeps the link when the default role changes", async () => {
+    vi.mocked(suggestMembers).mockResolvedValue([]);
+    await render("contributor");
+
+    await typeAndPause("bo@example.org");
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    await submit();
+
+    expect(invite).toHaveBeenCalledWith({ email: "bo@example.org", accountRole: "member", membership: { projectId: "project", role: "contributor" } });
+    expect(addProjectMember).not.toHaveBeenCalled();
+    const link = () => container.querySelector<HTMLInputElement>(`input[aria-label="${i18n.t("projects.invitation.link")}"]`)?.value;
+    expect(link()).toContain("fictional-token");
+
+    await render("reader");
+
+    expect(link()).toContain("fictional-token");
+    expect(container.querySelector("select")?.value).toBe("reader");
+  });
+});
