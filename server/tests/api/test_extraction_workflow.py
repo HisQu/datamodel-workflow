@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
     from tests.api.threads_setup import ApiWorld
 
-pytestmark = pytest.mark.mongo_integration
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.library_seed]
 __all__ = ["api_world"]
 
 

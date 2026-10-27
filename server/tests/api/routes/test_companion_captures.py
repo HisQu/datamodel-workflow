@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from dmw.data import CompanionCapture
     from tests.api.companion_captures_setup import SeededLibrary
 
-pytestmark = pytest.mark.mongo_integration
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.library_seed]
 PATH = "/api/companion-apps/researchspace/captures"
 
 
