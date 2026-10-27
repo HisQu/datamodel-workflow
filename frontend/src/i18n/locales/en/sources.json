@@ -24,7 +24,11 @@
     "uploaded": "Uploaded to DMW",
     "versions": "Upstream at {{upstream}}, imported {{imported}}"
   },
-  "corpus": {"label": "Corpus", "latest": "Latest version"},
+  "corpus": {
+    "allHidden": "All corpora are hidden. Tick one to list its documents.",
+    "latest": "Latest version",
+    "shown": "Corpora in the list"
+  },
   "document": {
     "findingLatest": "Finding the latest version…",
     "fullText": "Full text",

@@ -5,12 +5,13 @@ import type { CorpusSummary } from "../../../api/content/corporaApi";
 import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
-import { parseDocumentAddress } from "../../../shared/references/contentReferences";
+import { formatCollectionVersionRef, parseDocumentAddress } from "../../../shared/references/contentReferences";
+import CopyReference from "../../../ui/content/CopyReference";
 import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_SECTION_TITLE_CLASS } from "../../../ui/styles/formStyles";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
-import CorpusSelector from "../corpus/CorpusSelector";
+import ShownCorporaChoice from "../corpus/ShownCorporaChoice";
 import DocumentList from "./DocumentList";
 import DocumentNavigationControls from "./DocumentNavigationControls";
 import OpenDocumentForm from "./OpenDocumentForm";
@@ -18,11 +19,16 @@ import { useDocumentList } from "./useDocumentList";
 import { useDocumentNavigation } from "./useDocumentNavigation";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 
-/** The Sources section's sidebar: the corpus, browsing, opening by reference, and the document list. */
+/**
+ * The Documents sidebar: opening by reference, the corpora it lists, and per shown corpus browsing and
+ * its document list. Hidden corpora are not loaded (F20).
+ */
 export default function SourcesSidebar() {
   const { t } = useTranslation();
   const projects = useProjects();
-  const { corpora, selectedCorpus, reloadCorpora } = useCorpusSelection();
+  const { corpora, selectedCorpus, hiddenCorpusIds, reloadCorpora } = useCorpusSelection();
+  const loaded = corpora?.status === "loaded" ? corpora.value : [];
+  const shown = loaded.filter((corpus) => !hiddenCorpusIds.has(corpus.corpusId));
   const mayImport = chosenProjectPermits(projects, "propose_change");
 
   return (
@@ -43,18 +49,19 @@ export default function SourcesSidebar() {
           {t("sources.import.button")}
         </Link>
       ) : null}
-      {selectedCorpus === null ? null : (
-        <>
-          <CorpusSelector />
-          <CorpusDocuments key={`${selectedCorpus.corpusId}@${selectedCorpus.latestVersion.commit}`} corpus={selectedCorpus} />
-        </>
-      )}
+      <ShownCorporaChoice corpora={loaded} />
+      {loaded.length > 0 && shown.length === 0 ? <p className="app-text-muted px-1 text-xs">{t("sources.corpus.allHidden")}</p> : null}
+      {shown.map((corpus) => (
+        <CorpusDocuments key={`${corpus.corpusId}@${corpus.latestVersion.commit}`} corpus={corpus} />
+      ))}
     </div>
   );
 }
 
+/** One corpus's documents; using them makes it the corpus worked in. */
 function CorpusDocuments({ corpus }: { corpus: CorpusSummary }) {
   const { t } = useTranslation();
+  const { selectCorpus } = useCorpusSelection();
   const documentMatch = useMatch(ROUTE_PATTERNS.sourceDocument);
   const selectedDocumentId = parseDocumentAddress(documentMatch?.params.documentAddress)?.documentId ?? null;
   const list = useDocumentList(corpus.latestVersion);
@@ -62,7 +69,14 @@ function CorpusDocuments({ corpus }: { corpus: CorpusSummary }) {
   const listAvailable = list.firstPage.status === "loaded";
 
   return (
-    <>
+    <section className="space-y-4" aria-label={corpus.name} onClickCapture={() => { selectCorpus(corpus.corpusId); }}>
+      <div className="space-y-1">
+        <p className="app-title px-1 text-sm font-semibold">{corpus.name}</p>
+        <p className="app-text-muted flex items-center gap-1 px-1 text-xs">
+          {t("sources.corpus.latest")}
+          <CopyReference value={formatCollectionVersionRef(corpus.latestVersion)} />
+        </p>
+      </div>
       <div className="space-y-2">
         <DocumentNavigationControls navigation={navigation} enabled={listAvailable && list.totalDocumentCount > 0} />
         {navigation.navigationError ? <ErrorNotice error={navigation.navigationError} compact={true} /> : null}
@@ -83,6 +97,6 @@ function CorpusDocuments({ corpus }: { corpus: CorpusSummary }) {
         ) : null}
         {list.loadMoreError ? <ErrorNotice error={list.loadMoreError} onRetry={list.loadMore} compact={true} /> : null}
       </nav>
-    </>
+    </section>
   );
 }

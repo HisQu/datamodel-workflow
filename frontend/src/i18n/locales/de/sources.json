@@ -24,7 +24,11 @@
     "uploaded": "In DMW hochgeladen",
     "versions": "Quelle bei {{upstream}}, importiert {{imported}}"
   },
-  "corpus": {"label": "Korpus", "latest": "Latest version"},
+  "corpus": {
+    "allHidden": "Alle Korpora sind ausgeblendet. Haken Sie eines an, um seine Dokumente aufzulisten.",
+    "latest": "Neueste Version",
+    "shown": "Korpora in der Liste"
+  },
   "document": {
     "findingLatest": "Neueste Version wird gesucht…",
     "fullText": "Volltext",

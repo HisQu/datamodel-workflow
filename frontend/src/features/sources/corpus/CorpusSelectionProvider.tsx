@@ -3,16 +3,19 @@ import { listCorpora, type CorpusSummary } from "../../../api/content/corporaApi
 import { useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { readStoredString, writeStoredString } from "../../../shared/storage/storedString";
+import { readStoredStringSet, writeStoredStringSet } from "../../../shared/storage/storedStringSet";
 import { CorpusSelectionContext, type CorpusSelectionValue } from "./corpusSelectionContext";
 
 const storageKeyOf = (projectId: string) => `dmw.selectedCorpus.${projectId}`;
+const hiddenStorageKeyOf = (projectId: string) => `dmw.hiddenCorpora.${projectId}`;
 
 const NO_CORPORA = (): Promise<readonly CorpusSummary[]> => Promise.resolve([]);
 
-/** Loads the chosen project's corpora; remembers the chosen corpus per project in the browser. */
+/** Loads the chosen project's corpora; remembers the chosen and the hidden corpora per project in the browser. */
 export default function CorpusSelectionProvider({ children }: { children: ReactNode }) {
   const { selectedProjectId } = useProjects();
   const [choice, setChoice] = useState<{ readonly projectId: string; readonly corpusId: string } | null>(null);
+  const [hidden, setHidden] = useState<{ readonly projectId: string; readonly corpusIds: ReadonlySet<string> } | null>(null);
 
   const load = useCallback(
     (signal: AbortSignal) => (selectedProjectId === null ? NO_CORPORA() : listCorpora(selectedProjectId, signal)),
@@ -38,6 +41,26 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
     [selectedProjectId],
   );
 
+  const hiddenCorpusIds = useMemo(
+    () => selectedProjectId === null ? new Set<string>()
+      : hidden?.projectId === selectedProjectId ? hidden.corpusIds : readStoredStringSet(hiddenStorageKeyOf(selectedProjectId)) ?? new Set<string>(),
+    [hidden, selectedProjectId],
+  );
+
+  const showCorpus = useCallback(
+    (corpusId: string, shown: boolean) => {
+      if (selectedProjectId === null) {
+        return;
+      }
+      const next = new Set(hiddenCorpusIds);
+      if (shown) next.delete(corpusId);
+      else next.add(corpusId);
+      writeStoredStringSet(hiddenStorageKeyOf(selectedProjectId), next);
+      setHidden({ projectId: selectedProjectId, corpusIds: next });
+    },
+    [selectedProjectId, hiddenCorpusIds],
+  );
+
   const value = useMemo<CorpusSelectionValue>(() => {
     const loaded = corpora.status === "loaded" ? corpora.value : [];
     // The remembered corpus if it still exists, otherwise the project's first.
@@ -46,9 +69,11 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
       corpora: selectedProjectId === null ? null : corpora,
       selectedCorpus,
       selectCorpus,
+      hiddenCorpusIds,
+      showCorpus,
       reloadCorpora,
     };
-  }, [corpora, chosenCorpusId, selectedProjectId, selectCorpus, reloadCorpora]);
+  }, [corpora, chosenCorpusId, selectedProjectId, selectCorpus, hiddenCorpusIds, showCorpus, reloadCorpora]);
 
   return <CorpusSelectionContext.Provider value={value}>{children}</CorpusSelectionContext.Provider>;
 }

@@ -1,0 +1,65 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as sourcesApi from "../../../api/content/sourcesApi";
+import "../../../i18n";
+import CorpusSelectionProvider from "../corpus/CorpusSelectionProvider";
+import SourcesSidebar from "./SourcesSidebar";
+
+const corpusOf = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: "v1" }, segmentation: {} });
+vi.mock("../../../projects/projectContext", () => ({
+  useProjects: () => ({ selectedProjectId: "project" }),
+  chosenProjectPermits: () => false,
+}));
+vi.mock("../../../api/content/corporaApi", () => ({
+  listCorpora: vi.fn(() => Promise.resolve([corpusOf("letters", "Fictional letters"), corpusOf("plays", "Fictional plays")])),
+}));
+vi.mock("../../../api/content/sourcesApi", () => ({
+  listSourceDocuments: vi.fn(({ corpusVersion }: { corpusVersion: { collectionId: string; commit: string } }) => Promise.resolve({
+    corpusVersion, totalDocumentCount: 1, documents: [{ ref: { documentId: `${corpusVersion.collectionId}-1`, version: "d1" }, key: `${corpusVersion.collectionId} 1` }],
+  })),
+  pickRandomDocument: vi.fn(),
+}));
+
+let host: HTMLDivElement;
+let root: Root;
+
+async function render() {
+  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(CorpusSelectionProvider, null, createElement(SourcesSidebar)))); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); });
+}
+const loadedCorpora = () => vi.mocked(sourcesApi.listSourceDocuments).mock.calls.map(([query]) => query.corpusVersion.collectionId);
+
+beforeEach(() => {
+  window.localStorage.clear();
+  vi.mocked(sourcesApi.listSourceDocuments).mockClear();
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => { root.unmount(); });
+  host.remove();
+});
+
+describe("Documents sidebar with several corpora", () => {
+  // Spec: F20, corpora can be deselected so the sidebar's preview and fetching leave them out.
+  it("lists every corpus, and a hidden one is neither listed nor loaded, also after a reload", async () => {
+    await render();
+    expect(loadedCorpora().sort()).toEqual(["letters", "plays"]);
+    expect(host.textContent).toContain("plays 1");
+
+    const plays = [...host.querySelectorAll<HTMLLabelElement>("label")].find((label) => label.textContent === "Fictional plays");
+    await act(async () => { plays?.querySelector("input")?.click(); await Promise.resolve(); });
+    expect(host.textContent).not.toContain("plays 1");
+    expect(host.textContent).toContain("letters 1");
+
+    act(() => { root.unmount(); });
+    vi.mocked(sourcesApi.listSourceDocuments).mockClear();
+    root = createRoot(host);
+    await render();
+    expect(loadedCorpora()).toEqual(["letters"]);
+  });
+});
