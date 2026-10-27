@@ -32,6 +32,7 @@ from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.lifecycles import TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolRuntimeUsed, ToolTurnRequestedPayload
+from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_TOOLS
 from dmw.threads.preparation.step_catalogue.catalogue import (
     CHECK_REPORT_OUTPUT,
@@ -45,7 +46,11 @@ from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.services.tool_turns.batch_tools import BatchTools
 from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
-from dmw.threads.services.tool_turns.tool_turn_results import ToolRunOutcome, tool_turn_request
+from dmw.threads.services.tool_turns.tool_turn_results import (
+    TOOL_OUTPUT_KEY_PREFIX,
+    ToolRunOutcome,
+    tool_turn_request,
+)
 from dmw.threads.services.turns.turn_results import EMPTY_USAGE
 
 if TYPE_CHECKING:
@@ -126,9 +131,15 @@ class BuiltinToolRunner:
         return False
 
     async def recover(self, turn: TurnRecord) -> None:
-        """A built-in turn the server stopped while it ran (`dispatched`, no result)."""
+        """A built-in turn the server stopped while it ran (`dispatched`, no result): finished
+        from its outputs if it recorded them all, run again if it recorded none and its
+        effect's owner reconciles it, otherwise recorded as interrupted."""
         request = await tool_turn_request(self._storage, turn)
-        if BuiltinToolRef.parse(request.run.tool) in _RECONCILED_BY_OWNER:
+        recorded = await self._recorded_outputs(turn, request)
+        if recorded is not None and len(recorded) == len(request.run.outputs):
+            await self._completed(turn, recorded, started=self._now())
+            return
+        if not recorded and BuiltinToolRef.parse(request.run.tool) in _RECONCILED_BY_OWNER:
             await self._run(turn)
             return
         await self._results.fail(
@@ -140,6 +151,25 @@ class BuiltinToolRunner:
             ),
             provider_contact=ProviderContact.NONE,
         )
+
+    async def _recorded_outputs(
+        self, turn: TurnRecord, request: ToolTurnRequestedPayload
+    ) -> dict[str, ToolValue] | None:
+        """The outputs the turn recorded before a stop, by their own keys; `None` if none."""
+        recorded: dict[str, ToolValue] = {}
+        for name in request.run.outputs:
+            stored = await self._storage.entries.find_by_key(
+                turn.thread_id, f"{TOOL_OUTPUT_KEY_PREFIX}{turn.turn_id}:{name}"
+            )
+            payload = stored.entry().payload if stored is not None else None
+            if isinstance(payload, StepOutputPayload) and isinstance(
+                payload.output, ToolValueOutput
+            ):
+                output = payload.output
+                recorded[name] = ToolValue(
+                    kind=output.value_kind, value=output.value, digest=output.digest
+                )
+        return recorded or None
 
     async def _run(self, turn: TurnRecord) -> None:
         started = self._now()
@@ -155,6 +185,11 @@ class BuiltinToolRunner:
                 turn, to_dmw_error(error), provider_contact=ProviderContact.NONE
             )
             return
+        await self._completed(turn, outputs, started=started)
+
+    async def _completed(
+        self, turn: TurnRecord, outputs: dict[str, ToolValue], *, started: datetime
+    ) -> None:
         await self._results.record(
             turn,
             ToolRunOutcome(

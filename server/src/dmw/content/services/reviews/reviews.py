@@ -199,7 +199,7 @@ class ReviewService:
                 caller=actor,
                 second_reviewer_required=second_reviewer_required,
             )
-        await self._current(change_set_id, reviewed_head)
+        record = await self._current(change_set_id, reviewed_head)
         self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
         decisions = await self._context.records.review_decisions.list_for(change_set_id)
         # A recorded merge decision is durable intent. Git and the state record can

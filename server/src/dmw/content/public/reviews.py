@@ -59,6 +59,7 @@ from dmw.content.reviews.history import (
 from dmw.content.reviews.inbox import InboxEntry, ReviewInbox
 from dmw.content.reviews.marks import MarkVerdict, MarkView, ReviewMark
 from dmw.content.reviews.model import (
+    REVIEW_OUTCOMES,
     AcknowledgementRequest,
     ItemCoverage,
     MergeAcknowledgement,
@@ -88,6 +89,7 @@ from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, Refere
 
 __all__ = [
     "PRESENCE_LIFETIME",
+    "REVIEW_OUTCOMES",
     "AcknowledgementRequest",
     "ActorMapping",
     "BulkRefusal",

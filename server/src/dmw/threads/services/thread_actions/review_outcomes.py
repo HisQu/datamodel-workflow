@@ -12,10 +12,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.public.reviews import REVIEW_OUTCOMES
 from dmw.content.public.versioning import ChangeSetEvent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
-from dmw.threads.domain.entries import SYSTEM_AUTHOR, HumanInputPayload, OutcomeNoticePayload
+from dmw.threads.domain.entries import (
+    SYSTEM_AUTHOR,
+    HumanInputPayload,
+    HumanStepRequestedPayload,
+    OutcomeNoticePayload,
+)
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
 from dmw.threads.services.thread_log.log import EntryDraft
 
@@ -25,7 +31,6 @@ if TYPE_CHECKING:
     from dmw.threads.services.dependencies import ServiceContext
 
 OUTCOME_KEY_PREFIX: Final = "outcome:"
-_OUTCOMES: Final = frozenset({ChangeSetEvent.SEND_BACK, ChangeSetEvent.SCRAP, ChangeSetEvent.MERGE})
 
 
 @final
@@ -51,7 +56,7 @@ class ReviewOutcomes:
         outcomes = [
             (position, entry)
             for position, entry in enumerate(record.history)
-            if entry.event in _OUTCOMES
+            if entry.event in REVIEW_OUTCOMES
         ]
         if not outcomes:
             return
@@ -89,8 +94,9 @@ class ReviewOutcomes:
                 )
 
     async def reconcile(self, thread_id: ThreadId) -> None:
-        """At startup: the outcomes of every change set the Thread's own entries proposed
-        or reviewed, in case a stop came between module B's write and the notice."""
+        """At startup: the outcomes of every change set the Thread's own entries proposed,
+        answered or asked to review, in case a stop came between module B's write and the
+        notice."""
         thread = await self._context.storage.threads.find(thread_id)
         if thread is None:
             return
@@ -99,11 +105,16 @@ class ReviewOutcomes:
             if entry.number < thread.first_own_number:
                 continue
             payload = entry.payload
+            reviewed = (
+                payload.reviewed_input() if isinstance(payload, HumanStepRequestedPayload) else None
+            )
             output = (
                 payload.output
                 if isinstance(payload, StepOutputPayload)
                 else payload.result
                 if isinstance(payload, HumanInputPayload)
+                else reviewed.value
+                if reviewed is not None
                 else None
             )
             if isinstance(output, ChangeSetResult):

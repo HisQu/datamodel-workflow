@@ -54,6 +54,9 @@ _EVENT_OF_DECISION: Final[Mapping[ReviewDecisionKind, ChangeSetEvent]] = Mapping
         ReviewDecisionKind.MERGE: ChangeSetEvent.MERGE,
     }
 )
+REVIEW_OUTCOMES: Final = frozenset(_EVENT_OF_DECISION.values())
+"""The change-set transitions that are a review's outcome: sent back, scrapped, merged
+(ADR-0026-D4)."""
 
 
 @dataclass(frozen=True, slots=True)
