@@ -1,14 +1,16 @@
 """A release's check report keeps to its bounds (D4; Sol review, rounds 2 and 3): it is stored
-with its version in one MongoDB document and sent whole in a refusal. The skeleton counts
-first; every text, summaries included, fits the text budget counted as JSON; the whole fits
-the stored-size limit as MongoDB counts it. Statuses, counts and rule sets stay complete;
-shortened and left-out texts are marked; a skeleton that cannot fit is refused compactly."""
+with its version and sent whole in a refusal. The skeleton counts first; every text, summaries
+included, fits the text budget counted as JSON; the whole fits its limit counted by BSON's
+length rules, as MongoDB counts it, whichever store keeps it. Statuses, counts and rule sets
+stay complete; shortened and left-out texts are marked; a skeleton that cannot fit is refused
+compactly."""
 
 from __future__ import annotations
 
 from dataclasses import replace
 from typing import Final
 
+import bson
 import pytest
 
 from dmw.data import (
@@ -19,7 +21,7 @@ from dmw.data import (
     ShapesOutcome,
     TermsOutcome,
 )
-from dmw.data.knowledge.domain.release_report_budget import MAXIMUM_TEXT
+from dmw.data.knowledge.domain.release_report_budget import MAXIMUM_TEXT, report_size
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckFinding,
@@ -31,7 +33,6 @@ from dmw.kernel.checks import (
     InvolvedTriple,
     RuleSet,
 )
-from dmw.kernel.persistence.mongo import stored_size
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.report_limits import shipped_limits
 
@@ -136,7 +137,34 @@ def _listed_bytes(checks: ReleaseChecks) -> int:
 
 
 def _stored(checks: ReleaseChecks) -> int:
-    return stored_size(checks.model_dump(mode="json"))
+    return len(bson.encode(checks.model_dump(mode="json")))
+
+
+def test_the_bound_counts_a_report_as_mongodb_stores_it() -> None:
+    """The measure is D's own, so a report is cut where it always was, whatever store
+    keeps it."""
+    values = {
+        "text": "Ä ✓  𝄞",
+        "int32": 2**31 - 1,
+        "int64": -(2**31) - 1,
+        "real": 0.5,
+        "nothing": None,
+        "flag": True,
+        "nested": [{"a": [1, [], {}]}, "b"],
+    }
+    reports = (
+        _report(_consistency(_finding(LONG)), *_members(30, "fictional reason")),
+        ReleaseChecks.before_run(
+            fictional.CONTENT_VERSION,
+            _members(200, None),
+            shipped_limits(maximum_report_bytes=20_000),
+        ),
+    )
+
+    assert report_size(values) == len(bson.encode(values))
+    for checks in reports:
+        assert checks is not None
+        assert report_size(checks.model_dump(mode="json")) == _stored(checks)
 
 
 def test_one_finding_quoting_a_huge_literal_is_shortened_and_its_evidence_marked() -> None:

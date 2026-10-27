@@ -912,7 +912,7 @@ hold many checks. Three settings bound it, each with one owner in module D's con
 |---|---|---|
 | `data.checks.maximum_checks_per_run` | 1000 | the checks one engine run may hold (checks.md) |
 | `data.knowledge.maximum_check_report_text_bytes` | 256 KiB | every listed text together: summaries, findings, reasons, as the JSON they become (U+0001 takes six bytes) |
-| `data.knowledge.maximum_check_report_bytes` | 4 MiB | the whole report as MongoDB stores it (`DatabaseConnection.stored_size`, the BSON size) |
+| `data.knowledge.maximum_check_report_bytes` | 4 MiB | the whole report, counted by BSON's length rules as MongoDB stores it (`report_size`, D's own measure, so another store cuts no report differently) |
 
 In this order (`release_report_budget.py`, `ReleaseChecks.of`):
 
@@ -927,7 +927,7 @@ In this order (`release_report_budget.py`, `ReleaseChecks.of`):
    triple over that is left out, and its finding says "[N involved triples left out …]".
    Then the shapes findings, the consistency findings and the members' reasons fill the
    rest, until the next does not fit; `shortened` says so.
-5. **The whole** is measured as stored; text space is taken back until it fits.
+5. **The whole** is measured by `report_size`; text space is taken back until it fits.
 
 Every refusal is one compact `cannot_run` result of kind `run`, which names what was requested
 and what was omitted (`too_many_checks` from the engine, `report_too_large` from the report),

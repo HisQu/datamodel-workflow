@@ -3,10 +3,10 @@
 A report is stored with its version in one MongoDB document and sent whole in a refusal, but
 the checkers quote data, and a model may hold many checks. Three settings bound it
 (`ReportLimits`): the checks one run may hold (`data.checks.maximum_checks_per_run`), the
-texts together (`data.knowledge.maximum_check_report_text_bytes`) and the whole report as
-stored (`data.knowledge.maximum_check_report_bytes`). `ReleaseChecks.of` counts the skeleton
-first (statuses, counts, IDs, rule sets and the member entries), then fits the texts into
-what is left, at most the text budget:
+texts together (`data.knowledge.maximum_check_report_text_bytes`) and the whole report
+(`data.knowledge.maximum_check_report_bytes`, by `report_size`). `ReleaseChecks.of` counts
+the skeleton first (statuses, counts, IDs, rule sets and the member entries), then fits the
+texts into what is left, at most the text budget:
 
 - texts are counted as the JSON they become (a control character such as U+0001 takes six
   bytes), and every listed text, summaries included, fits the text budget;
@@ -20,18 +20,20 @@ what is left, at most the text budget:
   order, fill the rest; once the next one does not fit, no further finding or reason is
   listed. A finding's absence shows in `finding_count`, a reason's in its member's status.
 
-Pure functions; the stored size comes from the persistence port (`ReportLimits.stored_size`).
+Pure functions. The report's size is a rule of its own, not whatever a store makes of it, so a
+report is cut at the same place whichever store keeps it.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, cast
 
 from pydantic_core import to_json
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Iterable, Sequence
 
     from dmw.data.knowledge.domain.release_checks import MemberCheck, MemberProblem
     from dmw.kernel.checks import CheckFinding, CheckReport, CheckResult
@@ -40,21 +42,21 @@ MAXIMUM_TEXT: Final = 2000
 """Characters of one listed text: a summary, a message, a reason, a focus term, an
 involved triple."""
 _LEFT_OUT: Final = "…"
+_INT32_MINIMUM: Final = -(2**31)
+_INT32_MAXIMUM: Final = 2**31 - 1
 """A summary that not even its marker fits: one character, never an empty text."""
 
 
 @dataclass(frozen=True, slots=True)
 class ReportLimits:
-    """The settings that bound a release's check report, and how the store measures it."""
+    """The settings that bound a release's check report."""
 
     maximum_text_bytes: int
     """`data.knowledge.maximum_check_report_text_bytes`."""
     maximum_report_bytes: int
-    """`data.knowledge.maximum_check_report_bytes`, as `stored_size` counts."""
+    """`data.knowledge.maximum_check_report_bytes`, as `report_size` counts."""
     maximum_checks_per_run: int
     """`data.checks.maximum_checks_per_run`: the most results a report must make room for."""
-    stored_size: Callable[[dict[str, object]], int]
-    """The bytes a document takes in the database (`DatabaseConnection.stored_size`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,6 +137,39 @@ def shortened_text(text: str, limit: int = MAXIMUM_TEXT) -> tuple[str, bool]:
 def encoded_size(value: object) -> int:
     """Bytes `value` takes in the stored and sent JSON, with its separating comma."""
     return len(to_json(value)) + 1
+
+
+def report_size(report: Mapping[str, object]) -> int:
+    """Bytes of `report`, a JSON object, counted by BSON's length rules (bsonspec.org): the
+    measure the bound has always used, kept so that changing the store cuts no report
+    differently."""
+    return _object_size(report.items())
+
+
+def _object_size(members: Iterable[tuple[str, object]]) -> int:
+    """Its length, then each member's type byte, NUL-terminated name and value, then a NUL."""
+    return 4 + sum(len(name.encode()) + 2 + _value_size(value) for name, value in members) + 1
+
+
+def _value_size(value: object) -> int:  # noqa: PLR0911 - one return per JSON type
+    match value:
+        case None:
+            return 0
+        case bool():
+            return 1
+        case int() if _INT32_MINIMUM <= value <= _INT32_MAXIMUM:
+            return 4
+        case int() | float():
+            return 8
+        case str():
+            return 4 + len(value.encode()) + 1
+        case Mapping():
+            return _object_size(cast("Mapping[str, object]", value).items())
+        case list() | tuple():
+            return _object_size((str(index), item) for index, item in enumerate(value))
+        case _:
+            message = f"A report holds only JSON values, not {type(value).__name__}."
+            raise TypeError(message)
 
 
 def _fitted(text: str, maximum_bytes: int) -> tuple[str, bool]:
