@@ -368,9 +368,8 @@ def plan(  # noqa: PLR0913
         f"disposable MongoDB {mongo_image} as {stack.mongo} on a port Docker picks, a "
         f"single-node replica set, with mongot {mongot_image} as {stack.mongot} beside it on "
         f"network {stack.network} (MongoDB Search); data and index in memory "
-        f"(mongod {TEST_STACK.mongod_memory} with a {mongo_search.IN_MEMORY_OPLOG[1]} MB oplog "
-        f"and a {TEST_STACK.wired_tiger_cache_gb} GB WiredTiger cache, mongot "
-        f"{TEST_STACK.mongot_memory}; {TEST_STACK.cpus} cpus each)"
+        f"(mongod {TEST_STACK.mongod_memory} with a {mongo_search.IN_MEMORY_OPLOG[1]} MB oplog, "
+        f"mongot {TEST_STACK.mongot_memory}; {TEST_STACK.cpus} cpus each)"
     )
     if with_exchange:
         steps.append(

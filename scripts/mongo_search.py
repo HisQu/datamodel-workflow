@@ -83,25 +83,22 @@ class SearchStackError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Profile:
-    """What a disposable stack may use: its containers' memory and CPUs, and WiredTiger's cache
-    (None: MongoDB's default, half of mongod's memory less 1 GiB)."""
+    """What a disposable stack may use: its containers' memory and CPUs. WiredTiger's cache is
+    MongoDB's default, half of mongod's memory less 1 GiB, at least 256 MiB."""
 
     mongod_memory: str
     mongot_memory: str
     cpus: str
-    wired_tiger_cache_gb: str | None = None
 
 
 PROFILES: Final = {
     "focused": Profile(mongod_memory="1g", mongot_memory="1g", cpus="1"),
-    # The whole server suite in parallel workers (`just gate`, cloud CI). mongod holds its data,
-    # index and capped oplog in memory (tmpfs): 2g was too little once it ran as mongot's replica
-    # set (dmw-gate-56d1202c), and 3g while every test still created and dropped its own
-    # database, whose storage MongoDB reclaims only minutes later (dmw-gate-44118b1d, OOM-killed;
-    # 27 Oct 2026). The cache is fixed so it does not grow with the limit.
-    "full-suite": Profile(
-        mongod_memory="5g", mongot_memory="2g", cpus="2", wired_tiger_cache_gb="1"
-    ),
+    # The whole server suite in parallel workers (`just gate`, cloud CI); mongod holds its data,
+    # index and capped oplog in memory (tmpfs). Measured with test-database slots
+    # (dmw-gate-this-pc-3818b7c8-0c1b, 27 Oct 2026, 2,565 tests, 8 workers): mongod 1.35 GiB
+    # peak, its cache 71 MiB, mongot 0.61 GiB. 2g leaves about half the peak as margin; it was
+    # 5g with a 1 GB cache cap while every test dropped its own database (5.0 GiB, at the cap).
+    "full-suite": Profile(mongod_memory="2g", mongot_memory="2g", cpus="2"),
 }
 
 
@@ -246,7 +243,6 @@ def start_disposable(
     """mongod and mongot with their data in memory, mongod on a loopback port Docker picks;
     the URL for DMW_TEST_MONGO_URL. Remove them with `remove_disposable`."""
     images = pinned_versions.parse((root / pinned_versions.VERSIONS_FILE).read_text("utf-8")).images
-    cache = profile.wired_tiger_cache_gb
     create_network(docker, stack, labels)
     _checked(
         [
@@ -256,7 +252,6 @@ def start_disposable(
             "--memory", profile.mongod_memory, "--cpus", profile.cpus,
             "--publish", "127.0.0.1::27017",
             images["mongo"].reference, *MONGOD_COMMAND, *IN_MEMORY_OPLOG,
-            *(["--wiredTigerCacheSizeGB", cache] if cache else []),
         ]
     )  # fmt: skip
     ping = [docker, "exec", stack.mongo, "mongosh", "--quiet", "--eval", PING]
