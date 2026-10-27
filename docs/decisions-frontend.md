@@ -1800,7 +1800,7 @@ process check section). The profile that fits is part of the vocabulary review.
 
 **Passed on.** No.
 
-## F73 · The DMW project shows its own data model
+## F73 · The DMW project is realized: its own data model, the process vocabulary
 
 **At stake.** The DMW project's Data model page says "This version has no ontology module": the
 process vocabulary `dmw-process.ttl` lives only in the server's code. ADR-0029 (accepted 26 Oct,
@@ -1820,6 +1820,17 @@ the read-only DMW project as its ontology module, versioned like a release (F29)
 reads the same file, so there is one truth. Every project inherits it with the DMW basis (F63) and
 extends it in its own extension module (ADR-0029 V-c). This settles ADR-0029's V-question within
 ADR-0037's read-only core.
+
+**Decided (28 Oct).** The DMW project as the project of DMW itself is realized: it carries its data
+model, the process vocabulary, which is today "null and void" there. Every term is fleshed out with
+English and German labels, a definition and a usage example (V4). He asks where intention and
+platform disconnected. [His words](sources/johannes-intent-2026-10-27-frontend.md#the-regests-tab-and-the-dmw-projects-own-data-model-f64-f73)
+**The disconnect, found:** ADR-0029 was accepted on 26 Oct and nothing was built; it is on no
+backlog (`.local/relay2/next-packages.md` has no entry). PG-1 kept the vocabulary deliberately in
+code as server internals. ADR-0037 then built the DMW project from the library seed: Workflows,
+steps, prompts, tools, skills, and the process shapes and competency questions that check the
+process model, but not the process model itself. Nobody saw the vocabulary on screen, so its
+missing labels went unnoticed.
 
 **Passed on.** No.
 

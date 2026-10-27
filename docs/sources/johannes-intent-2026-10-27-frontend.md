@@ -1015,3 +1015,7 @@ With a screenshot of the companion's links to `dmw-process.ttl`, `upstream-fco.t
 `upstream-fco-extraction.ttl`:
 
 > i don't liek that i want to know why i can't see it properly where it belongs, i would assume its the output of the DMW s own project no?
+
+On "Labels and descriptions: of 94 terms, only 27 have a label and 53 a description. Several central terms have none: Port, StepUse and Step have no label. Daniel instead gives every term a formal definition and a usage example, in German and English.":
+
+> Thats bad and we should make sure that is fixed as well, fletch it out properly. And make sure the DMW as a project of the DMW actually gets realized, i don'T see any ontology currently inside the DMW project (no ontology is there) so its basically null and void. Somethign is clearly off here for how it was indeded vs how it is now presented and working with the plattform, where is the diconnect
