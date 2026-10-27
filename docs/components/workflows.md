@@ -289,6 +289,28 @@ service answers what fits (`compatible_processes`, `prepare`): eligible Workflow
 input's value and source (run value, context, Workflow default, step default), readiness,
 reason codes and a JSON Schema start form. Having every input defaulted never changes a
 step's `start`.
+
+**As built provisionally: defaults and wiring ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md)
+D4, D7; Johannes, 27 Oct, point 8 of [the morning decisions](../sources/johannes-intent-2026-10-26.md);
+awaiting acceptance).** Module B plans each step (`process/declarations/input_sources.py`),
+before a start and while a Thread runs. Each input gets a source, the most specific first:
+
+1. this run's value;
+2. the output of the earlier step it is wired to (`wired_output`);
+3. for a binding, the Thread's context;
+4. while the wired step has not run, that step (`wired_pending`: "Filled by ‹step› when it
+   runs");
+5. the Workflow's default;
+6. the step's default.
+
+A default also fills a wired input whose step ran and gave nothing. A step waits for the
+steps that fill its pending inputs. The required inputs that nothing fills of those steps,
+and of the steps they wait for, are asked at the step that waits (recursively, each step
+visited once, so a cycle ends). A start takes values by exposed name or by destination. It
+stores them in `thread_started`, and each step run takes its own as this run's values. Tool
+steps take run values for their parameters and slots. The web app renders `prepare`'s and
+the Thread's step plans (`GET /threads/{id}/step-plans`, `POST
+/projects/{id}/threads/start-preparation`) and decides none of it.
  · NER-like annotation and OPA-like proposal are two configurations
 
 FR-WF-1's acceptance criterion. Both use the format above and no step-specific code.
