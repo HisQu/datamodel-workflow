@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import StartThreadDialog from "../../threads/start/StartThreadDialog";
+import { useThreadPreparation } from "../../threads/prepare";
+import { appPaths } from "../../../shared/routing/appPaths";
 import DocumentHeader from "./DocumentHeader";
 import DocumentView from "./DocumentView";
 import SegmentFocus from "./SegmentFocus";
@@ -25,7 +26,8 @@ interface DocumentAtVersionProps {
 export default function DocumentAtVersion({ reference, segmentPath }: DocumentAtVersionProps) {
   const { t } = useTranslation();
   const projects = useProjects();
-  const [starting, setStarting] = useState(false);
+  const projectId = projects.selectedProjectId;
+  const preparation = useThreadPreparation();
   const { documentId } = reference;
   const { state: document, reload } = useSourceDocument(reference);
 
@@ -44,16 +46,18 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
         reference={reference}
         documentKey={documentKey}
         segmentFocused={segmentPath !== null}
-        onStartThread={chosenProjectPermits(projects, "propose_change") ? () => { setStarting(true); } : null}
+        onStartThread={projectId === null || !chosenProjectPermits(projects, "propose_change") ? null : () => {
+          preparation.prepare({
+            kind: "run",
+            projectId,
+            returnTo: appPaths.sourceDocument(reference, segmentPath),
+            workflow: null,
+            entries: [{ document: reference, label: documentKey ?? documentId, ...(segmentPath === null ? {} : { segmentPath }) }],
+          });
+        }}
       />
       {segmentPath === null ? null : <SegmentFocus document={reference} segmentPath={segmentPath} />}
       {documentContent}
-      {starting ? (
-        <StartThreadDialog
-          subject={{ document: reference, label: documentKey ?? documentId, ...(segmentPath === null ? {} : { segmentPath }) }}
-          onClose={() => { setStarting(false); }}
-        />
-      ) : null}
     </div>
   );
 }

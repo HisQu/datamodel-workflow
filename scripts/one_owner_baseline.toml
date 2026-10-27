@@ -37,12 +37,6 @@ reason = "SB-17, a term edit proposed in a modal. P3."
 
 [[sites]]
 rule = "work-start-modal"
-path = "frontend/src/features/processAuthoring/agent/AskTheAgentDialog.tsx"
-count = 1
-reason = "SB-10 to SB-12, Ask the agent and New ... with the agent. P2."
-
-[[sites]]
-rule = "work-start-modal"
 path = "frontend/src/features/processAuthoring/similar/UseInWorkflow.tsx"
 count = 1
 reason = "F36: a step is added from the Workflow view. P3, with P4's step list."
@@ -52,18 +46,6 @@ rule = "work-start-modal"
 path = "frontend/src/features/sources/import/ImportDialog.tsx"
 count = 1
 reason = "SB-15, F16's import dialog; import runs as a prepared Thread (WA-12). P7."
-
-[[sites]]
-rule = "work-start-modal"
-path = "frontend/src/features/threads/hosting/ForkDialog.tsx"
-count = 1
-reason = "SB-22, the fork dialog. P2."
-
-[[sites]]
-rule = "work-start-modal"
-path = "frontend/src/features/threads/start/StartThreadDialog.tsx"
-count = 1
-reason = "SB-08, the start dialog. P2."
 
 [[sites]]
 rule = "work-start-modal"
@@ -96,21 +78,3 @@ rule = "thread-start"
 path = "frontend/src/features/batches/StartBatchDialog.tsx"
 count = 2
 reason = "SB-21: plans the batch and starts it. Stays with its dialog until the orchestrator Workflow exists (WA-11)."
-
-[[sites]]
-rule = "thread-start"
-path = "frontend/src/features/processAuthoring/agent/AskTheAgentDialog.tsx"
-count = 1
-reason = "SB-13, a second Thread creator. P2."
-
-[[sites]]
-rule = "thread-start"
-path = "frontend/src/features/threads/hosting/ForkDialog.tsx"
-count = 1
-reason = "SB-22, forks from its dialog. P2."
-
-[[sites]]
-rule = "thread-start"
-path = "frontend/src/features/threads/start/StartThreadDialog.tsx"
-count = 1
-reason = "SB-13, starts the Thread from its dialog. P2."

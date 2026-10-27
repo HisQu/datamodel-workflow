@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
-import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import { closeThread, detachConnector, reopenThread } from "../../../api/threads/threadHostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
@@ -11,19 +9,15 @@ import StartBatchDialog from "../../batches/StartBatchDialog";
 import SaveAsWorkflowDialog from "../../workflowSaving/SaveAsWorkflowDialog";
 import type { MemberCandidate } from "../composer/mentions";
 import { notifyThreadListChanged } from "../data/threadListEvents";
-import { entryAnchor } from "../entries/entryAnchors";
 import AttachConnectorDialog from "../hosting/AttachConnectorDialog";
 import HandOffDialog from "../hosting/HandOffDialog";
 import ActionMenu, { type ActionMenuItem } from "./ActionMenu";
 import { threadActionLayout, type ThreadMenuAction, type ThreadPrimaryAction } from "./threadActionLayout";
 import { useThreadContext } from "./threadPageContext";
-import type { StepRunner } from "./useStepRunner";
 
 interface ThreadActionsProps {
   lastEntryNumber: number;
   members: readonly MemberCandidate[];
-  progress: Readonly<Record<string, StepProgressState>>;
-  runner: StepRunner;
 }
 
 type OpenDialog = "attach" | "handOff" | "batch" | "saveAsWorkflow" | null;
@@ -34,15 +28,13 @@ type OpenDialog = "attach" | "handOff" | "batch" | "saveAsWorkflow" | null;
  * agent, hands off and closes or reopens (T-8, T-9). What shows beside the Thread is the
  * split view's job, through the top bar (F34, WA-10).
  */
-export default function ThreadActions({ lastEntryNumber, members, progress, runner }: ThreadActionsProps) {
+export default function ThreadActions({ lastEntryNumber, members }: ThreadActionsProps) {
   const { t } = useTranslation();
-  const { threadId, overview, viewerIsHost, onForkAt, mayWrite, openTurn, openHumanStepEntry, stepName } = useThreadContext();
+  const { threadId, overview, viewerIsHost, onForkAt, mayWrite, openTurn } = useThreadContext();
   const projects = useProjects();
-  const navigate = useNavigate();
-  const location = useLocation();
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const { state, submit } = useSubmission();
-  const busy = state.status === "submitting" || runner.state.status === "submitting";
+  const busy = state.status === "submitting";
   // A batch runs this Thread's vetted Workflow, route and profile on its connector (UC-8).
   const batchSource =
     viewerIsHost && overview.workflow !== null && overview.attachedConnector !== null && overview.bindings.corpus_version !== null && overview.settings.route !== null
@@ -62,8 +54,6 @@ export default function ThreadActions({ lastEntryNumber, members, progress, runn
     viewerIsHost,
     mayWrite,
     turnOpen: openTurn !== null,
-    openHumanStepEntry,
-    followedWorkflowProgress: overview.workflow !== null && overview.workflowActive && !overview.workflowCompleted ? progress : null,
     mayFork: onForkAt !== null,
     maySaveAsWorkflow: chosenProjectPermits(projects, "propose_change"),
     mayRunOnManyDocuments: batchSource !== null,
@@ -75,16 +65,6 @@ export default function ThreadActions({ lastEntryNumber, members, progress, runn
       notifyThreadListChanged();
     });
   };
-  const goToEntry = (entry: number) => {
-    const element = document.getElementById(entryAnchor(entry));
-    if (element === null) {
-      void navigate({ search: location.search, hash: `#${String(entry)}` });
-      return;
-    }
-    element.scrollIntoView({ block: "center" });
-    // The answer's own controls, not the entry's copy and fork buttons in its header.
-    (element.querySelector<HTMLElement>("textarea, input, select") ?? element.querySelector<HTMLElement>(".app-button-primary"))?.focus({ preventScroll: true });
-  };
 
   const runPrimary = (action: ThreadPrimaryAction) => {
     switch (action.kind) {
@@ -94,11 +74,6 @@ export default function ThreadActions({ lastEntryNumber, members, progress, runn
       case "goLive":
         setDialog("attach");
         return;
-      case "answerHumanStep":
-        goToEntry(action.entry);
-        return;
-      case "runStep":
-        runner.run(action.stepKey);
     }
   };
   const primaryLabel = (action: ThreadPrimaryAction): string => {
@@ -107,10 +82,6 @@ export default function ThreadActions({ lastEntryNumber, members, progress, runn
         return t("threads.actions.reopen");
       case "goLive":
         return t("threads.actions.goLive");
-      case "answerHumanStep":
-        return t("threads.actions.answerStep");
-      case "runStep":
-        return t("threads.actions.runStep", { step: stepName(action.stepKey) });
     }
   };
   const menuItem = (action: ThreadMenuAction): ActionMenuItem => {

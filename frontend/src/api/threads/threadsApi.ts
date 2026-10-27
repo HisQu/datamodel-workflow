@@ -79,6 +79,17 @@ export function searchThreads(query: string, signal?: AbortSignal): Promise<read
   });
 }
 
+/**
+ * The longest Thread title the server takes, in characters: `title.maxLength` of
+ * `StartThreadBody` and `ForkBody` in schema/openapi.json (a test holds them equal).
+ */
+export const THREAD_TITLE_MAX_LENGTH = 200;
+
+/** A title cut to the server's limit, counting characters as the server does, not UTF-16 units. */
+export function fitThreadTitle(title: string): string {
+  return Array.from(title).slice(0, THREAD_TITLE_MAX_LENGTH).join("");
+}
+
 export interface StartThreadRequest {
   readonly projectId: string;
   readonly title: string;
@@ -91,7 +102,7 @@ export interface StartThreadRequest {
 /** Start a Thread with the server's default settings; the host picks a route on attach. */
 export function startThread(request: StartThreadRequest): Promise<ThreadOverview> {
   const body = {
-    title: request.title,
+    title: fitThreadTitle(request.title),
     workflow: request.workflow,
     bindings: { ...request.bindings, selection: request.bindings.selection ?? [], context_outputs: request.bindings.context_outputs ?? [] },
     settings: null,
@@ -191,7 +202,7 @@ export function readForkPoint(threadId: string, atEntry: number, signal?: AbortS
 export function forkThread(threadId: string, request: ForkRequest): Promise<ThreadOverview> {
   const body = {
     ...forkChoiceBody(request),
-    title: request.title,
+    title: fitThreadTitle(request.title),
     client_request_id: request.clientRequestId,
   } satisfies ApiSchema<"ForkBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/fork"), body: jsonBody(body), decodeResponse: decodeThreadOverview });
@@ -234,6 +245,12 @@ export interface TurnRequest {
   readonly clientRequestId: string;
   /** `dmw_only`: "Try with DMW only", without the host's own agent setup (agent-profiles.md AP-6). */
   readonly agentSetup?: AgentSetupKind;
+  /**
+   * Values of the step's declared inputs changed for this run (ADR-0032 D7, built
+   * provisionally, awaiting acceptance): sent as `input_values` only when not empty, so a
+   * server without the field takes every other request as before.
+   */
+  readonly inputValues?: Readonly<Record<string, unknown>>;
 }
 
 /** Run the agent now: a reply, or a step by key (also a rerun). */
@@ -244,7 +261,9 @@ export function requestTurn(threadId: string, request: TurnRequest): Promise<Thr
     client_request_id: request.clientRequestId,
     agent_setup: request.agentSetup ?? "extend",
   } satisfies ApiSchema<"RequestTurnBody">;
-  return requestJson({ method: "POST", path: threadPath(threadId, "/turns"), body: jsonBody(body), decodeResponse: readThreadEntry });
+  const inputValues = request.inputValues ?? {};
+  const sent = Object.keys(inputValues).length === 0 ? body : { ...body, input_values: inputValues };
+  return requestJson({ method: "POST", path: threadPath(threadId, "/turns"), body: jsonBody(sent), decodeResponse: readThreadEntry });
 }
 
 export function cancelTurn(threadId: string, turnId: string): Promise<TurnSummary> {

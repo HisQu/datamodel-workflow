@@ -117,8 +117,6 @@
     "aboutDraft": "Bitte schreib dieses Element ({{kind}}) für mich und schlage es in einem Änderungspaket vor. Mein bisheriger Entwurf („{{name}}“):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "Zum Element ({{kind}}) „{{name}}“ @ {{reference}}: ",
     "button": "Agent fragen",
-    "free": "Freier Thread (ohne Workflow)",
-    "freeHint": "Der Text unten wird als erste Nachricht gesendet.",
     "kinds": {
       "artifact": "Artefakt",
       "capability_overrides": "Capability-Overrides",
@@ -133,14 +131,7 @@
       "tool": "Werkzeug",
       "workflow": "Workflow"
     },
-    "message": "Erste Nachricht",
-    "newItem": "Bitte schreib ein neues Element ({{kind}}) für dieses Projekt und schlage es in einem Änderungspaket vor: ",
-    "start": "Thread starten",
-    "subtitle": "Ein neuer Thread zu diesem Element. Der Agent liest es in dieser Version, prüft seinen Vorschlag und schlägt ein Änderungspaket zur Prüfung vor.",
-    "threadTitle": "Verbessern: {{name}}",
-    "title": "Agent fragen",
-    "workflow": "Workflow",
-    "workflowHint": "Wählen Sie den Workflow „Prozess verbessern“ des Projekts; die Wahl wird gemerkt. Der Text unten füllt die erste Antwort, nach der der Workflow fragt."
+    "newItem": "Bitte schreib ein neues Element ({{kind}}) für dieses Projekt und schlage es in einem Änderungspaket vor: "
   },
   "breadcrumb": "Navigation in der Bibliothek",
   "capabilities": {
@@ -211,9 +202,8 @@
     "withAgent": "Elemente dieser Art schreibt der Agent: Text und Code werden als Text geprüft."
   },
   "item": {
-    "agentOnly": "Wird mit dem Agenten geändert.",
     "edit": "Bearbeiten (neue Version)",
-    "editHint": "Saves the next version in a change set for review."
+    "editHint": "Öffnet die Thread-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zur Prüfung vor."
   },
   "labelList": {
     "about": "Über diese Labelliste",

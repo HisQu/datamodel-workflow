@@ -1,14 +1,12 @@
 {
   "actions": {
-    "answerStep": "Answer the waiting step",
     "changeAgent": "Agent…",
     "close": "Close",
     "detach": "Go offline",
     "goLive": "Go live…",
     "handOff": "Hand off…",
     "more": "More",
-    "reopen": "Reopen",
-    "runStep": "Run {{step}}"
+    "reopen": "Reopen"
   },
   "answering": {
     "failed": "Not changed",
@@ -16,7 +14,6 @@
     "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"}
   },
   "composer": {
-    "agentCandidate": "the agent",
     "cancelTurn": "Cancel",
     "cancelling": "Cancelling…",
     "cannotWrite": {
@@ -24,8 +21,6 @@
       "savedNotHost": "This Thread is saved: the host is offline, so only they can write. Fork it to continue on your own."
     },
     "label": "Message",
-    "memberCandidate": "member",
-    "mentions": "Mentions",
     "outlook": {
       "answersNow": "The agent will answer.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
@@ -35,7 +30,99 @@
     },
     "placeholder": "Write a message, or {{mention}} to ask the agent",
     "queue": "Queue for the agent",
-    "send": "Send"
+    "send": "Send",
+    "suggestions": {
+      "kinds": {
+        "agent": "agent",
+        "document": "document",
+        "member": "member",
+        "memory": "memory",
+        "prompt": "prompt template",
+        "skill": "skill",
+        "tool": "tool"
+      },
+      "label": "Suggestions",
+      "someFailed": "Some suggestions could not be loaded."
+    }
+  },
+  "current": {
+    "defaults": {
+      "apply": {"attempt": "Keep for this attempt", "workflow": "Propose a new step version…"},
+      "legend": "Keep these values for",
+      "notYet": "Not offered yet: it needs run values and presets (ADR-0032), not yet accepted.",
+      "open": "Use as default next time…",
+      "policy": "A value used as a default never starts a step on its own; the step's start policy decides.",
+      "scopes": {
+        "attempt": {
+          "description": "The values go into this run only; no later run inherits them.",
+          "title": "This attempt"
+        },
+        "project": {
+          "description": "A project preset that new Threads start from.",
+          "title": "New Threads in this project"
+        },
+        "thread": {
+          "description": "Later runs in this Thread use them.",
+          "title": "The rest of this Thread"
+        },
+        "workflow": {
+          "description": "A new version of the step, and so of the Workflow, proposed for review.",
+          "title": "The step itself"
+        }
+      }
+    },
+    "earlier_one": "{{count}} earlier step",
+    "earlier_other": "{{count}} earlier steps",
+    "edit": "Edit this step…",
+    "editAndTryAgain": "Edit and try again…",
+    "editQuestion": "Saving a changed step makes a new Workflow version. Update this Workflow, or save a new one derived from it?",
+    "failed": "This attempt failed; its problem is in the log above. Nothing is tried again on its own.",
+    "failedAgent": "This attempt failed; its problem is in the log above. A call that may have reached the provider is never repeated on its own, so check the log before you try again.",
+    "goLiveToRun": "Put the Thread live on your connector to run its steps.",
+    "hostRuns": "Only the host runs this Thread's steps. Fork it to run them yourself.",
+    "inputs": {
+      "changed": "Changed for this run",
+      "optional": "optional",
+      "or": " or ",
+      "required": "required",
+      "reset": "Reset"
+    },
+    "kinds": {"agent": "Agent step", "human": "Person step", "tool": "Tool step"},
+    "label": "Current step",
+    "needs": "Run waits for: {{inputs}}.",
+    "newStep": "New step…",
+    "position": "Step {{position}} of {{total}} · {{workflow}}",
+    "recoveryStep": "Use a recovery step…",
+    "run": "Run “{{step}}”",
+    "runAgainFromHere": "Run again from here",
+    "running": "Running now. Its output appears above as it comes; Cancel is by the message box.",
+    "skip": "Skip",
+    "sources": {
+      "document": "This document",
+      "missing": "Missing",
+      "noResult": "No result: “{{step}}” was skipped",
+      "notSet": "Not set",
+      "project": "From the project",
+      "result": "Result of “{{step}}” ({{part}})",
+      "stepSetting": "Step setting"
+    },
+    "states": {
+      "failed": "Failed",
+      "needsInput": "Needs input",
+      "ready": "Ready",
+      "running": "Running",
+      "waitingForYou": "Waiting for you"
+    },
+    "swap": "Swap for another step…",
+    "tryAgain": "Try again",
+    "upcoming": {
+      "all": "Show all {{count}} upcoming",
+      "fewer": "Show fewer",
+      "label": "Upcoming steps",
+      "next": "Next:",
+      "starts": {"automatic": "starts automatically", "on_request": "waits for Run"},
+      "then": "Then:"
+    }
   },
   "entry": {
     "agent": "Agent",
@@ -256,6 +343,7 @@
     "workspaceProfileMissing": "Step {{steps}} reads a file from your workspace, but this profile does not open it to tools. Choose a profile with item_tools_workspace; `just connector-status` lists them."
   },
   "humanStep": {
+    "answerInCurrentStep": "Answer it in the current step, above the message box.",
     "answered": "Answers #{{entry}}",
     "cannotAnswer": "Only participants who may write now can answer.",
     "choose": "Your choice",
@@ -336,6 +424,92 @@
   },
   "page": {"loading": "Loading Thread…"},
   "people": {"unknown": "Someone (…{{id}})", "you": "You"},
+  "prepare": {
+    "author": {
+      "about": "About the {{kind}}",
+      "agent": "With the agent",
+      "agentHint": "A free Thread: the agent reads the item at this version and proposes a change set for review.",
+      "answerHint": "Fills the first answer this Workflow asks you for; you send it there.",
+      "byHand": "By hand",
+      "byHandHint": "Open the item's form here. Saving proposes a change set for review.",
+      "byHandNote": "The form opens in this pane.",
+      "editTitle": "Improve: {{name}}",
+      "how": "How",
+      "message": "First message",
+      "messageHint": "Sent as the Thread's first message.",
+      "newTitle": "New: {{name}}",
+      "openForm": "Open the form"
+    },
+    "close": "Close without starting",
+    "documents": {
+      "chosen_one": "{{count}} document",
+      "chosen_other": "{{count}} documents",
+      "hint": "Search by key or title. The first document is the subject.",
+      "limit": "Work can cover at most {{count}} documents.",
+      "none": "No documents found.",
+      "overlap": "This document is already chosen, or it contains or lies inside a chosen segment.",
+      "remove": "Remove {{document}}",
+      "results": "Matching documents",
+      "search": "Add documents",
+      "subject": "subject"
+    },
+    "earlier": {
+      "branch": "Branch from a step…",
+      "continue": "Continue",
+      "hint": "Start fresh below, or continue one of these, or branch from one of its steps. A branch is a new Thread; the earlier run stays as it is.",
+      "open": "Open",
+      "title": "Earlier runs on this document",
+      "version": "Workflow {{version}}"
+    },
+    "fork": {
+      "atEntry": "Entry #{{entry}}, as it is",
+      "beforeStep": "Before “{{step}}” (entry #{{entry}})",
+      "point": "Branch from",
+      "pointHint": "Branching before a step keeps everything before that step's newest attempt and runs the step again in the branch."
+    },
+    "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
+    "invalidTitle": "Nothing to prepare",
+    "label": "Prepare",
+    "notYetBody": "This kind of work still starts from its own page. It moves into the Thread view soon.",
+    "notYetTitle": "Not prepared here yet",
+    "run": {
+      "contentVersion": "Content version",
+      "contentVersionHint": "The version of the Workflows, prompts and data model the Thread runs on. The newest is the default.",
+      "corpus": "Corpus: {{corpus}} at its latest version.",
+      "free": "No Workflow",
+      "freeHint": "A free conversation. You can still run steps later.",
+      "freeTitle": "New Thread",
+      "hostHint": "You are the host. The agent runs once you put the Thread live on your connector.",
+      "loadingVersions": "Loading content versions…",
+      "loadingWorkflows": "Loading Workflows…",
+      "newThread": "New Thread",
+      "newest": "Newest",
+      "noContentBody": "This project is new: it has no content version and no Workflows yet. Start a free conversation now; that makes the project's first, empty content version.",
+      "noContentTitle": "No Workflows yet",
+      "noCorpus": "No corpus is chosen in Documents.",
+      "noWorkflows": "This content version has no Workflows.",
+      "openWorkflow": "Open",
+      "start": "Start",
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "title": "Title: {{title}}.",
+      "titleOnDocument": "{{name}} · {{document}}",
+      "titleOnEntries": "{{name}} on {{count}} documents",
+      "versions": "Versions",
+      "workflow": "Workflow",
+      "worksOn": "Works on"
+    },
+    "starting": "Starting…",
+    "titles": {
+      "author": "Make a new item",
+      "batch": "Run on many documents",
+      "edit": "Work on an item",
+      "fork": "Branch this Thread",
+      "import": "Import documents",
+      "memory": "Keep as memory",
+      "run": "Start work"
+    }
+  },
   "progress": {
     "planStatus": {"completed": "Done", "in_progress": "Doing", "pending": "To do"},
     "toolCalls_one": "{{count}} tool call",
@@ -356,54 +530,6 @@
     "results": "Search results",
     "searching": "Searching…",
     "titleMatch": "Title"
-  },
-  "start": {
-    "corpus": "Corpus: {{corpus}} at its latest version.",
-    "entries": {
-      "add": "Add entry",
-      "document": "Document",
-      "down": "Move down",
-      "empty": "No documents found.",
-      "find": "Search",
-      "hint": "Up to 200 distinct entries from this corpus version. Entries cannot contain each other. The first entry is the subject. Search shows up to 30 matches; narrow the search for more.",
-      "label": "Entries ({{count}})",
-      "limit": "A Thread can contain at most 200 entries.",
-      "next": "Next matches",
-      "overlap": "This entry is already selected or contains another selected entry, or lies inside one. Remove the overlapping entry first.",
-      "path": "Segment path (optional)",
-      "previous": "Previous matches",
-      "remove": "Remove",
-      "search": "Search documents by key or title",
-      "searching": "Searching documents...",
-      "segmentFailed": "That segment path could not be resolved in this document. Check the path and try again.",
-      "up": "Move up"
-    },
-    "entriesTitle": "{{title}} on {{count}} entries",
-    "freeOption": "No Workflow",
-    "freeOptionHint": "A free conversation. You can still run steps later.",
-    "freeTitle": "New Thread",
-    "hostHint": "You are the host. The agent runs once you put the Thread live on your connector.",
-    "loadingVersions": "Loading content versions…",
-    "loadingWorkflows": "Loading Workflows…",
-    "modelVersion": "Content version",
-    "newest": "Newest",
-    "noContentBody": "This project is new: it has no content version and no Workflows yet. Start a free conversation now; that makes the project's first, empty content version. To get Workflows, save a Thread that works with Save as Workflow, or propose one in the Workflow library. An administrator can also load the DMW example library (just seed-library) and pin it in this project's bindings.",
-    "noContentTitle": "No Workflows yet",
-    "noCorpus": "No corpus is chosen in Documents.",
-    "noWorkflows": "This content version has no Workflows.",
-    "onDocument": "On {{document}}",
-    "onEntries_one": "On {{count}} entry",
-    "onEntries_other": "On {{count}} entries",
-    "open": "New Thread",
-    "openLibrary": "Open the Workflow library",
-    "starting": "Starting…",
-    "steps_one": "{{count}} step",
-    "steps_other": "{{count}} steps",
-    "subjectTitle": "Thread on {{document}}",
-    "submit": "Start",
-    "threadTitle": "Title",
-    "title": "Start a Thread",
-    "workflow": "Workflow"
   },
   "status": {
     "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
@@ -602,15 +728,9 @@
   },
   "workflow": {
     "completed": "Completed",
-    "hideGraph": "Hide graph",
-    "label": "Workflow progress",
     "leave": "Leave Workflow",
     "left": "Left",
-    "rerun": "Run again",
     "resume": "Resume Workflow",
-    "run": "Run",
-    "showGraph": "Show graph",
-    "skip": "Skip",
     "states": {
       "done": "Done",
       "due": "Due",
@@ -618,7 +738,6 @@
       "in_progress": "Running",
       "not_due": "Not due",
       "skipped": "Skipped"
-    },
-    "title": "Workflow"
+    }
   }
 }

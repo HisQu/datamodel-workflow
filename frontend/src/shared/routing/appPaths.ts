@@ -74,6 +74,8 @@ export const ROUTE_PATTERNS = {
   legacyData: "/data/*",
   memories: "/memories",
   threads: "/threads",
+  /** The Thread view in preparation: work about to start (web-app.md WA-11). */
+  threadPreparation: "/threads/new",
   thread: "/threads/:threadId",
   threadHostOffer: "/threads/:threadId/host-offers/:offerId",
   batch: "/batches/:batchId",
@@ -105,6 +107,12 @@ export const WORKFLOW_ADD_PARAMETER = "add";
 
 /** A step of the Workflow whose form the editor opens: a graph card's "Edit…". */
 export const WORKFLOW_EDIT_STEP_PARAMETER = "step";
+
+/** The preparation view's intent, as JSON (WA-11); built and read by `features/threads/prepare/` only. */
+export const PREPARATION_INTENT_PARAMETER = "intent";
+
+/** The idempotency key of the preparation's Start, made once per `threads.prepare` call. */
+export const PREPARATION_REQUEST_PARAMETER = "request";
 
 /** The request reference a problem report starts from. */
 export const ISSUE_REPORT_REFERENCE_PARAMETER = "reference";
@@ -172,6 +180,9 @@ export const appPaths = {
   memories: (state: MemoryState = DEFAULT_MEMORY_VIEW) =>
     state === DEFAULT_MEMORY_VIEW ? ROUTE_PATTERNS.memories : `${ROUTE_PATTERNS.memories}?${new URLSearchParams({ [MEMORY_STATE_PARAMETER]: state }).toString()}`,
   threads: () => ROUTE_PATTERNS.threads,
+  /** The Thread view preparing work: open it through `threads.prepare(intent)`, never directly. */
+  threadPreparation: (intentJson: string, requestKey: string) =>
+    `${ROUTE_PATTERNS.threadPreparation}?${new URLSearchParams({ [PREPARATION_INTENT_PARAMETER]: intentJson, [PREPARATION_REQUEST_PARAMETER]: requestKey }).toString()}`,
   /** A Thread, and optionally one of its entries as the fragment (`#12`), as cited. */
   thread: (threadId: string, entryNumber: number | null = null) => {
     const threadPath = `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}`;

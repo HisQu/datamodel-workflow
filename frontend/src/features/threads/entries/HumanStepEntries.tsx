@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep, newClientKey } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { clearFirstMessage, readFirstMessage } from "../start/firstMessage";
+import { clearPreparedAnswer, readPreparedAnswer } from "../prepare/preparedAnswer";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -21,8 +21,9 @@ import { useThreadContext } from "../page/threadPageContext";
 import { responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
 
 /**
- * Human steps (workflows.md W-11): the frozen instructions and inputs, and, while the step
- * waits, the answer: a comment, a choice, or the reviewed result, confirmed or edited. A
+ * Human steps (workflows.md W-11): the frozen instructions and inputs in the log, and, while
+ * the step waits, the answer in the current step's place (F33; one editor per request): a
+ * comment, a choice, or the reviewed result, confirmed or edited. A
  * review of annotations edits them in v1's span editor; the person's set is what the
  * Workflow proposes (decision.dmw.review-makes-the-proposal).
  */
@@ -36,7 +37,8 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
       <p className="app-text-muted text-xs">{t("threads.humanStep.requested", { step: payload.step_key })}</p>
       <MarkdownRenderer content={payload.instructions} className="app-markdown text-sm" />
       {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
-      {open && mayWrite ? <HumanStepAnswer entry={entry} payload={payload} /> : <HumanStepInputs inputs={payload.inputs} />}
+      <HumanStepInputs inputs={payload.inputs} />
+      {open && mayWrite ? <p className="app-text-muted text-xs">{t("threads.humanStep.answerInCurrentStep")}</p> : null}
       {open && !mayWrite ? <p className="app-text-muted text-xs">{t("threads.humanStep.cannotAnswer")}</p> : null}
     </div>
   );
@@ -78,11 +80,12 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
   return <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} className="mt-1" />;
 }
 
-function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
+/** The answer to the person step that waits: the current step shows it (F33). */
+export function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t } = useTranslation();
   const { threadId } = useThreadContext();
   const definition = responseDefinition(payload.response);
-  const [comment, setComment] = useState(() => readFirstMessage(threadId) ?? "");
+  const [comment, setComment] = useState(() => readPreparedAnswer(threadId) ?? "");
   const [choice, setChoice] = useState<string | null>(null);
   const [workspaceFile, setWorkspaceFile] = useState("");
   const [clientRequestId] = useState(newClientKey);
@@ -111,7 +114,7 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
         workspaceFile: definition.kind === "workspace_file" ? workspaceFile.trim() : null,
         clientRequestId,
       });
-      clearFirstMessage(threadId);
+      clearPreparedAnswer(threadId);
     });
   };
 

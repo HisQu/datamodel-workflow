@@ -4,8 +4,8 @@ import { useSubmission, type SubmissionState } from "../../../shared/state/useSu
 
 export interface StepRunner {
   readonly state: SubmissionState;
-  /** Run or rerun a step now (FR-WF-4). */
-  readonly run: (stepKey: string) => void;
+  /** Run or rerun a step now (FR-WF-4), with values changed for this run (ADR-0032, provisional). */
+  readonly run: (stepKey: string, inputValues?: Readonly<Record<string, unknown>>) => void;
   /** Skip a step, or leave or resume the Workflow. */
   readonly act: (event: "skipped" | "left" | "resumed", stepKey: string | null) => void;
 }
@@ -19,9 +19,9 @@ export function useStepRunner(threadId: string, lastEntryNumber: number): StepRu
 
   return {
     state,
-    run: (stepKey) => {
+    run: (stepKey, inputValues) => {
       submit(async () => {
-        await requestTurn(threadId, { kind: "step", stepKey, clientRequestId: keyFor(stepKey) });
+        await requestTurn(threadId, { kind: "step", stepKey, clientRequestId: keyFor(stepKey), ...(inputValues === undefined ? {} : { inputValues }) });
         requestKeys.delete(stepKey);
       });
     },

@@ -1,19 +1,14 @@
-import type { StepProgressState, ThreadState } from "../../../api/threads/threadDecoders";
+import type { ThreadState } from "../../../api/threads/threadDecoders";
 
 /**
  * Which of a Thread's actions the header offers, and at what weight (design review item 2):
  * one primary action for the Thread's state, Fork beside it, and the rest in a "More" menu.
- * Pure, so each state's primary action is tested in one place.
+ * Running a step and answering a person step belong to the current step, in its own place
+ * (F33). Pure, so each state's primary action is tested in one place.
  */
 
 /** Actions that can lead the header. */
-export type ThreadPrimaryAction =
-  | { readonly kind: "reopen" }
-  | { readonly kind: "goLive" }
-  /** Go to the human step that waits for an answer. */
-  | { readonly kind: "answerHumanStep"; readonly entry: number }
-  /** Run the Workflow's next due step. */
-  | { readonly kind: "runStep"; readonly stepKey: string };
+export type ThreadPrimaryAction = { readonly kind: "reopen" } | { readonly kind: "goLive" };
 
 /** Actions of the "More" menu, in the order shown. */
 export type ThreadMenuAction = "goLive" | "changeAgent" | "goOffline" | "handOff" | "saveAsWorkflow" | "runOnManyDocuments" | "close" | "reopen";
@@ -25,9 +20,6 @@ export interface ThreadActionFacts {
   readonly mayWrite: boolean;
   /** The agent or a tool works on a turn. */
   readonly turnOpen: boolean;
-  readonly openHumanStepEntry: number | null;
-  /** `null` for a Thread without a Workflow, or one that left it. */
-  readonly followedWorkflowProgress: Readonly<Record<string, StepProgressState>> | null;
   readonly mayFork: boolean;
   readonly maySaveAsWorkflow: boolean;
   /** The host can run this Thread's setup on many documents (UC-8). */
@@ -48,8 +40,7 @@ export function threadActionLayout(facts: ThreadActionFacts): ThreadActionLayout
 }
 
 /**
- * Closed: the host reopens. While a turn runs, nothing leads. Then a human step waiting
- * for an answer; then a saved Thread's host goes live; then the next due step runs.
+ * Closed: the host reopens. While a turn runs, nothing leads. Then a saved Thread's host goes live.
  */
 function primaryAction(facts: ThreadActionFacts): ThreadPrimaryAction | null {
   if (facts.state === "closed") {
@@ -58,14 +49,7 @@ function primaryAction(facts: ThreadActionFacts): ThreadPrimaryAction | null {
   if (facts.turnOpen) {
     return null;
   }
-  if (facts.openHumanStepEntry !== null && facts.mayWrite) {
-    return { kind: "answerHumanStep", entry: facts.openHumanStepEntry };
-  }
-  if (facts.state === "saved" && facts.viewerIsHost) {
-    return { kind: "goLive" };
-  }
-  const nextStep = facts.mayWrite && facts.followedWorkflowProgress !== null ? nextDueStep(facts.followedWorkflowProgress) : null;
-  return nextStep === null ? null : { kind: "runStep", stepKey: nextStep };
+  return facts.state === "saved" && facts.viewerIsHost ? { kind: "goLive" } : null;
 }
 
 function menuActions(facts: ThreadActionFacts): ThreadMenuAction[] {
@@ -82,9 +66,4 @@ function menuActions(facts: ThreadActionFacts): ThreadMenuAction[] {
     ["reopen", host && !open],
   ];
   return actions.filter(([, offered]) => offered).map(([action]) => action);
-}
-
-/** The first step, in the Workflow's order, that is due. */
-export function nextDueStep(progress: Readonly<Record<string, StepProgressState>>): string | null {
-  return Object.entries(progress).find(([, state]) => state === "due")?.[0] ?? null;
 }

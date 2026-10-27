@@ -117,8 +117,6 @@
     "aboutDraft": "Please write this {{kind}} for me and propose it in a change set. My draft so far (“{{name}}”):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "About the {{kind}} “{{name}}” @ {{reference}}: ",
     "button": "Ask the agent",
-    "free": "Free Thread (no Workflow)",
-    "freeHint": "The text below is sent as the first message.",
     "kinds": {
       "artifact": "artifact",
       "capability_overrides": "capability overrides",
@@ -133,14 +131,7 @@
       "tool": "tool",
       "workflow": "Workflow"
     },
-    "message": "First message",
-    "newItem": "Please write a new {{kind}} for this project and propose it in a change set: ",
-    "start": "Start the Thread",
-    "subtitle": "A new Thread about this item. The agent reads it at this version, checks its proposal and proposes one change set for review.",
-    "threadTitle": "Improve: {{name}}",
-    "title": "Ask the agent",
-    "workflow": "Workflow",
-    "workflowHint": "Pick the project's “Improve this process” Workflow; your choice is remembered. The text below fills the first answer the Workflow asks you for."
+    "newItem": "Please write a new {{kind}} for this project and propose it in a change set: "
   },
   "breadcrumb": "Library navigation",
   "capabilities": {
@@ -211,9 +202,8 @@
     "withAgent": "Items of this kind are written with the agent: their text and code are reviewed as text."
   },
   "item": {
-    "agentOnly": "Changed with the agent.",
     "edit": "Edit",
-    "editHint": "Saves the next version in a change set for review."
+    "editHint": "Opens the Thread view: edit it by hand or with the agent. Saving proposes the next version for review."
   },
   "labelList": {
     "about": "About this label list",
