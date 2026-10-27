@@ -68,3 +68,17 @@ class GroupId(TypedIdentifier):
     """One permission group, of the installation or of one project (F18)."""
 
     __slots__ = ()
+
+
+@final
+class GroupMembershipId(TypedIdentifier):
+    """One person's place in one group (F18)."""
+
+    __slots__ = ()
+
+
+@final
+class GroupGrantId(TypedIdentifier):
+    """One role a project gives one group (F18)."""
+
+    __slots__ = ()

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 from pydantic import Field
 
 from dmw.accounts.domain.groups import Group, GroupGrant, GroupMember, GroupName
-from dmw.accounts.domain.identifiers import GroupId
+from dmw.accounts.domain.identifiers import GroupGrantId, GroupId, GroupMembershipId
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
@@ -71,6 +71,7 @@ class _GroupDocument(StoredDocument):
 
 
 class _GroupMemberDocument(StoredDocument):
+    id: uuid.UUID = Field(alias="_id")
     group_id: uuid.UUID
     user_id: uuid.UUID
     added_by: uuid.UUID
@@ -78,6 +79,7 @@ class _GroupMemberDocument(StoredDocument):
 
 
 class _GroupGrantDocument(StoredDocument):
+    id: uuid.UUID = Field(alias="_id")
     project_id: uuid.UUID
     group_id: uuid.UUID
     role: ProjectRole
@@ -149,6 +151,7 @@ class GroupMemberRepository:
     async def insert(self, member: GroupMember) -> InsertOutcome:
         """`DUPLICATE_KEY` if the person is in the group already."""
         document = _GroupMemberDocument(
+            id=GroupMembershipId.generate().value,
             group_id=member.group_id.value,
             user_id=member.user_id.value,
             added_by=member.added_by.value,
@@ -199,6 +202,7 @@ class GroupGrantRepository:
     async def insert(self, grant: GroupGrant) -> InsertOutcome:
         """`DUPLICATE_KEY` if the project gives the group a role already."""
         document = _GroupGrantDocument(
+            id=GroupGrantId.generate().value,
             project_id=grant.project_id.value,
             group_id=grant.group_id.value,
             role=grant.role,
