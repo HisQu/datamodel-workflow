@@ -169,7 +169,7 @@ class LiveHub:
     # ------------------------------------------------------------ events
 
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
-        state = await self._thread_state(event.thread_id)
+        caught_up: list[LiveConnection] = []
         for connection in list(self._connections):
             subscription = connection.subscriptions.get(event.thread_id)
             if subscription is None:
@@ -183,6 +183,9 @@ class LiveHub:
                     limit=event.number - subscription.last_sent,
                 )
                 await self._send_entries(connection, event.thread_id, subscription, entries)
+            caught_up.append(connection)
+        state = await self._thread_state(event.thread_id)
+        for connection in caught_up:
             if state is not None:
                 await self._send(connection, state)
         await self._feed.thread_changed(list(self._connections), event.thread_id, event.project_id)
