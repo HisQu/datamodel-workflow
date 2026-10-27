@@ -734,3 +734,12 @@ instead.":
 On the orchestrator's note that the next demo (batches 6 and 7) is ready until 23:00 Berlin:
 
 > we ll do that tmr mornign i am tired sorry you can tell it to shut it down for now if its not alreadyh appened i ll wait until the other work has been folded in
+
+## The vocabulary rework: review the whole file against the standards (27 Oct, late evening)
+
+On the first vocabulary question ("What is a "Port", and how does it connect to the outside
+vocabularies?", options A to C):
+
+> let me know if i can review the Demo with you
+>
+> because the vocabulariy thign is a bit weird i would like to just review the ttl file, reviewing thigns only on their own is a bit weird, i don'T know what vocabularies are out there, what alrady agreed upon standard vocabularie s are there in the ontology world for these kidns of strctures and what do we align to, what would be the industry standard way for such a tool like we have
