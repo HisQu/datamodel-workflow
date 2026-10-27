@@ -33,7 +33,8 @@ export default function ThreadMemories({ projectId, threadId, revision }: Thread
         listMemories(projectId, null, null, signal, { keptIn: threadId }),
         listMemories(projectId, null, null, signal, { attachedTo: threadId }),
       ]);
-      return { keptHere, keptFromHere, revision };
+      // Only this Thread's own memory, whatever the catalogue returns for the filter.
+      return { keptHere: keptHere.filter((memory) => memory.keptIn === threadId), keptFromHere, revision };
     },
     [projectId, threadId, revision],
   );
