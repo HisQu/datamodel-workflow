@@ -883,6 +883,46 @@ operations. The engine is decided after it.
 **Delegated (27 Oct).** He leaves the engine choice to the companion, decided on the benchmark.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-search-engine-is-the-companions-call-f31)
 
+**Benchmark (27 Oct, night)** (`.local/search-bench/report.md`, scripts beside it; 72,070 RG
+documents, three trials each, 19 word, abbreviation, AND and accent probes, p95 of common queries):
+
+| Engine | Memory while searching | Common-query p95 | Fuzzy | Phrase, AND/OR | Extra service |
+|---|---|---|---|---|---|
+| SQLite FTS5, v2's adapter as built | 43 MiB | 723 ms | no | engine yes, adapter no | none, in process |
+| MongoDB `$text` | 326 MiB (`mongod`) | 195 ms | no | weak, no general AND | none |
+| MongoDB Search, `$search` + `mongot` | 1,286 MiB (900 of it Java) | 7.5 ms | yes, 1 and 2 | yes, plus highlighting | Java/Lucene `mongot` |
+
+Rare words are fast in all three (1–8 ms). SQLite is slow only on very common terms ("dioc.",
+"cler.", "Johannes"): its query sorts every matching segment by BM25 across the version joins
+(`USE TEMP B-TREE FOR ORDER BY`), which is fixable. Self-managed MongoDB Search and Vector Search
+have been generally available since 1 July 2026 (SSPL). Vector search needs `mongot` and stored
+embeddings, roughly 0.2 GiB of raw vectors per document embedding of the RG, 0.66 GiB per segment.
+Semantics differ: v2's adapter requires every word in one segment, while v1 and both MongoDB
+variants allow AND across a document's subentries.
+
+**Decided by the companion on his delegation (27 Oct, night).**
+- **One search, two engines behind the existing `CorpusSearch` port.** One search operation over
+  all corpora the user may read, or a chosen selection. One typed query parser, independent of
+  the engine, with Simeon's syntax: quoted phrases, `AND`, `OR`, fuzzy `~1`/`~2`, and his parser
+  tests from `7d072dff` as acceptance cases. AND works at document level, across subentries, as in
+  v1.
+- **SQLite FTS5 stays the default.** Native, about 43 MiB, no Java, no extra service, which fits
+  his rule to prefer native, memory-light tools and runs on a plain PC. Its common-term bottleneck
+  gets fixed, with a measured target of p95 at or under 100 ms for the common probes on the RG,
+  rerun with the bench scripts. Phrases, OR and prefix come from FTS5 itself. Fuzzy matching on
+  SQLite is built natively if a tested approach meets the same target; otherwise fuzzy is offered
+  only by the second engine. A search across several corpora merges results with a defined rank
+  fusion and gets its own benchmark.
+- **MongoDB Search as an optional second engine**, switched on per installation, for complete
+  fuzzy matching and, later, vector search. It costs about 0.9 GiB more memory and runs Java, so
+  it's off by default. The setting says so plainly. This is the natural home for Simeon's further
+  search work after this version ships.
+- **Not chosen:** MongoDB `$text`. It has no fuzzy matching, no general AND and no highlighting,
+  so it can't carry Simeon's syntax.
+- **Why this way round.** His "i thought its cheap to do the mongo search thing" is true for
+  money (no fee self-managed) but not for memory: the Java process alone takes about 900 MiB. The
+  default stays light; the fast, complete engine is one switch away.
+
 **Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F32 · The connector: onboarding, a visible state, and cloud models only with permission
