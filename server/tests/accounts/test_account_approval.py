@@ -130,7 +130,7 @@ async def test_sign_up_notifies_only_opted_in_active_administrators_and_records_
             (AccountState.PENDING_VERIFICATION, AccountState.PENDING_APPROVAL),
             (AccountState.PENDING_APPROVAL, AccountState.REJECTED),
         ]
-        assert history[-1].actor == administrator.id.value
+        assert history[-1].actor == administrator.id
         await accounts.users.set_notification_preference(principal, enabled=False)
         count = len(await sent_emails(accounts))
         await register(accounts, email("quiet.again"))
@@ -328,7 +328,7 @@ async def test_without_mail_an_administrator_approves_an_unverified_account(
             AccountState.PENDING_VERIFICATION,
             AccountState.ACTIVE,
         )
-        assert history[-1].actor == administrator.id.value
+        assert history[-1].actor == administrator.id
 
 
 @pytest.mark.mongo_integration
