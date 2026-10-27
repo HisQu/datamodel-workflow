@@ -588,3 +588,103 @@ PC name, system, version, key fingerprint, and Continue setup, Show your connect
 code:
 
 > Also where does this conenctor run on my PC i can'T know, like can we make a tray icon or sth, something industry standard to keep the user in control
+
+## Second demo round (27 Oct, before lunch): the graph, Run this Workflow, split close, labels, going live, the step view, the connector, Fork, layouts, card kinds (F51 to F61)
+
+With a screenshot of the Workflow graph of "Modelling mode: annotate and model" (legend, input cards
+on top, step cards with typed ports such as "corpus · Item", "expanded · Text units", many
+"Type not declared"):
+
+> Clicking an element here, opens a modal view for editing the entire workflow, that makes it hard, i would have the standard actions be simpler, like being able to view the workflow and having edits to specific steps in the edit button
+
+With a screenshot of step 2 "Annotate the entry for modelling" opened on its card (Edit…, Ask the
+agent, "Edits are proposed as a change set for review.", Does, Prompt, Reads, Gives, Agent, May
+call):
+
+> And we don't need ask the agent, and edit should just be something that all these steps have -> and editing opens a Thread not a modal view, modal view in a thread is the way we discussed
+
+With a screenshot of the port tab "corpus · Item":
+
+> What does corpus item mean
+
+With a screenshot of the Workflow page header ("Modelling mode: annotate and model", Run this
+Workflow…, Edit, Ask the agent, the legend):
+
+> I clicked run this workflow, and the thread view does not actually load the workflow, as the one being run. We can still be in the thread view and go back to the select other workflows view sure, but if i selected one already i expect the context to carry over
+
+With a screenshot of the section bar in split view ("Documents" with a small R, "Workflows" with a
+small L, Threads, Data model, Reviews, Memories, the split button):
+
+> i jus t noticed, clickign the split view button, to close the split view when both are open, closes the right one. The wanted behaviour would be keeping the active one open!
+
+With a screenshot of the Thread "Draft competency questions: petitions, mandates and…" with the
+badge "Wartet auf Sie":
+
+> This label waiting for you oder wartet auf sie
+> shoudl be Input / Eingabe
+> -> i beleive we should just use same nomenclature as T3 code
+
+With a screenshot of the line "Schalten Sie den Thread auf Ihrem Connector live, um seine Schritte
+auszuführen.":
+
+> This should not exist, if we connected, this should be automatic, if i open a new thread, only if i  take a thread from someone else i can see making sense for this, make some suggestions why this design exists, and how to improve it, what is industry standard?
+
+With a screenshot of the Thread "Modelling mode: annotate and model" (Gespeichert, Von Ihnen
+gehostet, Live schalten …, Abzweigen, Mehr, Werkzeugaufrufe Kompakt; the first entry; the current
+step "Schritt 1 von 15 · 1. Expand abbreviations", Werkzeugschritt, Braucht Eingaben, "table ·
+erforderlich: Aus dem Projekt", "units · erforderlich: Fehlt", "Ausführen wartet auf: units.",
+"Schalten Sie den Thread auf Ihrem Connector live, um seine Schritte auszuführen.", buttons
+„Expand abbreviations" ausführen, Überspringen, Diesen Schritt bearbeiten…, Gegen einen anderen
+Schritt tauschen…, Neuer Schritt…; the message box with "Nur Menschen lesen das." and "Agent
+antwortet: wenn angesprochen"; then "Als Nächstes: Annotate the entry for modelling · startet
+automatisch", two "Danach" rows and "Alle 14 kommenden zeigen"):
+
+> This view overall: I think we should have it more simplified, there should be some way to generate the step input cards and have all the things prefilled that already have stuff, like a prewritten Prompt for example
+>
+> Can you explain waht it measn that there is 'Nur Menschen lesen das'
+>
+> there are many text lines here that i don'T understand, can you clarify this view
+>
+> Now next issue:
+
+With four screenshots: a Git Bash terminal (`dmw-connector pair …` not found; the same through
+`node …/connector/dist/cli/main.js pair http://localhost:5173`, paired, "Add this to
+C:\Users\Johannes\AppData\Roaming\DMW\connector\connector.toml: [[servers]] origin =
+"http://localhost:5173""; then `dmw-connector run` not found); the setup guide "Diesen PC
+einrichten" at step "Starten" ("Starten Sie den Connector und lassen Sie ihn laufen, solange Sie
+in Threads arbeiten: dmw-connector run", "Warte auf Ihren Connector …"); the dialog "Agent und
+Connector" ("Nichts von Ihnen ist verbunden … Ihren PC verbinden", "Kein Connector online … dmw-
+connector run", Connector koppeln, Ihre Connectors, Erneut prüfen); and Profile › Connectors with
+"Kraris-GPTler connector", Aktiv, "Erreichbarkeit: Noch nicht verbunden", "Agenten: Noch kein
+Bericht", and "2 widerrufene Connectors":
+
+> The connector is live, but doesn't work, what is the problem here, can you see if there is a bug, i don't udnerstand this workflow, and there is too much text and too much complications here, that must be somethign we can do simpler
+
+With a screenshot of the button "Abzweigen":
+
+> This button on itself seems literally translated, and doesnt make sense i would expect the fork icon from github
+
+With a screenshot of the graph of "Extract knowledge from the entry" (input cards Unter-Workflow
+"Prepare the entry", Artefakt "Corpus description", Artefakt "Annotation guideline", Labelliste "RG
+core labels (v1)", each with "Typ nicht deklariert"; steps 2 Agentenschritt, 3 Personenschritt,
+4 Agentenschritt "Talk to the process assistant" with "Wartet auf Ausführen"):
+
+> For workflows, especially if people use mobile or other devises or have split view,it woudl be nice to have a setting to switch between vertical layout (where the extra stuff is to the side and the main line is on the left side set up verically
+
+With a screenshot of the legend ("Wartet auf Ausführen", "Erforderliche Eingabe", "Optionale
+Eingabe", "Annotationen Datentyp", "Ausgabe später nicht genutzt"):
+
+> there is redundant stuff here, check what is useful
+>
+> -> legend could be more concise
+
+With a screenshot of the opened card Artefakt "Corpus description" (Bearbeiten …, Agent fragen,
+"Änderungen werden als Änderungssatz zur Prüfung vorgeschlagen.", Erstellt von: Von Hand erstellt,
+Version 429729; "Typ nicht deklariert" below):
+
+> please explain this card i don'T udnerstand what it does nor how it works, maybe we can find out how to solve those types of issue, what would be a better approach
+>
+> -> what are artefacts and Unterworkflow and labellate, what do they have in common. We might be able to unify architectural stuff. i would expect tool steps, agent steps, and person steps
+> -> and better would be if they were also distinct slightly in color that fits with the theme
+>
+> Send off what already is a workable item without further input to the orchestrator, the rest we ll discuss after lunch
