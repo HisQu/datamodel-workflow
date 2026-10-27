@@ -1,4 +1,4 @@
-import { isAppPath } from "./splitAddress";
+import { isAppPath } from "../workspace/workspaceAddress";
 
 /**
  * The side page of the split view is this app in a same-origin frame (web-app.md WA-2). The

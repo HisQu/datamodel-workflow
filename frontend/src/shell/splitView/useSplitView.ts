@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { reportedSidePath } from "./sidePane";
-import { defaultSidePath, mainPathOf, sidePathOf, splitAddress } from "./splitAddress";
+import { defaultSidePath, mainPathOf, sidePathOf, splitAddress } from "../workspace/workspaceAddress";
 
 /** Two pages side by side from this width; narrower screens show the main page only. */
 const WIDE_SCREEN_QUERY = "(min-width: 1024px)";

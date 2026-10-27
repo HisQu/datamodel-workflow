@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSidePath, isAppPath, mainPathOf, sidePathOf, splitAddress } from "./splitAddress";
+import { defaultSidePath, isAppPath, mainPathOf, sidePathOf, splitAddress } from "./workspaceAddress";
 
 describe("the split view's address", () => {
   it("reads the side page from `split`", () => {

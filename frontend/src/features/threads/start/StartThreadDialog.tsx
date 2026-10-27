@@ -7,7 +7,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { formatCollectionVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
+import { formatCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
@@ -23,15 +23,12 @@ import { useCorpusSelection } from "../../sources/corpus/corpusSelectionContext"
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { versionLabel } from "../data/versionLabels";
 import { BESIDE_SOURCE_QUERY } from "../beside/besidePanes";
+import type { ThreadSubject } from "../prepare/threadIntent";
 import EntriesSection from "./EntriesSection";
 import { entryBindings } from "./entrySelection";
 
-/** The document a Thread is started on ("Start Thread with…" on a source page, UX §4.6). */
-export interface ThreadSubject {
-  readonly document: DocumentVersionRef;
-  readonly label: string;
-  readonly segmentPath?: string;
-}
+/** The document a Thread is started on ("Start Thread with…" on a source page, UX §4.6); one definition, in the intent. */
+export type { ThreadSubject } from "../prepare/threadIntent";
 
 interface StartThreadDialogProps {
   subject: ThreadSubject | null;

@@ -1,0 +1,6 @@
+/**
+ * The workspace owner's public module (web-app.md WA-10). Features import from here only;
+ * everything else in `shell/workspace/` is private.
+ */
+export { usePaneQuery, useWorkspace } from "./useWorkspace";
+export type { AppPath, OpenOptions, PaneId, PaneQuery, PaneQueryOptions, Placement, SplitCommands, Workspace } from "./workspaceTypes";

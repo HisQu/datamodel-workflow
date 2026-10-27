@@ -41,6 +41,13 @@ export function sidePathOf(search: string): string | null {
   return path !== null && isAppPath(path) ? withoutNestedSplit(path) : null;
 }
 
+/** A pane's own query: `search` without the layout's `split`. */
+export function withoutLayout(search: string): URLSearchParams {
+  const parameters = new URLSearchParams(search);
+  parameters.delete(SPLIT_PARAMETER);
+  return parameters;
+}
+
 /** The main page's own address, without the side page. */
 export function mainPathOf(address: AddressParts): string {
   const parameters = new URLSearchParams(address.search);
