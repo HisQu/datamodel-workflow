@@ -118,7 +118,9 @@ def test_run_removes_its_stack_on_every_exit(
         if "rm" in argv:
             removed.append(argv)
         exists = "inspect" in argv and left_over
-        return subprocess.CompletedProcess(argv, 0 if exists else 1, "", "")
+        return subprocess.CompletedProcess(
+            argv, 0 if exists else 1, "", "" if exists else "No such object"
+        )
 
     def interrupted(*_args: object) -> str:
         raise KeyboardInterrupt

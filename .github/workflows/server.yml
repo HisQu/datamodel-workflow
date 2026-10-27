@@ -26,11 +26,6 @@ jobs:
         working-directory: server
     steps:
       - uses: actions/checkout@v7
-      # The disposable stack `just gate` runs the suite against: mongod with mongot beside it
-      # (scripts/mongo_search.py). Its URL runs the MongoDB tests instead of skipping them.
-      - name: MongoDB
-        working-directory: .
-        run: python3 scripts/mongo_search.py up dmw-ci --owner ci --profile full-suite >> "$GITHUB_ENV"
       - uses: astral-sh/setup-uv@v10.3.0
         with:
           version: "0.9.17"
@@ -46,5 +41,8 @@ jobs:
         run: uv run mypy
       - name: Import contracts
         run: uv run lint-imports
+      # Against the disposable stack `just gate` uses: mongod with mongot beside it, started
+      # and removed around the tests (scripts/mongo_search.py run).
       - name: Tests
-        run: uv run pytest
+        working-directory: .
+        run: python3 scripts/mongo_search.py run --owner ci --profile full-suite dmw-ci uv run --directory server pytest

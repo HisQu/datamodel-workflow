@@ -33,6 +33,7 @@ from tests.content.corpus.test_corpus_lookup_routes import (
     _administrator,
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.mongo_databases import TEST_MONGO_URL
 from tests.source_control.live_git import _Server
 from tests.support import at
 
@@ -47,14 +48,16 @@ if TYPE_CHECKING:
 
 # Read before isolated_environment clears DMW_*.
 LIVE_ENV: Final = {
-    name: os.environ[name]
-    for name in (
-        "DMW_TEST_MONGO_URL",
-        "DMW_TEST_QLEVER_URL",
-        "DMW_TEST_RESEARCHSPACE_URL",
-        "DMW_TEST_ROUND_TRIP_PORT",
-    )
-    if os.environ.get(name)
+    **({"DMW_TEST_MONGO_URL": TEST_MONGO_URL} if TEST_MONGO_URL else {}),
+    **{
+        name: os.environ[name]
+        for name in (
+            "DMW_TEST_QLEVER_URL",
+            "DMW_TEST_RESEARCHSPACE_URL",
+            "DMW_TEST_ROUND_TRIP_PORT",
+        )
+        if os.environ.get(name)
+    },
 }
 REQUIRED_FLAGS: Final = (
     "DMW_TEST_MONGO_URL",

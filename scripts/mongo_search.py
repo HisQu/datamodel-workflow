@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -287,13 +288,15 @@ def remove_disposable(docker: str, stack: SearchStack) -> list[str]:
     _docker([docker, "rm", "--force", "--volumes", stack.mongot, stack.mongo])
     _docker([docker, "network", "rm", stack.network])
     containers = [
-        name for name in (stack.mongot, stack.mongo) if _exists(docker, "container", name)
+        name for name in (stack.mongot, stack.mongo) if _still_there(docker, "container", name)
     ]
-    return containers + ([stack.network] if _exists(docker, "network", stack.network) else [])
+    return containers + ([stack.network] if _still_there(docker, "network", stack.network) else [])
 
 
-def _exists(docker: str, kind: str, name: str) -> bool:
-    return _docker([docker, kind, "inspect", name]).returncode == 0
+def _still_there(docker: str, kind: str, name: str) -> bool:
+    """Unless Docker says it has no such object: a Docker that does not answer proves nothing."""
+    inspected = _docker([docker, kind, "inspect", name])
+    return inspected.returncode == 0 or re.search(r"No such|not found", inspected.stderr) is None
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -343,7 +346,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
 def _removed(stack: SearchStack) -> int:
     """Remove the stack; 1, said aloud, if any of it is still there."""
     if remaining := remove_disposable("docker", stack):
-        sys.stderr.write(f"Could not remove {', '.join(remaining)}; remove it by hand.\n")
+        sys.stderr.write(f"Could not remove or check {', '.join(remaining)}; remove it by hand.\n")
         return 1
     return 0
 
