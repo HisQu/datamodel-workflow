@@ -71,6 +71,11 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(() => writer.setAgentEnabled("nobody", false)).toThrow(ConfigurationError);
     expect(writer.setAgentEnabled("mine", false)).toBe("changed");
 
+    // A line that only looks like the setting, inside a multi-line string: refused, not half done.
+    const tricky = fileWith(`[agents.codex]\nlogin_hint = """\nenabled = true\n"""\nenabled = true\n`);
+    expect(() => new ConfigurationWriter(tricky).setAgentEnabled("codex", false)).toThrow(/by hand/);
+    expect(loadConfiguration(tricky).agents["codex"]).toBeDefined();
+
     const broken = fileWith("[limits\n");
     expect(() => new ConfigurationWriter(broken).addServer("http://localhost:5173")).toThrow(ConfigurationError);
     expect(fs.readFileSync(broken, "utf8")).toBe("[limits\n");

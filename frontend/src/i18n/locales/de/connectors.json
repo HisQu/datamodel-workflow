@@ -108,6 +108,7 @@
   "providers": {
     "addKey": "Hinterlegen Sie den Schlüssel in einem Terminal auf dem PC:",
     "connect": "Auf diesem PC einrichten",
+    "connectOn": "Auf {{pc}} einrichten",
     "kinds": {"agent": "Agent", "api_key": "API-Schlüssel"},
     "models_one": "{{count}} LLM",
     "models_other": "{{count}} LLMs",
@@ -116,6 +117,7 @@
     "orInstall": "Die Seite auf dem PC sagt, wie Sie ihn installieren.",
     "orTerminal": "Oder in einem Terminal auf dem PC:",
     "signIn": "Auf diesem PC anmelden",
+    "signInOn": "Auf {{pc}} anmelden",
     "startConnector": "Starten Sie den Connector auf diesem PC.",
     "states": {
       "needs_key": "Schlüssel nötig",

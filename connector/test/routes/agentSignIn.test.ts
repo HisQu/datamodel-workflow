@@ -22,6 +22,13 @@ describe("how an agent signs in, as it announces in initialize (CN-3, F49)", () 
     });
     expect(method).toEqual({ kind: "agent", id: "chat-gpt", name: "ChatGPT" });
     expect(signInMethodOf({ authMethods: [{ id: "api-key", name: "API Key" }] })).toBeNull();
+    const keyProgramFirst = signInMethodOf({
+      authMethods: [
+        { type: "terminal", id: "api-key-login", name: "API key", args: ["--api-key"] },
+        { type: "terminal", id: "browser-login", name: "Browser", args: ["login"] },
+      ],
+    });
+    expect(keyProgramFirst).toMatchObject({ kind: "program", id: "browser-login" });
     expect(signInMethodOf({ authMethods: [] })).toBeNull();
   });
 });

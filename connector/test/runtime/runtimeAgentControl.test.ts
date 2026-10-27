@@ -38,5 +38,12 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     expect(fs.readFileSync(file, "utf8")).toContain("# the owner's file");
 
     expect(control.setEnabled("nobody", true)).toBe(false);
+
+    // An agent of the owner's own stays listed while off, and can be turned on again.
+    fs.appendFileSync(file, `\n[agents.mine]\ncommand = ["my-acp"]\nprofile = "user"\n`, "utf8");
+    expect(control.setEnabled("mine", false)).toBe(true);
+    expect(control.entries().find((entry) => entry.agent_id === "mine")?.state).toBe("off");
+    expect(control.setEnabled("mine", true)).toBe(true);
+    expect(configuration.agents["mine"]?.command).toEqual(["my-acp"]);
   });
 });

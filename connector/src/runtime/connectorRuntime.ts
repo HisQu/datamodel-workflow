@@ -75,6 +75,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
   if (identity === null) throw new Error("This PC has no device key for that server; pair it again.");
   const lock = ProcessLock.acquire(input.serverDirectory);
   let approvalPage: RunningApprovalPage | null = null;
+  let agentControl: RuntimeAgentControl | null = null;
   try {
     const journal = TurnJournal.open(path.join(input.serverDirectory, "journal.json"));
     const recovered = journal.recoverInterruptedTurns((record) => interruptedTurnResult(record));
@@ -99,7 +100,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     if (unsupportedFacts !== null) logger.log("warn", "capability_facts_format_unsupported", { format: unsupportedFacts });
     const consentStore = new ToolConsentStore(input.serverDirectory);
     const initializeTimeoutMilliseconds = configuration.limits.agent_initialize_timeout_seconds * 1000;
-    const agentControl = new RuntimeAgentControl({
+    agentControl = new RuntimeAgentControl({
       configuration,
       configurationFile: input.configurationFile,
       signIn: { dataDirectory: input.dataDirectory, connectorVersion, initializeTimeoutMilliseconds },
@@ -262,6 +263,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     await gta.stop();
     return reason;
   } finally {
+    agentControl?.stop();
     await approvalPage?.stop();
     lock.release();
   }

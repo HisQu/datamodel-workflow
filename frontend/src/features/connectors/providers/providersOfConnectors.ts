@@ -33,10 +33,11 @@ export interface ProviderCard {
   readonly models: number;
   readonly pcs: readonly ProviderOnPc[];
   /**
-   * Where the person connects it, for an agent that is not ready on a PC that is online: that
-   * PC's own page, at its agents (connector.md TA-4, F49). The page itself asks for sign-in.
+   * Where the person connects it, for an agent not ready on a card that is not ready: each
+   * online PC's own page, at its agents (connector.md TA-4, F49), named by PC. The address is
+   * the PC's loopback, so it opens only in a browser on that PC; the page asks for sign-in.
    */
-  readonly connectAt: string | null;
+  readonly connectOn: readonly { readonly pcLabel: string; readonly url: string }[];
 }
 
 const AGENT_STATES: Readonly<Record<AgentStatus, ProviderState>> = {
@@ -91,13 +92,14 @@ export function providerCardsOf(connectors: readonly ListedConnector[]): Provide
   const rank = (state: ProviderState) => STATE_ORDER.indexOf(state);
   const cards = [...byKey.values()].map((sightings): ProviderCard => {
     const best = sightings.reduce((left, right) => (rank(right.pc.state) < rank(left.pc.state) ? right : left));
-    const toConnect = sightings.find((sighting) => sighting.pageUrl !== null && sighting.pc.state !== "ready");
     return {
       ...best.card,
       state: best.pc.state,
       models: Math.max(...sightings.map((sighting) => sighting.models)),
       pcs: sightings.map((sighting) => sighting.pc),
-      connectAt: best.pc.state === "ready" || toConnect?.pageUrl == null ? null : `${toConnect.pageUrl}#agents`,
+      connectOn: best.pc.state === "ready"
+        ? []
+        : sightings.flatMap((sighting) => (sighting.pageUrl === null || sighting.pc.state === "ready" ? [] : [{ pcLabel: sighting.pc.pcLabel, url: `${sighting.pageUrl}#agents` }])),
     };
   });
   return cards.sort((left, right) => (left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === "agent" ? -1 : 1));

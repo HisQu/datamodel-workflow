@@ -814,12 +814,15 @@ user: an agent is connected on its card, never by editing `connector.toml`.
 - **One writer** (`src/config/configurationWriter.ts`) changes `connector.toml`: pairing
   adds its own `[[servers]]` (F57: no "add this by hand"), and turning an agent on or off sets
   `enabled`. It edits only those lines, keeps the owner's comments and line ends, and writes
-  nothing that would not load.
+  nothing that would not load: it checks that the edited file says what was asked, and leaves
+  a table it cannot change safely (a matching line inside a multi-line string, an inline
+  table) to the owner.
 - **Signing in** (`src/routes/acp/agentSignIn.ts`) uses what the agent announces in
   `initialize` when the connector offers terminal login (ACP `auth.terminal`): the agent's own
   login program (Claude Code's `auth login`, which signs in through the browser) or a login the
   agent runs on `authenticate` (Codex's ChatGPT login). A method that takes a key is never
-  chosen (CN-9). Before this, the connector did not offer terminal login, so `agents login`
+  chosen (CN-9). A login ends when it is done, after 10 minutes, when the agent is turned
+  off or when the connector stops; its processes end with it. Before this, the connector did not offer terminal login, so `agents login`
   found no method for either agent (inherited defect, fixed). The connector still never logs
   in by itself: only the PC owner's click or command starts a login.
 - **The PC's own page** (TA-1's page, now "DMW on this PC") lists the agents with their
@@ -831,8 +834,12 @@ user: an agent is connected on its card, never by editing `connector.toml`.
   an agent turned off ends with its Thread. `dmw-connector agents list | enable | disable |
   login` do the same in a terminal; a running connector applies those when it starts again.
 - **The web app** shows one card per agent and API route across the person's PCs, with its
-  best state; a card that is not ready links to the PC's own page at `#agents` (TA-4's link
-  rules), with the command as the alternative.
+  best state; a card that is not ready links to each online PC's own page at `#agents`
+  (TA-4's link rules), named by PC when there are several, with the command as the
+  alternative. The address is that PC's loopback, so it opens only in a browser on that PC;
+  the web app cannot tell which PC the browser is on (TA-4's **Approve on this PC** has the
+  same limit). Agents turned off are not in the capability report, so the web shows no card
+  for them; the PC's own page lists them, and turns them on.
 
 ## As built: consent to each tool version
 

@@ -39,8 +39,21 @@ export class ConfigurationWriter {
     }
     const isOn = ownTable?.["enabled"] !== false;
     if (isOn === enabled) return "unchanged";
-    this.write(withEnabledLine(text, this.configurationFile, agentId, enabled, ownTable !== undefined));
+    const edited = withEnabledLine(text, this.configurationFile, agentId, enabled, ownTable !== undefined);
+    // A line edit can miss: a matching line inside a multi-line string, a table written inline.
+    // Only a file that says what was asked is written; anything else is left to the owner.
+    if ((agentTableOf(edited, this.configurationFile, agentId)?.["enabled"] !== false) !== enabled) {
+      throw new ConfigurationError(this.configurationFile, [`agents.${agentId} is written in a way DMW cannot change safely; set enabled there by hand`]);
+    }
+    this.write(edited);
     return "changed";
+  }
+
+  /** Every agent the file has a table for, turned off or not. */
+  configuredAgentIds(): string[] {
+    const text = this.read();
+    parseConfiguration(text, this.configurationFile);
+    return Object.keys((parseToml(text) as { agents?: Record<string, unknown> }).agents ?? {});
   }
 
   private read(): string {

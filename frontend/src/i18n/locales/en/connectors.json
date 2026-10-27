@@ -108,6 +108,7 @@
   "providers": {
     "addKey": "Add its key in a terminal on the PC:",
     "connect": "Set up on this PC",
+    "connectOn": "Set up on {{pc}}",
     "kinds": {"agent": "Agent", "api_key": "API key"},
     "models_one": "{{count}} LLM",
     "models_other": "{{count}} LLMs",
@@ -116,6 +117,7 @@
     "orInstall": "The PC's own page says how to install it.",
     "orTerminal": "Or in a terminal on the PC:",
     "signIn": "Sign in on this PC",
+    "signInOn": "Sign in on {{pc}}",
     "startConnector": "Start the connector on that PC.",
     "states": {
       "needs_key": "Key needed",
