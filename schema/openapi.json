@@ -2375,6 +2375,46 @@
         "title": "CheckReport",
         "type": "object"
       },
+      "CheckReportBody": {
+        "additionalProperties": false,
+        "description": "The model's checks of one model version.",
+        "properties": {
+          "asserted_triple_count": {"title": "Asserted Triple Count", "type": "integer"},
+          "engine": {"title": "Engine", "type": "string"},
+          "inferred_triple_count": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Inferred Triple Count"
+          },
+          "results": {
+            "description": "The model's checks.",
+            "items": {"$ref": "#/components/schemas/CheckResultBody"},
+            "title": "Results",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckStatus",
+            "description": "fail if any check failed, else cannot_run if any could not run, else pass."
+          },
+          "version": {
+            "description": "The model version checked: <collection id>@<commit>.",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "engine",
+          "asserted_triple_count",
+          "inferred_triple_count",
+          "results"
+        ],
+        "title": "CheckReportBody",
+        "type": "object"
+      },
       "CheckResult": {
         "additionalProperties": false,
         "properties": {
@@ -2477,6 +2517,7 @@
       },
       "CheckRunBody": {
         "additionalProperties": false,
+        "description": "A change set head's stored check run; its status covers the process checks too.",
         "properties": {
           "asserted_triple_count": {"title": "Asserted Triple Count", "type": "integer"},
           "check_run_id": {"title": "Check Run Id", "type": "string"},
@@ -2504,7 +2545,7 @@
           },
           "status": {
             "$ref": "#/components/schemas/CheckStatus",
-            "description": "fail if any check of the model or the process failed, else cannot_run if any could not run, else pass."
+            "description": "fail if any check failed, else cannot_run if any could not run, else pass."
           },
           "version": {
             "description": "The model version checked: <collection id>@<commit>.",
@@ -2513,14 +2554,14 @@
           }
         },
         "required": [
-          "check_run_id",
           "version",
-          "ran_at",
           "status",
           "engine",
           "asserted_triple_count",
           "inferred_triple_count",
           "results",
+          "check_run_id",
+          "ran_at",
           "process"
         ],
         "title": "CheckRunBody",
@@ -27859,6 +27900,98 @@
         },
         "summary": "A project without content gains the installation's libraries for new projects, as a new project does (built provisionally)",
         "tags": ["project content"]
+      }
+    },
+    "/api/projects/{project_id}/content/ontology/checks": {
+      "get": {
+        "operationId": "read_model_version_checks_api_projects__project_id__content_ontology_checks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "Commit ID of the model version; the latest if none.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of the model version; the latest if none.",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/CheckReportBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The model's checks of a model version: shapes, competency questions and consistency, as a change set's base is checked",
+        "tags": ["change sets", "ontology"]
       }
     },
     "/api/projects/{project_id}/content/ontology/search": {

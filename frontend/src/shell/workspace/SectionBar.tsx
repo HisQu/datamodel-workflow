@@ -47,6 +47,9 @@ export default function SectionBar({ owner }: { owner: WorkspaceOwner }) {
                 (mark.left || mark.right) && "app-topbar-nav-button-open",
                 mark.active && "app-topbar-nav-button-active",
                 mark.active && splitOpen && "app-topbar-nav-button-active-pane",
+                // Room for the corner letter, so it never covers the name.
+                splitOpen && mark.left && "pl-3",
+                splitOpen && mark.right && "pr-3",
               )}
             >
               {t(section.labelKey)}
@@ -65,7 +68,7 @@ export default function SectionBar({ owner }: { owner: WorkspaceOwner }) {
 function PaneMarker({ letter, label, side }: { letter: string; label: string; side: "left" | "right" }) {
   return (
     <>
-      <span aria-hidden="true" className={classNames("app-topbar-pane-marker", side === "left" ? "left-0.5" : "right-0.5")}>
+      <span aria-hidden="true" className={classNames("app-topbar-pane-marker", side === "left" ? "left-1" : "right-1")}>
         {letter}
       </span>
       <span className="sr-only">{label}</span>

@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import SourcesSidebar from "../features/sources/sidebar/SourcesSidebar";
 import ReviewsSidebar from "../features/reviews/list/ReviewsSidebar";
 import ThreadsSidebar from "../features/threads/list/ThreadsSidebar";
-import OntologySidebar from "../features/ontology/browse/OntologySidebar";
 import WorkflowsSidebar from "../features/workflows/library/WorkflowsSidebar";
 import IconButton from "../ui/buttons/IconButton";
 import { classNames } from "../ui/styles/classNames";
@@ -49,7 +48,6 @@ export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
           {section === "sources" ? <SourcesSidebar /> : null}
           {section === "threads" ? <ThreadsSidebar /> : null}
           {section === "reviews" ? <ReviewsSidebar /> : null}
-          {section === "ontology" ? <OntologySidebar /> : null}
           {section === "workflows" ? <WorkflowsSidebar /> : null}
         </div>
       </aside>

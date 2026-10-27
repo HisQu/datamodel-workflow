@@ -72,6 +72,11 @@
       "title": "Defaults",
       "yes": "Yes"
     },
+    "export": {
+      "hint": "Download what this project publishes. Releases are made here or on the Data model page.",
+      "latestRelease": "Latest release",
+      "title": "Export"
+    },
     "members": {
       "actions": "Actions",
       "curates": "Curates",
@@ -88,6 +93,10 @@
     "otherKind": "another kind of item",
     "planned": {
       "notYet": "Not available yet",
+      "wholeProject": {
+        "reason": "Needs the project's save checkpoint, which DMW cannot make yet. Until then, the latest release is the download.",
+        "title": "Download the whole project"
+      },
       "writeBack": {
         "reason": "Needs DMW to connect to outside Git hosts, which it cannot do yet. Off until then.",
         "title": "Write corrections back to the original repository"

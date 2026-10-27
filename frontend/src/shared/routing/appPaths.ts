@@ -6,6 +6,7 @@ import {
 } from "../references/contentReferences";
 import type { MemoryState } from "../../api/threads/memoriesApi";
 import { DEFAULT_MEMORY_VIEW, MEMORY_STATE_PARAMETER } from "../../features/memories/memoryViews";
+import { DEFAULT_INSTANCE_STATE, INSTANCE_STATE_PARAMETER, type InstanceStateFilter } from "../../features/knowledgeData/extractions/instanceStates";
 import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs";
 import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../../features/workflows/view/processDisplay";
 
@@ -53,14 +54,24 @@ export const ROUTE_PATTERNS = {
   /** Addresses from before the section was renamed, `/sources` itself included; they
    * redirect to Documents. */
   legacySources: "/sources/*",
-  /** The Data model section (F19, WA-10); the code keeps its older name "ontology" (I-10). */
+  /** The Data model section (F19, WA-10); the code keeps its older name "ontology" (I-10).
+   * Its tabs (F11): Model at the section's own address and a version below it, and three
+   * fixed segments, which the router prefers to a version. */
   ontology: "/data-model",
   ontologyVersion: "/data-model/:ontologyVersion",
   ontologyTerm: "/data-model/:ontologyVersion/terms/:termIri",
+  /** The Instances tab: extraction results by curation state (`?state=`), and one result. */
+  instances: "/data-model/instances",
+  extraction: "/data-model/instances/:threadId/:entry",
+  ontologyChecks: "/data-model/checks",
+  ontologyChecksVersion: "/data-model/checks/:ontologyVersion",
+  releases: "/data-model/releases",
   release: "/data-model/releases/:datasetId",
   /** Addresses from before the section was renamed, `/ontology` itself included; they
    * redirect to the Data model. */
   legacyOntology: "/ontology/*",
+  /** Addresses of the Data section, `/data` itself included; they redirect to Instances. */
+  legacyData: "/data/*",
   memories: "/memories",
   threads: "/threads",
   /** The Thread view in preparation: work about to start (web-app.md WA-11). */
@@ -81,8 +92,6 @@ export const ROUTE_PATTERNS = {
   importProposal: "/import-proposals/:changeSetId",
   item: "/items/:itemReference",
   itemEdit: "/items/:itemReference/edit",
-  data: "/data",
-  extraction: "/data/extractions/:threadId/:entry",
   /** "Report a problem" (F13): opened beside the page it is about, never listed in a navigation. */
   issueReport: "/report-a-problem",
 } as const;
@@ -156,6 +165,7 @@ export const appPaths = {
     const documentPath = `${ROUTE_PATTERNS.sources}/${encodePathSegment(formatDocumentAddress(address))}`;
     return segmentPath === null ? documentPath : `${documentPath}${SEGMENT_SEPARATOR}${encodeURI(segmentPath)}`;
   },
+  /** The Data model's Model tab, at the latest version or at `location`. */
   ontology: (location?: OntologyLocation) => {
     if (location === undefined) {
       return ROUTE_PATTERNS.ontology;
@@ -163,6 +173,9 @@ export const appPaths = {
     const versionPath = `${ROUTE_PATTERNS.ontology}/${encodePathSegment(location.version)}`;
     return location.termIri ? `${versionPath}/terms/${encodePathSegment(location.termIri)}` : versionPath;
   },
+  /** The checks of the latest model version, or of the version with this commit (FR-MODEL-4). */
+  ontologyChecks: (version: string | null = null) =>
+    version === null ? ROUTE_PATTERNS.ontologyChecks : `${ROUTE_PATTERNS.ontologyChecks}/${encodePathSegment(version)}`,
   /** The memory catalogue of the chosen project, on one of its state tabs (`?state=proposed`). */
   memories: (state: MemoryState = DEFAULT_MEMORY_VIEW) =>
     state === DEFAULT_MEMORY_VIEW ? ROUTE_PATTERNS.memories : `${ROUTE_PATTERNS.memories}?${new URLSearchParams({ [MEMORY_STATE_PARAMETER]: state }).toString()}`,
@@ -215,19 +228,22 @@ export const appPaths = {
   item: (reference: string) => `/items/${encodePathSegment(reference)}`,
   /** A form for the next version of a step or an artifact, starting from this version. */
   itemEdit: (reference: string) => `/items/${encodePathSegment(reference)}/edit`,
-  /** Knowledge data: extraction results (knowledge-data.md). */
-  data: () => ROUTE_PATTERNS.data,
-  /** A release series on the Ontology page (K-12): its versions, `#version-<n>` for one. */
-  release: (datasetId: string, number?: number) =>
-    `${ROUTE_PATTERNS.ontology}/releases/${encodePathSegment(datasetId)}${number === undefined ? "" : `#version-${String(number)}`}`,
-  /** An extraction result, named by the Thread entry that holds its output. */
+  /** The Instances tab: extraction results in one curation state, or in all (knowledge-data.md). */
+  instances: (state: InstanceStateFilter = DEFAULT_INSTANCE_STATE) =>
+    state === DEFAULT_INSTANCE_STATE ? ROUTE_PATTERNS.instances : `${ROUTE_PATTERNS.instances}?${new URLSearchParams({ [INSTANCE_STATE_PARAMETER]: state }).toString()}`,
   /** "Report a problem", with the reference of the error it is about. */
   issueReport: (reference: string | null) =>
     reference === null
       ? ROUTE_PATTERNS.issueReport
       : `${ROUTE_PATTERNS.issueReport}?${new URLSearchParams({ [ISSUE_REPORT_REFERENCE_PARAMETER]: reference }).toString()}`,
+  /** An extraction result, named by the Thread entry that holds its output. */
   extraction: (threadId: string, entry: number) =>
-    `${ROUTE_PATTERNS.data}/extractions/${encodePathSegment(threadId)}/${String(entry)}`,
+    `${ROUTE_PATTERNS.instances}/${encodePathSegment(threadId)}/${String(entry)}`,
+  /** The Data model's Releases tab (K-12). */
+  releases: () => ROUTE_PATTERNS.releases,
+  /** A release series: its versions, `#version-<n>` for one. */
+  release: (datasetId: string, number?: number) =>
+    `${ROUTE_PATTERNS.releases}/${encodePathSegment(datasetId)}${number === undefined ? "" : `#version-${String(number)}`}`,
 } as const;
 
 /** The entry number in a Thread page's fragment (`#12`), or `null`. */
@@ -251,6 +267,9 @@ function encodePathSegment(text: string): string {
 const RENAMED_SECTIONS: readonly (readonly [string, string])[] = [
   ["/sources", ROUTE_PATTERNS.sources],
   ["/ontology", ROUTE_PATTERNS.ontology],
+  // The Data section became the Data model's Instances tab (F11); its results first.
+  ["/data/extractions", ROUTE_PATTERNS.instances],
+  ["/data", ROUTE_PATTERNS.instances],
 ];
 
 /** Where an address from before a section's rename now lives, with the rest of its path, its query and its fragment. */

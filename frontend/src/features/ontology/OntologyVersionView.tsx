@@ -19,7 +19,6 @@ interface OntologyVersionViewProps {
   isLatest: boolean;
   selection: OntologySelection;
   onSelectionChange: (next: OntologySelection) => void;
-  storageScope: string;
 }
 
 interface VersionTerms {
@@ -36,7 +35,7 @@ async function readVersionTerms(projectId: string, commit: string, moduleId: str
 }
 
 /** One model version: its modules, term search, the term trees and one term's details. */
-export default function OntologyVersionView({ projectId, commit, isLatest, selection, onSelectionChange, storageScope }: OntologyVersionViewProps) {
+export default function OntologyVersionView({ projectId, commit, isLatest, selection, onSelectionChange }: OntologyVersionViewProps) {
   const { t, i18n } = useTranslation();
   const moduleId = selection.module;
   const load = useCallback((signal: AbortSignal) => readVersionTerms(projectId, commit, moduleId, signal), [projectId, commit, moduleId]);
@@ -83,7 +82,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
         displayMode={selection.displayMode}
         entityType={pane}
         selectedEntityIri={selection.termIri}
-        storageScope={`ontologyViewer:${storageScope}:${commit}`}
+        storageScope={`ontologyViewer:page:${commit}`}
         onDisplayModeChange={(displayMode) => {
           onSelectionChange({ ...selection, version: commit, displayMode });
         }}
