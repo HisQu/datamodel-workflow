@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.documents import CorpusDocument
     from dmw.content.search.query import SearchQuery, SearchTerm
+    from dmw.content.search.segment_texts import SegmentText
     from dmw.kernel.refs import SegmentPath
 
 SNIPPET_WORDS: Final = 16
@@ -94,35 +95,57 @@ def text_snippet(query: SearchQuery, text: str) -> str | None:
 def locate_hit(
     document: CorpusDocument, query: SearchQuery, *, segment_type: str | None
 ) -> LocatedHit:
-    """The segment holding most of the query's terms (the first on a tie), and its snippet.
-    A document whose matches an engine's analyzer saw but this one doesn't gets its first
-    segment and the start of its text."""
-    segments = [
-        segment
-        for segment in own_segment_texts(document)
-        if segment_type is None or segment.segment_type == segment_type
+    """The segment holding most of the query's terms (the first on a tie), counted over
+    all its pieces, and a snippet of its piece that holds most. A document whose matches an
+    engine's analyzer saw but this one doesn't gets its first segment and the start of its
+    text."""
+    pieces = [
+        piece
+        for piece in own_segment_texts(document)
+        if segment_type is None or piece.segment_type == segment_type
     ]
-    if not segments:
+    if not pieces:
         return LocatedHit(None, _snippet(document.text, _words(document.text), []))
     terms = tuple(dict.fromkeys(_prepared(term) for term in query.terms))
-    best = segments[0]
-    best_words: list[_Word] | None = None
-    best_spans: list[tuple[int, int]] = []
+    by_segment: dict[str, list[SegmentText]] = {}
+    for piece in pieces:
+        by_segment.setdefault(f"{piece.segment_path} {piece.segment_type}", []).append(piece)
+    best: _PieceMatch | None = None
     best_count = 0
-    for segment in segments:
-        folded = fold(segment.text)
-        candidates = [term for term in terms if term.could_occur_in(folded)]
-        if len(candidates) <= best_count:
-            continue
-        words = _words(segment.text)
-        found = [spans for term in candidates if (spans := _spans(term, words))]
-        if len(found) > best_count:
-            best, best_words, best_count = segment, words, len(found)
-            best_spans = [span for spans in found for span in spans]
+    for segment_pieces in by_segment.values():
+        matches = [_piece_match(piece, terms) for piece in segment_pieces]
+        count = len(frozenset().union(*(match.terms for match in matches)))
+        if count > best_count:
+            best_count = count
+            best = max(matches, key=lambda match: len(match.terms))  # the first on a tie
             if best_count == len(terms):
                 break  # no later segment can hold more
-    words = best_words if best_words is not None else _words(best.text)
-    return LocatedHit(best.segment_path, _snippet(best.text, words, best_spans))
+    if best is None:
+        return LocatedHit(
+            pieces[0].segment_path, _snippet(pieces[0].text, _words(pieces[0].text), [])
+        )
+    return LocatedHit(best.piece.segment_path, _snippet(best.piece.text, best.words, best.spans))
+
+
+@dataclass(frozen=True, slots=True)
+class _PieceMatch:
+    piece: SegmentText
+    words: list[_Word]
+    spans: list[tuple[int, int]]
+    terms: frozenset[_PreparedTerm]
+
+
+def _piece_match(piece: SegmentText, terms: Sequence[_PreparedTerm]) -> _PieceMatch:
+    """The terms one piece holds, and where; a phrase stays within the piece."""
+    folded = fold(piece.text)
+    candidates = [term for term in terms if term.could_occur_in(folded)]
+    if not candidates:
+        return _PieceMatch(piece, [], [], frozenset())
+    words = _words(piece.text)
+    found = {term: spans for term in candidates if (spans := _spans(term, words))}
+    return _PieceMatch(
+        piece, words, [span for spans in found.values() for span in spans], frozenset(found)
+    )
 
 
 def _terms_found(query: SearchQuery, texts: Sequence[str]) -> set[_PreparedTerm]:

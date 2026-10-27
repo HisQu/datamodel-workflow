@@ -6,6 +6,7 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from dmw.content.domain.documents import CorpusDocument, Segment
+from dmw.content.search.matching import locate_hit
 from dmw.content.search.ports import IndexedDocument, SearchedCorpus
 from dmw.content.search.query import parse_search_query
 from dmw.content.search.segment_texts import own_segment_texts
@@ -45,3 +46,21 @@ def test_a_segments_text_on_either_side_of_a_child_is_two_pieces(tmp_path: Path)
 
     assert keys('"alpha beta"') == []  # the text never says "alpha beta"
     assert keys("alpha beta") == ["fiction-1"]
+
+
+def test_a_hit_names_the_segment_holding_most_terms_over_all_its_pieces() -> None:
+    text = "alpha beta gamma delta epsilon zeta eta"
+    document = CorpusDocument(
+        ItemId.generate(),
+        "fiction-2",
+        {},
+        text,
+        Segment("entry", None, 0, len(text), (Segment("aside", 1, 11, 30, ()),)),
+    )
+    query = parse_search_query(text)
+    assert query is not None
+
+    located = locate_hit(document, query, segment_type=None)
+
+    assert located.segment_path is None  # the entry's four words beat the child's three
+    assert located.snippet == "[alpha beta]"
