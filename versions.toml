@@ -49,6 +49,14 @@ repository = "mongo"
 tag = "9.0.4"
 digest = "sha256:dc28ed5a9d0fc616903c3f463bb1e53b92b49f441721b91926e87d90bf957ce8"
 
+# MongoDB Search's mongot beside the mongod above (content.md D-16; scripts/mongo_search.py).
+# Community Search pairs with mongod 8.3.4 or later; checked against 9.0.4 by a real $search.
+[[image]]
+name = "mongot"
+repository = "mongodb/mongodb-community-search"
+tag = "1.70.5"
+digest = "sha256:d6ead1b6b012a6cc9446701a1b367e361b9337ba69d9da999586c63ea7103445"
+
 [[image]]
 name = "qlever"
 repository = "adfreiburg/qlever"

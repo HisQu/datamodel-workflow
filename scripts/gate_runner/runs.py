@@ -7,6 +7,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Final
 
+from mongo_search import SearchStack
+
 from .common import OWNER_LABEL, RUN_LABEL, STARTED_LABEL, GateError, capture
 
 RUN_PREFIX: Final = "dmw-gate-"
@@ -26,8 +28,9 @@ class GateRun:
         return cls(run_id=f"{RUN_PREFIX}{secrets.token_hex(4)}", started=int(time.time()))
 
     @property
-    def mongo_container(self) -> str:
-        return f"{self.run_id}-mongo"
+    def search_stack(self) -> SearchStack:
+        """The run's MongoDB, its mongot and their network."""
+        return SearchStack.named(self.run_id)
 
     @property
     def exchange_project(self) -> str:

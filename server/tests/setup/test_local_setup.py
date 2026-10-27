@@ -107,6 +107,7 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
         "CONNECTOR_CONFIGURATION_FILE",
         "COMPOSE_ENVIRONMENT_FILE",
         "MONGO_ENVIRONMENT_FILE",
+        "MONGOT_ENVIRONMENT_FILE",
         "JUST_SETTINGS_FILE",
     ):
         monkeypatch.setattr(local_setup, setting, tmp_path / getattr(local_setup, setting).name)
@@ -160,12 +161,38 @@ def test_compose_mongodb_gets_generated_credentials_that_are_never_printed(
     assert server["DMW_MONGO__CONNECTION_URL"] == (
         f"mongodb://dmw:{password}@mongo:27017/dmw?authSource=dmw"
     )
+    assert _environment(setup.MONGOT_ENVIRONMENT_FILE) == {
+        "MONGOT_PASSWORD": mongo["MONGOT_PASSWORD"]
+    }, "mongot gets its own password and nothing else of MongoDB's"
+    assert re.fullmatch(r"[0-9a-f]{48}", mongo["MONGOT_PASSWORD"])
+    assert re.fullmatch(r"[A-Za-z0-9+/=]{6,1024}", mongo["MONGO_REPLICA_SET_KEY"]), "a keyFile"
     output = capsys.readouterr().out
-    assert password not in output
-    assert mongo["MONGO_INITDB_ROOT_PASSWORD"] not in output
+    for secret in ("MONGO_DMW_PASSWORD", "MONGO_INITDB_ROOT_PASSWORD", "MONGOT_PASSWORD"):
+        assert mongo[secret] not in output
+    assert mongo["MONGO_REPLICA_SET_KEY"][:32] not in output
 
     assert setup.configure_local("docker", ports) == 0
     assert _environment(setup.MONGO_ENVIRONMENT_FILE) == mongo, "the volume keeps its users"
+
+
+def test_an_installation_from_before_mongodb_search_keeps_its_passwords(
+    setup: ModuleType,
+) -> None:
+    """A mongo.env without mongot's password and the replica set's key gets both; the root and
+    DMW passwords the volume was made with stay."""
+    setup.MONGO_ENVIRONMENT_FILE.write_text(
+        "MONGO_INITDB_ROOT_PASSWORD=fictional-root\nMONGO_DMW_PASSWORD=fictional-dmw\n",
+        encoding="utf-8",
+    )
+    ports = setup.LocalPorts(web=5173, server=8000, mongo=27017)
+
+    assert setup.configure_local("docker", ports) == 0
+
+    mongo = _environment(setup.MONGO_ENVIRONMENT_FILE)
+    kept = (mongo["MONGO_INITDB_ROOT_PASSWORD"], mongo["MONGO_DMW_PASSWORD"])
+    assert kept == ("fictional-root", "fictional-dmw")
+    assert mongo["MONGOT_PASSWORD"]
+    assert mongo["MONGO_REPLICA_SET_KEY"]
 
 
 def test_path_a_keeps_a_connection_url_with_a_login(setup: ModuleType) -> None:
@@ -173,12 +200,15 @@ def test_path_a_keeps_a_connection_url_with_a_login(setup: ModuleType) -> None:
     ports = setup.LocalPorts(web=5173, server=8000, mongo=27017)
     assert setup.configure_local("native", ports) == 0
     configuration = setup.SERVER_CONFIGURATION_FILE.read_text(encoding="utf-8")
-    assert tomllib.loads(configuration)["mongo"]["connection_url"] == "mongodb://127.0.0.1:27017"
+    assert tomllib.loads(configuration)["mongo"]["connection_url"] == (
+        "mongodb://127.0.0.1:27017/?directConnection=true"
+    ), "the replica-set member names itself `mongo`, which only its Docker network resolves"
     assert tomllib.loads(configuration)["server"]["trusted_proxy_addresses"] == ["127.0.0.1"]
     assert tomllib.loads(configuration)["server"]["api_documentation"] is True, "local only"
     with_login = "mongodb://dmw:fictional-password@127.0.0.1:27017/dmw?authSource=dmw"
     setup.SERVER_CONFIGURATION_FILE.write_text(
-        configuration.replace("mongodb://127.0.0.1:27017", with_login), encoding="utf-8"
+        configuration.replace("mongodb://127.0.0.1:27017/?directConnection=true", with_login),
+        encoding="utf-8",
     )
 
     assert setup.configure_local("native", ports) == 0
@@ -267,13 +297,15 @@ def test_path_b_port_is_chosen_once_and_reaches_compose(setup: ModuleType) -> No
 
 def test_the_compose_file_publishes_no_mongodb_port_and_turns_on_authentication() -> None:
     compose = (SCRIPT.parents[1] / "compose.yaml").read_text(encoding="utf-8")
-    mongo = compose.split("\n  mongo:\n", 1)[1].split("\nvolumes:", 1)[0]
+    databases = compose.split("\n  mongo:\n", 1)[1].split("\nnetworks:\n", 1)[0]
 
-    assert "ports:" not in mongo
-    assert '"--auth"' in mongo
-    assert "mongo.env" in mongo
-    assert "create-dmw-user.js" in mongo
-    assert "mongodb://mongo:27017" not in compose, "the server's URL carries DMW's user"
+    assert "ports:" not in databases, "neither mongod nor mongot is published on the host"
+    assert '"--auth", "--keyFile"' in databases
+    assert "mongo.env" in databases
+    assert "replica-set.js" in databases, "the users are brought up to date on every volume"
+    assert "mongodb://mongo:27017" not in compose.split("\n  mongo:\n", 1)[0], (
+        "the server's URL carries DMW's user"
+    )
 
 
 def test_claude_login_folder_is_optional_escaped_and_preserved(setup: ModuleType) -> None:

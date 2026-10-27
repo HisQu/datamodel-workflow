@@ -1,6 +1,8 @@
-"""`just db-start` and `just db-stop` (README.md, Path A, step A5): MongoDB as the installed
-service, or in a Docker container named for its port. Standard library only; the justfile
-runs it through scripts/local_setup.py."""
+"""`just db-start` and `just db-stop` (README.md, Path A, step A5): MongoDB in a Docker container
+named for its port, as a single-node replica set with MongoDB Search's mongot beside it
+(scripts/mongo_search.py), or the installed service. `--light` leaves mongot out, for the
+server's light mode (`just server --light`); the installed service has no mongot, so it serves
+light mode only. Standard library only; the justfile runs it through scripts/local_setup.py."""
 
 from __future__ import annotations
 
@@ -14,7 +16,9 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal, Protocol
 
+import mongo_search
 import pinned_versions
+from mongo_search import SearchStack, SearchStackError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,6 +27,9 @@ DEFAULT_MONGO_PORT: Final = 27017
 MONGO_CONTAINER: Final = "dmw-mongo"
 MONGO_VOLUME: Final = "dmw-mongo-data"
 MONGO_IMAGE: Final = pinned_versions.load().images["mongo"].reference
+MONGOT_LABELS: Final = {"dmw.owner": "db-start"}
+MONGOT_MEMORY: Final = "1g"
+MONGOT_CPUS: Final = "2"
 MONGO_START_TIMEOUT_SECONDS: Final = 60
 DOCKER_RESPONSE_TIMEOUT_SECONDS: Final = 30
 
@@ -42,6 +49,13 @@ class MongoContainer:
 LEGACY_CONTAINER: Final = MongoContainer(MONGO_CONTAINER, MONGO_VOLUME)
 """The one container every port used before per-port names; a new 27017 installation
 still gets it."""
+
+
+def search_stack(container: MongoContainer) -> SearchStack:
+    """The container's mongot, `<name>-mongot`, and the network they share, `<name>-net`."""
+    return SearchStack(
+        mongo=container.name, mongot=f"{container.name}-mongot", network=f"{container.name}-net"
+    )
 
 
 def _own_container(port: int) -> MongoContainer:
@@ -167,40 +181,57 @@ def _checked_container(port: int, recorded: MongoContainer | None) -> tuple[Mong
     return container, container_exists_as_expected(container, port)
 
 
-def start_database(port: int, record: ContainerRecord) -> int:
+def start_database(port: int, record: ContainerRecord, *, light: bool = False) -> int:
     answers = port_answers(port)
     try:
         recorded = record.recorded(port)
-    except ContainerUnresolvedError as error:
-        _say(str(error))
-        return 1
-    if not _docker_available():
-        return _start_without_docker(port, answers=answers, recorded=recorded)
-    try:
+        if not _docker_available():
+            return _start_without_docker(port, answers=answers, recorded=recorded, light=light)
         container, exists = _checked_container(port, recorded)
     except ContainerUnresolvedError as error:
         _say(str(error))
         return 1
     state = _container_state(container) if exists else None
-    if answers:
-        if state != "running":
-            # The installed service, or another program: nothing of DMW's to record.
-            _say(f"MongoDB already answers on 127.0.0.1:{port}.")
-            return 0
-        if recorded is None:
-            record.record(container, port)
-        _say(f"MongoDB runs in the container {container.name} on 127.0.0.1:{port}.")
-        if _container_image(container) != MONGO_IMAGE:
-            _say(f"It runs another image than {MONGO_IMAGE}: `just db-stop`, then `just db-start`.")
-        return 0
+    if answers and state != "running":
+        # The installed service, or another program: nothing of DMW's to record.
+        _say(f"MongoDB already answers on 127.0.0.1:{port}.")
+        return 0 if light else _no_search_beside_it()
     if recorded is None:
         # The first start chooses once; the record keeps the choice stable from then on.
         record.record(container, port)
+    if answers and not _running_container_is_current(container, port):
+        # Light mode needs no replica set; MongoDB Search does.
+        return 0 if light else 1
+    if not answers and (code := _start_container(container, port, state)):
+        return code
+    return _start_search(container, light=light)
+
+
+def _running_container_is_current(container: MongoContainer, port: int) -> bool:
+    """A running container may serve a running server: an outdated one is named, not replaced."""
+    _say(f"MongoDB runs in the container {container.name} on 127.0.0.1:{port}.")
+    if _container_current(container):
+        return True
+    _say(
+        f"It predates MongoDB Search or runs another image than {MONGO_IMAGE}: "
+        "`just db-stop`, then `just db-start` replaces it on the same data."
+    )
+    return False
+
+
+def _start_container(container: MongoContainer, port: int, state: str | None) -> int:
+    """Create, replace or start the container, and wait until it answers on the port."""
+    if code := _ensure_network(container):
+        return code
     if state is None:
         _run_container(container, port)
-    elif state != "running" and _container_image(container) != MONGO_IMAGE:
-        # versions.toml pins another MongoDB: a new container on the same volume keeps the data.
-        _say(f"Replacing the container {container.name} with {MONGO_IMAGE}; the data stays.")
+    elif state != "running" and not _container_current(container):
+        # versions.toml pins another MongoDB, or the container predates the replica set MongoDB
+        # Search needs: a new container on the same volume keeps the data.
+        _say(
+            f"Replacing the container {container.name} with a replica-set member of "
+            f"{MONGO_IMAGE}; the data stays."
+        )
         _docker("rm", container.name)
         _run_container(container, port)
     elif state != "running":
@@ -212,15 +243,70 @@ def _run_container(container: MongoContainer, port: int) -> None:
     _docker(
         "run", "--detach", "--name", container.name,
         "--publish", f"127.0.0.1:{port}:27017",
-        "--volume", f"{container.volume}:/data/db", MONGO_IMAGE,
+        "--volume", f"{container.volume}:/data/db",
+        *mongo_search.mongo_network_arguments(search_stack(container)),
+        MONGO_IMAGE, *mongo_search.MONGOD_COMMAND,
     )  # fmt: skip
 
 
-def _start_without_docker(port: int, *, answers: bool, recorded: MongoContainer | None) -> int:
+def _ensure_network(container: MongoContainer) -> int:
+    """The network the container shares with its mongot, made once."""
+    try:
+        mongo_search.create_network("docker", search_stack(container), {})
+    except SearchStackError as error:
+        _say(str(error))
+        return 1
+    return 0
+
+
+def _start_search(container: MongoContainer, *, light: bool) -> int:
+    """Initiate the container's replica set and start its mongot; in light mode, stop it. A
+    running mongot keeps the password it started with."""
+    stack = search_stack(container)
+    mongot_running = _container_state(MongoContainer(stack.mongot, "")) == "running"
+    if mongot_running and not light:
+        _say(f"MongoDB Search's mongot runs beside it in the container {stack.mongot}.")
+        return 0
+    if mongot_running:
+        _docker("stop", stack.mongot)
+    password = mongo_search.new_password()
+    root = mongo_search.REPOSITORY_ROOT
+    try:
+        mongo_search.prepare_replica_set("docker", stack, password, root)
+        if light:
+            _say("Light mode: no MongoDB Search. Run the server with `just server --light`.")
+            return 0
+        mongo_search.start_mongot(
+            "docker", stack, password, root,
+            labels=MONGOT_LABELS, memory=MONGOT_MEMORY, cpus=MONGOT_CPUS,
+            data=["--volume", f"{stack.mongot}-data:/data/mongot"],
+        )  # fmt: skip
+        mongo_search.wait_for_mongot("docker", stack)
+    except SearchStackError as error:
+        _say(str(error))
+        _say("Without mongot: `just db-start --light`, then `just server --light`.")
+        return 1
+    _say(f"MongoDB Search's mongot runs beside it in the container {stack.mongot}.")
+    return 0
+
+
+def _no_search_beside_it() -> int:
+    _say(
+        "It is not DMW's container, so `just db-start` cannot start MongoDB Search's mongot "
+        "beside it: mongot runs only in Docker, beside a replica set. Use light mode "
+        "(`just db-start --light`, then `just server --light`), or stop that MongoDB and run "
+        "`just db-start` with Docker."
+    )
+    return 1
+
+
+def _start_without_docker(
+    port: int, *, answers: bool, recorded: MongoContainer | None, light: bool
+) -> int:
     if answers and recorded is None:
         # The installed service needs no Docker, installed or not, running or not.
         _say(f"MongoDB already answers on 127.0.0.1:{port}.")
-        return 0
+        return 0 if light else _no_search_beside_it()
     if recorded is not None:
         _say(
             f"Docker is not installed or does not respond, so the container {recorded.name} "
@@ -229,7 +315,7 @@ def _start_without_docker(port: int, *, answers: bool, recorded: MongoContainer 
         )
         return 1
     _say(f"Nothing answers on 127.0.0.1:{port}, and Docker is not installed or does not respond.")
-    _say("Start Docker Desktop (or the Docker service), or the installed MongoDB:")
+    _say("Start Docker Desktop (or the Docker service), or the installed MongoDB (light mode):")
     _say(_native_service_hint("start"))
     return 1
 
@@ -258,6 +344,9 @@ def stop_database(port: int, record: ContainerRecord) -> int:
         _say(str(error))
         return 1
     if exists:
+        mongot = search_stack(container).mongot
+        if _container_state(MongoContainer(mongot, "")) == "running":
+            _docker("stop", mongot)
         _docker("stop", container.name)
         _say(f"Stopped the container {container.name}; its data stays in {container.volume}.")
         return 0
@@ -290,13 +379,25 @@ def _container_state(container: MongoContainer) -> str | None:
     return completed.stdout.strip() if completed.returncode == 0 else None
 
 
-def _container_image(container: MongoContainer) -> str:
-    """The image reference the container was created from."""
+def _container_current(container: MongoContainer) -> bool:
+    """The container runs the pinned image with the replica-set command, on its network."""
+    template = (
+        '{"image":{{json .Config.Image}},"command":{{json .Config.Cmd}},'
+        '"networks":{{json .NetworkSettings.Networks}}}'
+    )
     completed = subprocess.run(  # noqa: S603 - fixed command
-        ["docker", "container", "inspect", "--format", "{{.Config.Image}}", container.name],  # noqa: S607
+        ["docker", "container", "inspect", "--format", template, container.name],  # noqa: S607
         capture_output=True, text=True, check=False,
     )  # fmt: skip
-    return completed.stdout.strip()
+    try:
+        found = json.loads(completed.stdout)
+    except ValueError:
+        return False
+    return bool(
+        found.get("image") == MONGO_IMAGE
+        and found.get("command") == list(mongo_search.MONGOD_COMMAND)
+        and search_stack(container).network in (found.get("networks") or {})
+    )
 
 
 def _inspect_container(name: str) -> ContainerBinding:

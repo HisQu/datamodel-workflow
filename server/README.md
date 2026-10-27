@@ -13,14 +13,16 @@ just configure-local docker   # writes the secrets compose.yaml reads
 docker compose up --build
 ```
 
-This starts three containers: `web` (the built web app on a small nginx, published on
+This starts `web` (the built web app on a small nginx, published on
 <http://127.0.0.1:8080>), `server` (this server, reachable only inside the compose
-network) and `mongo` (no host port, authentication on). The server connects as DMW's own
-MongoDB user, with `readWrite` on the DMW database only; `just configure-local docker`
-generates its password and the root password into `.local/dmw/mongo.env` and
-`compose.env`, and never prints them. The users are created when the volume is first
-made, so a volume from before needs `just reset-local-data`, or the user created by hand
-(`scripts/mongo/create-dmw-user.js`). The app and the API share that one origin
+network), `mongo` (a single-node replica set, no host port, authentication on) and
+`mongot` (MongoDB Search, no host port; `just up --light` leaves it out). The one-shot
+`mongo-setup` initiates the replica set and brings DMW's and mongot's users up to date at
+every start, on a new volume and an existing one (`scripts/mongo/replica-set.js`). The
+server connects as DMW's own MongoDB user, with `readWrite` on the DMW database only; `just
+configure-local docker` generates the passwords and the replica set's key into
+`.local/dmw/mongo.env`, `mongot.env` and `compose.env`, and never prints them. The root
+user is created when the volume is first made. The app and the API share that one origin
 (Q-35): `web` serves the app and forwards `/api/...` (WebSockets too) and the public IRIs
 `/id/...` to the server, without stripping anything. The API is documented at
 <http://127.0.0.1:8080/api/docs>. `docker compose down` stops everything; add `-v` to
@@ -183,16 +185,15 @@ uv run pytest              # tests
 ```
 
 Tests marked `mongo_integration` need a real MongoDB and are skipped (and listed as
-skipped) unless `DMW_TEST_MONGO_URL` is set. Start one of your own from the image
-`versions.toml` pins, on a free loopback port, as the verify skill does
-(`.claude/skills/verify/SKILL.md`):
+skipped) unless `DMW_TEST_MONGO_URL` is set; the search tests also need MongoDB Search's
+mongot beside it. Start both of your own, from the images `versions.toml` pins, as the
+verify skill does (`.claude/skills/verify/SKILL.md`):
 
 ```sh
 name=dmw-test-mongo
-docker run --detach --rm --name "$name" --label dmw.owner=server-tests --memory 1g --cpus 1 \
-  --publish 127.0.0.1::27017 "$(python ../scripts/pinned_versions.py image mongo)"
-trap 'docker rm -f -v "$name"' EXIT  # removes exactly this container
-DMW_TEST_MONGO_URL="mongodb://127.0.0.1:$(docker port "$name" 27017/tcp | head -n 1 | cut -d: -f2)" uv run pytest
+trap 'python ../scripts/mongo_search.py down "$name"' EXIT  # removes exactly what `up` made
+export "$(python ../scripts/mongo_search.py up "$name" --owner server-tests)"
+uv run pytest
 ```
 
 Use a disposable MongoDB with fictional data only, never a real one. CI runs all of the
