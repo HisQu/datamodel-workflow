@@ -51,6 +51,9 @@ flowchart LR
 
 ## AU-2 · The agent path and its entry points
 
+*Entry points superseded by [web-app.md WA-11](../components/web-app.md#wa-11--starting-work-the-thread-view-in-preparation)
+(proposed 2026-10-27, F34, F37): every entry point opens the Thread view in preparation; no dialog.*
+
 The agent path needs no server work. Three entry points make it reachable from where
 people look at a process:
 
@@ -156,6 +159,10 @@ edges) and adds:
   all MVP 2 shows; no new format.
 
 ## AU-7 · The library
+
+*Superseded by F36 (27 Oct): the Library overview goes; steps and resources are reached from
+within the Workflows, and "New …" opens the Thread view
+([ADR-0031](../adr/0031-work-happens-in-threads.md) D3, proposed).*
 
 The Workflows sidebar becomes a library with tabs: Workflows, Steps, Prompts, Tools,
 Skills, Artifacts. Each tab lists the items at the project's `main` and in the user's
