@@ -82,7 +82,7 @@
       "few_shot_examples": "Few-shot-Beispiele",
       "ontology_terms": "Ontologiebegriffe",
       "outputs": "Seine Ausgaben",
-      "propose": "Eine vorgeschlagene Version eines Eintrags",
+      "propose": "Eine vorgeschlagene Version eines Elements",
       "session": "Frühere Züge",
       "source_scope": "Ein Quellenbereich",
       "source_version": "Die gebundene Quellversion des Threads",
@@ -131,8 +131,8 @@
       "thread": "Thread-Sitzung: frühere Züge bleiben im Kontext des Agenten."
     },
     "size": {
-      "items_one": "{{count}} Eintrag",
-      "items_other": "{{count}} Einträge",
+      "items_one": "{{count}} Element",
+      "items_other": "{{count}} Elemente",
       "terms_one": "{{count}} Begriff",
       "terms_other": "{{count}} Begriffe",
       "unknown": "Größe erst im Lauf bekannt"
