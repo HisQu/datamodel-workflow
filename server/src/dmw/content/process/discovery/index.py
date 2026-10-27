@@ -8,7 +8,6 @@ The cache belongs to one content module; no data crosses installations or test s
 from __future__ import annotations
 
 import hashlib
-import re
 from collections import OrderedDict
 from dataclasses import dataclass
 from threading import Lock
@@ -19,6 +18,7 @@ from dmw.content.domain.project_items import (
     ProcessItemVersion,
     RdfItemVersion,
 )
+from dmw.content.process.definition_references import structured_references
 from dmw.content.process.discovery.ranking import DiscoverableItem, normalise
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.steps import StepContent
@@ -29,16 +29,12 @@ from dmw.kernel.json_forms import jcs_digest
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-
     from pydantic import JsonValue
 
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.refs import CollectionVersionRef
-
-_REFERENCE = re.compile(r"^[0-9a-f-]{36}@[0-9a-f]{40}$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,7 +145,7 @@ def _build_index(
             executable,
         )
         items.append(document)
-        for path, target in _references(body, current):
+        for path, target in structured_references(body, current):
             usage = ProcessUsage(document, target, path)
             reverse.setdefault(target, []).append(usage)
             reverse.setdefault(target.split("@", 1)[0], []).append(usage)
@@ -204,21 +200,3 @@ def _step_outputs(
     else:
         parts = definition.output_part_kinds()
     return {name: [kind.value for kind in sorted(kinds)] for name, kinds in parts.items()}
-
-
-def _references(
-    value: JsonValue, current: dict[str, str], path: str = ""
-) -> Iterator[tuple[str, str]]:
-    """References in structured fields only; prose/code mentions are not dependencies."""
-    if isinstance(value, dict):
-        for key, child in value.items():
-            child_path = f"{path}.{key}" if path else key
-            if key == "item" and isinstance(child, str) and child in current:
-                yield child_path, current[child]
-            elif key not in {"text", "body", "code", "description", "instructions", "content"}:
-                yield from _references(child, current, child_path)
-    elif isinstance(value, list):
-        for number, child in enumerate(value):
-            yield from _references(child, current, f"{path}[{number}]")
-    elif isinstance(value, str) and _REFERENCE.fullmatch(value):
-        yield path, value

@@ -26,6 +26,7 @@ from tests.content.fictional_definitions import (
     workflow,
 )
 from tests.content.process.test_process_item_formats import TOOL_FILE, embedding_tool_file
+from tests.support import admit_any_pins
 from tests.threads.process_support import guideline_tool
 
 if TYPE_CHECKING:
@@ -86,7 +87,11 @@ async def merged(
     content: ContentModule, project: ProjectId, edits: list[ItemEdit]
 ) -> ChangeSetView:
     view = await content.project_change_sets.propose_change_set(
-        project_id=project, title="Fictional change", edits=edits, actor=AUTHOR
+        project_id=project,
+        title="Fictional change",
+        edits=edits,
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     await content.change_sets.merge_change_set(
         view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Fictional."
@@ -186,6 +191,44 @@ async def test_library_references_pass_only_in_projects_that_pin_the_library(
 
 
 @pytest.mark.asyncio
+async def test_library_references_follow_the_pinned_version(
+    content_module: ContentModule,
+) -> None:
+    """What is pinned is the project's (JD-2): the pinned library version and its history,
+    older versions of its items included. The library's later versions and its drafts are
+    not, so a project's references to them are not found (M-3)."""
+    library, first, step, _flow = await fictional_library(content_module)
+    created = await merged(content_module, library, [CreateItem(LABELS)])
+    older = new_reference(created, ProjectItemKind.LABEL_LIST, LABELS.name)
+    revised = LABELS.model_copy(update={"name": "Fictional labels, revised"})
+    await merged(content_module, library, [ReplaceItem(VersionRef.parse(older).item_id, revised)])
+    pinned = await content_module.project_content.latest_version(library)
+    project, _labels = await pinning_project(content_module, library, pinned)
+    later_prompt = ANNOTATION_PROMPT.model_copy(update={"name": "Fictional later prompt"})
+    later = await merged(content_module, library, [CreateItem(later_prompt)])
+    after_pin = new_reference(later, ProjectItemKind.PROMPT, later_prompt.name)
+    newest = await content_module.project_content.latest_version(library)
+    draft_prompt = PROPOSAL_PROMPT.model_copy(update={"name": "Fictional draft prompt"})
+    draft = await content_module.project_change_sets.propose_change_set(
+        project_id=library,
+        title="Fictional draft",
+        edits=[CreateItem(draft_prompt)],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    drafted = new_reference(draft, ProjectItemKind.PROMPT, draft_prompt.name)
+    guard = content_module.collection_versions.require_in_project
+
+    for held in (VersionRef.parse(step), VersionRef.parse(older), first, pinned):
+        await guard(project, held)
+    for outside in (VersionRef.parse(after_pin), VersionRef.parse(drafted), newest):
+        with pytest.raises(DmwError) as raised:
+            await guard(project, outside)
+        assert raised.value.code is ErrorCode.RESOURCE_NOT_FOUND
+        await guard(library, outside)
+
+
+@pytest.mark.asyncio
 async def test_bindings_pin_only_existing_libraries_and_bind_only_own_items(
     content_module: ContentModule,
 ) -> None:
@@ -211,6 +254,7 @@ async def test_bindings_pin_only_existing_libraries_and_bind_only_own_items(
                     )
                 ],
                 actor=AUTHOR,
+                admit_pins=admit_any_pins,
             )
         assert raised.value.code is ErrorCode.DEFINITION_INVALID, case
     with pytest.raises(DmwError) as raised:
@@ -223,6 +267,7 @@ async def test_bindings_pin_only_existing_libraries_and_bind_only_own_items(
                 )
             ],
             actor=AUTHOR,
+            admit_pins=admit_any_pins,
         )
     assert raised.value.code is ErrorCode.DEFINITION_INVALID
 

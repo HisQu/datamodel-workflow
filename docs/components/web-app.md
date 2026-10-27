@@ -161,8 +161,12 @@ components that should be standard"
 - **Project settings** (`/projects/<project id>/settings`) hold what belongs to one project:
   - *Members and roles*: one table, a row per member with their role and what they curate.
     Who may manage members changes a role in place and removes a member (with a
-    confirmation); below, adding someone who has an account and inviting someone new into
-    the project.
+    confirmation). For the last project administrator, **Remove** and the other roles are
+    greyed out, with the hint "Make someone else project administrator first"; the server
+    refuses it too (F12). Below, one field adds people (F15): typing a name or a whole
+    email suggests accounts of the installation, with a masked email to tell namesakes
+    apart; choosing one adds it with the chosen role. When no account matches, the same
+    field invites the typed email, and the invitation link shows once.
   - *Curators*: per member, the kinds they curate, readable ("every item of 14 kinds",
     or the kinds by name), with adding and removing a kind-wide assignment for those who
     may manage curators.
@@ -184,9 +188,22 @@ Status: decided by Johannes on 26 Oct (F7), built against this section
 ([F7](../decisions-frontend.md#f7--help-inside-the-app),
 [his words](../sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)).
 
-- A **?** button at the right end of the top bar opens a short menu (the same `MenuButton`):
-  **Help on this page**, **Guide**, **Glossary**. Each opens the guide in its own window,
-  as the guide link did, so it can be read beside the page.
+- **The account menu** (F14, option A, decided 27 Oct; `.local/ux-review/profile-menu/report.md`
+  PM-3, PM-6, PM-8). The top bar ends with the person's avatar, a menu button (`MenuButton`)
+  that opens and closes on click or tap, never on hover; Escape and a click outside close
+  it. It shows whose account it is (avatar, name, email), then **Profile and account**,
+  **Personal preferences** (the profile page's section, `#preferences`), **Connectors**,
+  **Administration** for administrators, and **Sign out**. Language and theme left the top
+  bar for Personal preferences; a lost connection stays on the bar. The avatar is the
+  person's initials (`ui/avatars/`) until the generated and uploaded avatars are decided.
+- A **?** button in the top bar, left of the avatar, opens a short menu (the same
+  `MenuButton`): **Help on this page**, **Guide**, **Glossary**. Each opens the guide in its
+  own window, as the guide link did, so it can be read beside the page.
+- **Report a problem…** (F13, 27 Oct) ends the menu and opens the one report dialog
+  (`frontend/src/features/issueReports/`); the profile page no longer has its own. An error
+  box's request reference is a link to the same dialog, with the reference filled in, as
+  Sentry's and GitHub's error pages do. Outside the working app (sign-in, setup) the box
+  still asks the user to quote the reference.
 - **Help on this page** opens the article for the current page. Each route names its
   article in its `handle` (`frontend/src/app/appRoutes.tsx`), so there is one route table;
   `frontend/src/features/help/helpArticles.ts` says where each article is. An article is
@@ -218,7 +235,7 @@ Status: decided by Johannes on 26 Oct (F3)
 Status: decided by Johannes on 26 Oct (F10's split)
 ([F10](../decisions-frontend.md#f10--permissions-on-screen)).
 
-- Administrators reach **Administration** from the top bar (`/administration/…`), as GitHub's
+- Administrators reach **Administration** from the account menu (`/administration/…`), as GitHub's
   and GitLab's admin areas. It holds what the installation sets: **Accounts** (inviting
   someone to DMW, registrations waiting for approval), **Server keys** (ADR-0023) and
   **Installation** (who may create projects and how many, whether a creator curates, and

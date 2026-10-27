@@ -23,6 +23,7 @@ from tests.content.process.test_project_libraries import (
     merged,
     pinning_project,
 )
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -139,6 +140,7 @@ async def test_a_library_workflow_changes_in_the_library_not_from_a_pinning_proj
                 ReplaceItem(item_id=reference.item_id, content=edited, based_on=reference.version)
             ],
             actor=AUTHOR,
+            admit_pins=admit_any_pins,
         )
 
     assert raised.value.code is ErrorCode.RESOURCE_NOT_FOUND

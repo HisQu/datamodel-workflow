@@ -35,6 +35,7 @@ from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.curation_support import new_dataset, next_version
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -98,6 +99,7 @@ class _World:
             title="Fictional model change",
             edits=[CreateItem(item) for item in items],
             actor=CURATOR,
+            admit_pins=admit_any_pins,
         )
         await self.content.change_sets.merge_change_set(
             view.record.change_set_id, reviewed_head=view.diff.head, actor=CURATOR, reason="Ok."

@@ -14,13 +14,15 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal, Protocol
 
+import pinned_versions
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 DEFAULT_MONGO_PORT: Final = 27017
 MONGO_CONTAINER: Final = "dmw-mongo"
 MONGO_VOLUME: Final = "dmw-mongo-data"
-MONGO_IMAGE: Final = "mongo:8.0"
+MONGO_IMAGE: Final = pinned_versions.load().images["mongo"].reference
 MONGO_START_TIMEOUT_SECONDS: Final = 60
 DOCKER_RESPONSE_TIMEOUT_SECONDS: Final = 30
 
@@ -188,19 +190,30 @@ def start_database(port: int, record: ContainerRecord) -> int:
         if recorded is None:
             record.record(container, port)
         _say(f"MongoDB runs in the container {container.name} on 127.0.0.1:{port}.")
+        if _container_image(container) != MONGO_IMAGE:
+            _say(f"It runs another image than {MONGO_IMAGE}: `just db-stop`, then `just db-start`.")
         return 0
     if recorded is None:
         # The first start chooses once; the record keeps the choice stable from then on.
         record.record(container, port)
     if state is None:
-        _docker(
-            "run", "--detach", "--name", container.name,
-            "--publish", f"127.0.0.1:{port}:27017",
-            "--volume", f"{container.volume}:/data/db", MONGO_IMAGE,
-        )  # fmt: skip
+        _run_container(container, port)
+    elif state != "running" and _container_image(container) != MONGO_IMAGE:
+        # versions.toml pins another MongoDB: a new container on the same volume keeps the data.
+        _say(f"Replacing the container {container.name} with {MONGO_IMAGE}; the data stays.")
+        _docker("rm", container.name)
+        _run_container(container, port)
     elif state != "running":
         _docker("start", container.name)
     return _wait_for_container_mongo(container, port)
+
+
+def _run_container(container: MongoContainer, port: int) -> None:
+    _docker(
+        "run", "--detach", "--name", container.name,
+        "--publish", f"127.0.0.1:{port}:27017",
+        "--volume", f"{container.volume}:/data/db", MONGO_IMAGE,
+    )  # fmt: skip
 
 
 def _start_without_docker(port: int, *, answers: bool, recorded: MongoContainer | None) -> int:
@@ -277,6 +290,15 @@ def _container_state(container: MongoContainer) -> str | None:
     return completed.stdout.strip() if completed.returncode == 0 else None
 
 
+def _container_image(container: MongoContainer) -> str:
+    """The image reference the container was created from."""
+    completed = subprocess.run(  # noqa: S603 - fixed command
+        ["docker", "container", "inspect", "--format", "{{.Config.Image}}", container.name],  # noqa: S607
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    return completed.stdout.strip()
+
+
 def _inspect_container(name: str) -> ContainerBinding:
     """Whether the container exists, the host port it publishes MongoDB's 27017 on, and the
     named volume at /data/db, running or stopped."""
@@ -337,7 +359,7 @@ def _native_service_hint(action: Literal["start", "stop"]) -> str:
         case "Windows":
             return f"  In an administrator PowerShell: {action.capitalize()}-Service MongoDB"
         case "Darwin":
-            return f"  brew services {action} mongodb-community@8.0"
+            return f"  brew services {action} mongodb-community"
         case _:
             return f"  sudo systemctl {action} mongod"
 

@@ -33,6 +33,7 @@ from dmw.content.term_alignment.vocabulary_search import (
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
 from tests.content.fictional_definitions import new_reference
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -212,7 +213,11 @@ async def _merged(
     content: ContentModule, project: ProjectId, edits: list[ItemEdit]
 ) -> ChangeSetView:
     view = await content.project_change_sets.propose_change_set(
-        project_id=project, title="Fictional change", edits=edits, actor=AUTHOR
+        project_id=project,
+        title="Fictional change",
+        edits=edits,
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     await content.change_sets.merge_change_set(
         view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Fictional."

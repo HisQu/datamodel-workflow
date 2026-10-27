@@ -6,6 +6,7 @@ import Chip from "../../../ui/feedback/Chip";
 import ReasonedChangeForm from "../../../ui/forms/ReasonedChangeForm";
 import Section from "../../../ui/forms/Section";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
+import { useProjects } from "../../projectContext";
 import { personName, ruleName } from "../settingsTexts";
 import ProjectRulesFields from "./ProjectRulesFields";
 
@@ -23,10 +24,13 @@ interface RulesSectionsProps {
  * The project's rules (accounts.md ST-1) and what the installation sets for every project
  * (ST-1), as GitHub and GitLab show them: each rule with who changed it last, when and
  * why; changing them needs a reason. Publishing to ResearchSpace (knowledge-data.md K-13)
- * is one of these rules; module D applies it.
+ * is one of these rules; module D applies it. A library may list the projects that pin it
+ * from those the user can see (JD-2).
  */
 export default function RulesSections({ projectId, settings, permitted, onChanged }: RulesSectionsProps) {
   const { t, i18n } = useTranslation();
+  const { projects } = useProjects();
+  const pinningChoices = projects.status === "loaded" ? projects.value.filter((project) => project.projectId !== projectId) : [];
   return (
     <>
       <Section title={t("projects.settings.rules.title")} hint={t("projects.settings.rules.hint")}>
@@ -35,7 +39,7 @@ export default function RulesSections({ projectId, settings, permitted, onChange
           mayChange={permitted.has("manage_project_settings")}
           onSave={async (rules, reason) => { await changeProjectRules(projectId, rules, reason); onChanged(); }}
         >
-          {(rules, onChange) => <ProjectRulesFields rules={rules} onChange={onChange} />}
+          {(rules, onChange) => <ProjectRulesFields rules={rules} pinningChoices={pinningChoices} onChange={onChange} />}
         </ReasonedChangeForm>
         <ul className="app-text-muted space-y-0.5 text-xs">
           {PROJECT_RULE_NAMES.map((name) => {

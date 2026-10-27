@@ -44,6 +44,7 @@ from dmw.api.security_headers import SecurityHeadersMiddleware
 from dmw.api.server_keys_ports import AccountsServerHostAccounts
 from dmw.api.threads_ports import (
     AccountsConnectorIdentity,
+    AccountsLibraryPinPermission,
     AccountsMemoryCleanupPermission,
     AccountsParticipantDirectory,
     AccountsSessionTokens,
@@ -185,6 +186,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 ),
                 participants=AccountsParticipantDirectory(accounts),
                 memory_cleanup_permission=AccountsMemoryCleanupPermission(accounts),
+                library_pin_permission=AccountsLibraryPinPermission(accounts),
                 # Module C hands Thread outputs that are data to D (K-2).
                 knowledge=data.knowledge.extractions,
                 now=clock.now,
@@ -256,7 +258,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 await workspaces
                 await mirrors
                 await server_keys.close()
-                await threads.connector_hub.shut_down()
+                await threads.shut_down()
                 await accounts.email_outbox.wait_until_sent(EMAIL_SHUTDOWN_GRACE_SECONDS)
 
     documentation = settings.server.api_documentation

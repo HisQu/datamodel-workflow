@@ -1,0 +1,233 @@
+"""`just gate` runs as a fleet job: one job per target, built from code, waited for through
+coordinator restarts, read back to the gate's own summary line. A job the fleet holds back is
+waited for; only an unreachable coordinator sends the gate back to this PC."""
+
+from __future__ import annotations
+
+import importlib
+import shutil
+import subprocess
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+SCRIPTS: Final = Path(__file__).resolve().parents[3] / "scripts"
+COMMIT: Final = "0123456789abcdef0123456789abcdef01234567"
+# The fleet's owner set DMW's band: at or below 550, after OWL-RS's work (26 Oct 2026).
+DMW_PRIORITY_CEILING: Final = 550
+
+
+@pytest.fixture
+def fleet(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    return importlib.import_module("gate_runner.fleet")
+
+
+def completed(code: int, stdout: str = "") -> subprocess.CompletedProcess[str]:
+    return subprocess.CompletedProcess([], code, stdout, "")
+
+
+@pytest.mark.parametrize("target", ["this-pc", "docker-host", "linux"])
+def test_each_target_is_a_dmw_job_that_runs_the_gate_on_the_committed_head(
+    fleet: ModuleType, target: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FLEET_OWNER", "t3:sample-thread")
+    gta = {"name": "gta", "source": {"git": "C:/mirror", "rev": "a" * 40}}
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda: gta)
+    spec = fleet.job(target, COMMIT, Path("C:/checkout"), ["--only-mongo"], None)
+    step = spec["steps"][0]
+
+    assert spec["kind"] == fleet.TARGETS[target].kind
+    assert (spec["group"], spec["owner"]) == ("dmw", "t3:sample-thread")
+    assert spec["priority"] <= DMW_PRIORITY_CEILING
+    assert spec["priority_reason"]
+    # The job runs in its first git input; a host that can't read GTA gets the pinned one too.
+    ships_gta = fleet.TARGETS[target].ships_gta
+    checkout = {"name": "checkout", "source": {"git": "C:/checkout", "rev": COMMIT}}
+    assert spec["inputs"] == ([checkout, gta] if ships_gta else [checkout])
+    assert ("--gta-from-fleet-input" in step) == ships_gta
+    assert spec["id"].startswith(f"dmw-gate-{target}-{COMMIT[:8]}-")
+    gate_argv = step[step.index("scripts/gate.py") :]
+    assert gate_argv[1:3] == ["--local", "--fleet-job"]
+    assert "--only-mongo" in gate_argv
+    # Without --workers, the gate uses as many workers as the job asks cores.
+    assert gate_argv[-2:] == ["--workers", str(spec["requires"]["cores"])]
+    # The kind owns roles and capabilities; a job only adds to them.
+    assert "roles" not in spec["requires"]
+
+
+def test_the_linux_targets_load_the_fleet_toolchain_and_the_full_one_needs_docker(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(fleet.gta_input, "fleet_input", dict)
+    full = fleet.job("docker-host", COMMIT, Path("/c"), [], None)
+    static = fleet.job("linux", COMMIT, Path("/c"), [], 3)
+
+    for spec in (full, static):
+        assert spec["steps"][0][:2] == ["sh", "-c"]
+        assert "install-toolchain.sh env" in spec["steps"][0][2]
+        assert spec["requires"]["os"] == "linux"
+    assert full["requires"]["has"] == ["docker"]
+    assert "--exchange-if-built" in full["steps"][0]
+    assert "has" not in static["requires"]
+    assert "--static-only" in static["steps"][0]
+    assert static["prefer"] == ["khaleesi-wsl", "gamergrill"]
+    assert static["steps"][0][-2:] == ["--workers", "3"]
+
+
+def test_an_unreachable_coordinator_is_told_apart_from_a_refusal(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answers = iter(
+        [
+            completed(fleet.COORDINATOR_UNREACHABLE),
+            completed(0, '{"submitted": ["dmw-gate-1"]}'),
+            completed(1),
+        ]
+    )
+    monkeypatch.setattr(fleet, "capture", lambda *_args, **_kwargs: next(answers))
+    spec = {"id": "dmw-gate-1"}
+
+    assert fleet.submit("fleet", spec) is None
+    assert fleet.submit("fleet", spec) == "dmw-gate-1"
+    with pytest.raises(fleet.GateError, match="refused"):
+        fleet.submit("fleet", spec)
+
+
+class FakeWaiter:
+    """`fleet wait`: still waiting for `slices` timeouts, then exit `code` with `stdout`."""
+
+    def __init__(self, slices: int, code: int, stdout: str) -> None:
+        self.slices, self.code, self.stdout = slices, code, stdout
+        self.returncode: int | None = None
+
+    def __enter__(self) -> FakeWaiter:
+        return self
+
+    def __exit__(self, *_exception: object) -> None:
+        return None
+
+    def communicate(self, timeout: float) -> tuple[str, None]:
+        if self.slices:
+            self.slices -= 1
+            raise subprocess.TimeoutExpired(["fleet", "wait"], timeout)
+        self.returncode = self.code
+        return self.stdout, None
+
+
+def test_waiting_survives_a_coordinator_restart_and_a_slow_queue(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    done = '{"id": "j", "state": "done", "note": "", "results": "R"}'
+    # The first waiter sees the queue twice, then a coordinator restart; the second sees the end.
+    waiters = iter([FakeWaiter(2, fleet.COORDINATOR_UNREACHABLE, ""), FakeWaiter(0, 0, done)])
+    started: list[FakeWaiter] = []
+
+    def popen(*_args: object, **_kwargs: object) -> FakeWaiter:
+        started.append(waiter := next(waiters))
+        return waiter
+
+    monkeypatch.setattr(fleet.subprocess, "Popen", popen)
+    reason = completed(0, "waits: kraris-gptler admits new work above its RAM floor")
+    monkeypatch.setattr(fleet, "capture", lambda *_args, **_kwargs: reason)
+    monkeypatch.setattr(fleet, "RETRY_SECONDS", 0)
+
+    ended = fleet.wait("fleet", "j", fleet.time.monotonic() + 60)
+
+    assert ended["state"] == "done"
+    assert len(started) == 2  # one waiter per coordinator session, not one per slice
+    # The reason is printed once while it stays the same.
+    assert capsys.readouterr().out.count("RAM floor") == 1
+
+
+@pytest.mark.parametrize(
+    ("state", "log", "code"),
+    [
+        ("done", "plan\n\nGATE PASSED at abc (dmw-gate-1): required outcomes passed.\n", 0),
+        ("failed", "pytest output\n\nGATE FAILED: static checks failed\n", 1),
+        ("failed", None, 1),
+    ],
+)
+def test_the_job_ends_with_the_gates_own_summary_line(
+    fleet: ModuleType,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    state: str,
+    log: str | None,
+    code: int,
+) -> None:
+    if log is not None:
+        (tmp_path / fleet.LOG_NAME).write_text(log, encoding="utf-8")
+    ended = {"id": "j", "state": state, "note": "exit 1", "results": str(tmp_path)}
+
+    assert fleet.report("j", ended) == code
+
+    printed = capsys.readouterr()
+    last = (printed.out + printed.err).strip().splitlines()[-1]
+    assert last.startswith("GATE PASSED" if code == 0 else "GATE FAILED")
+    if state == "failed" and log is not None:
+        assert "pytest output" in printed.out
+
+
+def test_a_fleet_gate_reports_its_hosts_peak_memory_rise(
+    fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The measurement each target's ram_gb comes from: the start minus the lowest sample.
+    readings = iter([20.0, 17.5, 12.25, 15.0])
+    monkeypatch.setattr(fleet, "available_memory_gb", lambda: next(readings, 15.0))
+    monkeypatch.setattr(fleet, "MEMORY_SAMPLE_SECONDS", 0.01)
+
+    with fleet.host_memory_sampled():
+        fleet.time.sleep(0.2)
+
+    assert "7.8 GB peak rise" in capsys.readouterr().out
+
+
+def test_a_job_serves_the_pinned_gta_alone_from_the_fleets_shared_repository(
+    fleet: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gta_input = fleet.gta_input
+    git = [
+        shutil.which("git") or "git",
+        "-c",
+        "user.name=Fictional",
+        "-c",
+        "user.email=f@example.org",
+    ]
+
+    def run(*argv: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([*git, *argv], capture_output=True, text=True, check=check)  # noqa: S603 - fixed git argv
+
+    # The fleet's layout on a host: a shared bare repository holding the staged commits, and
+    # the job's checkout a worktree of it.
+    source, shared = tmp_path / "source", tmp_path / "repo.git"
+    run("init", "-q", str(source))
+    run("-C", str(source), "commit", "-q", "--allow-empty", "-m", "fictional pinned GTA")
+    commit = run("-C", str(source), "rev-parse", "HEAD").stdout.strip()
+    run("init", "-q", "--bare", str(shared))
+    run("--git-dir", str(shared), "fetch", "-q", str(source), f"{commit}:refs/heads/fleet/{commit}")
+    run(
+        "--git-dir",
+        str(shared),
+        "worktree",
+        "add",
+        "-q",
+        "--detach",
+        str(tmp_path / "work"),
+        commit,
+    )
+    monkeypatch.setattr(gta_input, "pinned_commit", lambda: commit)
+    monkeypatch.delenv("GIT_SSH_COMMAND", raising=False)
+
+    gta_input.serve_from_checkout(tmp_path / "work", tmp_path)
+
+    served = run("ls-remote", "ssh://git@github.com/HisQu/GTA.git").stdout
+    assert served.split() == [commit, "HEAD", commit, "refs/heads/pinned"]
+    other = run("ls-remote", "ssh://git@github.com/HisQu/Other.git", check=False)
+    assert other.returncode != 0
+    assert "only HisQu/GTA.git is served" in other.stderr

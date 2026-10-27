@@ -16,7 +16,7 @@ def _throttle(clock: ControlledClock, maximum_keys: int) -> RequestThrottle:
     return RequestThrottle(
         clock=clock,
         window=timedelta(minutes=15),
-        per_email=1,
+        per_subject=1,
         per_address=100,
         maximum_keys=maximum_keys,
     )

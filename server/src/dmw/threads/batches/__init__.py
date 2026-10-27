@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.kernel.background_tasks import BackgroundTasks
 from dmw.threads.batches.domain.identity import BatchAttemptKey, BatchItemKey
 from dmw.threads.batches.domain.observation import ItemProblem, StepTurn, UsageSum
 from dmw.threads.batches.domain.scheduling import ItemCounts, RouteCondition
@@ -55,6 +56,9 @@ class BatchRuns:
     reads: BatchReads
     scheduler: BatchScheduler
     chunks: ChunkProposals
+    background: BackgroundTasks
+    """Step skips a round defers until the child's append has returned; shutdown waits
+    for them before the database closes."""
 
 
 def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
@@ -69,10 +73,11 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
     storage = BatchStorage(connection)
     planning = BatchPlanning(context, starts, storage, policy)
     chunks = ChunkProposals(context, storage)
+    background = BackgroundTasks()
     scheduler = BatchScheduler(
         context,
         storage,
-        items=BatchItems(context, starts, hosting, storage, policy),
+        items=BatchItems(context, starts, hosting, storage, policy, background=background),
         chunks=chunks,
         policy=policy,
         budget=UnlimitedRouteBudget(),
@@ -91,6 +96,7 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
         reads=BatchReads(context, storage, scheduler),
         scheduler=scheduler,
         chunks=chunks,
+        background=background,
     )
 
 

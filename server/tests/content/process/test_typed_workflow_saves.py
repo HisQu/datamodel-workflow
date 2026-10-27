@@ -12,6 +12,7 @@ from dmw.content.public.process import StepContent, WorkflowContent
 from dmw.content.public.project import CreateItem, OntologyModuleContent, ReplaceItem
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -82,6 +83,7 @@ async def test_types_are_checked_against_the_model_the_commit_leaves(
         title="Process terms and a step",
         edits=[CreateItem(module), CreateItem(REVIEW_STEP)],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     step = _new(view, "step")
     module_ref = _new(view, "ontology_module")
@@ -92,6 +94,7 @@ async def test_types_are_checked_against_the_model_the_commit_leaves(
             expected_head=view.diff.head,
             edits=[CreateItem(_workflow(step, f"{EX}AuditWorkflow"))],
             actor=AUTHOR,
+            admit_pins=admit_any_pins,
         )
     assert refused.value.code is ErrorCode.DEFINITION_INVALID
     assert "No class of the project's model" in str(refused.value.details)
@@ -105,6 +108,7 @@ async def test_types_are_checked_against_the_model_the_commit_leaves(
             CreateItem(_workflow(step, f"{EX}AuditWorkflow", f"{EX}ReviewWorkflow")),
         ],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     assert _new(typed, "workflow"), "a class the same commit adds types the Workflow"
 

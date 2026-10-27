@@ -133,6 +133,18 @@
         "title": "AccountState",
         "type": "string"
       },
+      "AccountSuggestionBody": {
+        "additionalProperties": false,
+        "description": "An account to add: its name and a masked email, never the address itself.",
+        "properties": {
+          "display_name": {"title": "Display Name", "type": "string"},
+          "email_hint": {"title": "Email Hint", "type": "string"},
+          "user_id": {"title": "User Id", "type": "string"}
+        },
+        "required": ["user_id", "display_name", "email_hint"],
+        "title": "AccountSuggestionBody",
+        "type": "object"
+      },
       "AcknowledgementBody": {
         "additionalProperties": false,
         "properties": {
@@ -6927,7 +6939,8 @@
           "members_create_projects",
           "member_project_limit",
           "creator_curates",
-          "new_projects"
+          "new_projects",
+          "new_project_libraries"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -6978,6 +6991,13 @@
             "title": "Member Project Limit"
           },
           "members_create_projects": {"title": "Members Create Projects", "type": "boolean"},
+          "new_project_libraries": {
+            "description": "The libraries every new project pins at its creation (built provisionally). Send them back unchanged to keep them.",
+            "items": {"type": "string"},
+            "maxItems": 20,
+            "title": "New Project Libraries",
+            "type": "array"
+          },
           "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"}
         },
         "required": [
@@ -8157,11 +8177,12 @@
       },
       "MemberAdditionBody": {
         "additionalProperties": false,
+        "description": "An account found through the member suggestions.",
         "properties": {
-          "email": {"title": "Email", "type": "string"},
-          "role": {"$ref": "#/components/schemas/ProjectRole"}
+          "role": {"$ref": "#/components/schemas/ProjectRole"},
+          "user_id": {"title": "User Id", "type": "string"}
         },
-        "required": ["email", "role"],
+        "required": ["user_id", "role"],
         "title": "MemberAdditionBody",
         "type": "object"
       },
@@ -8238,6 +8259,16 @@
         },
         "required": ["role"],
         "title": "MemberRoleBody",
+        "type": "object"
+      },
+      "MemberSuggestionQueryBody": {
+        "additionalProperties": false,
+        "description": "What was typed in the add-member field. In a body, not the URL, so names and\naddresses being typed stay out of access logs.",
+        "properties": {
+          "query": {"title": "Query", "type": "string"}
+        },
+        "required": ["query"],
+        "title": "MemberSuggestionQueryBody",
         "type": "object"
       },
       "MemberUserBody": {
@@ -9999,7 +10030,13 @@
       "ProjectCreationBody": {
         "additionalProperties": false,
         "properties": {
-          "name": {"title": "Name", "type": "string"}
+          "name": {"title": "Name", "type": "string"},
+          "pin_new_project_libraries": {
+            "default": true,
+            "description": "Whether the project starts with the installation's libraries for new projects pinned (built provisionally). A seed that brings its own bindings says false.",
+            "title": "Pin New Project Libraries",
+            "type": "boolean"
+          }
         },
         "required": ["name"],
         "title": "ProjectCreationBody",
@@ -10053,10 +10090,11 @@
       "ProjectMemberBody": {
         "additionalProperties": false,
         "properties": {
+          "last_project_administrator": {"title": "Last Project Administrator", "type": "boolean"},
           "role": {"$ref": "#/components/schemas/ProjectRole"},
           "user": {"$ref": "#/components/schemas/MemberUserBody"}
         },
-        "required": ["user", "role"],
+        "required": ["user", "role", "last_project_administrator"],
         "title": "ProjectMemberBody",
         "type": "object"
       },
@@ -10114,7 +10152,8 @@
           "new_member_role",
           "merge_rules",
           "personal_skills_in_shared_threads",
-          "publish_to_researchspace"
+          "publish_to_researchspace",
+          "pinning_projects"
         ],
         "title": "ProjectRuleName",
         "type": "string"
@@ -10135,13 +10174,25 @@
             "title": "Personal Skills In Shared Threads",
             "type": "boolean"
           },
+          "pinning_projects": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "If the project is a library, the IDs of the projects that may pin it (JD-2); None: every project, by whoever can read the library.",
+            "title": "Pinning Projects"
+          },
           "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"}
         },
         "required": [
           "new_member_role",
           "merge_rules",
           "personal_skills_in_shared_threads",
-          "publish_to_researchspace"
+          "publish_to_researchspace",
+          "pinning_projects"
         ],
         "title": "ProjectRulesBody",
         "type": "object"
@@ -15948,6 +15999,21 @@
         "title": "UpdateRequestState",
         "type": "string"
       },
+      "UploadSourceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {"title": "Connection Id", "type": "string"},
+          "source": {"$ref": "#/components/schemas/RepositoryBody"},
+          "workflow": {
+            "description": "The import Workflow every upload runs, '<item>@<blob>'.",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": ["source", "connection_id", "workflow"],
+        "title": "UploadSourceBody",
+        "type": "object"
+      },
       "UsageBody": {
         "additionalProperties": false,
         "properties": {
@@ -16534,9 +16600,21 @@
             "type": "boolean"
           },
           "reference": {"title": "Reference", "type": "string"},
+          "runs_in_project": {
+            "description": "The project runs it: one of its own, or a library Workflow its bindings name. Pickers offer these first.",
+            "title": "Runs In Project",
+            "type": "boolean"
+          },
           "step_count": {"title": "Step Count", "type": "integer"}
         },
-        "required": ["reference", "name", "description", "step_count", "reads_source_version"],
+        "required": [
+          "reference",
+          "name",
+          "description",
+          "step_count",
+          "reads_source_version",
+          "runs_in_project"
+        ],
         "title": "WorkflowListingEntryBody",
         "type": "object"
       },
@@ -24390,6 +24468,88 @@
       }
     },
     "/api/corpora/{corpus_id}/source-imports": {
+      "get": {
+        "operationId": "read_upload_source_api_corpora__corpus_id__source_imports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corpus_id",
+            "required": true,
+            "schema": {"title": "Corpus Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {"$ref": "#/components/schemas/UploadSourceBody"},
+                    {"type": "null"}
+                  ],
+                  "title": "Response Read Upload Source Api Corpora  Corpus Id  Source Imports Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The corpus's upload source and the Workflow its uploads run; null before one",
+        "tags": ["source imports"]
+      },
       "post": {
         "operationId": "upload_documents_api_corpora__corpus_id__source_imports_post",
         "parameters": [
@@ -27603,6 +27763,104 @@
         "tags": ["project content"]
       }
     },
+    "/api/projects/{project_id}/content/new-project-libraries": {
+      "post": {
+        "description": "An older project without content, such as one made before new projects pinned the\nDMW library, starts the way a new project does (F16): the same pins, admitted as the\nadministrator's who chose them, and the same starters. Needs `propose_change`, as\nopening a project's content does.",
+        "operationId": "gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectContentBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A project without content gains the installation's libraries for new projects, as a new project does (built provisionally)",
+        "tags": ["project content"]
+      }
+    },
     "/api/projects/{project_id}/content/ontology/search": {
       "get": {
         "operationId": "search_ontology_terms_api_projects__project_id__content_ontology_search_get",
@@ -29750,6 +30008,97 @@
         },
         "summary": "A read-only SPARQL query over the project's knowledge data and its provenance",
         "tags": ["knowledge data"]
+      }
+    },
+    "/api/projects/{project_id}/member-suggestions": {
+      "post": {
+        "description": "Active accounts that are not members yet, whose name has a word starting with the query or whose email is the whole query. Each carries only its name and a masked email. A query under three characters suggests nobody.",
+        "operationId": "suggest_members_api_projects__project_id__member_suggestions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/MemberSuggestionQueryBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/AccountSuggestionBody"},
+                  "title": "Response Suggest Members Api Projects  Project Id  Member Suggestions Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: project, account or member."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`rate_limited`: wait and try again."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Accounts to add, matching what was typed (for those who may manage members)",
+        "tags": ["projects"]
       }
     },
     "/api/projects/{project_id}/members": {

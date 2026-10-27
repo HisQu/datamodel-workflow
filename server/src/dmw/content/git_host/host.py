@@ -15,6 +15,8 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind, CollectionRecord
+from dmw.content.git_host import intake
+from dmw.content.git_host.intake import HEADS
 from dmw.content.git_host.mirror import (
     MIRROR_TRACKING_PREFIX,
     HostState,
@@ -42,7 +44,7 @@ from dmw.kernel.ids import CollectionId
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Sequence
+    from collections.abc import Awaitable, Callable, Mapping, Sequence
     from datetime import datetime
     from pathlib import Path
 
@@ -58,10 +60,6 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
-INTAKE_NAMESPACE: Final = "q"
-"""Pushes land under `refs/namespaces/q/` and are moved by the host, never by Git."""
-INTAKE_PREFIX: Final = f"refs/namespaces/{INTAKE_NAMESPACE}/"
-_HEADS: Final = "refs/heads/"
 _HOSTED_KINDS: Final = frozenset({CollectionKind.SOURCE, CollectionKind.WORKSPACE})
 MAXIMUM_NAME_LENGTH: Final = 200
 _MAXIMUM_TRANSFER_RECORDS: Final = 2000
@@ -248,7 +246,7 @@ class GitRepositoryHost:
 
         def read() -> dict[str, GitObjectId]:
             store = self._provider.open(repository_id)
-            return {str(name): head for name, head in store.list_references(_HEADS).items()}
+            return {str(name): head for name, head in store.list_references(HEADS).items()}
 
         return await asyncio.to_thread(read)
 
@@ -419,50 +417,21 @@ class GitRepositoryHost:
             MirrorStatus.FETCHED if moved else MirrorStatus.UNCHANGED, tuple(moved)
         )
 
-    def intake_requests(self, repository_id: CollectionId) -> list[RefUpdateRequest]:
-        """The ref moves a received push left in the intake namespace, compared with the
-        accepted refs. Blocking; call in a worker thread."""
-        store = self._provider.open(repository_id)
-        accepted = store.list_references(_HEADS)
-        received = {
-            ReferenceName(str(name).removeprefix(INTAKE_PREFIX)): head
-            for name, head in store.list_references(INTAKE_PREFIX).items()
-        }
-        requests = [
-            RefUpdateRequest(name, accepted.get(name), head)
-            for name, head in received.items()
-            if accepted.get(name) != head
-        ]
-        requests += [
-            RefUpdateRequest(name, head, None)
-            for name, head in accepted.items()
-            if name not in received
-        ]
-        return requests
+    def unstorable_references(
+        self, repository_id: CollectionId, published: Mapping[ReferenceName, ReferenceName]
+    ) -> dict[str, str]:
+        return intake.unstorable_references(self._provider.open(repository_id), published)
+
+    def received_updates(
+        self, repository_id: CollectionId, pushed: Sequence[RefUpdateRequest]
+    ) -> list[RefUpdateRequest]:
+        return intake.received_updates(self._provider.open(repository_id), pushed)
 
     def reset_intake(self, repository_id: CollectionId) -> None:
-        """Empty the intake namespace, then copy the accepted branches into it, so Git
-        advertises them and a client can send a thin pack. Blocking."""
-        store = self._provider.open(repository_id)
-        self._clear_intake(store)
-        store_updates = [
-            ReferenceUpdate(ReferenceName(f"{INTAKE_PREFIX}{name}"), None, head)
-            for name, head in store.list_references(_HEADS).items()
-        ]
-        if store_updates:
-            store.update_references(store_updates)
+        intake.reset_intake(self._provider.open(repository_id))
 
     def clear_intake(self, repository_id: CollectionId) -> None:
-        self._clear_intake(self._provider.open(repository_id))
-
-    @staticmethod
-    def _clear_intake(store: VersionStore) -> None:
-        leftovers = [
-            ReferenceUpdate(name, head, None)
-            for name, head in store.list_references(INTAKE_PREFIX).items()
-        ]
-        if leftovers:
-            store.update_references(leftovers)
+        intake.clear_intake(self._provider.open(repository_id))
 
 
 def _branch_reference_or_invalid(branch: str) -> ReferenceName:

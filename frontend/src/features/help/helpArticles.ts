@@ -12,6 +12,7 @@ export type HelpArticleId =
   | "batches"
   | "documents"
   | "localImport"
+  | "importCorpus"
   | "ontology"
   | "reviews"
   | "data"
@@ -29,6 +30,7 @@ const HELP_ARTICLE_PAGES: Readonly<Record<HelpArticleId, string | null>> = {
   batches: "lesson-3.html#s3-6",
   documents: "lesson-1.html#s1-3",
   localImport: "import.html#folder-layout",
+  importCorpus: "import.html",
   ontology: "lesson-2.html#s2-11",
   reviews: "lesson-2.html#s2-4",
   data: "lesson-3.html#s3-7",

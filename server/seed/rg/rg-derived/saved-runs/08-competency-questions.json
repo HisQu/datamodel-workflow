@@ -9,6 +9,9 @@
           "operation": "create"
         }
       ],
+      "library_pins": [
+        {"after": "01a158e4-8b4f-72ba-bf04-85f49da29fba", "library": "DMW library"}
+      ],
       "merge_reason": "Competency-question run (held back until the prompts were binding-driven): one general question merged.",
       "merged": true,
       "recorded_change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",

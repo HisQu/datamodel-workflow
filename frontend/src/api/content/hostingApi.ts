@@ -1,5 +1,5 @@
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readBoolean, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
 
 /**
  * Imports through DMW's Git host (`docs/components/content.md` D-18): Cloud creates the
@@ -49,6 +49,16 @@ export function importFromCloud(projectId: string, input: CloudImportInput): Pro
   });
 }
 
+/** The import Workflow every upload into the corpus runs, pinned by its first upload; `null` before one. */
+export function readUploadWorkflow(corpusId: string, signal?: AbortSignal): Promise<string | null> {
+  return requestJson({
+    method: "GET",
+    path: `/corpora/${encodeURIComponent(corpusId)}/source-imports`,
+    signal,
+    decodeResponse: (value) => (value === null ? null : readString(readObject(value, "upload source"), "workflow")),
+  });
+}
+
 /** `workflow` is needed only when this upload creates the corpus's upload source. */
 export function uploadDocuments(corpusId: string, archive: Blob, workflow: string | null): Promise<SourceUpload> {
   return requestJson({
@@ -60,8 +70,4 @@ export function uploadDocuments(corpusId: string, archive: Blob, workflow: strin
       return { ...readImportedSource(body), createdSource: readBoolean(body, "created_source"), commit: readNullableString(body, "commit"), fileCount: readInteger(body, "file_count") };
     },
   });
-}
-
-export function fetchSourceMirror(sourceId: string): Promise<"fetched" | "unchanged"> {
-  return requestJson({ method: "POST", path: `/sources/${encodeURIComponent(sourceId)}/mirror/fetch`, decodeResponse: (body) => readOneOf(readObject(body, "mirror fetch"), "status", ["fetched", "unchanged"]) });
 }

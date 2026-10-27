@@ -1539,7 +1539,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The corpus's upload source and the Workflow its uploads run; null before one */
+        get: operations["read_upload_source_api_corpora__corpus_id__source_imports_get"];
         put?: never;
         /** Upload local documents as the next commit of the corpus's upload source */
         post: operations["upload_documents_api_corpora__corpus_id__source_imports_post"];
@@ -2094,6 +2095,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/new-project-libraries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A project without content gains the installation's libraries for new projects, as a new project does (built provisionally)
+         * @description An older project without content, such as one made before new projects pinned the
+         *     DMW library, starts the way a new project does (F16): the same pins, admitted as the
+         *     administrator's who chose them, and the same starters. Needs `propose_change`, as
+         *     opening a project's content does.
+         */
+        post: operations["gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/ontology/search": {
         parameters: {
             query?: never;
@@ -2431,6 +2455,26 @@ export interface paths {
         put?: never;
         /** A read-only SPARQL query over the project's knowledge data and its provenance */
         post: operations["query_knowledge_data_api_projects__project_id__knowledge_data_sparql_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/member-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accounts to add, matching what was typed (for those who may manage members)
+         * @description Active accounts that are not members yet, whose name has a word starting with the query or whose email is the whole query. Each carries only its name and a masked email. A query under three characters suggests nobody.
+         */
+        post: operations["suggest_members_api_projects__project_id__member_suggestions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3541,6 +3585,18 @@ export interface components {
          * @enum {string}
          */
         AccountState: "pending_verification" | "pending_approval" | "active" | "disabled" | "rejected";
+        /**
+         * AccountSuggestionBody
+         * @description An account to add: its name and a masked email, never the address itself.
+         */
+        AccountSuggestionBody: {
+            /** Display Name */
+            display_name: string;
+            /** Email Hint */
+            email_hint: string;
+            /** User Id */
+            user_id: string;
+        };
         /** AcknowledgementBody */
         AcknowledgementBody: {
             /**
@@ -7683,7 +7739,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "new_project_libraries";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -7716,6 +7772,11 @@ export interface components {
             member_project_limit: number | null;
             /** Members Create Projects */
             members_create_projects: boolean;
+            /**
+             * New Project Libraries
+             * @description The libraries every new project pins at its creation (built provisionally). Send them back unchanged to keep them.
+             */
+            new_project_libraries?: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
         };
         /**
@@ -8450,11 +8511,14 @@ export interface components {
             /** Stdio */
             stdio: boolean;
         };
-        /** MemberAdditionBody */
+        /**
+         * MemberAdditionBody
+         * @description An account found through the member suggestions.
+         */
         MemberAdditionBody: {
-            /** Email */
-            email: string;
             role: components["schemas"]["ProjectRole"];
+            /** User Id */
+            user_id: string;
         };
         /** MemberCheck */
         MemberCheck: {
@@ -8502,6 +8566,15 @@ export interface components {
         /** MemberRoleBody */
         MemberRoleBody: {
             role: components["schemas"]["ProjectRole"];
+        };
+        /**
+         * MemberSuggestionQueryBody
+         * @description What was typed in the add-member field. In a body, not the URL, so names and
+         *     addresses being typed stay out of access logs.
+         */
+        MemberSuggestionQueryBody: {
+            /** Query */
+            query: string;
         };
         /** MemberUserBody */
         MemberUserBody: {
@@ -9541,6 +9614,12 @@ export interface components {
         ProjectCreationBody: {
             /** Name */
             name: string;
+            /**
+             * Pin New Project Libraries
+             * @description Whether the project starts with the installation's libraries for new projects pinned (built provisionally). A seed that brings its own bindings says false.
+             * @default true
+             */
+            pin_new_project_libraries: boolean;
         };
         /** ProjectItemEntryBody */
         ProjectItemEntryBody: {
@@ -9568,6 +9647,8 @@ export interface components {
         };
         /** ProjectMemberBody */
         ProjectMemberBody: {
+            /** Last Project Administrator */
+            last_project_administrator: boolean;
             role: components["schemas"]["ProjectRole"];
             user: components["schemas"]["MemberUserBody"];
         };
@@ -9603,7 +9684,7 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
@@ -9619,6 +9700,11 @@ export interface components {
             new_member_role: components["schemas"]["ProjectRole"];
             /** Personal Skills In Shared Threads */
             personal_skills_in_shared_threads: boolean;
+            /**
+             * Pinning Projects
+             * @description If the project is a library, the IDs of the projects that may pin it (JD-2); None: every project, by whoever can read the library.
+             */
+            pinning_projects: string[] | null;
             /** Publish To Researchspace */
             publish_to_researchspace: boolean;
         };
@@ -13124,6 +13210,17 @@ export interface components {
          * @enum {string}
          */
         UpdateRequestState: "pending" | "started" | "proposed" | "failed";
+        /** UploadSourceBody */
+        UploadSourceBody: {
+            /** Connection Id */
+            connection_id: string;
+            source: components["schemas"]["RepositoryBody"];
+            /**
+             * Workflow
+             * @description The import Workflow every upload runs, '<item>@<blob>'.
+             */
+            workflow: string;
+        };
         /** UsageBody */
         UsageBody: {
             /** Cost */
@@ -13399,6 +13496,11 @@ export interface components {
             reads_source_version: boolean;
             /** Reference */
             reference: string;
+            /**
+             * Runs In Project
+             * @description The project runs it: one of its own, or a library Workflow its bindings name. Pickers offer these first.
+             */
+            runs_in_project: boolean;
             /** Step Count */
             step_count: number;
         };
@@ -21182,6 +21284,87 @@ export interface operations {
             };
         };
     };
+    read_upload_source_api_corpora__corpus_id__source_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corpus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadSourceBody"] | null;
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     upload_documents_api_corpora__corpus_id__source_imports_post: {
         parameters: {
             query?: {
@@ -24302,6 +24485,108 @@ export interface operations {
             };
         };
     };
+    gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectContentBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     search_ontology_terms_api_projects__project_id__content_ontology_search_get: {
         parameters: {
             query: {
@@ -26283,6 +26568,91 @@ export interface operations {
             };
             /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    suggest_members_api_projects__project_id__member_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberSuggestionQueryBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountSuggestionBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: project, account or member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `rate_limited`: wait and try again. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

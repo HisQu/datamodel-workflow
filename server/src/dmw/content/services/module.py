@@ -37,6 +37,7 @@ from dmw.content.services.process.process_graphs import ProcessGraphService
 from dmw.content.services.process.process_items import ProcessItemService
 from dmw.content.services.process.process_lifecycles import ProcessLifecycleService
 from dmw.content.services.process.project_libraries import ProjectLibraryService
+from dmw.content.services.process.project_starts import ProjectStartService
 from dmw.content.services.project.item_usage import ItemUsageService
 from dmw.content.services.project.ontology import OntologyService
 from dmw.content.services.project.project_content import ProjectContentService
@@ -92,6 +93,8 @@ class ContentModule:
     process_lifecycles: ProcessLifecycleService
     project_libraries: ProjectLibraryService
     """A project's bindings and the library versions it pins (PG-5)."""
+    project_starts: ProjectStartService
+    """A new project's first content: the libraries it pins and their starters (F16)."""
     item_usage: ItemUsageService
     ontology: OntologyService
     instance_data: InstanceDataService
@@ -299,6 +302,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         process_graphs=ProcessGraphService(context),
         process_lifecycles=ProcessLifecycleService(context, project_content, process_items),
         project_libraries=project_libraries,
+        project_starts=ProjectStartService(context, project_content, project_libraries),
         item_usage=ItemUsageService(context, project_content, process_items),
         ontology=ontology,
         instance_data=InstanceDataService(context, ontology),

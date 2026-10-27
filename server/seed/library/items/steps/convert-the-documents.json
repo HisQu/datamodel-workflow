@@ -13,14 +13,14 @@
     },
     "rules": {
       "selector": {
-        "item": {"item": "01a157fb-c0ac-7c30-995f-0ec72669a809"},
+        "item": {"role": "segmentation_rules"},
         "kind": "item",
         "version": 1
       },
       "source": "selector"
     }
   },
-  "item_id": "01a157fb-c0ae-75ed-b243-b96c14f2950d",
+  "item_id": "01a17af9-081d-72ed-bd7f-bcf9ff84c070",
   "kind": "tool",
   "limits": null,
   "name": "Convert the documents",
@@ -31,5 +31,5 @@
     "title": "Import text documents"
   },
   "requirements": [],
-  "tool": "01a157fb-c0ab-7a7e-8855-ef40f368431e@f347cfd49a2e4a57ecd5a3407b1e64ed59e81f65"
+  "tool": "01a17af9-081d-72ed-bd7f-bcfb0bbc4849@daaaf14d44f5f2da1736ca26bfa5c22a77e2152d"
 }

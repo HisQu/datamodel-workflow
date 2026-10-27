@@ -31,6 +31,7 @@ from dmw.kernel.checks import CannotRunReason, CheckStatus
 from dmw.kernel.dmw_terms import CHANGE_CONTEXT_GRAPH, REFERENCE_VOCABULARIES_GRAPH
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.content.fictional_definitions import new_reference
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -135,7 +136,11 @@ async def _merged(
     content: ContentModule, project: ProjectId, edits: list[ItemEdit]
 ) -> ChangeSetView:
     view = await content.project_change_sets.propose_change_set(
-        project_id=project, title="Fictional change", edits=edits, actor=AUTHOR
+        project_id=project,
+        title="Fictional change",
+        edits=edits,
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     await content.change_sets.merge_change_set(
         view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Fictional."
@@ -242,6 +247,7 @@ async def test_library_shapes_flag_only_the_new_term_that_shares_a_reference_tri
         title="Add a feast",
         edits=[ReplaceItem(module, _module(BASE_MODULE + FEAST))],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
 
     result = _alignment_result(view)
@@ -263,6 +269,7 @@ async def test_a_mapping_satisfies_the_shape_and_the_review_shows_both_definitio
         title="Add a mapped feast",
         edits=[ReplaceItem(module, _module(mapped))],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     alignments = await content_module.term_alignments.change_set_alignments(
         view.record.change_set_id
@@ -292,6 +299,7 @@ async def test_an_unreadable_reference_vocabulary_makes_the_checks_cannot_run(
         title="Add a feast",
         edits=[ReplaceItem(module, _module(BASE_MODULE + FEAST))],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
 
     result = _alignment_result(view)
@@ -310,6 +318,7 @@ async def test_a_role_bound_to_an_unreadable_artifact_makes_the_checks_cannot_ru
         title="Add a feast",
         edits=[ReplaceItem(module, _module(BASE_MODULE + FEAST))],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
 
     result = _alignment_result(view)
@@ -327,6 +336,7 @@ async def test_a_crlf_vocabulary_is_read(content_module: ContentModule) -> None:
         title="Add a feast",
         edits=[ReplaceItem(module, _module(BASE_MODULE + FEAST))],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
 
     assert _alignment_result(view).status is CheckStatus.FAILED
@@ -343,6 +353,7 @@ async def test_the_review_lists_a_vocabulary_that_does_not_parse(
         title="Add a feast",
         edits=[ReplaceItem(module, _module(BASE_MODULE + FEAST))],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
 
     alignments = await content_module.term_alignments.change_set_alignments(
@@ -360,7 +371,7 @@ up:Feast a owl:Class ; rdfs:label "Feast"@en ; ex:trigger "fest."@la .
 """
 
 
-def _pins(*modules: ItemId, commit: str = "a" * 40) -> ArtifactContent:
+def _pins(*modules: ItemId, commit: str = "a" * 40, item_sha256: str = "1" * 64) -> ArtifactContent:
     pins: list[JsonValue] = [
         {
             "module": str(module),
@@ -368,6 +379,7 @@ def _pins(*modules: ItemId, commit: str = "a" * 40) -> ArtifactContent:
             "commit": commit,
             "path": "src/feast.ttl",
             "sha256": "0" * 64,
+            "item_sha256": item_sha256,
         }
         for module in modules
     ]
@@ -390,6 +402,7 @@ async def test_an_imported_upstream_module_brings_its_terms_past_the_alignment_r
             ReplaceItem(pins, _pins(upstream)),
         ],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     alignments = await content_module.term_alignments.change_set_alignments(
         view.record.change_set_id
@@ -410,6 +423,7 @@ async def test_an_upstream_module_without_its_pin_or_edited_locally_gets_the_rul
         title="Add the module, no pin",
         edits=[CreateItem(_module(UPSTREAM_FEAST), item_id=ItemId.generate())],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     await _merged(
         content_module,
@@ -426,6 +440,17 @@ async def test_an_upstream_module_without_its_pin_or_edited_locally_gets_the_rul
         title="Add a term to the pinned module, pin unchanged",
         edits=[ReplaceItem(upstream, _module(UPSTREAM_FEAST + fair))],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    rehashed = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Add a term to the pinned module and record the edited item's hash",
+        edits=[
+            ReplaceItem(upstream, _module(UPSTREAM_FEAST + fair)),
+            ReplaceItem(pins, _pins(upstream, item_sha256="2" * 64)),
+        ],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     repinned = await content_module.project_change_sets.propose_change_set(
         project_id=project,
@@ -435,9 +460,12 @@ async def test_an_upstream_module_without_its_pin_or_edited_locally_gets_the_rul
             ReplaceItem(pins, _pins(upstream, commit="b" * 40)),
         ],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
 
     assert _alignment_result(unpinned).status is CheckStatus.FAILED
     (finding,) = _alignment_result(edited).findings
+    assert finding.focus == "<https://fictional.example/upstream#Fair>"
+    (finding,) = _alignment_result(rehashed).findings
     assert finding.focus == "<https://fictional.example/upstream#Fair>"
     assert _alignment_result(repinned).status is CheckStatus.PASSED

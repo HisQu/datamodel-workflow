@@ -1,6 +1,6 @@
 """A project's rules (accounts.md ST-1): read them, change them with a reason, record a new
-project's first rules from the installation's defaults, and answer the fact module B needs
-for four eyes on executable items (ST-2).
+project's first rules from the installation's defaults, answer the fact module B needs
+for four eyes on executable items (ST-2), and admit library pins (JD-2).
 
 Every change is an immutable `project_settings_changed` record in the permission history
 holding the whole set afterwards; the newest record is in force.
@@ -21,9 +21,11 @@ from dmw.accounts.domain.project_settings import (
 )
 from dmw.accounts.domain.values import checked_reason, invalid_value
 from dmw.accounts.services.shared_lookups import existing_project
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ProjectRulesChanged
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from datetime import datetime
 
     from dmw.accounts.domain.installation_settings import InstallationSettings
@@ -149,6 +151,26 @@ class ProjectSettingsService:
             await self.in_force(project_id),
             member_count=await self._storage.memberships.count_for_project(project_id),
         )
+
+    async def require_pinnable(
+        self, principal: Principal, project_id: ProjectId, libraries: Iterable[ProjectId]
+    ) -> None:
+        """Return if the principal may pin each library into the project (JD-2): they can
+        read the library, and its rule `pinning_projects` admits the project. Otherwise
+        `PERMISSION_DENIED`. The caller has checked that they may change the project."""
+        for library in sorted(libraries, key=str):
+            await self._access.require(principal, Action.READ_PROJECT, ProjectResource(library))
+            if not (await self.in_force(library)).admits_pins_from(project_id):
+                raise DmwError(
+                    ErrorCode.PERMISSION_DENIED,
+                    "This library may be pinned only into the projects its administrators "
+                    "list. Ask them to add this project.",
+                    details={
+                        "rule": ProjectRuleName.PINNING_PROJECTS.value,
+                        "library": str(library),
+                        "project": str(project_id),
+                    },
+                )
 
     async def in_force_everywhere(self) -> dict[ProjectId, ProjectSettings]:
         """Every project's rules now, for an installation-wide reader such as ResearchSpace's

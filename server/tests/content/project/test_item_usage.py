@@ -18,6 +18,7 @@ from tests.content.fictional_definitions import (
     new_reference,
     propose_annotation_workflow,
 )
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -68,6 +69,7 @@ async def test_a_label_list_lists_its_versions_and_who_reads_it(
         title="Describe the labels better",
         edits=[ReplaceItem(item_id=label_list.item_id, content=renamed, based_on=None)],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     await _merged(content_module, second)
     latest = await content_module.project_content.latest_version(project_id)
@@ -105,6 +107,7 @@ async def test_an_artifact_is_read_by_the_skill_that_bundles_it(
             CreateItem(_skill(str(glossary_item))),
         ],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     await _merged(content_module, view)
     latest = await content_module.project_content.latest_version(project_id)

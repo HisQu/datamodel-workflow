@@ -4,38 +4,65 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import os
+import socket
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+import pinned_versions
+
+from . import fleet, gta_input
 from .common import (
     CHECK_RECIPE,
     CPU_LIMIT,
-    EXCHANGE_PROJECT,
     EXCHANGE_TEST,
-    KEPT_FOLDER,
+    LOCAL_FOLDER,
     MEMORY_LIMIT,
-    MONGO_CONTAINER,
     OPT_IN_EXCLUSIONS,
     OUTCOME_REPORT,
-    OWNER_LABEL,
     ROOT,
-    SNAPSHOT_FOLDER,
     TRACKED_FILES,
     GateError,
+    capture,
     run,
     tool,
 )
-from .containers import Exchange, pinned_mongo_image, test_against_databases
+from .containers import Exchange, test_against_databases
 from .outcomes import forbidden_outcomes
-from .snapshot import install_node_packages, refresh_snapshot, remove_tree
+from .runs import GateRun
+from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
+from .static_checks import static_checks_beside
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from collections.abc import Callable
+
+DEFAULT_DEADLINE_MINUTES = 180
+
+
+def default_workers() -> int:
+    """Half the CPUs this process may use: the rest serve MongoDB and whoever else is here."""
+    return max(1, (os.process_cpu_count() or 2) // 2)
+
+
+def positive_integer(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        message = f"{value} is not a positive number"
+        raise argparse.ArgumentTypeError(message)
+    return value
 
 
 def git_show(repository: Path, name: str) -> str:
     return run([tool("git"), "show", f"HEAD:{name}"], repository, quiet=True)
+
+
+def head(*, short: bool) -> str:
+    argv = [tool("git"), "rev-parse", *(["--short"] if short else []), "HEAD"]
+    return run(argv, ROOT, quiet=True).strip()
 
 
 def nrese_image_tag() -> str:
@@ -44,13 +71,13 @@ def nrese_image_tag() -> str:
     return run(argv, ROOT, quiet=True).strip()
 
 
-def main(argv: list[str] | None = None) -> int:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+def parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "The gate before a push: `just check` on a clean snapshot of HEAD, "
-            "with every database and\n"
-            "required exchange test run once, with explicit opt-in exclusions."
+            "The gate before a push: `just check` on a clean snapshot of HEAD, with every "
+            "database and\nrequired exchange test run once, with explicit opt-in exclusions. "
+            "It runs as a fleet job\n(scripts/gate_runner/fleet.py), here only with --local or "
+            "when the fleet can't be reached."
         )
     )
     parser.add_argument("--dry-run", action="store_true", help="print the plan, start nothing")
@@ -59,21 +86,123 @@ def main(argv: list[str] | None = None) -> int:
         "--tests", nargs="+", metavar="PATH", help="server test paths; no other check"
     )
     parser.add_argument("--clean", action="store_true", help="delete the snapshot afterwards")
-    arguments = parser.parse_args(argv)
-    try:
-        return gate(arguments)
-    except GateError as error:
-        print(f"\nGATE FAILED: {error}", file=sys.stderr)
-        return 1
+    parser.add_argument(
+        "--workers",
+        type=positive_integer,
+        help=(
+            "pytest-xdist workers for the server tests (default: half the CPUs here, "
+            f"{default_workers()}; in a fleet job, the cores it asks for)"
+        ),
+    )
+    parser.add_argument("--local", action="store_true", help="run on this PC, not as a fleet job")
+    parser.add_argument(
+        "--on",
+        choices=fleet.TARGETS,
+        default="this-pc",
+        help="the fleet target: "
+        + "; ".join(f"{name}: {target.where}" for name, target in fleet.TARGETS.items()),
+    )
+    parser.add_argument(
+        "--deadline",
+        type=positive_integer,
+        default=DEFAULT_DEADLINE_MINUTES,
+        metavar="MINUTES",
+        help="how long to wait for the fleet job, queue time included (default %(default)s)",
+    )
+    # Set by the fleet job a target builds, not by hand.
+    parser.add_argument("--fleet-job", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--exchange-if-built", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--static-only", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--gta-from-fleet-input", action="store_true", help=argparse.SUPPRESS)
+    return parser
 
 
-def gate(arguments: argparse.Namespace) -> int:
-    git, docker = tool("git"), tool("docker")
-    head = run([git, "rev-parse", "--short", "HEAD"], ROOT, quiet=True).strip()
-    mongo_image = pinned_mongo_image(git_show(ROOT, "compose.yaml"))
+def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+    arguments = parser().parse_args(argv)
+    with fleet.logged_to_job_results() if arguments.fleet_job else contextlib.nullcontext():
+        try:
+            on_fleet = not (arguments.local or arguments.fleet_job)
+            if on_fleet and (code := fleet_gate(arguments)) is not None:
+                return code
+            return local_gate(arguments)
+        except GateError as error:
+            print(f"\nGATE FAILED: {error}", file=sys.stderr)
+            return 1
+
+
+def fleet_gate(arguments: argparse.Namespace) -> int | None:
+    """The gate as a fleet job; None, said aloud, when it runs here instead."""
+    if (cli := fleet.fleet_cli()) is None:
+        print(f"No fleet CLI ({fleet.CLI_VARIABLE}, or `fleet` on PATH): the gate runs on this PC.")
+        return None
+    spec = fleet.job(arguments.on, head(short=False), ROOT, forwarded(arguments), arguments.workers)
+    if arguments.dry_run:
+        print(f"Fleet job ({arguments.on}):\n{fleet.job_text(spec)}")
+        return 0
+    code = fleet.run_on_fleet(cli, arguments.on, spec, arguments.deadline)
+    if code is None:
+        print("The fleet's coordinator can't be reached: the gate runs on this PC.")
+    return code
+
+
+def forwarded(arguments: argparse.Namespace) -> list[str]:
+    """The options the fleet job's gate repeats (the job sets --workers itself)."""
+    argv = []
+    if arguments.only_mongo:
+        argv.append("--only-mongo")
+    if arguments.clean:
+        argv.append("--clean")
+    if arguments.tests:
+        argv += ["--tests", *arguments.tests]
+    return argv
+
+
+def local_gate(arguments: argparse.Namespace) -> int:
+    # The snapshot owns its environments: a host's no-sync flag (set while servers run from the
+    # checkout) must not reach the snapshot's uv. The gate runs uv nowhere else.
+    os.environ.pop("UV_NO_SYNC", None)
+    if arguments.gta_from_fleet_input:
+        gta_input.serve_from_checkout(ROOT, ROOT.parent)
+    snapshots = fleet.HOST_SNAPSHOTS.expanduser() if arguments.fleet_job else ROOT / LOCAL_FOLDER
+    with claimed_snapshot(snapshots) as snapshot:
+        return gate(arguments, snapshot, GateRun.new())
+
+
+def nrese_built(docker: str, image: str) -> bool:
+    return capture([docker, "image", "inspect", image, "--format", "{{.Id}}"]).returncode == 0
+
+
+def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> int:
+    commit = head(short=True)
+    if arguments.static_only:
+        steps = [f"just {CHECK_RECIPE} on the snapshot; no database, no server tests"]
+        verdict = f"database-free checks only (just {CHECK_RECIPE}); the server tests did not run"
+        return run_in_snapshot(arguments, snapshot, commit, gate_run, steps, verdict, static_checks)
+    docker = tool("docker")
+    versions = pinned_versions.parse(git_show(ROOT, pinned_versions.VERSIONS_FILE))
+    mongo_image = versions.images["mongo"].reference
     exchange = Exchange.read(git_show(ROOT, "compose.exchange.yml"))
     nrese_image = nrese_image_tag()
-    snapshot = ROOT / SNAPSHOT_FOLDER
+    exclusions = dict(OPT_IN_EXCLUSIONS)
+    if stale := [path for path in exclusions if not (ROOT / "server" / path).is_file()]:
+        raise GateError("opt-in exclusions name missing test files: " + ", ".join(stale))
+    if arguments.only_mongo:
+        exclusions[EXCHANGE_TEST] = "--only-mongo leaves the exchange stack out"
+    elif not arguments.dry_run and not nrese_built(docker, nrese_image):
+        host = os.environ.get("FLEET_HOST") or socket.gethostname()
+        if not arguments.exchange_if_built:
+            message = (
+                f"the NRESE image {nrese_image} is not on {host}: "
+                "`just nrese-build` once, or --only-mongo."
+            )
+            raise GateError(message)
+        # NRESE is deferred: a host without its image runs the rest and names what it left out.
+        exclusions[EXCHANGE_TEST] = f"host constraint: no NRESE image {nrese_image} on {host}"
+    with_exchange = EXCHANGE_TEST not in exclusions
+    # The run's own short temporary root. Under pytest's default root and a worker folder, a
+    # test's repository ref passed MAX_PATH, which libgit2 cannot read on Windows.
+    temporary = Path(tempfile.gettempdir()) / gate_run.run_id
     pytest = [
         tool("uv"),
         "run",
@@ -88,73 +217,125 @@ def gate(arguments: argparse.Namespace) -> int:
         f"--junitxml={OUTCOME_REPORT}",
         "-p",
         "no:cacheprovider",
+        f"--basetemp={temporary}",
+        # Tests marked with one xdist_group share a worker: a stack they restart, a seed.
+        f"--numprocesses={arguments.workers or default_workers()}",
+        "--dist=loadgroup",
+        "--override-ini=console_output_style=count",
     ]
     pytest += arguments.tests or []
-    exclusions = [*OPT_IN_EXCLUSIONS]
-    if stale := [path for path in exclusions if not (ROOT / "server" / path).is_file()]:
-        raise GateError("opt-in exclusions name missing test files: " + ", ".join(stale))
-    if arguments.only_mongo:
-        exclusions.append(EXCHANGE_TEST)
     pytest += [f"--ignore={name}" for name in exclusions]
+    steps = plan(
+        arguments,
+        gate_run,
+        mongo_image,
+        nrese_image,
+        pytest,
+        exclusions,
+        with_exchange=with_exchange,
+    )
+
+    def server_tests(checkout: Path) -> None:
+        try:
+            with contextlib.nullcontext() if arguments.tests else static_checks_beside(checkout):
+                test_against_databases(
+                    checkout,
+                    pytest,
+                    exchange,
+                    mongo_image,
+                    nrese_image,
+                    gate_run,
+                    with_exchange=with_exchange,
+                )
+            skipped = forbidden_outcomes(checkout / "server" / OUTCOME_REPORT)
+            if skipped:
+                message = "required tests skipped or xfailed:\n  " + "\n  ".join(skipped)
+                raise GateError(message)
+        finally:
+            remove_tree(temporary)
+
+    excluded = [
+        f"{name} ({reason})" if name == EXCHANGE_TEST else name
+        for name, reason in exclusions.items()
+    ]
+    verdict = f"required outcomes passed. Excluded: {', '.join(excluded)}"
+    return run_in_snapshot(arguments, snapshot, commit, gate_run, steps, verdict, server_tests)
+
+
+def static_checks(snapshot: Path) -> None:
+    run([tool("just"), CHECK_RECIPE], snapshot)
+
+
+def run_in_snapshot(  # noqa: PLR0913
+    arguments: argparse.Namespace,
+    snapshot: Path,
+    commit: str,
+    gate_run: GateRun,
+    steps: list[str],
+    verdict: str,
+    body: Callable[[Path], None],
+) -> int:
+    """Print the plan; unless a dry run, run the body in a fresh snapshot of HEAD with its
+    packages installed, then print the summary line."""
+    where = snapshot.relative_to(ROOT).as_posix() if snapshot.is_relative_to(ROOT) else snapshot
     print("Gate plan:")
-    for number, step in enumerate(
-        plan(arguments, head, mongo_image, nrese_image, exchange, pytest), start=1
-    ):
+    plan_steps = [f"snapshot of HEAD {commit} in {where} (installed packages kept)", *steps]
+    for number, step in enumerate(plan_steps, start=1):
         print(f"  {number}. {step}")
     if arguments.dry_run:
         return 0
-    if not arguments.only_mongo:
-        run([docker, "image", "inspect", nrese_image, "--format", "{{.Id}}"], ROOT, quiet=True)
-    archive = subprocess.Popen(
-        [git, "archive", "--format=tar", "HEAD"], cwd=ROOT, stdout=subprocess.PIPE
-    )
-    refresh_snapshot(snapshot, ROOT / KEPT_FOLDER, archive)
-    (snapshot / ".gate-head").write_text(head, encoding="utf-8")
-    # The snapshot is no git work tree: checks that list tracked files read this list instead.
-    listing = [git, "ls-tree", "-r", "-z", "--name-only", "HEAD"]
-    tracked = subprocess.run(listing, cwd=ROOT, capture_output=True, check=True).stdout
-    (snapshot / TRACKED_FILES).write_bytes(tracked)
+    prepare_snapshot(snapshot, commit)
     try:
         run([tool("uv"), "sync", "--directory", "server", "--locked"], snapshot)
         if not arguments.tests:
             install_node_packages(snapshot)
-            run([tool("just"), CHECK_RECIPE], snapshot)
-        test_against_databases(arguments, snapshot, pytest, exchange, mongo_image, nrese_image)
-        skipped = forbidden_outcomes(snapshot / "server" / OUTCOME_REPORT)
-        if skipped:
-            message = "required tests skipped or xfailed:\n  " + "\n  ".join(skipped)
-            raise GateError(message)
+        body(snapshot)
     finally:
         if arguments.clean:
             remove_tree(snapshot)
-    print(f"\nGATE PASSED at {head}: required outcomes passed. Excluded: {', '.join(exclusions)}.")
+    print(f"\nGATE PASSED at {commit} ({gate_run.run_id}): {verdict}.")
     return 0
+
+
+def prepare_snapshot(snapshot: Path, commit: str) -> None:
+    """The snapshot holds HEAD's files, its installed packages kept, and the tracked-file list."""
+    git = tool("git")
+    archive = subprocess.Popen(
+        [git, "archive", "--format=tar", "HEAD"], cwd=ROOT, stdout=subprocess.PIPE
+    )
+    refresh_snapshot(snapshot, snapshot.with_name(f"{snapshot.name}-kept"), archive)
+    (snapshot / ".gate-head").write_text(commit, encoding="utf-8")
+    # The snapshot is no git work tree: checks that list tracked files read this list instead.
+    listing = [git, "ls-tree", "-r", "-z", "--name-only", "HEAD"]
+    tracked = subprocess.run(listing, cwd=ROOT, capture_output=True, check=True).stdout
+    (snapshot / TRACKED_FILES).write_bytes(tracked)
 
 
 def plan(  # noqa: PLR0913
     arguments: argparse.Namespace,
-    head: str,
+    gate_run: GateRun,
     mongo_image: str,
     nrese_image: str,
-    exchange: Exchange,
     pytest: list[str],
+    exclusions: dict[str, str],
+    *,
+    with_exchange: bool,
 ) -> list[str]:
-    steps = [f"snapshot of HEAD {head} in {SNAPSHOT_FOLDER.as_posix()} (installed packages kept)"]
-    if not arguments.tests:
-        steps.append(f"just {CHECK_RECIPE}")
+    """The steps after the snapshot."""
+    steps = [] if arguments.tests else [f"just {CHECK_RECIPE}, beside the server tests"]
     steps.append(
-        f"disposable MongoDB {mongo_image} as {MONGO_CONTAINER} "
-        f"({OWNER_LABEL}, {MEMORY_LIMIT}, {CPU_LIMIT} cpus)"
+        f"disposable MongoDB {mongo_image} as {gate_run.mongo_container} on a port Docker "
+        f"picks, its data in memory ({MEMORY_LIMIT}, {CPU_LIMIT} cpus)"
     )
-    if not arguments.only_mongo:
+    if with_exchange:
         steps.append(
-            f"exchange stack as project {EXCHANGE_PROJECT}: QLever on {exchange.qlever_port}, "
-            f"NRESE ({nrese_image}) on {exchange.nrese_port}"
+            f"exchange stack as project {gate_run.exchange_project}: QLever and NRESE "
+            f"({nrese_image}) on free loopback ports"
         )
     steps.append("uv " + " ".join(pytest[1:]))
     steps.append("fail on a skip or xfail of any mongo_integration or exchange test")
-    steps.extend(f"exclude {name}: {reason}" for name, reason in OPT_IN_EXCLUSIONS.items())
-    if arguments.only_mongo:
-        steps.append(f"exclude {EXCHANGE_TEST}: --only-mongo leaves the exchange stack out")
-    steps.append("remove the containers, their volumes and the project")
+    steps.extend(f"exclude {name}: {reason}" for name, reason in exclusions.items())
+    labels = ", ".join(f"{key}={value}" for key, value in gate_run.labels.items())
+    steps.append(f"label every container, volume and network with {labels}")
+    steps.append(f"on every exit, remove exactly what carries {gate_run.run_id}")
     return steps

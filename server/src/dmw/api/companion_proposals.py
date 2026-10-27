@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts import Action, CompanionAppId, Principal, ProjectResource
 from dmw.content.public.project import PatchRdfItem, ProjectItemKind
+from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.data import AdmissionState, ItemVersionIri, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -261,6 +262,7 @@ class CompanionProposals:
             title=title,
             edits=(patch,),
             actor=actor,
+            admit_pins=NO_LIBRARY_PINS,
             description=evidence,
             origin=ChangeSetOrigin((origin,)),
             client_key=admission.modelling_client_key,

@@ -17,14 +17,17 @@
     "noMail": "DMW sends no email yet: after inviting, you get a link to send on yourself.",
     "shownOnce": "The link is shown only now. Whoever opens it can create the account, so send it only to the person invited.",
     "submit": "Invite",
-    "title": "Invite someone new to this project",
     "titleWithoutProject": "Invite someone to DMW"
   },
   "members": {
     "add": {
-      "email": "Email of their DMW account",
-      "submit": "Add member",
-      "title": "Add someone who has an account"
+      "chosen": "Adds {{name}} ({{emailHint}}).",
+      "field": "Name or email",
+      "help": "Type a name to find someone who has an account here, or an email address to invite someone new.",
+      "invite": "Invite by email",
+      "submit": "Add to project",
+      "suggestions": "Accounts that match",
+      "title": "Add people"
     },
     "role": "Role in the project"
   },
@@ -73,6 +76,7 @@
       "actions": "Actions",
       "curates": "Curates",
       "hint": "Who works in {{project}}, their role, and which kinds of item they curate. A curator approves changes to the items they curate.",
+      "lastAdministrator": "Make someone else project administrator first",
       "person": "Person",
       "remove": "Remove",
       "removeExplained": "They lose their role and what they curate in this project. Their earlier approvals keep counting, and the permission history keeps what they held.",
@@ -100,10 +104,15 @@
         "merge_rules": "Who may merge their own change",
         "new_member_role": "New members join as",
         "personal_skills_in_shared_threads": "Personal skills in shared Threads",
+        "pinning_projects": "Projects that may pin this library",
         "publish_to_researchspace": "Publish releases to ResearchSpace"
       },
       "newMemberRoleHint": "Preselected when someone is added or invited.",
       "personalSkillsHint": "A Thread's host may use their personal skills in a Thread shared with others. Takes effect once personal skills are available.",
+      "pinningProjectOther": "Project {{id}}",
+      "pinningProjectsDefaultsHint": "On: a new project starts with an empty list, so nobody can pin it as a library until its administrators list projects.",
+      "pinningProjectsHint": "Off: whoever can read this library may pin it into any project where they may propose changes. On: only the projects listed here may add a pin or move it to another version. Pins already in place keep their version and keep working.",
+      "pinningProjectsOnly": "Only the projects listed here may pin this project as a library",
       "publishToResearchSpaceHint": "Releases can then be published to the installation's ResearchSpace, where the project gets its own graphs and pages. Switching it off takes the project's pages out; its published graphs stay. Applies once an administrator has connected ResearchSpace.",
       "title": "Rules"
     },

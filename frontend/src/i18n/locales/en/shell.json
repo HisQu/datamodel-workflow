@@ -1,4 +1,10 @@
 {
+  "account": {
+    "connectors": "Connectors",
+    "open": "Account menu of {{name}}",
+    "preferences": "Personal preferences",
+    "profile": "Profile and account"
+  },
   "closeSidebar": "Close sidebar",
   "column": {"hide": "Hide {{column}}", "show": "Show {{column}}"},
   "openSidebar": "Open sidebar",

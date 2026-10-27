@@ -63,24 +63,15 @@ class CollectionVersionService:
 
     async def require_in_project(self, project_id: ProjectId, reference: ExactReference) -> None:
         """Return if `reference` names an item, document or version of one of the project's
-        own collections (its content or a corpus), or of a library its `main` pins (PG-5);
-        `RESOURCE_NOT_FOUND` otherwise, as if it did not exist. Every reference a caller or
-        an agent supplies passes here before it is read, so another project's references
-        are neither read nor confirmed (security review M-3). Pins inside reviewed items
-        are the project's own content or its libraries'."""
-        await self._context.records.ensure_ready()
-        match reference:
-            case CollectionVersionRef():
-                collection_id: CollectionId | None = reference.collection_id
-            case SegmentRef():
-                collection_id = await self._context.records.item_locations.collection_of(
-                    reference.document.item_id
-                )
-            case VersionRef():
-                collection_id = await self._context.records.item_locations.collection_of(
-                    reference.item_id
-                )
-        if collection_id is None or not await self._libraries.may_read(project_id, collection_id):
+        own collections (its content or a corpus), or one a library version its `main` pins
+        holds: in the pinned commit's tree or the first-parent history before it (PG-5,
+        JD-2; `ProjectLibraryService.may_reference`). `RESOURCE_NOT_FOUND` otherwise, as if
+        it did not exist. Every reference a caller or an agent supplies passes here before
+        it is read, so another project's references, and a pinned library's drafts and later
+        versions, are neither read nor confirmed (security review M-3). Pins inside reviewed
+        items are the project's own content or its libraries'; selector resolution reads
+        them where their blob is."""
+        if not await self._libraries.may_reference(project_id, reference):
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "Nothing in this project has this reference.",

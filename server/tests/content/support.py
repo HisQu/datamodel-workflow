@@ -70,6 +70,9 @@ class StoreWithBarrierBeforeMerges:
     def read_reference(self, name: ReferenceName) -> GitObjectId | None:
         return self._store.read_reference(name)
 
+    def can_hold_reference(self, name: ReferenceName) -> bool:
+        return self._store.can_hold_reference(name)
+
     def list_references(self, prefix: str) -> dict[ReferenceName, GitObjectId]:
         return self._store.list_references(prefix)
 

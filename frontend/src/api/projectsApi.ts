@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson, requestWithoutContent } from "./http/httpClient";
-import { readArray, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { readArray, readBoolean, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { readPermittedActions, type PermittedAction } from "./permittedActions";
 
 /**
@@ -44,8 +44,9 @@ export function readProject(projectId: string, signal?: AbortSignal): Promise<Pr
   });
 }
 
+/** A new project, with the installation's libraries for new projects pinned (F16). */
 export function createProject(name: string): Promise<ProjectSummary> {
-  const body = { name } satisfies ApiSchema<"ProjectCreationBody">;
+  const body = { name, pin_new_project_libraries: true } satisfies ApiSchema<"ProjectCreationBody">;
   return requestJson({
     method: "POST",
     path: "/projects",
@@ -68,6 +69,15 @@ export interface ProjectMember {
   readonly displayName: string;
   readonly email: string;
   readonly role: ProjectRole;
+  /** The project's only project administrator: they can't leave or take another role yet (F12). */
+  readonly lastProjectAdministrator: boolean;
+}
+
+/** An account to add (F15): its name and a masked email, never the address itself. */
+export interface AccountSuggestion {
+  readonly userId: string;
+  readonly displayName: string;
+  readonly emailHint: string;
 }
 
 export const PROJECT_ROLE_CHOICES: readonly ProjectRole[] = ["reader", "contributor", "project_administrator"];
@@ -81,9 +91,27 @@ export function listProjectMembers(projectId: string, signal?: AbortSignal): Pro
   });
 }
 
-/** Adds an existing account by its email (project administrators, F-11). */
-export function addProjectMember(projectId: string, email: string, role: ProjectRole): Promise<ProjectMember> {
-  const body = { email, role } satisfies ApiSchema<"MemberAdditionBody">;
+/**
+ * Accounts not in the project yet that match what was typed (those who may manage members,
+ * F15). The server decides how much typing is enough; until then it suggests nobody.
+ */
+export function suggestMembers(projectId: string, query: string, signal?: AbortSignal): Promise<readonly AccountSuggestion[]> {
+  const body = { query } satisfies ApiSchema<"MemberSuggestionQueryBody">;
+  return requestJson({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(projectId)}/member-suggestions`,
+    body: jsonBody(body),
+    signal,
+    decodeResponse: (response) => readArray(response, "suggestions", (item) => {
+      const suggestion = readObject(item, "suggestion");
+      return { userId: readString(suggestion, "user_id"), displayName: readString(suggestion, "display_name"), emailHint: readString(suggestion, "email_hint") };
+    }),
+  });
+}
+
+/** Adds an existing account, found through `suggestMembers` (project administrators, F-11). */
+export function addProjectMember(projectId: string, userId: string, role: ProjectRole): Promise<ProjectMember> {
+  const body = { user_id: userId, role } satisfies ApiSchema<"MemberAdditionBody">;
   return requestJson({ method: "POST", path: membersPath(projectId), body: jsonBody(body), decodeResponse: decodeMember });
 }
 
@@ -110,5 +138,6 @@ function decodeMember(item: unknown): ProjectMember {
     displayName: readString(user, "display_name"),
     email: readString(user, "email"),
     role: readOneOf(member, "role", PROJECT_ROLES),
+    lastProjectAdministrator: readBoolean(member, "last_project_administrator"),
   };
 }

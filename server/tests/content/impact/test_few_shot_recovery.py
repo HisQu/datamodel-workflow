@@ -13,6 +13,7 @@ from dmw.content.services.corpus.impact import FewShotDependents
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import SegmentPath, SegmentRef
 from tests.content.impact.test_impact_decisions import ACTOR, PROJECT, _merge, _proposal
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -53,6 +54,7 @@ async def test_carried_examples_join_the_open_proposal_and_a_closed_one_is_follo
             )
             for i in range(3)
         ],
+        admit_pins=admit_any_pins,
     )
     await content_module.change_sets.merge_change_set(
         initial.record.change_set_id,

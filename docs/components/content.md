@@ -928,11 +928,12 @@ being one example. As built, without a server change:
   Microsoft markitdown was evaluated and not used: it requires magika with onnxruntime
   (168 MB installed against 23 MB) and joins PDF pages. No row in the carry-over matrix,
   which records v1 sources only.
-- **As a process:** the seed `server/seed/text-corpus` has the Workflow "Ingest text
-  documents" (a reviewed tool converts the files of the bound source version, staged for
+- **As a process:** the DMW library has the Workflow "Ingest text documents" (moved from
+  the seed `server/seed/text-corpus` on 27 Oct, F16, so every new project has it; a
+  reviewed tool converts the files of the bound source version, staged for
   the run (D-18; until 26 Oct it read a folder of the host's workspace); a participant
-  checks the findings; a curator merges) and a generic "Annotate a document".
-  Walkthrough: [docs/demo/mvp2/own-corpus.md](../demo/mvp2/own-corpus.md).
+  checks the findings; a curator merges). The seed keeps a generic "Annotate a document"
+  and pins the library. Walkthrough: [docs/demo/mvp2/own-corpus.md](../demo/mvp2/own-corpus.md).
 
 ## As built: segment subjects and annotation offsets (2026-10-20)
 
@@ -952,8 +953,8 @@ document and label-list versions.
 
 ## As built: DMW's Git host (M3-10, 2026-10-21)
 
-Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md)
-and of the push rules below. Code: `server/src/dmw/content/git_host/`, routes in
+Rests on [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), accepted by Johannes on 2026-10-21. The push rules below stay built
+provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, routes in
 `api/routes/git/` and `api/routes/content/git_host/hosting.py`, permissions in `accounts/domain`.
 
 - **Kinds.** `CollectionKind` gains `source` and `workspace` (same D-1 layout, same bare
@@ -970,11 +971,13 @@ and of the push rules below. Code: `server/src/dmw/content/git_host/`, routes in
   repository; module A decides `read_repository` and `push_repository`. Internal refs are
   hidden from fetch; partial-clone filters are allowed.
 - **B stays the only ref writer.** A push is read first (`pkt_line.py`): the push policy
-  (`push_policy.py`) decides each ref before Git receives a byte, and a refused push gets
-  Git's own `ng` report with the reason. Otherwise Git receives the pack into the
-  namespace `refs/namespaces/q/` and `GitRepositoryHost.accept_push` moves the
-  allowed refs with the same compare-and-swap merges use. One push per repository at a
-  time. **Departure from the plan row:** the quarantine is a Git namespace in the same
+  (`push_policy.py`) decides each ref before Git receives a byte, the version store must be
+  able to hold it, and a refused push gets Git's own `ng` report with the reason.
+  Otherwise Git receives the pack into the namespace `refs/namespaces/q/` and
+  `GitRepositoryHost.accept_push` moves the pushed refs Git applied there with the same
+  compare-and-swap merges use; a ref missing from the namespace is never read as a
+  deletion. A ref the host then refuses is reported `ng` instead of Git's `ok`. One push
+  per repository at a time. **Departure from the plan row:** the quarantine is a Git namespace in the same
   repository, not a second intake repository; objects of a refused or lost push stay
   unreferenced until Git collects them.
 - **Push policy (provisional).** Project content and corpora: `main` refused, other
@@ -1009,8 +1012,8 @@ and of the push rules below. Code: `server/src/dmw/content/git_host/`, routes in
 
 ## As built: hosted workspaces (M3-11, 2026-10-21)
 
-Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md)
-and of who may change a workspace's mounts (contributors, as for project content).
+Rests on [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), accepted by Johannes on 2026-10-21. Who may change a workspace's mounts
+(contributors, as for project content) stays built provisionally, awaiting acceptance.
 
 - **One workspace per project** (kind `workspace`, SC-2): it comes with the project (D-18);
   `GET /api/projects/{id}/workspace` describes it for the caller. Shared state lives in `main`, which only the
@@ -1053,7 +1056,7 @@ and of who may change a workspace's mounts (contributors, as for project content
 
 ## As built: source connections and the impact report (M3-1 and M3-3, 2026-10-21)
 
-Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md).
+Rests on [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), accepted by Johannes on 2026-10-21.
 Only module B's part is built; the Workflow, the converter and the review steps belong to other
 lanes and are listed under "Left".
 

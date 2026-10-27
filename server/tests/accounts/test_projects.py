@@ -37,6 +37,11 @@ async def test_the_last_project_administrator_cannot_leave_or_be_demoted(
     member = await invite_and_accept(accounts, administrator, "lea.reader", project=project)
     acting = principal_of(administrator)
 
+    async def last_administrators() -> dict[str, bool]:
+        listed = await accounts.members.list_members(acting, project.id)
+        return {str(entry.user.display_name): entry.last_project_administrator for entry in listed}
+
+    assert await last_administrators() == {"Ada Admin": True, "Lea Reader": False}
     for attempt in (
         accounts.members.change_role(acting, project.id, administrator.id, ProjectRole.READER),
         accounts.members.remove(acting, project.id, administrator.id),
@@ -48,11 +53,12 @@ async def test_the_last_project_administrator_cannot_leave_or_be_demoted(
     await accounts.members.change_role(
         acting, project.id, member.id, ProjectRole.PROJECT_ADMINISTRATOR
     )
+    assert await last_administrators() == {"Ada Admin": False, "Lea Reader": False}
     await accounts.members.remove(acting, project.id, administrator.id)
     remaining = await accounts.members.list_members(principal_of(member), project.id)
-    assert [(entry.user.id, entry.role) for entry in remaining] == [
-        (member.id, ProjectRole.PROJECT_ADMINISTRATOR)
-    ]
+    assert [
+        (entry.user.id, entry.role, entry.last_project_administrator) for entry in remaining
+    ] == [(member.id, ProjectRole.PROJECT_ADMINISTRATOR, True)]
 
 
 async def test_curators_review_only_their_scope_and_lose_it_when_removed(
@@ -87,7 +93,7 @@ async def test_curators_review_only_their_scope_and_lose_it_when_removed(
 
     await accounts.members.remove(principal_of(administrator), project.id, curator.id)
     await accounts.members.add(
-        principal_of(administrator), project.id, email=curator.email, role=ProjectRole.READER
+        principal_of(administrator), project.id, user_id=curator.id, role=ProjectRole.READER
     )
     assert not await accounts.access.can(
         principal_of(curator), Action.REVIEW_CHANGE, curated_workflow
@@ -112,3 +118,18 @@ async def test_non_members_see_neither_the_project_nor_its_members(
     assert not await accounts.access.can(
         principal_of(outsider), Action.READ_PROJECT, ProjectResource(project.id)
     )
+
+
+async def test_an_inactive_account_cannot_be_added(accounts: AccountsModule) -> None:
+    administrator = await set_up_administrator(accounts)
+    project = await create_project(accounts, administrator, "Fictional cartularies")
+    disabled = await invite_and_accept(accounts, administrator, "dora.disabled")
+    acting = principal_of(administrator)
+    await accounts.users.disable(acting, disabled.id)
+
+    with pytest.raises(DmwError) as raised:
+        await accounts.members.add(acting, project.id, user_id=disabled.id, role=ProjectRole.READER)
+
+    assert raised.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    members = await accounts.members.list_members(acting, project.id)
+    assert disabled.id not in {member.user.id for member in members}

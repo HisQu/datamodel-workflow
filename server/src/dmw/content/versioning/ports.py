@@ -261,6 +261,11 @@ class VersionStore(Protocol):
 
     def read_reference(self, name: ReferenceName) -> GitObjectId | None: ...
 
+    def can_hold_reference(self, name: ReferenceName) -> bool:
+        """Whether a ref under `name` could be read and written here. Git may write refs
+        this store refuses: libgit2 on Windows refuses paths longer than MAX_PATH."""
+        ...
+
     def list_references(self, prefix: str) -> dict[ReferenceName, GitObjectId]:
         """Every direct ref whose name starts with `prefix`, such as `refs/heads/`."""
         ...

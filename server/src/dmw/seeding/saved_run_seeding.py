@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.seeding.api_client import ChangeSetHead, ChangeSetSummary, DmwApiClient, ReviewState
+    from dmw.seeding.library_pins import ProjectPins
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem, SavedRun
 
 _REPLAYED_STATES: Final = ("open", "sent_back", "merged", "scrapped")
@@ -55,20 +56,27 @@ def seed_saved_runs(
     project_id: str,
     corpus_id: str | None,
     runs: tuple[SavedRun | ChangeSetHistory, ...],
+    pins: ProjectPins | None = None,
 ) -> tuple[SavedRunReport, ...]:
     """Import compatible runs in order, reporting document mismatches as omissions.
-    Other failures still raise `SeedingFailedError`; they are not compatibility issues."""
+    Other failures still raise `SeedingFailedError`; they are not compatibility issues.
+    With `pins`, each replay first pins the libraries as its recording names them."""
     return tuple(
-        replay_history(api, project_id, run)
+        replay_history(api, project_id, run, pins)
         if isinstance(run, ChangeSetHistory)
-        else _seed_saved_run(api, project_id, corpus_id, run)
+        else _seed_saved_run(api, project_id, corpus_id, run, pins)
         for run in runs
     )
 
 
-def replay_history(api: DmwApiClient, project_id: str, history: ChangeSetHistory) -> SavedRunReport:
+def replay_history(
+    api: DmwApiClient,
+    project_id: str,
+    history: ChangeSetHistory,
+    pins: ProjectPins | None = None,
+) -> SavedRunReport:
     """Replay a history's change sets in order, as their curators merged them."""
-    replays = [_replay(api, project_id, change_set) for change_set in history.change_sets]
+    replays = [_replay(api, project_id, change_set, pins) for change_set in history.change_sets]
     source = history.exported_from
     return SavedRunReport(
         title=f"Change sets of {source.project} up to {source.model_version[:12]}",
@@ -79,7 +87,11 @@ def replay_history(api: DmwApiClient, project_id: str, history: ChangeSetHistory
 
 
 def _seed_saved_run(
-    api: DmwApiClient, project_id: str, corpus_id: str | None, run: SavedRun
+    api: DmwApiClient,
+    project_id: str,
+    corpus_id: str | None,
+    run: SavedRun,
+    pins: ProjectPins | None,
 ) -> SavedRunReport:
     corpus_version = _corpus_version(api, project_id, corpus_id) if run.names_a_corpus else None
     documents = (
@@ -95,7 +107,7 @@ def _seed_saved_run(
             change_sets_replayed=0,
             omitted_reason="; ".join(incompatible),
         )
-    replays = [_replay(api, project_id, change_set) for change_set in run.change_sets]
+    replays = [_replay(api, project_id, change_set, pins) for change_set in run.change_sets]
     change_sets = {
         change_set.recorded_change_set_id: replay.change_set_id
         for change_set, replay in zip(run.change_sets, replays, strict=True)
@@ -158,7 +170,12 @@ def _edited_titles(
     )
 
 
-def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -> _Replayed:
+def _replay(
+    api: DmwApiClient,
+    project_id: str,
+    change_set: ReplayedChangeSet,
+    pins: ProjectPins | None = None,
+) -> _Replayed:
     """The change set that replays `change_set` in the project. Each revision is a keyed
     write, so the replay's own record says how far it got: an unfinished replay resumes
     from its next revision; one someone else committed to since is never touched."""
@@ -177,6 +194,8 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
                         return _Replayed(change_set_id=own_id, made=0, edited=True)
                 _restore_reviews(api, own_id, change_set)
                 return _Replayed(change_set_id=own_id, made=0)
+    if pins is not None and change_set.library_pins is not None:
+        pins.restore(api, project_id, change_set.library_pins)
     revisions = _revisions(change_set)
     edits = [_edit(api, project_id, item) for item in revisions[0]]
     proposed = api.propose_change_set(

@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts import Action, ProjectResource, SecretToken, TokenScope, TokenScopeFilter
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads import AuthenticatedConnectorIdentity, IssuedSessionToken, ToolUploadGrant
 
@@ -37,6 +37,24 @@ class AccountsMemoryCleanupPermission:
         return principal is not None and await self._accounts.access.can(
             principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
         )
+
+
+@final
+class AccountsLibraryPinPermission:
+    """Module A's `require_pinnable` (JD-2) for an acting user who is still active."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def require_pinnable(
+        self, project_id: ProjectId, actor: UserId, libraries: Collection[ProjectId]
+    ) -> None:
+        principal = await self._accounts.users.active_principal(actor)
+        if principal is None:
+            raise DmwError(ErrorCode.PERMISSION_DENIED, "The acting account is not active.")
+        await self._accounts.project_settings.require_pinnable(principal, project_id, libraries)
 
 
 @final

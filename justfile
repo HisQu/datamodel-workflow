@@ -21,7 +21,10 @@ docker_port := env("LOCAL_DOCKER_WEB_PORT", "8080")
 origin := env("LOCAL_ORIGIN", "http://127.0.0.1:" + web_port)
 
 local := justfile_directory() / ".local" / "dmw"
-setup := "uv run --no-project --python 3.13 scripts/local_setup.py"
+# The Python of the scripts: versions.toml's `python` (server/tests/setup/test_pins.py checks it).
+python_version := "3.13"
+script := "uv run --no-project --python " + python_version
+setup := script + " scripts/local_setup.py"
 connector := "node connector/dist/cli/main.js"
 connector_config := local / "connector.toml"
 # The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
@@ -93,7 +96,7 @@ down:
 
 # Open the app in the browser.
 open:
-    uv run --no-project --python 3.13 python -m webbrowser {{origin}}
+    {{script}} python -m webbrowser {{origin}}
 
 # Load the MVP 1 example (the v1 workflow as processes) into a project; asks for the password.
 seed-mvp1 email project="demo" *flags:
@@ -101,7 +104,7 @@ seed-mvp1 email project="demo" *flags:
 
 # Build the converter's wheel and put the annual reports into the connector's workspace (MVP 2).
 mvp2-prepare:
-    uv run --no-project --python 3.13 scripts/mvp2_prepare.py
+    {{script}} scripts/mvp2_prepare.py
 
 # Load the MVP 2 example's starter (annual reports) into a project; asks for the password.
 seed-mvp2 email project="reports" *flags:
@@ -113,9 +116,9 @@ seed-mvp2-prepared email project="reports" *flags:
 
 # Build the text converter's wheel for the connector; the documents are uploaded in the web app (Dokumente, Importieren).
 text-corpus-prepare:
-    uv run --no-project --python 3.13 scripts/text_corpus_prepare.py
+    {{script}} scripts/text_corpus_prepare.py
 
-# Load the text-corpus starter (Ingest text documents, segmentation rules, Annotate a document) into a project; asks for the password.
+# Load the text-corpus starter: the DMW library first (Ingest text documents), then a project pinning it with its segmentation rules, Annotate a document and an empty corpus; asks for the password.
 seed-text-corpus email project="texts" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/text-corpus {{flags}}
 
@@ -125,9 +128,9 @@ rg_per_volume := env("RG_SAMPLE_PER_VOLUME", "40")
 rg_work := local / "rg-import"
 rg_sample := "--per-volume " + rg_per_volume
 
-# Load the DMW library (generic process items, process shapes and questions) as a project of its own; asks for the password.
+# Load the DMW library (generic process items, process shapes and questions) as a project of its own, which every new project then pins (an administrator's email; built provisionally); asks for the password.
 seed-library email project="DMW library" *flags:
-    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/library {{flags}}
+    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/library --pin-into-new-projects {{flags}}
 
 # Load the RG project: the DMW library first, then RG's data and bindings pinning it, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
 seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jsonl" flags)
@@ -143,7 +146,7 @@ _seed-rg email project prepare documents flags:
 
 # Build the first-party wheels tools pin (scripts/tool_wheels.toml) from Git, with your SSH, into the connector's find_links folder; tool installs get no SSH (security H-2).
 tool-wheels *flags:
-    uv run --no-project --python 3.13 scripts/tool_wheels.py {{flags}}
+    {{script}} scripts/tool_wheels.py {{flags}}
 
 # Fetch an embedding model once into the connector's model folder, for tools that run it on this PC without network (README "Vector search"). Default: the embedding package's default model.
 embedding-model-fetch model="" revision="main": tool-wheels
@@ -232,9 +235,15 @@ verify $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"): _require-test-m
 _require-test-mongo:
     {{ if env("DMW_TEST_MONGO_URL", "") == "" { error("Set DMW_TEST_MONGO_URL to a disposable test MongoDB (.claude/skills/verify/SKILL.md, step 1): without it pytest skips every MongoDB test.") } else { "" } }}
 
-# The gate before a push: just check-except-server-tests on a clean snapshot of HEAD, then the whole server suite once against a disposable MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once). `just gate --dry-run` prints the plan.
+# The gate before a push: on a clean snapshot of HEAD, just check-except-server-tests beside the whole server suite, run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --dry-run` prints the plan.
+# It runs as a fleet job (scripts/gate_runner/fleet.py; the CLI from FLEET_CLI or PATH, the job owned by FLEET_OWNER): `--on this-pc` (default, kind dmw.gate-local), `docker-host` (office-pc; the exchange test only where the NRESE image is, named as a host constraint otherwise) or `linux` (the database-free checks); it waits for the job (`--deadline MINUTES`) and prints its summary line. `just gate --local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
+# Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.
 gate *options:
     python scripts/gate.py {{options}}
+
+# List gate runs older than a few hours whose labelled Docker resources outlived them, and remove them after confirmation (--yes to skip it, --older-than HOURS).
+gate-clean *options:
+    python scripts/gate_clean.py {{options}}
 
 # Start the cloud CI for a branch by hand, only when someone needs it (just check is local).
 ci-cloud branch="v2":

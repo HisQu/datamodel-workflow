@@ -78,6 +78,7 @@ if TYPE_CHECKING:
     from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
     from dmw.threads.ports import (
         ConnectorIdentity,
+        LibraryPinPermission,
         MemoryCleanupPermission,
         ParticipantDirectory,
         SessionTokens,
@@ -98,7 +99,8 @@ _UNFINISHED_STATES: Final = (
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ThreadsModule:
     """Everything other code may ask of Threads. Call `recover` once at startup, after
-    `ensure_storage_ready`, and `maintenance.sweep` every few seconds."""
+    `ensure_storage_ready`, `maintenance.sweep` every few seconds, and `shut_down` once
+    the sweeps have stopped, before the database closes."""
 
     settings: ThreadsSettings
     storage: ThreadsStorage
@@ -153,6 +155,12 @@ class ThreadsModule:
             await self.runner.advance(thread.thread_id)
         await self.batches.scheduler.sweep()
 
+    async def shut_down(self) -> None:
+        """Close the connector connections, then let the work batch rounds left in the
+        background finish, so that none of it meets a closed database."""
+        await self.connector_hub.shut_down()
+        await self.batches.background.wait()
+
 
 def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     connection: DatabaseConnection,
@@ -168,6 +176,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     now: Callable[[], datetime],
     server_version: str,
     memory_cleanup_permission: MemoryCleanupPermission | None = None,
+    library_pin_permission: LibraryPinPermission | None = None,
 ) -> ThreadsModule:
     check_preamble_method(settings.default_history_preamble)
     hub_settings = settings.connector_hub
@@ -237,7 +246,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         log=log,
         content=content,
         results=results,
-        proposals=ToolProposals(content, tool_uploads),
+        proposals=ToolProposals(content, tool_uploads, library_pin_permission),
         uploads=tool_uploads,
         upload_tokens=upload_tokens,
         maximum_output_bytes=settings.tools.maximum_inline_output_bytes,

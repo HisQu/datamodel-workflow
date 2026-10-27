@@ -7,27 +7,31 @@ from http import HTTPStatus
 
 from fastapi import APIRouter, Request
 
-from dmw.accounts import CuratorAssignmentId, EmailAddress
+from dmw.accounts import CuratorAssignmentId
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.resources import workspace_notifier_of
+from dmw.api.project_starts import start_new_project
+from dmw.api.resources import resources_of, workspace_notifier_of
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
+    client_address,
 )
 from dmw.api.routes.accounts.requests import (
     CuratorAssignmentBody,
     MemberAdditionBody,
     MemberRoleBody,
+    MemberSuggestionQueryBody,
     ProjectCreationBody,
 )
 from dmw.api.routes.accounts.responses import (
-    CuratorAssignmentBody as CuratorAssignmentResponseBody,
-)
-from dmw.api.routes.accounts.responses import (
+    AccountSuggestionBody,
     ProjectBody,
     ProjectMemberBody,
     ProjectOverviewBody,
+)
+from dmw.api.routes.accounts.responses import (
+    CuratorAssignmentBody as CuratorAssignmentResponseBody,
 )
 from dmw.kernel.ids import ProjectId, UserId
 
@@ -66,6 +70,10 @@ async def create_project(
 ) -> ProjectBody:
     project = await accounts.projects.create(principal, body.project_name())
     await workspace_notifier_of(request).project_created(project.id, principal.user_id)
+    if body.pin_new_project_libraries:
+        await start_new_project(
+            accounts, resources_of(request).content, project.id, principal.user_id
+        )
     return ProjectBody.of(project)
 
 
@@ -108,9 +116,35 @@ async def add_member(
     project_id: str, body: MemberAdditionBody, principal: CurrentPrincipal, accounts: Accounts
 ) -> ProjectMemberBody:
     member = await accounts.members.add(
-        principal, ProjectId.parse(project_id), email=EmailAddress.parse(body.email), role=body.role
+        principal, ProjectId.parse(project_id), user_id=UserId.parse(body.user_id), role=body.role
     )
     return ProjectMemberBody.of(member)
+
+
+@projects_router.post(
+    "/{project_id}/member-suggestions",
+    summary="Accounts to add, matching what was typed (for those who may manage members)",
+    description=(
+        "Active accounts that are not members yet, whose name has a word starting with the "
+        "query or whose email is the whole query. Each carries only its name and a masked "
+        "email. A query under three characters suggests nobody."
+    ),
+    responses={
+        **_PROJECT_RESPONSES,
+        429: problem_response_documentation("`rate_limited`: wait and try again."),
+    },
+)
+async def suggest_members(
+    project_id: str,
+    body: MemberSuggestionQueryBody,
+    request: Request,
+    principal: CurrentPrincipal,
+    accounts: Accounts,
+) -> list[AccountSuggestionBody]:
+    suggestions = await accounts.members.suggest(
+        principal, ProjectId.parse(project_id), body.query, client_address(request)
+    )
+    return [AccountSuggestionBody.of(suggestion) for suggestion in suggestions]
 
 
 @projects_router.put(

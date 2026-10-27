@@ -3,22 +3,24 @@
 from __future__ import annotations
 
 import json
+import os
 import socket
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from dmw.accounts import Action, ProjectResource
-from dmw.kernel.config import DmwSettings, load_settings
+from dmw.kernel.config import ENVIRONMENT_VARIABLE_PREFIX, DmwSettings, load_settings
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     import io
+    from collections.abc import Collection, Iterable
     from pathlib import Path
 
+    import pytest
     from pydantic import JsonValue
 
-    from dmw.accounts import Principal, Resource
-    from dmw.kernel.ids import ProjectId
+    from dmw.accounts import Principal
+    from dmw.kernel.ids import ProjectId, UserId
 
 MONGO_INTEGRATION_MARKER: Final = "mongo_integration"
 
@@ -34,6 +36,13 @@ def settings_with_local_configuration(tmp_path: Path, local_configuration: str) 
     return load_settings(local_configuration_file=local_configuration_file)
 
 
+def clear_dmw_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the developer's DMW_ environment variables out of a test's settings."""
+    for name in list(os.environ):
+        if name.upper().startswith(ENVIRONMENT_VARIABLE_PREFIX):
+            monkeypatch.delenv(name)
+
+
 def unused_local_port() -> int:
     """A TCP port on 127.0.0.1 that nothing listens on right now."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
@@ -43,20 +52,44 @@ def unused_local_port() -> int:
 
 
 @dataclass(frozen=True, slots=True)
-class FakeAccess:
-    """Module A's permission check for tool tests: everything is permitted except reading
-    the projects in `unreadable`."""
+class FakePins:
+    """Module A's admission of library pins for tool tests: every pin is admitted except
+    of the libraries in `refused`; `asked` keeps what each admission named."""
 
-    unreadable: frozenset[ProjectId] = frozenset()
+    refused: frozenset[ProjectId] = frozenset()
+    asked: list[tuple[ProjectId, frozenset[ProjectId]]] = field(default_factory=list)
 
-    async def require(self, principal: Principal, action: Action, resource: Resource) -> None:
+    async def require_pinnable(
+        self, principal: Principal, project_id: ProjectId, libraries: Iterable[ProjectId]
+    ) -> None:
         del principal
-        if (
-            action is Action.READ_PROJECT
-            and isinstance(resource, ProjectResource)
-            and resource.project_id in self.unreadable
-        ):
-            raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not read project here.")
+        named = frozenset(libraries)
+        self.asked.append((project_id, named))
+        if named & self.refused:
+            raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not pin this library here.")
+
+
+@dataclass(frozen=True, slots=True)
+class FakeLibraryPins:
+    """`FakePins` for module C's port, which names the acting user: every pin is admitted
+    except of the libraries in `refused`; `asked` keeps project, actor and libraries."""
+
+    refused: set[ProjectId] = field(default_factory=set)
+    asked: list[tuple[ProjectId, UserId, frozenset[ProjectId]]] = field(default_factory=list)
+
+    async def require_pinnable(
+        self, project_id: ProjectId, actor: UserId, libraries: Collection[ProjectId]
+    ) -> None:
+        named = frozenset(libraries)
+        self.asked.append((project_id, actor, named))
+        if named & self.refused:
+            raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not pin this library here.")
+
+
+async def admit_any_pins(libraries: frozenset[ProjectId]) -> None:
+    """The pin admission of test setup, which writes fictional content as a trusted seed
+    does: every pin is admitted. Tests of the rule itself use module A's or `FakePins`."""
+    del libraries
 
 
 class JsonLogCapture:

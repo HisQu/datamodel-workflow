@@ -82,11 +82,11 @@ async def _reviewed(world: World) -> tuple[LoadedThread, str]:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         await annotate_and_finish(world, socket, started_turns(socket)[0], place="Nirgendwo")
-        await settle()
+        await settle(world, socket)
         waiting = (await world.threads.runner.load(thread_id)).view.open_human_step
         assert waiting is not None
         await _confirm(world, thread_id, waiting.request_entry, "review")
-        await settle()
+        await settle(world, socket)
     parent = await world.threads.runner.load(thread_id)
     request = next(
         entry.payload for entry in parent.path if isinstance(entry.payload, TurnRequestedPayload)

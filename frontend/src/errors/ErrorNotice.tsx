@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useIssueReport } from "../features/issueReports/issueReportContext";
 import ComingInMilestone from "../milestones/ComingInMilestone";
 import AppButton from "../ui/buttons/AppButton";
 import StatusMessage from "../ui/feedback/StatusMessage";
@@ -53,9 +54,7 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
         {description.technicalDetail ? (
           <p className="mt-2 break-words font-mono text-xs">{t("errors.technicalDetail", { detail: description.technicalDetail })}</p>
         ) : null}
-        {description.requestId ? (
-          <p className="mt-2 text-xs">{t("errors.requestReference", { requestId: description.requestId })}</p>
-        ) : null}
+        {description.requestId ? <RequestReference requestId={description.requestId} /> : null}
         {retry ? (
           <AppButton type="button" variant="secondary" size="sm" className="mt-3" onClick={retry}>
             {t("errors.retry")}
@@ -63,5 +62,25 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
         ) : null}
       </StatusMessage>
     </div>
+  );
+}
+
+/** The request's reference, as Sentry's and GitHub's error pages show it: in the working app
+ * a link opens "Report a problem" with the reference filled in (F13); elsewhere, such as
+ * sign-in, the user is asked to quote it. */
+function RequestReference({ requestId }: { requestId: string }) {
+  const { t } = useTranslation();
+  const openIssueReport = useIssueReport();
+  if (openIssueReport === null) {
+    return <p className="mt-2 text-xs">{t("errors.requestReference", { requestId })}</p>;
+  }
+  return (
+    <p className="mt-2 text-xs">
+      <button type="button" className="app-link underline" onClick={() => { openIssueReport({ reference: requestId }); }}>
+        {t("errors.reportThis")}
+      </button>
+      {" · "}
+      <span className="break-all font-mono">{t("errors.referenceLabel", { requestId })}</span>
+    </p>
   );
 }

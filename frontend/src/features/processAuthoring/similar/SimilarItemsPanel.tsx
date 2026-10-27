@@ -30,7 +30,7 @@ function SimilarSearch({ projectId, kind, query, excludeItemId }: { projectId: s
   const [attempt, setAttempt] = useState(0);
   const [using, setUsing] = useState<ProcessSearchItem | null>(null);
   useEffect(() => watchSimilarItems(projectId, query, kind === "step" ? ["step", "workflow"] : [kind], setState), [projectId, query, kind, attempt]);
-  const items = state.status === "loaded" ? state.items.filter((item) => item.itemId !== excludeItemId) : [];
+  const items = state.status === "loaded" ? state.value.filter((item) => item.itemId !== excludeItemId) : [];
   return (
     <Section title={t("authoring.similar.title")}>
       <LoadStatus state={state} loadingLabel={t("authoring.similar.loading")} onRetry={() => { setState({ status: "loading" }); setAttempt(attempt + 1); }} compact />

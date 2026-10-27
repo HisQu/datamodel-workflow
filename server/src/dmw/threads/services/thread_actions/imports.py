@@ -10,7 +10,9 @@ nothing. It refuses, before writing anything:
   bound corpus, or a change set that is not this project's;
 - any item, document or collection version the mapped entries name that does not
   resolve here (item versions are blob-level, so a seed that loads the same files gives
-  the same versions);
+  the same versions): a version the project may reference itself (its own, or what a
+  library version it pins holds), or one the recorded Workflow's reviewed definitions pin,
+  resolved as its run resolved them;
 - a recording that ends live or with an open turn: an example is saved, never running.
 
 The Thread is marked as an imported example (`threads_imports`) with when and with which
@@ -46,7 +48,12 @@ from dmw.threads.domain.recording_mapping import (
     version_references,
 )
 from dmw.threads.domain.recordings import ImportedExample
-from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload, ToolCallPayload
+from dmw.threads.domain.turn_entries import (
+    ChangeSetResult,
+    StepOutputPayload,
+    ToolCallPayload,
+    TurnRequestedPayload,
+)
 from dmw.threads.persistence.imports import stored_import
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.services.thread_log.log import EntryDraft
@@ -261,6 +268,8 @@ class ThreadImports:
         collections = {request.content_version.collection_id}
         if request.corpus_version is not None:
             collections.add(request.corpus_version.collection_id)
+        run_versions = await self._run_versions(request, entries)
+        named = _caller_named(entries)
         unresolved: list[JsonValue] = []
         for text in sorted(version_references(entries)):
             identifier, version = text.split("@")
@@ -270,7 +279,9 @@ class ThreadImports:
                     await content.collection_versions.resolve_version(
                         reference.collection_id, reference.commit
                     )
-                elif not await self._resolves_as_item(request.project_id, VersionRef.parse(text)):
+                elif not await self._resolves(
+                    request.project_id, frozenset() if text in named else run_versions, text
+                ):
                     unresolved.append(text)
             except DmwError as error:
                 if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
@@ -288,12 +299,43 @@ class ThreadImports:
                 },
             )
 
+    async def _resolves(
+        self, project_id: ProjectId, run_versions: frozenset[VersionRef], text: str
+    ) -> bool:
+        """A version the recorded Workflow's definitions pin, or one the project may
+        reference itself. A caller-named version gets no `run_versions`: it passes the
+        reference scope even when a definition also pins it."""
+        reference = VersionRef.parse(text)
+        return reference in run_versions or await self._resolves_as_item(project_id, reference)
+
+    async def _run_versions(
+        self, request: ThreadImportRequest, entries: tuple[ThreadEntry, ...]
+    ) -> frozenset[VersionRef]:
+        """What the recorded Workflow's reviewed definitions pin, resolved as its run did at
+        the bound content version (PG-5). The Workflow itself is named by the caller, so it
+        passes the reference scope like every other reference."""
+        named = started_payload(entries).workflow
+        if named is None:
+            return frozenset()
+        workflow = VersionRef.parse(named)
+        try:
+            if not await self._resolves_as_item(request.project_id, workflow):
+                return frozenset()
+            return await self._context.content.process_items.run_versions(
+                workflow, request.content_version
+            )
+        except DmwError as error:
+            # Refused below as an unresolved version, like any other.
+            if error.code not in {ErrorCode.RESOURCE_NOT_FOUND, ErrorCode.DEFINITION_INVALID}:
+                raise
+            return frozenset()
+
     async def _resolves_as_item(self, project_id: ProjectId, reference: VersionRef) -> bool:
-        """An item version of the project's content or of a library it pins (PG-5), or a
-        document version of its corpora."""
+        """An item version of the project's content or of a library version it pins (PG-5,
+        JD-2), or a document version of its corpora."""
         content = self._context.content
         try:
-            collection = await content.project_content.collection_of_item(reference.item_id)
+            await content.project_content.collection_of_item(reference.item_id)
         except DmwError as error:
             if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
@@ -301,7 +343,7 @@ class ThreadImports:
             await content.corpora.open_document(reference)
             return corpus.project_id == project_id
         await content.project_content.open_item(reference)
-        return await content.project_libraries.may_read(project_id, collection.collection_id)
+        return await content.project_libraries.may_reference(project_id, reference)
 
     async def _insert(
         self,
@@ -420,3 +462,17 @@ def _recorded_change_set_heads(recording: RecordedThread) -> dict[str, str]:
         if isinstance(output, dict) and output.get("output_kind") == "change_set":
             heads[str(output["change_set_id"])] = str(output["head"])
     return heads
+
+
+def _caller_named(entries: tuple[ThreadEntry, ...]) -> frozenset[str]:
+    """The versions a participant named, as a live Thread checks them on start and request
+    (M-3): the Workflow, the agent instructions and each ad hoc step (a step turn without a
+    step key)."""
+    started = started_payload(entries)
+    named = {started.workflow, started.settings.agent_instructions}
+    named.update(
+        entry.payload.step
+        for entry in entries
+        if isinstance(entry.payload, TurnRequestedPayload) and entry.payload.step_key is None
+    )
+    return frozenset(text for text in named if text is not None)

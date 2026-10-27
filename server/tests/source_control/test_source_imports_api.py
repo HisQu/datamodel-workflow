@@ -15,6 +15,7 @@ from tests.source_control.live_git import (
     commit_file,
     live_server,
     new_local_repository,
+    own_user_id,
     second_user,
 )
 
@@ -111,7 +112,7 @@ def test_an_upload_creates_the_upload_source_once_and_needs_curators_for_that(
         added = live.api.post(
             f"/api/projects/{live.project_id}/members",
             headers=live.administrator,
-            json={"email": "cai.fictional@example.invalid", "role": "contributor"},
+            json={"user_id": own_user_id(live, contributor), "role": "contributor"},
         )
         assert added.status_code == 201, added.text
 
@@ -122,6 +123,8 @@ def test_an_upload_creates_the_upload_source_once_and_needs_curators_for_that(
         without_workflow = live.api.post(path, headers={**live.administrator, **TAR}, content=files)
         assert without_workflow.status_code == 422, without_workflow.text
         assert _sources(live) == []
+        # The Workflow later uploads run, for the import dialog (F16): none before the first.
+        assert live.api.get(path, headers=contributor).json() is None
 
         first = live.api.post(
             path,
@@ -132,6 +135,7 @@ def test_an_upload_creates_the_upload_source_once_and_needs_curators_for_that(
         assert first.status_code == 200, first.text
         assert (first.json()["created_source"], first.json()["file_count"]) == (True, 2)
         assert first.json()["commit"] is not None
+        assert live.api.get(path, headers=contributor).json()["workflow"] == WORKFLOW
         again = live.api.post(path, headers={**contributor, **TAR}, content=files)
         assert again.status_code == 200, again.text
         assert (again.json()["created_source"], again.json()["commit"]) == (False, None)

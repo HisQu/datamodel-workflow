@@ -124,14 +124,18 @@ def source():
     with closing(api()) as client:
         members = request(client, "GET", f"/projects/{project}/members")
         if not any(m["user"]["email"] == "hanna.historian@example.invalid" for m in members):
+            # As the settings page does: find the account by its whole email, add it by ID.
+            [hanna] = request(
+                client,
+                "POST",
+                f"/projects/{project}/member-suggestions",
+                {"query": "hanna.historian@example.invalid"},
+            )
             request(
                 client,
                 "POST",
                 f"/projects/{project}/members",
-                {
-                    "email": "hanna.historian@example.invalid",
-                    "role": "contributor",
-                },
+                {"user_id": hanna["user_id"], "role": "contributor"},
             )
         workspace = request(client, "GET", f"/projects/{project}/workspace")
         sources = request(client, "GET", f"/projects/{project}/sources")

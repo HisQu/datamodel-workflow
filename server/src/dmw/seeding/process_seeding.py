@@ -21,6 +21,8 @@ from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleKind, ProjectBindings
 from dmw.content.public.project import read_item_file
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.library_pins import ProjectPins
+from dmw.seeding.loader_change_sets import change_set_title, merge_loader_change_set
 from dmw.seeding.process_seed import ExistingItemPolicy, read_process_seed
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
 
@@ -122,7 +124,8 @@ def seed_processes(
     curated_kinds_added = _make_curator(api, project_id, user, seed)
     corpus = None if seed.corpus is None else _import_corpus(api, project_id, seed.corpus)
     _declare_library(api, project_id, seed)
-    history = tuple(replay_history(api, project_id, past) for past in seed.history)
+    pins = _project_pins(seed)
+    history = tuple(replay_history(api, project_id, past, pins) for past in seed.history)
     layers = tuple(_seed_layer(api, project_id, seed.name, layer) for layer in seed.layers)
     library_pins = pin_libraries(api, project_id, seed)
     if (
@@ -152,8 +155,10 @@ def seed_processes(
             f"{source.repository}@{source.commit} ({scope}; historical derivation unverified)",
         )
     saved_runs = seed_saved_runs(
-        api, project_id, corpus.corpus_id if corpus is not None else None, seed.saved_runs
+        api, project_id, corpus.corpus_id if corpus is not None else None, seed.saved_runs, pins
     )
+    if pins is not None and seed.saved_runs:
+        library_pins = pin_libraries(api, project_id, seed)  # the runs' replays pinned older
     return SeedReport(
         project_id=project_id,
         project_created=project_created,
@@ -166,18 +171,13 @@ def seed_processes(
     )
 
 
-def change_set_title(seed_name: str, layer_name: str) -> str:
-    """The title of a layer's change set; an open one left by an earlier run is merged."""
-    return f"Seed {seed_name}: {layer_name}"
-
-
 def _seed_layer(
     api: DmwApiClient, project_id: str, seed_name: str, layer: SeedLayer
 ) -> LayerReport:
     title = change_set_title(seed_name, layer.name)
     reason = f"The seed {seed_name}/{layer.name}, loaded by dmw-seed-processes."
     merged = [
-        _merge(api, change_set.change_set_id, reason)
+        merge_loader_change_set(api, change_set.change_set_id, reason)
         for change_set in api.change_sets(project_id, state=_OPEN_STATE)
         if change_set.title == title
     ]
@@ -185,7 +185,7 @@ def _seed_layer(
     if planned.edits:
         proposed = api.propose_change_set(project_id, title, planned.edits)
         _require_stored_as_written(proposed, planned.written, seed_name)
-        merged.append(_merge(api, proposed.change_set.change_set_id, reason))
+        merged.append(merge_loader_change_set(api, proposed.change_set.change_set_id, reason))
     return LayerReport(
         name=layer.name,
         items_added=planned.added,
@@ -321,26 +321,6 @@ def _require_stored_as_written(
         raise SeedingFailedError(message)
 
 
-def _merge(api: DmwApiClient, change_set_id: str, reason: str) -> str:
-    """Merge the change set if its checks pass; a failing check is for a curator to look
-    at, so it stops seeding and the change set stays open."""
-    review = api.review(change_set_id)
-    findings = review.open_findings
-    if findings.needs_acknowledgement:
-        message = (
-            f"The seed's change set {change_set_id} needs a curator's look before merging: "
-            f"failing checks {findings.failing_check_ids or 'none'}, not runnable "
-            f"{findings.not_runnable_check_ids or 'none'}, "
-            f"{findings.conflict_finding_count} conflicts. Open it in Reviews."
-        )
-        raise SeedingFailedError(message)
-    if not review.summary.caller_can_merge:
-        message = f"You may not merge change set {change_set_id}: some items lack a curator."
-        raise SeedingFailedError(message)
-    api.merge(change_set_id, review.review.head, reason)
-    return change_set_id
-
-
 def _pins_differ_only(api: DmwApiClient, reference: str, item: SeedItem) -> bool:
     """Whether the project's bindings artifact differs from the seed's only in the library
     pins, which the loader writes (`pin_libraries`): then it stays as it is."""
@@ -353,6 +333,16 @@ def _pins_differ_only(api: DmwApiClient, reference: str, item: SeedItem) -> bool
     keep = ProjectBindings.model_validate(current.content).libraries
     pinned = ProjectBindings.model_validate(seeded.content).model_copy(update={"libraries": keep})
     return current == seeded.model_copy(update={"content": pinned.model_dump(mode="json")})
+
+
+def _project_pins(seed: ProcessSeed) -> ProjectPins | None:
+    """Where a project seed that pins libraries restores their recorded states (PG-5)."""
+    item = _seed_bindings(seed)
+    if not seed.libraries or item is None or not isinstance(item.file.content, ArtifactContent):
+        return None
+    return ProjectPins(
+        seed_name=seed.name, item_id=str(item.file.item_id), bindings=item.file.content
+    )
 
 
 def _seed_bindings(seed: ProcessSeed) -> SeedItem | None:
@@ -369,8 +359,9 @@ def _seed_bindings(seed: ProcessSeed) -> SeedItem | None:
 
 
 def _declare_library(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> None:
-    """A library's bindings first, as their own merged change set, so its history and
-    items are checked as a library's: their floating item IDs name project data (PG-5)."""
+    """A library's bindings first, with the starters they name, as their own merged change
+    set, so its history and items are checked as a library's: their floating item IDs name
+    project data (PG-5)."""
     item = _seed_bindings(seed)
     if item is None or not isinstance(item.file.content, ArtifactContent):
         return
@@ -379,10 +370,16 @@ def _declare_library(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> N
         return
     if api.item_reference(project_id, str(item.file.item_id)) is not None:
         return
+    starter_ids = set(bindings.starters.values())
+    declared = [item, *(other for other in seed.items if str(other.file.item_id) in starter_ids)]
     title = change_set_title(seed.name, "module")
-    proposed = api.propose_change_set(project_id, title, [_edit(item, "create")])
-    _require_stored_as_written(proposed, [item], seed.name)
-    _merge(api, proposed.change_set.change_set_id, f"{title}: declare the library first.")
+    proposed = api.propose_change_set(
+        project_id, title, [_edit(declared_item, "create") for declared_item in declared]
+    )
+    _require_stored_as_written(proposed, declared, seed.name)
+    merge_loader_change_set(
+        api, proposed.change_set.change_set_id, f"{title}: declare the library first."
+    )
 
 
 def pin_libraries(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> tuple[str, ...]:
@@ -397,30 +394,19 @@ def pin_libraries(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> tupl
         raise SeedingFailedError(message)
     item_id = str(bindings_item.file.item_id)
     reference = api.item_reference(project_id, item_id)
-    if reference is None:
+    target = _project_pins(seed)
+    if reference is None or target is None:
         message = f"The project lacks the seed's bindings artifact {item_id}."
         raise SeedingFailedError(message)
     current = read_item_file(api.item_file(reference)).content
     assert isinstance(current, ArtifactContent)  # noqa: S101 - the seed's own item, by ID
-    bindings = ProjectBindings.model_validate(current.content)
-    libraries = dict(bindings.libraries)
+    libraries = dict(ProjectBindings.model_validate(current.content).libraries)
     pins: list[str] = []
     for library_seed in seed.libraries:
         library = api.project_named(library_seed.project)
         latest = api.project_content(library.id).latest_version
         libraries[library.id] = latest
         pins.append(f"{library_seed.project} at {latest}")
-    if libraries != bindings.libraries:
-        content = bindings.model_copy(update={"libraries": libraries}).model_dump(mode="json")
-        edit: JsonValue = {
-            "operation": "replace",
-            "item_id": item_id,
-            "content": current.model_copy(update={"content": content}).model_dump(
-                mode="json", by_alias=True
-            ),
-            "based_on": reference.split("@", 1)[1],
-        }
-        title = f"Seed {seed.name}: pin {', '.join(pins)}"
-        proposed = api.propose_change_set(project_id, title, [edit])
-        _merge(api, proposed.change_set.change_set_id, f"{title}, by dmw-seed-processes.")
+    title = change_set_title(seed.name, f"pin {', '.join(pins)}")
+    target.write(api, project_id, libraries, title=title)
     return tuple(pins)

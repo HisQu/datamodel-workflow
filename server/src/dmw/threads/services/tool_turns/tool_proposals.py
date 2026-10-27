@@ -49,6 +49,7 @@ from dmw.content.public.project import (
     ReplaceItem,
     fitted_name,
 )
+from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
@@ -62,6 +63,7 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.process import ProposalTarget, ProposeOutput
     from dmw.content.public.project import ItemEdit
+    from dmw.content.public.services import PinAdmission
     from dmw.kernel.ids import CollectionId, ItemId, ProjectId, TurnId, UserId
     from dmw.kernel.refs import ThreadEntryRef
     from dmw.threads.domain.tool_turn_entries import (
@@ -69,6 +71,7 @@ if TYPE_CHECKING:
         ToolRuntimeUsed,
         ToolTurnRequestedPayload,
     )
+    from dmw.threads.ports import LibraryPinPermission
     from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
 
 _ITEM_CONTENT: Final = TypeAdapter[ItemContent](ItemContent)
@@ -88,11 +91,15 @@ class ProposedRun:
 
 @final
 class ToolProposals:
-    __slots__ = ("_content", "_uploads")
+    __slots__ = ("_content", "_pins", "_uploads")
 
-    def __init__(self, content: ContentModule, uploads: ToolUploads) -> None:
+    def __init__(
+        self, content: ContentModule, uploads: ToolUploads, pins: LibraryPinPermission | None
+    ) -> None:
+        """Without `pins`, a proposal that would pin a library is refused."""
         self._content = content
         self._uploads = uploads
+        self._pins = pins
 
     async def propose(
         self,
@@ -135,12 +142,25 @@ class ToolProposals:
             edits=(edit,),
             actor=run.host,
             origin=ChangeSetOrigin(thread_entries=(origin,)),
+            admit_pins=self._admission(run),
         )
         return ChangeSetResult(
             output_kind="change_set",
             change_set_id=str(view.record.change_set_id),
             head=str(view.diff.head),
         )
+
+    def _admission(self, run: ProposedRun) -> PinAdmission:
+        """The host's admission of the pins the output writes (JD-2): a tool acts with its
+        host's rights, as an agent does."""
+        pins = self._pins
+        if pins is None:
+            return NO_LIBRARY_PINS
+
+        async def admit(libraries: frozenset[ProjectId]) -> None:
+            await pins.require_pinnable(run.project_id, run.host, libraries)
+
+        return admit
 
     async def _propose_corpus_import(
         self,

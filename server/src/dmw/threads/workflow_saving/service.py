@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.project import CreateItem
+from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -124,6 +125,7 @@ class WorkflowSaving:
             title=f"Save as Workflow: {workflow.name}",
             edits=[*edits, CreateItem(workflow)],
             actor=actor,
+            admit_pins=NO_LIBRARY_PINS,
             origin=ChangeSetOrigin(
                 thread_entries=tuple(
                     ThreadEntryRef(thread_id=thread_id, entry_number=entry.pick.entry_number)

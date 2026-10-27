@@ -6,6 +6,10 @@
     "data": {"title": "Extrahierte Daten annehmen"},
     "documents": {"title": "Dokumente hereinholen"},
     "executableItems": {"question": "Welche Elemente zählen als Werkzeuge?", "title": "Werkzeug"},
+    "importCorpus": {
+      "question": "Wie läuft ein Import?",
+      "title": "Einen Korpus importieren: ein Import-Workflow, ein Thread, eine Prüfung"
+    },
     "localImport": {
       "question": "Wie muss der Ordner aussehen?",
       "title": "Dokumente vom eigenen Rechner importieren: wie die Datei oder der Ordner aussehen muss"

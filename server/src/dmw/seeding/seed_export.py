@@ -52,6 +52,7 @@ from dmw.seeding.change_set_history import (
     recorded_titles,
 )
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.loader_change_sets import change_set_title
 from dmw.seeding.process_seed import (
     HISTORY_DIRECTORY,
     ITEM_DIRECTORY_KINDS,
@@ -60,7 +61,6 @@ from dmw.seeding.process_seed import (
     read_seed_manifest,
     saved_run_heads,
 )
-from dmw.seeding.process_seeding import change_set_title
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -236,7 +236,9 @@ def _write_history(  # noqa: PLR0913 - the source, then what was exported
     )
     if not history.change_sets:
         return None
-    path = Path(history_directory) / f"{commit[:12]}{HISTORY_SUFFIX}"
+    # Histories replay in file-name order, so each new file is numbered after the others.
+    number = len(list(folder.glob(f"*{HISTORY_SUFFIX}"))) + 1 if folder.is_dir() else 1
+    path = Path(history_directory) / f"{number:02d}-{commit[:12]}{HISTORY_SUFFIX}"
     folder.mkdir(parents=True, exist_ok=True)
     (seed_directory / path).write_bytes(history_bytes(history))
     return path

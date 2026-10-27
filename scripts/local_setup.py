@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
 
+import pinned_versions
 from local_mongo import DEFAULT_MONGO_PORT, port_answers, start_database, stop_database
 from local_settings import SettingsContainerRecord, read_environment_file, write_atomically
 
@@ -64,7 +65,6 @@ EMAIL_ENVIRONMENT_PREFIX: Final = "DMW_ACCOUNTS__EMAIL__"
 
 DOCKER_WEB_PORT: Final = 8080
 DATABASE_NAME: Final = "dmw"
-MINIMUM_NODE_MAJOR: Final = 24
 SETUP_TOKEN_BYTES: Final = 32
 MONGO_PASSWORD_BYTES: Final = 24
 MONGO_ROOT_USERNAME: Final = "root"
@@ -88,7 +88,7 @@ class Prerequisite:
 PREREQUISITES: Final = (
     Prerequisite("Git", ("git", "--version"), frozenset({"native", "docker"})),
     Prerequisite("uv", ("uv", "--version"), frozenset({"native", "docker"})),
-    Prerequisite("Node.js 24", ("node", "--version"), frozenset({"native", "docker"})),
+    Prerequisite("Node.js", ("node", "--version"), frozenset({"native", "docker"})),
     Prerequisite("npm", ("npm", "--version"), frozenset({"native", "docker"})),
     Prerequisite("just", ("just", "--version"), frozenset({"native", "docker"})),
     Prerequisite("Docker", ("docker", "--version"), frozenset({"docker"})),
@@ -158,9 +158,9 @@ def _version_problem(prerequisite: Prerequisite, version: str | None) -> str | N
     if version is None:
         return "missing"
     if prerequisite.command[0] == "node":
-        major = re.match(r"v(\d+)", version)
-        if major is None or int(major.group(1)) < MINIMUM_NODE_MAJOR:
-            return f"too old: Node {MINIMUM_NODE_MAJOR} or newer is needed"
+        major, minimum = re.match(r"v(\d+)", version), pinned_versions.load().node_major
+        if major is None or int(major.group(1)) < minimum:
+            return f"too old: Node {minimum} or newer is needed"
     return None
 
 

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router";
 import UnsavedDraftGuard from "../features/processAuthoring/draft/UnsavedDraftGuard";
+import IssueReportProvider from "../features/issueReports/IssueReportProvider";
 import ItemNameProvider from "../features/items/ItemNameProvider";
 import SourceDocumentProvider from "../features/sources/document/SourceDocumentProvider";
 import CorpusSelectionProvider from "../features/sources/corpus/CorpusSelectionProvider";
@@ -34,7 +35,9 @@ export default function AppShell() {
         <SourceDocumentProvider>
           <CorpusSelectionProvider>
             <ThreadLiveProvider>
-              <ShellLayout />
+              <IssueReportProvider>
+                <ShellLayout />
+              </IssueReportProvider>
             </ThreadLiveProvider>
           </CorpusSelectionProvider>
         </SourceDocumentProvider>
@@ -56,42 +59,41 @@ function ShellLayout() {
   const splitControls = IN_SIDE_PANE || !split.wide ? null : split;
   const sideShown = splitControls !== null && split.frame !== null;
 
+  // One guard for unsaved drafts over the pages and the top bar: leaving through the account menu asks too.
   return (
-    <div className="app-shell flex h-screen overflow-hidden">
-      <TopBar
-        variant={IN_SIDE_PANE ? "side" : "main"}
-        sidebarOpen={sidebarShown}
-        onOpenSidebar={section === null ? null : () => { setSidebarOpen(true); }}
-        split={splitControls}
-      />
-      {section === null ? null : (
-        <Sidebar open={sidebarOpen} section={section} onClose={() => { setSidebarOpen(false); }} />
-      )}
-      <main
-        className={classNames(
-          "app-main flex-1 overflow-hidden pt-16 transition-all duration-300 ease-in-out",
-          sidebarShown ? SIDEBAR_WIDTH_CLASS.mainOffset : "ml-0",
-        )}
-      >
-        <ResizableSplitPane
-          storageKey="dmw.split.app"
-          ariaLabel={t("shell.split.resize")}
-          defaultLeftWidth={55}
-          minLeftWidth={25}
-          maxLeftWidth={75}
-          minLeftPaneSize="320px"
-          className="h-full"
-          leftPaneClassName="min-h-0 overflow-auto px-6 [container-type:inline-size]"
-          rightPaneClassName="app-side-page-pane min-h-0 border-l"
-          rightShown={sideShown}
-          left={
-            <UnsavedDraftGuard>
-              <Outlet />
-            </UnsavedDraftGuard>
-          }
-          right={<SidePaneFrame frame={split.frame} frameRef={split.frameRef} />}
+    <UnsavedDraftGuard>
+      <div className="app-shell flex h-screen overflow-hidden">
+        <TopBar
+          variant={IN_SIDE_PANE ? "side" : "main"}
+          sidebarOpen={sidebarShown}
+          onOpenSidebar={section === null ? null : () => { setSidebarOpen(true); }}
+          split={splitControls}
         />
-      </main>
-    </div>
+        {section === null ? null : (
+          <Sidebar open={sidebarOpen} section={section} onClose={() => { setSidebarOpen(false); }} />
+        )}
+        <main
+          className={classNames(
+            "app-main flex-1 overflow-hidden pt-16 transition-all duration-300 ease-in-out",
+            sidebarShown ? SIDEBAR_WIDTH_CLASS.mainOffset : "ml-0",
+          )}
+        >
+          <ResizableSplitPane
+            storageKey="dmw.split.app"
+            ariaLabel={t("shell.split.resize")}
+            defaultLeftWidth={55}
+            minLeftWidth={25}
+            maxLeftWidth={75}
+            minLeftPaneSize="320px"
+            className="h-full"
+            leftPaneClassName="min-h-0 overflow-auto px-6 [container-type:inline-size]"
+            rightPaneClassName="app-side-page-pane min-h-0 border-l"
+            rightShown={sideShown}
+            left={<Outlet />}
+            right={<SidePaneFrame frame={split.frame} frameRef={split.frameRef} />}
+          />
+        </main>
+      </div>
+    </UnsavedDraftGuard>
   );
 }

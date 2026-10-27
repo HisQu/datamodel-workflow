@@ -1,16 +1,13 @@
 import { ArrowsRightLeftIcon, Bars3Icon, ViewColumnsIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
-import { appPaths } from "../shared/routing/appPaths";
-import { useSession } from "../session/sessionContext";
-import { sessionPermits } from "../session/sessionMachine";
 import ConnectionIndicator from "../serverStatus/ConnectionIndicator";
 import ReviewInboxBadge from "../features/reviews/inbox/ReviewInboxBadge";
 import HostOfferBadge from "../features/threads/hosting/HostOfferBadge";
 import HelpMenu from "../features/help/HelpMenu";
 import ProjectMenu from "../projects/menu/ProjectMenu";
+import AccountMenu from "./AccountMenu";
 import TopbarControl from "../ui/buttons/TopbarControl";
-import LanguageThemeControls from "../ui/controls/LanguageThemeControls";
 import { classNames } from "../ui/styles/classNames";
 import { APP_SECTIONS } from "./appSections";
 import { SIDEBAR_WIDTH_CLASS } from "./sidebarLayout";
@@ -29,8 +26,6 @@ interface TopBarProps {
 export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: TopBarProps) {
   const { t } = useTranslation();
   const main = variant === "main";
-  const { session } = useSession();
-  const mayAdminister = sessionPermits(session, "manage_installation");
   const splitOpen = split?.sidePath != null;
 
   return (
@@ -101,25 +96,10 @@ export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: T
       )}
       {main ? (
         <>
+          {/* Language and theme live in Personal preferences, Administration in the account menu (F14, option A). */}
           <ConnectionIndicator className="mr-1" />
-          <LanguageThemeControls
-            className="mr-1"
-            compact={true}
-            showLabels={false}
-            showSymbols={true}
-            slim={true}
-            layout="inline"
-            variant="topbar"
-          />
-          {mayAdminister ? (
-            <TopbarControl as="link" to={appPaths.administrationAccounts()} className="mr-1">
-              {t("administration.title")}
-            </TopbarControl>
-          ) : null}
-          <TopbarControl as="link" to={appPaths.profile()} className="mr-1">
-            {t("app.profile")}
-          </TopbarControl>
-          <HelpMenu className="mr-2" />
+          <HelpMenu className="mr-1" />
+          <AccountMenu className="mr-3" />
         </>
       ) : null}
     </header>

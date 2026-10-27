@@ -60,15 +60,14 @@ async def propose_change_set(
 ) -> ChangeSetViewBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.PROPOSE_CHANGE, project)
-    edits = [edit.to_edit() for edit in body.edits]
-    await caller.require_readable_libraries(edits)
     view = await caller.content.project_change_sets.propose_change_set(
         project_id=project,
         title=body.title,
         description=body.description,
         client_key=body.client_key,
-        edits=edits,
+        edits=[edit.to_edit() for edit in body.edits],
         actor=caller.principal.user_id,
+        admit_pins=caller.pin_admission(project),
     )
     return ChangeSetViewBody.of(view)
 
@@ -98,7 +97,7 @@ async def list_change_sets(
     responses=CONTENT_READ_RESPONSES,
 )
 async def read_change_set(change_set_id: str, caller: Caller) -> ChangeSetViewBody:
-    change_set = await _permitted_change_set(change_set_id, caller, Action.READ_PROJECT)
+    change_set, _ = await _permitted_change_set(change_set_id, caller, Action.READ_PROJECT)
     return ChangeSetViewBody.of(
         await caller.content.project_change_sets.change_set_view(change_set)
     )
@@ -111,7 +110,7 @@ async def read_change_set(change_set_id: str, caller: Caller) -> ChangeSetViewBo
     responses=CONTENT_READ_RESPONSES,
 )
 async def read_term_alignments(change_set_id: str, caller: Caller) -> ChangeSetAlignmentsBody:
-    change_set = await _permitted_change_set(change_set_id, caller, Action.READ_PROJECT)
+    change_set, _ = await _permitted_change_set(change_set_id, caller, Action.READ_PROJECT)
     return ChangeSetAlignmentsBody.of(
         await caller.content.term_alignments.change_set_alignments(change_set)
     )
@@ -125,15 +124,14 @@ async def read_term_alignments(change_set_id: str, caller: Caller) -> ChangeSetA
 async def commit_item_edits(
     change_set_id: str, body: ChangeSetCommitBody, caller: Caller
 ) -> ChangeSetViewBody:
-    change_set = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
-    edits = [edit.to_edit() for edit in body.edits]
-    await caller.require_readable_libraries(edits)
+    change_set, project = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
     view = await caller.content.project_change_sets.commit_item_edits(
         change_set,
         expected_head=GitObjectId.parse(body.expected_head),
-        edits=edits,
+        edits=[edit.to_edit() for edit in body.edits],
         actor=caller.principal.user_id,
         client_key=body.client_key,
+        admit_pins=caller.pin_admission(project),
     )
     return ChangeSetViewBody.of(view)
 
@@ -144,7 +142,7 @@ async def commit_item_edits(
     responses=CHANGE_SET_WRITE_RESPONSES,
 )
 async def run_checks(change_set_id: str, caller: Caller) -> CheckRunBody:
-    change_set = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
+    change_set, _ = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
     return CheckRunBody.of(await caller.content.project_change_sets.run_checks(change_set))
 
 
@@ -156,7 +154,7 @@ async def run_checks(change_set_id: str, caller: Caller) -> CheckRunBody:
 async def resubmit_change_set(
     change_set_id: str, body: TransitionBody, caller: Caller
 ) -> ChangeSetViewBody:
-    change_set = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
+    change_set, _ = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
     view = await caller.content.project_change_sets.resubmit_change_set(
         change_set, actor=caller.principal.user_id, reason=body.reason
     )
@@ -171,7 +169,7 @@ async def resubmit_change_set(
 async def reopen_change_set(
     change_set_id: str, body: TransitionBody, caller: Caller
 ) -> ChangeSetViewBody:
-    change_set = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
+    change_set, _ = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
     await caller.content.change_sets.reopen_change_set(
         change_set, actor=caller.principal.user_id, reason=body.reason
     )
@@ -180,11 +178,11 @@ async def reopen_change_set(
 
 async def _permitted_change_set(
     change_set_id: str, caller: ContentCaller, action: Action
-) -> ChangeSetId:
+) -> tuple[ChangeSetId, ProjectId]:
     change_set = ChangeSetId.parse(change_set_id)
     _, collection = await caller.content.project_change_sets.project_change_set(change_set)
     await caller.require(action, collection.project_id)
-    return change_set
+    return change_set, collection.project_id
 
 
 async def _view(change_set: ChangeSetId, caller: ContentCaller) -> ChangeSetViewBody:

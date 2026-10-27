@@ -1,18 +1,21 @@
 import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { fetchSourceMirror, importFromCloud, type UpdatePolicy } from "../../../api/content/hostingApi";
+import { importFromCloud, type UpdatePolicy } from "../../../api/content/hostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { isProblemWithCode, toUiError } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
-import AppButton from "../../../ui/buttons/AppButton";
 import ChoiceCard from "../../../ui/forms/ChoiceCard";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { requestSourceUpdate } from "../connections/sourceConnectionsApi";
 import { openTargetCorpus } from "./corpusImport";
 import CorpusTargetFields from "./CorpusTargetFields";
+import GainLibrariesButton from "./GainLibrariesButton";
+import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
+import ImportWorkflowField from "./ImportWorkflowField";
 import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
-import UpdateWorkflowField from "./UpdateWorkflowField";
-import { useCorpusTarget, useUpdateWorkflow } from "./importSetup";
+import { useCorpusTarget, useImportWorkflow, workflowBlocker } from "./importSetup";
 
 const POLICIES: readonly UpdatePolicy[] = ["automatic", "on_demand"];
 /** How often DMW looks for new commits; `""` is only when someone asks. */
@@ -20,14 +23,15 @@ const INTERVALS = { "": null, hourly: 3600, daily: 86_400, weekly: 604_800 } as 
 type IntervalChoice = keyof typeof INTERVALS;
 
 /**
- * Cloud (web-app.md WA-9): one form for the repository, the corpus and the update policy; one
+ * Cloud (web-app.md WA-9, F16): the repository, the corpus and the import Workflow; one
  * action creates the hosted source, its mirror and the connection (content.md D-18), then
- * fetches once.
+ * asks the connection for the import of the fetched head, which runs the Workflow in a Thread. Only public https:// repositories can
+ * be fetched yet; the address hint and a failed first fetch say so.
  */
 export default function CloudImportForm({ projectId, onImported }: { projectId: string; onImported: () => void }) {
   const { t } = useTranslation();
   const corpus = useCorpusTarget(projectId, "fromInput");
-  const update = useUpdateWorkflow(projectId);
+  const update = useImportWorkflow(projectId);
   const [remote, setRemote] = useState("");
   const [policy, setPolicy] = useState<UpdatePolicy>("automatic");
   const [branch, setBranch] = useState("main");
@@ -39,7 +43,7 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const target = corpus.target();
-    const workflow = update.workflow;
+    const workflow = update.workflow?.reference ?? null;
     if (target === null || workflow === null) return;
     setOutcome(null);
     submit(async () => {
@@ -47,13 +51,17 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
         const opened = await openTargetCorpus(target);
         corpus.imported(opened.corpusId, "fromInput");
         const source = await importFromCloud(projectId, { remote: remote.trim(), corpusId: opened.corpusId, policy, branch: branch.trim(), intervalSeconds: INTERVALS[fetchInterval], workflow });
-        // The new connection shows in the list now; its update follows the first fetch.
+        // The new connection shows in the list now.
         onImported();
         let firstFetch: "fetched" | "unchanged" | "failed";
         try {
-          firstFetch = await fetchSourceMirror(source.sourceId);
-        } catch {
-          firstFetch = "failed";
+          // Module B's update request fetches the repository and asks for the import of its head, under either policy:
+          // connecting and running the import asks for this first commit.
+          await requestSourceUpdate(source);
+          firstFetch = "fetched";
+        } catch (caught) {
+          // Its only refusal for a connection just made: the branch has no commit yet.
+          firstFetch = isProblemWithCode(toUiError(caught), "invalid_value") ? "unchanged" : "failed";
         }
         setOutcome({ kind: "cloud", corpusName: opened.name, source, firstFetch });
         setRemote("");
@@ -62,6 +70,7 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
       }
     });
   };
+  const blocker: ImportBlocker | null = remote.trim() === "" ? "enterRemote" : workflowBlocker(update) ?? (corpus.nameMissing ? "nameCorpus" : null);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -69,7 +78,8 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
         <Field label={t("sources.import.cloud.remote")} hint={t("sources.import.cloud.remoteHint")}>
           {(control) => <input {...control} required className={FORM_CONTROL_CLASS} placeholder="https://example.org/team/letters.git" value={remote} onChange={(event) => { setRemote(event.target.value); }} />}
         </Field>
-        <CorpusTargetFields {...corpus.fields} allowReplaceSegmentation={false} />
+        <CorpusTargetFields {...corpus.fields} jsonLines={false} />
+        <ImportWorkflowField projectId={projectId} choice={update} />
         <FieldGroup legend={t("sources.import.cloud.policy")} className="grid gap-2 sm:grid-cols-2">
           {POLICIES.map((option) => (
             <ChoiceCard key={option} name="cloud-policy" checked={policy === option} onChoose={() => { setPolicy(option); }}
@@ -88,16 +98,13 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
               </select>
             )}
           </Field>
-          <UpdateWorkflowField choice={update} />
         </details>
-        {update.missing ? <p className="app-error-text text-sm">{t("sources.import.noWorkflow")}</p> : null}
       </fieldset>
       {state.status === "submitting" ? <p role="status" className="app-help-text">{t("sources.import.cloud.working")}</p> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-      {outcome === null ? null : <SourceImportSummary outcome={outcome} />}
-      <AppButton type="submit" variant="primary" disabled={state.status === "submitting" || update.workflow === null || remote.trim() === ""}>
-        {t("sources.import.cloud.submit")}
-      </AppButton>
+      {outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} />}
+      <ImportSubmit label={t("sources.import.cloud.submit")} blocker={blocker} submitting={state.status === "submitting"}
+        resolve={blocker === "noContentYet" ? <GainLibrariesButton projectId={projectId} onGained={update.loaded.reload} /> : undefined} />
     </form>
   );
 }

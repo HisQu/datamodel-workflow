@@ -1,56 +1,63 @@
 {
   "content": {
-    "description": "Daniel Motz's ontology stack for the RG path: FCO 0.7.0, FCX 0.1.4 and RGO 0.5.0, branch rgo-0.5.0-rg-vi-02029 of HisQu/Ontology-Development, pinned by commit until Daniel tags a release.",
+    "description": "Daniel Motz's ontology stack for the RG path: FCO 0.8.0, FCX 0.3.0 and RGO 0.6.0, branch core of HisQu/Ontology-Development, pinned by commit until Daniel tags a release (core has no tag yet). RGO is one ontology in four files, pinned together at one commit. The imports are not pinned: FCO imports PROV-O and Web Annotation, FCX imports FCO, PROV-O and HiCO, RGO imports PROV-O and FCO; upstream's catalog-v001.xml maps only FCO and FCX to local files, so PROV-O, Web Annotation and HiCO resolve online. DMW does not follow owl:imports (content spec D-8).",
     "modules": [
       {
-        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "commit": "946e76d4e2723184f05eb52eecf8fa79cfe29f19",
+        "item_sha256": "3e48df2bb6eb70e819ec3b7a5e1ba1c5c7f0a5cb8338612afb160cdd6ee2e984",
         "licence": "CC BY 4.0",
         "module": "01a15b45-dd91-7656-b182-e982153b13b2",
         "path": "src/ontology/fco.ttl",
         "repository": "https://github.com/HisQu/Ontology-Development",
-        "sha256": "7f3a503bc5a496eacd7f6ca4341cf661abd7ebe1dd7fd147f13ee89b4c1d5ff3"
+        "sha256": "1042a33c40fb03da5086835513b5ac5a43a9ab474f49d450ca69dab5083f9b8e"
       },
       {
-        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "commit": "946e76d4e2723184f05eb52eecf8fa79cfe29f19",
+        "item_sha256": "c6323f32e1567ff00a62a35bdc7b19278e2b6f29d03533d71119cea082ee1184",
         "licence": "CC BY 4.0",
         "module": "01a15b45-dd91-7656-b182-e983d64b9d79",
         "path": "src/ontology/fco_extraction.ttl",
         "repository": "https://github.com/HisQu/Ontology-Development",
-        "sha256": "b19037137c3eeb53c6d728fd2027ff93503107f34a71f22397fae9c12cf45355"
+        "sha256": "c985b77fc80b2bd52da110b8dbb8e157358595595700c1c68c67960284e63ed2"
       },
       {
-        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "commit": "946e76d4e2723184f05eb52eecf8fa79cfe29f19",
+        "item_sha256": "7dfd0cd68d0aae6e54c15d8f1d221f114ab3ee3254745b8ded616b33ba3bdf09",
         "licence": "CC BY 4.0",
         "module": "01a15b45-dd91-7656-b182-e984ab34e57e",
         "path": "src/ontology/rgo_core.ttl",
         "repository": "https://github.com/HisQu/Ontology-Development",
-        "sha256": "fcf3e5d3e245c3e7df6edab0933fff0d827b2f02700125b9c7e9757b207b1afc"
+        "sha256": "700b827f00cfdbd38cd201318a0f28ea524e781818f92e6548567c547be50ea9"
       },
       {
-        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "commit": "946e76d4e2723184f05eb52eecf8fa79cfe29f19",
+        "item_sha256": "2ec6b6ba3c1a25dfa694671c4cc81c63af3b00501dc4652395512bb647f393a8",
         "licence": "CC BY 4.0",
         "module": "01a15b45-dd91-7656-b182-e9858a5a9c54",
         "path": "src/ontology/rgo_bibliography.ttl",
         "repository": "https://github.com/HisQu/Ontology-Development",
-        "sha256": "372254fa94e3701b796e13596cc937c02603ef44915af6cbaa4e1c7842a4a15f"
+        "sha256": "18edd1b9d6c64a7b7cf60982c66b6d78c372cb30c3ff1cfe8530f2285becf69d"
       },
       {
-        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "commit": "946e76d4e2723184f05eb52eecf8fa79cfe29f19",
+        "item_sha256": "5bb72cf36bc2dffdaca649538cc509fb5e923299cd8cdce7260f9963592a12fe",
         "licence": "CC BY 4.0",
         "module": "01a15b45-dd91-7656-b182-e98661b97914",
         "path": "src/ontology/rgo_events.ttl",
         "repository": "https://github.com/HisQu/Ontology-Development",
-        "sha256": "948dbfcab66eb91511d3a92005a136010b001bd1f4118c0db15691f9abbac8d5"
+        "sha256": "4fad439f792d7d66cb94960d4bcc5544acbd14db3c0bbfd841fec2597f341b2e"
       },
       {
-        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "commit": "946e76d4e2723184f05eb52eecf8fa79cfe29f19",
+        "item_sha256": "d07354664467f8c2f7c3247f5cdf680d72461097ca5eb4f86b56c8f2b2b39c2f",
         "licence": "CC BY 4.0",
         "module": "01a15b45-dd91-7656-b182-e98739ed070e",
         "path": "src/ontology/rgo_geo.ttl",
         "repository": "https://github.com/HisQu/Ontology-Development",
-        "sha256": "8f82cbf655bbb9c2608936a89b3197b29d049e3eb23f75c06b3b68a3cd35d3d8"
+        "sha256": "4c793d3ee76c1b2106f7720c66cd21470696760c27b2a134c6c67b53121d63a9"
       }
-    ]
+    ],
+    "transformation": "Each module item is its source file read as UTF-8 with line ends normalised to LF, parsed and stored as canonical Turtle under the item's comment header (dmw-ontology-module/1, content spec D-9): the same triples in other bytes. No triple is added, removed or changed."
   },
   "derived_from": [],
   "description": "Where each of Daniel Motz's module files comes from: repository, commit, path, SHA-256 and licence.",

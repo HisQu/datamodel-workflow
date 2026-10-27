@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { searchProcessItems } from "./processSearchApi";
-import { SEARCH_DELAY_MILLISECONDS, similarQuery, watchSimilarItems } from "./similarSearch";
+import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
+import { similarQuery, watchSimilarItems } from "./similarSearch";
 
 const ITEM = { kind: "step", item_id: "fictional-step", name: "Annotate letters", description: "Find named people.", version: "a".repeat(40), reference: `fictional-step@${"a".repeat(40)}`, details: { inputs: { corpus: "text" } }, score: 0.8 };
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -39,13 +40,13 @@ describe("similar item requests", () => {
     vi.stubGlobal("fetch", fetch);
     const receive = vi.fn();
     const stopFirst = watchSimilarItems("project", "letter", ["step"], receive);
-    await vi.advanceTimersByTimeAsync(SEARCH_DELAY_MILLISECONDS - 1);
+    await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS - 1);
     expect(fetch).not.toHaveBeenCalled();
     stopFirst();
     const stop = watchSimilarItems("project", "letters", ["step"], receive);
-    await vi.advanceTimersByTimeAsync(SEARCH_DELAY_MILLISECONDS);
+    await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(receive).toHaveBeenCalledWith({ status: "loaded", items: [] });
+    expect(receive).toHaveBeenCalledWith({ status: "loaded", value: [] });
     stop();
     const request = fetch.mock.calls[0]?.[1] as RequestInit | undefined;
     expect(request?.signal?.aborted).toBe(true);
@@ -57,7 +58,7 @@ describe("similar item requests", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve; })));
     const receive = vi.fn();
     const stop = watchSimilarItems("project", "old", ["skill"], receive);
-    await vi.advanceTimersByTimeAsync(SEARCH_DELAY_MILLISECONDS);
+    await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
     stop();
     finish?.(Response.json({ items: [ITEM] }));
     await vi.runAllTimersAsync();
@@ -69,7 +70,7 @@ describe("similar item requests", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
     const receive = vi.fn();
     const stop = watchSimilarItems("project", "letters", ["artifact"], receive);
-    await vi.advanceTimersByTimeAsync(SEARCH_DELAY_MILLISECONDS);
+    await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
     expect(receive).toHaveBeenCalledWith({ status: "failed", error: { kind: "serverUnreachable" } });
     stop();
   });
@@ -80,7 +81,7 @@ describe("similar item requests", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise<Response>((_resolve, reject) => { fail = reject; })));
     const receive = vi.fn();
     const stop = watchSimilarItems("project", "letters", ["artifact"], receive);
-    await vi.advanceTimersByTimeAsync(SEARCH_DELAY_MILLISECONDS);
+    await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
     stop();
     fail?.(new TypeError("offline"));
     await vi.runAllTimersAsync();

@@ -32,6 +32,7 @@ from dmw.api.routes.accounts.dependencies import (
 from dmw.api.routes.accounts.permission_history import PersonBody, display_names, person_body
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ResponseBody
+from dmw.content.public.process import MAXIMUM_LIBRARIES
 from dmw.kernel.config import ChangeKind, SelfMerge
 from dmw.kernel.ids import ProjectId, UserId
 
@@ -63,6 +64,10 @@ class ProjectRulesBody(RequestBody):
     )
     personal_skills_in_shared_threads: bool
     publish_to_researchspace: bool
+    pinning_projects: list[str] | None = Field(
+        description="If the project is a library, the IDs of the projects that may pin it "
+        "(JD-2); None: every project, by whoever can read the library."
+    )
 
     @model_validator(mode="after")
     def _every_kind_has_a_rule(self) -> Self:
@@ -83,6 +88,9 @@ class ProjectRulesBody(RequestBody):
             },
             personal_skills_in_shared_threads=settings.personal_skills_in_shared_threads,
             publish_to_researchspace=settings.publish_to_researchspace,
+            pinning_projects=None
+            if settings.pinning_projects is None
+            else sorted(str(project) for project in settings.pinning_projects),
         )
 
     def domain(self) -> ProjectSettings:
@@ -96,6 +104,9 @@ class ProjectRulesBody(RequestBody):
             },
             personal_skills_in_shared_threads=self.personal_skills_in_shared_threads,
             publish_to_researchspace=self.publish_to_researchspace,
+            pinning_projects=None
+            if self.pinning_projects is None
+            else frozenset(ProjectId.parse(project) for project in self.pinning_projects),
         )
 
 
@@ -104,6 +115,12 @@ class InstallationSettingsValuesBody(RequestBody):
     member_project_limit: PositiveInt | None = Field(description="None: no limit.")
     creator_curates: bool
     new_projects: ProjectRulesBody
+    new_project_libraries: list[str] = Field(
+        default_factory=list,
+        max_length=MAXIMUM_LIBRARIES,
+        description="The libraries every new project pins at its creation (built provisionally). "
+        "Send them back unchanged to keep them.",
+    )
 
     @classmethod
     def of(cls, settings: InstallationSettings) -> Self:
@@ -112,6 +129,9 @@ class InstallationSettingsValuesBody(RequestBody):
             member_project_limit=settings.member_project_limit,
             creator_curates=settings.creator_curates,
             new_projects=ProjectRulesBody.of(settings.new_projects),
+            new_project_libraries=sorted(
+                str(library) for library in settings.new_project_libraries
+            ),
         )
 
     def domain(self) -> InstallationSettings:
@@ -120,6 +140,9 @@ class InstallationSettingsValuesBody(RequestBody):
             member_project_limit=self.member_project_limit,
             creator_curates=self.creator_curates,
             new_projects=self.new_projects.domain(),
+            new_project_libraries=frozenset(
+                ProjectId.parse(library) for library in self.new_project_libraries
+            ),
         )
 
 

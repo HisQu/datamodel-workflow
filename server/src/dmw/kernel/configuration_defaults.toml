@@ -99,6 +99,12 @@ window_minutes = 15
 requests_per_email = 3
 requests_per_client_address = 20
 
+# Account suggestions while adding members, per account asking and per client address.
+[accounts.member_suggestions]
+window_minutes = 1
+requests_per_account = 30
+requests_per_client_address = 60
+
 # Failed logins, per email and per client address. After the free failures, each failure
 # locks the key for twice as long as the one before (initial, then doubling, up to the
 # maximum); a login while locked is refused with rate_limited before the password is

@@ -9,6 +9,7 @@ from dmw.content.domain.project_items import FewShotExampleVersion
 from dmw.content.impact.model import Dependent, ImpactDecisionKind
 from dmw.content.project.edit_operations import ReplaceItem
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef, VersionRef
 
@@ -117,6 +118,7 @@ class FewShotDependents:
                 expected_head=proposal.diff.head,
                 edits=missing,
                 actor=actor,
+                admit_pins=NO_LIBRARY_PINS,
             )
 
     async def _carry_proposal(
@@ -143,6 +145,7 @@ class FewShotDependents:
             edits=edits if existing is None else (),
             actor=actor if existing is None else existing.opened_by,
             client_key=key,
+            admit_pins=NO_LIBRARY_PINS,
         )
 
     async def _carries(self, proposal: ChangeSetView, decision: ImpactDecision) -> bool:

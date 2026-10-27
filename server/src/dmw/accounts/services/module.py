@@ -55,6 +55,7 @@ if TYPE_CHECKING:
         ConnectorHubSettings,
         EmailSettings,
         LoginThrottlingSettings,
+        MemberSuggestionSettings,
     )
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -169,7 +170,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     throttle = RequestThrottle(
         clock=clock,
         window=timedelta(minutes=throttling.window_minutes),
-        per_email=throttling.requests_per_email,
+        per_subject=throttling.requests_per_email,
         per_address=throttling.requests_per_client_address,
     )
     sessions = SessionService(
@@ -275,12 +276,21 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             rules=project_settings,
             curatable_kinds=curatable_item_kinds,
         ),
-        members=MemberService(storage=storage, access=access, clock=clock, history=history),
+        members=MemberService(
+            storage=storage,
+            access=access,
+            clock=clock,
+            history=history,
+            suggestion_throttle=_suggestion_throttle(settings.member_suggestions, clock),
+        ),
         curators=curators,
         permission_history=history,
         project_settings=project_settings,
         installation_settings=InstallationSettingsService(
-            installed=installed, events=storage.permission_events, access=access
+            installed=installed,
+            events=storage.permission_events,
+            access=access,
+            projects=storage.projects,
         ),
         registration=registration,
         password_resets=PasswordResetService(
@@ -320,6 +330,15 @@ def _login_throttle(settings: LoginThrottlingSettings, clock: Clock) -> LoginThr
         window=timedelta(minutes=settings.window_minutes),
         per_email=backoff(settings.free_failures_per_email),
         per_address=backoff(settings.free_failures_per_client_address),
+    )
+
+
+def _suggestion_throttle(settings: MemberSuggestionSettings, clock: Clock) -> RequestThrottle:
+    return RequestThrottle(
+        clock=clock,
+        window=timedelta(minutes=settings.window_minutes),
+        per_subject=settings.requests_per_account,
+        per_address=settings.requests_per_client_address,
     )
 
 

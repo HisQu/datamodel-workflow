@@ -137,7 +137,7 @@ def test_incoming_host_offers_follow_permissions_and_close_when_decided(
         "POST",
         f"/api/projects/{world.project_id}/members",
         world.headers,
-        json={"email": RECIPIENT_EMAIL, "role": "contributor"},
+        json={"user_id": recipient, "role": "contributor"},
     )
     assert len(each(_ok(world, "GET", "/api/host-offers", recipient_headers))) == 1
 

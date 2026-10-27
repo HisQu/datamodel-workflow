@@ -31,6 +31,7 @@ from tests.content.fictional_definitions import (
     propose_annotation_workflow,
     workflow,
 )
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -93,6 +94,7 @@ async def test_resending_a_definition_unchanged_makes_no_commit(
         expected_head=view.diff.head,
         edits=[ReplaceItem(item_id=reference.item_id, content=stored)],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
 
     assert again.diff.head == view.diff.head
@@ -138,6 +140,7 @@ async def test_step_pinning_the_wrong_kind_or_mismatching_its_prompt_is_refused(
             expected_head=view.diff.head,
             edits=[CreateItem(pins_a_label_list), CreateItem(misses_placeholders)],
             actor=AUTHOR,
+            admit_pins=admit_any_pins,
         )
 
     assert refused.value.code is ErrorCode.DEFINITION_INVALID
@@ -181,6 +184,7 @@ async def test_unknown_selector_version_and_mistyped_binding_are_refused(
                 CreateItem(WorkflowContent.model_validate(mistyped_steps)),
             ],
             actor=AUTHOR,
+            admit_pins=admit_any_pins,
         )
 
     problems = refused.value.details["problems"]

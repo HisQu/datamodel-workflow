@@ -1,7 +1,7 @@
 """The installation's settings and a project's rules (accounts.md ST-1, ST-2): the
 four-eyes fact from the merge rules, the first start's record from the configuration, a
-new project's first rules from the installation's defaults, and changes with a reason.
-Fictional people only."""
+new project's first rules from the installation's defaults, changes with a reason, and
+who may pin a library into which project (JD-2). Fictional people only."""
 
 from __future__ import annotations
 
@@ -163,3 +163,50 @@ async def test_members_may_create_projects_only_as_the_installation_now_allows(
         with pytest.raises(DmwError) as not_admin:
             await accounts.installation_settings.history(principal_of(cleo), limit=1)
         assert not_admin.value.code is ErrorCode.PERMISSION_DENIED
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_whoever_reads_a_library_pins_it_into_the_projects_it_admits(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    """JD-2: whoever can read a library may pin it into any project while its list of
+    pinning projects is off, as it is by default; switched on, only into the listed ones."""
+    async with signup_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        admin = principal_of(administrator)
+        library = await create_project(accounts, administrator, "Fictional Library")
+        charters = await create_project(accounts, administrator, "Fictional Charters")
+        letters = await create_project(accounts, administrator, "Fictional Letters")
+        reader = principal_of(
+            await invite_and_accept(
+                accounts, administrator, "rhea.reader", project=library, role=ProjectRole.READER
+            )
+        )
+        outsider = principal_of(
+            await invite_and_accept(accounts, administrator, "otto.outsider", project=charters)
+        )
+        rules = accounts.project_settings
+        assert (await rules.in_force(library.id)).pinning_projects is None
+
+        await rules.require_pinnable(reader, letters.id, [library.id])
+        with pytest.raises(DmwError) as unreadable:
+            await rules.require_pinnable(outsider, charters.id, [library.id])
+        in_force = await rules.in_force(library.id)
+        listed = replace(in_force, pinning_projects=frozenset({charters.id}))
+        with pytest.raises(DmwError) as not_administrator:
+            await rules.change(reader, library.id, listed, reason="Only the charters.")
+        changed = await rules.change(admin, library.id, listed, reason="Only the charters.")
+        await rules.require_pinnable(reader, charters.id, [library.id])
+        with pytest.raises(DmwError) as unlisted:
+            await rules.require_pinnable(reader, letters.id, [library.id])
+
+        assert unreadable.value.code is ErrorCode.PERMISSION_DENIED
+        assert not_administrator.value.code is ErrorCode.PERMISSION_DENIED
+        assert changed.settings.pinning_projects == frozenset({charters.id})
+        assert changed.last_changes[ProjectRuleName.PINNING_PROJECTS].reason == (
+            "Only the charters."
+        )
+        assert unlisted.value.code is ErrorCode.PERMISSION_DENIED
+        assert unlisted.value.details["rule"] == ProjectRuleName.PINNING_PROJECTS.value
+        assert unlisted.value.details["library"] == str(library.id)

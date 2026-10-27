@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { initials, othersAt } from "./presenceNames";
+import { initials } from "../../../ui/avatars/initials";
+import { othersAt } from "./presenceNames";
 
 describe("presence names", () => {
   it("makes initials of up to two words", () => {

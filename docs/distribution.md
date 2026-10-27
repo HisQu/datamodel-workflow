@@ -39,7 +39,7 @@ cannot be verified (components/accounts.md).
 
 ## Bare source-package setup
 
-Install Python 3.13, uv, Node.js 24+, npm, just and MongoDB 8. Extract the zip, then run
+Install Python 3.13, uv, Node.js 24+, npm, just and MongoDB 9.0. Extract the zip, then run
 `just install` and `just build`. The zip's small justfile has no project-specific recipes.
 The source checkout also offers the guided setup in the root README; stop before loading
 an example to keep that installation empty.

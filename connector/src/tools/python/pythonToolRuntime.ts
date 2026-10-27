@@ -89,6 +89,8 @@ function preparedRuntime(environment: PythonEnvironment): PreparedRuntime {
           TMP: folder.temporaryDirectory,
           TEMP: folder.temporaryDirectory,
           TMPDIR: folder.temporaryDirectory,
+          // Without a locale, Python on Linux would set this itself (PEP 538); set it here, the same everywhere.
+          ...(process.platform === "win32" ? {} : { LC_CTYPE: "C.UTF-8" }),
         }),
       };
     },

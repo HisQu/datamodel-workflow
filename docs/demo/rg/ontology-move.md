@@ -315,7 +315,7 @@ flowchart LR
 | **OM-CS-5** New shapes and reference examples | Shapes "RG shapes on FCO and RGO" beside the old item: the 13 shapes moved, and fixed where Daniel's patterns differ (below); new ones for `fcx:hasStatus`, `fcx:statedDate` on regesta, span anchors. Daniel's two real regests as few-shot examples tagged `reference` (4.5), and an artifact "Reference examples (Daniel Motz, `d084bada`)" pinning them with the ontology version | the new shapes give no violation on the reference examples; each shape has a recorded failing case, as in the campaign | 1.5 d |
 | **OM-CS-6** Realign the campaign examples | The 4 starter examples realigned (4.6) and RG 1 377 realigned or retired (it uses `rg:hasDate`; audit A6); the 6 questions rewritten (4 move from `hasDatingEvidence` to the `fcx:statedDate` path, the petition question to `rgo:petitioner`), expected results recomputed; a new "Starter examples: modelling" version; a guard question "Is any individual typed with a deprecated old-core term?" (expected: no) | new shapes: no violations on any example; all questions, the guard included, give their expected results | 2.5 d |
 | **OM-CS-7** Retire the old core (**replaced 2026-10-21** by P3-CS-3, without a bridge) | Remove the 6 old modules and "RG core shapes". The bridge stays | consistency; `find_term_usage` finds `rg:` only in the bridge; all checks as in OM-CS-6 | 0.5 d |
-| **OM-CS-8** Repin (later) | When Daniel tags: OM-P-3 against the tag, the triple diff reviewed, dependents updated in the same change set where terms changed; kept current with the "Update change set" Workflow (audit D-4) while open | as OM-CS-1, plus all checks of OM-CS-6 | 0.5–1 d each |
+| **OM-CS-8** Repin (ran 2026-10-27 to `core@946e76d4` before a tag, at Johannes's request; RG history `05-6d053baf9bca.json`) | When Daniel tags: OM-P-3 against the tag, the triple diff reviewed, dependents updated in the same change set where terms changed; kept current with the "Update change set" Workflow (audit D-4) while open | as OM-CS-1, plus all checks of OM-CS-6 | 0.5–1 d each |
 
 **Shape changes the dry run asks for.** DMW's engine ran the 13 shapes, with old IRIs replaced
 by the mapping, on Daniel's three files (`owl_2_rl`): 3 violations and 179 warnings. The 3
@@ -445,13 +445,13 @@ others stay provisional, awaiting Johannes, each built only as far as the move n
 
 | Question | Answer | Status |
 |---|---|---|
-| Base | Build strictly on FCO 0.7.0 and RGO 0.5.0 (with FCX 0.1.4) at `d084bada` for now. Deviations stay open proposals in DMW for review; none merges this round | Johannes, 2026-10-21 |
+| Base | Build strictly on FCO 0.7.0 and RGO 0.5.0 (with FCX 0.1.4) at `d084bada` for now. Deviations stay open proposals in DMW for review; none merges this round. Since 2026-10-27: FCO 0.8.0, FCX 0.3.0 and RGO 0.6.0 at `core@946e76d4` (OM-CS-8) | Johannes, 2026-10-21; repin Johannes, 2026-10-27 |
 | OMQ-1 | (a): merge pinned to `d084bada`; repin later (OM-CS-8) | provisional |
-| OMQ-2 | The FCO provenance mapping is RG project data, not a platform default | Johannes, 2026-10-21 (replaces (b)) |
+| OMQ-2 | The FCO provenance mapping is RG project data, not a platform default. Its terms: (c) since FCO 0.8.0 widened `fco:hasSource` (`dmw-provenance@3`) | Johannes, 2026-10-21 (replaces (b)); terms (c) provisional, 2026-10-27 |
 | OMQ-3 | No carry-over. The build-out Workflow runs on the entries that motivated the campaign classes, on Daniel's base, and proposes what they need fresh into `rgx:`. Saved run 09 is input for that review, not its result | Johannes, 2026-10-21 (replaces (a)) |
 | OMQ-4 | (b): staging namespace `https://w3id.org/hisqu/rg-extension#` (prefix `rgx:`), owned by the RG project's curators; a term Daniel adopts is deprecated with `dcterms:isReplacedBy`. Local only: the w3id redirect is not published | provisional |
 | OMQ-5 | (a): `skos:altLabel` as the trigger role | provisional |
-| OMQ-6 | (a): FCX's stated date | provisional |
+| OMQ-6 | (a): FCX's stated date; since FCX 0.3.0, as a date record (`fcx:dateRecord`, rule 2.9), because `fcx:statedDate` is for Gregorian-compatible dates only | provisional; follows FCX 0.3.0 |
 | OMQ-7 | (c): follow RGO by default; deviate only with a competency question as the reason, as an open `rgx:` proposal | stays (c); deviations open (Base) |
 | OMQ-8 | (a) now: pinned upstream modules are exempt from AL; their alignment is a later Workflow run | provisional |
 | OMQ-9 | (a): Daniel's regests re-anchored onto DMW's documents, marked as reference examples pending his review; the RG VI 02029 head question goes to Daniel | provisional |
@@ -548,3 +548,11 @@ above holds the current answers.
   subproperty would let tools tell them apart (OMQ-5).
 - **OMF-10** The extension proposals of the build-out runs (phase 3, P3-CS-5 and P3-CS-7),
   open for review; section 3.3's candidates are their input, not a carry-over.
+
+**Status at `core@946e76d4` (OM-CS-8, 2026-10-27).** Resolved upstream: OMF-1 (`fco:hasSource`'s
+domain is `fco:ExtractedContent`), OMF-2 (imports and `rdfs:isDefinedBy` name
+`<https://hisqu.de/fco>` and `<https://hisqu.de/fcx>`), OMF-4 (the Viewsari import is gone),
+OMF-5 (the mockup README no longer names `fco.ttl` 0.4.0 or `rgo_provenance.ttl`) and OMF-7
+(rule 4.3: the order is the participation's role, `fco:inRole rgo:priest`). Still open: OMF-3
+(three RGO files have no ontology header), OMF-6 (the clause reading in RG III 01482 still
+carries `fcx:sourceMarkedUncertain`, domain `fco:Assertion`), OMF-8 and OMF-9 (not rechecked).

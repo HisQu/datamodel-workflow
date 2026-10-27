@@ -47,6 +47,9 @@ class HttpResponse:
     body: bytes
 
 
+INSTALLATION_SETTINGS_PATH: Final = "/accounts/installation-settings"
+
+
 class HttpTransport(Protocol):
     def send(self, request: HttpRequest) -> HttpResponse:
         """The server's response; raises `SeedingFailedError` if it cannot be reached."""
@@ -212,7 +215,32 @@ class DmwApiClient:
         raise SeedingFailedError(message)
 
     def create_project(self, name: str) -> ProjectSummary:
-        return self._call("POST", "/projects", ProjectSummary, json_body={"name": name})
+        """A new project without the installation's libraries for new projects: a seed
+        brings its own bindings."""
+        body: JsonValue = {"name": name, "pin_new_project_libraries": False}
+        return self._call("POST", "/projects", ProjectSummary, json_body=body)
+
+    def pin_into_new_projects(self, library_id: str) -> bool:
+        """Add the library to the installation's libraries for new projects; `False` if it
+        is there already. Administrators only."""
+        records = self.json("GET", INSTALLATION_SETTINGS_PATH, query={"limit": "1"})
+        if not isinstance(records, list) or not records or not isinstance(records[-1], dict):
+            message = "The server sent no installation settings."
+            raise SeedingFailedError(message)
+        settings = records[-1].get("settings")
+        if not isinstance(settings, dict):
+            message = "The server sent no installation settings."
+            raise SeedingFailedError(message)
+        current = settings.get("new_project_libraries")
+        libraries = [str(library) for library in current] if isinstance(current, list) else []
+        if library_id in libraries:
+            return False
+        body: JsonValue = {
+            "settings": {**settings, "new_project_libraries": [*libraries, library_id]},
+            "reason": "Seeded library: every new project pins it.",
+        }
+        self.json("PUT", INSTALLATION_SETTINGS_PATH, json_body=body)
+        return True
 
     def curator_assignments(self, project_id: str) -> list[CuratorAssignment]:
         return self._call_list("GET", f"/projects/{project_id}/curators", CuratorAssignment)

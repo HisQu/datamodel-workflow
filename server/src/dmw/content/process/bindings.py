@@ -6,7 +6,8 @@ An `artifact` of schema `dmw-bindings/1` (`application/json`), at most one per p
     {"module": "project",
      "libraries": {"<library project id>": "<content collection id>@<commit>"},
      "roles": {"corpus_description": "<item id>", "label_list": "<item id>"},
-     "workflows": ["<library Workflow item id>"]}
+     "workflows": ["<library Workflow item id>"],
+     "starters": {"segmentation_rules": "<item id>"}}
 
 - `module` says what the project is: a `project` runs library items with its own data; a
   `library` holds generic items that read data only by role (PS-4) and that other
@@ -18,6 +19,13 @@ An `artifact` of schema `dmw-bindings/1` (`application/json`), at most one per p
 - `workflows` names the library Workflows the project runs (optional). PCQ-5 checks the
   roles of these and of the project's own Workflows, not of every library Workflow
   (built provisionally 2026-10-21, awaiting acceptance).
+- `starters`, only in a library's bindings (optional): for a role its items read, the
+  library's own artifact a new project starts from. A project created with the library
+  pinned gets a copy of it as its own item, `derived_from` the library version, bound to
+  the role, and changes it by change set like any item (F16; built provisionally
+  2026-10-27, awaiting acceptance). A project that pins the library later binds its own.
+  In a library's bindings, `workflows` names the library Workflows such a project runs;
+  they become the new project's `workflows`, which Workflow pickers offer first.
 
 Pure: the model and the rules on its values. Whether a pin or a target exists is checked
 where the repository is read (`definition_checks.py`, `services/project_libraries.py`).
@@ -27,9 +35,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from dmw.content.process.definition_values import DefinitionModel, RoleName
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -62,6 +70,15 @@ class ProjectBindings(DefinitionModel):
     roles: dict[RoleName, ItemIdText] = Field(default_factory=dict, max_length=MAXIMUM_ROLES)
     workflows: tuple[ItemIdText, ...] = Field(default=(), max_length=MAXIMUM_ROLES)
     """The library Workflows the project runs, whose roles it must bind (PCQ-5)."""
+    starters: dict[RoleName, ItemIdText] = Field(default_factory=dict, max_length=MAXIMUM_ROLES)
+    """A library's starter artifact per role, copied into a project created with it."""
+
+    @model_validator(mode="after")
+    def _starters_belong_to_a_library(self) -> Self:
+        if self.starters and self.module is not ModuleKind.LIBRARY:
+            message = "only a library's bindings name starters"
+            raise ValueError(message)
+        return self
 
     @property
     def library_versions(self) -> Mapping[ProjectId, CollectionVersionRef]:

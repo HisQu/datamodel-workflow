@@ -6,6 +6,10 @@
     "data": {"title": "Accepting extracted data"},
     "documents": {"title": "Bringing in your documents"},
     "executableItems": {"question": "Which items count as tools?", "title": "Tool"},
+    "importCorpus": {
+      "question": "How does an import run?",
+      "title": "Import a corpus: an import Workflow, a Thread, a review"
+    },
     "localImport": {
       "question": "What must the folder look like?",
       "title": "Importing documents from your computer: what the file or folder must look like"

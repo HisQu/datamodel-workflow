@@ -295,3 +295,36 @@ def test_two_cookie_names_isolate_login_read_and_logout(tmp_path: Path) -> None:
         assert first.get("/api/accounts/sessions/current").status_code == 401
         second.cookies = first.cookies
         assert second.get("/api/accounts/sessions/current").status_code == 200
+
+
+def test_member_suggestions_carry_a_name_and_a_masked_email_for_member_managers_only(
+    client: TestClient,
+) -> None:
+    member_token = _log_in_new_member(client)
+    administrator = _bearer(_log_in_with_bearer(client, ADMINISTRATOR_EMAIL))
+    created = client.post("/api/projects", headers=administrator, json={"name": "Fictional maps"})
+    project_id = created.json()["id"]
+    path = f"/api/projects/{project_id}/member-suggestions"
+
+    suggested = client.post(path, headers=administrator, json={"query": "bo member"})
+
+    assert suggested.status_code == 200, suggested.text
+    assert suggested.json() == [
+        {
+            "user_id": suggested.json()[0]["user_id"],
+            "display_name": "Bo Member",
+            "email_hint": "b…@example.org",
+        }
+    ]
+    _assert_problem(
+        client.post(path, headers=_bearer(member_token), json={"query": "ada"}),
+        status=403,
+        code="permission_denied",
+    )
+    added = client.post(
+        f"/api/projects/{project_id}/members",
+        headers=administrator,
+        json={"user_id": suggested.json()[0]["user_id"], "role": "reader"},
+    )
+    assert added.status_code == 201, added.text
+    assert added.json()["last_project_administrator"] is False

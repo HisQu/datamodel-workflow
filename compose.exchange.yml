@@ -1,9 +1,10 @@
 # Disposable, fictional-data acceptance targets. Never attach production data here.
+# The host-port defaults serve the developer stack; `just gate` sets both port variables to free ports per run.
 name: dmw-exchange
 services:
   qlever:
     user: "0:0"
-    # hand-pinned: adfreiburg/qlever:latest as of 2026-10-20, QLever 8317448 (Q-79). The tag has moved on and no other tag names this build, so only the digest does.
+    # pinned in versions.toml: image "qlever"
     image: adfreiburg/qlever@sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56
     entrypoint: [bash, -euc]
     command:
@@ -15,7 +16,7 @@ services:
           touch ready
         fi
         exec qlever-server -i acceptance -p 7001 --access-token fictional-exchange-token --persist-updates -m 512M
-    ports: ["127.0.0.1:7019:7001"]
+    ports: ["127.0.0.1:${DMW_EXCHANGE_QLEVER_PORT:-7019}:7001"]
     volumes: [qlever-data:/data]
   nrese:
     # `just nrese-up` sets DMW_NRESE_IMAGE from the justfile, the one place that derives the tag from the commit.
@@ -24,7 +25,7 @@ services:
     environment:
       NRESE_REASONING_MODE: owl2-rl
       NRESE_DEFAULT_GRAPH: union
-    ports: ["127.0.0.1:7020:8080"]
+    ports: ["127.0.0.1:${DMW_EXCHANGE_NRESE_PORT:-7020}:8080"]
     volumes: [nrese-data:/var/lib/nrese/data]
 volumes:
   qlever-data:

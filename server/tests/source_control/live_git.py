@@ -181,6 +181,14 @@ def live_server(tmp_path: Path, extra_configuration: str = "") -> Iterator[LiveS
         drop_test_database(settings)
 
 
+def own_user_id(live: LiveServer, headers: dict[str, str]) -> str:
+    """The account ID of the session `headers` sign in with."""
+    current = live.api.get("/api/accounts/sessions/current", headers=headers)
+    assert current.status_code == 200, current.text
+    user_id: str = current.json()["user"]["id"]
+    return user_id
+
+
 def second_user(live: LiveServer) -> dict[str, str]:
     """A signed-in member of no project (as `_outsider`, without a test client)."""
     api, administrator = live.api, live.administrator

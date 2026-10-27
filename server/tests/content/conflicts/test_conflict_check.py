@@ -22,6 +22,7 @@ from dmw.content.public.reviews import ConflictLevel, FindingKind, TermChangeKin
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -75,6 +76,7 @@ async def _merged_base(content: ContentModule) -> tuple[ProjectId, ItemId]:
         title="The fictional base",
         edits=[CreateItem(_core(CORE)), CreateItem(example), CreateItem(question)],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     await content.change_sets.merge_change_set(
         view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Base."
@@ -92,6 +94,7 @@ async def _conflicts_of(
         title="Change the core",
         edits=[ReplaceItem(item_id=core, content=_core(turtle))],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     run = await records.conflict_checks.latest_for(view.record.change_set_id, view.diff.head)
     assert run is not None
@@ -195,6 +198,7 @@ async def test_a_first_model_with_an_ontology_header_adds_terms_and_conflicts_wi
         title="First model",
         edits=[CreateItem(content=_core(CORE + header))],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
 
     run = await content_records.conflict_checks.latest_for(
