@@ -148,3 +148,308 @@ libraries"? I see two readings":
 > libraries as in tool libraries are thigns that i would attribute with workflows and threads, so in threads and prompts we need to be able to isnert them via some sort of `@Toolname` comment, and have then a preview with selectable tools based on the letters we already have written down, jsut liek other tools do it, industry standard (or we can write it out with like {{Toolname:propertya:propertyb:propertyc}} or somethign liek that, so for tool calls you might have to then add parameters like a function call right, so the properties give you that possibility, and i mean i am no expert here, but it shoudl just use exactly what is used to pass those to the parser that sits behind the prompt. Can you explain how that system works at the moment, i would assume we used some sort of industry standard system for tool calls and skill invokes in chats. For me these are kinda one and the same thing, where skills are just a special case of one type of tool: A macro for inserting markdown text with some parameters
 >
 > In the end we are not ourselves the model provider so there must be  system in palce that works with the existing models and a proper MCP server i suppsoe. Maybe explai nthat next. Becaue it might give us some better direction how to remove the useless Memory page and have a proper etup for things, because memories are also just skills really of a certain kind if i am not misaken?
+
+## Profile menu A, the split view, reviews and memories as Workflows, search, tool parameters (F14, F19 to F23)
+
+On option A for the profile menu:
+
+> Yes i agree with A
+
+With a screenshot of the split view, where the right pane has a second section bar:
+
+> I think the design for the two page view is inconsistent, i would like the threadbar to just stay on top, then though transform to two highlighted ones, its obvious which one is on which side, and the arrows button still works here to switch them, so that should be fine. Clicking on the threads bar then switches out the one where you were last active in, so that needs to be kinda a state i guess. If that's not intuitive maybe it could instead be you click a new thread and then it highlights the active ones blue and you click the one to replace that makes it also clear that you can do that without knowing another state of where you were active last.
+> -> decide on one design that you think makes more sense here
+
+On "Reviews today: it's more than the review inside a Thread … That's why it got its own
+page, like GitHub's "Pull requests" tab":
+
+> Yes threads are the inbox of what's waiting for you, and they get a 'sub inbox' of reviews that are needed for this review step. The step lives in the workflow anyways and is in the thread, so we can migrate that whole review preview to the thread. After all, a thread is a continuation of collapsible subpages of workflow steps right?
+
+On "Memories today: these are notes and exact Thread passages that people and agents kept":
+
+> Yes that makes sense, however i think we decided on this prior to Lords command which has shown us for the actual workflow its better to have a constant design. I would treat this as one type of process workflow that adds a memory, and can be attached to any step, any thread anywhere and be triggered by a memories skill, which both should be presupplied with the DMW. Then memories can be reviewed in a memory edit process where you have a thread and a process step for that. I think adding that vocabulary for those inherently needed processes in the DMW and making that part of the skills that come with the DMW uses the DMW methodology at its core and makes it more consistent with the design. Is it clear how i mean it? Else ask me again for details
+
+On "F20, several corpora: … You want to search within one corpus, and to switch corpora off":
+
+> I would rather have the ability to search through all corpora at once, or a selection of these, so this must live in the search tool, which i know was designed after the awesome committed search tool from the DMW branch that simeon seidel is doing (thout on github i think)
+> -> and that search tool also has the vector search addition right? I ll check on it soon, but ye we have so many things discussed i couldn't move further in the UI yet.
+
+On "None of them asks you to type parameters; the model fills them in. A tool that should run
+with fixed inputs and no model in between is what a Workflow's tool step is for":
+
+> Well but we might have thread steps that are simply only tool calls right, like fixed by the user symbolically full control, there we need the ability to have parametrization, those are not what the MCP server has but actual scrips and tools we created directly. And we can also pass tools to the agent. So we need to make a differentiation between a prompt and a tool, and if the tool call we pass to an agent has fixed params by the user or is defined by the agent how to use
+
+On "Reviews become an inbox icon in the top bar … Each review then opens where its change
+came from":
+
+> I am unsure, if tthat conflicts with them being part of a workflow, so being living in a thread
+
+On "Memories become a tab in the Threads sidebar … In the chat box, `@` would then suggest
+memories, skills, tools and documents alongside people":
+
+> How owuld that look like and does that conflict with the intent i just stated above?
+
+## The active pane stands out (F22)
+
+On "F22, split view. I decided on the pane you last used … The pane you're working in gets a
+clear outline, and its section is fully highlighted in the bar":
+
+> Ok maybe it would be nice if the actie pane then is also highlighted like a bit more than the other one there so its clear which one is the active one
+
+He clarified:
+
+> nono i mean the tab bar, not sure if outline is enough
+
+## Edits as Threads, the split bar, Documents, the beside pane, segments, starting a Workflow (F19, F22, F24 to F28)
+
+On "Today some changes come from no Thread: editing the Ontology or a Workflow directly. In
+your model, such an edit would also open a Thread with a review step":
+
+> yes we need to have that recorded including its provenance information same as all and also be done with a process step that is set up automatically, does that make sense?
+
+On "The active pane's section: a filled button … The other pane's section: only a thin
+outline and its small "left" or "right" marker, with no fill":
+
+> Sounds good however i would still say both have filling, one has the outline and a brighter filling, if only one is selected its just one filling. The left right can be indicated by a small L or R on the bottom left/right of that filled one, so its clear which one is which pane :)
+
+With a screenshot of the Documents page in RG ("Pick a document to read it or start a Thread
+on it." and the Source connections card "RG demo"):
+
+> This view here is nice, but i can't help but wonder why the `Pick a document to read it or start a Thread on it.` does not give you action: You should be able to open the left panel if it was closed so far from that, maybe as a link to open it
+> Also its pretty useless to have Upstream at something when you don't actually know where its from. The git hashes are good to be short and all, but for the average joe they are useless and the information in the middle, the two liens on that card woudl better be on the bottom and in a collapsed state, or in some other form so it does not take focus from the important stuff
+> -> also visually i would like to have the up to date at the repo link there
+>
+> Then on the left side panel i am missing a way to get back to that page after a document has been clicked, maybe we can do that with the last version being clickable. what would be the best design here, you might have a good idea
+
+With a screenshot of document 10100193 with the ontology opened beside it inside the left
+pane, and Memories in the right pane of the split view:
+
+> Next up is a big inconsistency in the UI design, there seems to be a component disconnect or duplication going on, because clicking open ontology besides it splits the split view, when it should utilize that, the split view is exactly for that, why is that opened in the same left panel... It should replace the other panel that is next to the data or open a second panel if there wasn't yet on
+> -> maybe remove that button altogether, less edge cases, we already have a good way to open the ontology next to it with the top split view button
+
+With screenshots of clicking "Segment head", which opens a segment card with "Start a Workflow
+on this segment" above the document:
+
+> When i click the  segment head, i get in this view
+>
+> Now i am split between Start a Workflow on this segment and Start a Thread with this document with duplicates the functionality, i would rather have it just show the head and the ability to navigate back from it to the full document and keep the existing buttons, and have the start from this document change to start form the head when we have the head in focus. Does that make sense? Or is this for something else, like what was the intent behind the design, maybe it works with some features that aren't yet accessible on the raw document.
+
+With a screenshot of the "Start a Thread" dialog listing every Workflow:
+
+> Next up we are failing to actually capture the use of the vocabulary we have and the states and definitions of what inputs and outputs are. If the vocbulary of the DMW does not capture that yet we migth need to fix it. Ask me if thigns are unclear here:
+> But i would expect that when i click start Workflow form this document i get only the workflow optiosn that have a Document as an input. I am unsure if thats all here, because we see all workflows. That to me does not make sense. And especially a corpus docuemnt might only cater to specific workflows. Workflows are only viable if their inputs fit the datatypes that we already have defined for the inputs and they might even require those inputs. Workflow stpes in particular, so what i am talking of is basically the first step. Each step of a workflow would in my opinion have input and outputs clarified, what is required, what might be default if not set, and what is the datatypes for an output. And what we also need is calrity for example if a tool step or workflow step errors out, what the user can do is rerun it or use the results in some sort of error recovery step if they feel inclined to do so, or they can enhance workflow steps to not error out in the first palce and try again right? We need to think from the users perspective what makes sense
+
+With a screenshot of the open "Content version" list, every merged change set of RG:
+
+> also this seems overwhelming, i am unsure why i can even pick all that. Is this menu here an overall start Thread menu? If so maybe we should have some predefeinitions for it when started from a specified context, and make it configurable for the programmign side to be initialized with said context to only include the parts we already aim at.
+>
+> If we start a workflow from the workflow menu it might be different. However even then this list here helps nothing in deciding what to do because picking something here makes no sense. The context is void and we would in the workflow start view usually instead pick individually each input for a step. After selecting the workflow first. Maybe content version is something different though, then i would wonder why there are so many. And we would probably just distinguish them by their name, and only show variants of this specific content that actually are different from one another
+
+With a screenshot of "Modelling mode: annotate and model · 11 steps" selected:
+
+> I now selected this, after you got that feedback worked in, this submenu hopefully comes way more condensed and less overwhelming, but i am curious about your explanations too
+
+With a screenshot of the dialog's Entries section (entry 10100193, search, document, segment
+path, title):
+
+> Also the submenu here if that's the dialoged would probably be best generated based on  the workflows input requirements, i have no clue what i need to put here so now i need your help before i can start
+
+## Starting from a document, the Thread view, the library, the Workflow graph (F29 onward)
+
+On "Content version: the version of the project's Workflows, prompts and ontology the Thread
+runs on. Every merged change creates one, which is why the list is so long. Leave it on
+Newest. Recorded: show only versions that actually differ, by name.":
+
+> and that needs to change as stated we have ofc those versions but they are aware of their changes i would hope so that we can actually see if when we start from a document, it got changed by that
+> -> and if we start from an existing document that has other workflow data attached, we need to decide if we want to start fresh or from one of its preexisting already ran workflows, which we should offer with a different color and version number to indicate we can start inside a workflow from any step that's start able from again
+> (which forks and splits the threat into a tree kinda, i hope we have the backbone for that as per spec)
+
+With a screenshot of the dialog's Entries section (search documents by key or title, Search,
+Document 10100001, Previous matches, Next matches, Segment path, Add entry, Title):
+
+> From your explanation i get these three elements are redundant and just mean add another source and we can ofc only add what the workflow allows as other inputs so i t would need to generate just one field where we can add more for inputs, a collection of documents can also be the input so we can just assume its possible to add documents to an existing collection so it would just create the search field and that using our search functionality we also have and offering also the advanced search functionality. What currently should be build based on the mongoDB search and the added vector similarity search as an option. Maybe that was not defined properly in spec, can you update me what's there before i start without adding more fields? (title will be autogenerated right? and renamable after?)
+>
+> Also the workflow itself should not be displayed here for the input card, i think the card is also a bit narrow, maybe we should have that directly in the thread view with the proper controls there and switch to that, in the split view if the split view is open next to the previous document else we need to display the context of that document and also name the proper workflow step. That would make this much more easy to comprehend. We could skip any input blocking modal menus altogether that way an actually teach the user that starting a thread opens the thread view next to their document, and if they have no split view open, we can ask if they want to open in split view, if not we just start the thread in their mono view else if yes we do that split view. So the modal window just becomes a yes or X question :) (and if clicking not on any of the buttons it cancles the actional together)
+>
+> Funny though, that i can even start a thread without having set up the connector or any PC local workspace. We assume now the user works on the Server by default right?
+> -> maybe to teach the user the connector thing ,we should give him that option to install the connector while onboarding, so when they first log in, and then also show the button glowing while the connector is installing in the browser somehow, i for example have no idea how i would do that right now or where to find it
+
+With a screenshot of the new Thread "testmodelling" opened after Start: the Thread on the left
+with its own document pane beside it, and Memories in the right pane of the split view:
+
+> After clicking start (which actually opens the thread view but again ignoring the split screen functionality and having another split screen redundant function again, you need to check that with a sol agent and give the orchestrator some input on where that mistake also lies elsewhere in the app, i see its a consistent pattern of split brain design)  we get this view
+
+With a screenshot of the Thread "testmodelling": Go live…, Fork, More, Tool calls Condensed,
+the Workflow "Modelling mode: annotate and model" with Leave Workflow and Show graph, and all
+its steps from 1.1 to 11 as cards with "Due"/"Not due" and Run, then the first entry and the
+message box:
+
+> Here i am completely overwhelmed i have no clue what this is. i would assume we should be able to view the corresponding workflow also in the workflow tab, somewhere, but i don't see a button for it, and having all those steps being presented here feels overwhelming. I would assume we are placed with our focus AT the step that we currently are at. Clicking run on any step that has missing inputs should be disabled
+> -> that way we also don't need the due label there, we can teach the user by placing all the steps that come later in a list under the input box, and the thread view needs to have the necessary elements displayed for the current step. If its for example a review step it would show the review elements. If it is the input step for the annotation label stuff i would expect that we get the necessarys requirements displayed and the directive prompt. Or have the prompt prefilled with the prompt schablone for that, we need to make sure thats editable as well.
+
+With a screenshot of the first entry's Details (Workflow, Content version and Corpus version as
+long IDs with commit hashes):
+
+> -> this for example as details here is neat but seems overwhelming too not sure if that is something we need to show here especially as the user can't really know what the git hashes mean
+> ->that is why we have used semantic versioning and usually force the user on updating the data to have decisions about what versions we do. We should assign initial version on first project start at 1.0.0 for all things and we can make updates with version number bumps later and that fits also the provenance model
+>
+> Mabye you cna check how industry standard  design would handle this part with a subagent of sol again. Also i am unsure of how we would best make it possible to add different tools/edit bascially the workflow we are running and updating that, we can maybe make it possible to either go for the next workflow step or switch it out for a changed one, with editing the step. If a step isn't edited all inputs are default, right, so it could probably just automatically be run, unless there are by design required inputs that need to be selected by the user. I expect that to be the case mostly at the start, with later progress in the data model development i would expect more and more inputs becoming fixed defaults, so that needs to be something the user can set.
+>
+> Can you come up with a smart and better design here?
+
+With a screenshot of the Thread's "Document" and "Ontology" buttons:
+
+> Also these buttons again split brain are not following the correct design and we don't need them we already have the navigation in the top bar and we can strip that out. And btw. when we do the split view, the side bar needs to move under the top bar, so i would assume the top bar being fixed fullwidth from the start and the side bar already starting under the top bar from the start, that makes life easier for the split view having two side bars, and i would like a config for the user themselves under profile, where we have user settings, to select their sidebar layout. And maybe we can also move the language and theme options there, making the overall design on the front page more clean
+>
+> And another thing: I noticed the 'random' and previous and next buttons that were at the top of the sidebar in the v1 design are missing here which is a shame, they should be brought back
+>
+> So you see i cant yet really work with the DMW we have some things to do first.
+> One more review: for the workflow presentation:
+
+With a screenshot of Workflows › Library, tab Steps: "This project has none yet.":
+
+> How can it be that there are no steps, when there is multiple workflows. It should have a consistent data model for the DMW right, and specifically also for the projects, so any step i can do in a data model would come up in steps no? We can design these individually here
+> -> and i would argue that many of these things here are actually one and the same, so maybe thin out a bit after our earlier discussions for those categories, of what we actually need
+
+With a screenshot of Library › Prompts, "New prompt with the agent…" opening the dialog "Ask the
+agent" (Workflow: Free Thread, first message "Please write a new prompt for this project and
+propose it in a change set:"):
+
+> This for example feels like it should be something that is a thread, a workflow instance of creating a prompt, does that actually occur after doing that? Then yes thats good. But maybe we need to also be able to design prompts without an agent, with a manual step, so we can have a manual process artifact addition workflow as an alternative that also takes the same input and produces the same output type. So anything that has the same input and output type would be then selectable, and clicking the new prompt with agent doesn't open a popup, so many useless modal windows, they should just all open the thead view as described earlier. It makes maintaining easier and it can be reused and made modular and functional and easy to generate the first view initial view for a thread really. Indicating exactly what inputs to put and what outputs are expected through some sort of step description. After all its a step that gets done in that thread.
+
+With a screenshot of Library › Artifacts, a flat list of thirteen artifacts with "Filter by
+name":
+
+> For the artifact view i would hope we have a good search (like the one we use for the documents just over the artifacts and with advanced option for the semantic vector search, only if thats not too expensive, but just follow industry standard that's good enough here!), otherwise this kidna of thing is useless or we should automatically have filter option for type, because its not useable this way and doesn't scale. Makes sense?
+
+With a screenshot of Library › Capabilities, "New capability overrides" and "Context sizes the
+host checked":
+
+> adding or changing capabilities and capabilities of models, do we really need this? Can't it be fetched? If this is something we need its metadata for the models, it should be somewhere, where the models live, so in the connector i assume, which i haven't yet seen how to download and install through onboarding in the app or in the profile or where it makes sense, if connector isn't connected yet, when ever picking a model as an input for a step, there should be also some sort of button if connector isn't yet connected to connect it, and lead to the connector setup, that button goes away once the connector is done. If not connected you can still work with the models in the cloud if your permission is set for that, so the admin NEEDs to let you use the platform for that first if you want to do that! (make sure the permission is required)
+>
+> Next and most importantly this view:
+
+With a screenshot of the Workflow page "Modelling mode: annotate and model" in Graph view
+(legend, input cards on top, step cards with named ports):
+
+> The terms that are dsplayed here only explain so much. we will still need to be able to link the individual steps tothe steps themselves and a possibility to edit them. Right now they seem compeltely absent from the steps view
+
+With a screenshot of step 1.1 "Expand abbreviations" (output "expanded") feeding step 2's input
+tab "expanded", both circled:
+
+> the words here also seem arbitrary, i woudl expect here a datatype of the input like what type of input that is and some indication if its required (full line) or nl (dotted poutline) around the thing.
+
+With a screenshot of the arrow from step 2's "annotations" output landing on a dot at step 3's
+"annotations" input, circled:
+
+> Also the dot whre the arrow lands makes not much sense from what the expkanatio nfor the meaningthere is, as there it only has the dot at the start.
+> -> also the explanatiosn for me don'T make much sense can you explain the different types of arrows right now what they actually mean or distinguish and what infromation do you think is missing from this page that migth be necessary to use it properly
+>
+> I think that are enough tasks for now and the night, and you can hand off those things after i've answered all remaining pending questions you come up with for me on those notes
+> Make sure your notes are comprehensive so nothing gets lost! (no arbitrary limit for characters!)
+
+With a screenshot of step 2 "Annotate the entry for modelling" opened on the graph card (Does,
+Prompt, Reads, Gives, Agent; buttons Open the step, Edit…, Ask the agent):
+
+> here for example also redundant fucntionality, edit, and open the step shoudl be one and the same, when you open the step it is editable by default, thats the edit a step thread view right?
+> -> step view in the wworkflow panel makes no sense now that we know they aren't safed individually or used individualyl anyways, and you can browse the step library anywys directly in the workflow view to see hat steps you can add
+
+He added:
+
+> and ask the agent is again also the same thead edit view, just we have basically the choice in the thread view which of the workflows that exist for this fucntionaltiy to have a step input and a step output to use
+
+## Answers: breadcrumb, versions, search, navigation buttons, Library, capabilities, chat insertions, release permission, groups, the split-brain fix (F17 to F40)
+
+On "Back to the overview (F25): a breadcrumb at the top, "Documents › Repertorium Germanicum ›
+10100193". Recommend yes.":
+
+> What is a BReadcump what does that mean and where exactly do you palce it, do we have space there?
+
+> F29 yes
+
+On "The search engine (F31): keep SQLite full-text search, because it's native and light and
+needs no extra service … MongoDB's own text search would need its separate search service when
+self-hosted. Recommend SQLite.":
+
+> Why SQLite we have MongoDB we use their native search tools, ?! or am i missing something, didn't you check the branch on the original datamodel workflow where thout has committed like Simeon's work, you need to check up with me if you can't  find what i mean please! Or maybe i am missreading your input here on that you did see it but you evaluated it as bad?
+>
+> Or is SQLite basically cheaper and as fast, let a SOL agent bench it, i thought its cheap to do the mongo search thing. We can still make a proper tool later, i ll let Simeon own the work to continue on this once we ship the version here and are complete wit the refactor :)
+
+On "Previous, random and next (F35): … Should they also appear on the document page when the
+sidebar is closed? Recommend yes.":
+
+> No it is a navigation thing that exists on the top of the documents sidebar, it is switched to there and makes sense there not on the page itself! We can then use the page itself to be more focused on the actual regest! The sidebar for navigation. (Consistent design!)
+
+On "Library categories (F36): three instead of eight, each with search and a type filter:
+Workflows; Steps …; Resources …":
+
+> As far as i just corrected it, we probably don't need steps, they are visible within the workflows, the Resources also should be accessible from within the workflows so the overview page can go completely and we incorporate those sub things where they belong, we can have a step proposal workflow to create a step, we can edit a step already from within the workflow when having it there, and we can select steps from a dropdown for adding new steps to the workflow, or otherwise, you can come up with an industry standard design there. Where edit step and create step open the thread view for their respective first step of their respective workflow instance natively to create a steps
+
+On "Model capabilities (F39): drop the Capabilities tab. When a model's context size is unknown,
+DMW asks right where you pick the model … Recommend yes.":
+
+> Yes, and if that can't retrieve the information adding the information there with input fields is still valid
+
+On questions 8 (inserting things in chats and prompts, F21), 9 (the release permission, F17) and
+10 (groups, F18):
+
+> 8. 9. 10. yes, yes and yes and you can have multiple levels of groups per isntallation as well, or groups for certain projects
+
+On the split-brain audit's proposed fix: one owner places every page, starting any work opens the
+Thread view in a preparation state, an automated check with a shrinking baseline, and the old spec
+sections rewritten around the one owner (F34):
+
+> Yes we have that common fucntionality, its easier to maintain and overall more robust
+
+## No work starts in a modal (F31, F34)
+
+On the audit's group "Work that starts in a modal instead of the Thread view: Start a Thread, Run
+this Workflow, the segment's own start button; every "Ask the agent", "New … with the agent" and
+"Write with the agent"; Import, Keep as memory, Run on many documents, and Fork; two different
+components that create Threads; two separate answers to "which Workflow fits these inputs"":
+
+> Confusing i would say nothing starts in a modal it all starts in the thread view, the modal is gone we can replace with simple modal in case split view replacements are in order for opening the thread view. We can get rid of as many popups as possible that block the usage of the rest of the app that way ^^
+
+## The breadcrumb is left out for now (F25)
+
+On "I'd put the way back in the sidebar instead. At its top, "‹ Repertorium Germanicum" would take
+you back to the Documents overview, right above the previous, random and next buttons. Shall I
+record that?":
+
+> Not sure if we have enough space for that, and if that actualyl helps for the apps navigation workflow, i ll consider it later not accepted for now, let's leave the breadcrump out
+
+## Data model, the current step as the place to edit, editing or deriving a Workflow (F19, F33)
+
+On "Renaming Ontology (F19): … Should it be "Data model", "Datenmodell" in German? I recommend
+yes.":
+
+> Yes
+
+On "The running-Workflow view (F33). The research proposes this layout, top to bottom":
+
+> yes to that as well but for after the message box or in place of current step better actually, not after, we need to be able to edit the step there in place or change it out for another step with the same input/output or even just the same input from an expanded list, or create a new step with that input (we would tehrefore split off the workflow into a new workflow thats derived from the old one when creating or changing that step differently, is that possible already with our backbone?)
+
+On "Editing a step's prompt during a run (F33): Option a (recommended): your edit is saved as a new
+step version, which is reviewed where review is required, and the run continues with it as a
+branch, so provenance stays exact.":
+
+> Ofc we need to make sure its recorded but we can eitehr edit an existing workflow or split off the workflow if we want an entirely new one. It needs to be clear what actually is the case here if we edit the workflow or we create a new one, what wudl fit best with the DMWs so far philosphy and what does the backbone support and be expanded to best
+
+## Update or derive, as two named buttons (F33)
+
+On "when you change a step during a run, DMW shows two named buttons instead of guessing: "Update
+Modelling mode to 1.3.0" … or "Save as a new Workflow derived from Modelling mode 1.2.0" … With
+either button, your current run continues as a branch":
+
+> yes ok that amkes sense!
+
+## Hand over for the night (F11 to F40)
+
+> if no more questions please hand all the work off at the DMW Opus Orchestration agent and she can work through the night getting all of that done, and asking you in case something wasn't clear yet verbatim to come back to my initial wording and handling interpretations, no more questions during the night, i can't input on anything let her know that and i ll catch up in the morning wit you all!
+
+## The search engine is the companion's call (F31)
+
+On "Still open: only the search engine. The benchmark is still running … I'll bring you the
+numbers. Once you've chosen, I'll pass that on as well.":
+
+> And you can handle that with your subagent and make sa decision i trust you
