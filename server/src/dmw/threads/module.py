@@ -167,9 +167,11 @@ class ThreadsModule:
         await self.batches.scheduler.sweep()
 
     async def shut_down(self) -> None:
-        """Close the connector connections, then let the work batch rounds left in the
-        background finish, so that none of it meets a closed database."""
+        """Close the connector connections, then let the built-in turns being taken over and
+        the work batch rounds left in the background finish, so that none of it meets a
+        closed database."""
         await self.connector_hub.shut_down()
+        await self.runner.recoveries.wait()
         await self.batches.background.wait()
 
 

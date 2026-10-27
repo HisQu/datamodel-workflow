@@ -33,8 +33,13 @@ class ServerToolRunner(Protocol):
         """Run the Thread's queued built-in tool turn, if any; whether one ran."""
         ...
 
-    async def take_over_expired(self) -> list[ThreadId]:
-        """Take over and finish every built-in turn whose lease ran out; their Threads."""
+    async def expired(self) -> list[TurnRecord]:
+        """Built-in turns whose lease ran out."""
+        ...
+
+    async def take_over(self, turn: TurnRecord) -> bool:
+        """Claim `turn` with a newer token and finish it from its recovery; False if
+        another process took it first."""
         ...
 
 

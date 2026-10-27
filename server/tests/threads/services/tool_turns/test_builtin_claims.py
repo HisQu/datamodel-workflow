@@ -129,6 +129,7 @@ async def test_a_stalled_merge_is_taken_over_only_after_its_lease_runs_out(
 
     restarted = world.restarted()
     await restarted.recover()
+    await restarted.runner.recoveries.wait()
     assert (await world.content.change_sets.change_set(change_set_id)).state is (
         ChangeSetState.OPEN
     ), "the lease has not run out: no takeover"
@@ -141,6 +142,7 @@ async def test_a_stalled_merge_is_taken_over_only_after_its_lease_runs_out(
     await asyncio.gather(
         restarted.runner.take_over_server_turns(), other.runner.take_over_server_turns()
     )
+    await asyncio.gather(restarted.runner.recoveries.wait(), other.runner.recoveries.wait())
 
     assert (await world.content.change_sets.change_set(change_set_id)).state is (
         ChangeSetState.MERGED
@@ -190,7 +192,9 @@ async def test_a_stale_holder_is_refused_after_the_new_holder_was_refused(
     world.curation.curators.clear()
 
     world.clock.advance(_lease(world) + timedelta(seconds=1))
-    await world.restarted().runner.take_over_server_turns()
+    taking_over = world.restarted()
+    await taking_over.runner.take_over_server_turns()
+    await taking_over.runner.recoveries.wait()
     (refused,) = await _merge_results(world, loaded)
     assert refused.problem is not None
     assert refused.problem.code == ErrorCode.PERMISSION_DENIED.identifier

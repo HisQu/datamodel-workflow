@@ -14,11 +14,11 @@ through D's check contract), and outputs the report as a `check_report`.
 (`ChangeSetMerges`, ADR-0026-D2).
 
 Once a claim's lease runs out, after a stop or a stall, the next sweep of any process takes
-the turn over (`take_over_expired`) and recovers it. It is run again only where the
-effect's owner says whether it happened: the checks write only their run, and module B's
-recorded merge decision is its durable intent, fenced by the claim's token. Any other
-built-in turn is recorded as interrupted; a person decides whether to run it again
-(ADR-0026-D5).
+the turn over (`take_over`, in the runner's background) and recovers it. It is run again
+only where the effect's owner says whether it happened: the checks write only their run,
+and module B's recorded merge decision is its durable intent, fenced by the claim's
+token. Any other built-in turn is recorded as interrupted; a person decides whether to
+run it again (ADR-0026-D5).
 
 The memory cleanup's four tools (`builtin:flag_unused_memories@1` and its siblings,
 memory.md MEM-6) run in the Thread's project through `MemoryCleanupTools`.
@@ -133,15 +133,17 @@ class BuiltinToolRunner:
             return True
         return False
 
-    async def take_over_expired(self) -> list[ThreadId]:
-        """Take over and recover every built-in turn whose lease ran out; their Threads."""
-        recovered: list[ThreadId] = []
-        for turn in await self._claims.expired():
-            claim = await self._claims.take_over(turn)
-            if claim is not None:
-                await self._recover(claim)
-                recovered.append(turn.thread_id)
-        return recovered
+    async def expired(self) -> list[TurnRecord]:
+        return await self._claims.expired()
+
+    async def take_over(self, turn: TurnRecord) -> bool:
+        """Claim `turn`, read as expired, and recover it at once, so that the new holder
+        renews its lease from the start; False if another process took it first."""
+        claim = await self._claims.take_over(turn)
+        if claim is None:
+            return False
+        await self._recover(claim)
+        return True
 
     async def _recover(self, claim: BuiltinTurnClaim) -> None:
         """A built-in turn whose holder stopped or stalled (`dispatched`, its record not

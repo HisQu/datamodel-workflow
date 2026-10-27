@@ -211,7 +211,8 @@ startup. A built-in turn now has a real claim:
 - **Takeover.** An expired lease is taken over by one process at its next sweep, every
   few seconds and at startup, with a newer token. Recovery is unchanged: finish from the
   recorded result or outputs, run again where the owner reconciles, otherwise
-  `turn_interrupted`. After a crash a step resumes within about the lease time.
+  `turn_interrupted`. Each takeover runs in the background, so a long recovery holds up
+  no sweep. After a crash a step resumes within about the lease time.
 - **Merge fence.** Module B keeps the newest admitted token on the change set
   (`effect_fence`). The merge step has B admit its token before A's authority is asked.
   `ReviewService.merge` refuses an older token before it writes the decision and before
