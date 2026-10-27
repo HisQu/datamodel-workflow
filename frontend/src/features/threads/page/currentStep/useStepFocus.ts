@@ -39,9 +39,9 @@ export function useStepFocus({ process, progress, entries, runningStep, openHuma
       waitingStep,
       lacksInput: (stepKey) => {
         const step = steps.get(stepKey);
-        return step !== undefined && missingInputs(inputsOfStep(step, threadHasSubject)).length > 0;
+        return step !== undefined && missingInputs(inputsOfStep(step, { threadHasSubject, progressOf: (key) => progress[key] })).length > 0;
       },
-      startOf: (stepKey) => steps.get(stepKey)?.use.start ?? null,
+      startOf: (stepKey) => steps.get(stepKey)?.start ?? null,
     });
     return { ...focus, steps, waitingRequest };
   }, [progress, runningStep, waitingRequest, steps, threadHasSubject]);

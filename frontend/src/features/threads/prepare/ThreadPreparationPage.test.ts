@@ -33,8 +33,8 @@ vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() })
 let container: HTMLDivElement;
 let root: Root;
 
-async function show(intent: ThreadIntent): Promise<void> {
-  const path = preparationPath({ intent, requestKey: "request-1" });
+async function show(intent: ThreadIntent, requestKey = "request-1"): Promise<void> {
+  const path = preparationPath({ intent, requestKey });
   workspace.query = new URLSearchParams(path.slice(path.indexOf("?")));
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(ThreadPreparationPage)));
@@ -88,4 +88,15 @@ it("closing beside the context closes the pane and starts nothing", async () => 
   await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label="threads.prepare.close"]')?.click(); await Promise.resolve(); });
   expect(workspace.close).toHaveBeenCalledOnce();
   expect(startThread).not.toHaveBeenCalled();
+});
+
+it("a second preparation in the same pane starts from its own intent, not the first one's", async () => {
+  const letter = (id: string) => ({ document: { documentId: id, version: "v1" }, label: id });
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/a@v1", workflow: null, entries: [letter("a")] }, "request-a");
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/b@v1", workflow: null, entries: [letter("b")] }, "request-b");
+  await act(async () => {
+    button("threads.prepare.run.start").click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ clientRequestId: "request-b", bindings: expect.objectContaining({ subject: "b@v1" }) as unknown }));
 });

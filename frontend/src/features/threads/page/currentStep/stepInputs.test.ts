@@ -1,9 +1,11 @@
 import { expect, it } from "vitest";
-import type { StepSummary } from "../../../../api/content/processDefinitions";
+import type { OutputPartReference, StepSummary } from "../../../../api/content/processDefinitions";
+import type { StepProgressState } from "../../../../api/threads/threadDecoders";
 import { inputsOfStep, missingInputs } from "./stepInputs";
 import type { StepInWorkflow } from "./stepUses";
 
-function agentStep(inputBindings: StepInWorkflow["use"]["inputBindings"], reads: StepSummary["selectorReads"]): StepInWorkflow {
+/** "review" inside the sub-workflow step "prepare": its progress key is `prepare.review`. */
+function agentStep(bindings: Readonly<Record<string, OutputPartReference>>, reads: StepSummary["selectorReads"]): StepInWorkflow {
   const definition = {
     kind: "agent",
     name: "Review claims",
@@ -11,21 +13,35 @@ function agentStep(inputBindings: StepInWorkflow["use"]["inputBindings"], reads:
     inputs: { claims: { accepts: ["annotations"], required: true }, notes: { accepts: ["text"], required: false } },
   } as unknown as StepSummary["definition"];
   return {
-    use: { kind: "step", key: "review", role: "main", step: "review@1", start: "automatic", inputBindings },
+    kind: "step",
+    stepKey: "review",
+    progressKey: "prepare.review",
+    inWorkflow: "sub-workflow@1",
+    start: "automatic",
+    bindings,
     step: { reference: "review@1", name: "Review claims", description: "", kind: "agent", tool: null, selectorReads: reads, proposes: null, definition },
-    inWorkflow: "workflow@1",
-  };
+  } as unknown as StepInWorkflow;
 }
 
 const SUBJECT_READ = { input: "document", selector: { kind: "subject_text" }, targets: [] } as unknown as StepSummary["selectorReads"][number];
+const facts = (threadHasSubject: boolean, progress: Record<string, StepProgressState> = {}) => ({ threadHasSubject, progressOf: (key: string) => progress[key] });
 
-it("names where each input comes from: an earlier result, the document, or nothing", () => {
-  const inputs = inputsOfStep(agentStep({ claims: { fromStep: "extract", part: "annotations" } }, [SUBJECT_READ]), true);
-  expect(inputs.map((input) => [input.name, input.source.kind])).toEqual([["claims", "result"], ["notes", "notSet"], ["document", "document"]]);
+it("names where each input comes from: an earlier result (by its progress key), the document, or nothing", () => {
+  const inputs = inputsOfStep(agentStep({ claims: { fromStep: "extract", part: "annotations" } }, [SUBJECT_READ]), facts(true, { "prepare.extract": "done" }));
+  expect(inputs.map((input) => [input.name, input.source])).toEqual([
+    ["claims", { kind: "result", fromStep: "prepare.extract", part: "annotations" }],
+    ["notes", { kind: "notSet" }],
+    ["document", { kind: "document" }],
+  ]);
   expect(missingInputs(inputs)).toEqual([]);
 });
 
 it("finds the required inputs nothing fills: an unwired slot, and a document the Thread lacks", () => {
-  const inputs = inputsOfStep(agentStep({}, [SUBJECT_READ]), false);
+  const inputs = inputsOfStep(agentStep({}, [SUBJECT_READ]), facts(false));
   expect(missingInputs(inputs).map((input) => input.name)).toEqual(["claims", "document"]);
+});
+
+it("counts a slot wired to a skipped step as missing: a skip makes no output", () => {
+  const inputs = inputsOfStep(agentStep({ claims: { fromStep: "extract", part: "annotations" } }, []), facts(true, { "prepare.extract": "skipped" }));
+  expect(missingInputs(inputs).map((input) => input.name)).toEqual(["claims"]);
 });

@@ -1,37 +1,22 @@
-import { referenceOfStep, type ProcessCatalogue, type StepSummary, type StepUse, type WorkflowDefinition } from "../../../../api/content/processDefinitions";
 import type { LoadedProcess } from "../../../workflows/data/processCatalogue";
-import { FLATTENED_KEY_SEPARATOR } from "../../../workflows/model/workflowGraph";
-
-/** A step of the Thread's Workflow by its progress key: how the Workflow uses it, and the pinned step. */
-export interface StepInWorkflow {
-  readonly use: StepUse;
-  /** `null` while the step's definition could not be read. */
-  readonly step: StepSummary | null;
-  /** The Workflow version that pins it: the Thread's, or a sub-workflow's. */
-  readonly inWorkflow: string;
-}
+import { expandableNodeIds, workflowGraph, type StepGraphNode } from "../../../workflows/model/workflowGraph";
 
 /**
- * Every step use by its flattened progress key (`prepare_subject.expand` inside a
- * sub-workflow), as the runner keys its progress (T-7).
+ * A step of the Thread's Workflow by its progress key (`prepare_subject.expand` inside a
+ * sub-workflow), as the Workflow graph identifies it: its own key in the Workflow version
+ * that pins it (`stepKey`, `inWorkflow`), how it starts, the pinned step and its bindings.
  */
+export type StepInWorkflow = StepGraphNode & { readonly progressKey: string };
+
+/** Every step, sub-workflows opened, keyed by progress key; the graph is the one owner of these identities. */
 export function stepsInWorkflow(process: LoadedProcess): ReadonlyMap<string, StepInWorkflow> {
-  const byKey = new Map<string, StepInWorkflow>();
-  collect(process.workflow, process.catalogue, "", byKey, new Set([process.workflow.reference]));
-  return byKey;
+  const graph = workflowGraph(process.workflow, process.catalogue, expandableNodeIds(process.workflow, process.catalogue));
+  return new Map(
+    graph.nodes.flatMap((node): [string, StepInWorkflow][] => (node.kind === "step" && node.progressKey !== null ? [[node.progressKey, { ...node, progressKey: node.progressKey }]] : [])),
+  );
 }
 
-function collect(workflow: WorkflowDefinition, catalogue: ProcessCatalogue, prefix: string, byKey: Map<string, StepInWorkflow>, seen: ReadonlySet<string>): void {
-  for (const use of workflow.steps) {
-    const key = prefix + use.key;
-    if (use.kind === "step") {
-      byKey.set(key, { use, step: catalogue.steps.get(use.step) ?? null, inWorkflow: workflow.reference });
-      continue;
-    }
-    const reference = referenceOfStep(use);
-    const inner = catalogue.workflows.get(reference);
-    if (inner !== undefined && !seen.has(reference)) {
-      collect(inner, catalogue, key + FLATTENED_KEY_SEPARATOR, byKey, new Set([...seen, reference]));
-    }
-  }
+/** The progress key of a step beside `step` in the same Workflow version, by its own key. */
+export function progressKeyBeside(step: StepInWorkflow, stepKey: string): string {
+  return step.progressKey.slice(0, step.progressKey.length - step.stepKey.length) + stepKey;
 }

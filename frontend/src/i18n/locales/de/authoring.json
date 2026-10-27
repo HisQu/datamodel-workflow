@@ -202,9 +202,8 @@
     "withAgent": "Elemente dieser Art schreibt der Agent: Text und Code werden als Text geprüft."
   },
   "item": {
-    "agentOnly": "Wird mit dem Agenten geändert.",
     "edit": "Bearbeiten (neue Version)",
-    "editHint": "Saves the next version in a change set for review."
+    "editHint": "Öffnet die Thread-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zur Prüfung vor."
   },
   "labelList": {
     "about": "Über diese Labelliste",

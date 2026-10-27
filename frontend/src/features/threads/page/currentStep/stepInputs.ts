@@ -1,7 +1,8 @@
 import type { SelectorKind } from "../../../../api/content/authoring/selectorDecoders";
 import type { StepDefinition } from "../../../../api/content/authoring/stepDecoders";
 import type { ApiSchema } from "../../../../api/apiSchema";
-import type { StepInWorkflow } from "./stepUses";
+import type { StepProgressState } from "../../../../api/threads/threadDecoders";
+import { progressKeyBeside, type StepInWorkflow } from "./stepUses";
 
 type InputSlot = ApiSchema<"InputSlot">;
 
@@ -10,7 +11,10 @@ type InputSlot = ApiSchema<"InputSlot">;
  * the project's content through a selector, the step's own setting, or nowhere yet.
  */
 export type InputSource =
+  /** `fromStep` is the producer's progress key. */
   | { readonly kind: "result"; readonly fromStep: string; readonly part: string }
+  /** Wired to a step that settled without the result, as a skipped one does (R-6: a skip makes no output). */
+  | { readonly kind: "noResult"; readonly fromStep: string }
   | { readonly kind: "document" }
   | { readonly kind: "project"; readonly selector: SelectorKind }
   | { readonly kind: "stepSetting"; readonly value: unknown }
@@ -31,19 +35,31 @@ export interface StepInput {
  * so the person sees what goes in and why Run waits. Built provisionally: once P4's `prepare`
  * (ADR-0032 D7) answers readiness, its inputs and disabled reasons replace this reading.
  */
-export function inputsOfStep(step: StepInWorkflow, threadHasSubject: boolean): readonly StepInput[] {
+export interface InputFacts {
+  readonly threadHasSubject: boolean;
+  /** The runner's state of a step by progress key (T-7). */
+  readonly progressOf: (progressKey: string) => StepProgressState | undefined;
+}
+
+export function inputsOfStep(step: StepInWorkflow, facts: InputFacts): readonly StepInput[] {
   if (step.step === null) {
     return [];
   }
   const definition = step.step.definition;
   const slots = Object.entries(slotsOf(definition)).map(([name, slot]): StepInput => {
-    const bound = step.use.inputBindings[name];
-    const source: InputSource = bound === undefined ? { kind: slot.required ? "missing" : "notSet" } : { kind: "result", fromStep: bound.fromStep, part: bound.part };
+    const bound = step.bindings[name];
+    const producer = bound === undefined ? null : progressKeyBeside(step, bound.fromStep);
+    const source: InputSource =
+      bound === undefined || producer === null
+        ? { kind: slot.required ? "missing" : "notSet" }
+        : facts.progressOf(producer) === "skipped"
+          ? { kind: "noResult", fromStep: producer }
+          : { kind: "result", fromStep: producer, part: bound.part };
     return { name, kinds: slot.accepts, required: slot.required, source };
   });
   const reads = step.step.selectorReads.map((read): StepInput => {
     const subject = read.selector.kind === "subject_text";
-    const source: InputSource = !subject ? { kind: "project", selector: read.selector.kind } : threadHasSubject ? { kind: "document" } : { kind: "missing" };
+    const source: InputSource = !subject ? { kind: "project", selector: read.selector.kind } : facts.threadHasSubject ? { kind: "document" } : { kind: "missing" };
     return { name: read.input, kinds: [], required: true, source };
   });
   const parameters = definition.kind === "tool"
@@ -58,5 +74,5 @@ function slotsOf(definition: StepDefinition): Readonly<Record<string, InputSlot>
 
 /** The required inputs nothing fills: why Run waits ("Needs input"). */
 export function missingInputs(inputs: readonly StepInput[]): readonly StepInput[] {
-  return inputs.filter((input) => input.source.kind === "missing");
+  return inputs.filter((input) => input.source.kind === "missing" || (input.required && input.source.kind === "noResult"));
 }

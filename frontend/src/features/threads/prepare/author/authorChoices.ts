@@ -64,5 +64,5 @@ export function preparedMessage(intent: ItemIntent, t: TFunction): string {
 /** The generated title (F31). */
 export function authoringTitle(intent: ItemIntent, t: TFunction): string {
   const name = intent.name.trim() || t(`authoring.ask.kinds.${intent.itemKind}`);
-  return t(intent.kind === "edit" ? "threads.prepare.author.editTitle" : "threads.prepare.author.newTitle", { name }).slice(0, 200);
+  return t(intent.kind === "edit" ? "threads.prepare.author.editTitle" : "threads.prepare.author.newTitle", { name });
 }

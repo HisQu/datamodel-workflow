@@ -40,11 +40,13 @@ export default function RunPreparation({ intent, requestKey, onStarted }: Prepar
   const loadVersions = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
   const { state: versions, reload } = useLoad(loadVersions);
   const [chosenCommit, setChosenCommit] = useState<string | null>(null);
+  // The documents belong to this preparation; another content version keeps them.
+  const [entries, setEntries] = useState<readonly ThreadSubject[]>(intent.entries);
 
   if (versions.status !== "loaded") return <LoadStatus state={versions} loadingLabel={t("threads.prepare.run.loadingVersions")} onRetry={reload} />;
   const commit = chosenCommit ?? versions.value[0]?.commit ?? null;
   return (
-    <RunSetup key={commit ?? ""} intent={intent} requestKey={requestKey} onStarted={onStarted} commit={commit}>
+    <RunSetup key={commit ?? ""} intent={intent} requestKey={requestKey} onStarted={onStarted} commit={commit} entries={entries} onEntriesChange={setEntries}>
       {versions.value.length > 1 ? (
         <details className="text-sm">
           <summary className="app-text-muted cursor-pointer">{t("threads.prepare.run.versions")}</summary>
@@ -68,11 +70,13 @@ export default function RunPreparation({ intent, requestKey, onStarted }: Prepar
 interface RunSetupProps extends PreparationViewProps<RunIntent> {
   /** `null`: the project has no content version yet. */
   commit: string | null;
+  entries: readonly ThreadSubject[];
+  onEntriesChange: (entries: readonly ThreadSubject[]) => void;
   /** The versions disclosure, shown above Start. */
   children: React.ReactNode;
 }
 
-function RunSetup({ intent, requestKey, onStarted, commit, children }: RunSetupProps) {
+function RunSetup({ intent, requestKey, onStarted, commit, entries, onEntriesChange, children }: RunSetupProps) {
   const { t } = useTranslation();
   const { projectId } = intent;
   const { selectedCorpus } = useCorpusSelection();
@@ -81,7 +85,6 @@ function RunSetup({ intent, requestKey, onStarted, commit, children }: RunSetupP
     [projectId, commit],
   );
   const { state: listing, reload } = useLoad(loadWorkflows);
-  const [entries, setEntries] = useState<readonly ThreadSubject[]>(intent.entries);
   const [picked, setPicked] = useState<string | null>(null);
   const { state: submission, submit } = useSubmission();
 
@@ -114,7 +117,7 @@ function RunSetup({ intent, requestKey, onStarted, commit, children }: RunSetupP
         {selectedCorpus === null ? (
           <p className={FORM_HELP_TEXT_CLASS}>{entries.length === 0 ? t("threads.prepare.run.noCorpus") : entries.map((entry) => entry.label).join(", ")}</p>
         ) : (
-          <DocumentSetField entries={entries} corpusVersion={selectedCorpus.latestVersion} onChange={setEntries} disabled={starting} />
+          <DocumentSetField entries={entries} corpusVersion={selectedCorpus.latestVersion} onChange={onEntriesChange} disabled={starting} />
         )}
       </section>
       {entries[0] === undefined ? null : <EarlierRuns projectId={projectId} subject={entries[0]} />}

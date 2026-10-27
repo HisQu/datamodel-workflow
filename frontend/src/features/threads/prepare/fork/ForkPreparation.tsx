@@ -102,7 +102,7 @@ interface ForkChoicesProps extends PreparationViewProps<ForkIntent> {
 function ForkChoices({ intent, requestKey, onStarted, title: threadTitle, atEntry, current }: ForkChoicesProps) {
   const { t, i18n } = useTranslation();
   const { threadId, projectId } = intent;
-  const title = t("threads.fork.defaultTitle", { title: threadTitle, entry: atEntry }).slice(0, 200);
+  const title = t("threads.fork.defaultTitle", { title: threadTitle, entry: atEntry });
   const [onNewest, setOnNewest] = useState(false);
   const { state, submit } = useSubmission();
   const loadLatest = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);

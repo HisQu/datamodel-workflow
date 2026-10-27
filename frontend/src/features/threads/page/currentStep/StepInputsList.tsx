@@ -80,6 +80,8 @@ function SourceLabel({ source }: { source: InputSource }) {
   switch (source.kind) {
     case "result":
       return <span>{t("threads.current.sources.result", { step: stepName(source.fromStep), part: source.part })}</span>;
+    case "noResult":
+      return <Chip tone="warning" size="compact">{t("threads.current.sources.noResult", { step: stepName(source.fromStep) })}</Chip>;
     case "document":
       return <span>{t("threads.current.sources.document")}</span>;
     case "project":

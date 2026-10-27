@@ -79,6 +79,17 @@ export function searchThreads(query: string, signal?: AbortSignal): Promise<read
   });
 }
 
+/**
+ * The longest Thread title the server takes, in characters: `title.maxLength` of
+ * `StartThreadBody` and `ForkBody` in schema/openapi.json (a test holds them equal).
+ */
+export const THREAD_TITLE_MAX_LENGTH = 200;
+
+/** A title cut to the server's limit, counting characters as the server does, not UTF-16 units. */
+export function fitThreadTitle(title: string): string {
+  return Array.from(title).slice(0, THREAD_TITLE_MAX_LENGTH).join("");
+}
+
 export interface StartThreadRequest {
   readonly projectId: string;
   readonly title: string;
@@ -91,7 +102,7 @@ export interface StartThreadRequest {
 /** Start a Thread with the server's default settings; the host picks a route on attach. */
 export function startThread(request: StartThreadRequest): Promise<ThreadOverview> {
   const body = {
-    title: request.title,
+    title: fitThreadTitle(request.title),
     workflow: request.workflow,
     bindings: { ...request.bindings, selection: request.bindings.selection ?? [], context_outputs: request.bindings.context_outputs ?? [] },
     settings: null,
@@ -191,7 +202,7 @@ export function readForkPoint(threadId: string, atEntry: number, signal?: AbortS
 export function forkThread(threadId: string, request: ForkRequest): Promise<ThreadOverview> {
   const body = {
     ...forkChoiceBody(request),
-    title: request.title,
+    title: fitThreadTitle(request.title),
     client_request_id: request.clientRequestId,
   } satisfies ApiSchema<"ForkBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/fork"), body: jsonBody(body), decodeResponse: decodeThreadOverview });

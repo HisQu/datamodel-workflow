@@ -26,6 +26,14 @@ const STATE_TONE: Readonly<Record<CurrentStepState, ChipTone>> = {
   failed: "danger",
 };
 
+/** Values changed for one step's next attempt (S2: never carried to another step). */
+interface RunValuesDraft {
+  readonly forStep: string;
+  readonly values: RunValues;
+}
+
+const NO_DRAFT: RunValuesDraft = { forStep: "", values: {} };
+
 interface CurrentStepProps {
   focus: StepFocusView;
   progress: Readonly<Record<string, StepProgressState>>;
@@ -45,29 +53,33 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   const workspace = useWorkspace();
   const preparation = useThreadPreparation();
   const here = useHerePath();
-  const [runValues, setRunValues] = useState<RunValues>({});
+  const [draft, setDraft] = useState<RunValuesDraft>(NO_DRAFT);
   const { current } = focus;
+  const runValues = current !== null && draft.forStep === current.stepKey ? draft.values : NO_DRAFT.values;
+  // Once the request went through, the step runs: its values were sent with it, so they go.
+  if (current?.state === "running" && draft !== NO_DRAFT) {
+    setDraft(NO_DRAFT);
+  }
   if (overview.workflow === null) {
     return null;
   }
   const workflow = overview.workflow;
   const step = current === null ? undefined : focus.steps.get(current.stepKey);
   const summary = step?.step ?? null;
-  const inputs = step === undefined ? [] : inputsOfStep(step, overview.bindings.subject !== null);
+  const inputs = step === undefined ? [] : inputsOfStep(step, { threadHasSubject: overview.bindings.subject !== null, progressOf: (key) => progress[key] });
   const missing = missingInputs(inputs);
   const busy = runner.state.status === "submitting" || openTurn !== null;
   const mayRun = mayWrite && overview.state === "live";
   const changedValues = Object.keys(runValues).length > 0;
 
   const run = (stepKey: string) => {
-    runner.run(stepKey, runValues);
-    setRunValues({});
+    runner.run(stepKey, stepKey === current?.stepKey ? runValues : undefined);
   };
   const editStep = () => {
     if (summary !== null) preparation.prepare(editIntent(overview.projectId, { itemKind: "step", name: summary.name, reference: summary.reference }, here));
   };
   const swapStep = () => {
-    if (current !== null && step !== undefined) workspace.open(appPaths.workflowEditStep(step.inWorkflow, current.stepKey), { placement: "beside" });
+    if (step !== undefined) workspace.open(appPaths.workflowEditStep(step.inWorkflow, step.stepKey), { placement: "beside" });
   };
   const earlier = Object.entries(progress).filter(([, state]) => state === "done");
 
@@ -115,7 +127,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
           {current.state === "running" ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.running")}</p> : null}
           {current.state === "failed" ? <p className="text-sm">{t(summary?.kind === "agent" ? "threads.current.failedAgent" : "threads.current.failed")}</p> : null}
           {current.state === "running" || current.state === "waitingForYou" ? null : (
-            <StepInputsList inputs={inputs} runValues={summary?.kind === "tool" && mayRun ? runValues : null} onRunValuesChange={setRunValues} />
+            <StepInputsList inputs={inputs} runValues={summary?.kind === "tool" && mayRun ? runValues : null} onRunValuesChange={(values) => { setDraft({ forStep: current.stepKey, values }); }} />
           )}
           {changedValues ? <DefaultScopeChoice onNewStepVersion={editStep} /> : null}
           {current.state === "needsInput" ? (

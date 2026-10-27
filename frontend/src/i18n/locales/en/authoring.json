@@ -202,9 +202,8 @@
     "withAgent": "Items of this kind are written with the agent: their text and code are reviewed as text."
   },
   "item": {
-    "agentOnly": "Changed with the agent.",
     "edit": "Edit",
-    "editHint": "Saves the next version in a change set for review."
+    "editHint": "Opens the Thread view: edit it by hand or with the agent. Saving proposes the next version for review."
   },
   "labelList": {
     "about": "About this label list",

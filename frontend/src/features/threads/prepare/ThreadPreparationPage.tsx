@@ -52,7 +52,8 @@ export default function ThreadPreparationPage() {
           <XMarkIcon className="h-5 w-5" aria-hidden="true" />
         </IconButton>
       </header>
-      <PreparationOf intent={intent} requestKey={requestKey} onStarted={opened} />
+      {/* A second preparation in this pane starts fresh: its state belongs to its request. */}
+      <PreparationOf key={requestKey} intent={intent} requestKey={requestKey} onStarted={opened} />
     </div>
   );
 }

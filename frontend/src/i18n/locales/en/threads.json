@@ -99,6 +99,7 @@
     "sources": {
       "document": "This document",
       "missing": "Missing",
+      "noResult": "No result: “{{step}}” was skipped",
       "notSet": "Not set",
       "project": "From the project",
       "result": "Result of “{{step}}” ({{part}})",

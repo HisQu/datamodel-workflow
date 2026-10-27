@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import { classNames } from "../../../ui/styles/classNames";
@@ -15,24 +15,14 @@ import Tabs from "../../../ui/navigation/Tabs";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
 
-/** Tabs whose "New …" opens a form; the others are written with the agent (AU-7). */
-const FORM_PATHS: Partial<Record<LibraryTab, () => string>> = {
-  steps: appPaths.newStep,
-  artifacts: appPaths.newArtifact,
-  skills: appPaths.newSkill,
-  labelLists: appPaths.newLabelList,
-  capabilities: () => appPaths.newCapabilityOverrides(null),
-};
-
 /**
  * The process library (authoring-ui.md AU-7): Workflows, steps, prompts, tools, skills and
- * artifacts at `main`, and what the user's open change sets propose. "New …" opens the
- * step, skill or artifact form; tools, prompts and Workflows are written with the agent,
- * whose code and text curators review as text.
+ * artifacts at `main`, and what the user's open change sets propose. "New …" prepares the
+ * item in the Thread view, by hand in its form where it has one or with the agent (F37);
+ * curators review tools', prompts' and Workflows' code and text as text.
  */
 export default function ProcessLibrary({ projectId, compact = false }: { projectId: string; compact?: boolean }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = libraryTabOf(searchParams.get(LIBRARY_TAB_PARAMETER));
   const preparation = useThreadPreparation();
@@ -51,18 +41,14 @@ export default function ProcessLibrary({ projectId, compact = false }: { project
       { replace: true },
     );
   };
-  const formPath = FORM_PATHS[tab];
   const shown = (
     <div className={compact ? "space-y-2" : "space-y-3"}>
       <AppButton
         variant="secondary"
         size={compact ? "xs" : "sm"}
         onClick={() => {
-          if (formPath === undefined) {
-            preparation.prepare({ kind: "author", projectId, returnTo: here, itemKind: LIBRARY_TAB_KINDS[tab], draft: null, name: "" });
-          } else {
-            void navigate(formPath());
-          }
+          // By hand or with the agent, chosen in the Thread view (F37).
+          preparation.prepare({ kind: "author", projectId, returnTo: here, itemKind: LIBRARY_TAB_KINDS[tab], draft: null, name: "" });
         }}
       >
         {t(`authoring.library.new.${tab}`)}
