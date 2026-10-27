@@ -1,0 +1,250 @@
+"""Curators answer a Thread's `review_change_set` step (ADR-0026-D2, D7).
+
+Each curator answers on the exact head they saw: approve, request changes, scrap or merge.
+Module A says which touched items they curate (`ChangeSetCuration`); module B records the
+decision and keeps the review rules; this records the answer in the Thread after B did, so
+an entry never claims a decision B refused. An approval leaves the step waiting for the
+other curators. Asking to merge is admitted by B's merge rules and settles the step; the
+Workflow's merge step then merges, as the curator who asked. A send-back makes the step
+that produced the change set due again, on request; a scrap ends the run's way forward.
+
+A curator answers whether or not the host is online: a review waits durably (ADR-0026-D5).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.content.public.project import CheckRunId
+from dmw.content.public.reviews import (
+    AcknowledgementRequest,
+    ConflictCheckId,
+    ReviewDecisionKind,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ChangeSetId
+from dmw.threads.domain.entries import (
+    ChangeSetReviewAnswer,
+    HumanInputPayload,
+    HumanStepRequestedPayload,
+    MergeAcknowledgementAnswer,
+    ReleaseAnswer,
+    user_author,
+)
+from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.turn_entries import ChangeSetResult
+from dmw.threads.services.thread_log.log import EntryDraft
+
+if TYPE_CHECKING:
+    from dmw.kernel.ids import ThreadId, UserId
+    from dmw.kernel.refs import GitObjectId
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.ports import ChangeSetCuration
+    from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.turns.runner_parts import LoadedThread
+
+REVIEW_CHANGE_SET_RESPONSE: Final = "review_change_set"
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewAnswer:
+    """What a curator sends: their decision on exactly the head they saw."""
+
+    decision: ReviewDecisionKind
+    reviewed_head: GitObjectId
+    comment: str
+    acknowledgement: MergeAcknowledgementAnswer | None = None
+    release: ReleaseAnswer | None = None
+
+
+@final
+class ChangeSetReviewAnswers:
+    __slots__ = ("_context", "_curation")
+
+    def __init__(self, context: ServiceContext, curation: ChangeSetCuration | None) -> None:
+        self._context = context
+        self._curation = curation
+
+    async def answer(
+        self,
+        thread_id: ThreadId,
+        *,
+        answers_entry: int,
+        answer: ReviewAnswer,
+        idempotency_key: str,
+        actor: UserId,
+    ) -> ThreadEntry:
+        context = self._context
+        runner = context.runner
+        async with runner.locks.held(thread_id):
+            existing = await context.storage.entries.find_by_key(thread_id, idempotency_key)
+            if existing is not None:
+                return existing.entry()
+            loaded = await runner.load(thread_id)
+            request = _open_review_request(loaded, answers_entry)
+            reviewed = request.reviewed_input()
+            change_set = reviewed.value if reviewed is not None else None
+            if not isinstance(change_set, ChangeSetResult) or change_set.collection != (
+                "project_content"
+            ):
+                raise DmwError(
+                    ErrorCode.OUTPUT_INVALID,
+                    "This review step has no project change set to review.",
+                    details={"entry_number": answers_entry},
+                )
+            _check_merge_parts(answer)
+            for text in (answer.comment, *_merge_notes(answer)):
+                context.screening.reject_secrets(text, field="answer")
+            await self._decide(loaded, ChangeSetId.parse(change_set.change_set_id), answer, actor)
+            appended = await context.log.append(
+                loaded.thread,
+                EntryDraft(
+                    author=user_author(actor),
+                    payload=HumanInputPayload(
+                        kind="human_input",
+                        answers_entry=answers_entry,
+                        comment=answer.comment or None,
+                        choice=None,
+                        result=ChangeSetResult(
+                            output_kind="change_set",
+                            change_set_id=change_set.change_set_id,
+                            head=str(answer.reviewed_head),
+                        ),
+                        review=ChangeSetReviewAnswer(
+                            decision=answer.decision,
+                            send_back_to=(
+                                _producing_step(loaded, request)
+                                if answer.decision is ReviewDecisionKind.REQUEST_CHANGES
+                                else None
+                            ),
+                            acknowledgement=answer.acknowledgement,
+                            release=answer.release,
+                        ),
+                    ),
+                    idempotency_key=idempotency_key,
+                    search_text=answer.comment or None,
+                ),
+                # Module B has recorded the decision: the answer is appended whatever was
+                # written meanwhile. Steps move only under this lock.
+                expected_last=None,
+            )
+        await runner.advance(thread_id)
+        return appended.entry
+
+    async def _decide(
+        self,
+        loaded: LoadedThread,
+        change_set_id: ChangeSetId,
+        answer: ReviewAnswer,
+        actor: UserId,
+    ) -> None:
+        """Module B records the decision, or admits the merge, with module A's answers."""
+        if self._curation is None:
+            raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Curation answers are not connected.")
+        content = self._context.content
+        touched = await content.project_change_sets.touched_items(change_set_id)
+        standing = await self._curation.standing(
+            loaded.thread.project_id, actor, touched, answer.decision
+        )
+        if answer.decision is ReviewDecisionKind.MERGE:
+            await content.reviews.merge_admission(
+                change_set_id,
+                reviewed_head=answer.reviewed_head,
+                covered_items=standing.covered_items,
+                acknowledgement=acknowledgement_request(answer.acknowledgement),
+                reason=answer.comment,
+                actor=actor,
+                second_reviewer_required=standing.second_reviewer_required,
+            )
+            return
+        await content.reviews.decide(
+            change_set_id,
+            kind=answer.decision,
+            reviewed_head=answer.reviewed_head,
+            covered_items=standing.covered_items,
+            comment=answer.comment,
+            actor=actor,
+            reviewer_grants=standing.grants,
+            second_reviewer_required=standing.second_reviewer_required,
+        )
+
+
+def acknowledgement_request(
+    answer: MergeAcknowledgementAnswer | None,
+) -> AcknowledgementRequest | None:
+    """The acknowledgement as module B takes it."""
+    if answer is None:
+        return None
+    return AcknowledgementRequest(
+        check_run_id=CheckRunId.parse(answer.check_run_id) if answer.check_run_id else None,
+        conflict_check_id=(
+            ConflictCheckId.parse(answer.conflict_check_id) if answer.conflict_check_id else None
+        ),
+        note=answer.note,
+    )
+
+
+def _open_review_request(loaded: LoadedThread, answers_entry: int) -> HumanStepRequestedPayload:
+    """The waiting `review_change_set` request `answers_entry` names. Anyone who may answer
+    reviews answers while the Thread is saved; a closed Thread is read-only."""
+    view = loaded.view
+    if view.state is ThreadState.CLOSED:
+        raise DmwError(
+            ErrorCode.THREAD_NOT_LIVE,
+            "The Thread is closed; its review can no longer be answered.",
+            details={"state": view.state.value},
+        )
+    open_step = view.open_human_step
+    request = next((entry for entry in loaded.path if entry.number == answers_entry), None)
+    if (
+        open_step is None
+        or open_step.request_entry != answers_entry
+        or request is None
+        or not isinstance(request.payload, HumanStepRequestedPayload)
+        or request.payload.response.get("kind") != REVIEW_CHANGE_SET_RESPONSE
+    ):
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "This entry is no change set review waiting for an answer.",
+            details={"entry_number": answers_entry},
+        )
+    return request.payload
+
+
+def _producing_step(loaded: LoadedThread, request: HumanStepRequestedPayload) -> str | None:
+    """The Workflow step whose output the review reads: a send-back makes it due again.
+    `None` if the change set came from outside the Workflow (a fork point)."""
+    outline = loaded.outline
+    review_step = outline.step(request.step_key) if outline is not None else None
+    slot = request.response.get("input")
+    binding = (
+        review_step.input_bindings.get(slot)
+        if review_step is not None and isinstance(slot, str)
+        else None
+    )
+    if outline is None or binding is None or outline.step(binding[0]) is None:
+        return None
+    return binding[0]
+
+
+def _check_merge_parts(answer: ReviewAnswer) -> None:
+    """An acknowledgement and a release note belong to a merge only."""
+    if answer.decision is not ReviewDecisionKind.MERGE and (
+        answer.acknowledgement is not None or answer.release is not None
+    ):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "Only a merge carries an acknowledgement or a release note.",
+            details={"field": "review"},
+        )
+
+
+def _merge_notes(answer: ReviewAnswer) -> tuple[str, ...]:
+    """The free texts a merge answer carries besides its comment."""
+    notes = []
+    if answer.acknowledgement is not None:
+        notes.append(answer.acknowledgement.note)
+    if answer.release is not None:
+        notes.append(answer.release.note)
+    return tuple(notes)

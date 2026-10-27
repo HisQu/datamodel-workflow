@@ -8,6 +8,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import FORK_POINT_STEP, OutputPartName, ValueKind
+from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.answering import UncoveredMessage
@@ -365,13 +366,16 @@ class _Fold:
                 ErrorCode.THREAD_LOG_INVALID, "A human input answers no open human step."
             )
         key = open_step.step_key
+        review = payload.review
+        if review is not None and not review.settles_step:
+            return  # one curator's approval: the step waits for the others (ADR-0026-D2)
         if payload.comment is not None:
             self.outputs[(key, OutputPartName.COMMENT)] = PartOutput(
                 entry=entry.number, kind=ValueKind.TEXT, text=payload.comment, structured=None
             )
-        if payload.choice is not None:
+        if payload.chosen is not None:
             self.outputs[(key, OutputPartName.CHOICE)] = PartOutput(
-                entry=entry.number, kind=ValueKind.CHOICE, text=payload.choice, structured=None
+                entry=entry.number, kind=ValueKind.CHOICE, text=payload.chosen, structured=None
             )
         if payload.result is not None:
             result = PartOutput(
@@ -383,7 +387,13 @@ class _Fold:
             self.outputs[(key, OutputPartName.RESULT)] = result
             self.results_by_entry[entry.number] = result
         header.open_human_step = None
-        self.progress.settled(key, StepProgressEvent.OUTPUT_RECORDED, own=own)
+        match review.decision if review is not None else None:
+            case ReviewDecisionKind.REQUEST_CHANGES:
+                self.progress.sent_back(key, review.send_back_to if review else None)
+            case ReviewDecisionKind.SCRAP:
+                self.progress.ended_here(key)
+            case _:
+                self.progress.settled(key, StepProgressEvent.OUTPUT_RECORDED, own=own)
 
     def _workflow_event(self, payload: WorkflowEventPayload, *, own: bool) -> None:
         self.blocked.clear()

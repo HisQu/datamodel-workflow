@@ -147,6 +147,36 @@ class WorkflowProgress:
             self.event(key, event)
             self.following_due(key, own=own)
 
+    def ended_here(self, key: str) -> None:
+        """An answer settled the step and ends the run's way forward: a scrapped change set
+        has nothing left to merge. No later step becomes due; a rerun of an earlier step
+        starts again."""
+        if key in self.steps:
+            self.event(key, StepProgressEvent.OUTPUT_RECORDED)
+
+    def sent_back(self, key: str, to: str | None) -> None:
+        """A curator sent the change set back (ADR-0026-D2, Q6): the review step waits again,
+        and `to`, the step that produced the change set, is due on request, with every step
+        between them reopened. Without `to` (the change set came from outside the
+        Workflow), only the review step waits."""
+        if key not in self.steps:
+            return
+        self.event(key, StepProgressEvent.SENT_BACK)
+        self.completed = False
+        target = self.steps.get(to) if to is not None else None
+        if self.outline is None or to is None or target is None:
+            return
+        if target.state is not StepProgressState.DONE:
+            return
+        self.event(to, StepProgressEvent.REOPENED)
+        self.became_due(to, own=False)
+        for later in self.outline.steps_after(to):
+            if later.key == key:
+                break
+            state = self.steps[later.key].state
+            if StepProgressEvent.REOPENED in STEP_PROGRESS_STATE_MACHINE.allowed_events(state):
+                self.event(later.key, StepProgressEvent.REOPENED)
+
     def retry_fresh(self, key: str) -> None:
         if key in self.steps:
             self.steps[key] = replace(self.steps[key], retry_fresh=True)

@@ -163,6 +163,54 @@ async def test_merge_needs_every_touched_items_curator_on_the_reviewed_head(
 
 
 @pytest.mark.asyncio
+async def test_merge_admission_refuses_what_merge_refuses_and_writes_nothing(
+    content_module: ContentModule,
+) -> None:
+    """A Thread's merge answer is admitted with B's merge rules (ADR-0026-D2); the merge
+    itself runs later, in the merge step."""
+    reviews = content_module.reviews
+    view, module, question = await _renaming_change_set(content_module)
+    change_set = view.record.change_set_id
+    head = view.diff.head
+
+    def admission(acknowledgement: AcknowledgementRequest | None) -> object:
+        return reviews.merge_admission(
+            change_set,
+            reviewed_head=head,
+            covered_items=frozenset({module}),
+            acknowledgement=acknowledgement,
+            reason="Approved by both.",
+            actor=MODEL_CURATOR,
+        )
+
+    assert await _error_code(admission(None)) is ErrorCode.REVIEW_APPROVALS_MISSING
+    approved = await reviews.decide(
+        change_set,
+        kind=ReviewDecisionKind.APPROVE,
+        reviewed_head=head,
+        covered_items=frozenset({question}),
+        comment="",
+        actor=QUESTION_CURATOR,
+    )
+    assert await _error_code(admission(None)) is ErrorCode.REVIEW_ACKNOWLEDGEMENT_REQUIRED
+    conflict_check = approved.conflict_check
+    check_run = approved.change_set.check_run
+    assert conflict_check is not None
+    assert check_run is not None
+    await admission(
+        AcknowledgementRequest(
+            check_run_id=check_run.check_run_id,
+            conflict_check_id=conflict_check.conflict_check_id,
+            note="The example is updated in a follow-up change set.",
+        )
+    )  # type: ignore[misc]
+
+    after = await reviews.review_view(change_set, caller_covered=frozenset())
+    assert after.change_set.record.state is ChangeSetState.OPEN
+    assert [decision.kind for decision in after.decisions] == [ReviewDecisionKind.APPROVE]
+
+
+@pytest.mark.asyncio
 async def test_a_new_commit_makes_earlier_approvals_outdated(
     content_module: ContentModule,
 ) -> None:

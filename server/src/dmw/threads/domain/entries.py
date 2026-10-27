@@ -13,6 +13,7 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field, JsonValue, StringConstraints
 
+from dmw.content.public.reviews import ReviewDecisionKind, VersionBump
 from dmw.data import ResultKeyText
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
@@ -225,13 +226,59 @@ class HumanStepRequestedPayload(ThreadsModel):
         return next((item for item in self.inputs if item.slot == slot), None)
 
 
+class MergeAcknowledgementAnswer(ThreadsModel):
+    """What the curator asking to merge saw and accepts as open (reviews.md R-3)."""
+
+    check_run_id: str | None
+    conflict_check_id: str | None
+    note: Annotated[str, StringConstraints(min_length=1)]
+
+
+class ReleaseAnswer(ThreadsModel):
+    """The changelog line and the size of the change a merge records (v1's publish dialog)."""
+
+    note: str
+    version_bump: VersionBump | None
+
+
+class ChangeSetReviewAnswer(ThreadsModel):
+    """A curator's answer to a `review_change_set` step (ADR-0026-D2), recorded after
+    module B recorded the decision. The answer's `result` is the change set at the head it
+    was made on. An approval leaves the step waiting for the other curators; a merge, a
+    send-back or a scrap settles it."""
+
+    decision: ReviewDecisionKind
+    send_back_to: StepKey | None = Field(default=None, exclude_if=lambda value: value is None)
+    """For a send-back: the step whose output was reviewed; it becomes due again, on request."""
+    acknowledgement: MergeAcknowledgementAnswer | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """For a merge: what the curator acknowledged; the merge step passes it to module B."""
+    release: ReleaseAnswer | None = Field(default=None, exclude_if=lambda value: value is None)
+    """For a merge: its release note, if the curator wrote one."""
+
+    @property
+    def settles_step(self) -> bool:
+        return self.decision is not ReviewDecisionKind.APPROVE
+
+
 class HumanInputPayload(ThreadsModel):
     kind: Literal["human_input"]
     answers_entry: EntryNumber
     comment: str | None
     choice: KeyName | None
     result: StructuredOutput | None
-    """For `review_output`: the confirmed or edited result."""
+    """For `review_output`: the confirmed or edited result. For `review_change_set`: the
+    change set at the reviewed head."""
+    review: ChangeSetReviewAnswer | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """For `review_change_set`: the curator's decision; absent for every other response."""
+
+    @property
+    def chosen(self) -> str | None:
+        """The option chosen, or a curator's decision."""
+        return self.review.decision.value if self.review is not None else self.choice
 
 
 # ---------------------------------------------------------------- host and settings

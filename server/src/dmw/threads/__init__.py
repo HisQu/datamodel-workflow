@@ -52,10 +52,13 @@ from dmw.threads.domain.capability_basis import (
 )
 from dmw.threads.domain.entries import (
     AgentMention,
+    ChangeSetReviewAnswer,
     CorrectionBase,
     EntryMention,
     KeptInputChange,
     Mention,
+    MergeAcknowledgementAnswer,
+    ReleaseAnswer,
     ThreadEntry,
     UserMention,
     WorkflowEventKind,
@@ -116,7 +119,9 @@ from dmw.threads.persistence.threads import ThreadRecord
 from dmw.threads.persistence.turns import TurnRecord
 from dmw.threads.ports import (
     AuthenticatedConnectorIdentity,
+    ChangeSetCuration,
     ConnectorIdentity,
+    CuratorStanding,
     IssuedSessionToken,
     ParticipantDirectory,
     SessionTokens,
@@ -164,6 +169,7 @@ from dmw.threads.services.output_checks.instance_data_submission import (
     EvidenceDraft,
     StatementDraft,
 )
+from dmw.threads.services.thread_actions.change_set_reviews import ReviewAnswer
 from dmw.threads.services.thread_actions.fork_planning import ForkPreview, ForkRequest
 from dmw.threads.services.thread_actions.imports import (
     RecordingProvenance,
@@ -214,7 +220,9 @@ __all__ = [
     "CapabilityClaim",
     "CapabilityReport",
     "CapabilitySource",
+    "ChangeSetCuration",
     "ChangeSetResult",
+    "ChangeSetReviewAnswer",
     "ChunkState",
     "CleanupReport",
     "CloseCode",
@@ -224,6 +232,7 @@ __all__ = [
     "ConnectorSocket",
     "ConnectorStatus",
     "CorrectionBase",
+    "CuratorStanding",
     "EntryMention",
     "EvidenceDraft",
     "ForkPreview",
@@ -257,6 +266,7 @@ __all__ = [
     "MemoryScope",
     "MemoryState",
     "Mention",
+    "MergeAcknowledgementAnswer",
     "MountPolicy",
     "OnlineConnector",
     "OpenHostOffer",
@@ -267,11 +277,13 @@ __all__ = [
     "ReceivedFrame",
     "RecordedThread",
     "RecordingProvenance",
+    "ReleaseAnswer",
     "RequirementBasis",
     "RequirementEvaluation",
     "RequirementOutcome",
     "ResolvedCapability",
     "ResolvedSource",
+    "ReviewAnswer",
     "RouteCapabilities",
     "RouteCondition",
     "RouteOption",

@@ -44,6 +44,7 @@ from dmw.threads import (
     AuthenticatedConnectorIdentity,
     BinaryFrame,
     CloseCode,
+    CuratorStanding,
     IssuedSessionToken,
     ReceivedFrame,
     SocketClosed,
@@ -69,12 +70,13 @@ from tests.threads.fictional_threads import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping
+    from collections.abc import Collection, Mapping, Sequence
 
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.public.project import ChangeSetView
+    from dmw.content.public.project import ChangeSetView, ItemLocation
+    from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.data import EmbeddedCheckEngine, ResultReference
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -197,6 +199,27 @@ class FakeParticipants:
 
 
 @dataclass
+class FakeCuration:
+    """Module A's curation answers: each curator here curates every touched item."""
+
+    curators: set[UserId] = field(default_factory=set)
+
+    async def standing(
+        self,
+        project_id: ProjectId,
+        actor: UserId,
+        touched: Sequence[ItemLocation],
+        decision: ReviewDecisionKind,
+    ) -> CuratorStanding:
+        del project_id, decision
+        if actor not in self.curators:
+            raise DmwError(ErrorCode.PERMISSION_DENIED, "Not a fictional curator.")
+        return CuratorStanding(
+            covered_items=frozenset(touched), grants=(), second_reviewer_required=False
+        )
+
+
+@dataclass
 class FakeKnowledgeIntake:
     """Module D's extraction results: notes the facts module C hands over (K-2)."""
 
@@ -310,6 +333,7 @@ class World:
     upload_tokens: FakeUploadTokens
     knowledge: FakeKnowledgeIntake
     pins: FakeLibraryPins
+    curation: FakeCuration
     project_id: ProjectId
     host: UserId
     connector_id: ConnectorId
@@ -335,6 +359,7 @@ class World:
             now=self.clock.now,
             server_version="0.1.0-test",
             library_pin_permission=self.pins,
+            change_set_curation=self.curation,
         )
 
     def settings(self) -> ThreadSettings:
@@ -430,6 +455,7 @@ async def build_world(
         upload_tokens = FakeUploadTokens()
         knowledge = FakeKnowledgeIntake()
         pins = FakeLibraryPins()
+        curation = FakeCuration()
         connector_id = ConnectorId.generate()
         identity.connectors[connector_id] = host
         threads = build_threads_module(
@@ -445,6 +471,7 @@ async def build_world(
             now=clock.now,
             server_version="0.1.0-test",
             library_pin_permission=pins,
+            change_set_curation=curation,
         )
         await threads.ensure_storage_ready()
         return World(
@@ -457,6 +484,7 @@ async def build_world(
             upload_tokens=upload_tokens,
             knowledge=knowledge,
             pins=pins,
+            curation=curation,
             project_id=project_id,
             host=host,
             connector_id=connector_id,

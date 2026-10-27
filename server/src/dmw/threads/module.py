@@ -45,6 +45,7 @@ from dmw.threads.screening import SecretScreening
 from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
 from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotationProposals
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
+from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
 from dmw.threads.services.thread_actions.offers import Offers
@@ -77,6 +78,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
     from dmw.threads.ports import (
+        ChangeSetCuration,
         ConnectorIdentity,
         LibraryPinPermission,
         MemoryCleanupPermission,
@@ -170,6 +172,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     server_version: str,
     memory_cleanup_permission: MemoryCleanupPermission | None = None,
     library_pin_permission: LibraryPinPermission | None = None,
+    change_set_curation: ChangeSetCuration | None = None,
 ) -> ThreadsModule:
     check_preamble_method(settings.default_history_preamble)
     hub_settings = settings.connector_hub
@@ -360,7 +363,9 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     knowledge_handoff = KnowledgeHandoff(context, reads, knowledge)
     events.subscribe(ThreadEntryAppended, knowledge_handoff.on_entry_appended)
     conversation = Conversation(
-        context, maximum_output_items=mcp.maximum_annotations_per_submission
+        context,
+        maximum_output_items=mcp.maximum_annotations_per_submission,
+        reviews=ChangeSetReviewAnswers(context, change_set_curation),
     )
     batches = build_batch_runs(
         connection,

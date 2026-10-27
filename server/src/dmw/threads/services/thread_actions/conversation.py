@@ -34,6 +34,7 @@ from dmw.threads.protocol.turns import (
     TurnOutcome,
 )
 from dmw.threads.services.output_checks.human import check_human_output
+from dmw.threads.services.thread_actions.change_set_reviews import REVIEW_CHANGE_SET_RESPONSE
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
@@ -52,6 +53,10 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_actions.change_set_reviews import (
+        ChangeSetReviewAnswers,
+        ReviewAnswer,
+    )
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 MESSAGE_KEY_PREFIX: Final = "message:"
@@ -61,11 +66,18 @@ HUMAN_INPUT_KEY_PREFIX: Final = "human-input:"
 
 @final
 class Conversation:
-    __slots__ = ("_context", "_maximum_output_items")
+    __slots__ = ("_context", "_maximum_output_items", "_reviews")
 
-    def __init__(self, context: ServiceContext, *, maximum_output_items: int) -> None:
+    def __init__(
+        self,
+        context: ServiceContext,
+        *,
+        maximum_output_items: int,
+        reviews: ChangeSetReviewAnswers,
+    ) -> None:
         self._context = context
         self._maximum_output_items = maximum_output_items
+        self._reviews = reviews
 
     async def append_message(
         self,
@@ -255,9 +267,25 @@ class Conversation:
         client_key: str,
         actor: UserId,
         workspace_file: str | None = None,
+        review: ReviewAnswer | None = None,
     ) -> ThreadEntry:
+        """`review` answers a `review_change_set` step, with module B's decision rules."""
         context = self._context
         key = f"{HUMAN_INPUT_KEY_PREFIX}{client_key}"
+        if review is not None:
+            if choice is not None or result is not None or workspace_file is not None:
+                raise DmwError(
+                    ErrorCode.OUTPUT_INVALID,
+                    "A change set review is answered with a decision and a comment only.",
+                    details={"field": "review"},
+                )
+            return await self._reviews.answer(
+                thread_id,
+                answers_entry=answers_entry,
+                answer=review,
+                idempotency_key=key,
+                actor=actor,
+            )
         existing = await context.storage.entries.find_by_key(thread_id, key)
         if existing is not None:
             return existing.entry()
@@ -437,6 +465,8 @@ def _check_response(
         )
         if choice not in keys:
             problems.append("The choice is none of the step's options.")
+    if kind == REVIEW_CHANGE_SET_RESPONSE:
+        problems.append("A change set review is answered with the curator's decision.")
     if kind == "review_output":
         reviewed_input = request.reviewed_input()
         reviewed = reviewed_input.value if reviewed_input is not None else None

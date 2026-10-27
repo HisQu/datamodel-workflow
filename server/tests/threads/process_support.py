@@ -71,6 +71,22 @@ def check_step() -> StepContent:
     )
 
 
+def change_set_review_step() -> StepContent:
+    return StepContent.model_validate(
+        {
+            "kind": "step",
+            "definition": {
+                "kind": "human",
+                "name": "Review the change set",
+                "description": "",
+                "instructions": "Review the fictional change set.",
+                "inputs": {"change_set": {"accepts": ["change_set"], "required": True}},
+                "response": {"kind": "review_change_set", "input": "change_set"},
+            },
+        }
+    )
+
+
 def workflow(steps: list[JsonValue]) -> WorkflowContent:
     return WorkflowContent.model_validate(
         {

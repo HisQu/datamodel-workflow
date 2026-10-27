@@ -281,8 +281,22 @@ class WorkspaceFileResponse(DefinitionModel):
     """The file name must end with one of these, compared without case."""
 
 
+class ReviewChangeSetResponse(DefinitionModel):
+    """Curators review the change set the input `input` names (ADR-0026-D2): each answers
+    approve, request changes, scrap or merge on its exact head, through module B's review
+    rules. The step settles on a merge, a send-back or a scrap; a send-back makes the step
+    that produced the change set due again."""
+
+    kind: Literal["review_change_set"]
+    input: KeyName
+
+
 type HumanResponse = Annotated[
-    TextResponse | ChoiceResponse | ReviewOutputResponse | WorkspaceFileResponse,
+    TextResponse
+    | ChoiceResponse
+    | ReviewOutputResponse
+    | WorkspaceFileResponse
+    | ReviewChangeSetResponse,
     Field(discriminator="kind"),
 ]
 
@@ -302,11 +316,19 @@ class HumanStepDefinition(DefinitionModel):
 
     @model_validator(mode="after")
     def _reviewed_input_is_declared(self) -> Self:
-        if (
-            isinstance(self.response, ReviewOutputResponse)
-            and self.response.input not in self.inputs
+        response = self.response
+        if not isinstance(response, ReviewOutputResponse | ReviewChangeSetResponse):
+            return self
+        slot = self.inputs.get(response.input)
+        if slot is None:
+            message = f"{response.kind} reads input '{response.input}', which is not declared"
+            raise ValueError(message)
+        if isinstance(response, ReviewChangeSetResponse) and tuple(slot.accepts) != (
+            ValueKind.CHANGE_SET,
         ):
-            message = f"review_output reads input '{self.response.input}', which is not declared"
+            message = (
+                f"review_change_set reads input '{response.input}', which must accept change_set"
+            )
             raise ValueError(message)
         return self
 
@@ -319,6 +341,10 @@ class HumanStepDefinition(DefinitionModel):
             parts[OutputPartName.CHOICE.value] = frozenset({ValueKind.CHOICE})
         elif isinstance(self.response, ReviewOutputResponse):
             parts[OutputPartName.RESULT.value] = frozenset(self.inputs[self.response.input].accepts)
+        elif isinstance(self.response, ReviewChangeSetResponse):
+            # The decision, and the change set at the head it was made on.
+            parts[OutputPartName.CHOICE.value] = frozenset({ValueKind.CHOICE})
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.CHANGE_SET})
         elif isinstance(self.response, WorkspaceFileResponse):
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.WORKSPACE_FILE})
         return MappingProxyType(parts)

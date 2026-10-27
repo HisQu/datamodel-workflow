@@ -77,7 +77,7 @@ async def read_review(change_set_id: str, caller: Caller) -> ReviewViewBody:
 async def decide(change_set_id: str, body: DecisionRequestBody, caller: Caller) -> ReviewViewBody:
     change_set, project_id, touched = await _review_context(change_set_id, caller)
     kind = ReviewDecisionKind(body.kind)
-    covered = await _covered_for_decision(caller, project_id, touched, kind)
+    covered = await caller.covered_for_decision(project_id, touched, kind)
     view = await caller.content.reviews.decide(
         change_set,
         kind=kind,
@@ -104,7 +104,7 @@ async def merge(change_set_id: str, body: MergeRequestBody, caller: Caller) -> R
             "The change set changes no item, so there is nothing to review or merge.",
             details={"change_set_id": change_set_id, "field": "change_set"},
         )
-    covered = await _covered_for_decision(caller, project_id, touched, ReviewDecisionKind.MERGE)
+    covered = await caller.covered_for_decision(project_id, touched, ReviewDecisionKind.MERGE)
     view = await caller.content.reviews.merge(
         change_set,
         reviewed_head=GitObjectId.parse(body.reviewed_head),
@@ -183,24 +183,3 @@ async def _imported_review(
         history, AccountsHistoricalActors(caller.accounts, caller.principal)
     )
     return ImportedReviewBody.of(attributed, with_accounts=True)
-
-
-async def _covered_for_decision(
-    caller: ContentCaller,
-    project_id: ProjectId,
-    touched: tuple[ItemLocation, ...],
-    kind: ReviewDecisionKind,
-) -> frozenset[ItemLocation]:
-    """The touched items the caller curates; `PERMISSION_DENIED` if none. Scrapping a
-    change set that touches nothing needs `propose_change` instead."""
-    if not touched and kind is ReviewDecisionKind.SCRAP:
-        await caller.require(Action.PROPOSE_CHANGE, project_id)
-        return frozenset()
-    covered = await caller.coverage_of(project_id, touched)
-    if not covered:
-        raise DmwError(
-            ErrorCode.PERMISSION_DENIED,
-            "You may not review change here: you curate none of the items it changes.",
-            details={"action": Action.REVIEW_CHANGE.value, "resource_kind": "item"},
-        )
-    return covered
