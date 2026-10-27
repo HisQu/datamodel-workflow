@@ -752,6 +752,257 @@ the first is the subject.
 
 **Passed on.** No.
 
+## F29 · Versions people can read: semantic versions, aware of their changes
+
+**At stake.** A Thread binds a content version (the project's Workflows, prompts and ontology),
+a corpus version and a Workflow version (`docs/components/workflows.md` W-5). On screen they
+are long IDs with commit hashes: the "Content version" list in the start dialog shows every
+merged change set, and a Thread's first entry shows "Workflow / Content version / Corpus
+version" as `<id>@<hash>` under Details. v1 bumped a semantic version with a changelog when an
+ontology file was uploaded (`legacy/dmw/datamodel-workflow/frontend/.../OntologyViewerPage.tsx:203-236`,
+cited in `docs/ux-review.md:293`).
+
+**Decision (27 Oct).**
+- Hashes mean nothing to most users. DMW uses semantic versions: everything starts at 1.0.0
+  when the project starts, and updates bump the version number; the person updating decides
+  the bump. This fits the provenance model. Hashes stay underneath for provenance.
+- Versions are aware of their changes: starting from a document, you can see whether a version
+  changed something that concerns it. The version list shows only versions that actually
+  differ for this content, told apart by name.
+- The Thread's Details block doesn't show raw hashes to the user.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Open questions (for him):** what carries its own version (each item, the project content as
+a whole, each corpus, each Workflow); who picks major, minor or patch (the person merging, or
+proposed from the kind of change of ADR-0028: editorial, process, data model …).
+
+**Passed on.** No.
+
+## F30 · Starting from a document that already has runs: fresh or resume, as a tree
+
+**Decision (27 Oct).** When you start from a document that already has Workflow runs, you
+choose: start fresh, or start inside one of its earlier runs at any step that can start again.
+Earlier runs are offered in a different colour, with their version number. Resuming forks the
+Thread, so the runs form a tree.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Backbone (exists).** Forks: `fork(thread, at entry n, title, bindings, Workflow override)`;
+with another Workflow version, `fork_origin` names the step to continue with, and the fork keeps
+the unchanged steps before the first changed one (`docs/components/threads.md` T-10, lines
+248-262, and "As built: fork continuation and reruns", 26 Oct). A parent lists its forks.
+What's missing is the start screen that offers them per document.
+
+**Passed on.** No.
+
+## F31 · Starting work opens the Thread view, not a modal form
+
+**At stake.** "Start a Thread" is a modal with content version, Workflow list, entries (search
+by key or title, document select, previous and next matches, segment path, Add entry) and
+title. "Ask the agent" and "New prompt with the agent…" open further modals that start a free
+Thread. After Start, the Thread opens with its own document pane, not in the split view.
+
+**Decision (27 Oct).**
+- No input-blocking modal forms. Starting work opens the Thread view next to your document: in
+  the split view if it is open. If not, the only question is "Open in split view?" with Yes and
+  ×: Yes opens the split view, × starts the Thread in the single view, and clicking outside
+  cancels the whole action.
+- The Thread view shows the document's context and names the current Workflow step. The inputs
+  are entered there, in a wider space than the modal's card, generated from the Workflow's
+  inputs (F28); the Workflow list doesn't belong on the input card.
+- More inputs: one field to add what the Workflow allows; a set of documents can be an input,
+  so you add documents to the collection through a search field that uses DMW's one search,
+  with its advanced options. The three separate controls (search, document select, segment
+  path with Add entry) go.
+- The title is generated and can be renamed afterwards.
+- "Ask the agent" and "New prompt with the agent…" open the same Thread view (F37).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Facts for him.**
+- The start dialog's search looks up keys and titles only, in the corpus entry index
+  (`frontend/src/features/threads/start/searchEntries.ts`). The corpus full-text search is a
+  different one: SQLite FTS5, one index per corpus version, every word must occur
+  (`docs/components/content.md` D-16). v1's MongoDB Atlas Search with phrases, `AND`/`OR`,
+  fuzzy `~n` and a filter by annotation label (PR #177) is under "Consider later"
+  (`docs/carry-over/v1-branches.md:38`, `:66-68`). Vector search exists for few-shot examples
+  and term matching (`docs/components/vector-search.md`), not for documents. So the spec has no
+  MongoDB search and no vector option for documents; that is his assumption, not the spec.
+- Renaming a Thread is not built: no route or control for it was found.
+
+**Open question (for him):** the search engine: keep SQLite FTS5 behind the `CorpusSearch` port
+and add #177's syntax and a vector option, or move to MongoDB's search.
+
+**Passed on.** No.
+
+## F32 · The connector: onboarding, a visible state, and cloud models only with permission
+
+**At stake.** A Thread can be started without a connector: it is saved on the server, and
+nothing runs until it goes live on a connector, or on a server key an administrator granted
+(`docs/components/provider-routes.md:36-55`, key-use grants). The guided connector setup for a
+first sign-in is designed but not built (`docs/components/onboarding.md`, C-A1, "proposed,
+awaiting Johannes's sign-off"); today only Profile › Connectors shows connectors.
+
+**Decision (27 Oct).**
+- Onboarding offers installing the connector at the first sign-in, and the button glows while
+  the connector is being installed, so the user learns where it lives.
+- Wherever a model is picked as a step's input, a button leads to the connector setup while no
+  connector is connected; it goes away once one is.
+- Without a connector, cloud models are usable only if an administrator allowed it; that
+  permission is required.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Passed on.** No.
+
+## F33 · The Thread view of a running Workflow: the current step first
+
+**At stake.** The Thread shows the Workflow "Modelling mode: annotate and model" as eleven step
+cards at once (1.1 to 11), each with "Due" or "Not due" and Run, then Leave Workflow and Show
+graph, above the entries and the message box. There is no way to open the Workflow on the
+Workflows page from there.
+
+**Decision (27 Oct).**
+- The view puts you at the step you are at. Later steps are listed under the message box.
+- Run is disabled for a step whose inputs are missing, so the "Due" label isn't needed.
+- The Thread shows what the current step needs: a review step shows the review; an agent step
+  shows its required inputs and its directive prompt, prefilled from the prompt template and
+  editable.
+- A step whose inputs are all defaults can run on its own, unless it has inputs the user must
+  choose by design. Over time more inputs become fixed defaults, which the user sets.
+- Mid-run you can go to the next step or swap the next step for an edited version.
+- A link opens the Workflow on the Workflows page.
+- He asked for a smarter design, checked against industry practice by a Sol helper
+  (`.local/ux-review/thread-run-view/report.md`, running).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Passed on.** No.
+
+## F34 · One top bar, sidebars beneath it, and no private navigation
+
+**At stake.** The Thread view has its own "Document" and "Ontology" buttons and its own document
+pane; the split view's right pane has its own section bar; the sidebar starts at the top of the
+window.
+
+**Decision (27 Oct).**
+- The Thread's "Document" and "Ontology" buttons go: the top bar's navigation and the split view
+  do that job.
+- The top bar is fixed and full width from the start; sidebars start under it, so the split
+  view can have two sidebars.
+- Profile › user settings gets a choice of sidebar layout, and language and theme move there too
+  (as F14 A).
+- A Sol helper audits the whole app for this "split-brain" pattern, for the orchestrator
+  (`.local/ux-review/split-brain/report.md`, running).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Passed on.** No.
+
+## F35 · v1's random, previous and next buttons
+
+**His words (27 Oct).** They were at the top of v1's sidebar and are missing; bring them back.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+**Fact.** They exist in v2 above the document list in the Documents sidebar
+(`frontend/src/features/sources/sidebar/SourcesSidebar.tsx:67`, `DocumentNavigationControls.tsx`).
+In his screenshots the sidebar was closed, so they were hidden.
+**Open question (for him):** also show them on the document page when the sidebar is closed.
+
+**Passed on.** No.
+
+## F36 · The Library: steps, fewer categories, and one way to open a step
+
+**At stake.** Workflows › Library has eight tabs: Workflows, Steps, Prompts, Tools, Skills,
+Artifacts, Capabilities, Label lists. In RG, Steps says "This project has none yet" although the
+Workflows have eleven steps: the Library lists only the project's own items at `main`
+(`frontend/src/features/workflows/library/libraryItems.ts:9`), and RG's Workflows run steps from
+the DMW library it pins (`docs/components/process-governance.md` PG-5; RG keeps only its bindings
+and data, line 293). Steps are separate, versioned items that Workflows pin by version (W-5), so
+they are saved and reusable one by one, contrary to his reading. A graph card offers "Open the
+step", "Edit…" and "Ask the agent".
+
+**Decision (27 Oct).**
+- The data model is consistent: any step a project can use shows up, including those from the
+  libraries it pins.
+- Fewer categories: many of the eight are the same thing.
+- "Open the step" and "Edit…" are one: opening a step opens it editable, in the edit-a-step
+  Thread view. "Ask the agent" is that same Thread view; in it you choose which Workflow (with
+  an agent, or by hand) to use, among those whose step input and output fit.
+- A separate Steps view in the Workflows panel is not needed: the Workflow view lets you browse
+  the step library to see which steps you can add.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Open question (for him):** which categories remain.
+
+**Passed on.** No.
+
+## F37 · Making a prompt or another item is a Thread, by agent or by hand
+
+**At stake.** "New prompt with the agent…" opens the modal "Ask the agent" (Workflow: Free
+Thread; first message "Please write a new prompt for this project and propose it in a change
+set:"); Start does create a Thread.
+
+**Decision (27 Oct).**
+- No modal: it opens the Thread view directly.
+- Besides the agent, a manual Workflow can make the same item: same input type, same output type.
+  Anything with matching input and output types is offered as a choice.
+- The step description says exactly which inputs to give and which outputs to expect; that
+  description builds the Thread's first view.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Passed on.** No.
+
+## F38 · Artifacts: search and filter by type
+
+**At stake.** Library › Artifacts is a flat list with "Filter by name".
+
+**Decision (27 Oct).** A real search over artifacts, like the documents' one, with an advanced
+semantic (vector) option only if that isn't too costly, following industry practice; and a
+filter by type. The flat list doesn't scale.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Passed on.** No.
+
+## F39 · Model capabilities: fetched, kept with the models, and a connect button
+
+**At stake.** Library › Capabilities holds "capability overrides" items such as "Context sizes the
+host checked". Capabilities are already discovered: reported by providers, probed and observed;
+overrides only fill or correct gaps, because DMW never guesses an unknown value such as a context
+size (`docs/components/capabilities.md`, sources `override_project`, `override_host`,
+`reported`, `probed`, `observed`, lines 48-94). The guide's step 1.7 asks for such an override
+when `context_tokens` is unknown.
+
+**His direction (27 Oct).** Fetch what can be fetched. Model metadata belongs where the models
+live, with the connector, not as a Library category. Where a model is picked, a button connects
+the connector if none is connected (F32).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Open question (for him):** keep project-level overrides at all, and if so, set them where the
+model is picked rather than in the Library.
+
+**Passed on.** No.
+
+## F40 · The Workflow graph: typed ports, required or optional, and a clear legend
+
+**At stake.** Ports are named by each step's own input and output names (D1 of the graph design,
+accepted 26 Oct): "corpus", "expanded", "guideline", "labels". The legend explains four lines:
+solid "An earlier step's result, into the input it fills"; dashed "Read from the project, or
+prepared beforehand"; thin "Then: runs next, nothing passed"; dotted "runs only when someone
+starts it" (`frontend/src/features/workflows/graph/edgeKinds.ts`, `en/workflows.json:328-333`).
+Each output has a dot where its edge starts; an input row on a card's left edge also has a dot
+where an edge lands, which the legend doesn't show. Tabs on a card's top edge are inputs read
+from the band above; rows on the left are inputs an earlier step fills; rows on the right are
+outputs; an output no later step uses is hollow. A card opens to Does, Prompt, Reads, Gives,
+Agent, with "Open the step", "Edit…", "Ask the agent".
+
+**Decision (27 Oct).**
+- Each port shows its data type, and whether it's required (solid outline) or optional (dotted
+  outline).
+- The legend explains every mark that appears, including the dot where an arrow lands.
+- Each step card links to the step and lets you edit it (one action, F36).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Missing information (to propose):** each input's type, required or optional, and default;
+which inputs a person must give at the start; the step kind at a glance; in a run, each step's
+state.
+
+**Passed on.** No.
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
