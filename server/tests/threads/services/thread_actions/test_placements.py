@@ -5,17 +5,25 @@ are pure; the early wake's conditional update runs on the disposable test MongoD
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Final
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.state_machine import IllegalStateTransitionError
-from dmw.threads.domain.placements import PlacementEvent, PlacementState, active_placement, placed
+from dmw.threads.domain.placements import (
+    PlacementEvent,
+    PlacementState,
+    ThreadActivity,
+    active_placement,
+    placed,
+    require_snoozable,
+)
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.protocol.turns import TurnOutcome
-from dmw.threads.services.thread_actions.placements import wakes_snoozes
+from dmw.threads.services.thread_actions.placements import ThreadPlacements, wakes_snoozes
 from tests.content.mongo_support import (
     THREADS_TEST_DATABASE_PREFIX,
     mongo_test_connection,
@@ -25,6 +33,10 @@ from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from dmw.kernel.events import EventBus
+    from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.services.dependencies import ServiceContext
 
 NOW: Final = datetime(2026, 10, 27, 12, 0, tzinfo=UTC)
 LATER: Final = NOW + timedelta(hours=3)
@@ -120,8 +132,9 @@ async def test_the_log_wakes_every_snooze_that_began_before_it(tmp_path: Path) -
         assert (await storage.placements.find(cem, thread)).state is PlacementState.SETTLED
 
 
-def test_a_person_step_request_or_a_failed_turn_wakes_snoozes_and_finished_work_does_not() -> None:
-    """T3 Code's rule, read from the log: asking for something or failing wakes a snooze."""
+def test_only_a_person_step_request_wakes_snoozes() -> None:
+    """T3 Code's rule as Johannes narrowed it (27 Oct): asking a person for input wakes a
+    snooze; a working Thread can't be snoozed, so a failed turn has no wake of its own."""
     log = LogBuilder()
     log.started(workflow=True)
     turn = TurnId.generate()
@@ -133,8 +146,64 @@ def test_a_person_step_request_or_a_failed_turn_wakes_snoozes_and_finished_work_
     assert [wakes_snoozes(entry) for entry in log.entries] == [
         False,
         False,
-        True,
+        False,
         False,
         True,
         False,
     ]
+
+
+@pytest.mark.parametrize(
+    ("activity", "reason"),
+    [
+        (ThreadActivity(working=True, asks_for_input=False), "working"),
+        (ThreadActivity(working=False, asks_for_input=True), "input"),
+    ],
+)
+def test_a_working_thread_or_one_waiting_for_input_cant_be_snoozed(
+    activity: ThreadActivity, reason: str
+) -> None:
+    """Johannes (27 Oct): working Threads aren't snoozable; T3 Code refuses a pending
+    user-input request too."""
+    with pytest.raises(DmwError) as raised:
+        require_snoozable(activity)
+    assert (raised.value.code, raised.value.details["reason"]) == (ErrorCode.THREAD_BUSY, reason)
+    require_snoozable(ThreadActivity(working=False, asks_for_input=False))
+
+
+@pytest.mark.asyncio
+async def test_the_service_refuses_to_snooze_a_working_thread_before_writing() -> None:
+    """The refusal comes first: nothing is stored, and no list is told."""
+    stored: list[object] = []
+    published: list[object] = []
+
+    async def find(user_id: UserId, thread_id: ThreadId) -> object:
+        del user_id
+        return active_placement(thread_id)
+
+    async def save(*written: object) -> None:
+        stored.append(written)
+
+    async def publish(event: object) -> None:
+        published.append(event)
+
+    storage = SimpleNamespace(placements=SimpleNamespace(find=find, save=save))
+    context = cast("ServiceContext", SimpleNamespace(storage=storage, now=lambda: NOW))
+    service = ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
+    working = cast(
+        "ThreadRecord",
+        SimpleNamespace(
+            thread_id=ThreadId.generate(),
+            project_id=ProjectId.generate(),
+            open_turn_id=TurnId.generate().value,
+            open_human_step_entry=None,
+        ),
+    )
+    with pytest.raises(DmwError) as raised:
+        await service.place(UserId.generate(), working, PlacementEvent.SNOOZE, snoozed_until=LATER)
+    assert raised.value.code is ErrorCode.THREAD_BUSY
+    assert (stored, published) == ([], [])
+    settled = await service.place(
+        UserId.generate(), working, PlacementEvent.SETTLE, snoozed_until=None
+    )
+    assert settled.state is PlacementState.SETTLED, "settling a working Thread stays, as in T3"

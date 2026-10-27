@@ -743,11 +743,17 @@ log and the other participants' lists don't change.
   → `settled`; `snoozed` → `thread_asked` → `woke`. Other moves are `illegal_state_transition`;
   a missing or past time is `invalid_value`. People send the first four; `thread_asked` only
   comes from the log, and the route refuses it.
-- **Early wake.** On each appended entry, module C wakes every person's snooze of that Thread
-  that began before it, when the entry asks for a person step or a turn failed
-  (`wakes_snoozes`); finished work keeps it snoozed. A conditional update per snooze, so a
-  settle or wake written meanwhile stays. Recorded, not read from the list's status, so
-  answering the Thread doesn't undo the badge (Sol round 1, S2).
+- **What can be snoozed** (Johannes, 27 Oct: "Working threads are not snoozeable"; T3 Code
+  refuses a pending user-input request). A Thread with an open turn (queued, sent, running or
+  being cancelled) or a person step waiting for an answer can't be snoozed: `thread_busy`, with
+  `details.reason` `working` or `input` (`require_snoozable`). The web app offers no Snooze
+  then. Settling stays open at any time, as in T3 Code, and ends a snooze.
+- **Early wake.** On each appended entry that asks a person for input (a person step
+  requested), module C wakes every person's snooze of that Thread that began before it
+  (`wakes_snoozes`). A conditional update per snooze, so a settle or wake written meanwhile
+  stays. Recorded, not read from the list's status, so answering the Thread doesn't undo the
+  badge (Sol round 1, S2). A failed turn wakes nothing: no snooze begins while work runs, so
+  that case was an empty set and went (Johannes, 27 Oct).
 - **Live notice.** Every placement write, a person's or an early wake, publishes
   `ThreadPlacementChanged` after it is stored. The live hub's project feed sends those people's
   sockets that follow the project `thread_placements_changed` (no payload beyond the project),

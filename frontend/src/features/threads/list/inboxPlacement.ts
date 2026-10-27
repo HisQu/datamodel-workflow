@@ -8,8 +8,8 @@ import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 export type InboxPlace = "active" | "woke" | "snoozed" | "settled";
 
 /**
- * A snoozed Thread wakes when its time has come; the Thread wakes it earlier by asking for
- * input or failing, which module C records as `woke`, so answering it doesn't undo the badge.
+ * A snoozed Thread wakes when its time has come; the Thread wakes it earlier by asking a
+ * person for input, which module C records as `woke`, so answering it doesn't undo the badge.
  */
 export function inboxPlace(placement: ThreadPlacement | undefined, now: number): InboxPlace {
   switch (placement?.state) {

@@ -19,11 +19,11 @@ export interface ThreadPlacement {
   readonly state: PlacementState;
   /** ISO 8601, while settled. */
   readonly settledAt: string | null;
-  /** ISO 8601: when the snooze began; input asked for or a failure after it wakes the Thread early. */
+  /** ISO 8601: when the snooze began; a person's input asked for after it wakes the Thread early. */
   readonly snoozedAt: string | null;
   /** ISO 8601: when the snooze ends. */
   readonly snoozedUntil: string | null;
-  /** ISO 8601, while `woke`: when the Thread asked for input or failed (module C records it). */
+  /** ISO 8601, while `woke`: when the Thread asked a person for input (module C records it). */
   readonly wokeAt: string | null;
 }
 

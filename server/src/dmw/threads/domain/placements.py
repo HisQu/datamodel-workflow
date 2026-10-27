@@ -6,9 +6,13 @@ other participants' lists don't change. A Thread nobody placed is active, so onl
 and snoozed placements are stored.
 
 A snoozed Thread wakes in two ways, as in T3 Code. Its time passes: the web app reads that
-from `snoozed_until`, which can't be undone. Or it asks for input or fails after the snooze
+from `snoozed_until`, which can't be undone. Or it asks a person for input after the snooze
 began: module C records that as `woke` when the entry is appended, so the badge stays until
 the person opens the Thread, settles it or snoozes it again.
+
+What can be snoozed follows T3 Code too, and Johannes (27 Oct): a working Thread can't be
+snoozed, nor one waiting for a person's input. So no snooze begins while work runs, and a
+failed turn has no wake of its own.
 """
 
 from __future__ import annotations
@@ -41,7 +45,7 @@ class PlacementEvent(StrEnum):
     WAKE = "wake"
     """Ends a snooze early, or dismisses the Woke badge once it has ended."""
     THREAD_ASKED = "thread_asked"
-    """The Thread asked for input or failed after the snooze began; module C's own event."""
+    """The Thread asked a person for input after the snooze began; module C's own event."""
 
 
 PERSON_PLACEMENT_EVENTS: Final = frozenset(
@@ -73,14 +77,41 @@ class ThreadPlacement:
     state: PlacementState
     settled_at: datetime | None = None
     snoozed_at: datetime | None = None
-    """When the snooze began: input asked for or a failure after it wakes the Thread early."""
+    """When the snooze began: a person's input asked for after it wakes the Thread early."""
     snoozed_until: datetime | None = None
     woke_at: datetime | None = None
-    """When the Thread asked for input or failed, while `woke`."""
+    """When the Thread asked a person for input, while `woke`."""
 
 
 def active_placement(thread_id: ThreadId) -> ThreadPlacement:
     return ThreadPlacement(thread_id=thread_id, state=PlacementState.ACTIVE)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ThreadActivity:
+    """What the Thread is doing now, as far as a snooze goes."""
+
+    working: bool
+    """It has an open turn: queued, sent to the connector, running or being cancelled."""
+    asks_for_input: bool
+    """A person step waits for an answer."""
+
+
+def require_snoozable(activity: ThreadActivity) -> None:
+    """A working Thread can't be snoozed (Johannes, 27 Oct), nor one that waits for a person's
+    input (T3 Code refuses a pending user-input request alike)."""
+    if activity.working:
+        raise DmwError(
+            ErrorCode.THREAD_BUSY,
+            "A working Thread can't be snoozed. Snooze it once its turn has ended.",
+            details={"reason": "working"},
+        )
+    if activity.asks_for_input:
+        raise DmwError(
+            ErrorCode.THREAD_BUSY,
+            "This Thread waits for a person's input and can't be snoozed. Answer the step first.",
+            details={"reason": "input"},
+        )
 
 
 def placed(

@@ -75,7 +75,12 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
       </Link>
       {/* Above the rows below it. */}
       <span className="app-surface absolute right-1 top-1 z-10 flex items-center gap-0.5 rounded opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-        <ThreadRowActions title={summary.title} place={place} onPlace={onPlace} />
+        <ThreadRowActions
+          title={summary.title}
+          place={place}
+          snoozable={summary.openTurn === null && summary.openHumanStepEntry === null}
+          onPlace={onPlace}
+        />
       </span>
     </li>
   );

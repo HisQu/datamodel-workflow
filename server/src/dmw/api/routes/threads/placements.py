@@ -34,10 +34,10 @@ class ThreadPlacementBody(_Body):
     state: PlacementState
     settled_at: datetime | None
     snoozed_at: datetime | None
-    """When the snooze began: input asked for or a failure after it wakes the Thread early."""
+    """When the snooze began: a person's input asked for after it wakes the Thread early."""
     snoozed_until: datetime | None
     woke_at: datetime | None
-    """When the Thread asked for input or failed, while `woke`."""
+    """When the Thread asked a person for input, while `woke`."""
 
     @classmethod
     def of(cls, placement: ThreadPlacement) -> Self:
