@@ -418,6 +418,7 @@
     "subWorkflow": "Unter-Workflow"
   },
   "inThread": {
+    "decidedIn": "In seinem Thread entschieden",
     "elsewhere": "Über diesen Änderungssatz entscheidet ein anderer Thread; dort wird geantwortet.",
     "noChangeSet": "Die Eingabe dieses Prüfschritts nennt noch keinen Änderungssatz.",
     "openOwner": "Diesen Thread öffnen"

@@ -69,6 +69,13 @@ describe("thread display status", () => {
     expect(openHumanStepEntry(4, [entry(5, { kind: "workflow_event", event: "left", step_key: null, workflow: null })])).toBeNull();
   });
 
+  it("keeps a review step waiting after one curator's approval, until a settling answer (ADR-0026 D2)", () => {
+    const answer = (number: number, decision: "approve" | "merge") =>
+      entry(number, { kind: "human_input", answers_entry: 4, comment: null, choice: null, result: null, review: { decision, acknowledgement: null, release: null, send_back_to: null } } as never);
+    expect(openHumanStepEntry(null, [humanStep(4), answer(5, "approve")])).toBe(4);
+    expect(openHumanStepEntry(null, [humanStep(4), answer(5, "approve"), answer(6, "merge")])).toBeNull();
+  });
+
   it("counts the latest finished turn", () => {
     expect(lastTurnFailed([finished(3, "failed")])).toBe(true);
     expect(lastTurnFailed([finished(3, "failed"), later(4)])).toBe(true);

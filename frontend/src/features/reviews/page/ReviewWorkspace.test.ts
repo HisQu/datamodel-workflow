@@ -3,20 +3,26 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { ReviewSubject } from "../../../api/content/reviewDecoders";
+import type { ChangeSetState, ReviewSubject } from "../../../api/content/reviewDecoders";
 import ReviewWorkspace, { type ReviewPlace } from "./ReviewWorkspace";
 
-const { redirect, review, pending } = vi.hoisted(() => ({
-  redirect: vi.fn(),
-  review: { subject: null as ReviewSubject | null },
-  pending: () => new Promise<never>(() => undefined),
-}));
+interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState }
+
+const { redirect, review, pending } = vi.hoisted(() => {
+  const shown: FictionalReview = { subject: null, state: "open" };
+  return { redirect: vi.fn(), review: shown, pending: () => new Promise<never>(() => undefined) };
+});
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../../shell/workspace", () => ({ usePaneQuery: () => [new URLSearchParams("unit=item:core"), vi.fn()], usePaneRedirect: () => redirect }));
 vi.mock("../../../api/content/reviewsApi", async () => {
   const fixtures = await import("../state/reviewFixtures");
-  return { getReview: () => Promise.resolve(fixtures.fictionalReview({ reviewSubject: review.subject })) };
+  return {
+    getReview: () => {
+      const base = fixtures.fictionalReview({ reviewSubject: review.subject });
+      return Promise.resolve({ ...base, changeSet: { ...base.changeSet, state: review.state } });
+    },
+  };
 });
 vi.mock("../../../api/content/curationApi", () => ({ getCandidates: pending, getUnits: pending, markUnit: vi.fn() }));
 vi.mock("../../../api/content/discussionsApi", () => ({ getReviewDiscussion: pending }));
@@ -57,6 +63,15 @@ it("hands an old review address over to the Thread step that decides it, keeping
   await show({ kind: "address" });
   expect(redirect).toHaveBeenCalledWith("/threads/thread-1?step=review&unit=item%3Acore");
   expect(container.textContent).not.toContain("decision");
+});
+
+it("keeps a decided change set's review at its address, where its settled step is no longer shown", async () => {
+  review.subject = { threadId: "thread-1", stepKey: "review" };
+  review.state = "merged";
+  await show({ kind: "address" });
+  review.state = "open";
+  expect(redirect).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("reviews.inThread.decidedIn");
 });
 
 it("reviews a change set made outside any Workflow at its address, until ensured review Threads exist", async () => {

@@ -33,6 +33,7 @@ import { chipClassName } from "../../../ui/styles/chipStyles";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { appPaths } from "../../../shared/routing/appPaths";
+import { waitingReviewStep } from "../inbox/reviewAddress";
 
 /** The width of a closed column's rail; the focus pane takes the rest (web-app.md WA-1). */
 const RAIL_WIDTH = "2.25rem";
@@ -246,12 +247,13 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   }, [row, rows, groups, select, canMark, mark, openDiscussion, outlineOpen, setOutlineOpen, contextOpen, setContextOpen]);
 
   const subject = loaded?.reviewSubject ?? null;
-  const handOver = place.kind === "address" && subject !== null;
+  const waitingStep = loaded === null ? null : waitingReviewStep(loaded);
+  const handOver = place.kind === "address" && waitingStep !== null;
   useEffect(() => {
     if (handOver) {
-      redirect(appPaths.threadStep(subject.threadId, subject.stepKey, search.get("unit")));
+      redirect(appPaths.threadStep(waitingStep.threadId, waitingStep.stepKey, search.get("unit")));
     }
-  }, [handOver, subject, redirect, search]);
+  }, [handOver, waitingStep, redirect, search]);
 
   if (handOver) return <LoadingIndicator label={t("common.loading")} className="py-10" />;
   if (review.state.status !== "loaded") return <LoadStatus state={review.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={review.reload} />;
@@ -274,6 +276,11 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <ReviewHeader review={value} compact={place.kind === "step"} />
+          {place.kind === "address" && subject !== null ? (
+            <p className="text-sm">
+              <Link to={appPaths.thread(subject.threadId)} className="app-link underline">{t("reviews.inThread.decidedIn")}</Link>
+            </p>
+          ) : null}
         </div>
         <PresenceBar
           present={presence.present}

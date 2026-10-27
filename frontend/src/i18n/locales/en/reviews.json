@@ -409,6 +409,7 @@
     "subWorkflow": "sub-workflow"
   },
   "inThread": {
+    "decidedIn": "Decided in its Thread",
     "elsewhere": "Another Thread decides this change set; answers are given there.",
     "noChangeSet": "This review step's input names no change set yet.",
     "openOwner": "Open that Thread"
