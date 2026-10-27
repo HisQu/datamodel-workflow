@@ -62,6 +62,9 @@ details dl { margin: .6rem 0 .3rem; }
 .answers .note { color: var(--muted); font-size: .9em; }
 .answer-approved { color: var(--approve); font-weight: 600; }
 .answer-denied { color: var(--decline); font-weight: 600; }
+.agent-ready { color: var(--approve); font-weight: 600; }
+.agent-not_logged_in, .agent-not_installed, .agent-failed { color: var(--decline); font-weight: 600; }
+.agent-off { font-weight: 600; }
 .notice { border-left: 3px solid var(--approve); padding: .5rem .9rem; background: var(--sheet); margin: 0 0 1.2rem; }
 .notice.problem { border-left-color: var(--decline); }
 .rule { border-left: 3px solid var(--rule); padding-left: .9rem; }

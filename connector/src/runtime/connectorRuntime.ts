@@ -36,9 +36,12 @@ import { WorkspaceManager } from "../workspaces/hosted/workspaceManager.js";
 import { removeLeftoverSessionFolders } from "../workspaces/workingFolders.js";
 import { connectorVersion } from "../config/connectorVersion.js";
 import { ProcessLock } from "./processLock.js";
+import { RuntimeAgentControl } from "./runtimeAgentControl.js";
 
 export interface ConnectorRuntimeInput {
   readonly configuration: ConnectorConfiguration;
+  /** Where `configuration` came from; the PC's own page writes agent changes there (F49). */
+  readonly configurationFile: string;
   readonly origin: ServerOrigin;
   readonly pairing: PairingRecord;
   readonly dataDirectory: string;
@@ -95,7 +98,14 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     // Kept as it is, unused and unwritten: probed and observed facts are not stored this run (R3-8).
     if (unsupportedFacts !== null) logger.log("warn", "capability_facts_format_unsupported", { format: unsupportedFacts });
     const consentStore = new ToolConsentStore(input.serverDirectory);
-    const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined));
+    const initializeTimeoutMilliseconds = configuration.limits.agent_initialize_timeout_seconds * 1000;
+    const agentControl = new RuntimeAgentControl({
+      configuration,
+      configurationFile: input.configurationFile,
+      signIn: { dataDirectory: input.dataDirectory, connectorVersion, initializeTimeoutMilliseconds },
+      logger: logger.child({ component: "agents" }),
+    });
+    const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined), undefined, agentControl);
     approvalPage = page;
     const reporter = new CapabilityReporter({
       configuration,
@@ -103,7 +113,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       probeOptions: {
         dataDirectory: input.dataDirectory,
         connectorVersion,
-        initializeTimeoutMilliseconds: configuration.limits.agent_initialize_timeout_seconds * 1000,
+        initializeTimeoutMilliseconds,
         logger: logger.child({ component: "capabilities" }),
       },
       apiKeys,
@@ -111,6 +121,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       gta,
       approvalPageUrl: page.url,
     });
+    agentControl.attach(reporter);
     // API routes are checked in the background: the first start installs GTA (ADR-0020).
     await reporter.discoverAgents();
     const inBackground = (task: Promise<void>, event: string): void => {

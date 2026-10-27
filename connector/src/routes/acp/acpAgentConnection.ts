@@ -55,7 +55,16 @@ export class AcpAgentConnection {
     });
   }
 
-  static async start(launch: ProcessLaunch, initializeTimeoutMilliseconds: number, connectorVersion: string): Promise<AcpAgentConnection> {
+  /**
+   * `signIn`: the connector can start the agent's own login program, so the agent may
+   * announce `terminal` login methods (ACP `auth.terminal`); only signing in asks for that.
+   */
+  static async start(
+    launch: ProcessLaunch,
+    initializeTimeoutMilliseconds: number,
+    connectorVersion: string,
+    options: { readonly signIn?: boolean } = {},
+  ): Promise<AcpAgentConnection> {
     const child = spawnProcessTree(launch);
     // Adapter diagnostics may echo prompts; they are drained, never logged.
     child.stderr.resume();
@@ -86,7 +95,11 @@ export class AcpAgentConnection {
         Promise.race([
           connection.agent.request(methods.agent.initialize, {
             protocolVersion: PROTOCOL_VERSION,
-            clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+            clientCapabilities: {
+              fs: { readTextFile: false, writeTextFile: false },
+              terminal: false,
+              ...(options.signIn === true ? { auth: { terminal: true } } : {}),
+            },
             clientInfo: { ...clientInformation, version: connectorVersion },
           }),
           spawnFailure,
@@ -139,6 +152,11 @@ export class AcpAgentConnection {
     const response = await this.connection.agent.request(methods.agent.session.setConfigOption, { sessionId, configId, value });
     this.configBySession.set(sessionId, response.configOptions);
     return response.configOptions;
+  }
+
+  /** ACP `authenticate` with a method the agent runs itself, such as a login in the browser. */
+  async authenticate(methodId: string): Promise<void> {
+    await this.connection.agent.request(methods.agent.authenticate, { methodId });
   }
 
   async setMode(sessionId: string, modeId: string): Promise<void> {

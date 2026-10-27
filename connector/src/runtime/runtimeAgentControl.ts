@@ -1,0 +1,94 @@
+import type { AgentControl, AgentPageEntry } from "../approvalPage/agentControl.js";
+import type { CapabilityReporter } from "../capabilities/capabilityReporter.js";
+import { builtInAgents, isBuiltInAgent } from "../config/agentCatalogue.js";
+import { ConfigurationWriter } from "../config/configurationWriter.js";
+import { ConfigurationError, loadConfiguration, type ConnectorConfiguration } from "../config/loadConfiguration.js";
+import type { Logger } from "../logging/logger.js";
+import { signInAgent, type SignInOptions } from "../routes/acp/agentSignIn.js";
+
+const loginTimeoutMilliseconds = 10 * 60 * 1000;
+
+export interface RuntimeAgentControlInput {
+  readonly configuration: ConnectorConfiguration;
+  readonly configurationFile: string;
+  readonly signIn: Omit<SignInOptions, "presentation" | "loginTimeoutMilliseconds">;
+  readonly logger: Logger;
+}
+
+/**
+ * The running connector's agents for the PC's own page (F49): what the reporter knows of
+ * each, signing one in without a window, and turning one on or off through the one writer
+ * of connector.toml. The page starts before discovery, so the reporter is attached later.
+ *
+ * A change applies at once: the running connector's configuration holds the agent as the
+ * file now says, which every part reads at use (a turn's admission, the report). A session
+ * already open with an agent turned off ends with its Thread; no new turn starts on it.
+ */
+export class RuntimeAgentControl implements AgentControl {
+  private reporter: CapabilityReporter | null = null;
+  private readonly signingIn = new Set<string>();
+
+  constructor(private readonly input: RuntimeAgentControlInput) {}
+
+  attach(reporter: CapabilityReporter): void {
+    this.reporter = reporter;
+  }
+
+  entries(): AgentPageEntry[] {
+    const { agents } = this.input.configuration;
+    const ids = [...new Set([...Object.keys(builtInAgents), ...Object.keys(agents)])].sort();
+    return ids.map((agentId): AgentPageEntry => {
+      const agent = agents[agentId];
+      if (agent === undefined) return { agent_id: agentId, title: null, state: "off", detail: null, signing_in: false, hint: null };
+      const status = this.reporter?.agentStatus(agentId) ?? { status: "failed" as const, detail: "Still starting.", title: null };
+      return {
+        agent_id: agentId,
+        title: status.title,
+        state: status.status,
+        detail: status.detail,
+        signing_in: this.signingIn.has(agentId),
+        hint: (status.status === "not_installed" ? agent.install_hint : agent.login_hint) ?? null,
+      };
+    });
+  }
+
+  signIn(agentId: string): boolean {
+    const agent = this.input.configuration.agents[agentId];
+    const reporter = this.reporter;
+    if (agent === undefined || reporter === null || this.signingIn.has(agentId)) return false;
+    this.signingIn.add(agentId);
+    const logger = this.input.logger;
+    logger.log("info", "agent_sign_in_started", { agent_id: agentId });
+    void signInAgent(agentId, agent, { ...this.input.signIn, presentation: "background", loginTimeoutMilliseconds })
+      .then(async (outcome) => {
+        logger.log(outcome.kind === "finished" ? "info" : "warn", "agent_sign_in_ended", { agent_id: agentId, outcome: outcome.kind });
+        await reporter.recheckAgent(agentId);
+      })
+      .catch(() => { logger.log("error", "agent_sign_in_failed", { agent_id: agentId }); })
+      .finally(() => { this.signingIn.delete(agentId); });
+    return true;
+  }
+
+  setEnabled(agentId: string, enabled: boolean): boolean {
+    if (!isBuiltInAgent(agentId) && this.input.configuration.agents[agentId] === undefined) return false;
+    try {
+      const change = new ConfigurationWriter(this.input.configurationFile).setAgentEnabled(agentId, enabled);
+      if (change === "changed") this.apply(agentId);
+      return true;
+    } catch (error) {
+      if (!(error instanceof ConfigurationError)) throw error;
+      this.input.logger.log("warn", "agent_enable_refused", { agent_id: agentId, problem: error.message });
+      return false;
+    }
+  }
+
+  /** Takes the agent as the file now says into the running configuration, and checks it again. */
+  private apply(agentId: string): void {
+    const agent = loadConfiguration(this.input.configurationFile).agents[agentId];
+    const { agents } = this.input.configuration;
+    if (agent === undefined) Reflect.deleteProperty(agents, agentId);
+    else agents[agentId] = agent;
+    this.input.logger.log("info", "agent_turned", { agent_id: agentId, on: agent !== undefined });
+    void this.reporter?.recheckAgent(agentId).catch(() => { this.input.logger.log("error", "agent_recheck_failed", { agent_id: agentId }); });
+  }
+}

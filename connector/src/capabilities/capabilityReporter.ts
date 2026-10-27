@@ -329,22 +329,38 @@ export class CapabilityReporter implements AgentObservations {
     return catalogues;
   }
 
+  /** An agent's status as reported, and why it is not ready; the report and the local page share it. */
+  agentStatus(agentId: string): { readonly status: AgentReport["status"]; readonly detail: string | null; readonly title: string | null } {
+    const state = this.agents.get(agentId);
+    const probe = state?.probe ?? null;
+    const title = probe?.kind === "initialized" ? (probe.agentInfo?.title ?? probe.agentInfo?.name ?? null) : null;
+    if (state?.observedStatus) return { status: state.observedStatus.status, detail: state.observedStatus.detail, title };
+    if (probe?.kind === "initialized") return { status: "ready", detail: null, title };
+    if (probe !== null) return { status: probe.kind, detail: probe.detail, title };
+    return { status: "failed", detail: "The agent has not been probed yet.", title };
+  }
+
+  /**
+   * After a sign-in, or the agent turned on: `initialize` again, then one probe session, so the
+   * status is the agent's own. An agent turned off leaves the report.
+   */
+  async recheckAgent(agentId: string): Promise<void> {
+    const agent = this.dependencies.configuration.agents[agentId];
+    if (agent === undefined) {
+      if (this.agents.delete(agentId)) this.notifyChange();
+      return;
+    }
+    await this.discoverAgent(agentId, agent);
+    if (this.agents.get(agentId)?.probe?.kind === "initialized") await this.refreshAgent(agentId, false);
+    this.notifyChange();
+  }
+
   private agentReport(agentId: string, profileKind: AgentReport["profile_kind"], reportMessageId: string, budget: CatalogueBudget | undefined): AgentReport {
     const state = this.agents.get(agentId);
     const probe = state?.probe ?? null;
     const initialized = probe?.kind === "initialized" ? probe : null;
-    let status: AgentReport["status"] = "failed";
-    let problem: ReportedProblem | null = { code: "agent_unavailable", detail: "The agent has not been probed yet." };
-    if (state?.observedStatus) {
-      status = state.observedStatus.status;
-      problem = { code: "agent_unavailable", detail: state.observedStatus.detail };
-    } else if (probe?.kind === "initialized") {
-      status = "ready";
-      problem = null;
-    } else if (probe !== null) {
-      status = probe.kind;
-      problem = { code: "agent_unavailable", detail: probe.detail };
-    }
+    const { status, detail } = this.agentStatus(agentId);
+    const problem: ReportedProblem | null = detail === null ? null : { code: "agent_unavailable", detail };
     return {
       agent_id: agentId,
       status,

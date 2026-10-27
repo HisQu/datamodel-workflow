@@ -3,6 +3,7 @@ import net from "node:net";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { AgentControl, AgentPageEntry } from "../../src/approvalPage/agentControl.js";
 import { ApprovalPageServer } from "../../src/approvalPage/approvalPageServer.js";
 import { PageAccess, requestProblem, sessionLifetimeMilliseconds, unlockTokenLifetimeMilliseconds } from "../../src/approvalPage/pageAccess.js";
 import { writePageAddress } from "../../src/approvalPage/pageAddress.js";
@@ -70,12 +71,12 @@ describe("the approval page server", () => {
   let page: ApprovalPageServer | null = null;
   afterEach(async () => { await page?.stop(); page = null; });
 
-  async function started() {
+  async function started(agents?: AgentControl) {
     const store = new ToolConsentStore(temporaryDirectory("approval-page"));
     const start = toolTurnStartMessage().payload;
     store.recordRequest(consentRequestOf({ ...start, provenance: { author: "Fictional author", reviewers: ["Fictional curator"] } }, null, new Date()));
     const links: string[] = [];
-    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: silentLogger, onSignInLinkRequested: (link) => { links.push(link); return false; } });
+    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: silentLogger, onSignInLinkRequested: (link) => { links.push(link); return false; }, ...(agents === undefined ? {} : { agents }) });
     return { page, store, start, links };
   }
 
@@ -97,7 +98,7 @@ describe("the approval page server", () => {
     const { page: target } = await started();
     const shell = await request(target, "GET", "/", {});
     expect(shell.status).toBe(200);
-    expect(shell.body).toContain("Tool approvals on this PC");
+    expect(shell.body).toContain("DMW on this PC");
     expect(shell.body).not.toContain("fake_tool");
     expect(shell.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(shell.headers["referrer-policy"]).toBe("no-referrer");
@@ -189,6 +190,32 @@ describe("the approval page server", () => {
     expect(answered.status).toBe(200);
     expect(store.answers()).toEqual([expect.objectContaining({ tool_ref: start.tool.tool.ref, answer: "approved", via: "page" })]);
     expect(JSON.parse(answered.body)).toMatchObject({ waiting: [] });
+  });
+
+  it("connects the PC's agents only for the owner signed in to the page (F49)", async () => {
+    const calls: string[] = [];
+    const entries: AgentPageEntry[] = [{ agent_id: "claude-code", title: "Claude Agent", state: "not_logged_in", detail: "The agent asks for a login.", signing_in: false, hint: null }];
+    const agents: AgentControl = {
+      entries: () => entries,
+      signIn: (agentId) => { calls.push(`sign-in ${agentId}`); return agentId === "claude-code"; },
+      setEnabled: (agentId, enabled) => { calls.push(`${agentId} ${String(enabled)}`); return true; },
+    };
+    const { page: target } = await started(agents);
+    const json = { "content-type": "application/json", origin: target.origin };
+    expect((await request(target, "POST", "/api/agents/sign-in", json, { agent_id: "claude-code" })).status).toBe(401);
+    expect(calls).toEqual([]);
+
+    const token = new URL(target.signInLink()).hash.replace("#unlock=", "");
+    const { session } = JSON.parse((await request(target, "POST", "/api/session", json, { token })).body) as { session: string };
+    const bearer = { ...json, authorization: `Bearer ${session}` };
+    expect((await request(target, "POST", "/api/agents/sign-in", { ...bearer, origin: webApp }, { agent_id: "claude-code" })).status).toBe(403);
+    const signedIn = await request(target, "POST", "/api/agents/sign-in", bearer, { agent_id: "claude-code" });
+    expect(signedIn.status).toBe(200);
+    expect(JSON.parse(signedIn.body)).toMatchObject({ agents: entries });
+    expect((await request(target, "POST", "/api/agents/sign-in", bearer, { agent_id: "nobody" })).status).toBe(400);
+    expect((await request(target, "POST", "/api/agents/enabled", bearer, { agent_id: "opencode", enabled: false })).status).toBe(200);
+    expect((await request(target, "POST", "/api/agents/enabled", bearer, { agent_id: "../x", enabled: false })).status).toBe(400);
+    expect(calls).toEqual(["sign-in claude-code", "sign-in nobody", "opencode false"]);
   });
 
   it("sends a sign-in link to the owner, never to the asker, at most every few seconds", async () => {
