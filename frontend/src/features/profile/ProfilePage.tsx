@@ -13,6 +13,7 @@ import DefinitionListItem from "../../ui/layout/DefinitionListItem";
 import SignUpNotifications from "./SignUpNotifications";
 import SidebarLayoutPreferences from "./preferences/SidebarLayoutPreferences";
 import ThreadViewPreferences from "./ThreadViewPreferences";
+import MemoryPreferences from "./MemoryPreferences";
 import WorkflowViewPreferences from "./WorkflowViewPreferences";
 import Chip from "../../ui/feedback/Chip";
 import AvatarSettings from "./avatar/AvatarSettings";
@@ -39,6 +40,7 @@ export default function ProfilePage() {
         <SidebarLayoutPreferences />
         <ThreadViewPreferences />
         <WorkflowViewPreferences />
+        <MemoryPreferences />
       </section>
     </div>
   );

@@ -460,14 +460,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your view settings */
+        /** Your own settings */
         get: operations["read_preferences_api_accounts_users_me_preferences_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Change some of your view settings */
+        /** Change some of your own settings */
         patch: operations["change_preferences_api_accounts_users_me_preferences_patch"];
         trace?: never;
     };
@@ -2938,7 +2938,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What becomes of a memory an agent saves, per scope */
+        /** What becomes of a project memory an agent saves in this project */
         get: operations["read_memory_policy_api_projects__project_id__memory_policy_get"];
         /** Set the project's agent memory policy (project administrators) */
         put: operations["set_memory_policy_api_projects__project_id__memory_policy_put"];
@@ -4044,7 +4044,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "review_change" | "read_repository" | "push_repository" | "make_release" | "manage_server_keys";
+        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -4148,8 +4148,9 @@ export interface components {
         };
         /**
          * AgentMemoryPolicy
-         * @description What becomes of a memory an agent saves, per project and scope (MEM-2).
-         *     Built provisionally, awaiting acceptance.
+         * @description What becomes of a memory an agent saves (MEM-2): for project scope the project's
+         *     setting, for personal scope the host's own (ADR-0031 D5). Built provisionally,
+         *     awaiting acceptance.
          * @enum {string}
          */
         AgentMemoryPolicy: "keep" | "confirm" | "off";
@@ -9413,14 +9414,12 @@ export interface components {
         };
         /** MemoryPolicyBody */
         MemoryPolicyBody: {
-            personal: components["schemas"]["AgentMemoryPolicy"];
             project: components["schemas"]["AgentMemoryPolicy"];
         };
         /** MemoryPolicyViewBody */
         MemoryPolicyViewBody: {
             /** May Change */
             may_change: boolean;
-            personal: components["schemas"]["AgentMemoryPolicy"];
             project: components["schemas"]["AgentMemoryPolicy"];
         };
         /**
@@ -10063,6 +10062,13 @@ export interface components {
             /** Skills */
             skills: components["schemas"]["PersonalSkill"][];
         };
+        /**
+         * PersonalMemoryPolicy
+         * @description What becomes of a memory the person's agent saves in personal scope (memory.md
+         *     MEM-2). Module C reads it for each such save.
+         * @enum {string}
+         */
+        PersonalMemoryPolicy: "keep" | "confirm" | "off";
         /** PersonalPlugin */
         PersonalPlugin: {
             /** Loaded */
@@ -10630,12 +10636,27 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "memory_keep_roles" | "memory_edit_roles" | "memory_approve_roles";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
          */
         ProjectRulesBody: {
+            /**
+             * Memory Approve Roles
+             * @description The project roles that may confirm or discard proposed project memories (built provisionally).
+             */
+            memory_approve_roles: components["schemas"]["ProjectRole"][];
+            /**
+             * Memory Edit Roles
+             * @description The project roles that may edit, retire, restore and delete any project memory; its owner always may (built provisionally).
+             */
+            memory_edit_roles: components["schemas"]["ProjectRole"][];
+            /**
+             * Memory Keep Roles
+             * @description The project roles that may keep project memories (ADR-0031 D5, built provisionally).
+             */
+            memory_keep_roles: components["schemas"]["ProjectRole"][];
             /**
              * Merge Rules
              * @description One rule per kind of change (ADR-0028).
@@ -14488,6 +14509,8 @@ export interface components {
         };
         /** UserPreferencesBody */
         UserPreferencesBody: {
+            /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
+            personal_memory_policy: components["schemas"]["PersonalMemoryPolicy"];
             workflow_graph_density: components["schemas"]["WorkflowGraphDensity"];
         };
         /**
@@ -14495,6 +14518,7 @@ export interface components {
          * @description The settings to change; a setting left out stays as it is.
          */
         UserPreferencesChangeBody: {
+            personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
             workflow_graph_density?: components["schemas"]["WorkflowGraphDensity"] | null;
         };
         /** ValidationError */

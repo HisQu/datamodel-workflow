@@ -12,6 +12,7 @@ import ExportSection from "./export/ExportSection";
 import GroupsSection from "./groups/GroupsSection";
 import PermissionHistoryPanel from "./history/PermissionHistoryPanel";
 import MembersSection from "./members/MembersSection";
+import MemoriesSection from "./memories/MemoriesSection";
 import RulesSections from "./rules/RulesSections";
 
 /**
@@ -46,6 +47,7 @@ export default function ProjectSettingsPage() {
         <MembersSection projectId={summary.projectId} projectName={summary.name} newMemberRole={settings.value.rules.newMemberRole} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} />
         <GroupsSection projectId={summary.projectId} permitted={permittedActions} onChanged={permissionsChanged} />
         <RulesSections projectId={summary.projectId} settings={settings.value} permitted={permittedActions} onChanged={() => { refreshSettings(); permissionsChanged(); }} />
+        <MemoriesSection projectId={summary.projectId} />
         <ExportSection projectId={summary.projectId} canRelease={permittedActions.has(RELEASE_ACTION)} />
         {permittedActions.has("manage_members") ? <PermissionHistoryPanel projectId={summary.projectId} /> : null}
       </Fragment>

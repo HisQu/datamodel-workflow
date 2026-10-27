@@ -52,18 +52,11 @@ export interface Memory {
   readonly mayConfirm: boolean;
 }
 
+/** The project's agent memory policy for project memories; the personal one is each person's own (ADR-0031 D5). */
 export interface MemoryPolicy {
-  readonly personal: AgentMemoryPolicy;
   readonly project: AgentMemoryPolicy;
-  /** The caller administers the project. */
+  /** The caller may change it. */
   readonly mayChange: boolean;
-}
-
-export interface CleanupReport {
-  readonly flagged: number;
-  readonly retired: number;
-  readonly expired: number;
-  readonly purged: number;
 }
 
 function decodeSource(value: unknown): MemorySource {
@@ -93,19 +86,8 @@ export function decodeMemory(value: unknown): Memory {
 function decodePolicy(value: unknown): MemoryPolicy {
   const object = readObject(value, "memory policy");
   return {
-    personal: readOneOf(object, "personal", AGENT_MEMORY_POLICIES),
     project: readOneOf(object, "project", AGENT_MEMORY_POLICIES),
     mayChange: readBoolean(object, "may_change"),
-  };
-}
-
-function decodeReport(value: unknown): CleanupReport {
-  const object = readObject(value, "cleanup report");
-  return {
-    flagged: readInteger(object, "flagged"),
-    retired: readInteger(object, "retired"),
-    expired: readInteger(object, "expired"),
-    purged: readInteger(object, "purged"),
   };
 }
 
@@ -153,10 +135,6 @@ export function readMemoryPolicy(projectId: string, signal?: AbortSignal): Promi
   return requestJson({ method: "GET", path: policyPath(projectId), signal, decodeResponse: decodePolicy });
 }
 
-export function setMemoryPolicy(projectId: string, personal: AgentMemoryPolicy, project: AgentMemoryPolicy): Promise<MemoryPolicy> {
-  return requestJson({ method: "PUT", path: policyPath(projectId), body: jsonBody({ personal, project }), decodeResponse: decodePolicy });
-}
-
-export function runMemoryCleanup(projectId: string): Promise<CleanupReport> {
-  return requestJson({ method: "POST", path: memoriesPath(projectId, "/cleanup"), decodeResponse: decodeReport });
+export function setMemoryPolicy(projectId: string, project: AgentMemoryPolicy): Promise<MemoryPolicy> {
+  return requestJson({ method: "PUT", path: policyPath(projectId), body: jsonBody({ project }), decodeResponse: decodePolicy });
 }

@@ -18,6 +18,21 @@
   "displayName": "Name",
   "email": "E-Mail",
   "logout": "Abmelden",
+  "memories": {
+    "personalPolicy": "Erinnerungen, die Ihre Agenten nur für Sie speichern",
+    "policies": {
+      "confirm": "Auf meine Bestätigung warten",
+      "keep": "Sofort behalten",
+      "off": "Agenten nicht speichern lassen"
+    },
+    "policyHelp": {
+      "confirm": "Jede wartet in ihrem Erinnerungs-Thread, bis Sie sie bestätigen oder verwerfen.",
+      "keep": "Die Erinnerung eines Agenten ist sofort aktiv; Sie können sie weiterhin zurückziehen.",
+      "off": "Agenten können die Erinnerungen, die Sie selbst behalten, weiterhin lesen."
+    },
+    "saved": "Wird mit Ihrem Konto gespeichert, für jedes Projekt.",
+    "title": "Erinnerungen"
+  },
   "notifySignUps": "E-Mail bei neuen Registrierungen (wenn für diese Installation aktiviert)",
   "pages": {
     "account": "Konto",

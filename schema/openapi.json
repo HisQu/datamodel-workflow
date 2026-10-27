@@ -209,6 +209,9 @@
           "read_repository",
           "push_repository",
           "make_release",
+          "keep_project_memory",
+          "edit_project_memory",
+          "approve_project_memory",
           "manage_server_keys"
         ],
         "title": "Action",
@@ -415,7 +418,7 @@
         "type": "object"
       },
       "AgentMemoryPolicy": {
-        "description": "What becomes of a memory an agent saves, per project and scope (MEM-2).\nBuilt provisionally, awaiting acceptance.",
+        "description": "What becomes of a memory an agent saves (MEM-2): for project scope the project's\nsetting, for personal scope the host's own (ADR-0031 D5). Built provisionally,\nawaiting acceptance.",
         "enum": ["keep", "confirm", "off"],
         "title": "AgentMemoryPolicy",
         "type": "string"
@@ -9073,10 +9076,9 @@
       "MemoryPolicyBody": {
         "additionalProperties": false,
         "properties": {
-          "personal": {"$ref": "#/components/schemas/AgentMemoryPolicy"},
           "project": {"$ref": "#/components/schemas/AgentMemoryPolicy"}
         },
-        "required": ["personal", "project"],
+        "required": ["project"],
         "title": "MemoryPolicyBody",
         "type": "object"
       },
@@ -9084,10 +9086,9 @@
         "additionalProperties": false,
         "properties": {
           "may_change": {"title": "May Change", "type": "boolean"},
-          "personal": {"$ref": "#/components/schemas/AgentMemoryPolicy"},
           "project": {"$ref": "#/components/schemas/AgentMemoryPolicy"}
         },
-        "required": ["personal", "project", "may_change"],
+        "required": ["project", "may_change"],
         "title": "MemoryPolicyViewBody",
         "type": "object"
       },
@@ -10094,6 +10095,12 @@
         ],
         "title": "PersonalLayerRecord",
         "type": "object"
+      },
+      "PersonalMemoryPolicy": {
+        "description": "What becomes of a memory the person's agent saves in personal scope (memory.md\nMEM-2). Module C reads it for each such save.",
+        "enum": ["keep", "confirm", "off"],
+        "title": "PersonalMemoryPolicy",
+        "type": "string"
       },
       "PersonalPlugin": {
         "properties": {
@@ -11114,7 +11121,10 @@
           "personal_skills_in_shared_threads",
           "publish_to_researchspace",
           "pinning_projects",
-          "release_roles"
+          "release_roles",
+          "memory_keep_roles",
+          "memory_edit_roles",
+          "memory_approve_roles"
         ],
         "title": "ProjectRuleName",
         "type": "string"
@@ -11123,6 +11133,24 @@
         "additionalProperties": false,
         "description": "A project's rules, or the rules a new project starts with.",
         "properties": {
+          "memory_approve_roles": {
+            "description": "The project roles that may confirm or discard proposed project memories (built provisionally).",
+            "items": {"$ref": "#/components/schemas/ProjectRole"},
+            "title": "Memory Approve Roles",
+            "type": "array"
+          },
+          "memory_edit_roles": {
+            "description": "The project roles that may edit, retire, restore and delete any project memory; its owner always may (built provisionally).",
+            "items": {"$ref": "#/components/schemas/ProjectRole"},
+            "title": "Memory Edit Roles",
+            "type": "array"
+          },
+          "memory_keep_roles": {
+            "description": "The project roles that may keep project memories (ADR-0031 D5, built provisionally).",
+            "items": {"$ref": "#/components/schemas/ProjectRole"},
+            "title": "Memory Keep Roles",
+            "type": "array"
+          },
           "merge_rules": {
             "additionalProperties": {"$ref": "#/components/schemas/MergeRuleBody"},
             "description": "One rule per kind of change (ADR-0028).",
@@ -11160,7 +11188,10 @@
           "personal_skills_in_shared_threads",
           "publish_to_researchspace",
           "pinning_projects",
-          "release_roles"
+          "release_roles",
+          "memory_keep_roles",
+          "memory_edit_roles",
+          "memory_approve_roles"
         ],
         "title": "ProjectRulesBody",
         "type": "object"
@@ -17550,9 +17581,13 @@
       "UserPreferencesBody": {
         "additionalProperties": false,
         "properties": {
+          "personal_memory_policy": {
+            "$ref": "#/components/schemas/PersonalMemoryPolicy",
+            "description": "What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved."
+          },
           "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"}
         },
-        "required": ["workflow_graph_density"],
+        "required": ["workflow_graph_density", "personal_memory_policy"],
         "title": "UserPreferencesBody",
         "type": "object"
       },
@@ -17560,6 +17595,12 @@
         "additionalProperties": false,
         "description": "The settings to change; a setting left out stays as it is.",
         "properties": {
+          "personal_memory_policy": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PersonalMemoryPolicy"},
+              {"type": "null"}
+            ]
+          },
           "workflow_graph_density": {
             "anyOf": [
               {"$ref": "#/components/schemas/WorkflowGraphDensity"},
@@ -20201,7 +20242,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Your view settings",
+        "summary": "Your own settings",
         "tags": ["accounts"]
       },
       "patch": {
@@ -20259,7 +20300,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Change some of your view settings",
+        "summary": "Change some of your own settings",
         "tags": ["accounts"]
       }
     },
@@ -34289,7 +34330,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "What becomes of a memory an agent saves, per scope",
+        "summary": "What becomes of a project memory an agent saves in this project",
         "tags": ["memories"]
       },
       "put": {

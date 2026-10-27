@@ -8,7 +8,6 @@
     "retire": "Retire"
   },
   "allScopes": "All scopes",
-  "cleanupReport": "Cleanup: {{flagged}} unused, {{retired}} retired, {{expired}} proposals expired, {{purged}} removed.",
   "empty": "No memories here.",
   "explanation": "Notes and exact Thread passages that people and agents kept, so agents need not search the Threads again. Unused memories are cleaned up.",
   "keep": {
@@ -35,10 +34,9 @@
   "neverUsed": "never used",
   "openCatalogue": "Open memories",
   "origin": {"agent": "saved by an agent", "person": "kept by a person"},
-  "policy": {"personal": "Agents' personal memories:", "project": "Agents' project memories:"},
+  "policy": {"project": "Agents' project memories:"},
   "policyValue": {"confirm": "wait for confirmation", "keep": "keep at once", "off": "not allowed"},
   "reason": "Why: {{reason}}",
-  "runCleanup": "Run cleanup now",
   "saved": {
     "kept": "The agent kept a memory: {{title}}.",
     "keptPersonal": "The agent kept a personal memory.",
