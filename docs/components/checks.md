@@ -251,10 +251,12 @@ derived per run, never stored.
 **Pinned upstream modules** (built provisionally 2026-10-20 for the RG ontology move,
 OM-P-2 and OMQ-8 in [ontology-move.md](../demo/rg/ontology-move.md), awaiting Johannes). A
 project that builds on another team's ontology records each module item's upstream file
-(repository, commit, path, SHA-256, licence) in an artifact of schema
-`dmw-upstream-modules/1`, bound by the role `upstream_modules`
+(repository, commit, path, the source file's SHA-256, licence), optionally the stored item's
+SHA-256 (`item_sha256`) and the named `transformation` from source to item, in an artifact of
+schema `dmw-upstream-modules/1`, bound by the role `upstream_modules`
 (`content/term_alignment/upstream_modules.py`). In the change set that adds or moves a
-module's pin (an import or a repin), the terms that module declares are not `dmwt:NewTerm`:
+module's pin to another source file (an import or a repin; a new `item_sha256` alone moves
+nothing), the terms that module declares are not `dmwt:NewTerm`:
 they are the upstream owner's, and aligning them is a later Workflow run. A change set that
 edits a pinned module without moving its pin gets every rule, so a local edit cannot slip a
 term past them. An unreadable pins artifact exempts nothing.

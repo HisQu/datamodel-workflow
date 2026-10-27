@@ -4,15 +4,15 @@
 <!-- description: Annotation guideline from ontology term cards for RG core labels (v1). -->
 <!-- media_type: text/markdown -->
 <!-- schema: markdown -->
-<!-- derived_from: 01a1750b-60bc-7534-9b1d-fec612ce8853@c021c722c42811427840c031d9c5558f41599573 -->
+<!-- derived_from: 01a17a8f-fc1b-7363-9daf-715dbc45376b@11ecd9b2b993c4076a7b6611c435fd116f41d0aa -->
 <!-- derived_from: 01a15806-d722-75c5-a78e-28c64e2dc86f@0ce198ccb30c492d9acc30329ee92055d2602eb2 -->
 <!-- derived_from: 01a158b0-3cd3-70b5-975c-0f5b1c20c838@e237062ce1183f38ac956e64b30da19b92cc2265 -->
-<!-- derived_from: 01a15b45-dd91-7656-b182-e982153b13b2@704cf6d72c9a6b663b62c72da626de97959cf606 -->
-<!-- derived_from: 01a15b45-dd91-7656-b182-e983d64b9d79@95202dbdead204a2c45928431aa2a491669f87ef -->
-<!-- derived_from: 01a15b45-dd91-7656-b182-e984ab34e57e@6ed7e9c210e2854b2231ec03380fd8ea3fecd448 -->
-<!-- derived_from: 01a15b45-dd91-7656-b182-e9858a5a9c54@324ff7975f07f266d9dbacc70abccde7aa7ef498 -->
-<!-- derived_from: 01a15b45-dd91-7656-b182-e98661b97914@6c6915598efe4c8da872a40bde9f817b176ef9b0 -->
-<!-- derived_from: 01a15b45-dd91-7656-b182-e98739ed070e@56add2cb67a46fcf059445c156488d680d4aa7dc -->
+<!-- derived_from: 01a15b45-dd91-7656-b182-e982153b13b2@19b9013524cf4983a48270b7d158d6106b11726e -->
+<!-- derived_from: 01a15b45-dd91-7656-b182-e983d64b9d79@936ba0992fd230dd34613920e589058610c4c703 -->
+<!-- derived_from: 01a15b45-dd91-7656-b182-e984ab34e57e@eb070ae9de369db0e15402f6bc92a00e96d74e1f -->
+<!-- derived_from: 01a15b45-dd91-7656-b182-e9858a5a9c54@115696ae5349644e8576055f5530aa8624706797 -->
+<!-- derived_from: 01a15b45-dd91-7656-b182-e98661b97914@a82d417b0c3310cc7039982603e1186961546bc1 -->
+<!-- derived_from: 01a15b45-dd91-7656-b182-e98739ed070e@6d40c7e876d917c608722bc566648833c2c70dd2 -->
 
 # Annotation guideline: RG core labels (v1)
 
@@ -76,6 +76,9 @@ occupy and to which rights, duties, activities, or revenues are typically attach
 distinct from its incumbent and from the act of taking it on: it persists as a stable entity
 regardless of whether it is currently held, vacant, or held only as an expectancy.
 
+* **Note:** Planned alignment (future version): the CIDOC CRM core has no direct
+equivalent; modelling via crm:E55_Type or as a class of a CRM extension is to be
+examined.
 * **Note:** Geplantes Alignment (zukünftige Version): In der CIDOC-CRM-Kernspezifikation existiert
 kein direktes Äquivalent; eine Modellierung über crm:E55_Type oder als eigenständige Klasse
 in einer CRM-Erweiterung ist zu prüfen.
@@ -98,6 +101,7 @@ Ontology: „Diese Klasse umfasst Ausdehnungen im natürlichen Raum, in dem wir 
 auf der Oberfläche der Erde, im rein physikalischen Sinn: unabhängig von zeitlichen Phänomenen
 und von Materie." (CIDOC-CRM E53 Place)
 
+* **Note:** Planned alignment (future version): rdfs:subClassOf crm:E53_Place (CIDOC CRM).
 * **Note:** Geplantes Alignment (zukünftige Version): rdfs:subClassOf crm:E53_Place (CIDOC-CRM).
 
 #### When to use it
@@ -224,9 +228,10 @@ Ein Auftrag einer Autorität zur Provision auf ein Amt oder eine Pfründe.
 Ontology: The papal grant (provision) of a benefice or office to a petitioner,
 as documented in an RG structural element (RG formulas: "de prov.",
 "de prov. si neutri", "de nova prov."): the petition was granted or the
-letter of grace was issued. The provision gives the grantee a title to the
-benefice (ius ad rem; fco:initiates rgo:BeneficeTitleState), not its possession
-(ius in re). Whether the title was ever enforced is not stated by the regest; a
+letter of grace was issued. Its legal interpretation concerns title (ius ad rem),
+not evidence of possession (ius in re). A separate title state and fco:initiates
+are optional representations of supported or separately interpreted content,
+not automatic extraction requirements. Whether the title was ever enforced is not stated by the regest; a
 holding must be attested separately or inferred.
 
 * **Note:** Because a provision only gives a title, competing provisions for the
@@ -237,6 +242,12 @@ The ground of the provision (the vacancy) is attached with fco:acknowledges, its
 non-obstances with rgo:hasLegalClause. The grantor (the pope) is not modelled on
 the act; it is inferred from the editorial and bibliographic information of the
 RG volume.
+
+A source may introduce an otherwise unidentified episode; supported meaning,
+not prior canonical identification, is the criterion. A causal transition and a
+temporal bound are different propositions; derivability alone does not make
+either dispensable. Extraction does not synthesize transitions from terminal
+dates.
 * **Note:** Weil eine Provision nur einen Titel verschafft, sind konkurrierende
 Provisionen für dieselbe Pfründe historisch normal und KEIN inhaltlicher
 Widerspruch: mehrere Personen können zugleich einen Titel innehaben. Ein
@@ -245,6 +256,12 @@ Widerspruch im Sinne von CQ-B3 entsteht erst bei überlappenden Besitzzuständen
 fco:acknowledges, ihre Non-Obstanzen mit rgo:hasLegalClause angebunden. Der
 Gnadengewährer (Papst) wird nicht am Akt modelliert, sondern aus den
 editorischen und bibliographischen Angaben des RG-Bandes erschlossen.
+
+Eine Quelle kann selbst eine bisher nicht identifizierte Episode einführen;
+entscheidend ist belegte Bedeutung, nicht eine vorgängige kanonische
+Identität. Kausaler Übergang und zeitliche Grenze sind verschiedene Aussagen;
+keine wird allein wegen Ableitbarkeit verworfen. Die Extraktion leitet keine
+Übergänge aus Schlussdaten ab.
 
 #### When to use it
 
@@ -265,9 +282,10 @@ Eine Provision unter der Bedingung, dass keiner der gegnerischen Streitenden ein
 Ontology: The papal grant (provision) of a benefice or office to a petitioner,
 as documented in an RG structural element (RG formulas: "de prov.",
 "de prov. si neutri", "de nova prov."): the petition was granted or the
-letter of grace was issued. The provision gives the grantee a title to the
-benefice (ius ad rem; fco:initiates rgo:BeneficeTitleState), not its possession
-(ius in re). Whether the title was ever enforced is not stated by the regest; a
+letter of grace was issued. Its legal interpretation concerns title (ius ad rem),
+not evidence of possession (ius in re). A separate title state and fco:initiates
+are optional representations of supported or separately interpreted content,
+not automatic extraction requirements. Whether the title was ever enforced is not stated by the regest; a
 holding must be attested separately or inferred.
 
 * **Note:** Because a provision only gives a title, competing provisions for the
@@ -278,6 +296,12 @@ The ground of the provision (the vacancy) is attached with fco:acknowledges, its
 non-obstances with rgo:hasLegalClause. The grantor (the pope) is not modelled on
 the act; it is inferred from the editorial and bibliographic information of the
 RG volume.
+
+A source may introduce an otherwise unidentified episode; supported meaning,
+not prior canonical identification, is the criterion. A causal transition and a
+temporal bound are different propositions; derivability alone does not make
+either dispensable. Extraction does not synthesize transitions from terminal
+dates.
 * **Note:** Weil eine Provision nur einen Titel verschafft, sind konkurrierende
 Provisionen für dieselbe Pfründe historisch normal und KEIN inhaltlicher
 Widerspruch: mehrere Personen können zugleich einen Titel innehaben. Ein
@@ -286,6 +310,12 @@ Widerspruch im Sinne von CQ-B3 entsteht erst bei überlappenden Besitzzuständen
 fco:acknowledges, ihre Non-Obstanzen mit rgo:hasLegalClause angebunden. Der
 Gnadengewährer (Papst) wird nicht am Akt modelliert, sondern aus den
 editorischen und bibliographischen Angaben des RG-Bandes erschlossen.
+
+Eine Quelle kann selbst eine bisher nicht identifizierte Episode einführen;
+entscheidend ist belegte Bedeutung, nicht eine vorgängige kanonische
+Identität. Kausaler Übergang und zeitliche Grenze sind verschiedene Aussagen;
+keine wird allein wegen Ableitbarkeit verworfen. Die Extraktion leitet keine
+Übergänge aus Schlussdaten ab.
 
 #### When to use it
 
@@ -306,9 +336,10 @@ Eine ausdrücklich als erneut bezeichnete Provision auf eine Pfründe.
 Ontology: The papal grant (provision) of a benefice or office to a petitioner,
 as documented in an RG structural element (RG formulas: "de prov.",
 "de prov. si neutri", "de nova prov."): the petition was granted or the
-letter of grace was issued. The provision gives the grantee a title to the
-benefice (ius ad rem; fco:initiates rgo:BeneficeTitleState), not its possession
-(ius in re). Whether the title was ever enforced is not stated by the regest; a
+letter of grace was issued. Its legal interpretation concerns title (ius ad rem),
+not evidence of possession (ius in re). A separate title state and fco:initiates
+are optional representations of supported or separately interpreted content,
+not automatic extraction requirements. Whether the title was ever enforced is not stated by the regest; a
 holding must be attested separately or inferred.
 
 * **Note:** Because a provision only gives a title, competing provisions for the
@@ -319,6 +350,12 @@ The ground of the provision (the vacancy) is attached with fco:acknowledges, its
 non-obstances with rgo:hasLegalClause. The grantor (the pope) is not modelled on
 the act; it is inferred from the editorial and bibliographic information of the
 RG volume.
+
+A source may introduce an otherwise unidentified episode; supported meaning,
+not prior canonical identification, is the criterion. A causal transition and a
+temporal bound are different propositions; derivability alone does not make
+either dispensable. Extraction does not synthesize transitions from terminal
+dates.
 * **Note:** Weil eine Provision nur einen Titel verschafft, sind konkurrierende
 Provisionen für dieselbe Pfründe historisch normal und KEIN inhaltlicher
 Widerspruch: mehrere Personen können zugleich einen Titel innehaben. Ein
@@ -327,6 +364,12 @@ Widerspruch im Sinne von CQ-B3 entsteht erst bei überlappenden Besitzzuständen
 fco:acknowledges, ihre Non-Obstanzen mit rgo:hasLegalClause angebunden. Der
 Gnadengewährer (Papst) wird nicht am Akt modelliert, sondern aus den
 editorischen und bibliographischen Angaben des RG-Bandes erschlossen.
+
+Eine Quelle kann selbst eine bisher nicht identifizierte Episode einführen;
+entscheidend ist belegte Bedeutung, nicht eine vorgängige kanonische
+Identität. Kausaler Übergang und zeitliche Grenze sind verschiedene Aussagen;
+keine wird allein wegen Ableitbarkeit verworfen. Die Extraktion leitet keine
+Übergänge aus Schlussdaten ab.
 
 #### When to use it
 
@@ -346,11 +389,11 @@ Eine in der Quelle ausdrücklich als künftig dargestellte Vakanz eines Amtes od
 
 Ontology: A benefice becoming vacant, as given in an RG structural element as
 the ground of a provision (RG formulas: "vac. per ob.", "vac. p. resign.",
-"vac. p. priv."). The previous holder is attached via fco:hasParticipation
+"vac. p. priv."). The person whose death, resignation or other circumstance is cited is attached via fco:hasParticipation
 in the role of the vacated benefice.
 
-* **Note:** The vacancy terminates the previous holder's holding (fco:terminates
-rgo:BeneficeHoldingState); the reason for the vacancy is given with
+* **Note:** A vacancy claim does not require reconstructed holding. Use fco:terminates
+only for a supported or separately interpreted transition; the reason is given with
 rgo:hasVacancyReason from the value vocabulary rgo:VacancyReason. A provision
 grounded in the vacancy acknowledges it with fco:acknowledges. Since rgo 0.4.0
 this replaces the subclass rgo:VacancyByDeath and the property
@@ -358,8 +401,14 @@ rgo:fillsVacancy. For a vacancy by resignation the source often does not say
 what the resigner gave up (a holding, a title, or merely a position in a
 lawsuit); then no fco:terminates is asserted (extraction guide, rule 2.7; open
 question in docs/caveats.md).
-* **Note:** Die Vakanz beendet den Besitz des bisherigen Inhabers
-(fco:terminates rgo:BeneficeHoldingState); der Vakanzgrund wird mit
+
+A newly introduced, source-local episode may be content when supported by the
+source. A transition is neither mandatory nor merely a date bound. Existing
+transition instances still require individual review; no migration is
+implied.
+* **Note:** Eine Vakanzbehauptung erfordert keinen rekonstruierten Besitz. fco:terminates
+ist nur bei belegtem oder gesondert interpretiertem Übergang zu verwenden; der
+Vakanzgrund wird mit
 rgo:hasVacancyReason aus dem Wertevokabular rgo:VacancyReason angegeben. Eine
 Provision, die sich auf die Vakanz stützt, erkennt sie mit fco:acknowledges an.
 Seit rgo 0.4.0 ersetzt dies die Unterklasse rgo:VacancyByDeath und die
@@ -367,6 +416,11 @@ Eigenschaft rgo:fillsVacancy. Bei Vakanz durch Resignation sagt die Quelle oft
 nicht, was der Resignierende aufgab (Besitz, Titel oder bloß eine Prozessposition);
 dann wird kein fco:terminates behauptet (Extraktionsleitfaden, Regel 2.7; offene
 Frage in docs/caveats.md).
+
+Auch eine neu eingeführte, quellenlokale Episode darf Inhalt sein, wenn die
+Quelle sie trägt. Ein Übergang ist keine Pflicht und keine bloße Datumsgrenze.
+Bestehende Übergangsinstanzen sind dennoch einzeln zu prüfen; eine Migration
+folgt daraus nicht.
 
 #### When to use it
 
@@ -390,11 +444,11 @@ Ein ausdrücklich genannter Zustand, in dem ein Amt oder eine Pfründe keinen In
 
 Ontology: A benefice becoming vacant, as given in an RG structural element as
 the ground of a provision (RG formulas: "vac. per ob.", "vac. p. resign.",
-"vac. p. priv."). The previous holder is attached via fco:hasParticipation
+"vac. p. priv."). The person whose death, resignation or other circumstance is cited is attached via fco:hasParticipation
 in the role of the vacated benefice.
 
-* **Note:** The vacancy terminates the previous holder's holding (fco:terminates
-rgo:BeneficeHoldingState); the reason for the vacancy is given with
+* **Note:** A vacancy claim does not require reconstructed holding. Use fco:terminates
+only for a supported or separately interpreted transition; the reason is given with
 rgo:hasVacancyReason from the value vocabulary rgo:VacancyReason. A provision
 grounded in the vacancy acknowledges it with fco:acknowledges. Since rgo 0.4.0
 this replaces the subclass rgo:VacancyByDeath and the property
@@ -402,8 +456,14 @@ rgo:fillsVacancy. For a vacancy by resignation the source often does not say
 what the resigner gave up (a holding, a title, or merely a position in a
 lawsuit); then no fco:terminates is asserted (extraction guide, rule 2.7; open
 question in docs/caveats.md).
-* **Note:** Die Vakanz beendet den Besitz des bisherigen Inhabers
-(fco:terminates rgo:BeneficeHoldingState); der Vakanzgrund wird mit
+
+A newly introduced, source-local episode may be content when supported by the
+source. A transition is neither mandatory nor merely a date bound. Existing
+transition instances still require individual review; no migration is
+implied.
+* **Note:** Eine Vakanzbehauptung erfordert keinen rekonstruierten Besitz. fco:terminates
+ist nur bei belegtem oder gesondert interpretiertem Übergang zu verwenden; der
+Vakanzgrund wird mit
 rgo:hasVacancyReason aus dem Wertevokabular rgo:VacancyReason angegeben. Eine
 Provision, die sich auf die Vakanz stützt, erkennt sie mit fco:acknowledges an.
 Seit rgo 0.4.0 ersetzt dies die Unterklasse rgo:VacancyByDeath und die
@@ -411,6 +471,11 @@ Eigenschaft rgo:fillsVacancy. Bei Vakanz durch Resignation sagt die Quelle oft
 nicht, was der Resignierende aufgab (Besitz, Titel oder bloß eine Prozessposition);
 dann wird kein fco:terminates behauptet (Extraktionsleitfaden, Regel 2.7; offene
 Frage in docs/caveats.md).
+
+Auch eine neu eingeführte, quellenlokale Episode darf Inhalt sein, wenn die
+Quelle sie trägt. Ein Übergang ist keine Pflicht und keine bloße Datumsgrenze.
+Bestehende Übergangsinstanzen sind dennoch einzeln zu prüfen; eine Migration
+folgt daraus nicht.
 
 #### When to use it
 
@@ -461,9 +526,12 @@ Wo ein spezifisches Zustandslabel zum Wortlaut passt, dieses statt Zustand verwe
 
 Ein Dokument, auf das sich im Repertorium Germanicum bezogen wird und das eine Darstellung belegt, ergänzt oder widerlegt. Quellennachweise können auf Archivdokumente, Regestenwerke, gedruckte Editionen oder Sekundärliteratur verweisen.
 
-Ontology: A reference to a source or document that attests, supplements, or contradicts a matter
-documented in the Repertorium Germanicum. Source references may point to archival documents
-(e.g. original charters, copies), regesta works, printed editions, or secondary literature.
+Ontology: A concrete unit of the transmission of records of the papal curia whose
+content is processed in one or more entries of the Repertorium Germanicum: e.g. a
+register series, a register volume, or an entry within it (after the historians'
+ontology, Kuriale Überlieferungseinheit). Units can be nested (frbr:partOf).
+Shelfmark and folio identify the unit but are not the unit itself. Secondary
+literature and editions are not curial units of transmission.
 
 #### When to use it
 
@@ -620,12 +688,18 @@ Das Sterbesignal markieren; die Vakanz getrennt annotieren. Das Regestdatum ist 
 
 #### Standard examples
 
+* Text: **vac. per obitum**  
+  Annotation: `[Type: death, Value: "vac. per obitum"]`
+* Text: **vac. per mort.**  
+  Annotation: `[Type: death, Value: "vac. per mort."]`
 * Text: **vac. per ob.**  
   Annotation: `[Type: death, Value: "vac. per ob."]`
 * Text: **vacat. p. o.**  
   Annotation: `[Type: death, Value: "vacat. p. o."]`
 * Text: **vac. p. o.**  
   Annotation: `[Type: death, Value: "vac. p. o."]`
+* Text: **vac. p.o.**  
+  Annotation: `[Type: death, Value: "vac. p.o."]`
 * From the label list: 10300058, subentry.1 (01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1): vac. per **ob.** Mensonis
 
 ## Category: petitioner
@@ -681,10 +755,14 @@ Das Verzichtssignal getrennt von der Vakanz markieren. Den im jeweiligen Hinweis
 
 #### Standard examples
 
+* Text: **vac. per liberam resignationem**  
+  Annotation: `[Type: resignation, Value: "vac. per liberam resignationem"]`
 * Text: **vacat. p. resign.**  
   Annotation: `[Type: resignation, Value: "vacat. p. resign."]`
 * Text: **vac. p. resign.**  
   Annotation: `[Type: resignation, Value: "vac. p. resign."]`
+* Text: **vac. p. dim.**  
+  Annotation: `[Type: resignation, Value: "vac. p. dim."]`
 * From the label list: 10700441, subentry.1 (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1): vac. p. **resign.** quond. Johannis Middelman
 * From the label list: 10700441, subentry.1 (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1): vacat. p. **resign.** Johannis Wedel
 
@@ -704,13 +782,15 @@ claimed in an RG structural element — typically in the non-obstance clause
 attached via fco:hasParticipation in the role of the benefice.
 
 * **Note:** The beginning of a holding (induction, introductio in possessionem) is
-rarely attested. A holding acknowledged by a non-obstance existed at the date of
-the act: the date is a terminus ante quem for its beginning. Only holding states
+rarely attested. A non-obstance may claim a holding; the source-associated date
+does not automatically yield a terminus for its beginning. Such a temporal
+interpretation requires separate justification (extraction rule 2.9). Only holding states
 fall under the SHACL detection rule for competing holders (see rgo:Benefice); the
 one-holder rule is not an OWL cardinality.
 * **Note:** Der Beginn eines Besitzes (Einweisung, introductio in possessionem) ist
-selten belegt. Ein durch eine Non-Obstanz anerkannter Besitz bestand zum Datum des
-Aktes: das Datum ist ein terminus ante quem für seinen Beginn. Nur für
+selten belegt. Eine Non-Obstanz kann Besitz behaupten; das quellenassoziierte
+Datum ergibt jedoch keinen automatischen Terminus für dessen Beginn. Eine
+solche zeitliche Interpretation ist gesondert zu begründen (Extraktionsregel 2.9). Nur für
 Besitzzustände gilt die SHACL-Erkennungsregel für konkurrierende Inhaber (siehe
 rgo:Benefice); die Ein-Inhaber-Regel ist keine OWL-Kardinalität.
 

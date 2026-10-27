@@ -155,20 +155,19 @@ recording results, then restart. This project setting is built provisionally, aw
 acceptance; a future project-content setting can replace the administrative file binding.
 See [distribution.md](../distribution.md) for the loading sequence.
 
-RG supplies `server/seed/rg/provenance-mapping.toml`: `dmw-provenance@2`, FCO 0.7.0
-from Daniel Motz's draft stack, branch `rgo-0.5.0-rg-vi-02029` of
-`HisQu/Ontology-Development`, commit `d084badac5d580a3077d4bf033b3ecd6d304f35c`.
-It uses `fco:ExtractedContent`, `prov:wasDerivedFrom` and `fco:Fragment`.
-It does not use `fco:hasSource`, whose domain would infer `fco:Factoid` for every
-annotation (OMF-1). These terms remain provisional OMQ-2 (b); a later mapping version
-can adopt Daniel's changed domain if accepted. This is RG project data, not a platform
-default. DMW's own extendable vocabularies (`dmwt:` and `dmwp:`) remain independent;
+RG supplies `server/seed/rg/provenance-mapping.toml`: `dmw-provenance@3`, FCO 0.8.0
+from Daniel Motz's stack, branch `core` of `HisQu/Ontology-Development`, commit
+`946e76d4e2723184f05eb52eecf8fa79cfe29f19`. It uses `fco:ExtractedContent`,
+`fco:hasSource` and `fco:Fragment`. FCO 0.8.0 widened `fco:hasSource`'s domain from
+`fco:Factoid` to `fco:ExtractedContent`, so an annotation's link to its span no longer
+makes it a factoid (OMF-1). The terms are OMQ-2 (c), built provisionally 2026-10-27,
+awaiting Johannes. This is RG project data, not a platform default. DMW's own extendable vocabularies (`dmwt:` and `dmwp:`) remain independent;
 projects extend them in their own namespaces.
 
 Dataset versions store the full mapping and IRI base, not a lookup of today's default.
-Both `dmw-provenance@1` (old core `d9cb1be6`, version IRI
+`dmw-provenance@1` (old core `d9cb1be6`, version IRI
 `https://hisqu.de/ontology/0.1.0`, terms `rg:Assertion`, `rg:hasSource`, `rg:Fragment`)
-and `dmw-provenance@2` remain readable. Their exports use the recorded mapping and keep
+and `dmw-provenance@2` (FCO 0.7.0 at `d084bada`, `prov:wasDerivedFrom`) remain readable. Their exports use the recorded mapping and keep
 their bytes and digests when the installation or project default changes. Existing
 release records need no migration. The old terms stay readable through the versions those records name; the RG model has no bridge module (removed 2026-10-21, [phase 3](../demo/rg/ontology-move-phase-3.md)).
 Nothing names FactGrid (FR-DATA-6).

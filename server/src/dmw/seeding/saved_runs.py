@@ -26,6 +26,8 @@ from pydantic import BaseModel, ConfigDict, JsonValue
 from dmw.content.public.reviews import ReviewHistory
 from dmw.kernel.digests import sha256_digest
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.library_pins import LibraryPin, recorded_pins
+from dmw.seeding.replay_titles import replay_title
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -42,7 +44,6 @@ _VERSION_REFERENCE: Final = re.compile(
 )
 NO_AGENT: Final = "no agent: tool steps only"
 PROPOSE_CHANGE_SET: Final = "propose_change_set"
-_REPLAY_SUFFIX: Final = re.compile(r" \(saved run [0-9a-f-]{36}\)$")
 
 
 class _Model(BaseModel):
@@ -84,15 +85,14 @@ class ReplayedChangeSet(_Model):
     ones; empty when only the final head matters (`items` then replays it)."""
     review_history: ReviewHistory | None = None
     """External historical evidence. None means unknown, never an invented approval."""
+    library_pins: tuple[LibraryPin, ...] | None = None
+    """The library states its project pinned at its base, which its replay pins first;
+    `None` in seeds recorded before pins were (their replay keeps the pins it finds)."""
 
     @property
     def replay_title(self) -> str:
-        """The title of its replay, by which a second load finds it. A change set that was
-        itself a replay (recorded on a seeded server) keeps its title, so the saved run it
-        came from finds it too."""
-        if _REPLAY_SUFFIX.search(self.title) is not None:
-            return self.title
-        return f"{self.title} (saved run {self.recorded_change_set_id})"
+        """The title of its replay, by which a second load finds it (`replay_titles.py`)."""
+        return replay_title(self.title, self.recorded_change_set_id)
 
 
 class SavedRun(_Model):
@@ -309,6 +309,9 @@ def recorded_change_set(
         scrap_reason=str(scraps[-1]["reason"]) if scraps else None,
         revisions=_revisions(api, read, heads),
         review_history=_review_history(api, change_set_id),
+        library_pins=recorded_pins(
+            api, str(change_set["project_id"]), str(change_set["base_commit"])
+        ),
     )
 
 

@@ -952,8 +952,8 @@ document and label-list versions.
 
 ## As built: DMW's Git host (M3-10, 2026-10-21)
 
-Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md)
-and of the push rules below. Code: `server/src/dmw/content/git_host/`, routes in
+Rests on [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), accepted by Johannes on 2026-10-21. The push rules below stay built
+provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, routes in
 `api/routes/git/` and `api/routes/content/git_host/hosting.py`, permissions in `accounts/domain`.
 
 - **Kinds.** `CollectionKind` gains `source` and `workspace` (same D-1 layout, same bare
@@ -1011,8 +1011,8 @@ and of the push rules below. Code: `server/src/dmw/content/git_host/`, routes in
 
 ## As built: hosted workspaces (M3-11, 2026-10-21)
 
-Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md)
-and of who may change a workspace's mounts (contributors, as for project content).
+Rests on [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), accepted by Johannes on 2026-10-21. Who may change a workspace's mounts
+(contributors, as for project content) stays built provisionally, awaiting acceptance.
 
 - **One workspace per project** (kind `workspace`, SC-2): it comes with the project (D-18);
   `GET /api/projects/{id}/workspace` describes it for the caller. Shared state lives in `main`, which only the
@@ -1055,7 +1055,7 @@ and of who may change a workspace's mounts (contributors, as for project content
 
 ## As built: source connections and the impact report (M3-1 and M3-3, 2026-10-21)
 
-Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md).
+Rests on [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), accepted by Johannes on 2026-10-21.
 Only module B's part is built; the Workflow, the converter and the review steps belong to other
 lanes and are listed under "Left".
 

@@ -125,7 +125,7 @@ async def test_recording_is_idempotent_and_the_store_answers_with_provenance(
     assert (first.created, again.created) == (True, False)
     assert again.record == first.record
     assert first.record.state is CurationState.PROPOSED
-    assert first.record.digests.mapping_version == "dmw-provenance@2"
+    assert first.record.digests.mapping_version == "dmw-provenance@3"
     assert knowledge.mapping.mapping_version == "dmw-standard-provenance@1"
     other_facts = facts.model_copy(update={"project_id": str(ProjectId.generate())})
     # Use another source: an already recorded output cannot change its project.

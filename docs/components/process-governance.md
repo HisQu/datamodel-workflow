@@ -730,6 +730,17 @@ members of a pinning project run the library:
   a library's. Change sets carry **revisions**: the heads the seed's saved runs read before
   the final one, listed through the existing item listing at each head, so the versions a
   run read mid-review exist on replay (the saved run exporter records them too).
+  Change sets also carry **library pins** (`library_pins`, `seeding/library_pins.py`,
+  2026-10-27): per library, the state its project pinned at the change set's base, named
+  portably by the recorded library change set whose merge made it, or `null` for the
+  library as its seed loads. A replay writes those pins into the project's bindings first,
+  through the ordinary change-set path and its pin admission, so its checks and the Threads
+  bound to its heads resolve library items as they did (a Thread resolves its Workflow at
+  its bound version). After the saved runs the loader pins the latest libraries again.
+  A change set without the field keeps the pins it finds: RG's histories of 21 to 26 Oct
+  have none, because their stacks' project state included loader layers no history holds,
+  and their recorded library would meet item versions it never checked. History files are
+  numbered in replay order (`NN-<commit>.json`); the exporter numbers new ones.
 - **`server/seed/rg/`** keeps only RG data and its bindings: `derivation.toml`, `derive.py`
   and the copies are gone. Its data is the campaign's final state, exported the same way,
   with RG's history in `rg-derived/history/`. `seed.json` names

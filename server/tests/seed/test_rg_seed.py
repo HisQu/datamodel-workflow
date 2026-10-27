@@ -72,11 +72,10 @@ or skills, which come from the library."""
 OWL_CLASS: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Class")
 OWL_NAMED_INDIVIDUAL: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#NamedIndividual")
 OLD_CORE_NAMESPACE: Final = "https://hisqu.de/ontology#"
-DERIVED_UNTIL_REBUILT: Final = frozenset({"annotation-guideline.md", "modelling-conventions.md"})
-"""The guideline still renders the old terms until its Workflow rebuilds it (phase 3,
-P3-CS-6); the conventions name the old namespace only to forbid it."""
+NAMING_THE_OLD_CORE: Final = frozenset({"modelling-conventions.md"})
+"""The conventions name the old namespace only to forbid it."""
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
-DANIELS_COMMIT: Final = "d084badac5d580a3077d4bf033b3ecd6d304f35c"
+DANIELS_COMMIT: Final = "946e76d4e2723184f05eb52eecf8fa79cfe29f19"
 VERSION_REFERENCE: Final = re.compile(
     r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})@([0-9a-f]{40})"
 )
@@ -173,9 +172,10 @@ def test_every_label_names_a_term_the_ontology_modules_declare() -> None:
 
 
 def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core() -> None:
-    """Daniel Motz's six modules enter unchanged, each pinned by commit and digest in the
-    artifact bound to `upstream_modules` (OM-P-2), and they are the whole model. The old
-    core left without a bridge; its versions stay in the history (phase 3)."""
+    """Daniel Motz's six modules enter unchanged, each pinned in the artifact bound to
+    `upstream_modules` (OM-P-2) by one commit for all (RGO is one ontology in four files),
+    its source digest and its item's digest, and they are the whole model. The old core left
+    without a bridge; its versions stay in the history (phase 3)."""
     seed = read_process_seed(SEED_DIRECTORY)
     artifacts = {
         str(item.file.item_id): item.file.content
@@ -195,6 +195,11 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core() ->
     assert {pin.commit for pin in pinned} == {DANIELS_COMMIT}
     assert len(pinned) == 6
     assert {pin.module for pin in pinned} == modules.keys()
+    for pin in pinned:
+        stored = (SEED_DIRECTORY / modules[pin.module]).read_bytes()
+        assert hashlib.sha256(stored).hexdigest() == pin.item_sha256, pin.path
+        # Upstream's files have LF line ends; a CR in a literal came from a checkout.
+        assert b"\\r" not in stored, pin.path
     # A renamed folder would leave nothing to scan, and the subset check below would pass.
     assert ITEMS.is_dir()
     assert RG_DERIVED_ITEMS.is_dir()
@@ -204,7 +209,7 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core() ->
         for path in folder.rglob("*")
         if path.is_file() and OLD_CORE_NAMESPACE in path.read_text(encoding="utf-8")
     }
-    assert naming_the_old_core <= DERIVED_UNTIL_REBUILT
+    assert naming_the_old_core <= NAMING_THE_OLD_CORE
 
 
 def test_the_historians_taxonomy_is_read_only_as_a_reference_vocabulary() -> None:

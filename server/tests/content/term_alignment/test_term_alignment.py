@@ -360,7 +360,7 @@ up:Feast a owl:Class ; rdfs:label "Feast"@en ; ex:trigger "fest."@la .
 """
 
 
-def _pins(*modules: ItemId, commit: str = "a" * 40) -> ArtifactContent:
+def _pins(*modules: ItemId, commit: str = "a" * 40, item_sha256: str = "1" * 64) -> ArtifactContent:
     pins: list[JsonValue] = [
         {
             "module": str(module),
@@ -368,6 +368,7 @@ def _pins(*modules: ItemId, commit: str = "a" * 40) -> ArtifactContent:
             "commit": commit,
             "path": "src/feast.ttl",
             "sha256": "0" * 64,
+            "item_sha256": item_sha256,
         }
         for module in modules
     ]
@@ -427,6 +428,15 @@ async def test_an_upstream_module_without_its_pin_or_edited_locally_gets_the_rul
         edits=[ReplaceItem(upstream, _module(UPSTREAM_FEAST + fair))],
         actor=AUTHOR,
     )
+    rehashed = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Add a term to the pinned module and record the edited item's hash",
+        edits=[
+            ReplaceItem(upstream, _module(UPSTREAM_FEAST + fair)),
+            ReplaceItem(pins, _pins(upstream, item_sha256="2" * 64)),
+        ],
+        actor=AUTHOR,
+    )
     repinned = await content_module.project_change_sets.propose_change_set(
         project_id=project,
         title="Repin the module with the new term",
@@ -439,5 +449,7 @@ async def test_an_upstream_module_without_its_pin_or_edited_locally_gets_the_rul
 
     assert _alignment_result(unpinned).status is CheckStatus.FAILED
     (finding,) = _alignment_result(edited).findings
+    assert finding.focus == "<https://fictional.example/upstream#Fair>"
+    (finding,) = _alignment_result(rehashed).findings
     assert finding.focus == "<https://fictional.example/upstream#Fair>"
     assert _alignment_result(repinned).status is CheckStatus.PASSED

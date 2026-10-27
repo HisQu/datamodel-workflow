@@ -18,17 +18,18 @@ own items. No server, connector or web app code knows the RG.
 | Role the library's items read | RG binds |
 |---|---|
 | `label_list` | **RG labels**: v1's nine core labels and the campaign's (`rg-derived/items/label-lists/rg-core-labels.json`) |
-| `annotation_guideline` | **the guideline** rebuilt from them by "Build the annotation guideline" (`rg-derived/items/artifacts/annotation-guideline.md`); it still renders the old core's terms until its next rebuild on FCO and RGO, which waits for the PC owner's tool approval (phase 3, P3-CS-6) |
+| `annotation_guideline` | **the guideline** rebuilt from them and the ontology's term cards by "Build the annotation guideline" (`rg-derived/items/artifacts/annotation-guideline.md`), last after the repin to `core@946e76d4` |
 | `corpus_description` | **Corpus description**: what the entries are, their languages, how segment paths look (`rg-derived/items/artifacts/corpus-description.md`) |
 | `term_properties` | **Term properties**: `skos:altLabel` as the trigger, as RGO keeps register forms, IAO's usage example and `skos:example`, `skos:scopeNote` and `skos:editorialNote` (`rg-derived/items/artifacts/term-properties.json`) |
 | `abbreviation_table` | **v1's 561 RG abbreviations** from the Embedding package (`rg-derived/items/artifacts/rg-abbreviations.json`) |
 | `reference_vocabularies` | **the historians' taxonomy** as a reference vocabulary for the term matcher (`rg-derived/items/artifacts/reference-vocabularies.json`) |
 | `ontology_conventions` | **RG modelling conventions** for FCO, FCX and RGO after Daniel Motz's worked regests and extraction guide (`items/artifacts/modelling-conventions.md`) |
-| `upstream_modules` | **Upstream ontology modules**: Daniel's six files, each pinned by repository, commit `d084bada`, path, SHA-256 and licence (`items/artifacts/upstream-ontology-modules.json`) |
+| `upstream_modules` | **Upstream ontology modules**: Daniel's six files, all pinned by one commit `946e76d4`, each by repository, path, the source file's SHA-256, the stored item's SHA-256 and licence, with the transformation between them named (`items/artifacts/upstream-ontology-modules.json`) |
 
-Besides: the ontology, which builds on Daniel Motz's stack (FCO 0.7.0, FCX 0.1.4, RGO 0.5.0, branch
-`rgo-0.5.0-rg-vi-02029` at `d084bada`; `rg-derived/items/ontology-modules/upstream-*.ttl`, his files'
-triples unchanged, CC BY 4.0), and nothing else: the old core (`core@d9cb1be6` and the
+Besides: the ontology, which builds on Daniel Motz's stack (FCO 0.8.0, FCX 0.3.0, RGO 0.6.0, branch
+`core` at `946e76d4`, repinned from `rgo-0.5.0-rg-vi-02029@d084bada` on 2026-10-27 (OM-CS-8);
+`rg-derived/items/ontology-modules/upstream-*.ttl`, his files' triples unchanged, CC BY 4.0;
+their imports of PROV-O, Web Annotation and HiCO are not pinned and resolve online), and nothing else: the old core (`core@d9cb1be6` and the
 campaign's classes), its bridge, "RG core shapes", the campaign's few-shot examples and their
 starter set left `main` through reviewed change sets and stay in the history
 ([phase 3](../../../docs/demo/rg/ontology-move-phase-3.md)); the campaign's competency questions,

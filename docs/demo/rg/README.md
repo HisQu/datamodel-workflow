@@ -16,8 +16,8 @@ needs.
 
 No server, connector or web app code knows the RG. The table below describes the
 **initial v1 core bindings**, before the seed replays later changes. Today's seed pins
-the generic DMW library and builds on Daniel Motz's FCO 0.7.0, FCX 0.1.4 and RGO 0.5.0
-only ([ontology move, phase 3](ontology-move-phase-3.md)): the old core, the bridge, the
+the generic DMW library and builds on Daniel Motz's FCO 0.8.0, FCX 0.3.0 and RGO 0.6.0
+only ([ontology move, phase 3](ontology-move-phase-3.md), repinned to `core@946e76d4` by OM-CS-8): the old core, the bridge, the
 old shapes and the campaign's examples have left `main` and stay readable in the history.
 Use the app's current items and that report for the current inventory.
 
