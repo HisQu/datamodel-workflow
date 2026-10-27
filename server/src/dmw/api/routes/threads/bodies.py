@@ -7,7 +7,7 @@ the stored shape and the live-socket shape (threads.md T-17); nothing is defined
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Literal, Self
+from typing import TYPE_CHECKING, Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
@@ -40,6 +40,9 @@ from dmw.threads import (
     TurnState,
     WorkflowEventKind,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 ClientKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.:-]{1,100}$")]
 """The client's idempotency key: a retry with the same key returns the first result."""
@@ -248,6 +251,16 @@ class AcceptHostOfferBody(_Body):
     expected_last_entry_number: int
 
 
+class HostRequestBody(_Body):
+    """Ask for the host role (F55): the online connector of yours the Thread would run on."""
+
+    connector_id: str
+
+
+class ApproveHostRequestBody(_Body):
+    expected_last_entry_number: int
+
+
 class ForkOfferRequestBody(_Body):
     to_user: str
     at_entry: int
@@ -392,19 +405,23 @@ class HostOfferBody(_Body):
 
 
 class IncomingHostOfferBody(HostOfferBody):
-    """An offer of the host role made to the signed-in user, with what it is about."""
+    """What waits for the signed-in user to decide, with what it is about: an offer of the
+    host role made to them (`pending`), or a request for their role (`requested`, F55)."""
 
     project_id: str
     thread_title: str
     from_display_name: str
+    to_display_name: str
 
     @classmethod
-    def of_open(cls, open_offer: OpenHostOffer, from_display_name: str, now: datetime) -> Self:
+    def of_open(cls, open_offer: OpenHostOffer, names: Mapping[str, str], now: datetime) -> Self:
+        offer = open_offer.offer
         return cls(
-            **HostOfferBody.of(open_offer.offer, now).model_dump(),
+            **HostOfferBody.of(offer, now).model_dump(),
             project_id=str(open_offer.thread.project_id),
             thread_title=open_offer.thread.title,
-            from_display_name=from_display_name,
+            from_display_name=names.get(str(offer.from_user), ""),
+            to_display_name=names.get(str(offer.to_user), ""),
         )
 
 

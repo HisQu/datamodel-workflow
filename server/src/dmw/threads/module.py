@@ -292,6 +292,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             maximum_message_characters=settings.maximum_message_characters,
             maximum_entries_per_page=settings.maximum_entries_per_page,
             host_offer_lifetime=timedelta(hours=settings.host_offer_lifetime_hours),
+            host_request_lifetime=timedelta(minutes=settings.host_request_lifetime_minutes),
             default_reply_tools=MEMORY_REPLY_TOOLS if settings.memories.enabled else (),
         ),
         now=now,

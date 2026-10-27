@@ -181,6 +181,9 @@ class ThreadsSettings(SettingsSection):
     maximum_entries_per_page: PositiveInt
     maximum_backfill_entries: PositiveInt
     host_offer_lifetime_hours: PositiveInt
+    host_request_lifetime_minutes: PositiveInt
+    """How long a request for the host role waits for the host before the asker is offered a
+    fork instead (F55)."""
     secret_patterns: tuple[SecretPatternSetting, ...]
     capability_overrides_file: str
     """An operator's TOML file of capability overrides for the installation (CAP-1);

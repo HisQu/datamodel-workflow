@@ -5,17 +5,23 @@
   saw, needs the same host and no open turn, closes the old host's sessions and makes the
   Thread live on the new connector; its first turn is `fresh`. Offers can be declined,
   withdrawn or expire (observed, as in module A).
+- **Ask for the host role (F55, "Take over"):** a participant asks while the Thread is
+  live, naming the online connector it will run on; the host approves with one click, and
+  the same hand-off runs. The host may decline, the asker withdraw; unanswered, it expires
+  soon, and the asker is offered a fork instead. One record and state machine for both
+  ways: `from_user` gives the role, `to_user` takes it.
 - **Offer a fork:** the host appends `fork_offered`; the recipient forks at that entry in
   one action, and their `fork_origin` names the offer.
 """
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import HostOfferId, ThreadId
+from dmw.kernel.ids import ConnectorId, HostOfferId, ThreadId, UserId
 from dmw.threads.domain.entries import (
     ForkOfferedPayload,
     HostChangedPayload,
@@ -35,7 +41,6 @@ from dmw.threads.services.thread_log.guards import require_host, require_no_open
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ConnectorId, UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
@@ -93,25 +98,101 @@ class Offers:
         expected_last_entry: int,
         actor: UserId,
     ) -> LoadedThread:
-        context = self._context
         offer = await self._own_offer(offer_id, actor)
+        return await self._hand_off(
+            offer,
+            HostOfferEvent.ACCEPT,
+            connector_id=connector_id,
+            expected_last_entry=expected_last_entry,
+            actor=actor,
+        )
+
+    async def request_host(
+        self, thread_id: ThreadId, *, connector_id: ConnectorId, actor: UserId
+    ) -> StoredHostOffer:
+        """Ask the host for their role, to run the Thread on `connector_id`. The Thread must be
+        live: a saved one's host is away, so the asker forks instead. Asking again while a
+        request is open returns that request."""
+        context = self._context
+        loaded = await context.runner.load(thread_id)
+        host = loaded.view.host
+        if host == str(actor):
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "You host this Thread already.",
+                details={"field": "thread_id"},
+            )
+        if loaded.view.state is not ThreadState.LIVE:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "Its host is not running this Thread now; fork it to run it yourself.",
+                details={"thread_id": str(thread_id), "state": loaded.view.state.value},
+            )
+        self._require_online(
+            connector_id, actor, "Ask with one of your connectors while it is online."
+        )
+        now = context.now()
+        for open_offer in await context.storage.offers.open_of_thread(thread_id, now):
+            if (
+                open_offer.stored_state is HostOfferState.REQUESTED
+                and open_offer.to_user == actor.value
+            ):
+                return open_offer
+        request = StoredHostOffer(
+            offer_id=HostOfferId.generate().value,
+            thread_id=thread_id.value,
+            from_user=uuid.UUID(host),
+            to_user=actor.value,
+            stored_state=HostOfferState.REQUESTED,
+            created_at=now,
+            expires_at=now + context.policy.host_request_lifetime,
+            decided_at=None,
+            connector_id=connector_id.value,
+        )
+        await context.storage.offers.insert(request)
+        return request
+
+    async def approve(
+        self, offer_id: HostOfferId, *, expected_last_entry: int, actor: UserId
+    ) -> LoadedThread:
+        """The host approves a request for their role: the asker takes it, on the connector
+        named in the request, which must still be online."""
+        offer = await self._offer(offer_id)
+        if offer.from_user != actor.value or offer.connector_id is None:
+            raise _offer_not_found(offer_id)
+        return await self._hand_off(
+            offer,
+            HostOfferEvent.APPROVE,
+            connector_id=ConnectorId(offer.connector_id),
+            expected_last_entry=expected_last_entry,
+            actor=actor,
+        )
+
+    async def _hand_off(
+        self,
+        offer: StoredHostOffer,
+        event: HostOfferEvent,
+        *,
+        connector_id: ConnectorId,
+        expected_last_entry: int,
+        actor: UserId,
+    ) -> LoadedThread:
+        """T-9's hand-off: the same host and no open turn, the taker's connector online; the
+        old host's sessions close, `host_changed` is appended on the log `actor` saw, and the
+        Thread is live on the taker's connector."""
+        context = self._context
         loaded = await context.runner.load(self._thread_of(offer))
         if loaded.view.host != str(offer.from_user):
             raise DmwError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION,
                 "The Thread has another host than when this was offered.",
-                details={"offer_id": str(offer_id)},
+                details={"offer_id": str(offer.offer_id)},
             )
         require_no_open_turn(loaded.view)
         THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.HAND_OFF_ACCEPTED)
-        online = context.presence.online(connector_id)
-        if online is None or online.user_id != actor:
-            raise DmwError(
-                ErrorCode.CONNECTOR_OFFLINE,
-                "Accept with one of your connectors while it is online.",
-                details={"connector_id": str(connector_id)},
-            )
-        await self._decide(offer, HostOfferEvent.ACCEPT, connector_id)
+        taker = UserId(offer.to_user)
+        self._require_online(connector_id, taker, "The connector that would run it is not online.")
+        await self._decide(offer, event, connector_id)
         previous_thread = loaded.thread.thread_id
         await context.require_hub().close_thread_sessions(
             previous_thread, AgentSessionCloseReason.HOST_CHANGED
@@ -123,9 +204,9 @@ class Offers:
                 payload=HostChangedPayload(
                     kind="host_changed",
                     from_user=str(offer.from_user),
-                    to_user=str(actor),
+                    to_user=str(taker),
                     connector_id=str(connector_id),
-                    offer_id=str(offer_id),
+                    offer_id=str(offer.offer_id),
                 ),
             ),
             expected_last=expected_last_entry,
@@ -133,11 +214,26 @@ class Offers:
         await context.runner.advance(previous_thread)
         return await context.runner.load(previous_thread)
 
+    def _require_online(self, connector_id: ConnectorId, owner: UserId, message: str) -> None:
+        online = self._context.presence.online(connector_id)
+        if online is None or online.user_id != owner:
+            raise DmwError(
+                ErrorCode.CONNECTOR_OFFLINE, message, details={"connector_id": str(connector_id)}
+            )
+
     async def open_offers_to(self, actor: UserId) -> list[OpenHostOffer]:
-        """Offers made to `actor` that can still be accepted, with their Threads; the
-        API drops those in projects the actor can no longer read (Q-60)."""
+        """What waits for `actor` to decide, with its Thread: offers made to them, and
+        requests for their role (F55), oldest first; the API drops those in projects the actor
+        can no longer read (Q-60)."""
         context = self._context
-        offers = await context.storage.offers.pending_to(actor, context.now())
+        now = context.now()
+        offers = sorted(
+            [
+                *await context.storage.offers.pending_to(actor, now),
+                *await context.storage.offers.requested_from(actor, now),
+            ],
+            key=lambda offer: offer.created_at,
+        )
         threads = {
             record.thread_id: record
             for record in await context.storage.threads.find_many(
@@ -153,24 +249,30 @@ class Offers:
     async def open_offers_of_thread(
         self, thread_id: ThreadId, actor: UserId
     ) -> list[StoredHostOffer]:
-        """The pending offers `actor` made in this Thread, so the host can withdraw one
-        after a reload; none for anyone else."""
-        offers = await self._context.storage.offers.pending_of_thread(
-            thread_id, self._context.now()
-        )
-        return [offer for offer in offers if offer.from_user == actor.value]
+        """The open offers and requests `actor` made in this Thread, so they can withdraw
+        one after a reload; none for anyone else."""
+        offers = await self._context.storage.offers.open_of_thread(thread_id, self._context.now())
+        return [offer for offer in offers if _opener(offer) == actor.value]
 
     async def offer_for(self, offer_id: HostOfferId, actor: UserId) -> StoredHostOffer:
-        """An offer made to `actor`; not found for anyone else."""
-        return await self._own_offer(offer_id, actor)
+        """An offer or request `actor` decides: one made to them, or one for their role; not
+        found for anyone else."""
+        offer = await self._offer(offer_id)
+        if _decider(offer) != actor.value:
+            raise _offer_not_found(offer_id)
+        return offer
 
     async def decline(self, offer_id: HostOfferId, actor: UserId) -> StoredHostOffer:
-        offer = await self._own_offer(offer_id, actor)
+        """The taker declines an offer; the host declines a request."""
+        offer = await self._offer(offer_id)
+        if _decider(offer) != actor.value:
+            raise _offer_not_found(offer_id)
         return await self._decide(offer, HostOfferEvent.DECLINE, None)
 
     async def withdraw(self, offer_id: HostOfferId, actor: UserId) -> StoredHostOffer:
+        """The host withdraws an offer; the asker withdraws a request."""
         offer = await self._offer(offer_id)
-        if offer.from_user != actor.value:
+        if _opener(offer) != actor.value:
             raise _offer_not_found(offer_id)
         return await self._decide(offer, HostOfferEvent.WITHDRAW, None)
 
@@ -229,11 +331,12 @@ class Offers:
         self, offer: StoredHostOffer, event: HostOfferEvent, connector_id: ConnectorId | None
     ) -> StoredHostOffer:
         now = self._context.now()
-        target = HOST_OFFER_STATE_MACHINE.apply(offer.observed_state(now), event)
+        source = offer.observed_state(now)
+        target = HOST_OFFER_STATE_MACHINE.apply(source, event)
         offer_id = HostOfferId(offer.offer_id)
         storage = self._context.storage
         if not await storage.offers.decide(
-            offer_id, target=target, now=now, connector_id=connector_id
+            offer_id, source=source, target=target, now=now, connector_id=connector_id
         ):
             current = await self._offer(offer_id)
             HOST_OFFER_STATE_MACHINE.apply(current.observed_state(now), event)
@@ -259,6 +362,16 @@ class Offers:
     @staticmethod
     def _thread_of(offer: StoredHostOffer) -> ThreadId:
         return ThreadId(offer.thread_id)
+
+
+def _opener(offer: StoredHostOffer) -> uuid.UUID:
+    """Who opened it, and may withdraw it: the host for an offer, the asker for a request."""
+    return offer.to_user if offer.stored_state is HostOfferState.REQUESTED else offer.from_user
+
+
+def _decider(offer: StoredHostOffer) -> uuid.UUID:
+    """Who decides it: the taker for an offer, the host for a request."""
+    return offer.from_user if offer.stored_state is HostOfferState.REQUESTED else offer.to_user
 
 
 def _offer_not_found(offer_id: HostOfferId) -> DmwError:

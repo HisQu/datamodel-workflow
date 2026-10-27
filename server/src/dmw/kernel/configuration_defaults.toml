@@ -371,6 +371,8 @@ maximum_entries_per_page = 200
 # Entries a browser gets on subscribing; more must be paged over HTTP.
 maximum_backfill_entries = 1000
 host_offer_lifetime_hours = 24
+# A request for the host role (Take over) waits this long for the host; then DMW offers a fork.
+host_request_lifetime_minutes = 10
 # An operator's file of capability overrides for every Thread of this installation, in the
 # shape of a capability_overrides item's entries ([[overrides]] with route_kind,
 # route_match, model_match, key, value, note). Empty: none (capabilities.md CAP-1).

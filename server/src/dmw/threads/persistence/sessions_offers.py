@@ -14,6 +14,7 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.domain.lifecycles import (
     AGENT_SESSION_STATE_MACHINE,
     HOST_OFFER_STATE_MACHINE,
+    OPEN_HOST_OFFER_STATES,
     AgentSessionEvent,
     AgentSessionState,
     HostOfferEvent,
@@ -158,8 +159,8 @@ class StoredHostOffer(StoredDocument):
     connector_id: uuid.UUID | None
 
     def observed_state(self, now: datetime) -> HostOfferState:
-        if self.stored_state is HostOfferState.PENDING and now >= self.expires_at:
-            return HOST_OFFER_STATE_MACHINE.apply(HostOfferState.PENDING, HostOfferEvent.EXPIRE)
+        if self.stored_state in OPEN_HOST_OFFER_STATES and now >= self.expires_at:
+            return HOST_OFFER_STATE_MACHINE.apply(self.stored_state, HostOfferEvent.EXPIRE)
         return self.stored_state
 
 
@@ -184,6 +185,14 @@ class HostOfferRepository:
                         ("expires_at", SortDirection.ASCENDING),
                     ),
                 ),
+                IndexDefinition(
+                    name="host_requested",
+                    keys=(
+                        ("from_user", SortDirection.ASCENDING),
+                        ("stored_state", SortDirection.ASCENDING),
+                        ("expires_at", SortDirection.ASCENDING),
+                    ),
+                ),
             ]
         )
 
@@ -198,15 +207,17 @@ class HostOfferRepository:
         self,
         offer_id: HostOfferId,
         *,
+        source: HostOfferState,
         target: HostOfferState,
         now: datetime,
         connector_id: ConnectorId | None,
     ) -> bool:
-        """Decide a pending, unexpired offer; False if it was decided or expired first."""
+        """Decide an open, unexpired offer or request still in `source`; False if it was
+        decided or expired first."""
         return await self._collection.update_one(
             {
                 "_id": offer_id.value,
-                "stored_state": HostOfferState.PENDING.value,
+                "stored_state": source.value,
                 "expires_at": {"$gt": now},
             },
             {
@@ -231,11 +242,25 @@ class HostOfferRepository:
         )
         return [StoredHostOffer.from_document(document) for document in found]
 
-    async def pending_of_thread(self, thread_id: ThreadId, now: datetime) -> list[StoredHostOffer]:
+    async def requested_from(self, host: UserId, now: datetime) -> list[StoredHostOffer]:
+        """Requests for `host`'s role that they can still approve, oldest first."""
+        found = await self._collection.find_many(
+            {
+                "from_user": host.value,
+                "stored_state": HostOfferState.REQUESTED.value,
+                "expires_at": {"$gt": now},
+            },
+            sort=[("created_at", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [StoredHostOffer.from_document(document) for document in found]
+
+    async def open_of_thread(self, thread_id: ThreadId, now: datetime) -> list[StoredHostOffer]:
+        """The Thread's open, unexpired offers and requests, oldest first."""
         found = await self._collection.find_many(
             {
                 "thread_id": thread_id.value,
-                "stored_state": HostOfferState.PENDING.value,
+                "stored_state": {"$in": [state.value for state in OPEN_HOST_OFFER_STATES]},
                 "expires_at": {"$gt": now},
             },
             sort=[("created_at", SortDirection.ASCENDING)],

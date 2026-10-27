@@ -11,7 +11,12 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, UserId
-from dmw.threads import AgentRoute, CapabilityReport, CapabilitySource, RequirementOutcome
+from dmw.threads import (
+    AgentRoute,
+    CapabilityReport,
+    CapabilitySource,
+    RequirementOutcome,
+)
 from tests.content.mongo_support import THREAD_GAPS_TEST_DATABASE_PREFIX, mongo_test_settings
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 from tests.threads.hub_support import connected
@@ -108,6 +113,82 @@ async def test_an_offer_is_listed_for_its_recipient_until_decided_or_expired(wor
         )
     assert await _open_to(world, recipient) == []
     assert str(expired.offer_id) not in await _open_to(world, recipient)
+
+
+@pytest.mark.asyncio
+async def test_take_over_asks_the_host_who_approves_declines_or_lets_it_expire(
+    world: World,
+) -> None:
+    """F55: a participant asks for the host role of a live Thread; the request waits in the
+    host's inbox (Q-60), and the host's approval runs T-9's hand-off onto the asker's
+    connector. A saved Thread's host is away: the asker forks instead."""
+    offers = world.threads.offers
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Take over the fictional conversation",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="take-over",
+    )
+    thread_id = loaded.thread.thread_id
+    asker = UserId.generate()
+    asker_connector = ConnectorId.generate()
+    world.identity.connectors[asker_connector] = asker
+
+    async def ask() -> StoredHostOffer:
+        return await offers.request_host(thread_id, connector_id=asker_connector, actor=asker)
+
+    async with connected(world), connected(world, connector_id=asker_connector):
+        with pytest.raises(DmwError) as saved:
+            await ask()
+        assert saved.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION, "saved: fork instead"
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+
+        declined = await ask()
+        assert str((await ask()).offer_id) == str(declined.offer_id), "asking again: the same"
+        assert await _open_to(world, world.host) == [str(declined.offer_id)], "the host's inbox"
+        assert await _open_to(world, asker) == []
+        mine = await offers.open_offers_of_thread(thread_id, asker)
+        assert [str(offer.offer_id) for offer in mine] == [str(declined.offer_id)]
+        with pytest.raises(DmwError) as not_theirs:
+            await offers.decline(_key(declined), asker)
+        assert not_theirs.value.code is ErrorCode.RESOURCE_NOT_FOUND, "the host decides"
+        await offers.decline(_key(declined), world.host)
+        assert await _open_to(world, world.host) == []
+
+        withdrawn = await ask()
+        await offers.withdraw(_key(withdrawn), asker)
+        assert await _open_to(world, world.host) == []
+
+        approved = await ask()
+        overview = await world.threads.reads.overview(thread_id)
+        handed = await offers.approve(
+            _key(approved), expected_last_entry=overview.loaded.view.last_number, actor=world.host
+        )
+    assert handed.view.host == str(asker)
+    assert await _open_to(world, world.host) == []
+
+    # Unanswered, a request leaves the host's inbox at its expiry; the asker is offered a fork.
+    other = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Ask and wait",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="ask-and-wait",
+    )
+    async with connected(world), connected(world, connector_id=asker_connector):
+        await world.threads.hosting.attach(other.thread.thread_id, world.connector_id, world.host)
+        waiting = await offers.request_host(
+            other.thread.thread_id, connector_id=asker_connector, actor=asker
+        )
+    assert await _open_to(world, world.host) == [str(waiting.offer_id)]
+    world.clock.advance(timedelta(minutes=10, seconds=1))
+    assert await _open_to(world, world.host) == []
+    assert await offers.open_offers_of_thread(other.thread.thread_id, asker) == []
 
 
 def _report_with_unlisted_agent() -> CapabilityReport:
