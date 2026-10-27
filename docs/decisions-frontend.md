@@ -1212,3 +1212,31 @@ components as the canvas. The card title links to the step; Edit is visible with
   first fetch would fail.
 - **Last project administrator:** the role dropdown and **Remove** look usable; the refusal
   only comes from the server (`server/src/dmw/accounts/services/members.py:129-140`). Decided as F12.
+
+## Interpretations given to the orchestrator overnight (27 Oct), for his morning review
+
+He handed over for the night with: ask the companion if something is unclear, "verbatim to come
+back to my initial wording and handling interpretations"
+([his words](sources/johannes-intent-2026-10-27-frontend.md#hand-over-for-the-night-f11-to-f40)).
+The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (I-1 to I-10).
+
+- **I-4, the import at the morning demo.**
+  - **Answered:** the Thread-view version (the lean F16 form in the Thread view's preparation,
+    with "Run Workflow"), because his last word (F34) is "nothing starts in a modal … the modal is
+    gone" and he wanted "the things being done so far" done.
+  - **Interpretation:** "continue on the Import Documents form" means the form itself, not the
+    batch-4 dialog.
+  - **Interpretation:** fall back to the batch-4 dialog only if the move isn't working by morning.
+- **I-5, the split question.**
+  - **From his words:** with the split closed, ask "Open in split view?" with Yes and × (F31);
+    with it open, replace the pane beside the document (F26, F22).
+  - **Interpretation:** F34's "simple modal in case split view replacements are in order" is read
+    as that same question when the split is closed, not as a question before every replacement.
+  - **Our addition, not his:** ask before replacing a pane that holds an unsaved draft.
+- **I-7, versions.**
+  - **Corrected:** the project content gets its own version from 1.0.0 too ("initial version on
+    first project start at 1.0.0 for all things"), alongside items, corpora and Workflows.
+  - **Interpretation:** a prompt change is proposed as minor, with a hint at merge to choose major
+    if it changes what the step does. It is never a patch, since ADR-0028's editorial kind covers
+    only names, descriptions, labels and comments.
+
