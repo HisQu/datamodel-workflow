@@ -782,7 +782,9 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   (`outer.inner`) in entries, settings and on the wire.
 - **Built-in tools:** queued like any turn, never sent to a connector; the runner runs a
   queued built-in after each round. `builtin:run_checks@1`: input `change_set`, output
-  `report` (`check_report`). Not memoised yet.
+  `report` (`check_report`). `builtin:select_ontology_slice@1` (content D-19): inputs `text`
+  and `expanded` (`text_units`), `annotations`, `examples` (`item_refs`), output `slice`
+  (`text`). Not memoised yet.
 - **Reviewed-only (P-5):** "reachable from `main`" is checked as "in `main`'s tree at its
   head or at a commit of its first-parent history". A definition check does not require
   bundled or pinned tools to be reviewed (a change set may propose a tool and its step

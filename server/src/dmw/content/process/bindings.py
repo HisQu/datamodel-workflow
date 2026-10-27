@@ -26,6 +26,10 @@ An `artifact` of schema `dmw-bindings/1` (`application/json`), at most one per p
   2026-10-27, awaiting acceptance). A project that pins the library later binds its own.
   In a library's bindings, `workflows` names the library Workflows such a project runs;
   they become the new project's `workflows`, which Workflow pickers offer first.
+- `example_cut_off` (optional, none by default): `{"module": "<item id>", "version": "2.0.0"}`,
+  one labelled version of one of the project's ontology modules (ADR-0033). An accepted
+  example counts only if its last change was committed at or after the merge of that version
+  (vector-search.md V-7; Q-OS-5, accepted by Johannes, 2026-10-27).
 
 Pure: the model and the rules on its values. Whether a pin or a target exists is checked
 where the repository is read (`definition_checks.py`, `services/project_libraries.py`).
@@ -62,6 +66,12 @@ class ModuleKind(StrEnum):
     LIBRARY = "library"
 
 
+class ExampleCutOff(DefinitionModel):
+    module: ItemIdText
+    version: str = Field(pattern=r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
+    """The module's version label, as ADR-0033 writes it."""
+
+
 class ProjectBindings(DefinitionModel):
     module: ModuleKind = ModuleKind.PROJECT
     libraries: dict[ProjectIdText, CollectionVersionRefText] = Field(
@@ -72,6 +82,10 @@ class ProjectBindings(DefinitionModel):
     """The library Workflows the project runs, whose roles it must bind (PCQ-5)."""
     starters: dict[RoleName, ItemIdText] = Field(default_factory=dict, max_length=MAXIMUM_ROLES)
     """A library's starter artifact per role, copied into a project created with it."""
+    example_cut_off: ExampleCutOff | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """Accepted examples last changed before this module version do not count."""
 
     @model_validator(mode="after")
     def _starters_belong_to_a_library(self) -> Self:

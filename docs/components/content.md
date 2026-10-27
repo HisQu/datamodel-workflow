@@ -717,6 +717,18 @@ and trigger properties, both cached with the parsed modules (`content/ontology/s
   it used, with the model version it was accepted at. Which examples are eligible (and the
   cut-off for old ones) is decided by their owner, not here.
 
+**In the library** (2026-10-27): the built-in tool `builtin:select_ontology_slice@1` (module
+C runs it, `threads/services/tool_turns/ontology_slice_tool.py`) takes the subject's text
+units, the expanded reading, the reviewed annotation set (each label's `ontology_terms`, from
+its label list) and the similar examples (the terms their output uses,
+`ontology.terms_in`), and gives `slice`. The DMW library's step *Select the ontology slice*
+declares that output as `dmwp:OntologySlice` (a core data type, `rdfs:subClassOf dmwp:Text`,
+ADR-0032 D1). *Modelling mode: annotate and model* runs it after the similar examples and
+binds it to *Plan the model change* and *Propose the model change*, whose prompts show it
+**beside** the term candidates (Q-OS-3; built provisionally, awaiting acceptance); both steps
+may call `select_ontology_slice` and request the skill *ontology-slice*, which says when to
+use it.
+
 **Evaluated** (`tools/ontology-slice-eval/`, haiu's 10-entry RG gold set, the RG main
 ontology): text only 68/110 classes and 49/97 properties at about 3,000 card tokens; with
 three similar examples 96/110 and 95/97 at about 8,100 card tokens (30,000 Turtle tokens).

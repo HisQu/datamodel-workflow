@@ -160,10 +160,8 @@ class ScopeResolver:
                 continue
             if isinstance(
                 opened, FewShotExampleVersion
-            ) and await self.content.ontology.retired_terms_in(
-                version, opened.content.output_turtle
-            ):
-                continue  # it uses a term retired since: not eligible (V-7, Q-OS-5 d)
+            ) and not await self.content.examples.eligible(version, opened):
+                continue  # a retired term, or older than the cut-off (V-7, Q-OS-5)
             text = await item_text(self.content, reference)
             self.manifest.add(table, str(reference), "item", text)
         return table

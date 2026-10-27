@@ -250,9 +250,15 @@ class OntologyService:
         that uses one is not eligible any more, vector-search.md V-7). Q-OS-5 d, accepted by
         Johannes, 2026-10-27."""
         model = await self._model(content_version, None)
-        retired = {iri for iri, term in model.terms.items() if term.deprecated}
-        if not retired:
+        if not any(term.deprecated for term in model.terms.values()):
             return ()
+        used = await self.terms_in(content_version, turtle)
+        return tuple(iri for iri in used if model.terms[iri].deprecated)
+
+    async def terms_in(self, content_version: CollectionVersionRef, turtle: str) -> tuple[str, ...]:
+        """The version's declared terms a Turtle text names, sorted: what an example's model
+        uses (D-19)."""
+        model = await self._model(content_version, None)
         syntax = self._context.item_files.rdf.syntax
         limit = self._context.item_files.rdf.limits.maximum_item_triples
         parsed = await in_worker_thread(
@@ -264,7 +270,7 @@ class OntologyService:
             for term in (triple.subject, triple.predicate, triple.object)
             if isinstance(term, Iri)
         }
-        return tuple(sorted(used & retired))
+        return tuple(sorted(used & model.terms.keys()))
 
     def _derived_of(self, content_version: CollectionVersionRef, model: ModelGraph) -> _Derived:
         """Synchronous: call it in a worker."""

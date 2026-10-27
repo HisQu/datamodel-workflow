@@ -20,6 +20,10 @@ BUILTIN_CALL_LINES: Final = {
     "builtin:run_checks@1": CallLine(
         en="Ran the checks → {status:status}", de="Prüfungen ausgeführt → {status:status}"
     ),
+    "builtin:select_ontology_slice@1": CallLine(
+        en="Selected the ontology slice → completed",
+        de="Ontologie-Ausschnitt gewählt → abgeschlossen",
+    ),
     "builtin:merge_change_set@1": CallLine(
         en="Merged the change set → completed", de="Änderungssatz übernommen → abgeschlossen"
     ),

@@ -152,6 +152,9 @@ dmwp:RankedReference a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
     rdfs:comment "One result of a search, match or selection: a reference with its score." .
 dmwp:TermCard a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
     rdfs:label "term card"@en , "Begriffskarte"@de .
+dmwp:OntologySlice a owl:Class ; rdfs:subClassOf dmwp:Text ;
+    rdfs:label "ontology slice"@en , "Ontologie-Ausschnitt"@de ;
+    rdfs:comment "The part of the model one entry needs, as term cards grouped by why each is there (content D-19)." .
 dmwp:CheckReport a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
     rdfs:label "check report"@en , "Prüfbericht"@de .
 dmwp:DerivedData a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
