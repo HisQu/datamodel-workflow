@@ -1,5 +1,6 @@
 """Reading Threads: one Thread's state, its path in pages, a project's Threads, search,
-and the facts provenance is built from (threads.md T-13, T-14, T-15)."""
+the HTML pages tool turns rendered, and the facts provenance is built from (threads.md
+T-13, T-14, T-15)."""
 
 from __future__ import annotations
 
@@ -32,6 +33,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.recordings import ImportedExample
     from dmw.threads.live.messages import ThreadListing
+    from dmw.threads.persistence.html_pages import HtmlPageListing, KeptHtmlPage
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.protocol.capabilities import CapabilityReport
@@ -198,6 +200,37 @@ class ThreadReads:
             return None
         (listed,) = await listings_of(self._context.storage, [record])
         return listed
+
+    async def html_pages(
+        self,
+        project_id: ProjectId,
+        *,
+        content_version: str | None,
+        workflow: str | None = None,
+        output: str | None = None,
+        limit: int,
+    ) -> list[HtmlPageListing]:
+        """The project's rendered pages, newest first; only those made at `content_version`,
+        by the Workflow version `workflow` and as its tool output `output`, for each given."""
+        page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
+        return await self._context.storage.html_pages.newest(
+            project_id,
+            content_version=content_version,
+            workflow=workflow,
+            output=output,
+            limit=page,
+        )
+
+    async def html_page(self, thread_id: ThreadId, entry_number: int) -> KeptHtmlPage:
+        """The page an output entry names."""
+        found = await self._context.storage.html_pages.find(thread_id, entry_number)
+        if found is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "This entry names no kept HTML page.",
+                details={"resource_kind": "html_page", "thread_id": str(thread_id)},
+            )
+        return found
 
     async def forks_of(self, thread_id: ThreadId) -> list[ThreadListing]:
         storage = self._context.storage

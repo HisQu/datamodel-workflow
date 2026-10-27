@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.threads.domain.call_lines import CallLine, fill_call_line
+from dmw.threads.preparation.step_catalogue.release_catalogue import publication_status
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -42,6 +43,14 @@ BUILTIN_CALL_LINES: Final = {
         en="Planned batches → {units:unit|units}",
         de="Stapel geplant → {units:Einheit|Einheiten}",
     ),
+    "builtin:release_dataset@1": CallLine(
+        en="Released the knowledge data → release {version}",
+        de="Wissensdaten veröffentlicht → Version {version}",
+    ),
+    "builtin:export_release@1": CallLine(
+        en="ResearchSpace → {status:status}",
+        de="ResearchSpace → {status:status}",
+    ),
     "builtin:assemble_vita_abox@1": CallLine(
         en="Assembled vita ABox → {status:status}",
         de="Vita-ABox zusammengestellt → {status:status}",
@@ -58,6 +67,14 @@ def builtin_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLi
         report = outputs.get("report")
         if report is not None and isinstance(report.value, dict):
             values = report.value
+    elif tool == "builtin:export_release@1":
+        publication = outputs.get("publication")
+        if publication is not None and isinstance(publication.value, str):
+            values = {"status": publication_status(publication.value)}
+    elif tool == "builtin:release_dataset@1":
+        release = outputs.get("release")
+        if release is not None and isinstance(release.value, dict):
+            values = release.value
     elif tool in {"builtin:plan_batches@1", "builtin:assemble_vita_abox@1"}:
         output = outputs.get("plan" if tool == "builtin:plan_batches@1" else "assembly")
         item = output.value if output is not None else None

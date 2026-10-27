@@ -246,6 +246,7 @@ export function selectorTargets(selector: Selector): readonly ItemTarget[] {
     case "few_shot_examples":
       return selector.examples.source === "items" ? selector.examples.items.map(itemTargetOf) : [];
     case "earlier_results":
+    case "accepted_instance_data":
     case "subject_text":
     case "competency_questions":
     case "source_scope":

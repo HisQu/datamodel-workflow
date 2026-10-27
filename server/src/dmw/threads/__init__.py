@@ -115,6 +115,7 @@ from dmw.threads.memories import (
     ThreadMemories,
 )
 from dmw.threads.module import ThreadsModule, build_threads_module
+from dmw.threads.persistence.html_pages import HtmlPageListing
 from dmw.threads.persistence.sessions_offers import StoredHostOffer
 from dmw.threads.persistence.threads import ThreadRecord
 from dmw.threads.persistence.turns import TurnRecord
@@ -245,6 +246,7 @@ __all__ = [
     "GrantState",
     "GrantTermsRequest",
     "HostOfferState",
+    "HtmlPageListing",
     "HumanStepHandling",
     "ImportedExample",
     "InstanceDataSet",

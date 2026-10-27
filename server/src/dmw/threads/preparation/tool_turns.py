@@ -40,6 +40,7 @@ from dmw.content.public.process import (
 )
 from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.threads.domain.tool_turn_entries import (
     BuiltinToolRoute,
@@ -249,7 +250,12 @@ class ToolTurnBuilder:
             if declared is None:
                 continue  # a definition check refuses this; nothing to send
             if isinstance(source, SelectorSource):
-                rendered = await self._values.render(source.selector, view.bindings, subject)
+                rendered = await self._values.render(
+                    source.selector,
+                    view.bindings,
+                    subject,
+                    project_id=ProjectId.parse(view.project_id),
+                )
                 inputs[name] = _Input(
                     value=_tool_value(rendered.kind, rendered.value),
                     use=ToolInputUse(

@@ -4,7 +4,8 @@ A completed run's outputs are checked against the tool's declaration (names, kin
 values, digests, inline size); a run whose result breaks it is recorded as failed with
 `tool_failed`. Each output becomes a `step_output` entry under the key
 `tool-output:<turn id>:<output>`; a proposing step's output is then proposed as a change
-set, recorded as part `result`. The `tool_turn_finished` entry is the commit point, under
+set, recorded as part `result`. An `html_page` output's uploaded page is kept with its
+entry (`persistence/html_pages.py`). The `tool_turn_finished` entry is the commit point, under
 the same key as an agent turn's result, so a result delivered twice is recorded once. It
 also records the runtime that ran the tool (with a Python tool's environment) and the
 workspace files the run read. Once it is recorded, the turn's uploaded files are deleted
@@ -16,7 +17,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal, final
 
-from dmw.content.public.process import PROPOSED_CHANGE_SET_PART, ToolStepDefinition, value_problems
+from dmw.content.public.process import (
+    PROPOSED_CHANGE_SET_PART,
+    HtmlPageValue,
+    ToolStepDefinition,
+    ValueKind,
+    value_problems,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_text
@@ -35,6 +42,11 @@ from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     ToolValueOutput,
 )
+from dmw.threads.persistence.html_pages import (
+    MAXIMUM_HTML_PAGE_BYTES,
+    HtmlPageListing,
+    KeptHtmlPage,
+)
 from dmw.threads.protocol.tool_turns import tool_value_digest
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.services.thread_log.log import EntryDraft
@@ -48,7 +60,9 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
+    from dmw.content.public.process import UploadedFile
     from dmw.kernel.ids import ConnectorId
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
@@ -298,10 +312,15 @@ class ToolTurnResults:
         run: ToolRunOutcome,
     ) -> list[int]:
         outputs = run.outputs
-        numbers: dict[str, int] = {}
+        pages = {
+            name: await self._uploaded_page(turn, name, value.value)
+            for name, value in outputs.items()
+            if value.kind is ValueKind.HTML_PAGE
+        }
+        appended: dict[str, ThreadEntry] = {}
         for name in sorted(outputs):
             value = outputs[name]
-            numbers[name] = await self._append_output(
+            appended[name] = await self._append_output(
                 thread,
                 turn,
                 name,
@@ -311,6 +330,25 @@ class ToolTurnResults:
                     value=value.value,
                     digest=value.digest,
                 ),
+            )
+        numbers = {name: entry.number for name, entry in appended.items()}
+        for name, (title, page, html) in sorted(pages.items()):
+            await self._storage.html_pages.keep(
+                KeptHtmlPage(
+                    listing=HtmlPageListing(
+                        project_id=turn.project_id,
+                        thread_id=turn.thread_id,
+                        entry_number=numbers[name],
+                        output=name,
+                        title=title,
+                        content_version=request.versions_used.content_version,
+                        workflow=request.versions_used.workflow,
+                        sha256=page.sha256,
+                        size_bytes=page.size_bytes,
+                        recorded_at=appended[name].at,
+                    ),
+                    html=html,
+                )
             )
         entries = list(numbers.values())
         if request.proposes is None:
@@ -336,9 +374,32 @@ class ToolTurnResults:
         )
         if opened is not None:
             entries.append(
-                await self._append_output(thread, turn, PROPOSED_CHANGE_SET_PART, opened)
+                (await self._append_output(thread, turn, PROPOSED_CHANGE_SET_PART, opened)).number
             )
         return entries
+
+    async def _uploaded_page(
+        self, turn: TurnRecord, output: str, value: JsonValue
+    ) -> tuple[str, UploadedFile, str]:
+        """The page an `html_page` output names, read before anything is recorded."""
+        page = HtmlPageValue.model_validate(value)
+        if page.page.size_bytes > MAXIMUM_HTML_PAGE_BYTES:
+            raise DmwError(
+                ErrorCode.TOOL_OUTPUT_TOO_LARGE,
+                f"An HTML page may have at most {MAXIMUM_HTML_PAGE_BYTES} bytes.",
+                details={"output": output, "size_bytes": page.page.size_bytes},
+            )
+        data = await self._uploads.read(turn.turn_id, output, page.page.sha256)
+        try:
+            html = data.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise DmwError(
+                ErrorCode.TOOL_FAILED,
+                "The tool's HTML page is not UTF-8.",
+                details={"output": output},
+                cause=error,
+            ) from error
+        return page.title, page.page, html
 
     async def _append_output(
         self,
@@ -346,7 +407,7 @@ class ToolTurnResults:
         turn: TurnRecord,
         part: str,
         output: ToolValueOutput | ChangeSetResult,
-    ) -> int:
+    ) -> ThreadEntry:
         appended = await self._log.append(
             thread,
             EntryDraft(
@@ -359,7 +420,7 @@ class ToolTurnResults:
             ),
             expected_last=None,
         )
-        return appended.entry.number
+        return appended.entry
 
     async def _turn(self, turn_id: str) -> TurnRecord:
         turn = await self._storage.turns.find(TurnId.parse(turn_id))

@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { listContentVersions, listWorkflows } from "../../../api/content/workflowsApi";
 import { postMessage, startThread } from "../../../api/threads/threadsApi";
 import { preparationPath } from "./intentAddress";
 import type { ThreadIntent } from "./threadIntent";
@@ -17,7 +18,7 @@ vi.mock("../../../shell/workspace", () => ({
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: null }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({
   listContentVersions: vi.fn().mockResolvedValue([{ commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
-  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true }] }),
+  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputKinds: [] }] }),
   openProjectContent: vi.fn(),
 }));
 vi.mock("../../../api/threads/threadsApi", () => ({
@@ -71,6 +72,26 @@ it("opening a preparation creates nothing; Start creates the Thread once, by the
   });
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projectId: "fictional-project", workflow: "wf@1", clientRequestId: "request-1" }));
   expect(workspace.open).toHaveBeenCalledExactlyOnceWith("/threads/thread-1");
+});
+
+it("starts on the model version the intent names, not the newest", async () => {
+  // Spec: the Regests tab's Render… renders the version it shows (F11; review R2).
+  const versions = [
+    { reference: "project@newer", commit: "newer", committedAt: "2026-10-22T12:00:00Z", message: "Newer" },
+    { reference: "project@older", commit: "older", committedAt: "2026-10-21T12:00:00Z", message: "Older" },
+  ];
+  vi.mocked(listContentVersions).mockResolvedValueOnce(versions as unknown as Awaited<ReturnType<typeof listContentVersions>>);
+  vi.mocked(listWorkflows).mockImplementation((_project, commit) => Promise.resolve({
+    version: `project@${String(commit)}`,
+    workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputKinds: [] }],
+  }));
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/data-model/regests", workflow: "wf@1", entries: [], contentVersion: "project@older" });
+  await act(async () => {
+    button("threads.prepare.run.start").click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(startThread).toHaveBeenCalledOnce();
+  expect(vi.mocked(startThread).mock.calls[0]?.[0].bindings.content_version).toBe("project@older");
 });
 
 it("asks the agent in a free Thread: the prepared message is sent once the Thread exists", async () => {

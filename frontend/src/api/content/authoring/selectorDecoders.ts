@@ -25,6 +25,7 @@ export type InputSlot = ApiSchema<"InputSlot">;
 
 export const SELECTOR_KINDS = enumMembers<SelectorKind>({
   earlier_results: true,
+  accepted_instance_data: true,
   subject_text: true,
   label_list: true,
   ontology_terms: true,
@@ -50,6 +51,9 @@ export const VALUE_KINDS = enumMembers<ValueKind>({
   workspace_file: true,
   corpus_import: true,
   source_version: true,
+  release_request: true,
+  release: true,
+  html_page: true,
 });
 
 const SUBJECT_RENDERINGS = enumMembers<ApiSchema<"SubjectRendering">>({ plain: true, numbered_segments: true });
@@ -93,6 +97,9 @@ export function decodeSelector(value: unknown): Selector {
     }
     case "earlier_results":
       if (version !== 1) throw new JsonContractError("Unknown earlier_results version.");
+      return { kind, version };
+    case "accepted_instance_data":
+      if (version !== 1) throw new JsonContractError("Unknown accepted_instance_data version.");
       return { kind, version };
     case "source_scope":
       if (version !== 1) throw new JsonContractError("Unknown source_scope version.");

@@ -52,8 +52,8 @@ class SelectorKind(StrEnum):
     SOURCE_SCOPE = "source_scope"
     SOURCE_VERSION = "source_version"
     EARLIER_RESULTS = "earlier_results"
-    """The Thread's bound source version, for a tool input (processes.md P-6)."""
-    """Few-shot example items: ranked by an earlier step, tagged, or pinned (V-7, Q-69)."""
+    ACCEPTED_INSTANCE_DATA = "accepted_instance_data"
+    """The project's accepted instance data, for a tool input (knowledge-data.md K-9)."""
 
 
 class SubjectRendering(StrEnum):
@@ -253,6 +253,15 @@ class EarlierResultsSelector(DefinitionModel):
     version: Literal[1]
 
 
+class AcceptedInstanceDataSelector(DefinitionModel):
+    """The project's accepted instance data as it is when the step runs: of each lineage
+    its accepted head, as canonical N-Triples `text`, for a tool input. The results read
+    are recorded, so the run names exactly what it rendered."""
+
+    kind: Literal["accepted_instance_data"]
+    version: Literal[1]
+
+
 type Selector = Annotated[
     SubjectTextSelector
     | LabelListSelector
@@ -262,7 +271,8 @@ type Selector = Annotated[
     | FewShotExamplesSelector
     | SourceScopeSelector
     | SourceVersionSelector
-    | EarlierResultsSelector,
+    | EarlierResultsSelector
+    | AcceptedInstanceDataSelector,
     Field(discriminator="kind"),
 ]
 
@@ -278,6 +288,7 @@ SELECTOR_MODELS: Final[Mapping[SelectorKind, type[DefinitionModel]]] = MappingPr
         SelectorKind.SOURCE_SCOPE: SourceScopeSelector,
         SelectorKind.SOURCE_VERSION: SourceVersionSelector,
         SelectorKind.EARLIER_RESULTS: EarlierResultsSelector,
+        SelectorKind.ACCEPTED_INSTANCE_DATA: AcceptedInstanceDataSelector,
     }
 )
 """The model of each selector kind: its fields are what a form asks for (authoring-ui

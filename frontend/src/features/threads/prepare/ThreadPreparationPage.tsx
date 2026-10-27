@@ -8,6 +8,7 @@ import { readPreparationAddress } from "./intentAddress";
 import AuthorPreparation from "./author/AuthorPreparation";
 import ForkPreparation from "./fork/ForkPreparation";
 import ImportPreparation from "./import/ImportPreparation";
+import ReleasePreparation from "./release/ReleasePreparation";
 import RunPreparation from "./run/RunPreparation";
 import type { ThreadIntent } from "./threadIntent";
 
@@ -71,6 +72,8 @@ function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent
       return <AuthorPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
     case "fork":
       return <ForkPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
+    case "release":
+      return <ReleasePreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
     case "batch":
     case "memory":
       // Each kind's view comes with the package that moves its start here (plan §2).

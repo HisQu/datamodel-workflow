@@ -1,0 +1,10 @@
+{
+  "description": "A person picks the model version to release against and the accepted results that go into the release.",
+  "format": "dmw-step/2",
+  "inputs": {},
+  "instructions": "Pick the **model version** the release is checked against; the newest is chosen for you. Then choose the **accepted results** that go into it: every accepted result is included unless you leave it out.",
+  "item_id": "01a17c97-5fc0-75e7-8343-9a481e1673f9",
+  "kind": "human",
+  "name": "Choose what to release",
+  "response": {"input": null, "kind": "release_part", "part": "what"}
+}

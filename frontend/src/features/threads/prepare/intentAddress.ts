@@ -25,7 +25,7 @@ export interface PreparationAddress {
   readonly requestKey: string;
 }
 
-const INTENT_KINDS = ["run", "author", "edit", "import", "batch", "fork", "memory"] as const satisfies readonly ThreadIntentKind[];
+const INTENT_KINDS = ["run", "author", "edit", "import", "batch", "fork", "memory", "release"] as const satisfies readonly ThreadIntentKind[];
 
 export function preparationPath(address: PreparationAddress): AppPath {
   return appPaths.threadPreparation(JSON.stringify(address.intent), address.requestKey);
@@ -50,8 +50,16 @@ function readIntent(value: unknown): ThreadIntent {
   const base = { projectId: readString(intent, "projectId"), returnTo: readReturnTo(intent) };
   const kind = readOneOf(intent, "kind", INTENT_KINDS);
   switch (kind) {
-    case "run":
-      return { ...base, kind, workflow: readNullableString(intent, "workflow"), entries: readArray(intent["entries"], "entries", readSubject) };
+    case "run": {
+      const contentVersion = readOptionalString(intent, "contentVersion");
+      return {
+        ...base,
+        kind,
+        workflow: readNullableString(intent, "workflow"),
+        entries: readArray(intent["entries"], "entries", readSubject),
+        ...(contentVersion === undefined ? {} : { contentVersion }),
+      };
+    }
     case "author":
       return { ...base, kind, itemKind: readOneOf(intent, "itemKind", ITEM_KINDS), draft: intent["draft"] ?? null, name: readString(intent, "name") };
     case "edit":
@@ -64,6 +72,8 @@ function readIntent(value: unknown): ThreadIntent {
       return { ...base, kind, threadId: readString(intent, "threadId"), atEntry: readInteger(intent, "atEntry") };
     case "memory":
       return { ...base, kind, threadId: readString(intent, "threadId"), passages: readArray(intent["passages"], "passages", readPassage) };
+    case "release":
+      return { ...base, kind };
   }
 }
 

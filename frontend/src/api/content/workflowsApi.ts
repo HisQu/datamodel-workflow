@@ -27,6 +27,8 @@ export interface WorkflowSummary {
   readonly readsSourceVersion: boolean;
   /** The project runs it: one of its own, or a library Workflow its bindings name; pickers offer these first. */
   readonly runsInProject: boolean;
+  /** The kinds of what it exports (ADR-0032 D3), so a view can offer the Workflows that make what it needs. */
+  readonly outputKinds: readonly string[];
 }
 
 /** The project's model versions, newest first. */
@@ -82,6 +84,7 @@ export function listWorkflows(projectId: string, commit: string | null, signal?:
             stepCount: readInteger(workflow, "step_count"),
             readsSourceVersion: readBoolean(workflow, "reads_source_version"),
             runsInProject: readBoolean(workflow, "runs_in_project"),
+            outputKinds: readArray(workflow["outputs"], "Workflow outputs", (output) => readString(readObject(output, "Workflow output"), "kind")),
           };
         }),
       };

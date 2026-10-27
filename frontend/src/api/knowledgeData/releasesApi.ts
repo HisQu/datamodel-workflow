@@ -1,6 +1,5 @@
-import { jsonBody, requestJson } from "../http/httpClient";
+import { requestJson } from "../http/httpClient";
 import { items, project, version } from "./knowledgeDataApi";
-import type { DatasetMetadata } from "./knowledgeDataDecoders";
 import {
   readPublication,
   readReleaseSummary,
@@ -13,38 +12,13 @@ import {
 } from "./releaseDecoders";
 
 /**
- * Releasing from the Ontology page and publishing to the installation's one ResearchSpace
- * (`docs/components/knowledge-data.md` K-12, K-13).
+ * Releases and publishing to the installation's one ResearchSpace (`docs/components/knowledge-data.md`
+ * K-12, K-13). A release is made in a Thread of the release Workflow (ADR-0026 slice 3b).
  */
-
-export interface ReleaseRequest {
-  readonly metadata: DatasetMetadata;
-  readonly members: readonly string[];
-  /** A merged model version's commit; `null`: the newest. */
-  readonly modelVersion: string | null;
-  /** The project's newest release number; 0 before its first release. */
-  readonly expectedLatestVersion: number;
-}
 
 /** The project's releases, newest first, each with its newest ResearchSpace publication. */
 export function listReleases(projectId: string, signal?: AbortSignal): Promise<ReleaseSummary[]> {
   return requestJson({ method: "GET", path: `${project(projectId)}/releases`, signal, decodeResponse: items(readReleaseSummary) });
-}
-
-/** The first release creates the project's dataset; later ones are its next versions. */
-export function createRelease(projectId: string, request: ReleaseRequest): Promise<ReleaseSummary> {
-  const { metadata } = request;
-  return requestJson({
-    method: "POST",
-    path: `${project(projectId)}/releases`,
-    body: jsonBody({
-      metadata: { title: metadata.title, description: metadata.description, licence: metadata.licence, keywords: metadata.keywords },
-      members: request.members,
-      model_version: request.modelVersion,
-      expected_latest_version: request.expectedLatestVersion,
-    }),
-    decodeResponse: readReleaseSummary,
-  });
 }
 
 export function getResearchSpaceStatus(signal?: AbortSignal): Promise<ResearchSpaceStatus> {

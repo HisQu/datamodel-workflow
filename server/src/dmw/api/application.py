@@ -48,8 +48,10 @@ from dmw.api.threads_ports import (
     AccountsLibraryPinPermission,
     AccountsMemoryCleanupPermission,
     AccountsParticipantDirectory,
+    AccountsReleasePermission,
     AccountsSessionTokens,
     AccountsToolUploadTokens,
+    KnowledgeDataReleases,
 )
 from dmw.api.workspace_notifier import WorkspaceNotifier, run_workspace_sweeps
 from dmw.content import build_content_module
@@ -191,8 +193,13 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 memory_cleanup_permission=AccountsMemoryCleanupPermission(accounts),
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
                 change_set_curation=AccountsChangeSetCuration(accounts, content),
+                # The release Workflow's built-in steps act through D, as A permits (K-12).
+                releases=KnowledgeDataReleases(data.knowledge),
+                release_permission=AccountsReleasePermission(accounts),
                 # Module C hands Thread outputs that are data to D (K-2).
                 knowledge=data.knowledge.extractions,
+                # Tool steps read D's accepted instance data (`accepted_instance_data@1`).
+                accepted_instance_data=data.knowledge.extractions,
                 now=clock.now,
                 server_version=version(DISTRIBUTION_NAME),
             )

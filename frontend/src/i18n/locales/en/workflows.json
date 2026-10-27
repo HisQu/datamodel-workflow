@@ -85,6 +85,7 @@
     },
     "loading": "Reading what the steps read…",
     "names": {
+      "accepted_instance_data": "The project's accepted instance data",
       "competency_questions": "Competency questions",
       "few_shot_examples": "Few-shot examples",
       "ontology_terms": "Ontology terms",
@@ -123,6 +124,7 @@
       "corpus": "Corpus",
       "earlier_step": "Earlier step",
       "examples": "Examples",
+      "knowledge_data": "Knowledge data",
       "label_list": "Label list",
       "model": "Data model",
       "process_items": "Process items",
@@ -434,6 +436,7 @@
       "proposeChange": "Edit and save a change set",
       "questions_one": "{{count}} question",
       "questions_other": "{{count}} questions",
+      "releasePart": "Fills in the release: {{part}}",
       "review": "Correct and confirm, comment optional",
       "reviewChangeSet": "Curators decide the change set",
       "reviewWithComment": "Correct and confirm, with a comment",
@@ -489,6 +492,11 @@
       "used": "a later step uses it"
     },
     "projectTool": "Project tool",
+    "releaseParts": {
+      "metadata": "title, licence and description",
+      "what": "what goes in",
+      "where": "where it goes"
+    },
     "results": {
       "annotations": "annotations",
       "change_set": "change set",

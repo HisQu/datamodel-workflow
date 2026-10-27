@@ -24,6 +24,14 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import ReviewDecisionKind
+    from dmw.data import (
+        DatasetId,
+        DatasetMetadata,
+        DatasetVersion,
+        KnowledgeData,
+        Publication,
+        VersionRequest,
+    )
     from dmw.kernel.ids import AgentSessionKey, ProjectId, ThreadId, UserId
 
 THREAD_AGENT_SESSION_SCOPE: Final = "thread_agent_session"
@@ -46,6 +54,47 @@ class AccountsMemoryCleanupPermission:
         return principal is not None and await self._accounts.access.can(
             principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
         )
+
+
+@final
+class AccountsReleasePermission:
+    """`make_release` (F17), checked afresh when a release Workflow's release or publication
+    runs, for the person who confirmed it while they are still active."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def may_make_release(self, project_id: ProjectId, actor: UserId) -> bool:
+        principal = await self._accounts.users.active_principal(actor)
+        return principal is not None and await self._accounts.access.can(
+            principal, Action.MAKE_RELEASE, ProjectResource(project_id)
+        )
+
+
+@final
+class KnowledgeDataReleases:
+    """Module D's releases and ResearchSpace publishing, for the release Workflow's built-in
+    steps: the same services the release routes call."""
+
+    __slots__ = ("_knowledge",)
+
+    def __init__(self, knowledge: KnowledgeData) -> None:
+        self._knowledge = knowledge
+
+    async def release_dataset(
+        self, project_id: ProjectId, *, metadata: DatasetMetadata, request: VersionRequest
+    ) -> DatasetVersion:
+        return await self._knowledge.releases.release_dataset(
+            project_id, metadata=metadata, request=request
+        )
+
+    async def version(self, dataset_id: DatasetId, number: int) -> DatasetVersion:
+        return await self._knowledge.datasets.version(dataset_id, number)
+
+    async def export_release(self, version: DatasetVersion, actor: UserId) -> Publication:
+        return await self._knowledge.researchspace.export_release(version, actor)
 
 
 @final

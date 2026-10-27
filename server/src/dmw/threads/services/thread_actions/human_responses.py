@@ -86,6 +86,16 @@ def check_response(
             problems.append("A review answer confirms or edits the reviewed result.")
         elif reviewed is None:
             problems.append("The review input has no structured result to confirm or edit.")
+        elif isinstance(reviewed, ToolValueOutput):
+            # A tool's value, such as a release request, is confirmed as it is; the step
+            # that made it is where it changes.
+            if (
+                not isinstance(result, ToolValueOutput)
+                or result.value_kind is not reviewed.value_kind
+                or result.value != reviewed.value
+                or result.digest != reviewed.digest
+            ):
+                problems.append("A reviewed value is confirmed as it is, not edited.")
         elif (
             result.output_kind != reviewed.output_kind
             or getattr(result, "document", None) != getattr(reviewed, "document", None)

@@ -20,18 +20,18 @@ from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import GitObjectId
-from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, UserAuthor
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.preparation.step_catalogue.catalogue import (
     MERGE_OUTPUT,
     MERGED_CHANGE_SET_INPUT,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
+from dmw.threads.services.tool_turns.authorizing_answers import authorizing_answer
 from dmw.threads.services.turns.review_subjects import reviewed_change_set
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
-    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.entries import HumanInputPayload, UserAuthor
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
@@ -118,34 +118,17 @@ class ChangeSetMerges:
     ) -> tuple[HumanInputPayload, UserAuthor, str]:
         """The answer the frozen input was read from, a curator's merge answer; its author;
         and the key of the review step it answers."""
-        use = next(
-            (use for use in request.versions_used.inputs if use.input == MERGED_CHANGE_SET_INPUT),
-            None,
-        )
-        thread = await self._storage.threads.find(turn.thread_id)
-        entry: ThreadEntry | None = (
-            await self._log.entry_on_path(thread, use.input_entry)
-            if thread is not None and use is not None and use.input_entry is not None
-            else None
-        )
-        payload = entry.payload if entry is not None else None
-        request_entry = (
-            await self._log.entry_on_path(thread, payload.answers_entry)
-            if thread is not None and isinstance(payload, HumanInputPayload)
-            else None
+        found = await authorizing_answer(
+            self._storage, self._log, turn, request, MERGED_CHANGE_SET_INPUT
         )
         if (
-            entry is None
-            or not isinstance(payload, HumanInputPayload)
-            or payload.review is None
-            or payload.review.decision is not ReviewDecisionKind.MERGE
-            or not isinstance(entry.author, UserAuthor)
-            or request_entry is None
-            or not isinstance(request_entry.payload, HumanStepRequestedPayload)
+            found is None
+            or found.answer.review is None
+            or found.answer.review.decision is not ReviewDecisionKind.MERGE
         ):
             raise DmwError(
                 ErrorCode.OUTPUT_INVALID,
                 _NOT_A_MERGE_ANSWER,
                 details={"input": MERGED_CHANGE_SET_INPUT},
             )
-        return payload, entry.author, request_entry.payload.step_key
+        return found.answer, found.author, found.request.step_key

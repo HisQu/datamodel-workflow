@@ -524,6 +524,14 @@
     "label": "Vorbereiten",
     "notYetBody": "Diese Art Arbeit startet noch auf ihrer eigenen Seite. Sie zieht bald in die Thread-Ansicht um.",
     "notYetTitle": "Hier noch nicht vorbereitet",
+    "release": {
+      "intro": "Veröffentlichen läuft als Workflow in einem Thread: Du wählst, was veröffentlicht wird, beschreibst es und wohin es geht, prüfst es, und DMW prüft und erstellt dann die Veröffentlichung.",
+      "noWorkflowBody": "Keiner der Workflows dieses Projekts erstellt eine Veröffentlichung. Seine Bibliotheksversion ist vielleicht älter als der Veröffentlichungs-Workflow; ein Bibliotheks-Update bringt ihn.",
+      "noWorkflowTitle": "Kein Veröffentlichungs-Workflow",
+      "notPermittedBody": "Nur Personen, deren Rolle veröffentlichen darf, starten eine Veröffentlichung. Eine Projektadministration legt das in den Projekteinstellungen fest.",
+      "notPermittedTitle": "Du darfst hier nicht veröffentlichen",
+      "threadTitle": "Wissensdaten veröffentlichen"
+    },
     "run": {
       "contentVersion": "Inhaltsversion",
       "contentVersionHint": "Die Version der Workflows, Prompts und des Datenmodells, mit der der Thread läuft. Standard ist die neueste.",
@@ -560,6 +568,7 @@
       "fork": "Diesen Thread verzweigen",
       "import": "Dokumente importieren",
       "memory": "Als Erinnerung behalten",
+      "release": "Wissensdaten veröffentlichen",
       "run": "Arbeit starten"
     }
   },
@@ -687,9 +696,12 @@
       "choice": "Auswahl",
       "corpus_import": "Korpusimport",
       "derived": "Abgeleitete Daten",
+      "html_page": "HTML-Seite",
       "instance_data": "Instanzdaten",
       "item": "Element",
       "item_refs": "Elementreferenzen",
+      "release": "Veröffentlichung",
+      "release_request": "Veröffentlichungsauftrag",
       "source_version": "Quellversion",
       "term_cards": "Begriffskarten",
       "text": "Text",

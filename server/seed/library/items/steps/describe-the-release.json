@@ -1,0 +1,15 @@
+{
+  "description": "A person gives the release its title, licence and description; the last release's metadata is filled in.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "release": {
+      "accepts": ["release_request"],
+      "required": true
+    }
+  },
+  "instructions": "Give the release a **title** and a **licence** (an SPDX identifier such as CC-BY-4.0, or a licence IRI), and describe what it holds. The last release's metadata is filled in; change what no longer fits.",
+  "item_id": "01a17c97-5fc0-75e7-8343-9a4935116ed8",
+  "kind": "human",
+  "name": "Describe the release",
+  "response": {"input": "release", "kind": "release_part", "part": "metadata"}
+}

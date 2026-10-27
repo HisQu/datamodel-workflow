@@ -39,6 +39,8 @@ export interface RunIntent extends IntentBase {
   readonly workflow: string | null;
   /** The subject first; more entries for a document set (F31). Empty for a free Thread. */
   readonly entries: readonly ThreadSubject[];
+  /** A model version (`CollectionVersionRef`) to preselect, such as the one a page shows; absent: the newest. */
+  readonly contentVersion?: string;
 }
 
 /** Make a new item, by agent or by hand (F37, SB-11, SB-12). */
@@ -86,7 +88,13 @@ export interface MemoryIntent extends IntentBase {
   readonly passages: readonly EntryPassageRef[];
 }
 
-export type ThreadIntent = RunIntent | AuthorIntent | EditIntent | ImportIntent | BatchIntent | ForkIntent | MemoryIntent;
+/** Release the project's accepted results, through the library Workflow that makes a release
+ * (ADR-0026 slice 3b, Johannes 27 Oct): the view finds it by what it exports. */
+export interface ReleaseIntent extends IntentBase {
+  readonly kind: "release";
+}
+
+export type ThreadIntent = RunIntent | AuthorIntent | EditIntent | ImportIntent | BatchIntent | ForkIntent | MemoryIntent | ReleaseIntent;
 
 export type ThreadIntentKind = ThreadIntent["kind"];
 

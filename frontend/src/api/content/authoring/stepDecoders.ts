@@ -1,5 +1,6 @@
 import { enumMembers, type ApiSchema } from "../../apiSchema";
 import {
+  readNullableString,
   JsonContractError,
   readArray,
   readBoolean,
@@ -41,6 +42,7 @@ export function decodeProjectItemKind(value: unknown): ApiSchema<"ProjectItemKin
 const SKILL_USES = enumMembers<ApiSchema<"SkillUseMode">>({ offered: true, requested: true });
 const DESTINATIONS = enumMembers<ApiSchema<"AnnotationDestination">>({ content_change_set: true, knowledge_data: true });
 const COMMENT_RULES = enumMembers<ApiSchema<"CommentRule">>({ optional: true, required: true });
+const RELEASE_PARTS = enumMembers<ApiSchema<"ReleasePart">>({ what: true, metadata: true, where: true });
 const IMPORT_MODES = enumMembers<ApiSchema<"ImportMode">>({ replace_all: true, upsert: true });
 
 export function decodeStepDefinition(value: unknown): StepDefinition {
@@ -160,8 +162,14 @@ function decodeHumanStep(step: JsonObject): HumanStepDefinition {
     decoded = { kind, input: readString(response, "input"), comment: readOneOf(response, "comment", COMMENT_RULES) };
   } else if (kind === "workspace_file") {
     decoded = { kind, suffixes: readStrings(response["suffixes"], "file suffixes") };
+  } else if (kind === "review_change_set") {
+    decoded = { kind, input: readString(response, "input") };
+  } else if (kind === "propose_change") {
+    decoded = { kind };
+  } else if (kind === "release_part") {
+    decoded = { kind, part: readOneOf(response, "part", RELEASE_PARTS), input: readNullableString(response, "input") };
   } else {
-    throw new JsonContractError('Expected "response.kind" to be text, choice, review_output or workspace_file.');
+    throw new JsonContractError('Expected "response.kind" to be text, choice, review_output, workspace_file, review_change_set, propose_change or release_part.');
   }
   return {
     kind: "human",

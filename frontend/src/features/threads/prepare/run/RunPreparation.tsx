@@ -46,7 +46,8 @@ export default function RunPreparation({ intent, requestKey, onStarted }: Prepar
   const { projectId } = intent;
   const loadVersions = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
   const { state: versions, reload } = useLoad(loadVersions);
-  const [chosenVersion, setChosenVersion] = useState<string | null>(null);
+  // The version the intent names, if any (a page's model version); otherwise the newest.
+  const [chosenVersion, setChosenVersion] = useState<string | null>(intent.contentVersion ?? null);
   // The documents and the Workflow (by item) belong to this preparation; another content version keeps them.
   const [entries, setEntries] = useState<readonly ThreadSubject[]>(intent.entries);
   const [pickedItem, setPickedItem] = useState<string | null>(intent.workflow === null ? null : itemIdOf(intent.workflow));

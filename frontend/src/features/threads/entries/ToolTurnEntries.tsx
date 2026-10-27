@@ -18,6 +18,7 @@ import { CostLine, UsageLine } from "./VersionsUsedList";
 import Chip from "../../../ui/feedback/Chip";
 import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
 import SourceView from "../../../ui/content/source/SourceView";
+import ReleaseMade from "../../knowledgeData/releases/ReleaseMade";
 
 /**
  * Entries of tool turns (processes.md P-1, P-6, P-7): the frozen run (tool, runtime,
@@ -223,6 +224,7 @@ export function ToolValuePreview({ output, summary = false }: { output: ToolValu
       {preview.kind === "text" && output.value_kind === "text" ? <MarkdownRenderer content={preview.text} className="app-markdown text-xs" /> : null}
       {preview.kind === "text" && output.value_kind !== "text" ? <p className="whitespace-pre-wrap text-xs">{preview.text}</p> : null}
       {preview.kind === "documents" ? <p className="text-xs">{t("threads.toolTurn.documents", { count: preview.count })}</p> : null}
+      {output.value_kind === "release" ? <ReleaseMade value={output.value} /> : null}
       {preview.kind === "units" ? (
         <ul className="space-y-0.5 text-xs">
           {preview.units.map((unit) => (

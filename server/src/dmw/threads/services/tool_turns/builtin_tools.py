@@ -13,12 +13,15 @@ through D's check contract), and outputs the report as a `check_report`.
 `builtin:merge_change_set@1` merges what a curator asked to merge in a review step
 (`ChangeSetMerges`, ADR-0026-D2).
 
+`builtin:release_dataset@1` and `builtin:export_release@1` release, and publish, what a
+person confirmed in the review step of "Release the knowledge data" (`ReleaseEffects`).
+
 Once a claim's lease runs out, after a stop or a stall, the next sweep of any process takes
 the turn over (`take_over`, in the runner's background) and recovers it. It is run again
 only where the effect's owner says whether it happened: the checks write only their run,
-and module B's recorded merge decision is its durable intent, fenced by the claim's
-token. Any other built-in turn is recorded as interrupted; a person decides whether to
-run it again (ADR-0026-D5).
+module B's recorded merge decision is its durable intent, fenced by the claim's token, and
+module D's release and publication are idempotent by their own keys. Any other built-in
+turn is recorded as interrupted; a person decides whether to run it again (ADR-0026-D5).
 
 The memory cleanup's four tools (`builtin:flag_unused_memories@1` and its siblings,
 memory.md MEM-6) run in the Thread's project through `MemoryCleanupTools`.
@@ -43,6 +46,7 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
     MERGE_CHANGE_SET,
     RUN_CHECKS,
 )
+from dmw.threads.preparation.step_catalogue.release_catalogue import RELEASE_TOOLS
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.protocol.values import format_timestamp
@@ -50,6 +54,7 @@ from dmw.threads.services.tool_turns.batch_tools import BatchTools
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim, ClaimLost
 from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
+from dmw.threads.services.tool_turns.release_effects import ReleaseEffects
 from dmw.threads.services.tool_turns.tool_turn_results import (
     TOOL_OUTPUT_KEY_PREFIX,
     ToolRunOutcome,
@@ -70,14 +75,15 @@ if TYPE_CHECKING:
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
-    from dmw.threads.ports import ChangeSetCuration
+    from dmw.threads.ports import ChangeSetCuration, ReleasePermission
     from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
+    from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
     from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
 
 _logger: Final = logging.getLogger(__name__)
 
-_RECONCILED_BY_OWNER: Final = frozenset({RUN_CHECKS, MERGE_CHANGE_SET})
+_RECONCILED_BY_OWNER: Final = frozenset({RUN_CHECKS, MERGE_CHANGE_SET, *RELEASE_TOOLS})
 """Built-in tools safe to run again after a stop: their owner reconciles the effect."""
 
 
@@ -90,6 +96,7 @@ class BuiltinToolRunner:
         "_memory_cleanup",
         "_merges",
         "_now",
+        "_releases",
         "_results",
         "_server_version",
         "_storage",
@@ -105,12 +112,15 @@ class BuiltinToolRunner:
         log: ThreadLog,
         curation: ChangeSetCuration | None,
         claims: BuiltinTurnClaims,
+        releases: KnowledgeReleases | None,
+        release_permission: ReleasePermission | None,
         server_version: str,
         now: Callable[[], datetime],
     ) -> None:
         self._batch = BatchTools(content, storage, source_inputs)
         self._claims = claims
         self._merges = ChangeSetMerges(content, storage, log, curation)
+        self._releases = ReleaseEffects(storage, log, releases, release_permission)
         self._storage = storage
         self._content = content
         self._results = results
@@ -258,6 +268,8 @@ class BuiltinToolRunner:
             )
         if tool == MERGE_CHANGE_SET:
             return await self._merges.run(claim, request)
+        if tool in RELEASE_TOOLS:
+            return await self._releases.run(tool, claim.turn, request)
         if tool != RUN_CHECKS:
             raise DmwError(
                 ErrorCode.TOOL_RUNTIME_UNAVAILABLE,

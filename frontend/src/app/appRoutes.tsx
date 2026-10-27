@@ -17,6 +17,7 @@ import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import ChecksTab from "../features/ontology/checks/ChecksTab";
+import RegestsTab from "../features/ontology/regests/RegestsTab";
 import ModelTab from "../features/ontology/model/ModelTab";
 import AccountsPage from "../features/administration/AccountsPage";
 import AdministrationLayout from "../features/administration/AdministrationLayout";
@@ -97,6 +98,8 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
                   { path: ROUTE_PATTERNS.ontologyChecks, element: <ChecksTab />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.ontologyChecksVersion, element: <ChecksTab />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.regests, element: <RegestsTab />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.regestsVersion, element: <RegestsTab />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.releases, element: <ReleasesTab />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },
                 ],

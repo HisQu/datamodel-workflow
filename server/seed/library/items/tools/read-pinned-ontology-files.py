@@ -43,57 +43,12 @@ import json
 import os
 import re
 import time
-from pathlib import Path
-from dmw_tool_sdk import read_request, write_result
+from dmw_tool_sdk import path_inside, pinned_checkout, read_request, workspace_root, write_result
 
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 ITEM_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 ONTOLOGY = re.compile(r"<([^>\s]+)>\s+(?:a|rdf:type)\s+owl:Ontology")
 VERSION_IRI = re.compile(r"owl:versionIRI\s+<([^>\s]+)>")
-
-
-def inside(root, relative, what):
-    path = Path(relative)
-    if not relative or path.is_absolute() or path.drive or path.root:
-        raise SystemExit(f"The {what} must be a path relative to the workspace.")
-    resolved = (root / path).resolve(strict=True)
-    if not resolved.is_relative_to(root):
-        raise SystemExit(f"The {what} resolves outside the workspace.")
-    return resolved
-
-
-def git_directory(checkout):
-    marker = checkout / ".git"
-    if marker.is_dir():
-        return marker
-    if marker.is_file():
-        text = marker.read_text(encoding="utf-8").strip()
-        if text.startswith("gitdir:"):
-            return (checkout / text.removeprefix("gitdir:").strip()).resolve()
-    raise SystemExit("The checkout is not a git clone: it has no .git.")
-
-
-def head_commit(git):
-    head = (git / "HEAD").read_text(encoding="utf-8").strip()
-    if COMMIT.match(head):
-        return head
-    if not head.startswith("ref: "):
-        raise SystemExit("The checkout's HEAD names no commit.")
-    ref = head.removeprefix("ref: ")
-    common = git
-    if (git / "commondir").is_file():
-        common = (git / (git / "commondir").read_text(encoding="utf-8").strip()).resolve()
-    for folder in (git, common):
-        loose = folder / ref
-        if loose.is_file():
-            return loose.read_text(encoding="utf-8").strip()
-    packed = common / "packed-refs"
-    if packed.is_file():
-        for line in packed.read_text(encoding="utf-8").splitlines():
-            parts = line.split(" ")
-            if len(parts) == 2 and parts[1] == ref:
-                return parts[0]
-    raise SystemExit(f"The checkout's branch {ref} names no commit.")
 
 
 def new_item_id():
@@ -107,7 +62,7 @@ def new_item_id():
 
 
 def read_manifest(root, relative):
-    manifest = json.loads(inside(root, relative, "manifest path").read_text(encoding="utf-8"))
+    manifest = json.loads(path_inside(root, relative, "manifest path").read_text(encoding="utf-8"))
     for key in ("repository", "commit", "checkout", "modules"):
         if key not in manifest:
             raise SystemExit(f"The manifest lacks {key}.")
@@ -120,7 +75,7 @@ def read_manifest(root, relative):
 
 def pin(checkout, module, manifest):
     path = module.get("path", "")
-    source = inside(checkout, path, "module path")
+    source = path_inside(checkout, path, "module path")
     if not source.is_file():
         raise SystemExit(f"{path} is not a file in the checkout.")
     raw = source.read_bytes()
@@ -152,15 +107,8 @@ def pin(checkout, module, manifest):
 
 def main():
     request = read_request()
-    workspace = request["workspace"]
-    if not workspace:
-        raise SystemExit("A workspace must be opened to this tool by the permission profile.")
-    root = Path(workspace["path"]).resolve(strict=True)
-    manifest = read_manifest(root, request["inputs"]["manifest"].strip())
-    checkout = inside(root, manifest["checkout"], "checkout")
-    actual = head_commit(git_directory(checkout))
-    if actual != manifest["commit"]:
-        raise SystemExit(f"The checkout is at {actual}, not at the pinned {manifest['commit']}.")
+    manifest = read_manifest(workspace_root(), request["inputs"]["manifest"].strip())
+    checkout = pinned_checkout(manifest["checkout"], manifest["commit"])
     pins, lines, blocks = [], [], []
     for module in manifest["modules"]:
         found, line, block = pin(checkout, module, manifest)
@@ -173,7 +121,7 @@ def main():
         "modules": pins,
     }
     report = (
-        f"Checkout {manifest['checkout']} is at {actual}. {len(pins)} files pinned:\n"
+        f"Checkout {manifest['checkout']} is at {manifest['commit']}. {len(pins)} files pinned:\n"
         + "\n".join(lines)
         + "\nAdd each file unchanged as its module item; propose the pins as the artifact bound to upstream_modules."
     )

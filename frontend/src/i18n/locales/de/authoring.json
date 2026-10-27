@@ -270,6 +270,7 @@
     "json": "Selektor von {{name}} als JSON",
     "jsonInvalid": "Noch kein gültiger Selektor; der letzte gültige bleibt.",
     "kinds": {
+      "accepted_instance_data": "Angenommene Instanzdaten",
       "competency_questions": "Kompetenzfragen",
       "earlier_results": "Frühere Teile (Referenzkontext)",
       "few_shot_examples": "Few-Shot-Beispiele",

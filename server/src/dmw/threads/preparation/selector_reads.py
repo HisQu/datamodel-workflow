@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import (
+    AcceptedInstanceDataSelector,
     CompetencyQuestionsSelector,
     EarlierResultsSelector,
     FewShotExamplesSelector,
@@ -139,10 +140,10 @@ class SelectorReader:
                     )
                 text = await read_context(self._storage, bindings.context_outputs)
                 return RenderedSelector((text,), bindings.context_outputs, None)
-            case SourceScopeSelector() | SourceVersionSelector():
+            case SourceScopeSelector() | SourceVersionSelector() | AcceptedInstanceDataSelector():
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,
-                    "A source scope or version is a tool input; use a tool step to consume it.",
+                    f"Selector '{selector.kind}' is a tool input; use a tool step to consume it.",
                 )
             case SubjectTextSelector():
                 if selector.scope == "selection" and subject is not None:

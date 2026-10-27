@@ -456,7 +456,10 @@ export type ValueKind =
   | "derived"
   | "workspace_file"
   | "corpus_import"
-  | "source_version";
+  | "source_version"
+  | "release_request"
+  | "release"
+  | "html_page";
 export type Part = string;
 export type TurnId3 = string;
 export type ContractVersion = string;
