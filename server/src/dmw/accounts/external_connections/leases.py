@@ -110,7 +110,7 @@ class RepositoryLeases:
         if seen is None or self._credentials is None:
             yield False
             return
-        async with self._credentials.grant_lock(seen.connection_id):
+        async with self._credentials.lock(seen.connection_id):
             # Read again under the lock: a revocation or an account switch may have
             # finished while this waited for it.
             binding = await self._records.binding(lease.binding_id)

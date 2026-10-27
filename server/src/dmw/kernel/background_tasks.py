@@ -8,7 +8,7 @@ import contextlib
 from typing import TYPE_CHECKING, final
 
 if TYPE_CHECKING:
-    from collections.abc import Coroutine
+    from collections.abc import Awaitable, Coroutine
 
 
 @final
@@ -34,3 +34,22 @@ class BackgroundTasks:
                 # unfinished ones only.
                 while unfinished := [task for task in self._pending if not task.done()]:
                     await asyncio.gather(*unfinished, return_exceptions=True)
+
+
+async def finish_despite_cancellation[ResultT](work: Awaitable[ResultT]) -> ResultT:
+    """Await `work` to its end even if the caller is cancelled meanwhile, then raise the
+    cancellation. For work that must not stop half-way or outlive the lock its caller
+    holds: a worker thread writing to a repository, or persisting a token pair a provider
+    has just rotated."""
+    task = asyncio.ensure_future(work)
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        while not task.done():
+            try:
+                await asyncio.wait({task})
+            except asyncio.CancelledError:
+                continue
+        if not task.cancelled():
+            task.exception()  # retrieved: the cancellation is what the caller gets
+        raise

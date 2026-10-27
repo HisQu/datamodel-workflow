@@ -24,6 +24,7 @@ from dmw.content.git_host.quarantine import (
     fill_quarantine,
     new_quarantine,
 )
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -80,15 +81,4 @@ async def fetch_upstream(
 async def _to_the_end[ResultT, *ArgumentsT](
     work: Callable[[*ArgumentsT], ResultT], *arguments: *ArgumentsT
 ) -> ResultT:
-    """`asyncio.to_thread`, awaited to the thread's end even if the caller is cancelled
-    meanwhile; the cancellation is raised afterwards."""
-    thread = asyncio.ensure_future(asyncio.to_thread(work, *arguments))
-    try:
-        return await asyncio.shield(thread)
-    except asyncio.CancelledError:
-        while not thread.done():
-            try:
-                await asyncio.wait({thread})
-            except asyncio.CancelledError:
-                continue
-        raise
+    return await finish_despite_cancellation(asyncio.to_thread(work, *arguments))

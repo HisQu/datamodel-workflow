@@ -1,9 +1,10 @@
 """`ConnectionCredentials`: the one place a connection's tokens are sealed, opened,
 refreshed and dropped (ADR-0035 D7, D8).
 
-A refresh runs under one lock per connection and writes the new pair only on the revision
-it read (compare-and-swap), so concurrent callers share one refresh and a revocation that
-lands meanwhile is never undone. A refusal moves the connection to `needs_reconnect`.
+Every change of a connection and its bindings runs under the connection's one lock, to its
+end even if cancelled: a refresh, a revocation, an account switch, a new binding, and a
+mirror's last check before it publishes. Writes compare-and-swap on the revision too, so
+a refusal, the one write outside the lock, never undoes them, nor they it.
 """
 
 from __future__ import annotations
@@ -22,11 +23,13 @@ from dmw.accounts.external_connections.model import (
 )
 from dmw.accounts.external_connections.provider_port import GrantRefusedError
 from dmw.accounts.external_connections.records import StoredTokens
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.secret_vault import StoredSealed
 
 if TYPE_CHECKING:
     from dmw.accounts.external_connections.model import (
+        AuthorizedAccount,
         ExternalConnection,
         ExternalConnectionId,
         RepositoryBinding,
@@ -61,7 +64,7 @@ def _associated_data(connection_id: ExternalConnectionId, kind: str) -> str:
 
 @final
 class ConnectionCredentials:
-    __slots__ = ("_clock", "_grant_locks", "_locks", "_records", "_vault")
+    __slots__ = ("_clock", "_locks", "_records", "_vault")
 
     def __init__(
         self, *, records: ExternalConnectionRecords, vault: KeyVault, clock: Clock
@@ -70,8 +73,6 @@ class ConnectionCredentials:
         self._vault = vault
         self._clock = clock
         self._locks: dict[ExternalConnectionId, asyncio.Lock] = {}
-        """One refresh at a time per connection."""
-        self._grant_locks: dict[ExternalConnectionId, asyncio.Lock] = {}
 
     @property
     def vault(self) -> KeyVault:
@@ -118,6 +119,12 @@ class ConnectionCredentials:
             refresh_expires_at=stored.tokens.refresh_expires_at,
         )
 
+    def lock(self, connection_id: ExternalConnectionId) -> asyncio.Lock:
+        """The one lock of a connection: held to refresh it, revoke it, switch its upstream
+        account, bind a repository through it, and while a mirror checks its lease one last
+        time and publishes. What runs under it runs to its end even if cancelled."""
+        return self._locks.setdefault(connection_id, asyncio.Lock())
+
     async def fresh(self, stored: StoredConnection, provider: ExternalProvider) -> TokenSet:
         """Usable tokens of an active connection, refreshed first when due. Raises
         `access_refused` when the connection is not active or the provider refuses."""
@@ -126,26 +133,12 @@ class ConnectionCredentials:
             return tokens
         if not provider.capabilities.refresh:
             raise access_refused(provider.kind, "expired")
-        connection_id = stored.connection.id
-        async with self._locks.setdefault(connection_id, asyncio.Lock()):
-            current = await self._records.connection(connection_id)
-            if current is None:
-                raise access_refused(provider.kind, "connection")
-            tokens = self._usable(current, provider)
-            if not tokens.access_due(self._clock.now(), REFRESH_MARGIN):
-                return tokens  # refreshed by another caller while this one waited
-            try:
-                refreshed = await provider.refresh(tokens)
-            except GrantRefusedError:
-                await self.refuse(current.connection)
-                raise access_refused(provider.kind, "needs_reconnect") from None
-            written = await self._records.replace_tokens(
-                current.connection, self.seal(connection_id, refreshed), now=self._clock.now()
+        async with self.lock(stored.connection.id):
+            # A provider rotates the pair on refresh: once asked, the new pair is stored
+            # even if the caller is cancelled, or it would be lost for good.
+            return await finish_despite_cancellation(
+                self._refreshed(stored.connection.id, provider)
             )
-            if written is None:
-                # Revoked or reconnected meanwhile: this pair is not kept, nor used.
-                raise access_refused(provider.kind, "changed")
-            return refreshed
 
     async def inspect(
         self,
@@ -173,39 +166,67 @@ class ConnectionCredentials:
         )
         await self._records.change_state(connection, target, now=self._clock.now())
 
-    def grant_lock(self, connection_id: ExternalConnectionId) -> asyncio.Lock:
-        """Held while a revocation is written, and while a mirror checks its lease one last
-        time and publishes; so no publication starts from a grant already being revoked."""
-        return self._grant_locks.setdefault(connection_id, asyncio.Lock())
+    async def reconnect(
+        self,
+        connection: ExternalConnection,
+        authorized: AuthorizedAccount,
+        provider: ExternalProvider,
+    ) -> bool:
+        """New tokens on `connection` as read; `False` if it changed meanwhile, and then
+        nothing changed. Another upstream account raises the generation and stops what was
+        bound through the old one, only once the new account is written."""
+
+        async def switched() -> bool:
+            written = await self._records.reconnect(
+                connection,
+                account=authorized.account,
+                state=CONNECTION_STATE_MACHINE.apply(
+                    connection.state, ExternalConnectionEvent.RECONNECT
+                ),
+                tokens=self.seal(connection.id, authorized.tokens),
+                now=self._clock.now(),
+            )
+            if written is None:
+                return False
+            if written.connection.generation != connection.generation:
+                await self.stop_bindings(
+                    await self._records.active_bindings_of(connection.id), provider
+                )
+            return True
+
+        async with self.lock(connection.id):
+            return await finish_despite_cancellation(switched())
+
+    async def insert_binding(self, seen: ExternalConnection, binding: RepositoryBinding) -> None:
+        """Store `binding`, made after checking `seen`, only if the connection is still that
+        one: active, the same upstream account, no revocation or account switch since."""
+
+        async def inserted() -> None:
+            current = await self._records.connection(seen.id)
+            if (
+                current is None
+                or current.connection.state is not ExternalConnectionState.ACTIVE
+                or current.connection.generation != seen.generation
+                or current.connection.account.account_id != seen.account.account_id
+            ):
+                raise access_refused(seen.provider_kind, "changed")
+            await self._records.insert_binding(binding)
+
+        async with self.lock(seen.id):
+            await finish_despite_cancellation(inserted())
 
     async def revoke_locally(
         self, connection: ExternalConnection, provider: ExternalProvider | None
     ) -> list[RepositoryBinding]:
         """Stop at once: no tokens kept, every binding revoked, minted access released.
         Returns the bindings that stopped."""
-        async with self.grant_lock(connection.id):
-            current = connection
-            for _ in range(_SWAP_ATTEMPTS):
-                if current.state is ExternalConnectionState.REVOKED:
-                    break
-                target = CONNECTION_STATE_MACHINE.apply(
-                    current.state, ExternalConnectionEvent.REVOKE
-                )
-                if await self._records.change_state(current, target, now=self._clock.now()):
-                    break
-                reread = await self._records.connection(connection.id)
-                if reread is None:
-                    break
-                current = reread.connection
-            else:
-                raise DmwError(ErrorCode.INTERNAL_ERROR, "An external connection kept changing.")
-            bindings = await self._records.active_bindings_of(connection.id)
-            await self.stop_bindings(bindings, provider)
-        return bindings
+        async with self.lock(connection.id):
+            return await finish_despite_cancellation(self._revoked(connection, provider))
 
     async def stop_bindings(
         self, bindings: list[RepositoryBinding], provider: ExternalProvider | None
     ) -> None:
+        """Revoke `bindings`; the caller holds the connection's lock where it has one."""
         if not bindings:
             return
         await self._records.revoke_bindings(
@@ -213,6 +234,48 @@ class ConnectionCredentials:
         )
         if provider is not None:
             await provider.release_access(frozenset(binding.repository_id for binding in bindings))
+
+    async def _refreshed(
+        self, connection_id: ExternalConnectionId, provider: ExternalProvider
+    ) -> TokenSet:
+        current = await self._records.connection(connection_id)
+        if current is None:
+            raise access_refused(provider.kind, "connection")
+        tokens = self._usable(current, provider)
+        if not tokens.access_due(self._clock.now(), REFRESH_MARGIN):
+            return tokens  # refreshed by another caller while this one waited
+        try:
+            refreshed = await provider.refresh(tokens)
+        except GrantRefusedError:
+            await self.refuse(current.connection)
+            raise access_refused(provider.kind, "needs_reconnect") from None
+        written = await self._records.replace_tokens(
+            current.connection, self.seal(connection_id, refreshed), now=self._clock.now()
+        )
+        if written is None:
+            # Changed by a refusal meanwhile (the only write outside the lock).
+            raise access_refused(provider.kind, "changed")
+        return refreshed
+
+    async def _revoked(
+        self, connection: ExternalConnection, provider: ExternalProvider | None
+    ) -> list[RepositoryBinding]:
+        current = connection
+        for _ in range(_SWAP_ATTEMPTS):
+            if current.state is ExternalConnectionState.REVOKED:
+                break
+            target = CONNECTION_STATE_MACHINE.apply(current.state, ExternalConnectionEvent.REVOKE)
+            if await self._records.change_state(current, target, now=self._clock.now()):
+                break
+            reread = await self._records.connection(connection.id)
+            if reread is None:
+                break
+            current = reread.connection
+        else:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "An external connection kept changing.")
+        bindings = await self._records.active_bindings_of(connection.id)
+        await self.stop_bindings(bindings, provider)
+        return bindings
 
     def _usable(self, stored: StoredConnection, provider: ExternalProvider) -> TokenSet:
         if stored.connection.state is ExternalConnectionState.NEEDS_RECONNECT:

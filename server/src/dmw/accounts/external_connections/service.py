@@ -18,11 +18,9 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.external_connections import oauth
 from dmw.accounts.external_connections.model import (
-    CONNECTION_STATE_MACHINE,
     BindingState,
     ConnectionOwnerKind,
     ExternalConnection,
-    ExternalConnectionEvent,
     ExternalConnectionId,
     ExternalConnectionState,
     RemoteRevocation,
@@ -311,7 +309,8 @@ class ExternalConnectionService:
             consented_at=self._clock.now(),
             state=BindingState.ACTIVE,
         )
-        await self._records.insert_binding(binding)
+        # Stored only if no revocation or account switch came between the checks and now.
+        await credentials.insert_binding(connection, binding)
         return binding.id
 
     async def release_binding(self, binding_id: RepositoryBindingId) -> None:
@@ -322,9 +321,10 @@ class ExternalConnectionService:
         stored = await self._records.connection(binding.connection_id)
         slot = None if stored is None else self._slots.get(stored.connection.provider_kind)
         if self._credentials is not None:
-            await self._credentials.stop_bindings(
-                [binding], None if slot is None else slot.provider
-            )
+            async with self._credentials.lock(binding.connection_id):
+                await self._credentials.stop_bindings(
+                    [binding], None if slot is None else slot.provider
+                )
 
     # ------------------------------------------------------------ helpers
 
@@ -453,24 +453,7 @@ class ExternalConnectionService:
             existing = await self._records.connection_of(provider.instance, principal.user_id)
             if existing is None:
                 raise DmwError(ErrorCode.INTERNAL_ERROR, "A new connection could not be stored.")
-        current = existing.connection
-        changed = current.account.account_id != authorized.account.account_id
-        async with credentials.grant_lock(current.id):
-            if changed:
-                # Another upstream account: what was bound through the old one stops.
-                await credentials.stop_bindings(
-                    await self._records.active_bindings_of(current.id), provider
-                )
-            written = await self._records.reconnect(
-                current,
-                account=authorized.account,
-                state=CONNECTION_STATE_MACHINE.apply(
-                    current.state, ExternalConnectionEvent.RECONNECT
-                ),
-                tokens=credentials.seal(current.id, authorized.tokens),
-                now=now,
-            )
-        if written is None:
+        if not await credentials.reconnect(existing.connection, authorized, provider):
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "Your connection changed meanwhile; connect again.",

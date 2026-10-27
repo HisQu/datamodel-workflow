@@ -1,10 +1,13 @@
-"""A connection's tokens under concurrency (ADR-0035 D8): a refusal of an older token pair
-never marks a newer one, and a revocation waits for a publication that holds the grant."""
+"""A connection under concurrency (ADR-0035 D8): a refusal of an older token pair never
+marks a newer one; a revocation waits for a publication that holds the connection's lock; a
+refresh the caller abandons still stores the pair the provider rotated; a binding checked
+before an account switch is not stored after it; a failed switch keeps what was bound."""
 
 from __future__ import annotations
 
 import asyncio
 import os
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
@@ -14,15 +17,22 @@ from pydantic import SecretStr
 
 from dmw.accounts.external_connections.credentials import ConnectionCredentials
 from dmw.accounts.external_connections.model import (
+    AuthorizedAccount,
+    BindingState,
     ConnectionOwnerKind,
     ExternalConnection,
     ExternalConnectionId,
     ExternalConnectionState,
+    ProviderCapabilities,
+    RepositoryBinding,
+    RepositoryBindingId,
+    RepositoryLocator,
     TokenSet,
     UpstreamAccount,
 )
 from dmw.accounts.persistence.storage import AccountsStorage
-from dmw.kernel.ids import UserId
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.secret_vault import KeyVault
 
@@ -120,7 +130,7 @@ async def test_a_revocation_waits_for_a_publication_holding_the_grant(
     )
     connection = await _connected(records, credentials, clock)
 
-    async with credentials.grant_lock(connection.id):
+    async with credentials.lock(connection.id):
         revocation = asyncio.create_task(credentials.revoke_locally(connection, None))
         await asyncio.sleep(0.2)
         assert not revocation.done()
@@ -162,3 +172,117 @@ async def test_reconnecting_with_another_account_ends_every_older_lease(
     )
     assert other is not None
     assert other.connection.generation == 1
+
+
+@dataclass
+class _HeldRefresh:
+    """A provider whose refresh waits until released, as a slow provider would."""
+
+    started: asyncio.Event = field(default_factory=asyncio.Event)
+    release: asyncio.Event = field(default_factory=asyncio.Event)
+    kind: str = "github"
+    capabilities: ProviderCapabilities = field(
+        default_factory=lambda: ProviderCapabilities(
+            refresh=True, revoke=True, repository_access=True
+        )
+    )
+
+    async def refresh(self, tokens: TokenSet) -> TokenSet:
+        del tokens
+        self.started.set()
+        await self.release.wait()
+        return _tokens("rotated")
+
+    async def release_access(self, repository_ids: frozenset[str]) -> None:
+        del repository_ids
+
+
+def _binding(connection: ExternalConnection, clock: ControlledClock) -> RepositoryBinding:
+    return RepositoryBinding(
+        id=RepositoryBindingId.generate(),
+        connection_id=connection.id,
+        project_id=ProjectId.generate(),
+        repository=RepositoryLocator("https://github.example.invalid", "hisqu", "letters"),
+        repository_id="9000",
+        consented_by=connection.owner_user_id,
+        consented_at=clock.now(),
+        state=BindingState.ACTIVE,
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_refresh_still_stores_the_pair_the_provider_rotated(
+    records: ExternalConnectionRecords, clock: ControlledClock
+) -> None:
+    credentials = _credentials(records, clock)
+    connection = await _connected(records, credentials, clock)
+    stored = await records.connection(connection.id)
+    assert stored is not None
+    due = await records.replace_tokens(
+        connection,
+        credentials.seal(
+            connection.id,
+            TokenSet(
+                SecretStr("ghu_fictional_due"), clock.now(), SecretStr("ghr_fictional_due"), None
+            ),
+        ),
+        now=clock.now(),
+    )
+    assert due is not None
+    provider = _HeldRefresh()
+
+    caller = asyncio.create_task(credentials.fresh(due, provider))  # type: ignore[arg-type]
+    await provider.started.wait()
+    caller.cancel()
+    provider.release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await caller
+
+    after = await records.connection(connection.id)
+    assert after is not None
+    opened = credentials.open(after)
+    assert opened is not None
+    assert opened.access_token.get_secret_value() == "ghu_fictional_rotated"
+
+
+@pytest.mark.asyncio
+async def test_a_binding_checked_before_an_account_switch_is_not_stored_after_it(
+    records: ExternalConnectionRecords, clock: ControlledClock
+) -> None:
+    credentials = _credentials(records, clock)
+    connection = await _connected(records, credentials, clock)
+    switched = await credentials.reconnect(
+        connection,
+        AuthorizedAccount(UpstreamAccount("4712", "another-fictional-octo"), _tokens("other")),
+        _HeldRefresh(),  # type: ignore[arg-type]
+    )
+    assert switched
+
+    with pytest.raises(DmwError) as refused:
+        await credentials.insert_binding(connection, _binding(connection, clock))
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+    assert await records.active_bindings_of(connection.id) == []
+
+
+@pytest.mark.asyncio
+async def test_a_failed_account_switch_keeps_what_was_bound(
+    records: ExternalConnectionRecords, clock: ControlledClock
+) -> None:
+    credentials = _credentials(records, clock)
+    connection = await _connected(records, credentials, clock)
+    binding = _binding(connection, clock)
+    await credentials.insert_binding(connection, binding)
+    refreshed = await records.replace_tokens(
+        connection, credentials.seal(connection.id, _tokens("second")), now=clock.now()
+    )
+    assert refreshed is not None
+
+    # Switching from the record as it was before that refresh fails, and changes nothing.
+    switched = await credentials.reconnect(
+        connection,
+        AuthorizedAccount(UpstreamAccount("4712", "another-fictional-octo"), _tokens("other")),
+        _HeldRefresh(),  # type: ignore[arg-type]
+    )
+
+    assert not switched
+    assert [kept.id for kept in await records.active_bindings_of(connection.id)] == [binding.id]

@@ -106,9 +106,11 @@ before.
   person's decision when they bind it, and the form says so.
 - Revocation stops future fetches; it cannot recall what was already copied (SC-27).
 - Rotating the App's private key or client secret needs a server restart.
-- The refresh lock and the grant lock live in the server process; a second server process
-  would need them in the database. Compare-and-swap on the revision already keeps two
-  processes from both writing a refreshed pair.
+- Each connection has one lock, held to refresh, revoke, switch the upstream account, bind a
+  repository and publish a fetch; what runs under it runs to its end even if cancelled.
+  The lock lives in the server process; a second server process would need it in the
+  database. Compare-and-swap on the revision already keeps two processes from both writing
+  a refreshed pair.
 - NFR-6 ("no user key is readable on the server") is amended for server keys by the
   proposed ADR-0023; external connections need the same amendment: the server can open a
   person's GitHub tokens with the KEK, as it must to fetch on their behalf. Johannes
