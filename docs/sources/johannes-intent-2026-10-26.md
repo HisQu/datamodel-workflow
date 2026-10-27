@@ -808,3 +808,10 @@ On how to work on it:
 On how sophisticated it must be:
 
 > We need it to be at least sophisticated we canÄT got for a simple word search, its a very difficult sub problem, like graph rag but needs to run efficient and actually relate to our explicit field and domain and be symbol backbone for the pipline
+
+
+## Test memory and CPU now, not later (27 Oct, evening)
+
+On "the memory spike … needs more careful work later":
+
+> Later. Means when? We should do some sol reviews and proposals now when we encounter the problem it holds us back too much and cpu is alsospiking all the time....
