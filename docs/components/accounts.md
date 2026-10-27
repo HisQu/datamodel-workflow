@@ -105,7 +105,7 @@ tag `accounts`.
 | Accept invitation | token, password, name → user (and membership) | `resource_not_found`, `illegal_state_transition`, `invalid_value` | no; exactly once |
 | List / disable / enable users | administrator only | `permission_denied`, `illegal_state_transition` | no |
 | Create, list, read projects | name → project (creator becomes project administrator and, by default, curator of every item kind) | create: `project_creation_not_allowed`, `project_limit_reached`; read: `permission_denied`, `resource_not_found` | no |
-| Add, change, remove member | user, role → member, marked if they are the last project administrator (F12) | `resource_already_exists`, `last_project_administrator` | no |
+| Add, change, remove member | user, role → member, marked if they are the last project administrator (F12); only an active account is added (`resource_not_found` otherwise) | `resource_already_exists`, `last_project_administrator` | no |
 | `members.suggest` | principal, project, typed text → accounts to add: ID, name and masked email (F15) | `permission_denied`, `rate_limited` | yes; needs `manage_members` |
 | Assign, list, remove curators | user, scope | `resource_already_exists`, `resource_not_found` | no |
 | `can`, `require`, permitted actions | principal, action, resource | `permission_denied` | yes |

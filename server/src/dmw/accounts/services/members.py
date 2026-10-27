@@ -119,9 +119,11 @@ class MemberService:
         instead."""
         await self._access.require(principal, Action.MANAGE_MEMBERS, ProjectResource(project_id))
         await existing_project(self._storage.projects, project_id)
-        user = await self._storage.users.find_by_id(user_id)
+        user = await self._storage.users.find_joinable(user_id)
         if user is None:
-            raise not_found(ResourceKindName.ACCOUNT, "No such account. Invite them instead.")
+            raise not_found(
+                ResourceKindName.ACCOUNT, "No active account has this ID. Invite them instead."
+            )
         membership = Membership(
             project_id=project_id,
             user_id=user.id,

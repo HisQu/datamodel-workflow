@@ -92,6 +92,12 @@ def _user_from(document: _UserDocument) -> User:
     )
 
 
+def _may_join_projects() -> Document:
+    """Accounts that may be added to a project: active, and not an invitation's or a
+    seed's placeholder. Suggesting and adding members both ask this one filter."""
+    return {"state": AccountState.ACTIVE.value, "invited": {"$ne": True}}
+
+
 def _at_generation(generation: int) -> Document:
     """The filter for an account still at credential `generation`. Records written before
     generations existed have none: they are at the initial one."""
@@ -162,6 +168,11 @@ class UserRepository:
         users = (_user_from(_UserDocument.from_document(document)) for document in documents)
         return {user.id: user for user in users}
 
+    async def find_joinable(self, user_id: UserId) -> User | None:
+        """The account, if it may be added to a project (`_may_join_projects`)."""
+        document = await self._collection.find_one({"_id": user_id.value, **_may_join_projects()})
+        return _user_from(_UserDocument.from_document(document)) if document is not None else None
+
     async def find_suggestions(
         self, query: SuggestionQuery, *, excluding: Iterable[UserId], limit: int
     ) -> list[User]:
@@ -175,8 +186,7 @@ class UserRepository:
         documents = await self._collection.find_many(
             {
                 "$or": matches,
-                "state": AccountState.ACTIVE.value,
-                "invited": {"$ne": True},
+                **_may_join_projects(),
                 "_id": {"$nin": [user_id.value for user_id in excluding]},
             },
             sort=(("display_name", SortDirection.ASCENDING),),

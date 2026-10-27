@@ -118,3 +118,18 @@ async def test_non_members_see_neither_the_project_nor_its_members(
     assert not await accounts.access.can(
         principal_of(outsider), Action.READ_PROJECT, ProjectResource(project.id)
     )
+
+
+async def test_an_inactive_account_cannot_be_added(accounts: AccountsModule) -> None:
+    administrator = await set_up_administrator(accounts)
+    project = await create_project(accounts, administrator, "Fictional cartularies")
+    disabled = await invite_and_accept(accounts, administrator, "dora.disabled")
+    acting = principal_of(administrator)
+    await accounts.users.disable(acting, disabled.id)
+
+    with pytest.raises(DmwError) as raised:
+        await accounts.members.add(acting, project.id, user_id=disabled.id, role=ProjectRole.READER)
+
+    assert raised.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    members = await accounts.members.list_members(acting, project.id)
+    assert disabled.id not in {member.user.id for member in members}
