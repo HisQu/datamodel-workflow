@@ -91,7 +91,7 @@
 /* "L" or "R" in a filled section's lower corner: which pane shows it. */
 .app-topbar-pane-marker {
   position: absolute;
-  bottom: 1px;
+  bottom: 2px;
   font-size: 9px;
   font-weight: 700;
   line-height: 1;
