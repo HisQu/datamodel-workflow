@@ -78,12 +78,16 @@ class Target:
 TARGETS: Final = {
     # Only this PC has the capability dmw.gate-local requires; it is the host `just gate` runs on.
     # est_min: 7.3 min measured (dmw-gate-this-pc-db301be9-e680, 26 Oct 2026, a fresh host-cache
-    # snapshot), plus a third for a host shared with other work. ram_gb: unmeasured.
+    # snapshot), plus a third for a host shared with other work. ram_gb: 10.1 GB peak rise measured
+    # (dmw-gate-this-pc-adc801d4-d281, 27 Oct 2026, MongoDB 9.0.4, 8 workers; 179 samples every
+    # 2 s), plus this PC's 4 GB eviction floor, plus 1.9 GB margin (about a fifth of the peak) for
+    # spikes between samples: 16. Not in it: mongot (about 0.9 GiB), which joins the default stack
+    # with the search package; add it to the ask then.
     "this-pc": Target(
         kind="dmw.gate-local",
         where="this PC",
         cores=8,
-        ram_gb=10,
+        ram_gb=16,
         est_min=10,
         linux=sys.platform != "win32",
     ),
