@@ -28,8 +28,8 @@ export interface WorkflowSummary {
   readonly readsSourceVersion: boolean;
   /** The project runs it: one of its own, or a library Workflow its bindings name; pickers offer these first. */
   readonly runsInProject: boolean;
-  /** The kinds of what it exports (ADR-0032 D3), so a view can offer the Workflows that make what it needs. */
-  readonly outputKinds: readonly string[];
+  /** The data types it exports (ADR-0032 D3), so a view can offer the Workflows that make what it needs. */
+  readonly outputTypes: readonly DataTypeRef[];
   /** The job a shipped Workflow does, so the app finds it without its name or ID (ADR-0031 D3); `null` for any other. */
   readonly purpose: WorkflowPurpose | null;
 }
@@ -66,26 +66,29 @@ export function listWorkflows(projectId: string, commit: string | null, signal?:
     method: "GET",
     path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/workflows`, { version: commit }),
     signal,
-    decodeResponse: (body) => {
-      const listing = readObject(body, "Workflow listing");
-      return {
-        version: readString(listing, "version"),
-        workflows: readArray(listing["workflows"], "Workflows", (item) => {
-          const workflow = readObject(item, "Workflow");
-          return {
-            reference: readString(workflow, "reference"),
-            name: readString(workflow, "name"),
-            description: readString(workflow, "description"),
-            stepCount: readInteger(workflow, "step_count"),
-            readsSourceVersion: readBoolean(workflow, "reads_source_version"),
-            runsInProject: readBoolean(workflow, "runs_in_project"),
-            outputKinds: readArray(workflow["outputs"], "Workflow outputs", (output) => readString(readObject(output, "Workflow output"), "kind")),
-            purpose: workflow["purpose"] == null ? null : readOneOf(workflow, "purpose", WORKFLOW_PURPOSES),
-          };
-        }),
-      };
-    },
+    decodeResponse: decodeWorkflowListing,
   });
+}
+
+/** The body of `GET /projects/{project_id}/content/workflows`. */
+export function decodeWorkflowListing(body: unknown): WorkflowListing {
+  const listing = readObject(body, "Workflow listing");
+  return {
+    version: readString(listing, "version"),
+    workflows: readArray(listing["workflows"], "Workflows", (item) => {
+      const workflow = readObject(item, "Workflow");
+      return {
+        reference: readString(workflow, "reference"),
+        name: readString(workflow, "name"),
+        description: readString(workflow, "description"),
+        stepCount: readInteger(workflow, "step_count"),
+        readsSourceVersion: readBoolean(workflow, "reads_source_version"),
+        runsInProject: readBoolean(workflow, "runs_in_project"),
+        outputTypes: readArray(workflow["outputs"], "Workflow outputs", (output) => readArray(readObject(output, "Workflow output")["produces"], "produced types", readTypeRef)).flat(),
+        purpose: workflow["purpose"] == null ? null : readOneOf(workflow, "purpose", WORKFLOW_PURPOSES),
+      };
+    }),
+  };
 }
 
 /** Every step a project can use at one model version: its own and those of the libraries it pins (F36). */
