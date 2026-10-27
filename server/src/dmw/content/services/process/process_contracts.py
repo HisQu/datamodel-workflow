@@ -11,7 +11,7 @@ run at that version reads them (PG-5). The rules of what fits are in
 - `prepare(intent)`: the eligible Workflows, each with its inputs, their values and value
   sources (D4, without presets), its readiness, the reasons Run is disabled, and its start
   form as JSON Schema (F28, F31). A Workflow the intent names is prepared even when it is
-  not eligible, so its reasons say why.
+  not eligible, so its reasons say why, but only one the project can use at the version.
 """
 
 from __future__ import annotations
@@ -25,11 +25,12 @@ from dmw.content.process.declarations.fitting import (
     readiness,
     step_fits,
     unresolved,
+    workflow_defaults_at,
     workflow_eligible,
 )
 from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
-from dmw.content.process.workflows import WorkflowContent
+from dmw.content.process.flattening import flatten_workflow
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.process_listing import (
     ListedModule,
@@ -40,7 +41,6 @@ from dmw.content.services.process.process_listing import (
     WorkflowListingEntry,
     step_entries,
     workflow_entries,
-    workflow_entry,
 )
 from dmw.content.services.process.project_libraries import searched_modules
 from dmw.content.services.process.run_versions import definition_reader
@@ -169,30 +169,37 @@ class ProcessContractService:
             workflows=tuple(_prepared(entry, intent) for entry in entries),
         )
 
+    async def workflow_defaults(
+        self, version: CollectionVersionRef, workflow: VersionRef, step_key: str
+    ) -> Mapping[str, JsonValue]:
+        """The defaults the Workflow and each sub-workflow around the flat step `step_key`
+        give its inputs (`workflow_defaults_at`), pins resolved as a run at `version`."""
+
+        def read_defaults() -> Mapping[str, JsonValue]:
+            read = definition_reader(
+                searched_modules(self._context, version), self._context.item_files
+            )
+            depth = self._context.item_files.definition_limits.maximum_workflow_depth
+            flat = flatten_workflow(workflow, read, maximum_depth=depth)
+            return workflow_defaults_at(flat, step_key, read)
+
+        return await in_worker_thread(read_defaults)
+
     async def _workflow_entry(
         self, version: CollectionVersionRef, reference: VersionRef
     ) -> WorkflowListingEntry:
-        """A Workflow version as the project reads it at `version`: one it lists, or one
-        its pins reach, such as a Thread's bound version."""
+        """The named Workflow version, only if the project can use it at `version`: one of
+        its own or of the library versions it pins there, as `list_workflows` lists them.
+        Anything else, such as a library's draft or later version, is not found."""
         listing = await self.list_workflows(version, text_filter=None)
         listed = next((entry for entry in listing.workflows if entry.reference == reference), None)
-        if listed is not None:
-            return listed
-
-        def read_entry() -> WorkflowListingEntry:
-            searched = searched_modules(self._context, version)
-            workflow = definition_reader(searched, self._context.item_files)(reference)
-            if not isinstance(workflow, WorkflowContent):
-                raise DmwError(
-                    ErrorCode.RESOURCE_NOT_FOUND,
-                    "No Workflow version this project can use matches this reference.",
-                    details={"resource_kind": "workflow", "reference": str(reference)},
-                )
-            return workflow_entry(
-                self._context, searched, reference, workflow, library=None, runs_in_project=True
+        if listed is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No Workflow version this project can use matches this reference.",
+                details={"resource_kind": "workflow", "reference": str(reference)},
             )
-
-        return await in_worker_thread(read_entry)
+        return listed
 
     async def _scope(self, version: CollectionVersionRef) -> ListingScope:
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
@@ -232,7 +239,13 @@ def _prepared(entry: WorkflowListingEntry, intent: PrepareIntent) -> PreparedWor
         for declaration in declarations.inputs
         if declaration.default is not None
     }
-    prepared = readiness(entry.declarations.inputs, intent.available, intent.values, step_defaults)
+    prepared = readiness(
+        entry.declarations.inputs,
+        intent.available,
+        intent.values,
+        step_defaults,
+        entry.workflow_defaults,
+    )
     if not entry.declarations.resolved:
         prepared = Readiness(inputs=prepared.inputs, reasons=(unresolved(), *prepared.reasons))
     return PreparedWorkflow(

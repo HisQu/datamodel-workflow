@@ -12,6 +12,8 @@ conservatively from its flattened steps, never from unconnected graph ports (R-2
   required from the start; its destination is the first step that reads it. Where steps
   read the subject differently, the Workflow takes the kinds all of them take, and the
   first segment type one of them names.
+- **Sub-workflows' inputs.** The stored inputs of each nested Workflow, their
+  destinations read below its flat key, without their defaults.
 - **Required inputs nothing fills.** A required slot no binding wires, and a required tool
   parameter with no value or default. A valid Workflow binds every required slot (W-7,
   invariant 4), so these show only where that does not hold.
@@ -35,15 +37,15 @@ from dmw.content.process.declarations.step_declarations import (
     binding_of,
     input_target,
 )
+from dmw.content.process.workflows import WorkflowContent
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.declarations.step_declarations import StepDeclarations
-    from dmw.content.process.flattening import FlatStep, FlatWorkflow
+    from dmw.content.process.flattening import DefinitionReader, FlatStep, FlatWorkflow
     from dmw.content.process.value_kinds import DataKind
-    from dmw.content.process.workflows import WorkflowContent
 
 _MAXIMUM_NAME_LENGTH: Final = 63
 
@@ -65,16 +67,18 @@ def workflow_declarations(
     workflow: WorkflowContent,
     flat: FlatWorkflow | None,
     steps: Mapping[str, StepDeclarations],
+    read: DefinitionReader | None = None,
 ) -> WorkflowDeclarations:
     """The Workflow's inputs and outputs. `flat`, its flattened steps, or `None` when its
-    pins do not resolve; `steps`, the declarations of each flat step by flat key."""
+    pins do not resolve; `steps`, the declarations of each flat step by flat key; `read`,
+    the reader that resolved them, for the stored inputs of its sub-workflows."""
     stored = workflow.declared_inputs
     if flat is None:
         return WorkflowDeclarations(
             inputs=stored or (), outputs=(), inputs_derived=stored is None, resolved=False
         )
     return WorkflowDeclarations(
-        inputs=stored if stored is not None else derived_workflow_inputs(flat, steps),
+        inputs=stored if stored is not None else derived_workflow_inputs(flat, steps, read),
         outputs=_exports(flat, steps),
         inputs_derived=stored is None,
         resolved=True,
@@ -82,7 +86,7 @@ def workflow_declarations(
 
 
 def derived_workflow_inputs(
-    flat: FlatWorkflow, steps: Mapping[str, StepDeclarations]
+    flat: FlatWorkflow, steps: Mapping[str, StepDeclarations], read: DefinitionReader | None
 ) -> tuple[WorkflowInputDeclaration, ...]:
     bindings: dict[str, WorkflowInputDeclaration] = {}
     unfilled: list[WorkflowInputDeclaration] = []
@@ -102,6 +106,7 @@ def derived_workflow_inputs(
                 )
             elif _unfilled(step, declaration, target):
                 unfilled.append(_exposed(declaration.name, declaration, step))
+    unfilled.extend(() if read is None else _sub_workflow_inputs(flat, read))
     exposed = list(bindings.values())
     names = set(bindings)
     for declaration in unfilled:
@@ -112,6 +117,25 @@ def derived_workflow_inputs(
         names.add(name)
         exposed.append(declaration.model_copy(update={"name": name}))
     return tuple(exposed)
+
+
+def _sub_workflow_inputs(
+    flat: FlatWorkflow, read: DefinitionReader
+) -> list[WorkflowInputDeclaration]:
+    """The stored inputs of each sub-workflow, with destinations below its flat key, so a
+    Workflow that nests one takes what it declares. For one destination, the outermost
+    sub-workflow's input is kept. Defaults are left out: which one applies is
+    `fitting.workflow_defaults_at`'s answer, for `prepare` and a run alike."""
+    found: dict[str, WorkflowInputDeclaration] = {}
+    for key, reference in sorted(flat.sub_workflows.items(), key=lambda item: item[0].count(".")):
+        workflow = read(reference)
+        if not isinstance(workflow, WorkflowContent):
+            continue
+        for declaration in workflow.declared_inputs or ():
+            destination = f"{key}{DESTINATION_SEPARATOR}{declaration.destination}"
+            exposed = {"destination": destination, "default": None}
+            found.setdefault(destination, declaration.model_copy(update=exposed))
+    return list(found.values())
 
 
 def _unfilled(step: FlatStep, declaration: InputDeclaration, target: InputTarget) -> bool:

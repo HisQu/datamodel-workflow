@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from dmw.content.process.declarations.fitting import workflow_defaults_by_destination
 from dmw.content.process.declarations.step_declarations import (
     StepDeclarations,
     step_declarations,
@@ -32,6 +33,8 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
+
+    from pydantic import JsonValue
 
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
@@ -73,6 +76,9 @@ class WorkflowListingEntry:
     """Its exposed inputs and its exports (ADR-0032 D3)."""
     step_declarations: Mapping[str, StepDeclarations]
     """Each flat step's inputs and outputs, by flat key: where the step defaults are."""
+    workflow_defaults: Mapping[str, JsonValue]
+    """The Workflow default of each destination that has one, nested Workflows included
+    (`workflow_defaults_by_destination`): what `prepare` takes, as a run does."""
     library: ProjectId | None = None
     """The library project the Workflow comes from; `None` for the project's own (PG-5)."""
     reads_source_version: bool = False
@@ -165,13 +171,17 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
     flattens it."""
     plan = _flattened(context, searched, reference)
     steps = {} if plan is None else _flat_step_declarations(context, searched, plan)
+    read = definition_reader(searched, context.item_files)
     return WorkflowListingEntry(
         reference=reference,
         name=workflow.name,
         description=workflow.description,
         step_count=len(workflow.steps),
-        declarations=workflow_declarations(workflow, plan, steps),
+        declarations=workflow_declarations(workflow, plan, steps, read),
         step_declarations=MappingProxyType(steps),
+        workflow_defaults=(
+            MappingProxyType({}) if plan is None else workflow_defaults_by_destination(plan, read)
+        ),
         library=library,
         reads_source_version=plan is not None
         and any(reads_source_version(step.definition) for step in plan.steps),

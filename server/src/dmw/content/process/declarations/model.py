@@ -29,6 +29,7 @@ from dmw.content.process.definition_values import (
     KeyName,
     is_unset,
 )
+from dmw.content.process.tools import ToolParameter
 from dmw.content.process.value_kinds import DataKind, ScalarDataKind, SubjectDataKind, ValueKind
 from dmw.content.project.item_kinds import ProjectItemKind
 
@@ -52,18 +53,21 @@ class InputDeclaration(DefinitionModel):
     """With `segment`: the segment type it takes; `None` takes any."""
     item_kind: ProjectItemKind | None = None
     """With `item`: the item kind it takes; `None` takes any."""
-    choices: tuple[KeyName, ...] | None = Field(default=None, min_length=1, max_length=100)
-    """With `enum`: the values it takes."""
+    parameter: ToolParameter | None = Field(default=None, exclude_if=is_unset)
+    """With a scalar kind: the tool parameter's contract it fills (P-2), its type, bounds,
+    pattern or values, which `tools.parameter_value_problem` checks; `None` for a plain
+    scalar of its kind."""
 
     @model_validator(mode="after")
     def _qualifiers_fit_the_kinds(self) -> Self:
         if len(set(self.kinds)) != len(self.kinds):
             message = f"input '{self.name}' lists a kind twice"
             raise ValueError(message)
+        parameter_kind = None if self.parameter is None else ScalarDataKind(self.parameter.type)
         for qualifier, kind in (
             (self.segment_type, SubjectDataKind.SEGMENT),
             (self.item_kind, ValueKind.ITEM),
-            (self.choices, ScalarDataKind.ENUM),
+            (self.parameter, parameter_kind),
         ):
             if qualifier is not None and kind not in self.kinds:
                 message = f"input '{self.name}' qualifies the kind '{kind}', which it does not take"

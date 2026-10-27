@@ -7070,18 +7070,6 @@
       "InputDeclaration": {
         "additionalProperties": false,
         "properties": {
-          "choices": {
-            "anyOf": [
-              {
-                "items": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
-                "maxItems": 100,
-                "minItems": 1,
-                "type": "array"
-              },
-              {"type": "null"}
-            ],
-            "title": "Choices"
-          },
           "default": {"$ref": "#/components/schemas/JsonValue"},
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "item_kind": {
@@ -7099,6 +7087,12 @@
           },
           "label": {"$ref": "#/components/schemas/ItemName"},
           "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"},
+          "parameter": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolParameter"},
+              {"type": "null"}
+            ]
+          },
           "required": {"title": "Required", "type": "boolean"},
           "segment_type": {
             "anyOf": [
@@ -17144,18 +17138,6 @@
       "WorkflowInputDeclaration": {
         "additionalProperties": false,
         "properties": {
-          "choices": {
-            "anyOf": [
-              {
-                "items": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
-                "maxItems": 100,
-                "minItems": 1,
-                "type": "array"
-              },
-              {"type": "null"}
-            ],
-            "title": "Choices"
-          },
           "default": {"$ref": "#/components/schemas/JsonValue"},
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "destination": {
@@ -17179,6 +17161,12 @@
           },
           "label": {"$ref": "#/components/schemas/ItemName"},
           "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"},
+          "parameter": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolParameter"},
+              {"type": "null"}
+            ]
+          },
           "required": {"title": "Required", "type": "boolean"},
           "segment_type": {
             "anyOf": [

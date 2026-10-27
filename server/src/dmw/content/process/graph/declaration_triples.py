@@ -134,7 +134,7 @@ def _pinned_workflow(
         step.key: step_declarations(step.definition, _item_tool(step.definition, read))
         for step in flat.steps
     }
-    declarations = workflow_declarations(workflow, flat, steps)
+    declarations = workflow_declarations(workflow, flat, steps, read)
     yield from declaration_statements(
         subject,
         declarations.inputs if declarations.inputs_derived else (),

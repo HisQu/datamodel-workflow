@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal
 
 from dmw.content.public.process import (
@@ -13,10 +14,11 @@ from dmw.content.public.process import (
     LiteralText,
     ValueKind,
     step_declarations,
-    step_value_problems,
+    step_values,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import HumanInputPayload, MessagePayload
 from dmw.threads.domain.turn_entries import (
     ExpectedOutput,
@@ -32,8 +34,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.content import ContentModule
     from dmw.content.public.process import AgentStepDefinition, PromptTemplate
-    from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import StructuredOutput, TurnSkill
@@ -194,21 +196,28 @@ def entry_text(entry: ThreadEntry) -> str:
             )
 
 
-def require_fitting_values(
-    step: AgentStepDefinition, plan: TurnPlan, outline: WorkflowOutline | None
-) -> None:
-    """Refuse a step run whose input values do not fit the step's declared inputs
-    (ADR-0032 D7), as field problems of `input_values`."""
+async def fitted_values(
+    content: ContentModule,
+    step: AgentStepDefinition,
+    plan: TurnPlan,
+    view: PathView,
+    outline: WorkflowOutline | None,
+) -> Mapping[str, JsonValue]:
+    """The values module B resolves for the step run's slots: this run's value, else the
+    Workflow's default, else the step's (ADR-0032 D4, D7). Refuses values that do not fit
+    the step's declared inputs, as field problems of `input_values`."""
     outline_step = (
         outline.step(plan.step_key) if outline is not None and plan.step_key is not None else None
     )
     wired = frozenset(outline_step.input_bindings) if outline_step is not None else frozenset()
-    problems = step_value_problems(
+    fitted = step_values(
         step,
         step_declarations(step, None).inputs,
         plan.input_values,
         filled_otherwise=wired | frozenset(plan.input_entries),
+        workflow_defaults=await _workflow_defaults(content, view, plan),
     )
+    problems = fitted.problems
     if problems:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
@@ -217,11 +226,31 @@ def require_fitting_values(
                 "field": f"input_values.{problems[0].input}",
                 "rule": problems[0].code.value,
                 "problems": [
-                    {"field": f"input_values.{problem.input}", "rule": problem.code.value}
+                    {
+                        "field": f"input_values.{problem.input}",
+                        "rule": problem.code.value,
+                        "source": None if problem.source is None else problem.source.value,
+                    }
                     for problem in problems
                 ],
             },
         )
+    return fitted.values
+
+
+async def _workflow_defaults(
+    content: ContentModule, view: PathView, plan: TurnPlan
+) -> Mapping[str, JsonValue]:
+    """What module B resolves as the Thread's Workflow's defaults for this step's inputs,
+    nested Workflows included; none for a step version run ad hoc or a Thread without a
+    Workflow."""
+    if view.workflow is None or plan.step is not None or plan.step_key is None:
+        return MappingProxyType({})
+    return await content.process_contracts.workflow_defaults(
+        CollectionVersionRef.parse(view.bindings.content_version),
+        VersionRef.parse(view.workflow),
+        plan.step_key,
+    )
 
 
 def input_values_not_taken(step_kind: Literal["human", "tool"]) -> DmwError:

@@ -52,7 +52,6 @@ from dmw.content.process.tool_steps import (
     ProposalTarget,
     ToolStepDefinition,
 )
-from dmw.content.process.tools import EnumParameter
 from dmw.content.process.value_kinds import (
     RouteDataKind,
     ScalarDataKind,
@@ -77,7 +76,8 @@ CORPUS_INPUT: Final = "corpus"
 SOURCE_VERSION_INPUT: Final = "source_version"
 MODEL_INPUT: Final = "model"
 _BINDING_SUFFIX: Final = "_binding"
-"""Added to a binding input's name when a slot or parameter of the step has that name."""
+"""Added to a binding input's name when a slot or parameter of the step has that name, with
+a number after it while that is taken too."""
 
 
 class InputTarget(StrEnum):
@@ -295,7 +295,16 @@ def _reads_corpus(scope: SourceScope) -> bool:
 
 
 def _free_name(name: str, taken: set[str]) -> str:
-    return f"{name}{_BINDING_SUFFIX}" if name in taken else name
+    """`name`, or the first of `<name>_binding`, `<name>_binding_2`, … no slot or parameter
+    of the step has, so `input_target` calls it a binding."""
+    candidates = (name, f"{name}{_BINDING_SUFFIX}")
+    free = next((candidate for candidate in candidates if candidate not in taken), None)
+    number = 2
+    while free is None:
+        candidate = f"{name}{_BINDING_SUFFIX}_{number}"
+        free = None if candidate in taken else candidate
+        number += 1
+    return free
 
 
 def _binding(
@@ -346,7 +355,7 @@ def _parameter_input(
         default=default,
         label=_label(name),
         description=parameter.description or "",
-        choices=parameter.values if isinstance(parameter, EnumParameter) else None,
+        parameter=parameter,
     )
 
 
