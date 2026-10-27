@@ -54,7 +54,7 @@ jobs:
           cache-dependency-path: |
             connector/package-lock.json
             connector/packaging/tray/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
           targets: ${{ matrix.target }}
       - name: Require the updater key
@@ -105,7 +105,7 @@ jobs:
             cp "$bundle"/dmg/*.dmg "$out/$name.dmg"
           fi
           ls -l "$out"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: connector-${{ matrix.platform }}
           path: release/
@@ -122,7 +122,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "24.22.1"
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: connector-*
           path: release/
@@ -134,7 +134,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           node connector/packaging/tray/scripts/write-release-manifest.mjs "release/$version" "$version" "DMW Connector $version (${GITHUB_SHA::12})"
           cat "release/$version/latest.json"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: connector-release-${{ steps.manifests.outputs.version }}
           path: release/

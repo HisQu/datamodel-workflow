@@ -62,7 +62,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "24.22.1"
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
           components: clippy
       - name: A stand-in connector for Tauri's build step
