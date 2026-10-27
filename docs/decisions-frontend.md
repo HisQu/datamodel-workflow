@@ -357,3 +357,247 @@ sets defaults and limits, and each project chooses within them.
   connector's permission profile.
 
 Passed on 26 Oct, late evening ([his words](sources/johannes-intent-2026-10-26-frontend.md#passing-on-the-download-and-the-permission-split-f2-f10)).
+
+## F11 · No Data tab: the data lives under the Ontology page
+
+**At stake.** After batch 3 the top bar still has **Data** (`frontend/src/shell/appSections.ts:24`).
+F2 only moved releasing and exporting to the Ontology page; the Data page kept the
+extracted facts and their states (`features/knowledgeData/DataIndexPage.tsx:44-47`), the
+ABox, provenance and datasets (`features/knowledgeData/abox/`, `provenance/`, `datasets/`).
+
+**Decision (27 Oct).** No separate Data screen. The data created lives in the ontology, so
+the Ontology page holds it as sub-screens, designed the intuitive, industry-standard way, and
+that is also where Daniel's regest viewer is incorporated, first as a prototype. Export lives
+under the Ontology page and also under the project settings.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#adding-members-publishing-importing-rg-and-the-data-tab-f11)
+
+**Not decided yet:** which sub-screens the Ontology page gets, and what the export in the
+project settings offers.
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
+
+## F12 · The last project administrator's controls are greyed out
+
+**At stake.** The server refuses to demote or remove a project's last project administrator
+(`server/src/dmw/accounts/services/members.py:129-140`, tested in
+`server/tests/accounts/test_projects.py:32`). The settings page still offers the role
+dropdown and **Remove** (`frontend/src/projects/settings/members/MembersSection.tsx:107`,
+`:126`), so the refusal only shows after the attempt. GitHub and GitLab disable the option
+for the last owner and say why.
+
+**Decision (27 Oct).** For the last project administrator, **Remove** and the other roles are
+greyed out, with the hint "Make someone else project administrator first". The server check
+stays as the safety net.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#greying-out-the-last-administrators-controls-f12)
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
+
+## F13 · "Report a problem" in the help menu
+
+**At stake.** An error box ends with "If you report this, quote the reference …" but offers no
+link (`frontend/src/errors/ErrorNotice.tsx`). Reporting a problem lives on the profile page
+(`features/profile/IssueReportForm.tsx:13`). The help menu sits right of Profile.
+
+**Decision (27 Oct).** The link to report a problem moves into the help menu (the question
+mark, top right), and the help menu moves left of Profile.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#help-menu-avatars-adding-members-publishing-tools-segmentation-f13-to-f16)
+
+**Proposal (not yet accepted).** The error box's reference line becomes a link that opens
+"Report a problem" with the reference filled in, as Sentry's and GitHub's error pages do.
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
+
+## F14 · Avatars: generated, uploadable, shown in Threads
+
+**Decision (27 Oct).**
+- Profile in the top bar becomes an icon with the person's avatar.
+- Each account gets a generated avatar at creation: curvy wave patterns, a little like
+  GitHub's identicons but with wave functions, like Zebratlas's and with more variety.
+  Its seed is username plus ID, so it is unique. It stays as the fallback while an
+  uploaded picture loads.
+- A person can upload a picture up to 2 MB and choose the part shown, as other apps do.
+- Threads show the avatar beside messages, the person's own on the right, as chat services
+  do; this matters most in shared Threads.
+- Light touch-ups, not a heavy implementation.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#help-menu-avatars-adding-members-publishing-tools-segmentation-f13-to-f16)
+
+**Evidence.** Zebratlas has a 72-line, dependency-free generator: three sine-wave stripes in
+a circle from an FNV-1a hash of the username
+(`C:/Users/Johannes/Documents/Zebratlas/web/lib/zebra/profile-avatar.ts`). Reusing it is
+small code DMW only needs, so under `reuse-components` it moves under DMW; the options go to
+him before it is copied. DMW has no avatars today apart from the reviews' presence bar
+(`features/reviews/context/PresenceBar.tsx`).
+
+**Added (27 Oct).** The avatar opens and closes the profile menu by clicking it. A Sol helper
+researches industry practice for that menu and ideas for touching it up overall
+(`.local/ux-review/profile-menu/report.md`); he reviews it next time.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#import-as-a-workflow-run-a-release-permission-no-library-page-groups-f14-to-f18)
+
+**Research back (27 Oct).** The Sol report (`.local/ux-review/profile-menu/report.md`, sources
+inline) recommends option A: the avatar is a button that opens and closes on click or tap, with
+Escape and a click outside closing it (WAI-ARIA menu button). The menu holds identity (avatar,
+name, email), Profile and account, Personal preferences, Connectors, Administration for
+administrators only, and Sign out. Language and theme leave the top bar for the preferences;
+Help stays left of the avatar; a lost connection stays visible on the bar. B adds a quick theme
+choice to the menu; C changes only the avatar. **Open:** his choice of A, B or C, at his next
+review.
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
+
+## F15 · Adding members: one field with suggestions
+
+**At stake.** Project settings have two cards, "Add someone who has an account" (exact email)
+and "Invite someone new to this project". No search exists, and no spec asks for one.
+
+**Decision (27 Oct).** One field, as GitHub, GitLab, Linear and Notion do it: typing a name or
+email suggests matching accounts of this installation; if none matches, the same field
+invites by email. Suggestions appear after a few characters and only to people who may add
+members, so the installation's accounts can't be listed.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#help-menu-avatars-adding-members-publishing-tools-segmentation-f13-to-f16)
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
+
+## F16 · The import dialog: a lean form that runs the import Workflow
+
+**At stake.** The proposal of 27 Oct: (1) new projects start with an import Workflow;
+(2) a name field only, until the project has a corpus; (3) splitting as plain choices, JSON
+under Advanced; (4) a blocking reason shown beside the button; (5) an "Import a corpus"
+article in the help index; (6) importing with an agent, later, as its own Workflow.
+
+**His direction (27 Oct).** Too much technical detail is visible; the corpus field is
+pointless without a choice; he asks why the button is grey; he wants a help article on
+importing a corpus in the help index, and a Thread where an agent does the import as an
+alternative. That covers (2) to (5). (1) waits on the tool library question; whether (6)
+comes now or later is open.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#help-menu-avatars-adding-members-publishing-tools-segmentation-f13-to-f16) ·
+[earlier words](sources/johannes-intent-2026-10-27-frontend.md#adding-members-publishing-importing-rg-and-the-data-tab-f11)
+
+**Found while answering.** Two settings decide how documents split. The dialog's segmentation
+(`dmw-segmentation/1`, `features/sources/import/corpusImport.ts:55-77`) is stored with the
+new corpus; for text documents it must be "Segments from the converter". The converter then
+follows the project item "Segmentation rules" (`dmw-text-segmentation/1`,
+`server/seed/text-corpus/README.md`), which the update Workflow reads. The update Workflow
+is chosen under Advanced, and only shows when the project has one
+(`UpdateWorkflowField.tsx:12-13`).
+
+**Decided (27 Oct, later).** The import dialog shows the concrete import Workflow: its tool by
+name, with a button that opens the tool so you can see how it works, or create a new version
+of it through a prepared kind of process step for making tools in DMW. The dialog gets leaner:
+you choose the import tool, and "Connect and import" becomes a button that runs the Workflow.
+It starts a Thread, which teaches that an import is a Workflow run you can review afterwards.
+This replaces the proposal "Split by: Segmentation rules (change)". It also settles (6): an
+agent-led import is another import Workflow to choose.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#import-as-a-workflow-run-a-release-permission-no-library-page-groups-f14-to-f18)
+He wants to continue on this form in the morning demo, after the batch is built, and give
+another feedback round if it is not up to standard.
+
+**The tool library (27 Oct).** He expects a small tool library out of the box, and later a shop
+people can publish tools to. No new Library page: "we have so many pages". The Documents page
+must somehow tell libraries apart.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#import-as-a-workflow-run-a-release-permission-no-library-page-groups-f14-to-f18)
+Recommendation, as his direction for (1): every new project pins the DMW library (ADR-0021),
+and "Ingest text documents" moves into it, so the import works on the first click. **Open:**
+what "the Documents page tells libraries apart" means, and how a shop across installations
+works.
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
+
+## F17 · A permission of its own for releases
+
+**At stake.** Making a release needs only `PROPOSE_CHANGE`, so every contributor may release
+(`server/src/dmw/api/routes/data/releases.py:64`).
+
+**Decision (27 Oct).** Releasing gets its own permission gate.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#import-as-a-workflow-run-a-release-permission-no-library-page-groups-f14-to-f18)
+**Recommendation (not yet accepted):** a project permission "make releases", granted to
+project administrators by default and settable per role in the project's Rules (F10).
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo (not needed by then).
+
+## F18 · Permission groups
+
+**At stake.** Roles and curation are assigned person by person
+(`frontend/src/projects/settings/members/MembersSection.tsx`). ADR-0028 (accepted, D24)
+already says who may accept which kind of change is configurable "per person, per group, or by
+general rules", and notes that groups don't exist in module A yet.
+
+**Decision (27 Oct).** Groups that users fall into, set up once, so permissions are not
+assigned to every user one by one.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#import-as-a-workflow-run-a-release-permission-no-library-page-groups-f14-to-f18)
+**Recommendation (not yet accepted):** as GitHub teams and GitLab groups: administrators
+manage groups for the installation, and a project administrator gives a group a role,
+curation or merge rule in the project; a person gets the most a membership or group grants.
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo (not needed by then).
+
+## F19 · Four pages: Documents, Threads, Workflows, Ontology (or Datamodel)
+
+**At stake.** The top bar has seven sections (`frontend/src/shell/appSections.ts:18-25`).
+Reviews is the change-set review page with an inbox of what waits for you
+(`docs/components/curation-ui.md`, CU-10); change sets come from Threads, Workflow edits,
+Ontology edits and imports. Memories is the catalogue of kept notes and Thread passages
+(`docs/components/memory.md`). F11 already folds Data into the Ontology page.
+
+**Decision (27 Oct).** Only four pages: Documents, Threads, Workflows and Ontology. Memories
+and Reviews are not pages; they, like the other sub-pages, become functions built into
+those four. He suggests renaming Ontology to "Datamodel", a better fit for other projects.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#four-pages-several-corpora-tools-in-chats-and-prompts-memories-f19-to-f21)
+**Open:** where reviews and memories live inside the four pages; whether the rename is decided.
+
+**Passed on.** No.
+
+## F20 · Several corpora on the Documents page
+
+**At stake.** A project can hold several corpora; the Documents sidebar shows one at a time
+through a single choice (`features/sources/sidebar/SourcesSidebar.tsx:25`, `CorpusSelector`).
+
+**Decision (27 Oct).** The Documents page tells several corpora apart: a search can run in the
+context of one corpus, and corpora can be deselected so the sidebar's preview and fetching
+leave them out. (His "libraries" meant corpora.)
+[His words](sources/johannes-intent-2026-10-27-frontend.md#four-pages-several-corpora-tools-in-chats-and-prompts-memories-f19-to-f21)
+
+**Passed on.** No.
+
+## F21 · Inserting tools and skills in Threads and prompts (direction, under discussion)
+
+**His direction (27 Oct).** Tool libraries belong with Workflows and Threads. In Threads and in
+prompts you insert a tool by typing `@Toolname`, with suggestions narrowing as you type, as
+other tools do it; possibly a written form with parameters such as
+`{{Toolname:propertya:propertyb}}`. It should use exactly what the parser behind the prompt
+uses. He sees skills as a special case of a tool, a macro that inserts Markdown with
+parameters, and memories as a kind of skill, and wants the Memories page gone in a proper
+setup.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#four-pages-several-corpora-tools-in-chats-and-prompts-memories-f19-to-f21)
+
+**How it works today.**
+- The agent is Claude Code or Codex on the person's PC, through the connector. DMW gives it
+  its tools over MCP (`POST /api/mcp`, Streamable HTTP, `docs/components/mcp-endpoint.md`).
+  The model calls a tool by name with JSON arguments that match the tool's schema (standard
+  function calling); a step decides which tools are visible.
+- Skills are `SKILL.md` folders (Agent Skills format, P-8). The connector puts them into the
+  agent's own skill folder, or the agent reads them through DMW's MCP (`list_skills`,
+  `read_skill`; P-10). The agent loads one when it fits.
+- A step's prompt has `{placeholders}` such as `{corpus}` and `{guideline}`, filled from the step's
+  bound inputs (`server/seed/library/items/prompts/`).
+- In a Thread, `@` suggests the agent and members (`features/threads/composer/MentionSuggestions.tsx`).
+  The spec lets a message request a skill as `/<name>` for the next reply
+  (`docs/components/processes.md:371`); the composer suggests no skills or tools.
+
+**Not decided yet:** the syntax and what an inserted tool or skill does.
+
+**Passed on.** No.
+
+## Defects found while testing (27 Oct), passed on 27 Oct, night
+
+- **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
+  answers 404 "The project has no content yet; it starts with the first change set". The
+  import dialog shows that error only inside the collapsed **Advanced**
+  (`features/sources/import/UpdateWorkflowField.tsx:12`), so **Connect and import** is grey
+  with no visible reason (`CloudImportForm.tsx:98`). The same gate blocks Local for text
+  documents (`LocalImportForm.tsx:38`). A new project also has no update Workflow such as
+  "Ingest text documents", so it can't import text documents at all.
+- **Cloud, a private repository:** the mirror reads only public `https://` addresses
+  (`sources.import.cloud.remoteHint`). `HisQu/RG_data` is not readable anonymously, so its
+  first fetch would fail.
+- **Last project administrator:** the role dropdown and **Remove** look usable; the refusal
+  only comes from the server (`server/src/dmw/accounts/services/members.py:129-140`). Decided as F12.
