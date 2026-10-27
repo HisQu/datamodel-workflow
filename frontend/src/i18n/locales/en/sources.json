@@ -102,6 +102,7 @@
     "openTool": "Open the tool",
     "openToolHint": "See how it works; “Ask the agent” on its page makes a new version.",
     "openWorkflow": "Open the Workflow",
+    "otherProject": "This import was prepared in another project. Choose that project in the top bar to continue, or start the import again here.",
     "replaceSegmentation": "Replace the segmentation of this corpus (re-segments every document)",
     "result": {
       "connected": "“{{source}}” now updates “{{corpus}}”.",

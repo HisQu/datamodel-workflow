@@ -24,7 +24,9 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
   // Once per visit of the address, as soon as the project allows it.
   const importOpened = useRef(false);
   useEffect(() => {
-    if (importing && startImport !== null && !importOpened.current) {
+    if (!importing) {
+      importOpened.current = false;
+    } else if (startImport !== null && !importOpened.current) {
       importOpened.current = true;
       startImport();
     }

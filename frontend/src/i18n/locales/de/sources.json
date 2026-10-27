@@ -102,6 +102,7 @@
     "openTool": "Werkzeug öffnen",
     "openToolHint": "Sieh nach, wie es arbeitet; „Den Agenten fragen“ auf seiner Seite macht eine neue Version.",
     "openWorkflow": "Workflow öffnen",
+    "otherProject": "Dieser Import wurde in einem anderen Projekt vorbereitet. Wählen Sie dieses Projekt oben, um fortzufahren, oder starten Sie den Import hier neu.",
     "replaceSegmentation": "Segmentierung dieses Korpus ersetzen (segmentiert jedes Dokument neu)",
     "result": {
       "connected": "„{{source}}“ aktualisiert jetzt „{{corpus}}“.",

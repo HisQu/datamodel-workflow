@@ -8,6 +8,8 @@ import { CorpusSelectionContext, type CorpusSelectionValue } from "./corpusSelec
 
 const storageKeyOf = (projectId: string) => `dmw.selectedCorpus.${projectId}`;
 const hiddenStorageKeyOf = (projectId: string) => `dmw.hiddenCorpora.${projectId}`;
+/** Changes when a pane reads the corpora again after a change, so the other panes read them too. */
+const changedStorageKeyOf = (projectId: string) => `dmw.corporaChanged.${projectId}`;
 const storedHidden = (projectId: string) => readStoredStringSet(hiddenStorageKeyOf(projectId)) ?? new Set<string>();
 
 const NO_CORPORA = (): Promise<readonly CorpusSummary[]> => Promise.resolve([]);
@@ -21,7 +23,11 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
     (signal: AbortSignal) => (selectedProjectId === null ? NO_CORPORA() : listCorpora(selectedProjectId, signal)),
     [selectedProjectId],
   );
-  const { state: corpora, reload: reloadCorpora } = useLoad(load);
+  const { state: corpora, reload } = useLoad(load);
+  const reloadCorpora = useCallback(() => {
+    reload();
+    if (selectedProjectId !== null) writeStoredString(changedStorageKeyOf(selectedProjectId), new Date().toISOString());
+  }, [reload, selectedProjectId]);
 
   const chosenCorpusId =
     selectedProjectId === null
@@ -46,7 +52,8 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
     () => (selectedProjectId === null ? new Set() : hidden?.projectId === selectedProjectId ? hidden.corpusIds : storedHidden(selectedProjectId)),
     [hidden, selectedProjectId],
   );
-  // The split view's panes are separate windows: each reads the stored set again when another one changes it.
+  // The split view's panes are separate windows: each follows the other's stored choices, and reads
+  // the corpora again when the other changed them, as an import there does.
   useEffect(() => {
     if (selectedProjectId === null) {
       return undefined;
@@ -55,10 +62,16 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
       if (event.key === null || event.key === hiddenStorageKeyOf(selectedProjectId)) {
         setHidden({ projectId: selectedProjectId, corpusIds: storedHidden(selectedProjectId) });
       }
+      if (event.key === storageKeyOf(selectedProjectId) && event.newValue !== null) {
+        setChoice({ projectId: selectedProjectId, corpusId: event.newValue });
+      }
+      if (event.key === null || event.key === changedStorageKeyOf(selectedProjectId)) {
+        reload();
+      }
     };
     window.addEventListener("storage", onStorage);
     return () => { window.removeEventListener("storage", onStorage); };
-  }, [selectedProjectId]);
+  }, [selectedProjectId, reload]);
 
   const showCorpus = useCallback(
     (corpusId: string, shown: boolean) => {

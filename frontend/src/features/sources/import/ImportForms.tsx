@@ -22,6 +22,10 @@ export default function ImportForms({ projectId, corpusId, onStarted }: ImportFo
   const mayConnect = chosenProjectPermits(projects, "manage_curators");
   const [kind, setKind] = useState<ImportKind>("local");
 
+  // The fields read the chosen project's corpora and permissions: they import only into the import's own project.
+  if (projects.selectedProjectId !== projectId) {
+    return <StatusMessage tone="info">{t("sources.import.otherProject")}</StatusMessage>;
+  }
   if (!mayImport) {
     return <StatusMessage tone="info">{t("sources.import.notPermitted")}</StatusMessage>;
   }

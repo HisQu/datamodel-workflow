@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as corporaApi from "../../../api/content/corporaApi";
 import * as sourcesApi from "../../../api/content/sourcesApi";
 import "../../../i18n";
 import CorpusSelectionProvider from "../corpus/CorpusSelectionProvider";
@@ -75,5 +76,13 @@ describe("Documents sidebar with several corpora", () => {
     const plays = [...host.querySelectorAll<HTMLLabelElement>("label")].find((label) => label.textContent === "Fictional plays");
     await act(async () => { plays?.querySelector("input")?.click(); await Promise.resolve(); });
     expect(JSON.parse(window.localStorage.getItem("dmw.hiddenCorpora.project") ?? "[]")).toEqual(["letters", "plays"]);
+  });
+
+  // Spec: WA-12: an import in the other pane's preparation makes a corpus this pane must list.
+  it("reads the corpora again when the other pane changed them", async () => {
+    await render();
+    const before = vi.mocked(corporaApi.listCorpora).mock.calls.length;
+    await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: "dmw.corporaChanged.project" })); await Promise.resolve(); });
+    expect(vi.mocked(corporaApi.listCorpora).mock.calls.length).toBe(before + 1);
   });
 });

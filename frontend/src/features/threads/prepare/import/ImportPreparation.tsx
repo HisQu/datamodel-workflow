@@ -7,6 +7,7 @@ import type { ImportIntent } from "../threadIntent";
  * uploads or connects through module B, then this view turns into the update Thread the
  * server made for the new commit; a JSON Lines file imports directly and shows its result here.
  */
-export default function ImportPreparation({ intent, onStarted }: PreparationViewProps<ImportIntent>) {
-  return <ImportForms projectId={intent.projectId} corpusId={intent.corpusId} onStarted={onStarted} />;
+export default function ImportPreparation({ intent, requestKey, onStarted }: PreparationViewProps<ImportIntent>) {
+  // Each preparation starts with its own fields.
+  return <ImportForms key={requestKey} projectId={intent.projectId} corpusId={intent.corpusId} onStarted={onStarted} />;
 }
