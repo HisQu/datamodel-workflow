@@ -94,7 +94,13 @@ sequenceDiagram
    body is read, and the body is read only up to `maximum_request_bytes`, so an
    unauthenticated request costs no memory (security review L-7).
 2. The Thread's open turn is `running` and belongs to this agent session; otherwise
-   `no_active_turn`. `tools/list` and `initialize` need no active turn.
+   `no_active_turn`. A call from that session while the turn is still `dispatched` is
+   the turn's acceptance, as the connector hub records `turn.accepted`. The connector
+   starts the agent as it sends `turn.accepted`, and the hub may store that after the
+   agent's first call has arrived. The same rule applies to a `turn.finished` for a
+   still-dispatched turn ([connector-protocol.md, Delivery](connector-protocol.md#delivery-acknowledgements-and-idempotency)).
+   A call from any other session, or with no open turn, accepts nothing and is refused.
+   `tools/list` and `initialize` need no active turn and accept nothing.
 3. The tool is in the turn's DMW tools (`tool_not_allowed`), the turn has made fewer than
    `maximum_tool_calls_per_turn` calls (`tool_call_limit_exceeded`), the token is within
    `calls_per_minute_per_token` (`rate_limited`).

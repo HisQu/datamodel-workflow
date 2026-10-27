@@ -731,7 +731,9 @@ manifests are retained for reproducible reads; failed builds remove their partia
 `[content]`: `maximum_skill_description_characters` (200), `maximum_tool_file_bytes`
 (262144), `maximum_workflow_depth` (3). `[threads.tools]`:
 `maximum_inline_input_bytes` (262144), `maximum_inline_output_bytes` (262144),
-`default_tool_timeout_seconds` (300). `[threads.mcp_endpoint]`: `auth_cache_seconds` (30).
+`default_tool_timeout_seconds` (300), `builtin_lease_seconds` (30; a built-in turn's
+claim, [threads.md T-11](threads.md#t-11--resume-never-repeats-paid-calls-fr-wf-6)).
+`[threads.mcp_endpoint]`: `auth_cache_seconds` (30).
 Connector: `[limits] maximum_concurrent_tool_runs` (2), `[cache] maximum_megabytes`
 (2048), `[agents.<name>] skills_directory`, `[permission_profiles.<name>] item_tools`.
 

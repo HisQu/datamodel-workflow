@@ -6,7 +6,9 @@ review step's `result`, and the turn records the entry it was read from. The mer
 that curator, never the Thread's host or the server, through `ReviewService.merge`, after
 module A answers their coverage again: authority is checked when the effect starts. Module
 B's recorded merge decision is its durable intent, so running the tool again after a stop
-reports the same merge and never merges twice.
+reports the same merge and never merges twice. B admits the turn's fencing token before
+anything else is checked, and the merge carries it, so B refuses a holder whose claim
+another process has taken over, even if the new holder was refused (ADR-0026-D5).
 """
 
 from __future__ import annotations
@@ -35,6 +37,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ChangeSetCuration
     from dmw.threads.services.thread_log.log import ThreadLog
+    from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim
 
 _NOT_A_MERGE_ANSWER: Final = "The merge step's input is no curator's merge answer."
 
@@ -56,8 +59,9 @@ class ChangeSetMerges:
         self._curation = curation
 
     async def run(
-        self, turn: TurnRecord, request: ToolTurnRequestedPayload
+        self, claim: BuiltinTurnClaim, request: ToolTurnRequestedPayload
     ) -> dict[str, ToolValue]:
+        turn = claim.turn
         answer, author, review_step = await self._merge_answer(turn, request)
         change_set = answer.result
         review = answer.review
@@ -74,10 +78,11 @@ class ChangeSetMerges:
                     "review_thread_id": str(subject.thread_id) if subject is not None else None
                 },
             )
+        content = self._content
+        await content.change_sets.raise_effect_fence(change_set_id, claim.token)
         if self._curation is None:
             raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Curation answers are not connected.")
         actor = UserId.parse(author.user_id)
-        content = self._content
         standing = await self._curation.standing(
             turn.project_id,
             actor,
@@ -96,6 +101,7 @@ class ChangeSetMerges:
             reviewer_grants=standing.grants,
             second_reviewer_required=standing.second_reviewer_required,
             release=review.release.release_note() if review.release is not None else None,
+            fence=claim.token,
         )
         merged = view.change_set.record.merge
         if merged is None:

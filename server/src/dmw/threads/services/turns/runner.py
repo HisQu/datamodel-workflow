@@ -16,6 +16,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import HumanStepDefinition, ToolStepDefinition
+from dmw.kernel.background_tasks import BackgroundTasks
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId, UserId
 from dmw.kernel.structured_logging import log_fields
@@ -85,13 +86,15 @@ MAXIMUM_ROUNDS: Final = 8
 
 @final
 class Runner:
-    __slots__ = ("_dispatcher", "_locks", "_parts", "_server_tools")
+    __slots__ = ("_dispatcher", "_locks", "_parts", "_server_tools", "recoveries")
 
     def __init__(self, parts: RunnerParts) -> None:
         self._parts = parts
         self._locks = KeyedLocks()
         self._dispatcher: TurnDispatcher | None = None
         self._server_tools: ServerToolRunner | None = None
+        self.recoveries = BackgroundTasks()
+        """Built-in turns being taken over; shutdown and tests wait for them."""
 
     def connect_dispatcher(self, dispatcher: TurnDispatcher) -> None:
         self._dispatcher = dispatcher
@@ -124,10 +127,29 @@ class Runner:
         view = fold_path(path, outline, first_own_number=thread.first_own_number)
         return LoadedThread(thread=thread, path=path, outline=outline, view=view)
 
-    async def recover_server_turn(self, turn: TurnRecord) -> None:
-        """At startup: a built-in turn the server stopped while it ran."""
-        if self._server_tools is not None:
-            await self._server_tools.recover(turn)
+    async def take_over_server_turns(self) -> None:
+        """At startup and every sweep: take over each built-in turn whose lease ran out, in
+        the background, so that a long recovery holds up no sweep."""
+        if self._server_tools is None:
+            return
+        for turn in await self._server_tools.expired():
+            self.recoveries.start(self._take_over(turn))
+
+    async def _take_over(self, turn: TurnRecord) -> None:
+        """Finish the turn from its recovery, then let its Thread go on."""
+        try:
+            if self._server_tools is not None and await self._server_tools.take_over(turn):
+                await self.advance(turn.thread_id)
+        except DmwError as error:
+            _logger.warning(
+                "Could not take over a built-in turn; the next sweep tries again",
+                extra=log_fields(turn_id=str(turn.turn_id), error_code=error.code.identifier),
+            )
+        except Exception:
+            _logger.exception(
+                "Taking over a built-in turn failed unexpectedly; the next sweep tries again",
+                extra=log_fields(turn_id=str(turn.turn_id)),
+            )
 
     async def advance(self, thread_id: ThreadId) -> None:
         """Decide and record what is due, run a due built-in tool, then dispatch. Never

@@ -500,3 +500,10 @@ The rules here stay module B's: decisions on exact heads (R-1), coverage and fou
 - `REVIEW_OUTCOMES` names the transitions that are a review's outcome; B publishes
   `ChangeSetOutcomeRecorded` for them.
 - The decide and merge routes act through the review subject's step where one exists.
+- A merge run by a Thread's built-in step carries its claim's fencing token (ADR-0026-D5,
+  2026-10-27). The change set keeps the newest token admitted for an effect on it
+  (`effect_fence`). The step has it admitted before A's coverage is asked. `merge`
+  refuses an older token with `content_version_conflict` (`reason: stale_fencing_token`)
+  before it records the decision and before the Git merge. The record's write,
+  conditional on its revision, refuses it after. Merges a person asks for through the
+  routes carry no token.

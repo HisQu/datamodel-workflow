@@ -72,8 +72,8 @@ if TYPE_CHECKING:
 API_TITLE: Final = "DMW server"
 DISTRIBUTION_NAME: Final = "dmw"
 MAINTENANCE_INTERVAL_SECONDS: Final = 2.0
-"""How often the connector hub sweeps (grace, orphans, re-sends, queued turns), and batch
-runs pause, resume and start items."""
+"""How often the connector hub sweeps (grace, orphans, re-sends, queued turns), built-in
+turns whose lease ran out are taken over, and batch runs pause, resume and start items."""
 EMAIL_SHUTDOWN_GRACE_SECONDS: Final = 5.0
 """How long shutdown waits for mails still being sent."""
 
@@ -98,6 +98,7 @@ async def run_threads_in_background(
                 await threads.recover()
                 recovered = True
             await threads.maintenance.sweep()
+            await threads.runner.take_over_server_turns()
             await threads.batches.scheduler.sweep()
             await threads.source_updates.sweep()
         except DmwError as error:

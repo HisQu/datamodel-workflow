@@ -205,8 +205,10 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
         names = {at(tool, "name") for tool in each(listed, "result", "tools")}
         assert names == {"read_source_text", "submit_annotations"}
 
+        # The agent may call before the hub has stored the connector's `turn.accepted`: a
+        # call from the turn's own session is its acceptance (mcp-endpoint.md, step 2).
         early = _tool(world, token, "read_source_text", {"reference": "1/1"})
-        assert _problem_code(early) == "no_active_turn"
+        assert early["isError"] is False, early
 
         accept_turn(connector, start)
         not_allowed = _tool(world, token, "search_corpus", {"query": "Sonstwo"})

@@ -126,6 +126,10 @@ sequenceDiagram
   `turn.status` (its state there), never by starting it again ([connector.md CN-12](connector.md#cn-12--crash-reconnect-and-the-journal)).
 - A `turn.finished` for a turn the server still holds as `dispatched` (its
   `turn.accepted` was lost) is applied as accepted, then finished.
+- So is a tool call on the MCP endpoint from the turn's own agent session while the turn
+  is still `dispatched` ([mcp-endpoint.md, step 2](mcp-endpoint.md#handling-one-tool-call)).
+  The connector starts the agent right after it sends `turn.accepted` and never waits
+  for the server to store it.
 - Progress carries `progress_sequence`, increasing per turn; the hub drops anything not
   newer than what it has, and anything after the turn finished.
 

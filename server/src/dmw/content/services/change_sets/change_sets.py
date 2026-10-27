@@ -11,7 +11,8 @@ Review decisions call the transitions here (reviews.md R-1).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, final
+from dataclasses import replace
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import (
     CHANGE_SET_STATE_MACHINE,
@@ -51,8 +52,12 @@ if TYPE_CHECKING:
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import TreeChange, VersionStore
+    from dmw.kernel.fencing import FencingToken
     from dmw.kernel.ids import CollectionId, UserId
     from dmw.kernel.refs import GitObjectId
+
+_FENCE_ATTEMPTS: Final = 3
+"""Writes that may race a fence raise on the record before it gives up."""
 
 
 @final
@@ -147,6 +152,39 @@ class ChangeSetService:
             )
         )
 
+    async def raise_effect_fence(self, change_set_id: ChangeSetId, fence: FencingToken) -> None:
+        """Admit an effect started under `fence`, so that from now on an effect under an
+        older token is refused; refuse this one if a newer token was admitted already
+        (ADR-0026-D5). The turn that claimed the effect admits its token when the effect
+        starts, before its authority is checked. One conditional write on the record's
+        revision."""
+        for _attempt in range(_FENCE_ATTEMPTS):
+            record = await self.change_set(change_set_id)
+            _require_fence(record, fence)
+            if record.effect_fence == fence:
+                return
+            try:
+                await self._context.records.change_sets.replace(
+                    replace(record, effect_fence=fence, revision=record.revision + 1)
+                )
+            except DmwError as error:
+                if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT:
+                    raise
+                continue
+            return
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            "The change set kept changing while this effect started; try again.",
+            details={"change_set_id": str(change_set_id)},
+        )
+
+    async def require_effect_fence(
+        self, change_set_id: ChangeSetId, fence: FencingToken | None
+    ) -> None:
+        """Refuse if an effect under a newer token than `fence` has started since."""
+        if fence is not None:
+            _require_fence(await self.change_set(change_set_id), fence)
+
     async def merge_change_set(
         self,
         change_set_id: ChangeSetId,
@@ -154,13 +192,18 @@ class ChangeSetService:
         reviewed_head: GitObjectId,
         actor: UserId,
         reason: str,
+        fence: FencingToken | None = None,
     ) -> ChangeSetRecord:
         """Merge exactly `reviewed_head`, all items or none. Repeating a merge that Git has
-        already done completes the record and returns it."""
+        already done completes the record and returns it. With `fence`, a newer token
+        admitted on the record refuses the merge before Git, and the record's write, on
+        its revision, refuses it after."""
         record = await self.change_set(change_set_id)
         if record.state is ChangeSetState.MERGED:
             return record
         CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.MERGE)
+        if fence is not None:
+            _require_fence(record, fence)
         target_branch = branch_reference(record.target_branch_name)
 
         def merge_in_git() -> ChangeSetMergeFacts:
@@ -267,6 +310,18 @@ class ChangeSetService:
                 )
             )
         return updated
+
+
+def _require_fence(record: ChangeSetRecord, fence: FencingToken) -> None:
+    if fence.is_superseded_by(record.effect_fence):
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            "A newer claim of this step has taken the effect over; this one is stale.",
+            details={
+                "change_set_id": str(record.change_set_id),
+                "reason": "stale_fencing_token",
+            },
+        )
 
 
 def _branch_closed_as_scrapped(store: VersionStore, change_set_id: ChangeSetId) -> bool:

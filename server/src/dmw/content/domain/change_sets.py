@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
     from dmw.content.reviews.history import ReviewHistory
+    from dmw.kernel.fencing import FencingToken
     from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
     from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
@@ -118,6 +119,9 @@ class ChangeSetRecord:
     """Set on a corpus change set a tool step proposed: what its documents rest on."""
     imported_review_history: ReviewHistory | None = None
     """External seed evidence, never used by local approval rules (ADR-0027 provisional)."""
+    effect_fence: FencingToken | None = None
+    """The newest fencing token an effect on this change set was started under, by a
+    built-in turn's claim (ADR-0026-D5); an older one is refused."""
 
     def after(
         self, entry: ChangeSetHistoryEntry, *, merge: ChangeSetMergeFacts | None = None

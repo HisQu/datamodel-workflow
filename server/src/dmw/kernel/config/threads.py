@@ -107,6 +107,9 @@ class ToolRunSettings(SettingsSection):
     maximum_scope_units: PositiveInt = 200_000
     maximum_inline_output_bytes: PositiveInt
     default_tool_timeout_seconds: PositiveInt
+    builtin_lease_seconds: int = Field(ge=3)
+    """A built-in turn's claim (ADR-0026-D5): its holder renews it while the tool runs; after
+    a stop, another process takes the turn over once it runs out."""
     upload_path: str = Field(pattern=r"^/[a-z0-9/_-]*[a-z0-9]$")
     upload_directory: str = Field(min_length=1)
     maximum_upload_bytes: PositiveInt

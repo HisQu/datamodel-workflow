@@ -408,6 +408,10 @@ maximum_inline_input_bytes = 262144
 maximum_inline_output_bytes = 262144
 # Wall time of a tool run where neither the tool nor the step sets one.
 default_tool_timeout_seconds = 300
+# A built-in turn (checks, merge) is claimed with a lease its holder renews while it runs.
+# After a crash, another process (or the restarted one) takes the turn over once the
+# lease has run out, at the next sweep: at most this long plus a few seconds.
+builtin_lease_seconds = 30
 # Outputs too large for a frame (a corpus import) are uploaded by the connector with a
 # per-turn token: PUT <public origin><upload_path>/<turn id>/<output>. They are kept in
 # upload_directory until the turn's result is recorded. 67108864 = 64 MiB, the size of
