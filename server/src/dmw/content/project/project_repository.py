@@ -21,6 +21,7 @@ from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.branch_operations import commit_on_branch
 from dmw.content.versioning.ports import WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -35,7 +36,7 @@ if TYPE_CHECKING:
         VersionStoreProvider,
     )
     from dmw.kernel.ids import CollectionId, ItemId
-    from dmw.kernel.refs import GitObjectId, VersionRef
+    from dmw.kernel.refs import GitObjectId
 
 PROJECT_CONTENT_FORMAT: Final = "dmw-project-content/1"
 
@@ -85,13 +86,21 @@ def list_item_files(store: VersionStore, commit: GitObjectId) -> list[StoredItem
 
 def ontology_module_files(store: VersionStore, commit: GitObjectId) -> dict[ItemId, bytes]:
     """Every ontology module file at the commit, by item."""
+    return {
+        reference.item_id: content
+        for reference, content in ontology_module_versions(store, commit).items()
+    }
+
+
+def ontology_module_versions(store: VersionStore, commit: GitObjectId) -> dict[VersionRef, bytes]:
+    """Every ontology module file at the commit, by the exact version it is."""
     layout = ITEM_KIND_LAYOUTS[ProjectItemKind.ONTOLOGY_MODULE]
     files = (
         (item_location_of_path(stored.path), stored)
         for stored in store.list_files(commit, layout.directory)
     )
     return {
-        location.item_id: required_blob(store, stored.blob)
+        VersionRef(item_id=location.item_id, version=stored.blob): required_blob(store, stored.blob)
         for location, stored in files
         if location is not None
     }

@@ -50,6 +50,11 @@ from dmw.content.services.process.process_listing import (
     WorkflowListing,
     WorkflowListingEntry,
 )
+from dmw.content.services.process.type_contracts import (
+    TypeContract,
+    TypeStatus,
+    TypeUse,
+)
 from dmw.content.services.project.item_usage import (
     ItemUsageReport,
     ItemUsageService,
@@ -164,6 +169,9 @@ __all__ = [
     "TermAlignmentService",
     "TermSearchResult",
     "TermSummary",
+    "TypeContract",
+    "TypeStatus",
+    "TypeUse",
     "UnitsAndMarks",
     "WorkflowListing",
     "WorkflowListingEntry",
