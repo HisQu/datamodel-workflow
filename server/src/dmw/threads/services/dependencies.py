@@ -30,6 +30,11 @@ class HubControl(Protocol):
 
     async def dispatch_thread(self, thread_id: ThreadId) -> None: ...
 
+    async def accept_turn(self, turn: TurnRecord) -> TurnRecord | None:
+        """Move a `dispatched` turn to `running`, as `turn.accepted` does; `None` if
+        another task moved it first."""
+        ...
+
     async def cancel_turn(self, turn: TurnRecord) -> None: ...
 
     async def close_thread_sessions(

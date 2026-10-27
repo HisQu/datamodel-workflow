@@ -1,8 +1,11 @@
 """What the MCP endpoint asks of module C (mcp-endpoint.md, Handling one tool call).
 
 - The Thread's open turn must be `running` and belong to the token's agent session
-  (`no_active_turn`); the tool must be one of the turn's DMW tools (`tool_not_allowed`);
-  the turn must have made fewer calls than allowed (`tool_call_limit_exceeded`).
+  (`no_active_turn`). A call from that session while the turn is still `dispatched` is
+  its acceptance, as a `turn.finished` would be: the connector starts the agent as it
+  sends `turn.accepted`, which the hub may store after the agent's first call arrives.
+  The tool must be one of the turn's DMW tools (`tool_not_allowed`); the turn must have
+  made fewer calls than allowed (`tool_call_limit_exceeded`).
 - Every call becomes one `tool_call` entry with what its recording rule keeps.
 - A valid structured submission becomes a `step_output` entry. Annotations are checked
   all or nothing and anchored by quote and occurrence to half-open code-point offsets;
@@ -92,14 +95,25 @@ class ToolSupport:
         self._maximum_annotations = maximum_annotations
 
     async def active_turn(self, thread_id: ThreadId, session_key: AgentSessionKey) -> ActiveTurn:
-        """The Thread's open turn, if it is running in this agent session."""
+        """The Thread's open turn, if it is running in this agent session; a turn still
+        `dispatched` to it is accepted by this call."""
         active = await self._open_turn_of_session(thread_id, session_key)
+        if active is not None and active.turn.state is TurnState.DISPATCHED:
+            active = await self._accepted_by_call(active)
         if active is None or active.turn.state is not TurnState.RUNNING:
             raise DmwError(
                 ErrorCode.NO_ACTIVE_TURN,
                 "No turn of this agent session is running in the Thread now.",
             )
         return active
+
+    async def _accepted_by_call(self, active: ActiveTurn) -> ActiveTurn | None:
+        """The turn as this call left it: accepted now, or moved by another task first (the
+        hub's `turn.accepted`, a rejection, a cancel), whichever state that is."""
+        turn = await self._context.require_hub().accept_turn(active.turn)
+        if turn is None:
+            turn = await self._context.storage.turns.find(active.turn.turn_id)
+        return ActiveTurn(turn=turn, request=active.request) if turn is not None else None
 
     async def _open_turn_of_session(
         self, thread_id: ThreadId, session_key: AgentSessionKey

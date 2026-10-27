@@ -360,6 +360,9 @@ class ConnectorHub:
     async def dispatch_thread(self, thread_id: ThreadId) -> None:
         await self._require_sender().dispatch_thread(thread_id)
 
+    async def accept_turn(self, turn: TurnRecord) -> TurnRecord | None:
+        return await self._require_handlers().accept(turn)
+
     async def cancel_turn(self, turn: TurnRecord) -> None:
         if turn.connector_id is None:
             return
