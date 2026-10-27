@@ -338,7 +338,7 @@ package-connector:
     npm --prefix connector run package
 
 # Lint, types and tests of the reviewed tools in tools/, one recipe each: the gate runs each as a phase of its own.
-check-tools: check-tool-researchspace-config check-tool-rg check-tool-annual-reports check-tool-text-corpus check-tool-nrese-check-ab
+check-tools: check-tool-researchspace-config check-tool-rg check-tool-annual-reports check-tool-text-corpus check-tool-nrese-check-ab check-tool-ontology-slice-eval
 
 check-tool-researchspace-config:
     uv run --directory tools/researchspace-config ruff check
@@ -371,6 +371,8 @@ check-tool-nrese-check-ab:
     uv run --directory tools/nrese-check-ab --project ../../server mypy
     uv run --directory tools/nrese-check-ab --project ../../server lint-imports --no-cache
     uv run --directory tools/nrese-check-ab --project ../../server pytest
+
+check-tool-ontology-slice-eval:
     uv run --directory tools/ontology-slice-eval --project ../../server ruff check
     uv run --directory tools/ontology-slice-eval --project ../../server ruff format --check
     uv run --directory tools/ontology-slice-eval --project ../../server mypy
