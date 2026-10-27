@@ -50,8 +50,16 @@ function readIntent(value: unknown): ThreadIntent {
   const base = { projectId: readString(intent, "projectId"), returnTo: readReturnTo(intent) };
   const kind = readOneOf(intent, "kind", INTENT_KINDS);
   switch (kind) {
-    case "run":
-      return { ...base, kind, workflow: readNullableString(intent, "workflow"), entries: readArray(intent["entries"], "entries", readSubject) };
+    case "run": {
+      const contentVersion = readOptionalString(intent, "contentVersion");
+      return {
+        ...base,
+        kind,
+        workflow: readNullableString(intent, "workflow"),
+        entries: readArray(intent["entries"], "entries", readSubject),
+        ...(contentVersion === undefined ? {} : { contentVersion }),
+      };
+    }
     case "author":
       return { ...base, kind, itemKind: readOneOf(intent, "itemKind", ITEM_KINDS), draft: intent["draft"] ?? null, name: readString(intent, "name") };
     case "edit":

@@ -39,6 +39,8 @@ export interface RunIntent extends IntentBase {
   readonly workflow: string | null;
   /** The subject first; more entries for a document set (F31). Empty for a free Thread. */
   readonly entries: readonly ThreadSubject[];
+  /** A model version (`CollectionVersionRef`) to preselect, such as the one a page shows; absent: the newest. */
+  readonly contentVersion?: string;
 }
 
 /** Make a new item, by agent or by hand (F37, SB-11, SB-12). */
