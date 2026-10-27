@@ -267,7 +267,11 @@ Wiring still checks the part's kinds, not the declaration.
 | `input_bindings` | map slot → `{"from_step": key, "part": part name}` | wires the step's inputs to earlier steps' output parts |
 
 - Validation on save: keys unique; every `from_step` names an *earlier* key; the bound
-  part's kind is accepted by the slot; every required slot is bound.
+  part's kind is accepted by the slot; every required slot is bound, or asked of a person
+  through a declared Workflow input (`declared_inputs`, destination `<step key>.<slot>`).
+  The person gives it at its step, which does not start by itself until then, or at the
+  start. (Amended per Johannes, 27 Oct, point 8 and F33, option B of the open question;
+  built provisionally with ADR-0032, awaiting acceptance.)
 - Data edges for a graph view (FR-UI-4, V1-S14) are derived from `input_bindings`; the
   order is the sequence.
 - **Room for graphs:** a later `structure` kind `graph` adds explicit edges and branch

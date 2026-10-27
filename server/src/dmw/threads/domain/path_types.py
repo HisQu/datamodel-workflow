@@ -45,6 +45,11 @@ class OutlineStep:
     reviews: tuple[str, str] | None = None
     """A `review_output` human step: the (earlier step key, output part) its reviewed input
     is bound to (W-11)."""
+    asks_person: frozenset[str] = frozenset()
+    """The step's required inputs a person gives, as module B plans them before anything ran:
+    nothing binds them and no default fills them (W-7 invariant 4 as amended; Johannes,
+    27 Oct, point 8; built provisionally, awaiting acceptance). The step does not start by
+    itself until the start gave them; the person runs it with them (F33)."""
 
 
 @dataclass(frozen=True, slots=True)
