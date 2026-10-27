@@ -342,7 +342,9 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   supersedes F31's "× opens here"). Only an unsaved draft in the replaced pane asks again,
   through the existing draft guard.
 - **Scrolling** (F45). Each pane's page and sidebar scroll on their own; the window never
-  scrolls, and nothing can be scrolled out of view. The shell owns this, not each page.
+  scrolls, and nothing can be scrolled out of view. The shell owns this, not each page: the
+  shell's containers clip, and while the workspace shows, the body clips every overlay placed
+  in it, so nothing makes the document taller than the window.
 - **Narrow screens.** Below 1024 px one pane shows, with a toggle between the two that keeps
   both positions.
 - **Preferences.** Profile › Preferences holds the sidebar layout, language and theme (F34, F14

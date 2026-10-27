@@ -36,9 +36,11 @@ const IN_SIDE_PANE = isSidePane();
  * Scrolling (F45): each pane's page and sidebar scroll on their own; the window never does.
  * Everything around them clips (`overflow-clip`) instead of hiding overflow: a hidden overflow
  * can still be scrolled by code, and a page's `scrollIntoView` scrolls every container around
- * it, also the main window's around the second pane's frame, which slid the whole layout.
+ * it, also the main window's around the second pane's frame. `app-workspace` clips the
+ * document too (theme/base/layout.css): an overlay placed below the window made it taller, and
+ * a wheel at the end of a pane's list then scrolled the whole layout away.
  */
-const SHELL_CLASS = "app-shell h-dvh overflow-clip";
+const SHELL_CLASS = "app-workspace app-shell h-dvh overflow-clip";
 export default function AppShell() {
   return (
     <ProjectProvider>
